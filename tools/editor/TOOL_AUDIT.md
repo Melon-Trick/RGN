@@ -5,6 +5,7 @@ des fonctions réellement reprises par l'éditeur. `test/integrations/foxglove` 
 
 | Élément | Décision et justification |
 | --- | --- |
+| Ancienne édition par ajout de boîte aplatie et disposition en deux demi-vues | Remplacées par objets paramétriques, inspecteur et onglets ; retirés `boxSize`, l'ancien chemin d'insertion UI et le bouton d'annulation redondant. Le contrat `addBox` reste un adaptateur testé vers la primitive commune. |
 | `native/tests/ground_corpus_mesh.h` | Supprimé : lecteur déplacé dans `tools/scene/obj_mesh.h`, consommé par les deux anciens tests et l'éditeur. Aucun second parseur OBJ. |
 | Génération de terrain / boîtes du laboratoire | Conservée et réutilisée directement par l'éditeur ; aucun générateur concurrent. |
 | `tools/rerun` | Retrait demandé, migration encore incomplète : `test/lab/src/telemetry.cpp` consomme son API ; le laboratoire enregistre terrain, trajectoires, corps Jolt, obstacle mobile, métriques et événements dans `.rrd`. Le runner actuel ne remplace pas ce rejeu temporel. |

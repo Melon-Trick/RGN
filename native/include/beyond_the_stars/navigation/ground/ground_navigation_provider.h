@@ -172,6 +172,8 @@ struct GroundDebugPolygon {
     bool start{};
     bool goal{};
     bool frontier{};
+    /// Source polygonization region; zero means unassigned (local to the baked provider).
+    std::uint32_t region{};
 };
 
 /// One generated off-mesh traversal link.

@@ -1,9 +1,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <imgui.h>
 #include <imgui_internal.h>
+#include <set>
 #include <string>
 
 #include <bts_editor/application.h>
@@ -31,12 +33,17 @@ void Application::rebuild() {
 }
 void Application::open(const std::string& path) {
     try {
+        selectedObject = -1;
+        gizmoEditing = false;
+        inspectorEditing = false;
         document = std::filesystem::path(path).extension() == ".btscase"
                        ? bts_minecraft::importReplayCase(path)
                        : loadDocument(path);
+        if (!document.objects().empty())
+            selectedObject = 0;
         changed();
-        camera.frame(document.bounds());
-        terrainCamera.frame(document.bounds());
+        camera.frame(document.geometryBounds());
+        terrainCamera.frame(document.geometryBounds());
         rebuild();
     } catch (const std::exception& e) {
         error = e.what();
@@ -55,11 +62,10 @@ void layout() {
     auto center = id;
     const auto left = ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, .23F, nullptr, &center);
     const auto right = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, .27F, nullptr, &center);
-    const auto terrain = ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, .5F, nullptr, &center);
-    ImGui::DockBuilderDockWindow("Edition terrain", terrain);
+
     ImGui::DockBuilderDockWindow("Scene", left);
     ImGui::DockBuilderDockWindow("Calques", right);
-    ImGui::DockBuilderDockWindow("Vue 3D", center);
+    ImGui::DockBuilderDockWindow("Espace 3D", center);
     ImGui::DockBuilderFinish(id);
 }
 void scenePanel(Application& app) {
@@ -82,30 +88,33 @@ void scenePanel(Application& app) {
             app.error = e.what();
         }
     }
-    ImGui::SeparatorText("Terrain");
-    int resolution = static_cast<int>(d.procedural.terrain.resolution);
-    if (ImGui::SliderInt("Resolution", &resolution, 9, 129))
-        d.procedural.terrain.resolution = static_cast<std::size_t>(resolution);
-    ImGui::SliderFloat("Amplitude", &d.procedural.terrain.amplitude, 0, 20, "%.1f m");
-    ImGui::SliderFloat("Cellule terrain", &d.procedural.terrain.cellSize, .25F, 4.F, "%.2f m");
-    if (ImGui::Button("Generer")) {
-        try {
-            d.generate();
-            app.changed();
-            app.camera.frame(d.bounds());
-            app.terrainCamera.frame(d.bounds());
-        } catch (const std::exception& e) {
-            app.error = e.what();
+    if (app.terrainWorkspace) {
+        drawObjectPalette(app);
+        ImGui::SeparatorText("Terrain");
+        int resolution = static_cast<int>(d.procedural.terrain.resolution);
+        if (ImGui::SliderInt("Resolution", &resolution, 9, 129))
+            d.procedural.terrain.resolution = static_cast<std::size_t>(resolution);
+        ImGui::SliderFloat("Amplitude", &d.procedural.terrain.amplitude, 0, 20, "%.1f m");
+        ImGui::SliderFloat("Pas terrain", &d.procedural.terrain.cellSize, .25F, 4.F, "%.2f m");
+        if (ImGui::Button("Generer")) {
+            try {
+                d.generate();
+                app.changed();
+                app.camera.frame(d.geometryBounds());
+                app.terrainCamera.frame(d.geometryBounds());
+            } catch (const std::exception& e) {
+                app.error = e.what();
+            }
         }
+
+        if (app.tool == 3 || app.tool == 4) {
+            ImGui::SliderFloat("Rayon pinceau", &app.brushRadius, .25F, 15, "%.2f m");
+            ImGui::SliderFloat("Force", &app.brushStrength, .05F, 3, "%.2f m");
+        }
+        ImGui::End();
+        return;
     }
-    ImGui::SameLine();
-    if (ImGui::Button("Annuler edition") && d.undo())
-        app.changed();
-    ImGui::Combo("Outil", &app.tool, "Selection\0Depart\0Arrivee\0Elever\0Creuser\0Bloc\0");
-    if (app.tool >= 3) {
-        ImGui::SliderFloat("Rayon pinceau", &app.brushRadius, .25F, 15, "%.2f m");
-        ImGui::SliderFloat("Force", &app.brushStrength, .05F, 3, "%.2f m");
-    }
+    ImGui::Combo("Outil", &app.tool, "Selection\0Depart\0Arrivee\0");
     ImGui::SeparatorText("Navigation");
     if (ImGui::Checkbox("Ground (sinon volume 3D)", &d.groundMode))
         app.changed();
@@ -189,6 +198,18 @@ void layerPanel(Application& app) {
         ImGui::PopFont();
         ImGui::PopID();
     }
+    if (view.show(Layer::regions)) {
+        std::set<std::uint32_t> regions;
+        if (app.runner.current(app.document))
+            for (const auto& polygon : app.runner.groundDebug().polygons)
+                regions.insert(polygon.region);
+        ImGui::Text("%zu regions | ID local au provider", regions.size());
+        ImGui::SetNextItemWidth(120);
+        ImGui::InputInt("Region (-1 = toutes)", &view.regionFilter);
+        view.regionFilter = std::clamp(view.regionFilter, -1, 65535);
+        if (!app.runner.current(app.document))
+            ImGui::TextWrapped("Reconstruire pour afficher les regions.");
+    }
     ImGui::SeparatorText("Runner natif");
     ImGui::BeginDisabled(!app.runner.current(app.document));
     if (ImGui::Button(app.playing ? "Pause" : "Lecture"))
@@ -229,8 +250,10 @@ void layerPanel(Application& app) {
 void drawPanels(Application& app) {
     layout();
     scenePanel(app);
-    layerPanel(app);
+    if (app.terrainWorkspace)
+        drawObjectInspector(app);
+    else
+        layerPanel(app);
     drawViewport(app);
-    drawViewport(app, true);
 }
 } // namespace bts_editor

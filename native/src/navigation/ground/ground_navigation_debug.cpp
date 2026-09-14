@@ -56,6 +56,9 @@ GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {
             if (polygon.getType() != BTS_GROUND_QUERY_POLYTYPE_GROUND)
                 continue;
             GroundDebugPolygon debugPolygon;
+            if (static_cast<std::size_t>(polygonIndex) < implementation_->polygonRegions.size())
+                debugPolygon.region =
+                    implementation_->polygonRegions[static_cast<std::size_t>(polygonIndex)];
             debugPolygon.vertexCount = polygon.vertCount;
             debugPolygon.reference =
                 static_cast<std::uint64_t>(base | static_cast<btsGroundQueryPolyRef>(polygonIndex));

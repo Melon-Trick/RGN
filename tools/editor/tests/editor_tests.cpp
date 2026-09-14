@@ -8,6 +8,7 @@
 #include <bts_editor/runner.h>
 
 #include "btscase_importer.h"
+#include "object_contracts.h"
 
 namespace {
 void require(bool value, const char* message) {
@@ -92,6 +93,7 @@ int main(int argc, char* argv[]) {
             auto external = bts_editor::loadDocument(argv[1]);
             require(external.triangles.size() == 10133, "external Recast OBJ must remain intact");
             require(runner.rebuild(external), "external scene build");
+            editor_tests::regionContracts(runner);
         }
         if (argc > 2) {
             auto minecraft = bts_minecraft::importReplayCase(argv[2]);
@@ -105,6 +107,12 @@ int main(int argc, char* argv[]) {
         if (argc > 3) {
             const std::filesystem::path output = argv[3];
             std::filesystem::create_directories(output);
+            editor_tests::objectContracts(output);
+            if (argc > 1) {
+                auto regions = bts_editor::loadDocument(argv[1]);
+                regions.view.visible[static_cast<std::size_t>(bts_editor::Layer::terrain)] = false;
+                bts_editor::saveDocument(regions, output / "recast-regions.json");
+            }
             bts_editor::Document edited;
             edited.procedural.terrain.amplitude = 0;
             edited.generate();
@@ -115,6 +123,8 @@ int main(int argc, char* argv[]) {
             document.view = bts_editor::ViewOptions{};
             bts_editor::saveDocument(document, output / "avoidance-crossing.json");
         }
+        if (argc <= 3)
+            editor_tests::objectContracts();
         std::cout << "Editor contracts passed\n";
         return EXIT_SUCCESS;
     } catch (const std::exception& error) {

@@ -1378,6 +1378,15 @@ expliqués, runner natif multi-acteurs et mesures. Contrats Windows ARM64 et Lin
 ARM64 avec le corpus Recast dungeon et un fixture produit par le codec Java réel.
 Voir [usage et limites](tools/editor/README.md) et [audit outils](tools/editor/TOOL_AUDIT.md).
 
+Second lot : onglets complets, huit objets paramétriques, poignées ImGuizmo,
+sélection, transformation, duplication, suppression, undo/redo et sauvegarde schema 2.
+Les régions utilisent les IDs Recast retenus, filtrables dans la vue. Les rampes et
+escaliers sont parcourus dans les deux sens par les contrats natifs ; les échelles
+restent géométriques. 90/90 contrats Linux et captures GPU Windows/Linux.
+[Preuves](test/benchmarks/reports/editor-objects-20260914/README.md).
+Demande suivante : agents plaçables, menu contextuel, corps visibles et programmes
+de déplacement (trajet, aller-retour, patrouille, boucle, cercle), en commits séparés.
+
 Reste : streaming/chunks et hiérarchie complète, physique Jolt et exécution des
 actions, inspection temporelle des télémétries et obstacles mobiles, puis retrait
 Rerun et des scripts remplacés ; packaging et exécution macOS, caméra/picking sur

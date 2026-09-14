@@ -24,6 +24,7 @@ std::unique_ptr<bts_editor::Application> app;
 std::string initialFile;
 std::string capturePath;
 int simulationSteps{};
+int initialTab{};
 int frameCount{};
 void initialize() {
     sg_desc graphics{};
@@ -33,7 +34,7 @@ void initialize() {
     simgui_desc_t gui{};
     gui.no_default_font = true;
     gui.logger.func = slog_func;
-    gui.ini_filename = capturePath.empty() ? "navigation-studio-v2.ini" : nullptr;
+    gui.ini_filename = capturePath.empty() ? "navigation-studio-v3.ini" : nullptr;
     simgui_setup(gui);
     ImGui::GetIO().Fonts->AddFontDefaultVector();
     ImGui::GetIO().ConfigFlags =
@@ -50,10 +51,12 @@ void initialize() {
     style.Colors[ImGuiCol_Button] = {.09F, .35F, .39F, 1};
     bts_editor::initializeRenderer();
     app = std::make_unique<bts_editor::Application>();
+    app->requestedTab = initialTab;
+    app->terrainWorkspace = initialTab == 1;
     const std::string file = initialFile.empty() ? "navigation-scene.json" : initialFile;
     std::memcpy(app->filePath.data(), file.data(), std::min(file.size(), app->filePath.size() - 1));
-    app->camera.frame(app->document.bounds());
-    app->terrainCamera.frame(app->document.bounds());
+    app->camera.frame(app->document.geometryBounds());
+    app->terrainCamera.frame(app->document.geometryBounds());
     if (initialFile.empty())
         app->rebuild();
     else
@@ -130,9 +133,14 @@ sapp_desc sokol_main(int argc, char* argv[]) {
                 std::cerr << "--steps attend un entier entre 0 et 100000\n";
                 std::_Exit(EXIT_FAILURE);
             }
+        } else if (std::string(argv[i]) == "--view" && i + 1 < argc) {
+            const std::string view = argv[++i];
+            if (view != "terrain" && view != "navigation")
+                std::_Exit(EXIT_FAILURE);
+            initialTab = view == "terrain" ? 1 : 0;
         } else if (std::string(argv[i]).starts_with("--") || !initialFile.empty()) {
             std::cerr << "Usage: beyond-the-stars.editor [scene.json|terrain.obj|capture.btscase] "
-                         "[--capture image.ppm] [--steps 0..100000]\n";
+                         "[--capture image.ppm] [--steps 0..100000] [--view terrain|navigation]\n";
             std::_Exit(EXIT_FAILURE);
         } else
             initialFile = argv[i];

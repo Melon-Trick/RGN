@@ -43,5 +43,14 @@
       "miniz_tinfl.c": "2296ebd21ef9af5ebbefd5b454d4bb67d8fb4af2d24945e7fb32114374f75a76",
       "miniz_zip.h": "b062a5def545445c73fd1d664e35a89165dfb0d996ab848f507244e819cfcf04"
     }
+  },
+  "imguizmo": {
+    "upstream": "https://github.com/CedricGuillemet/ImGuizmo",
+    "revision": "18cef5e031d8c6973d80284c67f60549fafd78c1",
+    "files": {
+      "ImGuizmo.cpp": "ca7112cef944d20c47e352b351bd5f9936e9378fcd20bfbf12bc4d6ea2de1544",
+      "ImGuizmo.h": "364b73d46f457ca09293cfc63a66fbbbe9b2e75f981d7afd6dc458ac80d5dba6",
+      "LICENSE": "b957968be18bbc4fde7705cfcbda10bea1a71614e62361ace0473bb97dd0b700"
+    }
   }
 }

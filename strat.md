@@ -3985,6 +3985,11 @@ les providers/plans/contrôleurs/ORCA, l'interface et le rendu ne recalculent pa
 navigation. C++20 évite une seconde API de bindings ; ImGui docking et Sokol isolent
 Direct3D/OpenGL/Metal avec des sources tierces épinglées et vérifiées. Deux vues
 partagent la scène et conservent des caméras et cibles GPU indépendantes.
+Elles occupent désormais deux onglets. Les objets restent paramétriques ; une seule
+transformation affine sert au bake, au picking et aux poignées ImGuizmo épinglées.
+La surface et les objets sont assemblés à la frontière du provider, sans introduire
+de type de bloc propre à un jeu dans le moteur. Les régions exposent les IDs Recast
+retenus lors du bake (deux octets par polygone, comptabilisés dans le budget natif).
 Les imports Minecraft restent dans leur plateforme ; OBJ et géométrie procédurale
 sont mutualisés avec les anciens tests. Images de test prises dans le framebuffer.
 L'éditeur sera le point d'entrée visuel du laboratoire après raccordement de sa

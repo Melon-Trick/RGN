@@ -2,7 +2,7 @@ if(NOT BEYONDTHESTARS_NATIVE_ENABLE_GROUND OR NOT BEYONDTHESTARS_NATIVE_ENABLE_A
     message(FATAL_ERROR "The editor requires Ground and avoidance")
 endif()
 
-add_library(bts_editor_model STATIC src/document.cpp src/runner.cpp src/scene_io.cpp
+add_library(bts_editor_model STATIC src/document.cpp src/runner.cpp src/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
     "${PROJECT_SOURCE_DIR}/test/lab/src/terrain.cpp"
     "${PROJECT_SOURCE_DIR}/test/lab/src/scenario.cpp")
 target_include_directories(bts_editor_model PUBLIC include
@@ -14,8 +14,8 @@ bts_enable_clang_tidy(bts_editor_model)
 
 add_library(bts_editor_graphics STATIC src/graphics_backend.cpp
     vendor/imgui/imgui.cpp vendor/imgui/imgui_draw.cpp
-    vendor/imgui/imgui_tables.cpp vendor/imgui/imgui_widgets.cpp)
-target_include_directories(bts_editor_graphics SYSTEM PUBLIC vendor/imgui vendor/sokol)
+    vendor/imgui/imgui_tables.cpp vendor/imgui/imgui_widgets.cpp vendor/imguizmo/ImGuizmo.cpp)
+target_include_directories(bts_editor_graphics SYSTEM PUBLIC vendor/imgui vendor/sokol vendor/imguizmo)
 target_compile_features(bts_editor_graphics PUBLIC cxx_std_20)
 if(WIN32)
     target_compile_definitions(bts_editor_graphics PUBLIC SOKOL_D3D11)
@@ -35,7 +35,7 @@ else()
     message(FATAL_ERROR "Supported editor hosts: Windows, Linux, macOS")
 endif()
 
-add_executable(beyond-the-stars.editor src/main.cpp src/panels.cpp src/viewport.cpp src/capture.cpp src/render_target.cpp)
+add_executable(beyond-the-stars.editor src/main.cpp src/panels.cpp src/object_panel.cpp src/viewport.cpp src/capture.cpp src/render_target.cpp)
 target_link_libraries(beyond-the-stars.editor PRIVATE bts_editor_model bts_editor_graphics)
 if(MINGW)
     get_filename_component(_editor_runtime_directory "${CMAKE_CXX_COMPILER}" DIRECTORY)

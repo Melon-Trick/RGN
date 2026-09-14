@@ -1,3 +1,11 @@
+#include <cstdint>
+
+#include <bts_editor/scene_object.h>
+// ImGuizmo requires the ImGui declarations first.
+// clang-format off
+#include <imgui.h>
+#include <ImGuizmo.h>
+// clang-format on
 #include <beyond_the_stars/navigation/foundation/math_constants.h>
 
 #include <algorithm>
@@ -5,7 +13,6 @@
 #include <cmath>
 #include <cstddef>
 #include <exception>
-#include <imgui.h>
 #include <sokol_gfx.h>
 #include <string>
 
@@ -32,6 +39,18 @@ void color(Layer layer) {
 void line(Vec3 a, Vec3 b) {
     vertex(a);
     vertex(b);
+}
+void triangleEdges(const Triangle& triangle, Vec3 offset) {
+    line(triangle.a + offset, triangle.b + offset);
+    line(triangle.b + offset, triangle.c + offset);
+    line(triangle.c + offset, triangle.a + offset);
+}
+Vec3 placement(const Application& app, Vec3 point) {
+    if (app.snapEnabled) {
+        point.x = std::round(point.x / app.gridSize) * app.gridSize;
+        point.y = std::round(point.y / app.gridSize) * app.gridSize;
+    }
+    return point;
 }
 void box(Aabb bounds) {
     const auto a = bounds.min, b = bounds.max;
@@ -69,7 +88,7 @@ void drawScene(Application& app, bool terrainEditor) {
     if (terrainEditor) {
         view.visible.fill(false);
         view.visible[static_cast<std::size_t>(Layer::terrain)] = true;
-        view.visible[static_cast<std::size_t>(Layer::wireframe)] = true;
+        view.visible[static_cast<std::size_t>(Layer::wireframe)] = app.terrainWireframe;
     }
     app.renderedVertices = 0;
     app.hiddenPrimitives = 0;
@@ -84,35 +103,84 @@ void drawScene(Application& app, bool terrainEditor) {
     sgl_load_pipeline(opaque[terrainEditor ? 1U : 0U]);
     if (view.show(Layer::terrain)) {
         sgl_begin_triangles();
-        for (const auto& t : d.triangles)
+        for (std::size_t index = 0; index < d.triangles.size(); ++index) {
+            const auto& t = d.triangles[index];
             if (budget(3)) {
                 const float light =
                     .45F
                     + .55F * std::abs(beyond_the_stars::dot(t.normal(), Vec3{.3F, -.4F, .866F}));
-                const auto c = layerDefinitions[0].color;
+                const bool selected = terrainEditor && app.selectedObject >= 0
+                                      && d.triangleOwner(index) == app.selectedObject;
+                const auto c =
+                    selected ? std::array<float, 3>{.84F, .59F, .28F} : layerDefinitions[0].color;
                 sgl_c3f(c[0] * light, c[1] * light, c[2] * light);
                 vertex(t.a);
                 vertex(t.b);
                 vertex(t.c);
             }
+        }
+        sgl_end();
+    }
+    if (view.show(Layer::regions) && app.runner.current(d)) {
+        if (view.xray)
+            sgl_load_pipeline(overlay[terrainEditor ? 1U : 0U]);
+        sgl_begin_triangles();
+        for (const auto& polygon : app.runner.groundDebug().polygons) {
+            if (view.regionFilter >= 0
+                && polygon.region != static_cast<std::uint32_t>(view.regionFilter))
+                continue;
+            actorColor(polygon.region);
+            for (std::size_t j = 1; j + 1 < polygon.vertexCount; ++j)
+                if (budget(3)) {
+                    vertex(polygon.vertices[0] + Vec3{0, 0, .025F});
+                    vertex(polygon.vertices[j] + Vec3{0, 0, .025F});
+                    vertex(polygon.vertices[j + 1] + Vec3{0, 0, .025F});
+                }
+        }
         sgl_end();
     }
     if (view.xray)
         sgl_load_pipeline(overlay[terrainEditor ? 1U : 0U]);
     sgl_begin_lines();
     const Vec3 lift{0, 0, std::max(.003F, d.ground.cellHeight * .12F)};
+    if (terrainEditor && app.grid) {
+        sgl_c3f(.18F, .22F, .28F);
+        const float step = app.gridSize;
+        const float gridHeight = .002F * step;
+        const auto center = app.terrainCamera.target;
+        const float x = std::floor(center.x / step) * step, y = std::floor(center.y / step) * step;
+        for (int i = -32; i <= 32; ++i) {
+            const float offset = static_cast<float>(i) * step;
+            line({x + offset, y - 32 * step, gridHeight}, {x + offset, y + 32 * step, gridHeight});
+            line({x - 32 * step, y + offset, gridHeight}, {x + 32 * step, y + offset, gridHeight});
+        }
+    }
+    if (terrainEditor && app.selectedObject >= 0
+        && static_cast<std::size_t>(app.selectedObject) < d.objects().size()) {
+        sgl_c3f(1, .75F, .25F);
+        for (const auto& triangle :
+             objectGeometry(d.objects()[static_cast<std::size_t>(app.selectedObject)]))
+            if (budget(6)) {
+                triangleEdges(triangle, lift);
+            }
+    }
     if (view.show(Layer::wireframe)) {
         color(Layer::wireframe);
         for (const auto& t : d.triangles)
             if (budget(6)) {
-                line(t.a + lift, t.b + lift);
-                line(t.b + lift, t.c + lift);
-                line(t.c + lift, t.a + lift);
+                triangleEdges(t, lift);
             }
     }
     if (view.show(Layer::bounds) && budget(24)) {
         color(Layer::bounds);
         box(d.bounds());
+    }
+    if (terrainEditor && app.preview) {
+        sgl_c3f(.3F, 1, .65F);
+        for (const auto& triangle : objectGeometry(*app.preview))
+            if (budget(6)) {
+                triangleEdges(triangle, lift);
+            }
     }
     if (app.runner.current(d)) {
         const auto& debug = app.runner.groundDebug();
@@ -212,6 +280,45 @@ Vec3 Camera::eye() const {
            + Vec3{std::cos(yaw) * std::cos(pitch), std::sin(yaw) * std::cos(pitch), std::sin(pitch)}
                  * distance;
 }
+void Camera::matrices(float aspect, Matrix& view, Matrix& projection) const {
+    const auto origin = eye(), f = (target - origin).normalized(),
+               r = beyond_the_stars::cross(f, Vec3{0, 0, 1}).normalized(),
+               u = beyond_the_stars::cross(r, f);
+    view = {r.x,
+            u.x,
+            -f.x,
+            0,
+            r.y,
+            u.y,
+            -f.y,
+            0,
+            r.z,
+            u.z,
+            -f.z,
+            0,
+            -beyond_the_stars::dot(r, origin),
+            -beyond_the_stars::dot(u, origin),
+            beyond_the_stars::dot(f, origin),
+            1};
+    const float nearPlane = distance * .01F, farPlane = distance * 100,
+                t = 1 / std::tan(fieldOfView * .5F);
+    projection = {t / aspect,
+                  0,
+                  0,
+                  0,
+                  0,
+                  t,
+                  0,
+                  0,
+                  0,
+                  0,
+                  -(farPlane + nearPlane) / (farPlane - nearPlane),
+                  -1,
+                  0,
+                  0,
+                  -2 * farPlane * nearPlane / (farPlane - nearPlane),
+                  0};
+}
 void initializeRenderer() {
     sgl_desc_t descriptor{};
     descriptor.max_vertices = 1'000'000;
@@ -249,38 +356,22 @@ void shutdownRenderer() {
     }
     sgl_shutdown();
 }
-void drawViewport(Application& app, bool terrainEditor) {
-    ImGui::Begin(
-        terrainEditor ? "Edition terrain" : "Vue 3D",
-        nullptr,
-        static_cast<ImGuiWindowFlags>(static_cast<unsigned>(ImGuiWindowFlags_NoBackground)
-                                      | static_cast<unsigned>(ImGuiWindowFlags_NoScrollbar)
-                                      | static_cast<unsigned>(ImGuiWindowFlags_NoScrollWithMouse)));
+namespace {
+void drawViewportContent(Application& app, bool terrainEditor) {
     auto& camera = terrainEditor ? app.terrainCamera : app.camera;
     if (ImGui::Button("Cadrer"))
-        camera.frame(app.document.bounds());
+        camera.frame(app.document.geometryBounds());
     if (terrainEditor) {
         ImGui::SameLine();
-        if (ImGui::Button("Elever"))
-            app.tool = 3;
-        ImGui::SameLine();
-        if (ImGui::Button("Creuser"))
-            app.tool = 4;
-        ImGui::SameLine();
-        if (ImGui::Button("Bloc"))
-            app.tool = 5;
-        ImGui::SameLine();
-        if (ImGui::Button("Annuler") && app.document.undo())
-            app.changed();
-        if (app.tool == 5)
-            ImGui::DragFloat3("Taille du bloc", &app.boxSize.x, .1F, .1F, 100);
+        ImGui::TextUnformatted("W / E / R : transformer | F : selection");
     }
     ImGui::SameLine();
-    ImGui::TextDisabled("Droit : orbite | Milieu : deplacer | Molette : zoom | Clic : outil");
+    ImGui::TextDisabled("[Navigation souris]");
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Droit : orbite | Milieu : deplacer | Molette : zoom | Clic : outil");
     const auto position = ImGui::GetCursorScreenPos();
     const auto size = ImGui::GetContentRegionAvail();
     if (size.x < 1 || size.y < 1) {
-        ImGui::End();
         return;
     }
     ImGui::InvisibleButton(
@@ -306,62 +397,158 @@ void drawViewport(Application& app, bool terrainEditor) {
             camera.target =
                 camera.target
                 + (right * (-io.MouseDelta.x) + up * io.MouseDelta.y) * (camera.distance / size.y);
-        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && app.tool != 0) {
-            const float x = (io.MousePos.x - position.x) * 2 / size.x - 1;
-            const float y = 1 - (io.MousePos.y - position.y) * 2 / size.y;
-            const auto ray =
-                (forward + (right * (x * size.x / size.y) + up * y) * std::tan(fieldOfView * .5F))
-                    .normalized();
-            const auto hit = app.document.pick(eye, ray);
-            if (hit) {
-                try {
-                    if (app.tool == 5)
-                        app.document.addBox(*hit + Vec3{0, 0, app.boxSize.z * .5F}, app.boxSize);
-                    else if (app.tool >= 3)
+    }
+    Matrix view{}, projection{};
+    camera.matrices(size.x / size.y, view, projection);
+    auto* drawList = ImGui::GetWindowDrawList();
+    // Draw the render target before the overlay gizmo in the same ImGui command list.
+    auto& target = targets[terrainEditor ? 1U : 0U];
+    target.resize(static_cast<int>(size.x), static_cast<int>(size.y));
+    const bool flipped = sg_query_backend() == SG_BACKEND_GLCORE;
+    drawList->AddImage(target.texture(),
+                       position,
+                       {position.x + size.x, position.y + size.y},
+                       flipped ? ImVec2{0, 1} : ImVec2{0, 0},
+                       flipped ? ImVec2{1, 0} : ImVec2{1, 1});
+    bool overGizmo = false;
+    ImGuizmo::SetDrawlist(drawList);
+    ImGuizmo::SetRect(position.x, position.y, size.x, size.y);
+    if (terrainEditor && app.selectedObject >= 0
+        && static_cast<std::size_t>(app.selectedObject) < app.document.objects().size()) {
+        if (!io.WantTextInput) {
+            if (ImGui::IsKeyPressed(ImGuiKey_W))
+                app.gizmoOperation = 0;
+            if (ImGui::IsKeyPressed(ImGuiKey_E))
+                app.gizmoOperation = 1;
+            if (ImGui::IsKeyPressed(ImGuiKey_R))
+                app.gizmoOperation = 2;
+        }
+        auto object = app.document.objects()[static_cast<std::size_t>(app.selectedObject)];
+        ImGuizmo::SetDrawlist(drawList);
+        ImGuizmo::SetRect(position.x, position.y, size.x, size.y);
+        ImGuizmo::SetOrthographic(false);
+        const std::array<ImGuizmo::OPERATION, 3> operations{
+            ImGuizmo::TRANSLATE, ImGuizmo::ROTATE, ImGuizmo::SCALE};
+        const float snapValue = app.gizmoOperation == 0   ? app.gridSize
+                                : app.gizmoOperation == 1 ? 15.F
+                                                          : .1F;
+        const std::array<float, 3> snap{snapValue, snapValue, snapValue};
+        if (ImGuizmo::Manipulate(view.data(),
+                                 projection.data(),
+                                 operations.at(static_cast<std::size_t>(app.gizmoOperation)),
+                                 app.localAxes ? ImGuizmo::LOCAL : ImGuizmo::WORLD,
+                                 object.transform.data(),
+                                 nullptr,
+                                 app.snapEnabled ? snap.data() : nullptr)) {
+            try {
+                app.document.updateObject(
+                    static_cast<std::size_t>(app.selectedObject), object, !app.gizmoEditing);
+                app.gizmoEditing = true;
+                app.changed();
+            } catch (const std::exception& error) {
+                app.error = error.what();
+            }
+        }
+        if (!ImGuizmo::IsUsing())
+            app.gizmoEditing = false;
+        overGizmo = ImGuizmo::IsOver() || ImGuizmo::IsUsing();
+    }
+    bool placeDropped = false;
+    app.preview.reset();
+    if (terrainEditor && ImGui::BeginDragDropTarget()) {
+        if (const auto* payload = ImGui::AcceptDragDropPayload("SCENE_OBJECT")) {
+            app.objectKind = *static_cast<const int*>(payload->Data);
+            app.tool = 5;
+            placeDropped = true;
+        }
+        ImGui::EndDragDropTarget();
+    }
+    if ((app.viewportHovered || placeDropped) && !overGizmo) {
+        Vec3 rayOrigin{}, rayDirection{};
+        ImGuizmo::ComputeMouseRay(view.data(),
+                                  projection.data(),
+                                  io.MousePos,
+                                  position,
+                                  size,
+                                  &rayOrigin.x,
+                                  &rayDirection.x);
+        auto hit = app.document.pick(rayOrigin, rayDirection);
+        if (!hit && terrainEditor && std::abs(rayDirection.z) > 1.e-6F) {
+            const float t = -rayOrigin.z / rayDirection.z;
+            if (t >= 0)
+                hit = rayOrigin + rayDirection * t;
+        }
+        if (terrainEditor && app.tool == 5 && hit) {
+            app.preview = makeObject(static_cast<ObjectKind>(app.objectKind), placement(app, *hit));
+        }
+        if ((ImGui::IsMouseClicked(ImGuiMouseButton_Left) || placeDropped)) {
+            try {
+                if (terrainEditor && app.tool == 0)
+                    app.selectedObject = app.document.pickObject(rayOrigin, rayDirection);
+                else if (hit && app.tool != 0) {
+                    if (terrainEditor && app.tool == 5) {
+                        app.document.addObject(makeObject(static_cast<ObjectKind>(app.objectKind),
+                                                          placement(app, *hit)));
+                        app.selectedObject = static_cast<int>(app.document.objects().size() - 1);
+                        app.tool = 0;
+                    } else if (terrainEditor && (app.tool == 3 || app.tool == 4))
                         app.document.sculpt(*hit,
                                             app.brushRadius,
                                             app.brushStrength * (app.tool == 3 ? 1.F : -1.F));
-                    else if (!app.document.actors.empty()) {
+                    else if ((app.tool == 1 || app.tool == 2) && !app.document.actors.empty()) {
                         auto& actor = app.document.actors.at(
                             static_cast<std::size_t>(app.document.view.selectedActor));
-                        auto& point = app.tool == 1 ? actor.start : actor.goal;
-                        point = *hit;
                         if (!app.document.groundMode)
-                            point.z += actor.profile.radius + app.document.voxelSize;
+                            hit->z += actor.profile.radius + app.document.voxelSize;
+                        (app.tool == 1 ? actor.start : actor.goal) = *hit;
                     }
                     app.changed();
                     app.error.clear();
-                } catch (const std::exception& error) {
-                    app.error = error.what();
                 }
+            } catch (const std::exception& error) {
+                app.error = error.what();
             }
         }
     }
-    eye = camera.eye();
     sgl_set_context(contexts[terrainEditor ? 1U : 0U]);
     sgl_defaults();
-    auto& target = targets[terrainEditor ? 1U : 0U];
-    target.resize(static_cast<int>(size.x), static_cast<int>(size.y));
     sgl_viewportf(0, 0, size.x, size.y, true);
-    sgl_scissor_rectf(0, 0, size.x, size.y, true);
     sgl_matrix_mode_projection();
-    sgl_perspective(fieldOfView, size.x / size.y, camera.distance * .01F, camera.distance * 100);
+    sgl_load_matrix(projection.data());
     sgl_matrix_mode_modelview();
-    sgl_lookat(eye.x, eye.y, eye.z, camera.target.x, camera.target.y, camera.target.z, 0, 0, 1);
+    sgl_load_matrix(view.data());
     drawScene(app, terrainEditor);
     target.begin();
     sgl_draw();
     sg_end_pass();
-    const bool flipped = sg_query_backend() == SG_BACKEND_GLCORE;
-    ImGui::GetWindowDrawList()->AddImage(target.texture(),
-                                         position,
-                                         {position.x + size.x, position.y + size.y},
-                                         flipped ? ImVec2{0, 1} : ImVec2{0, 0},
-                                         flipped ? ImVec2{1, 0} : ImVec2{1, 1});
     const auto label = std::to_string(app.document.triangles.size()) + " triangles | "
                        + std::to_string(app.hiddenPrimitives) + " primitives hors budget";
     ImGui::GetWindowDrawList()->AddText(
         {position.x + 12, position.y + 12}, IM_COL32(190, 205, 220, 255), label.c_str());
+}
+} // namespace
+void drawViewport(Application& app) {
+    ImGui::Begin("Espace 3D", nullptr, ImGuiWindowFlags_NoScrollbar);
+    ImGuizmo::BeginFrame();
+    if (ImGui::BeginTabBar("##workspaces")) {
+        for (int i = 0; i < 2; ++i) {
+            const auto flags =
+                app.requestedTab == i ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
+            if (ImGui::BeginTabItem(
+                    i == 0 ? "Navigation & regions" : "Editeur de terrain", nullptr, flags)) {
+                if (app.terrainWorkspace != (i == 1)) {
+                    app.tool = 0;
+                    app.gizmoEditing = false;
+                    app.inspectorEditing = false;
+                }
+                app.terrainWorkspace = i == 1;
+                drawViewportContent(app, i == 1);
+                ImGui::EndTabItem();
+            }
+        }
+        app.requestedTab = -1;
+        ImGui::EndTabBar();
+    }
     ImGui::End();
 }
 } // namespace bts_editor

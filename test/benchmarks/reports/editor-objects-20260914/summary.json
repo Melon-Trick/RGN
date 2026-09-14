@@ -1,0 +1,105 @@
+{
+  "functional_tests": 90,
+  "compiler_coverage": 91,
+  "duplication": {
+    "passed": true,
+    "candidates": 967,
+    "detectors": {
+      "tree-sitter/exact": 120,
+      "tree-sitter/normalized": 303,
+      "libclang/exact": 20,
+      "libclang/normalized": 35,
+      "cpd/exact": 24,
+      "cpd/normalized": 465
+    },
+    "review_sha256": "2de3eaebcbd7ca8bdcc2c39352b330b5e76e1b1000696948e1f8f06e5272bdf7",
+    "claim": "All candidates in this audit have an explicit retained-contract decision; not global zero duplication."
+  },
+  "timing_campaign": "not rerun: REG-002 unresolved",
+  "windows": {
+    "platform": "nt",
+    "passed": true,
+    "captures": [
+      {
+        "case": "terrain",
+        "steps": 0,
+        "width": 1600,
+        "height": 1000,
+        "sha256": "0cf6a1d7e180031ef9e8dae4747233a2086332178ca55a94a558582e6c5b1020"
+      },
+      {
+        "case": "objects",
+        "steps": 0,
+        "width": 1600,
+        "height": 1000,
+        "sha256": "9fe578ac353a531d4a67075c3e9c04e8268375755dcb828c24e77fd9ca3741a9"
+      },
+      {
+        "case": "regions",
+        "steps": 0,
+        "width": 1600,
+        "height": 1000,
+        "sha256": "84c0201f9e2c3a4ee5f6f815199453157345ef02ffac7ce8a895da89d9cc5b62"
+      },
+      {
+        "case": "avoidance",
+        "steps": 1200,
+        "width": 1600,
+        "height": 1000,
+        "sha256": "c259aff800691e52b0fe5d750f3bc1215fc7db9ce17a6952f143629a4ec18900"
+      },
+      {
+        "case": "minecraft",
+        "steps": 0,
+        "width": 1600,
+        "height": 1000,
+        "sha256": "9fe153ae8252a38537618b56565ec5fc77a5e3f098f3990dc6726f615eccf84b"
+      }
+    ],
+    "editor_sha256": "54d20d22e2a320055ec1c5b34bbe2a241462fc2a075631df911400c830e5082c",
+    "limit": "Frame validity is automatic; visual correctness still requires image inspection."
+  },
+  "linux": {
+    "platform": "posix",
+    "passed": true,
+    "captures": [
+      {
+        "case": "terrain",
+        "steps": 0,
+        "width": 1600,
+        "height": 1000,
+        "sha256": "946c58fd9558b702f3fd8f8a3946765e14ce284c6317c12c686900d99461f87d"
+      },
+      {
+        "case": "objects",
+        "steps": 0,
+        "width": 1600,
+        "height": 1000,
+        "sha256": "a59a2366a14e5f15ca573092da5c86a65f15f988e2128a153ce5a430ea3e93da"
+      },
+      {
+        "case": "regions",
+        "steps": 0,
+        "width": 1600,
+        "height": 1000,
+        "sha256": "fb9e1ae95ce8c39d2df8d0a2b3410e80357a9a99db35f851ecfe32d5721372e8"
+      },
+      {
+        "case": "avoidance",
+        "steps": 1200,
+        "width": 1600,
+        "height": 1000,
+        "sha256": "bad7674afb267a8cce6c3c002d0fec2f8b3f2e40b47b82885b517f6656867618"
+      },
+      {
+        "case": "minecraft",
+        "steps": 0,
+        "width": 1600,
+        "height": 1000,
+        "sha256": "d508369be70eed2954155088f695dbd76b315f3efca5ac513723d9b990c3d003"
+      }
+    ],
+    "editor_sha256": "291401f41d7e61ceeabda6b0c51ce917e126d6d9c4a93693aba4374bfe865f86",
+    "limit": "Frame validity is automatic; visual correctness still requires image inspection."
+  }
+}

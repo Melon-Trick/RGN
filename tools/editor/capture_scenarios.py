@@ -31,12 +31,14 @@ def main():
         result.check_returncode()
 
     run('contracts', [contracts, ROOT / 'test/fixtures/recast-v1.6.0/dungeon.obj', fixture, output])
-    for name, scene, steps in [('terrain', output / 'edited-terrain.json', 0),
-                               ('avoidance', output / 'avoidance-crossing.json', 1200),
-                               ('minecraft', fixture, 0)]:
+    for name, scene, steps, view in [('terrain', output / 'edited-terrain.json', 0, 'terrain'),
+                               ('objects', output / 'object-gallery.json', 0, 'terrain'),
+                               ('regions', output / 'recast-regions.json', 0, 'navigation'),
+                               ('avoidance', output / 'avoidance-crossing.json', 1200, 'navigation'),
+                               ('minecraft', fixture, 0, 'navigation')]:
         image = output / (name + '.ppm')
         image.unlink(missing_ok=True)
-        run(name, [editor, scene, '--steps', steps, '--capture', image])
+        run(name, [editor, scene, '--steps', steps, '--view', view, '--capture', image])
         content = image.read_bytes()
         magic, dimensions, maximum, pixels = content.split(b'\n', 3)
         width, height = map(int, dimensions.split())

@@ -12510,24 +12510,6 @@
       ]
     },
     {
-      "id": "1aef984972a7dfb42ceb0b6deb572664e1ce9e6d6f50fefdbe8cddb2847b7708",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "support",
-      "size": "short",
-      "occurrences": [
-        "test/lab/src/physics_world.cpp:69-71",
-        "test/lab/src/terrain.cpp:188-190",
-        "test/lab/src/terrain.cpp:191-193",
-        "test/lab/src/terrain.cpp:194-196",
-        "test/lab/src/terrain.cpp:197-199",
-        "tools/editor/include/bts_editor/runner.h:32-34",
-        "tools/editor/include/bts_editor/runner.h:35-37",
-        "tools/editor/include/bts_editor/runner.h:38-40",
-        "tools/editor/include/bts_editor/runner.h:41-43"
-      ]
-    },
-    {
       "id": "adb894ece2937cd95de76908eab6ee3a86a87c08e11c0936f061969e22db3062",
       "decision": "empty",
       "detector": "tree-sitter/normalized",
@@ -12764,6 +12746,37 @@
       "occurrences": [
         "tools/editor/include/bts_editor/document.h:47-51",
         "tools/editor/include/bts_editor/document.h:55-59"
+      ]
+    },
+    {
+      "id": "8237feae5c1b85def41db90772e1a4e7f42bcf6fe81ecaf60dda5526b22766bb",
+      "decision": "short-contract",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "tools/editor/src/scene_history.cpp:75-77",
+        "tools/editor/src/scene_history.cpp:78-80"
+      ]
+    },
+    {
+      "id": "d38377652e40def51b0eacc730c70599309d36a4cae771edba8041ebe39f13b8",
+      "decision": "short-contract",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "test/lab/src/physics_world.cpp:69-71",
+        "test/lab/src/terrain.cpp:188-190",
+        "test/lab/src/terrain.cpp:191-193",
+        "test/lab/src/terrain.cpp:194-196",
+        "test/lab/src/terrain.cpp:197-199",
+        "tools/editor/include/bts_editor/document.h:113-115",
+        "tools/editor/include/bts_editor/document.h:116-118",
+        "tools/editor/include/bts_editor/runner.h:32-34",
+        "tools/editor/include/bts_editor/runner.h:35-37",
+        "tools/editor/include/bts_editor/runner.h:38-40",
+        "tools/editor/include/bts_editor/runner.h:41-43"
       ]
     }
   ]

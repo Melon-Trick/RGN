@@ -336,11 +336,14 @@ Preuves et commandes : [Navigation Studio](tools/editor/README.md),
 
 - [x] Deux vues natives distinctes : navigation et édition du terrain, échelle isotrope.
 - [x] Générer, sculpter, ajouter des solides, annuler et sauvegarder le terrain.
+- [x] Remplacer les demi-vues par deux onglets ; huit primitives paramétriques, sélection 3D, poignées TRS, grille, duplication, suppression et annulation/rétablissement. [Contrats et captures Windows/Linux](test/benchmarks/reports/editor-objects-20260914/README.md).
+- [x] Afficher et filtrer les véritables régions Recast ; préserver les objets dans le schéma JSON 2 et relire le schéma 1.
 - [x] Importer OBJ Recast, scénario JSON et fixture `.btscase` du codec Java réel.
 - [x] Placer départ/arrivée, afficher chemins, navmesh, liens, tuiles, vertices et voxels.
 - [x] Runner natif multi-acteurs, pas/reset et calques expliqués ; blocage ORCA explicite.
 - [x] Mutualiser le lecteur OBJ et supprimer l'ancien helper remplacé ; réutiliser le terrain du laboratoire.
 - [ ] Raccorder streaming/chunks et hiérarchie détaillée, physique/actions et obstacles mobiles.
+- [ ] Placement d'agents dans la vue, menu contextuel, corps visibles et comportements trajet/aller-retour/patrouille/boucle/cercle.
 - [ ] Reprendre télémétrie temporelle et scénarios physiques, puis supprimer Rerun/anciens lanceurs.
 - [ ] Exécuter la matrice macOS et préparer des distributions autonomes pour chaque PC.
 - [ ] Builds asynchrones, picking accéléré et validation UX sur très grands imports.

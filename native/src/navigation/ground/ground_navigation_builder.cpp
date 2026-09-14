@@ -453,10 +453,12 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
                         timings};
     candidate->settings = settings;
     candidate->rejectedLinks = std::move(selectedLinks->rejected);
+    candidate->polygonRegions.assign(polyMesh->regs, polyMesh->regs + polyMesh->npolys);
     if (retainedBudget_) {
         const std::size_t bytes = sizeof(Implementation) + candidate->mesh->retainedBytes()
                                   + candidate->query->retainedBytes()
-                                  + candidate->rejectedLinks.capacity() * sizeof(GroundDebugLink);
+                                  + candidate->rejectedLinks.capacity() * sizeof(GroundDebugLink)
+                                  + candidate->polygonRegions.capacity() * sizeof(std::uint16_t);
         auto reservation = retainedBudget_->reserve(bytes);
         if (!reservation)
             return fail(GroundBuildStatus::budgetExceeded,

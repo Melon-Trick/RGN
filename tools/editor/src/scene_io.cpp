@@ -6,6 +6,8 @@
 #include <utility>
 #include <vector>
 
+#include <bts_editor/scene_object.h>
+
 #include "settings_json.h" // IWYU pragma: keep -- ADL serializers for native policy values.
 #ifdef _WIN32
     // Windows umbrella types must precede the declaration header.
@@ -66,7 +68,7 @@ Document loadDocument(const std::filesystem::path& path) {
         result.actors.front().profile.maximumSpeed = scenario.scenario.agent.maximumSpeed;
         return result;
     }
-    if (data.at("editor_schema") != 1)
+    if (data.at("editor_schema") != 1 && data.at("editor_schema") != 2)
         throw std::runtime_error("Version de scene inconnue");
     std::vector<Triangle> triangles;
     const auto& geometry = data.at("triangles");
@@ -78,8 +80,28 @@ Document loadDocument(const std::filesystem::path& path) {
             throw std::runtime_error("Triangle invalide");
         triangles.push_back({vector(t.at(0)), vector(t.at(1)), vector(t.at(2))});
     }
-    result.replaceGeometry(std::move(triangles));
+    std::vector<SceneObject> objects;
+    if (data.contains("objects")) {
+        if (!data.at("objects").is_array() || data.at("objects").size() > 4096)
+            throw std::runtime_error("Budget objets depasse");
+        for (const auto& item : data.at("objects")) {
+            SceneObject object;
+            object.kind = static_cast<ObjectKind>(item.at("kind").get<int>());
+            object.name = item.at("name").get<std::string>();
+            object.transform = item.at("transform").get<Matrix>();
+            object.segments = item.at("segments").get<int>();
+            object.enabled = item.at("enabled").get<bool>();
+            objects.push_back(std::move(object));
+        }
+    }
+    result.setScene(std::move(triangles), std::move(objects));
     result.name = data.value("name", result.name);
+    if (data.contains("procedural")) {
+        const auto& terrain = data.at("procedural");
+        result.procedural.terrain.resolution = terrain.at("resolution").get<std::size_t>();
+        result.procedural.terrain.amplitude = terrain.at("amplitude").get<float>();
+        result.procedural.terrain.cellSize = terrain.at("cell_size").get<float>();
+    }
     result.voxelSize = data.value("voxel_size", 1.F);
     result.groundMode = data.value("ground_mode", true);
     result.ground.cellSize = data.value("cell_size", .3F);
@@ -128,7 +150,7 @@ Document loadDocument(const std::filesystem::path& path) {
     return result;
 }
 void saveDocument(const Document& document, const std::filesystem::path& path) {
-    Json data = {{"editor_schema", 1},
+    Json data = {{"editor_schema", 2},
                  {"name", document.name},
                  {"voxel_size", document.voxelSize},
                  {"ground_mode", document.groundMode},
@@ -136,12 +158,22 @@ void saveDocument(const Document& document, const std::filesystem::path& path) {
                  {"cell_height", document.ground.cellHeight},
                  {"maximum_links", document.ground.maximumGeneratedLinks}};
     data["ground"] = document.ground;
+    data["procedural"] = {{"resolution", document.procedural.terrain.resolution},
+                          {"amplitude", document.procedural.terrain.amplitude},
+                          {"cell_size", document.procedural.terrain.cellSize}};
     if (document.importedBounds)
         data["bounds"] = {vector(document.importedBounds->min),
                           vector(document.importedBounds->max)};
     data["triangles"] = Json::array();
-    for (const auto& t : document.triangles)
+    for (const auto& t : document.baseGeometry())
         data["triangles"].push_back({vector(t.a), vector(t.b), vector(t.c)});
+    data["objects"] = Json::array();
+    for (const auto& object : document.objects())
+        data["objects"].push_back({{"kind", static_cast<int>(object.kind)},
+                                   {"name", object.name},
+                                   {"transform", object.transform},
+                                   {"segments", object.segments},
+                                   {"enabled", object.enabled}});
     data["actors"] = Json::array();
     for (const auto& a : document.actors)
         data["actors"].push_back({{"name", a.name},

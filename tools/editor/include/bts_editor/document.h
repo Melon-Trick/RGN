@@ -13,7 +13,10 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
+
+#include <bts_editor/scene_object.h>
 
 namespace bts_editor {
 using beyond_the_stars::Aabb;
@@ -35,6 +38,7 @@ enum class Layer : std::size_t {
     trails,
     bounds,
     voxels,
+    regions,
     count
 };
 struct LayerDefinition {
@@ -57,12 +61,14 @@ inline constexpr std::array<LayerDefinition, static_cast<std::size_t>(Layer::cou
                       {"Avoidance", "Rayon de perception des voisins", {.68F, .49F, .91F}, false},
                       {"Traces", "Positions executees", {.98F, .51F, .28F}, true},
                       {"Limites", "Bornes du monde", {.52F, .58F, .70F}, false},
-                      {"Voxels", "Cellules occupees du volume", {.65F, .43F, .82F}, false}}};
+                      {"Voxels", "Cellules occupees du volume", {.65F, .43F, .82F}, false},
+                      {"Regions", "Une couleur par region Ground", {.7F, .5F, .8F}, true}}};
 
 struct ViewOptions {
     std::array<bool, layerDefinitions.size()> visible{};
     bool selectedActorOnly{};
     bool xray{};
+    int regionFilter{-1};
     int selectedActor{};
     std::size_t maximumPrimitives{200'000};
     ViewOptions();
@@ -95,19 +101,44 @@ struct Document {
 
     Document();
     [[nodiscard]] Aabb bounds() const;
+    [[nodiscard]] Aabb geometryBounds() const;
+    [[nodiscard]] int triangleOwner(std::size_t index) const {
+        return owners_.at(index);
+    }
     void generate();
     void sculpt(Vec3 center, float radius, float amount);
     void addBox(Vec3 center, Vec3 size);
     bool undo();
+    bool redo();
+    [[nodiscard]] const std::vector<SceneObject>& objects() const {
+        return objects_;
+    }
+    [[nodiscard]] const std::vector<Triangle>& baseGeometry() const {
+        return base_;
+    }
+    void
+    setScene(std::vector<Triangle> base, std::vector<SceneObject> objects, bool checkpoint = true);
+    void addObject(SceneObject object);
+    void updateObject(std::size_t index, SceneObject object, bool checkpoint = true);
+    void removeObject(std::size_t index);
+    [[nodiscard]] int pickObject(Vec3 origin, Vec3 direction) const;
     void replaceGeometry(std::vector<Triangle> geometry);
     [[nodiscard]] std::optional<Vec3> pick(Vec3 origin, Vec3 direction) const;
 
 private:
     struct GeometryState {
         std::vector<Triangle> triangles;
+        std::vector<SceneObject> objects;
         std::optional<Aabb> bounds;
     };
     std::vector<GeometryState> undo_;
+    std::vector<GeometryState> redo_;
+    std::vector<Triangle> base_;
+    std::vector<SceneObject> objects_;
+    std::vector<int> owners_;
+    [[nodiscard]] std::optional<std::pair<float, std::size_t>> rayHit(Vec3 origin,
+                                                                      Vec3 direction) const;
+    bool restore(std::vector<GeometryState>& from, std::vector<GeometryState>& to);
 };
 
 [[nodiscard]] Document loadDocument(const std::filesystem::path& path);

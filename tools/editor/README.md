@@ -1,6 +1,6 @@
 # Navigation Studio
 
-Éditeur de bureau C++20, Dear ImGui docking et Sokol : Direct3D 11 sous Windows,
+Éditeur de bureau C++20, Dear ImGui docking, ImGuizmo et Sokol : Direct3D 11 sous Windows,
 OpenGL sous Linux et Metal sous macOS. Sources tierces épinglées, licences et SHA-256
 dans `vendor/manifest.json`, sans téléchargement pendant la compilation.
 Les headers Sokol sont conservés sans modification.
@@ -21,10 +21,20 @@ Windows ARM64 et Linux ARM64/WSL.
 
 ## Utilisation
 
-- **Vue 3D** : navigation et calques sélectionnables, filtrage par acteur.
-- **Édition terrain** : surface et triangulation, caméra indépendante. Générer un
-  terrain, choisir Élever/Creuser et cliquer pour sculpter ; Bloc ajoute un solide
-  de la taille choisie au point cliqué. Annuler restaure la géométrie et ses bornes.
+- **Navigation & régions** : onglet de navigation, calques sélectionnables et filtrage
+  par acteur. Régions colore les polygones selon les véritables identifiants Recast ;
+  saisir un ID pour isoler une région, `-1` pour toutes. Masquer Terrain ou activer
+  Voir à travers pour inspecter les régions sous un plafond. Les IDs sont locaux au provider.
+- **Éditeur de terrain** : onglet 3D complet avec caméra indépendante, palette et
+  inspecteur. Blocs, dalles, murs, rampes, escaliers, échelles, colonnes et passerelles :
+  choisir puis cliquer, ou glisser depuis la palette. Un aperçu montre la forme à placer.
+  Sélection au clic ou dans la liste ; poignées **W** déplacement, **E** rotation,
+  **R** dimensions ; axes locaux/globaux, grille et aimantation réglables.
+  L'inspecteur conserve nom, transformation, segments et activation de chaque objet.
+- **Ctrl+D** duplique, **Suppr** retire, **F** cadre la sélection ; **Ctrl+Z / Ctrl+Y**
+  annulent/rétablissent l'édition. Une manipulation continue crée une seule étape.
+  Générer remplace le terrain et ses objets ; Élever/Creuser sculpte la surface de base.
+  Les échelles ont une géométrie éditable ; leur escalade physique n'est pas encore exécutée.
 - Bouton droit : orbite ; bouton central : déplacement ; molette : zoom ; Cadrer :
   adapter la caméra aux bornes. Les trois axes conservent la même échelle.
 - Outils Départ/Arrivée : placer les extrémités au clic, ou saisir leurs coordonnées.
@@ -36,7 +46,10 @@ Windows ARM64 et Linux ARM64/WSL.
 - **Importer** ou déposer un fichier : OBJ Y-up, scénario du laboratoire JSON,
   scène sauvegardée JSON ou capture Minecraft `.btscase` versions 1 à 6. Le codec
   Minecraft et la conversion d'axes restent dans `platforms/minecraft/tools/editor`.
-  Enregistrer écrit une scène autonome (géométrie, acteurs, politiques et calques).
+  Enregistrer écrit une scène autonome (surface, objets paramétriques, acteurs,
+  politiques et calques). Le schéma 2 conserve les objets ; les scènes du schéma 1 restent lisibles.
+  Les chemins relatifs partent du dossier depuis lequel le logiciel est lancé ;
+  un chemin absolu ou le dépôt d'un fichier évite cette dépendance.
 
 ## Tests et images reproductibles
 
@@ -46,7 +59,7 @@ build/Linux/editor/tools/editor/beyond-the-stars.editor-tests \
   test/fixtures/recast-v1.6.0/dungeon.obj \
   tools/editor/tests/fixtures/codec-roundtrip.btscase build/editor-evidence
 build/Linux/editor/tools/editor/beyond-the-stars.editor \
-  build/editor-evidence/edited-terrain.json --capture build/editor-evidence/terrain.ppm
+  build/editor-evidence/edited-terrain.json --view terrain --capture build/editor-evidence/terrain.ppm
 build/Linux/editor/tools/editor/beyond-the-stars.editor \
   build/editor-evidence/avoidance-crossing.json --steps 1200 \
   --capture build/editor-evidence/avoidance.ppm
@@ -54,7 +67,7 @@ build/Linux/editor/tools/editor/beyond-the-stars.editor \
 
 Sous Linux sans écran, préfixer les captures par `xvfb-run -a` (paquet `xvfb`).
 `python tools/editor/capture_scenarios.py --build <dossier-exécutables> --output <dossier-preuves>`
-automatise les contrats et les trois captures terrain/avoidance/Minecraft. La CI
+automatise les contrats et cinq captures : terrain, objets, régions Recast, avoidance et Minecraft. La CI
 Linux l'exécute sous Xvfb et conserve images, journaux et empreintes du binaire.
 Le PPM provient du framebuffer natif, GUI et terrain compris ; aucune image de
 substitution. Capture implémentée Windows/Linux, pas encore Metal. Le test Java
@@ -62,9 +75,12 @@ substitution. Capture implémentée Windows/Linux, pas encore Metal. Le test Jav
 
 ## Architecture et limites actuelles
 
-`document` possède les données et l'annulation ; `scene_io` la persistance ; `runner`
+`document` possède la scène ; `scene_object` les primitives et transformations ;
+`scene_history` assemble la géométrie et possède annulation/rétablissement ;
+`scene_io` la persistance ; `runner`
 appelle les providers, MotionPlan, MovementController et LocalAvoidanceSystem natifs.
-`panels` gère les commandes ; `viewport` et `render_target` le rendu. Le terrain
+`panels` gère les commandes et `object_panel` la palette/inspection ; `viewport`
+partage les mêmes matrices entre rendu, sélection et ImGuizmo ; `render_target` isole le framebuffer. Le terrain
 procédural et les solides réutilisent `test/lab`, le lecteur OBJ est partagé dans
 `tools/scene`. Aucun algorithme de navigation n'est réimplémenté dans l'interface.
 
@@ -74,7 +90,7 @@ télémétries et les builds asynchrones restent à raccorder. Importer un scén
 laboratoire importe sa géométrie et son acteur ; son obstacle mobile et son exécution
 physique ne sont pas rejoués. Un croisement ORCA parfaitement symétrique peut rester
 bloqué : le test conserve ce résultat, sans prétendre que les acteurs arrivent.
-Budgets : 2 millions de triangles, 128 acteurs importés, 8 annulations sous budget
+Budgets : 2 millions de triangles, 4 096 objets, 128 acteurs importés, 8 annulations sous budget
 géométrique, 200 000 primitives par vue, 10 000 positions de trace par acteur.
 Les captures de validation et limitations sont suivies par `EDIT-001`.
 

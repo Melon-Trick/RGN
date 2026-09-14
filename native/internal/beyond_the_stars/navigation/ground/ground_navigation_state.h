@@ -40,6 +40,7 @@ struct GroundNavigationProvider::Implementation {
     GroundField field{};
     GroundBuildSettings settings{};
     std::vector<GroundDebugLink> rejectedLinks;
+    std::vector<std::uint16_t> polygonRegions;
     mutable std::mutex traceMutex;
     mutable QueryTrace lastTrace;
 };
