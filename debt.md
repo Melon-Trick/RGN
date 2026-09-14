@@ -1230,6 +1230,16 @@ convexes, bords, trous, étages voisins, gabarits positifs et passage Engine/C/J
 
 ## REG-002 — Variabilité du chronométrage sur la machine WSL — ouverte
 
+Le dernier lot ajoute les contrôles partagés aux temps internes des catalogues.
+Les 20 scénarios passent sur 52 exécutions, et les 36 tests du framework passent
+sous Windows/WSL. `bounded-wall-pressure-64` mesure 49,014 / 49,474 / 50,946 ms
+(référence/candidat/contrôle). La campagne globale reste refusée : après 87 tests
+par version, le contrat streaming mesure 343,478 ms pour 320 ms, sur le même
+exécutable que le lot d'estimations. Le rejeu séparé des catalogues ne l'annule pas.
+Prochaine action : caractériser la variation du temps interne streaming et de
+l'environnement, sans changer les plafonds ni relancer jusqu'au vert. L'origine
+système précise reste inconnue. [Protocole, preuves et image](test/benchmarks/reports/catalog-controls-20260914/README.md).
+
 Le 14 septembre, la campagne Ground passe ses tests, ses 21 benchmarks contrôlés
 et le streaming, puis échoue sur `bounded-wall-pressure-64` du catalogue stress :
 médianes 51,1809715 / 59,6264025 ms, maximum autorisé 56,29906865 ms. Les exécutables
@@ -1238,7 +1248,7 @@ Les 20 scénarios gardent leurs résultats fonctionnels ; aucune différence de
 programme ne peut expliquer cet écart de mesure. Le résultat reste bloquant et
 la cause système précise non établie. Prochaine action : caractériser ce cas et
 les mesures internes des extensions, que les contrôles de durées de processus
-des 21 benchmarks ne couvrent pas. [Preuves conservées](test/benchmarks/reports/ground-estimates-20260914/README.md).
+des 21 benchmarks ne couvraient pas dans ce lot. [Preuves conservées](test/benchmarks/reports/ground-estimates-20260914/README.md).
 
 Le lot Morton produit un refus `world-state` avec deux exécutables de SHA-256
 identique : médianes 42,3013 / 48,0161 ms, limite 47,3013 ms. Le contrôle reste

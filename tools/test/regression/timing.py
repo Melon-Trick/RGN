@@ -46,6 +46,12 @@ def assess(before, after, timing, controls=None):
     return check
 
 
+def measurement_order(pair, reference, candidate, control=None):
+    """Keep the candidate between reference roles and alternate primary-pair order."""
+    versions = (reference, candidate, control) if control is not None else (reference, candidate)
+    return versions if pair % 2 == 0 else tuple(reversed(versions))
+
+
 def measure_benchmark(name, commands, timing, rules, report, timeout):
     controlled = timing.get("reference_controls", False)
     versions = ("reference", "candidate", "reference_control") if controlled else ("reference", "candidate")
@@ -58,9 +64,7 @@ def measure_benchmark(name, commands, timing, rules, report, timeout):
         entry["checked_metrics"] = compare_metrics(results["reference"], results["candidate"], rules)
         entry["warmups"].append(results)
     for pair in range(timing["rounds"]):
-        # Candidate stays between two executions of the reference. Alternation
-        # preserves the historical R/C versus C/R ordering of the primary pair.
-        order = versions if pair % 2 == 0 else tuple(reversed(versions))
+        order = measurement_order(pair, "reference", "candidate", "reference_control" if controlled else None)
         metrics = {}
         for version in order:
             argv = commands["reference" if version == "reference_control" else version]

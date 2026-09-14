@@ -3875,6 +3875,15 @@ Conserver l'environnement, les mesures brutes et leur dispersion dans le rapport
 Ce diagnostic porte sur les durées de processus ; les contrôles spécialisés des
 requêtes streaming et des catalogues gardent leurs mesures et plafonds propres.
 
+Le 14 septembre, appliquer aussi ce contrôle aux temps internes de chaque
+scénario des catalogues d'évitement. Partager l'ordre des rôles et l'évaluation
+des médianes avec le moteur général ; ne pas copier une seconde politique de
+bruit dans l'adaptateur. Conserver les chauffes et les résultats des trois rôles,
+vérifier également l'identité fonctionnelle du contrôle, puis collecter tous les
+refus de temps sur l'inventaire fixé. Les erreurs fonctionnelles restent fatales.
+Les empreintes identiques sont un diagnostic, jamais une exemption de seuil.
+[Protocole et preuves](test/benchmarks/reports/catalog-controls-20260914/README.md).
+
 Des médianes cohérentes ne prouvent pas l'absence de bruit. REG-002 reste ouverte
 pour caractériser les machines de référence ; aucun seuil n'est recalibré
 automatiquement à partir d'une série favorable.

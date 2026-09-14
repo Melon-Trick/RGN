@@ -11,7 +11,7 @@ indiquent des usages possibles, pas une mesure de fréquence d'exécution.
 | `format` | Formatage C++ et Java, Windows et Linux | `run_clang_format.*`, `run_java_format.ps1` |
 | `lint` | Analyse statique, duplication et couverture du parseur | [Recettes et contrôles](lint/DUPLICATION.md) |
 | `test` | Framework de non-régression, benchmarks, calibration et tests Windows | [Framework](test/NATIVE_REGRESSION.md) |
-| `visualization` | Images issues des captures natives ; génération automatisée via CTest | `run_obstacle_evidence.py`, renderers Ground, motion et mesures streaming |
+| `visualization` | Images issues des captures natives ; génération automatisée via CTest | `run_obstacle_evidence.py`, renderers Ground, motion, streaming et [mesures des catalogues](test/NATIVE_REGRESSION.md#reference-controls-and-machine-calibration) |
 | `profiling` | Flamegraphs ; autres analyseurs disponibles à la demande | [Installation sélective](profiling/README.md) |
 | `rerun` | Viewer optionnel du laboratoire et télémétrie native | [Usage et installation](rerun/README.md) |
 | `codebase-memory-mcp` | Fork local optionnel pour explorer le code ; limites suivies par TOOL-001 | [Installation et limites](codebase-memory-mcp/README.md) |

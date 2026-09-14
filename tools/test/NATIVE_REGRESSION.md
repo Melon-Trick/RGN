@@ -223,10 +223,26 @@ process/functional failures still abort. Its `regression.json` has
 executable hashes. A successful calibration describes that campaign only; it
 does not approve a code change or automatically choose new thresholds.
 
-Reference controls currently cover whole-process manifest benchmarks. Streaming
-query phases and avoidance catalog scenario timings keep their existing paired
-checks and absolute limits; calibration does not run those extensions or CTest.
+Reference controls cover whole-process manifest benchmarks and each avoidance
+catalog scenario. Catalogs always use eight controlled triples by default (the
+configured round count is passed by the profile), retain warmups and raw samples,
+and share the scheduler and verdict calculation with the manifest benchmarks.
+Both reference roles use the same executable and catalog, and must preserve all
+functional metrics. A timing failure does not skip the remaining catalogs;
+process or functional failures still abort. Binary hashes and timing environment
+are retained. These controls do not measure OS scheduling or CPU frequency directly.
+Streaming query phases keep their existing paired checks and absolute limits;
+calibration does not run the extensions or CTest.
 Run the full regression gate for functional and domain validation.
+
+Render any measured catalog scenario with the existing visualization dependencies:
+
+```sh
+python3 tools/visualization/render_catalog_timing.py \
+  build/native-regression-report/catalogs/regression.json build/catalog-timing.png \
+  --catalog avoidance_stress.json --scenario bounded-wall-pressure-64 \
+  --context 'Release · WSL ARM64'
+```
 
 On WSL, prefer a Linux output directory such as `/tmp/native-timing-calibration`
 and copy the completed report afterward. Reading an active `regression.json`

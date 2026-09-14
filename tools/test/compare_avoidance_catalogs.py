@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 from regression.core import Report, compare_metrics, digest, parse_metrics, relative_timing_check, text_sha
+from regression.timing import assess, environment, measurement_order
 
 RULES = {"timing_pattern": "^(wall_clock_milliseconds|agent_steps_per_second)$", "resource_pattern": "(?!)"}
 CHECKS = {"finite", "deterministic", "progress", "completion", "penetration", "bounds", "runtime"}
@@ -42,6 +43,38 @@ def checked_scenarios(result, catalog):
     return rows
 
 
+def measure_catalog(paths, binaries, catalog, timing, report, entry):
+    name = paths["before"].stem
+    versions = ("before", "after", "before_control")
+    entry.update(warmups=[], samples={version: [] for version in versions})
+    for iteration in range(timing["warmups"] + timing["rounds"]):
+        pair = iteration - timing["warmups"]
+        order = ("before", "after") if pair < 0 else measurement_order(pair, *versions)
+        rows = {}
+        for role in order:
+            version = "before" if role == "before_control" else role
+            output = report.output / f"{name}-{iteration}-{role}.json"
+            output.unlink(missing_ok=True)
+            report.run(f"{name}-{iteration}-{role}",
+                       [binaries[version], "--catalog", paths[version], "--output", output], 180)
+            rows[role] = checked_scenarios(json.loads(output.read_text(encoding="utf-8")), catalog)
+            if pair >= 0:
+                entry["samples"][role].append(rows[role])
+        if pair < 0:
+            entry["warmups"].append(rows)
+        for scenario in rows["before"]:
+            compare_metrics(rows["before"][scenario], rows["after"][scenario], RULES)
+            if pair >= 0:
+                compare_metrics(rows["before"][scenario], rows["before_control"][scenario], RULES)
+                compare_metrics(rows["before_control"][scenario], rows["before"][scenario], RULES)
+    entry["timing"] = {}
+    for scenario in entry["samples"]["before"][0]:
+        times = {role: [float(row[scenario]["wall_clock_milliseconds"]) for row in runs]
+                 for role, runs in entry["samples"].items()}
+        entry["timing"][scenario] = assess(times["before"], times["after"], timing, times["before_control"])
+    report.save()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("before-source", "after-source", "before-library", "after-library", "output"):
@@ -59,6 +92,9 @@ def main():
         # Shared validation rejects invalid policies before any native execution.
         relative_timing_check([1] * args.rounds, [1] * args.rounds,
                               args.maximum_regression_percent, args.jitter_ms)
+        timing = {"rounds": args.rounds, "warmups": args.warmups, "reference_controls": True,
+                  "maximum_regression_percent": args.maximum_regression_percent, "jitter_ms": args.jitter_ms}
+        report.data.update(timing_policy=timing, timing_environment=environment())
         sources = {"before": args.before_source.resolve(), "after": args.after_source.resolve()}
         libraries = {"before": args.before_library.resolve(), "after": args.after_library.resolve()}
         source_path = "test/benchmarks/src/avoidance_benchmarks.cpp"
@@ -78,36 +114,24 @@ def main():
                 f"-I{source / 'native/include'}", f"-I{source / 'test/integrations/json/include'}",
                 source / source_path, libraries[version], "-ldl", "-pthread", "-o", executable], 180)
             binaries[version] = executable
+        report.data["binaries_sha256"] = {version: digest(path) for version, path in binaries.items()}
         report.data["catalogs"] = {}
+        report.data["timing_failures"] = []
         for name, catalog_path in catalogs["before"].items():
             if text_sha(catalog_path) != text_sha(catalogs["after"][name]):
                 raise ValueError(f"Avoidance expectations changed; review required: {name}")
             catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-            samples = {"before": [], "after": []}
-            entry = {"sha256": text_sha(catalog_path), "samples": samples}
+            entry = {"sha256": text_sha(catalog_path)}
             report.data["catalogs"][name] = entry
-            for pair in range(args.rounds + args.warmups):
-                rows = {}
-                for version in (("before", "after") if pair % 2 == 0 else ("after", "before")):
-                    output = report.output / f"{catalog_path.stem}-{pair}-{version}.json"
-                    output.unlink(missing_ok=True)
-                    report.run(f"{catalog_path.stem}-{pair}-{version}",
-                        [binaries[version], "--catalog", catalogs[version][name], "--output", output], 180)
-                    rows[version] = checked_scenarios(json.loads(output.read_text(encoding="utf-8")), catalog)
-                    if pair >= args.warmups:
-                        samples[version].append(rows[version])
-                for scenario in rows["before"]:
-                    compare_metrics(rows["before"][scenario], rows["after"][scenario], RULES)
-            entry["timing"] = {}
-            for scenario in samples["before"][0]:
-                times = {version: [float(row[scenario]["wall_clock_milliseconds"]) for row in runs]
-                         for version, runs in samples.items()}
-                entry["timing"][scenario] = relative_timing_check(times["before"], times["after"],
-                    args.maximum_regression_percent, args.jitter_ms)
+            measure_catalog({version: paths[name] for version, paths in catalogs.items()},
+                            binaries, catalog, timing, report, entry)
+            report.data["timing_failures"].extend(
+                {"catalog": name, "scenario": scenario, "verdict": check["verdict"]}
+                for scenario, check in entry["timing"].items() if not check["passed"])
             report.save()
-            if not all(result["passed"] for result in entry["timing"].values()):
-                raise ValueError(f"Avoidance scenario slowdown: {name}")
-        report.data["passed"] = True
+        report.data["passed"] = not report.data["timing_failures"]
+        if not report.data["passed"]:
+            report.data["error"] = "Avoidance timing checks failed; see timing_failures"
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.SubprocessError) as error:
         report.data["error"] = str(error)
     finally:

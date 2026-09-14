@@ -1,0 +1,45 @@
+{
+  "candidate_base_commit": "175b6ae9",
+  "reference_commit": "cd3844e1",
+  "hash_encoding": "UTF-8 with universal newlines (LF)",
+  "source_sha256": {
+    "tools/test/compare_avoidance_catalogs.py": "8f64fabb0a37ee13d58f8621bd7a7446a6cb9906519fec2794aace43b3cf1391",
+    "tools/test/regression/timing.py": "2583bf5a1fff22c4a1635f34ea08137c50a12e5f73f9ccedfcbd311d3da4edd0",
+    "tools/test/test_regression_catalogs.py": "f43dd372746c179d5f1c6677482130317ebfca1ea731e1fc878d63117195d425",
+    "tools/visualization/render_catalog_timing.py": "51377db165d8d1e114f2dade370739b19eaa4b30b6df547de803353fff30977b"
+  },
+  "unit_tests": {
+    "windows": 36,
+    "wsl": 36,
+    "passed": true
+  },
+  "native_source_changed": false,
+  "historical_failure": "../ground-estimates-20260914/catalogs.json.gz",
+  "campaign_passed": false,
+  "functional_tests": {
+    "reference": 87,
+    "candidate": 87
+  },
+  "benchmark_contracts": null,
+  "benchmark_contract_results": {
+    "executed": 21,
+    "failed": [
+      "beyond-the-stars.benchmark-contract.ground-streaming"
+    ]
+  },
+  "controlled_benchmarks": 0,
+  "streaming_binary_sha256": "96b9e15bdcdbf79eb6fdc5507c03408318e21764e97eda5340a9b788abba2759",
+  "streaming_binary_identical_to_previous_run": true,
+  "global_failure": "benchmark-contracts failed (8); see /tmp/reg002-catalog-controls-full/benchmark-contracts.log",
+  "catalogs": {
+    "scope": "Independent extension run; not a global campaign approval",
+    "passed": true,
+    "failures": [],
+    "binaries_sha256": {
+      "before": "f364301c11d52bcbb5eece744ff1453f981cce4d6e93e252fb00bd185189fc5a",
+      "after": "f364301c11d52bcbb5eece744ff1453f981cce4d6e93e252fb00bd185189fc5a"
+    },
+    "scenarios": 20,
+    "executions": 52
+  }
+}
