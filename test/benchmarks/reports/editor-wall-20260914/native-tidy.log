@@ -1,0 +1,14 @@
+[1/6] Processing file /mnt/c/Users/riege/Documents/perso/BeyondTheStars/native/src/motion/control/movement_controller.cpp.
+48 warnings generated.
+[2/6] Processing file /mnt/c/Users/riege/Documents/perso/BeyondTheStars/native/src/motion/following/navigation_path_follower.cpp.
+95 warnings generated.
+[3/6] Processing file /mnt/c/Users/riege/Documents/perso/BeyondTheStars/native/src/motion/following/navigation_progress_monitor.cpp.
+119 warnings generated.
+[4/6] Processing file /mnt/c/Users/riege/Documents/perso/BeyondTheStars/native/tests/path_following_tests.cpp.
+170 warnings generated.
+[5/6] Processing file /mnt/c/Users/riege/Documents/perso/BeyondTheStars/native/tests/movement_controller_tests.cpp.
+221 warnings generated.
+[6/6] Processing file /mnt/c/Users/riege/Documents/perso/BeyondTheStars/native/tests/ground_trajectory_tests.cpp.
+270 warnings generated.
+Suppressed 270 warnings (270 in non-user code).
+Use -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.

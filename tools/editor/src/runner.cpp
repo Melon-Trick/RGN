@@ -177,6 +177,7 @@ bool Runner::stepFrame(const Document& document) {
         MovementState observation;
         observation.position = actor.position;
         observation.velocity = actor.velocity;
+        observation.acceleration = actor.acceleration;
         MovementCommand command;
         if (actor.actions) {
             auto frame = actor.actions->step(actor.position, actor.velocity, timeStep);
@@ -239,19 +240,18 @@ bool Runner::stepFrame(const Document& document) {
     for (auto& actor : actors_) {
         if (!actor.runnable)
             continue;
-        const auto next = actor.actionPosition
-                              ? std::optional{*actor.actionPosition + actor.avoidanceOffset}
-                              : avoidance_->position(actor.avoidanceId);
         const auto velocity = avoidance_->velocity(actor.avoidanceId);
-        if (!next || !velocity)
+        if (!velocity)
             return false;
+        // Motion certifies feet + velocity * dt. Integrating at the body's centre
+        // and subtracting its offset can round to a different unsupported point.
+        const auto next = actor.actionPosition.value_or(actor.position + *velocity * timeStep);
         const auto* plan = actor.actions ? (actor.actionSupport ? &*actor.actionSupport : nullptr)
                                          : actor.controller.motionPlan();
         const auto* constraint = plan ? plan->constraint() : nullptr;
         if (!actor.actionPosition
             && (!constraint
-                || !constraint->permitsSegment(
-                    actor.position, *next - actor.avoidanceOffset, plan->clearanceRadius()))) {
+                || !constraint->permitsSegment(actor.position, next, plan->clearanceRadius()))) {
             for (auto& stopped : actors_)
                 stopped.velocity = {};
             actor.status = "Arret : sortie du support";
@@ -260,7 +260,7 @@ bool Runner::stepFrame(const Document& document) {
             message = "Pas refuse hors support : reset necessaire";
             const auto index = static_cast<std::size_t>(&actor - actors_.data());
             report_.agents[index].navigation = RunVerdict::failed;
-            fail(index, "support_exit", actor.status, *next - actor.avoidanceOffset);
+            fail(index, "support_exit", actor.status, next);
             report_.stopped = true;
             stepMs = elapsedMilliseconds(started);
             return false;
@@ -279,10 +279,10 @@ bool Runner::stepFrame(const Document& document) {
                 continue;
             const auto& other = actors_[j];
             const auto otherNext = other.actionPosition.value_or(
-                other.runnable ? avoidance_->position(other.avoidanceId)
-                                         .value_or(other.position + other.avoidanceOffset)
-                                     - other.avoidanceOffset
-                               : other.position);
+                other.position
+                + (other.runnable
+                       ? avoidance_->velocity(other.avoidanceId).value_or(Vec3{}) * timeStep
+                       : Vec3{}));
             hit = BodyAudit::actors(document.actors[i],
                                     actor.position,
                                     *actor.actionPosition,
@@ -303,15 +303,19 @@ bool Runner::stepFrame(const Document& document) {
     for (auto& actor : actors_) {
         if (!actor.runnable)
             continue;
+        const auto previousVelocity = actor.velocity;
         if (actor.actionPosition) {
             actor.velocity = (*actor.actionPosition - actor.position) / timeStep;
             actor.position = *actor.actionPosition;
             if (!avoidance_->setPosition(actor.avoidanceId, actor.position + actor.avoidanceOffset))
                 return false;
         } else {
-            actor.position = *avoidance_->position(actor.avoidanceId) - actor.avoidanceOffset;
             actor.velocity = *avoidance_->velocity(actor.avoidanceId);
+            actor.position += actor.velocity * timeStep;
+            if (!avoidance_->setPosition(actor.avoidanceId, actor.position + actor.avoidanceOffset))
+                return false;
         }
+        actor.acceleration = (actor.velocity - previousVelocity) / timeStep;
         if (actor.trail.size() < 10'000)
             actor.trail.push_back(actor.position);
     }

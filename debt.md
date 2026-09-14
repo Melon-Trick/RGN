@@ -606,6 +606,17 @@ le suivi continu. Une arrivée proche mais hors support est refusée, de même q
 d'un plan connu incompatible ou mal formé. Cela ne certifie pas la trajectoire physique résultant
 de l'accélération/du jerk, ni l'exécution Minecraft ; les limites KIN-001 restent ouvertes.
 
+Le lot `editor-wall` du 14 septembre prolonge ce contrôle jusqu'au pas effectivement
+émis par le contrôleur (`position + vitesse × dt`). Le rapport utilisateur reproduit
+un dépassement de cible d'environ 1,042 mm au pas 649, malgré un bake correctement
+dimensionné. Coins retenus, freinage discret avec anticipation du jerk et réparation
+numérique bornée permettent l'arrivée avec les oracles inchangés ; l'hôte valide
+toujours les modifications ultérieures par ORCA. Le moniteur distingue approche
+lente, déplacement du point visé et récupération réelle d'un blocage.
+[Régressions et limites](test/benchmarks/reports/editor-wall-20260914/README.md).
+Cette garantie de pas n'est ni une simulation des contacts ni une garantie
+d'arrivée universelle ; les cases générales de dynamique/confort restent ouvertes.
+
 <a id="pub-001"></a>
 
 ## PUB-001 — Rollback de publication Ground et échec du raffinement
@@ -1442,6 +1453,11 @@ Admission initiale : les corps en chevauchement détectés par Jolt ne peuvent
 plus lancer le premier pas, même sans pause automatique. Diagnostic explicite,
 reset, undo, gabarits, plafonds et paires d'agents vérifiés Windows/Linux ;
 [preuves](test/benchmarks/reports/editor-start-20260914/README.md).
-Prochaine action : reproduire le départ de la capture utilisateur depuis son
-rapport JSON ; traiter la pose sur terrain réel et les collisions du suivi,
-sans confondre refus initial et placement automatique garanti hors des solides.
+Le JSON utilisateur est maintenant retenu et rejoué : son échec à 10,82 s est
+une sortie de support, pas une collision Jolt. Le défaut principal est dans le
+suivi natif ; l'éditeur ajoute deux incohérences corrigées (accélération observée
+omise et intégration centre/pieds). Les huit rejeux du mur couvrent natif seul /
+éditeur, original / édition, aller / retour ; les contrôles indépendants restent
+actifs. [Preuves](test/benchmarks/reports/editor-wall-20260914/README.md).
+Prochaine action : les autres parcours physiques et le confort global, sans
+confondre refus initial et placement automatique garanti hors des solides.

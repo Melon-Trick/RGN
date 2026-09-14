@@ -3978,6 +3978,36 @@ connecteur distinct. L’ajout de points ne crée pas de support de corridor :
 l’audit strict conserve les refus supplémentaires. Régression rouge/verte,
 campagne globale et [preuves](test/benchmarks/reports/junction-endpoints-20260914/README.md).
 
+### Suivi du mur utilisateur — EDIT-001 / KIN-001, 14 septembre 2026
+
+Le gabarit est déjà transmis au bake, aux requêtes, au plan et aux audits Jolt.
+Le rapport réel `support_exit` révèle une autre frontière : la corde vers une
+cible visible ne certifie pas le déplacement après accélération et jerk.
+Conserver les coins nécessaires au support, freiner le fallback discret vers
+sa cible et valider le pas final avec l'oracle retenu. Une correction numérique
+bornée peut choisir un endpoint représentable sur la corde, mais doit prouver
+progression et respect des limites originales ; sinon refuser la commande.
+Ni epsilon de support élargi ni rayon du corps diminué.
+La borne R+2 historique de `fallback-steering` est étendue par les vérifications
+des coins (au plus R+1 points suivants par coin examiné) et du pas final
+(un test puis au plus 216 candidats). Mémoire auxiliaire constante, aucun
+nouveau stockage alloué pendant `update`. La campagne `native-all` du 15 septembre
+passe ses 21 comparatifs, 29 variantes streaming et 20 cas de catalogues ;
+aucun gain CPU ni profil exhaustif du pire cas à 216 candidats n'est revendiqué.
+
+Le suivi ordinaire de l'éditeur fournit l'accélération réellement observée et intègre aux pieds avant
+de resynchroniser le centre ORCA. Il contrôle encore le déplacement après
+évitement et les balayages corporels Jolt. Le suivi des courbes conserve sa
+politique de vitesse ; le correctif de freinage concerne le fallback discret.
+Un point de visée qui change d'indice ne réinitialise pas le suivi du corps.
+Une approche plus courte que le checkpoint peut adapter celui-ci ; une lente
+dérive après blocage ne constitue pas une récupération franche.
+
+Le cas utilisateur est conservé comme contrat natif seul et éditeur, avec
+édition et deux sens. [Diagnostic, rapports et limites](test/benchmarks/reports/editor-wall-20260914/README.md).
+Ne pas extrapoler à la physique de contact, à toutes les mutations ni au
+confort universel : KIN-001 et EDIT-001 demeurent partiels.
+
 ## Éditeur PC — EDIT-001
 
 L'éditeur reste un consommateur du moteur : `Document` possède la scène, `Runner`

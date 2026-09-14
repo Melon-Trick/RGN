@@ -97,3 +97,11 @@ add_test(NAME beyond-the-stars.editor-reports COMMAND beyond-the-stars.editor-re
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
     "${CMAKE_CURRENT_BINARY_DIR}/report-contracts")
 set_tests_properties(beyond-the-stars.editor-reports PROPERTIES LABELS "editor;collision;corpus" TIMEOUT 120)
+
+add_executable(beyond-the-stars.editor-wall-tests tests/wall_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-wall-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-wall-tests)
+add_test(NAME beyond-the-stars.editor-wall COMMAND beyond-the-stars.editor-wall-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/wall-support-report.json"
+    "${CMAKE_CURRENT_BINARY_DIR}/wall-contracts")
+set_tests_properties(beyond-the-stars.editor-wall PROPERTIES LABELS "editor;navigation;collision" TIMEOUT 120)

@@ -70,6 +70,34 @@ int main() {
     ok &= require(monitor.observe(9.89F, 0, 0.25F, false).status
                       == NavigationProgressStatus::progressing,
                   "updates that do not request motion must suspend native stall detection");
+    NavigationProgressMonitor slowMonitor({0.1F, 0.5F, 0.25F});
+    for (int step = 0; step < 30; ++step)
+        ok &= require(
+            slowMonitor.observe(1.F - static_cast<float>(step) * .0025F, 0, .1F, true, .025F).status
+                == NavigationProgressStatus::progressing,
+            "intentional low-speed progress must not false-stall");
+    for (int step = 0; step < 6; ++step)
+        static_cast<void>(slowMonitor.observe(.9275F, 0, .1F, true, .025F));
+    ok &= require(slowMonitor.snapshot().status == NavigationProgressStatus::stalled,
+                  "an immobile slow agent must still stall");
+    ok &= require(slowMonitor.observe(.9275F, 0, .1F, true, 0).status
+                      == NavigationProgressStatus::stalled,
+                  "zero expected speed must not manufacture observed progress");
+    NavigationProgressMonitor steeringMonitor({.1F, .5F, .25F});
+    for (std::size_t step = 0; step < 7; ++step)
+        static_cast<void>(steeringMonitor.observe(1, step, .1F, true, -1, false));
+    ok &= require(steeringMonitor.snapshot().status == NavigationProgressStatus::stalled
+                      && steeringMonitor.snapshot().pathPointIndex == 6,
+                  "advancing a look-ahead index cannot hide an immobile host");
+    for (int step = 1; step <= 60; ++step)
+        ok &= require(
+            steeringMonitor.observe(1.F - static_cast<float>(step) * .002F, 6, .1F, true, -1, false)
+                    .status
+                == NavigationProgressStatus::stalled,
+            "slow creep must not clear a stall by eventually crossing an old checkpoint");
+    ok &= require(steeringMonitor.observe(.8F, 6, .1F, true, -1, false).status
+                      == NavigationProgressStatus::progressing,
+                  "fresh movement at a sufficient rate must recover from stall");
     Path large;
     large.points.resize(10'000);
     for (std::size_t index = 0; index < large.points.size(); ++index)

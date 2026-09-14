@@ -106,6 +106,7 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
         || !motion_detail::steeringStartPermitted(constraint, position, clearanceRadius))
         return result;
 
+    bool retainedCorner = false;
     while (cursor_ + 1 < path().points.size()) {
         const Vec3 waypoint = path().points[cursor_].position;
         const bool reached = distance(position, waypoint) <= settings_.waypointTolerance;
@@ -118,6 +119,32 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
         }
         if (!reached && !passed)
             break;
+        // Proximity alone must not discard a corner needed to stay on the support.
+        // Otherwise look-ahead refinement approaches the blocked chord's boundary
+        // instead of preserving the waypoint that leads around it.
+        if (constraint
+            && !constraint->permitsSegment(
+                position, path().points[cursor_ + 1].position, clearanceRadius)) {
+            bool visible = false;
+            float lookAhead = distance(position, path().points[cursor_ + 1].position);
+            for (std::size_t next = cursor_ + 2;
+                 next < path().points.size() && next - cursor_ - 1 <= maximumSteeringRefinements;
+                 ++next) {
+                lookAhead +=
+                    distance(path().points[next - 1].position, path().points[next].position);
+                if (lookAhead > settings_.lookAheadDistance)
+                    break;
+                if (constraint->permitsSegment(
+                        position, path().points[next].position, clearanceRadius)) {
+                    visible = true;
+                    break;
+                }
+            }
+            if (!visible) {
+                retainedCorner = true;
+                break;
+            }
+        }
         accumulateLength(
             -static_cast<double>(distance(waypoint, path().points[cursor_ + 1].position)),
             suffixDistance_,
@@ -167,19 +194,26 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
         }
         return Target{target, targetIndex};
     };
-    const auto selected = motion_detail::visibleSteeringTarget(constraint,
-                                                               position,
-                                                               clearanceRadius,
-                                                               0.0F,
-                                                               settings_.lookAheadDistance,
-                                                               maximumSteeringRefinements,
-                                                               sampleTarget);
+    const auto selected =
+        retainedCorner ? (constraint->permitsSegment(
+                              position, path().points[cursor_].position, clearanceRadius)
+                              ? std::optional<Target>{{path().points[cursor_].position, cursor_}}
+                              : std::nullopt)
+                       : motion_detail::visibleSteeringTarget(constraint,
+                                                              position,
+                                                              clearanceRadius,
+                                                              0.0F,
+                                                              settings_.lookAheadDistance,
+                                                              maximumSteeringRefinements,
+                                                              sampleTarget);
     if (!selected)
         return result;
     const Vec3 target = selected->position;
+    if (retainedCorner && target == position)
+        return result;
     const auto targetIndex = selected->index;
 
-    const Vec3 direction = (target - position).normalized();
+    const Vec3 direction = (target - position).normalized(0);
     result.remainingDistance = remainingDistance(position);
     const float slowdown =
         std::clamp(result.remainingDistance / settings_.slowdownDistance, 0.0F, 1.0F);
@@ -187,14 +221,18 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
     const float maximumSpeed = trajectorySpeed > 0.0F
                                    ? std::min(settings_.maximumSpeed, trajectorySpeed)
                                    : settings_.maximumSpeed;
-    const Vec3 requestedVelocity = direction * (maximumSpeed * slowdown);
+    const float requestedSpeed =
+        constraint ? std::min(maximumSpeed * slowdown, distance(position, target) / deltaTime)
+                   : maximumSpeed * slowdown;
+    result.speedLimit = maximumSpeed;
+    const Vec3 requestedVelocity = direction * requestedSpeed;
     Vec3 velocityDelta = requestedVelocity - currentVelocity;
     const float maximumDelta = settings_.maximumAcceleration * deltaTime;
     if (velocityDelta.lengthSquared() > maximumDelta * maximumDelta)
         velocityDelta = velocityDelta.normalized() * maximumDelta;
 
     result.velocity = currentVelocity + velocityDelta;
-    result.direction = result.velocity.normalized();
+    result.direction = result.velocity.normalized(0);
     const Vec3 trajectoryFacing = path().points[targetIndex].facingDirection;
     result.hasFacingDirection = trajectoryFacing.lengthSquared() > 1.0e-8F;
     result.facingDirection = trajectoryFacing.lengthSquared() > 1.0e-8F

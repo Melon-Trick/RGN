@@ -229,6 +229,19 @@ bool fallbackSteering() {
                           && plan.constraint()->permitsSegment(
                               state.position, command.target, plan.clearanceRadius()),
                       "discrete look-ahead must not cut outside an L-shaped corridor");
+    MovementController approachingEdge({}, settings);
+    ok &= require(approachingEdge.setMotionPlan(plan), "edge overshoot plan");
+    static_cast<void>(approachingEdge.update(state, 0.05F));
+    MovementState edgeState;
+    edgeState.position = {3.99F, 1, 0};
+    edgeState.velocity = {3, 0, 0};
+    const auto edgeCommand = approachingEdge.update(edgeState, 0.05F);
+    ok &= require(!edgeCommand.valid
+                      || plan.constraint()->permitsSegment(
+                          edgeState.position,
+                          edgeState.position + edgeCommand.desiredVelocity * 0.05F,
+                          plan.clearanceRadius()),
+                  "a visible target cannot certify an accelerated step outside support");
     state.position = {1, 1, 1};
     ok &= require(!controller.update(state, 0.05F).valid,
                   "discrete fallback must reject observed positions on a different floor");

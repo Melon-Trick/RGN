@@ -1,0 +1,145 @@
+Start testing: Sep 14 22:24 CEST
+----------------------------------------------------------
+5/22 Testing: beyond-the-stars.editor-input
+5/22 Test: beyond-the-stars.editor-input
+Command: "/mnt/c/Users/riege/Documents/perso/BeyondTheStars/build/rerun-removal/tools/editor/beyond-the-stars.editor-input-tests"
+Directory: /mnt/c/Users/riege/Documents/perso/BeyondTheStars/build/rerun-removal/tools/editor
+"beyond-the-stars.editor-input" start time: Sep 14 22:24 CEST
+Output:
+----------------------------------------------------------
+ImGui agent input contracts passed
+<end of output>
+Test time =   0.13 sec
+----------------------------------------------------------
+Test Passed.
+"beyond-the-stars.editor-input" end time: Sep 14 22:24 CEST
+"beyond-the-stars.editor-input" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/22 Testing: beyond-the-stars.editor-contracts
+6/22 Test: beyond-the-stars.editor-contracts
+Command: "/mnt/c/Users/riege/Documents/perso/BeyondTheStars/build/rerun-removal/tools/editor/beyond-the-stars.editor-tests" "/mnt/c/Users/riege/Documents/perso/BeyondTheStars/test/fixtures/recast-v1.6.0/dungeon.obj" "/mnt/c/Users/riege/Documents/perso/BeyondTheStars/tools/editor/tests/fixtures/codec-roundtrip.btscase"
+Directory: /mnt/c/Users/riege/Documents/perso/BeyondTheStars/build/rerun-removal/tools/editor
+"beyond-the-stars.editor-contracts" start time: Sep 14 22:24 CEST
+Output:
+----------------------------------------------------------
+Crowd separation=0.346529 blocked=0
+-0.573264,0.116894,0.2 Bloque : progression nulle velocity=0.035458 preferred=0.05299 no_progress=2.33333 goal=12,1
+0.573264,0.116894,0.2 Bloque : progression nulle velocity=0.035458 preferred=0.05299 no_progress=2.33333 goal=-12,1
+Hill direction=0 rendered=76 coarse=14 peak=3.2
+Hill direction=1 rendered=76 coarse=14 peak=3.2
+Editor contracts passed
+<end of output>
+Test time =   1.84 sec
+----------------------------------------------------------
+Test Passed.
+"beyond-the-stars.editor-contracts" end time: Sep 14 22:24 CEST
+"beyond-the-stars.editor-contracts" time elapsed: 00:00:01
+----------------------------------------------------------
+
+7/22 Testing: beyond-the-stars.editor-vendor
+7/22 Test: beyond-the-stars.editor-vendor
+Command: "/usr/bin/python3" "/mnt/c/Users/riege/Documents/perso/BeyondTheStars/tools/editor/verify_vendor.py"
+Directory: /mnt/c/Users/riege/Documents/perso/BeyondTheStars/build/rerun-removal/tools/editor
+"beyond-the-stars.editor-vendor" start time: Sep 14 22:24 CEST
+Output:
+----------------------------------------------------------
+Verified 32 files in 5 pinned dependencies
+<end of output>
+Test time =   1.23 sec
+----------------------------------------------------------
+Test Passed.
+"beyond-the-stars.editor-vendor" end time: Sep 14 22:24 CEST
+"beyond-the-stars.editor-vendor" time elapsed: 00:00:01
+----------------------------------------------------------
+
+8/22 Testing: beyond-the-stars.editor-reports
+8/22 Test: beyond-the-stars.editor-reports
+Command: "/mnt/c/Users/riege/Documents/perso/BeyondTheStars/build/rerun-removal/tools/editor/beyond-the-stars.editor-report-tests" "/mnt/c/Users/riege/Documents/perso/BeyondTheStars/test/fixtures/recast-v1.6.0/dungeon.obj" "/mnt/c/Users/riege/Documents/perso/BeyondTheStars/build/rerun-removal/tools/editor/report-contracts"
+Directory: /mnt/c/Users/riege/Documents/perso/BeyondTheStars/build/rerun-removal/tools/editor
+"beyond-the-stars.editor-reports" start time: Sep 14 22:24 CEST
+Output:
+----------------------------------------------------------
+guided kind=2 body=0 steps=545
+guided kind=2 body=1 steps=545
+guided kind=1 body=0 steps=609
+guided kind=1 body=1 steps=609
+Hill navigation=incomplete failure=1
+recast-0-0-0 navigation=incomplete failed=0
+recast-0-0-1 navigation=incomplete failed=0
+recast-0-1-0 navigation=incomplete failed=0
+recast-0-1-1 navigation=incomplete failed=0
+recast-1-0-0 navigation=incomplete failed=0
+recast-1-0-1 navigation=incomplete failed=1
+recast-1-1-0 navigation=incomplete failed=0
+recast-1-1-1 navigation=incomplete failed=1
+recast-2-0-0 navigation=incomplete failed=0
+recast-2-0-1 navigation=incomplete failed=0
+recast-2-1-0 navigation=incomplete failed=0
+recast-2-1-1 navigation=incomplete failed=0
+recast-3-0-0 navigation=incomplete failed=0
+recast-3-0-1 navigation=incomplete failed=0
+recast-3-1-0 navigation=incomplete failed=0
+recast-3-1-1 navigation=incomplete failed=0
+recast-4-0-0 navigation=failed failed=1
+recast-4-0-1 navigation=failed failed=1
+recast-4-1-0 navigation=failed failed=1
+recast-4-1-1 navigation=failed failed=1
+recast-5-0-0 navigation=incomplete failed=0
+recast-5-0-1 navigation=incomplete failed=0
+recast-5-1-0 navigation=incomplete failed=0
+recast-5-1-1 navigation=incomplete failed=0
+recast-6-0-0 navigation=succeeded failed=0
+recast-6-0-1 navigation=succeeded failed=0
+recast-6-1-0 navigation=succeeded failed=0
+recast-6-1-1 navigation=succeeded failed=0
+recast-7-0-0 navigation=incomplete failed=1
+recast-7-0-1 navigation=incomplete failed=1
+recast-7-1-0 navigation=incomplete failed=1
+recast-7-1-1 navigation=incomplete failed=0
+External executable plans=28/32
+Run report contracts passed
+<end of output>
+Test time =   5.40 sec
+----------------------------------------------------------
+Test Passed.
+"beyond-the-stars.editor-reports" end time: Sep 14 22:24 CEST
+"beyond-the-stars.editor-reports" time elapsed: 00:00:05
+----------------------------------------------------------
+
+9/22 Testing: beyond-the-stars.editor-wall
+9/22 Test: beyond-the-stars.editor-wall
+Command: "/mnt/c/Users/riege/Documents/perso/BeyondTheStars/build/rerun-removal/tools/editor/beyond-the-stars.editor-wall-tests" "/mnt/c/Users/riege/Documents/perso/BeyondTheStars/tools/editor/tests/fixtures/wall-support-report.json" "/mnt/c/Users/riege/Documents/perso/BeyondTheStars/build/rerun-removal/tools/editor/wall-contracts"
+Directory: /mnt/c/Users/riege/Documents/perso/BeyondTheStars/build/rerun-removal/tools/editor
+"beyond-the-stars.editor-wall" start time: Sep 14 22:24 CEST
+Output:
+----------------------------------------------------------
+native arrival steps=3068
+wall-0-0 arrival steps=3069
+native arrival steps=3075
+wall-0-1 arrival steps=3076
+native arrival steps=3068
+wall-1-0 arrival steps=3069
+native arrival steps=3075
+wall-1-1 arrival steps=3076
+<end of output>
+Test time =   0.49 sec
+----------------------------------------------------------
+Test Passed.
+"beyond-the-stars.editor-wall" end time: Sep 14 22:24 CEST
+"beyond-the-stars.editor-wall" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Sep 14 22:24 CEST
+
+collision =   5.89 sec*proc
+
+corpus =   7.24 sec*proc
+
+editor =   9.09 sec*proc
+
+interaction =   0.13 sec*proc
+
+navigation =   2.33 sec*proc
+
+quality =   1.23 sec*proc

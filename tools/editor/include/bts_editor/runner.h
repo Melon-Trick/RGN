@@ -26,7 +26,7 @@ struct ActorState {
     beyond_the_stars::AgentId avoidanceId{};
     beyond_the_stars::PathResult route;
     beyond_the_stars::MovementController controller;
-    Vec3 position{}, velocity{}, preferred{};
+    Vec3 position{}, velocity{}, acceleration{}, preferred{};
     Vec3 avoidanceOffset{};
     std::vector<Vec3> trail;
     std::vector<Vec3> targets;

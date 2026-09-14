@@ -1,6 +1,6 @@
 # État des tickets
 
-Mis à jour le **14 septembre 2026**. Synthèse des 11 tickets actifs identifiés dans
+Mis à jour le **15 septembre 2026**. Synthèse des 11 tickets actifs identifiés dans
 [debt.md](debt.md), selon [convention.md](convention.md). Les tickets clos sont
 retirés du suivi actif ; Git conserve leur historique. Les rapports détaillent
 les configurations et limites ; les chiffres d'une clôture sont ceux de son lot.
@@ -8,6 +8,9 @@ La campagne complète du 14 septembre, `cdf47cf2` avec le correctif des endpoint
 passe sur la référence `cd3844e1` : 87/88 tests, 21 benchmarks, 29 variantes
 streaming et les catalogues. Le profil minimal reste celui du lot `a69ea794`.
 Le support strict et la fiabilité absolue de l’horloge WSL restent ouverts ; [preuves](test/benchmarks/reports/junction-endpoints-20260914/README.md).
+Le lot du mur utilisateur est validé le 15 septembre sur `445435c5` : 88 tests
+par version, 21 comparatifs, 29 variantes streaming et 20 scénarios de catalogues,
+plus les régressions éditeur Windows/Linux ; [preuves](test/benchmarks/reports/editor-wall-20260914/README.md).
 
 ## Suite prioritaire
 
@@ -20,13 +23,13 @@ Le support strict et la fiabilité absolue de l’horloge WSL restent ouverts ; 
 
 | Ticket | Type | Statut | Acquis | Prochaine action / limite | Preuve |
 | --- | --- | --- | --- | --- | --- |
-| [EDIT-001](debt.md#edit-001) | fonctionnalité | Partiel | Éditeur/terrain/imports, régions/corridors, rapports Jolt et chronologie ; réglages individuels, sauts et passages guidés via le service natif ; Rerun retiré et lanceurs vérifiés ; chevauchements initiaux bloqués, contrats Windows/Linux et 32 cas Recast rejoués | Reproduire la pose utilisateur depuis son JSON ; placement/support physique, dynamique/contact, départs de chute obstrués, alternatives de liens, streaming/hiérarchie, télémétries, macOS/grands imports | [Actions](test/benchmarks/reports/editor-actions-20260914/README.md), [rapports](test/benchmarks/reports/editor-reports-20260914/README.md), [lanceurs](test/benchmarks/reports/rerun-removal-20260914/README.md), [départs](test/benchmarks/reports/editor-start-20260914/README.md) |
+| [EDIT-001](debt.md#edit-001) | fonctionnalité | Partiel | Éditeur/terrain/imports, régions/corridors, rapports Jolt et chronologie ; actions natives, lanceurs et admission initiale ; mur utilisateur reproduit/corrigé, accélération observée et intégration aux pieds raccordées | Placement/support physique, dynamique/contact, départs de chute obstrués, alternatives de liens, streaming/hiérarchie, télémétries, macOS/grands imports | [Mur](test/benchmarks/reports/editor-wall-20260914/README.md), [actions](test/benchmarks/reports/editor-actions-20260914/README.md), [rapports](test/benchmarks/reports/editor-reports-20260914/README.md), [lanceurs](test/benchmarks/reports/rerun-removal-20260914/README.md), [départs](test/benchmarks/reports/editor-start-20260914/README.md) |
 | [STREAM-001](debt.md#stream-001) | bug | Partiel | 88 tests fonctionnels ; campagne globale du 14 septembre acceptée ; 1 536 comparaisons ; endpoints exacts préservés | Endpoints exacts corrigés ; audit strict refusé sur 2 110 points : plages de jonction et arrondis à examiner ; six extras, 49 écarts d’actions et campagne temporelle encore ouverts ; `.btscase` absent | [Audit et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md), [estimations](test/benchmarks/reports/ground-estimates-20260914/README.md) |
 | [LINT-002](debt.md#lint-002) | qualité | Ouvert | 254/270 unités passent ; 21 diagnostics sur 16 unités restent | Traiter les diagnostics, conserver les contrats des fixtures et refaire le scan global | [Dernier état](test/benchmarks/reports/morton-lut/README.md) |
 | [REG-002](debt.md#reg-002) | validation | Partiel | Contrôles partagés et diagnostic de timer interne ; 42 tests Windows/WSL ; pic streaming reproduit, divergence WSL/Windows d'environ 9 % observée avec OpenSSL et attente | Établir une horloge de référence fiable ; ne pas déduire les attentes par CPU moins temps écoulé ni appliquer une correction empirique ; origine des pics non établie | [Mesures et expériences indépendantes](test/benchmarks/reports/stream-diagnostic-20260914/README.md), [catalogues](test/benchmarks/reports/catalog-controls-20260914/README.md) |
 | [SEM-001](debt.md#sem-001) | architecture | Ouvert | Contrat fermé et critères de remplacement identifiés | Identités extensibles, composition déterministe, migration C++/C/Java, coût sans allocation par expansion | [Diagnostic et critères](debt.md#sem-001) |
 | [ARCH-001](debt.md#arch-001) | architecture | Partiel | Graphe de recherche déplacé dans Planning ; dépendance Motion → Providers retirée | Auditer les propriétaires réels et les couplages restants, au-delà des noms de dossiers | [Découpage et limites](debt.md#arch-001) |
-| [KIN-001](debt.md#kin-001) | validation | Partiel | Couverture des arcs, rails guidés C/Java et contact d'atterrissage renforcés | Support physique, gabarits non sphériques, mutations après publication et exécution réelle | [Contrats et lacunes](debt.md#kin-001) |
+| [KIN-001](debt.md#kin-001) | validation | Partiel | Arcs, rails guidés C/Java, contact d'atterrissage ; pas contraint après filtrage et régression du mur dans les deux sens | Confort global, support/contact physique, gabarits non sphériques, mutations après publication et exécution réelle | [Mur](test/benchmarks/reports/editor-wall-20260914/README.md), [contrats et lacunes](debt.md#kin-001) |
 | [PUB-001](debt.md#pub-001) | bug | Partiel | Rollback Ground, diagnostic Engine/C/Java et plusieurs transactions Volume vérifiés | Admission mémoire transversale, scratch et chevauchement des générations encore à couvrir | [Lots de publication](debt.md#pub-001), [actions mémoire](remaining.md#6-budget-mémoire-transversal-et-low-memory) |
 | [SURF-001](debt.md#surf-001) | fonctionnalité | Ouvert | Chemin intrinsèque et admission du scratch disponibles | Définir le contrat corporel, accepter les rayons positifs, fournir une contrainte retenue et valider plis/bords/trous | [Critères](debt.md#surf-001) |
 | [MC-001](debt.md#mc-001) | validation | Partiel | Facing natif, preview, replay et preuves Engine raccordés | Parcours physiques sur la version actuelle avec entrées ordinaires ; confort et fidélité visuelle en jeu à constater | [Acquis et essais manquants](debt.md#mc-001) |

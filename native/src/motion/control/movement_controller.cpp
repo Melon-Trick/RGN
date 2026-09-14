@@ -56,6 +56,84 @@ Vec3 stabilizedUp(Vec3 forward, Vec3 preferredUp) noexcept {
     return result.normalized();
 }
 
+float adjacentCoordinate(float value, int direction) {
+    if (direction == 0)
+        return value;
+    const float infinity = std::numeric_limits<float>::infinity();
+    return std::nextafter(value, direction < 0 ? -infinity : infinity);
+}
+
+float roundingAccelerationReserve(Vec3 position, Vec3 velocity, float deltaTime) {
+    const auto estimate = position + velocity * deltaTime;
+    const Vec3 quantum{adjacentCoordinate(estimate.x, 1) - estimate.x,
+                       adjacentCoordinate(estimate.y, 1) - estimate.y,
+                       adjacentCoordinate(estimate.z, 1) - estimate.z};
+    // Leave room for endpoint rounding and conversion back to velocity. This is
+    // not a geometry tolerance: every repaired step still passes the exact oracle
+    // and its acceleration/jerk are checked against the original agent limits.
+    return 4 * quantum.length() / (deltaTime * deltaTime);
+}
+
+bool certifyRoundedStep(const MotionPlan& plan,
+                        const NavigationAgentProfile& agent,
+                        const MovementState& state,
+                        Vec3 target,
+                        float deltaTime,
+                        MovementCommand& command) {
+    const auto* constraint = plan.constraint();
+    auto next = state.position + command.desiredVelocity * deltaTime;
+    const bool roundedAway =
+        next == state.position && target != state.position && command.desiredVelocity != Vec3{};
+    if (!roundedAway && constraint->permitsSegment(state.position, next, plan.clearanceRadius()))
+        return true;
+    const auto originalNext = next;
+    const auto targetDelta = target - state.position;
+    const float targetDistance = targetDelta.length();
+    if (targetDistance > 0) {
+        const float travel = std::min(command.desiredVelocity.length() * deltaTime, targetDistance);
+        next = travel == targetDistance ? target
+                                        : state.position + targetDelta * (travel / targetDistance);
+    }
+    // Project the candidate onto the certified chord and inspect its adjacent
+    // floating-point lattice (at most 8 * 27 endpoints, no allocations). Mixed
+    // axes preserve an already feasible component, e.g. vertical acceleration.
+    // Every candidate must make progress, obey the original dynamics limits and
+    // pass the unchanged support oracle after re-integration. Otherwise refuse.
+    const auto projectedNext = next;
+    for (int mask = 0; mask < 8; ++mask) {
+        next = {mask & 1 ? projectedNext.x : originalNext.x,
+                mask & 2 ? projectedNext.y : originalNext.y,
+                mask & 4 ? projectedNext.z : originalNext.z};
+        for (int x = -1; x <= 1; ++x)
+            for (int y = -1; y <= 1; ++y)
+                for (int z = -1; z <= 1; ++z) {
+                    const Vec3 shifted{adjacentCoordinate(next.x, x),
+                                       adjacentCoordinate(next.y, y),
+                                       adjacentCoordinate(next.z, z)};
+                    const auto velocity = (shifted - state.position) / deltaTime;
+                    const auto acceleration = (velocity - state.velocity) / deltaTime;
+                    const auto jerk = (acceleration - state.acceleration) / deltaTime;
+                    if (distanceSquared(shifted, target) >= distanceSquared(state.position, target))
+                        continue;
+                    const float limit = dot(velocity - state.velocity, state.velocity) < 0
+                                            ? agent.maximumDeceleration
+                                            : agent.maximumAcceleration;
+                    if (!velocity.finite() || !acceleration.finite() || !jerk.finite()
+                        || velocity.length() > agent.maximumSpeed || acceleration.length() > limit
+                        || jerk.length() > agent.maximumJerk
+                        || !constraint->permitsSegment(state.position,
+                                                       state.position + velocity * deltaTime,
+                                                       plan.clearanceRadius()))
+                        continue;
+                    command.desiredVelocity = velocity;
+                    command.desiredAcceleration = acceleration;
+                    command.desiredJerk = jerk;
+                    return true;
+                }
+    }
+    return false;
+}
+
 NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
                                          const TrajectoryConstraint* constraint,
                                          float& cursor,
@@ -135,6 +213,7 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
         maximumSpeed =
             std::min(maximumSpeed, std::sqrt(agent.maximumAcceleration / target->curvature));
     const Vec3 requestedVelocity = direction * (maximumSpeed * slowdown);
+    result.speedLimit = maximumSpeed;
     Vec3 velocityDelta = requestedVelocity - currentVelocity;
     const float maximumDelta = agent.maximumAcceleration * deltaTime;
     if (velocityDelta.lengthSquared() > maximumDelta * maximumDelta)
@@ -273,13 +352,12 @@ MovementCommand MovementController::update(const MovementState& state, float del
                                            settings_.motionPlan.maximumSteeringRefinements);
     if (!pathMotion.valid)
         return result;
-    static_cast<void>(
-        progressMonitor_.observe(pathMotion.remainingDistance,
-                                 pathMotion.pathPointIndex,
-                                 deltaTime,
-                                 !pathMotion.reachedPathEnd && pathMotion.speed > 1.0e-6F));
 
     Vec3 requestedDirection = pathMotion.direction;
+    // The follower exposes a filtered preview. Apply dynamics once, from the
+    // geometric target and route speed, using the host's observed acceleration.
+    if (motionPlan_ && motionPlan_->constraint() && !hasTrajectory() && !pathMotion.reachedPathEnd)
+        requestedDirection = (pathMotion.target - state.position).normalized(0);
     if (requestedDirection.lengthSquared() < 1.0e-8F)
         requestedDirection = state.forward.normalized();
     Vec3 requestedFacing = pathMotion.facingDirection;
@@ -291,23 +369,74 @@ MovementCommand MovementController::update(const MovementState& state, float del
     if (agent_.moveOnlyInFacingDirection)
         requestedDirection = requestedFacing;
 
-    const Vec3 requestedVelocity = requestedDirection * pathMotion.speed;
+    float requestedSpeed = pathMotion.speed;
+    if (motionPlan_ && motionPlan_->constraint() && !hasTrajectory()) {
+        const float targetDistance = distance(state.position, pathMotion.target);
+        requestedSpeed =
+            pathMotion.reachedPathEnd
+                ? 0.F
+                : pathMotion.speedLimit
+                      * std::clamp(
+                          pathMotion.remainingDistance / settings_.slowdownDistance, 0.F, 1.F);
+        // Approach a retained/refined target, not just the final route endpoint.
+        // The 3/4 power reaches zero distance in finite time while its ideal
+        // acceleration and jerk tend to zero. Actual dynamics remain bounded below.
+        requestedSpeed = std::min(
+            requestedSpeed,
+            pathMotion.speedLimit
+                * std::pow(std::min(1.F, targetDistance / settings_.slowdownDistance), .75F));
+        requestedSpeed = std::min(requestedSpeed, targetDistance / deltaTime);
+    }
+    const Vec3 requestedVelocity = requestedDirection * requestedSpeed;
     const Vec3 unconstrainedDelta = requestedVelocity - state.velocity;
     Vec3 velocityDelta = unconstrainedDelta;
+    const float roundingAcceleration =
+        motionPlan_ && motionPlan_->constraint()
+            ? roundingAccelerationReserve(state.position, state.velocity, deltaTime)
+            : 0;
     const bool braking = dot(unconstrainedDelta, state.velocity) < 0.0F;
     const float maximumVelocityDelta =
-        (braking ? agent_.maximumDeceleration : agent_.maximumAcceleration) * deltaTime;
+        std::max(0.F,
+                 (braking ? agent_.maximumDeceleration : agent_.maximumAcceleration)
+                     - roundingAcceleration)
+        * deltaTime;
     if (velocityDelta.lengthSquared() > maximumVelocityDelta * maximumVelocityDelta)
         velocityDelta = velocityDelta.normalized() * maximumVelocityDelta;
     Vec3 requestedAcceleration = velocityDelta / deltaTime;
+    if (motionPlan_ && motionPlan_->constraint() && !hasTrajectory()) {
+        // Reserve velocity error for ramping acceleration back down under the
+        // jerk bound. A pure acceleration clamp otherwise overshoots and oscillates.
+        // a^2 / (2 J) is the velocity consumed by that ramp; retain a factor-two margin.
+        const float jerkBrakingAcceleration =
+            std::sqrt(agent_.maximumJerk * unconstrainedDelta.length());
+        if (requestedAcceleration.length() > jerkBrakingAcceleration)
+            requestedAcceleration = requestedAcceleration.normalized(0) * jerkBrakingAcceleration;
+    }
     Vec3 accelerationDelta = requestedAcceleration - state.acceleration;
-    const float maximumAccelerationDelta = agent_.maximumJerk * deltaTime;
+    const float maximumAccelerationDelta =
+        std::max(0.F, agent_.maximumJerk * deltaTime - roundingAcceleration);
     if (accelerationDelta.lengthSquared() > maximumAccelerationDelta * maximumAccelerationDelta)
         accelerationDelta = accelerationDelta.normalized() * maximumAccelerationDelta;
     result.desiredAcceleration = state.acceleration + accelerationDelta;
     result.desiredJerk = accelerationDelta / deltaTime;
     result.desiredVelocity = state.velocity + result.desiredAcceleration * deltaTime;
+    if (motionPlan_ && motionPlan_->constraint()
+        && !certifyRoundedStep(*motionPlan_, agent_, state, pathMotion.target, deltaTime, result))
+        return {};
     result.desiredSpeed = result.desiredVelocity.length();
+    // Only shorten a checkpoint when approaching a geometric target nearer than
+    // that checkpoint. Slow avoidance/curvature-limited motion elsewhere must not
+    // conceal a crowd deadlock under an ever-smaller progress requirement.
+    const float progressSpeed =
+        distance(state.position, pathMotion.target) < settings_.progress.minimumProgressDistance
+            ? requestedSpeed
+            : -1.F;
+    static_cast<void>(progressMonitor_.observe(pathMotion.remainingDistance,
+                                               pathMotion.pathPointIndex,
+                                               deltaTime,
+                                               !pathMotion.reachedPathEnd && requestedSpeed > 0,
+                                               progressSpeed,
+                                               false));
     result.desiredDirection = result.desiredSpeed > 1.0e-6F
                                   ? result.desiredVelocity / result.desiredSpeed
                                   : requestedDirection;

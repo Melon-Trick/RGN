@@ -76,7 +76,9 @@ int main(int argc, char* argv[]) {
                   << " blocked=" << runner.blockedSteps << '\n';
         for (const auto& actor : runner.actors())
             std::cout << actor.position.x << ',' << actor.position.y << ',' << actor.position.z
-                      << " " << actor.status
+                      << " " << actor.status << " velocity=" << actor.velocity.length()
+                      << " preferred=" << actor.preferred.length()
+                      << " no_progress=" << actor.controller.progress().secondsWithoutProgress
                       << " goal=" << actor.route.path.points.back().position.x << ','
                       << actor.route.path.points.back().position.y << '\n';
         require(runner.minimumSeparation >= -.001F, "actors overlap during avoidance");

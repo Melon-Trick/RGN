@@ -65,7 +65,9 @@ public:
     [[nodiscard]] bool setTrajectory(NavigationTrajectory trajectory);
     /// Installs one executable span transactionally; known invalid corridors/body mismatches
     /// are rejected. Discrete fallbacks retain and consult any available swept-segment oracle.
-    /// This checks support and look-ahead chords, not the host's accelerated physical trajectory.
+    /// Each emitted command certifies position + velocity * dt against retained support,
+    /// including acceleration/jerk filtering. Host avoidance/contact can change that step
+    /// and must independently validate the displacement it actually applies.
     [[nodiscard]] bool setMotionPlan(MotionPlan plan);
     [[nodiscard]] const MotionPlan* motionPlan() const noexcept {
         return motionPlan_ ? &*motionPlan_ : nullptr;

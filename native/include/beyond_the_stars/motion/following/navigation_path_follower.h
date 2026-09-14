@@ -29,6 +29,8 @@ struct NavigationDesiredMotion {
     Vec3 acceleration{};
     Vec3 target{};
     float speed{};
+    /// Selected route/curvature limit before acceleration filtering.
+    float speedLimit{};
     float remainingDistance{};
     std::size_t pathPointIndex{};
     bool reachedPathEnd{};
@@ -67,6 +69,8 @@ public:
     /// target is retried at half its distance along the path, up to maximumSteeringRefinements.
     /// Failure emits invalid motion, never an unchecked shortcut. Clearance is extra baked Ground
     /// inset or full provider-body radius. The borrowed oracle need only outlive this call.
+    /// A nearby corner is retained until a later waypoint is visible. Rounded edge
+    /// samples may be skipped within the look-ahead distance/refinement budget.
     [[nodiscard]] NavigationDesiredMotion
     follow(Vec3 position,
            Vec3 currentVelocity,

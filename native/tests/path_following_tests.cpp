@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>
@@ -68,12 +69,49 @@ bool suffixDistances() {
                   "one-point paths have a zero-length suffix");
     return ok;
 }
+
+class CornerRail final : public beyond_the_stars::TrajectoryConstraint {
+public:
+    beyond_the_stars::TrajectoryConstraintStamp stamp() const override {
+        return {};
+    }
+    bool contains(beyond_the_stars::Vec3 p) const override {
+        return p.finite() && p.z == 0
+               && ((p.y == 0 && p.x >= 0 && p.x <= 1) || (p.x == 1 && p.y >= 0 && p.y <= 1));
+    }
+    bool permitsSegment(beyond_the_stars::Vec3 a,
+                        beyond_the_stars::Vec3 b,
+                        float radius) const override {
+        return radius == 0 && contains(a) && contains(b)
+               && ((a.y == 0 && b.y == 0) || (a.x == 1 && b.x == 1));
+    }
+};
+
+bool retainedCorner() {
+    using namespace beyond_the_stars;
+    Path path;
+    path.points = {{{0, 0, 0}}, {{1, 0, 0}}, {{1, 1, 0}}};
+    NavigationPathFollower follower({.25F, 2, 1, 8, 1});
+    CornerRail support;
+    if (!follower.setPath(path))
+        return false;
+    static_cast<void>(follower.follow({}, {}, 1.F / 60, &support));
+    const auto motion = follower.follow({.8F, 0, 0}, {1, 0, 0}, 1.F / 60, &support);
+    bool ok = require(motion.valid && follower.cursor() == 1 && motion.target.y == 0,
+                      "a nearby corner cannot be consumed before the next leg is visible");
+    path.points = {{{1, 0, 0}}, {{.5F, .5F, 0}}};
+    ok &=
+        require(follower.setPath(path) && !follower.follow({1, 0, 0}, {}, 1.F / 60, &support).valid,
+                "an unusable outgoing corner must refuse motion, not wait forever at itself");
+    return ok;
+}
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
     ok &= suffixDistances();
+    ok &= retainedCorner();
     Path path;
     path.points = {
         {{0.0F, 0.0F, 0.0F}}, {{2.0F, 0.0F, 0.0F}}, {{2.0F, 2.0F, 0.0F}}, {{4.0F, 2.0F, 0.0F}}};

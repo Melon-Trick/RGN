@@ -35,22 +35,31 @@ struct NavigationProgressSnapshot {
 ///
 /// Large host-time discontinuities establish a fresh baseline instead of being interpreted as a
 /// stall. Progress is cumulative relative to the last accepted checkpoint, so sub-threshold
-/// improvements across several updates still reset the timer.
+/// improvements across several updates still reset the timer. Recovery from an
+/// established stall additionally requires fresh progress at the checkpoint/window rate.
 class NavigationProgressMonitor final {
 public:
     explicit NavigationProgressMonitor(NavigationProgressMonitorSettings settings = {});
 
     [[nodiscard]] bool valid() const noexcept;
+    /// A positive expectedSpeed scales the checkpoint to a quarter stall window
+    /// at low speed; strictly positive observed progress is always required.
+    /// Omission preserves the fixed-distance policy.
+    /// Set waypointProgress=false for a look-ahead index: movement of the steering
+    /// target alone is not evidence that the host body has advanced.
     [[nodiscard]] NavigationProgressSnapshot observe(float remainingDistance,
                                                      std::size_t pathPointIndex,
                                                      float deltaTime,
-                                                     bool progressExpected) noexcept;
+                                                     bool progressExpected,
+                                                     float expectedSpeed = -1.0F,
+                                                     bool waypointProgress = true) noexcept;
     void reset() noexcept;
     [[nodiscard]] NavigationProgressSnapshot snapshot() const noexcept;
 
 private:
     NavigationProgressMonitorSettings settings_;
     float referenceRemainingDistance_{};
+    float previousRemainingDistance_{};
     float secondsWithoutProgress_{};
     std::size_t pathPointIndex_{};
     bool initialized_{};
