@@ -1,0 +1,748 @@
+{
+  "removed": [
+    {
+      "id": "ac4eb8cf39ead42c28fb7e00519637a336eae79242edf4e299654529d0ae432a",
+      "decision": "support",
+      "detector": "tree-sitter/exact",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "test/lab/src/physics_world.cpp:343-345",
+        "test/lab/src/telemetry.cpp:253-255",
+        "tools/rerun/src/rerun_telemetry.cpp:292-294"
+      ]
+    },
+    {
+      "id": "4d75497b14b95f1beb8bda2910858ac38cf1ea0d71538462d6e415de9b1b3143",
+      "decision": "support",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "test/lab/src/physics_world.cpp:339-341",
+        "test/lab/src/physics_world.cpp:343-345",
+        "test/lab/src/telemetry.cpp:253-255",
+        "tools/rerun/src/rerun_telemetry.cpp:292-294"
+      ]
+    },
+    {
+      "id": "8c4fa64d800e246968b0f65f3df57293a7868bfafcd4f636b1a9f80b0e9d3e82",
+      "decision": "support",
+      "detector": "cpd/normalized",
+      "scope": "support",
+      "size": "partial",
+      "occurrences": [
+        "tools/rerun/src/rerun_telemetry.cpp:154-168",
+        "tools/rerun/src/rerun_telemetry.cpp:183-197"
+      ]
+    },
+    {
+      "id": "51e0760c8d6d4a8f13826c0738942be773ca392b8f920d0d12f83d4607308056",
+      "decision": "empty",
+      "detector": "tree-sitter/exact",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "platforms/minecraft/tools/editor/btscase_importer.cpp:27-27",
+        "test/lab/src/physics_world.cpp:187-187",
+        "test/lab/src/telemetry.cpp:47-47",
+        "tools/rerun/src/rerun_telemetry.cpp:79-79"
+      ]
+    },
+    {
+      "id": "cf25232c04ece3c260367424e0f66b2216aadef3fb00eb30b374d7d290a2781d",
+      "decision": "support",
+      "detector": "tree-sitter/exact",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "tools/editor/src/scene_io.cpp:27-29",
+        "tools/rerun/src/rerun_telemetry.cpp:46-48",
+        "tools/rerun/src/rerun_telemetry.cpp:50-52"
+      ]
+    },
+    {
+      "id": "3b3d64dff1c466d9901a937c5fc494a99d9527ca12576fa1bb36c024ea5d7979",
+      "decision": "empty",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "platforms/minecraft/tools/editor/btscase_importer.cpp:27-27",
+        "test/lab/src/physics_world.cpp:187-187",
+        "test/lab/src/telemetry.cpp:47-47",
+        "tools/rerun/src/rerun_telemetry.cpp:79-79"
+      ]
+    },
+    {
+      "id": "7317fb50e0d4069391d7bc784b34dc3b0e1f288e082c1e376a1d323733e86bc6",
+      "decision": "support",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "test/lab/src/physics_world.cpp:106-108",
+        "tools/editor/src/scene_io.cpp:27-29",
+        "tools/rerun/src/rerun_telemetry.cpp:46-48",
+        "tools/rerun/src/rerun_telemetry.cpp:50-52"
+      ]
+    },
+    {
+      "id": "6279650b3bbdbffc2fded83292e51f3134805441c962218f1db1f54476be66ed",
+      "decision": "editor-json-macros",
+      "detector": "libclang/exact",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "tools/editor/src/settings_json.h:12-38",
+        "tools/editor/src/settings_json.h:39-47",
+        "tools/editor/src/settings_json.h:48-51",
+        "tools/editor/src/settings_json.h:52-53",
+        "tools/editor/src/settings_json.h:54-55",
+        "tools/editor/src/settings_json.h:56-60",
+        "tools/editor/src/settings_json.h:61-61"
+      ]
+    },
+    {
+      "id": "cb4eb5add894ac951b69f191c3025fb93979bd044c5fbd3d64efb229663c6bcd",
+      "decision": "editor-json-macros",
+      "detector": "libclang/normalized",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "tools/editor/src/settings_json.h:12-38",
+        "tools/editor/src/settings_json.h:39-47",
+        "tools/editor/src/settings_json.h:48-51",
+        "tools/editor/src/settings_json.h:52-53",
+        "tools/editor/src/settings_json.h:54-55",
+        "tools/editor/src/settings_json.h:56-60",
+        "tools/editor/src/settings_json.h:61-61"
+      ]
+    },
+    {
+      "id": "cd622290f8639a17debd0447a1a0e8565a9dfeeb61e6661cb713ea5d55606a0b",
+      "decision": "editor-layer-data",
+      "detector": "cpd/normalized",
+      "scope": "support",
+      "size": "partial",
+      "occurrences": [
+        "tools/editor/include/bts_editor/document.h:47-51",
+        "tools/editor/include/bts_editor/document.h:55-59"
+      ]
+    },
+    {
+      "id": "d38377652e40def51b0eacc730c70599309d36a4cae771edba8041ebe39f13b8",
+      "decision": "short-contract",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "test/lab/src/physics_world.cpp:69-71",
+        "test/lab/src/terrain.cpp:188-190",
+        "test/lab/src/terrain.cpp:191-193",
+        "test/lab/src/terrain.cpp:194-196",
+        "test/lab/src/terrain.cpp:197-199",
+        "tools/editor/include/bts_editor/document.h:113-115",
+        "tools/editor/include/bts_editor/document.h:116-118",
+        "tools/editor/include/bts_editor/runner.h:32-34",
+        "tools/editor/include/bts_editor/runner.h:35-37",
+        "tools/editor/include/bts_editor/runner.h:38-40",
+        "tools/editor/include/bts_editor/runner.h:41-43"
+      ]
+    },
+    {
+      "id": "1563b68a64f9cc566e53e43533403a6b2516bef935c7cf02f8596d8136fd85ae",
+      "decision": "short-contract",
+      "detector": "libclang/normalized",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "tools/editor/include/bts_editor/document.h:125-127",
+        "tools/editor/include/bts_editor/document.h:128-130"
+      ]
+    },
+    {
+      "id": "4740c6fdf2b954267339f5da91b51661e525d5bb65bcd2a3303bf7bb13e4270f",
+      "decision": "editor-layer-data",
+      "detector": "cpd/normalized",
+      "scope": "support",
+      "size": "partial",
+      "occurrences": [
+        "tools/editor/include/bts_editor/document.h:55-59",
+        "tools/editor/include/bts_editor/document.h:66-70"
+      ]
+    }
+  ],
+  "added": [
+    {
+      "id": "86b076e60a2734646509d3914dd6963b2a419f2b2781e8307ebd2a8d807e5a44",
+      "detector": "tree-sitter/exact",
+      "scope": "support",
+      "language": "cpp",
+      "size": "empty",
+      "occurrences": [
+        {
+          "file": "platforms/minecraft/tools/editor/btscase_importer.cpp",
+          "line": 27,
+          "end_line": 27,
+          "source_sha256": "e4882ee156e4f470aa9157567f6e1ca4f851fd899e3903289eb52c2416597f30"
+        },
+        {
+          "file": "test/lab/src/physics_world.cpp",
+          "line": 187,
+          "end_line": 187,
+          "source_sha256": "597461a5dc3c515f24ca511a4e9d0a592b21fd565d63e1b74c39912328189ac7"
+        },
+        {
+          "file": "test/lab/src/telemetry.cpp",
+          "line": 45,
+          "end_line": 45,
+          "source_sha256": "9021a5caf647bed31e78d46ffb3f69652bcbecd5386aab9c8a443bcd27928f92"
+        },
+        {
+          "file": "tools/editor/src/file_dialog.cpp",
+          "line": 22,
+          "end_line": 22,
+          "source_sha256": "904df3e9bd63c600bce6b1e5bf23d086721f65ebc514a91923bd06becffb6de8"
+        }
+      ]
+    },
+    {
+      "id": "091d171ba2c1c8821b6dae620b635d1958d0c47199ee44a7eca05f995ab53f57",
+      "detector": "tree-sitter/exact",
+      "scope": "support",
+      "language": "cpp",
+      "size": "short",
+      "occurrences": [
+        {
+          "file": "test/lab/src/physics_world.cpp",
+          "line": 343,
+          "end_line": 345,
+          "source_sha256": "6984fc94b86baa40d8fed551624395994796e4bf0a9eb813916fa9f47e22a816"
+        },
+        {
+          "file": "test/lab/src/telemetry.cpp",
+          "line": 220,
+          "end_line": 222,
+          "source_sha256": "c6c35c10b8892a2b1b5c85c921d851e13d0911e2655183c8ca89cc802dead07d"
+        }
+      ]
+    },
+    {
+      "id": "7f3c781272116eaedbf284838f9211a315c7433dc2bd1ad5d448e1f3d8672124",
+      "detector": "tree-sitter/exact",
+      "scope": "support",
+      "language": "cpp",
+      "size": "short",
+      "occurrences": [
+        {
+          "file": "test/lab/src/terrain.cpp",
+          "line": 194,
+          "end_line": 196,
+          "source_sha256": "f82df96e55b59436ba00a63b8552243a571afd3884a5a536962ccac850fa24e9"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/action_trajectory.h",
+          "line": 32,
+          "end_line": 34,
+          "source_sha256": "ebbde89e6d0c23df40060bfe17cecfe5ca2ae7414bdcca9ab9fc0f1c471a2ba4"
+        }
+      ]
+    },
+    {
+      "id": "43e605798dd073b8de69c09e043f48a692f61961c1b82dba6883aff6b650c96a",
+      "detector": "tree-sitter/exact",
+      "scope": "support",
+      "language": "cpp",
+      "size": "short",
+      "occurrences": [
+        {
+          "file": "tools/editor/src/body_audit.cpp",
+          "line": 47,
+          "end_line": 49,
+          "source_sha256": "cc135288231c8e507cb594254b583985e1db7b4894a82b86cbea725995a8a813"
+        },
+        {
+          "file": "tools/editor/src/scene_io.cpp",
+          "line": 35,
+          "end_line": 37,
+          "source_sha256": "d95bd8bfe231eccbea892081508e2811e2f63e06a85b17e3ab74b65343fe480d"
+        }
+      ]
+    },
+    {
+      "id": "efaade0203a9b9a50d32ce7713a94099caa3b1ecc4e8018841c8aab0772a43c8",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "language": "cpp",
+      "size": "empty",
+      "occurrences": [
+        {
+          "file": "platforms/minecraft/tools/editor/btscase_importer.cpp",
+          "line": 27,
+          "end_line": 27,
+          "source_sha256": "e4882ee156e4f470aa9157567f6e1ca4f851fd899e3903289eb52c2416597f30"
+        },
+        {
+          "file": "test/lab/src/physics_world.cpp",
+          "line": 187,
+          "end_line": 187,
+          "source_sha256": "597461a5dc3c515f24ca511a4e9d0a592b21fd565d63e1b74c39912328189ac7"
+        },
+        {
+          "file": "test/lab/src/telemetry.cpp",
+          "line": 45,
+          "end_line": 45,
+          "source_sha256": "9021a5caf647bed31e78d46ffb3f69652bcbecd5386aab9c8a443bcd27928f92"
+        },
+        {
+          "file": "tools/editor/src/file_dialog.cpp",
+          "line": 22,
+          "end_line": 22,
+          "source_sha256": "904df3e9bd63c600bce6b1e5bf23d086721f65ebc514a91923bd06becffb6de8"
+        }
+      ]
+    },
+    {
+      "id": "20ddf41f285f71782fe389257732f02c510a0f9b5875e039ee02196120f98c82",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "language": "cpp",
+      "size": "short",
+      "occurrences": [
+        {
+          "file": "test/lab/src/physics_world.cpp",
+          "line": 106,
+          "end_line": 108,
+          "source_sha256": "d8e1d176dde3574905d224a9e3010360240cc1b99b81115d49669248eaa1e6ac"
+        },
+        {
+          "file": "tools/editor/src/body_audit.cpp",
+          "line": 47,
+          "end_line": 49,
+          "source_sha256": "cc135288231c8e507cb594254b583985e1db7b4894a82b86cbea725995a8a813"
+        },
+        {
+          "file": "tools/editor/src/scene_io.cpp",
+          "line": 35,
+          "end_line": 37,
+          "source_sha256": "d95bd8bfe231eccbea892081508e2811e2f63e06a85b17e3ab74b65343fe480d"
+        }
+      ]
+    },
+    {
+      "id": "8af464644f8cdf874e507cb604ac7ae7377ef29ecc54c42af2df41cf4cd6a328",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "language": "cpp",
+      "size": "short",
+      "occurrences": [
+        {
+          "file": "test/lab/src/physics_world.cpp",
+          "line": 339,
+          "end_line": 341,
+          "source_sha256": "f018a8de42427826adea491df5a8edd1ba62e102a5337dc87014330f0f590ab7"
+        },
+        {
+          "file": "test/lab/src/physics_world.cpp",
+          "line": 343,
+          "end_line": 345,
+          "source_sha256": "6984fc94b86baa40d8fed551624395994796e4bf0a9eb813916fa9f47e22a816"
+        },
+        {
+          "file": "test/lab/src/telemetry.cpp",
+          "line": 220,
+          "end_line": 222,
+          "source_sha256": "c6c35c10b8892a2b1b5c85c921d851e13d0911e2655183c8ca89cc802dead07d"
+        }
+      ]
+    },
+    {
+      "id": "7a68f47a2b7caa6af8daefc3d4b998bf92f7a6dca364701e27ac9c16260ddf1d",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "language": "cpp",
+      "size": "short",
+      "occurrences": [
+        {
+          "file": "tools/editor/include/bts_editor/runner.h",
+          "line": 54,
+          "end_line": 56,
+          "source_sha256": "1566aa6f63f9555bf6813c450122872b9a08b8d0f6203eae0773249f1cb43416"
+        },
+        {
+          "file": "tools/editor/src/runner.cpp",
+          "line": 35,
+          "end_line": 37,
+          "source_sha256": "e09330d8a12ff78b0c4a7c39808d5874812c2ceb6b0359f108afc2e0cd00128b"
+        }
+      ]
+    },
+    {
+      "id": "8026db7461a352eb695373ba7c868dd1489db0d6a3b19cdcf9d7b15189a7fe24",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "language": "cpp",
+      "size": "short",
+      "occurrences": [
+        {
+          "file": "test/lab/src/physics_world.cpp",
+          "line": 69,
+          "end_line": 71,
+          "source_sha256": "3252eb959e4c043f7130601a20c6fe2ef5cf564fa57e525ab10ce6d52276329c"
+        },
+        {
+          "file": "test/lab/src/terrain.cpp",
+          "line": 188,
+          "end_line": 190,
+          "source_sha256": "6eda62a585fc406815dbb801104cca586758b2da7145e71aaec843406eec93b0"
+        },
+        {
+          "file": "test/lab/src/terrain.cpp",
+          "line": 191,
+          "end_line": 193,
+          "source_sha256": "ab212789e6bec4e249f4dfd00debcfd69f17242702a21da6c5a76725dbfd316e"
+        },
+        {
+          "file": "test/lab/src/terrain.cpp",
+          "line": 194,
+          "end_line": 196,
+          "source_sha256": "f82df96e55b59436ba00a63b8552243a571afd3884a5a536962ccac850fa24e9"
+        },
+        {
+          "file": "test/lab/src/terrain.cpp",
+          "line": 197,
+          "end_line": 199,
+          "source_sha256": "c01b232fd93e94f2c6ce703613fbc490a0e7b035e66ef4a9ceb4eb0e4dd64ed4"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/action_session.h",
+          "line": 25,
+          "end_line": 27,
+          "source_sha256": "52a274bae0e14e557e7c53a9222b1a01df0a6b537a8a2ee978590e46003e0135"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/action_session.h",
+          "line": 28,
+          "end_line": 30,
+          "source_sha256": "d3f928cafe244fc5e6aa6e200cce63df8aa30d556247f423f9d255ef18b4588b"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/action_session.h",
+          "line": 31,
+          "end_line": 33,
+          "source_sha256": "d14b4785ca476a6557a9621d7088ada58d7c07e31efa8e71e3968d0c8d510f1b"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/action_session.h",
+          "line": 34,
+          "end_line": 36,
+          "source_sha256": "fbd2cdc6e2eaa59bc7959075cd7c2c6807129b1f396d8e78341dcea0c889d3e4"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/action_session.h",
+          "line": 37,
+          "end_line": 39,
+          "source_sha256": "153da4b44d27b6e16b2b3114ecf1bd80e737d9f533af9933286842c4385cf0cc"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/action_trajectory.h",
+          "line": 29,
+          "end_line": 31,
+          "source_sha256": "d2e5a0bf386938a5b38e3cd6da0cec6afd15b80e53bca9e69e07c6bbaf3600d3"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/action_trajectory.h",
+          "line": 32,
+          "end_line": 34,
+          "source_sha256": "ebbde89e6d0c23df40060bfe17cecfe5ca2ae7414bdcca9ab9fc0f1c471a2ba4"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/document.h",
+          "line": 141,
+          "end_line": 143,
+          "source_sha256": "e74041cdd8915ea2fae7f4f5ccd66b084d335e44fc9647ee73019c489b9219ea"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/document.h",
+          "line": 144,
+          "end_line": 146,
+          "source_sha256": "232c87dced6f02e1c8969ac4d0a28d0d629ebf1bafa42024c7b4369dd2828a25"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/run_timeline.h",
+          "line": 47,
+          "end_line": 49,
+          "source_sha256": "58ba813d718462f228a4457c723e4ff4ef5a833af9d75b3e8f2032c80e101f76"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/run_timeline.h",
+          "line": 53,
+          "end_line": 55,
+          "source_sha256": "62bea608ced10838a144d2e2572f83cc12d033a899b31f360523edfcd538ae6c"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/runner.h",
+          "line": 48,
+          "end_line": 50,
+          "source_sha256": "36b20d96949edda06b5eefca41a65186ec7c167654656334d82b7858177abe75"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/runner.h",
+          "line": 51,
+          "end_line": 53,
+          "source_sha256": "ce4fb8d224e9426cfa076bc9a55e028822c2d752bcfabc9c098f0170213ff430"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/runner.h",
+          "line": 60,
+          "end_line": 62,
+          "source_sha256": "428954d5ccc45ef2dcc8a8f2b7f1294c17014980f24afcd0ef05e8632c59a252"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/runner.h",
+          "line": 65,
+          "end_line": 67,
+          "source_sha256": "51f915e5ac5e3bcc6b6f9ecdeb07f663bcc629863da34290d15b3b71260818a4"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/runner.h",
+          "line": 68,
+          "end_line": 70,
+          "source_sha256": "42be79cedbe09e0061ab176decee171fa58990ca7d567f5e622c760549cbb994"
+        }
+      ]
+    },
+    {
+      "id": "18e3ae5014a6e37be9e762e0145a1baff1fdec55de8e188829a1e135ac1c2246",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "language": "cpp",
+      "size": "substantial",
+      "occurrences": [
+        {
+          "file": "tools/editor/src/runner_capabilities.cpp",
+          "line": 67,
+          "end_line": 72,
+          "source_sha256": "22bb0cd3f2ea78caa1b31ddbc43f0dce66680aca58087513f771a6e9ad355993"
+        },
+        {
+          "file": "tools/editor/src/runner_capabilities.cpp",
+          "line": 73,
+          "end_line": 78,
+          "source_sha256": "16001b394f1f4e34c9c25bfc8b71a1c26994acba4ac900693149485c40a35ec2"
+        }
+      ]
+    },
+    {
+      "id": "05f2e1080248356121676a603a2c190f9f5b23c63ae3c4667eedbc9627ffcb56",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "language": "cpp",
+      "size": "substantial",
+      "occurrences": [
+        {
+          "file": "tools/editor/src/run_report.cpp",
+          "line": 15,
+          "end_line": 29,
+          "source_sha256": "3233854e4e53375d4e847da03ca1d7f30913ab54d6284acdfb705611a526db9a"
+        },
+        {
+          "file": "tools/editor/src/run_report.cpp",
+          "line": 30,
+          "end_line": 44,
+          "source_sha256": "285f2f278a14f1e8e0d9bf3b9ea3fa44b8d2f22298924c296aaa8c64206c0b27"
+        }
+      ]
+    },
+    {
+      "id": "ce2b729281f4906f9c47dc9087898ffefe8a6e85e070564f80012b60f07a4f8a",
+      "detector": "libclang/exact",
+      "scope": "support",
+      "language": "cpp",
+      "size": "empty",
+      "occurrences": [
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 11,
+          "end_line": 26,
+          "source_sha256": "9b4a647f595ebd7b3692b07a0bb4fa903cb3e16440baa5e77e485cd208ca6837"
+        },
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 32,
+          "end_line": 58,
+          "source_sha256": "ebf9a7f92b0bb428817a8aeef7285109334db9ebeafc4898b020041b9850ac32"
+        },
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 59,
+          "end_line": 67,
+          "source_sha256": "6f4091663e9e73d6fb19f0b3410627e11d9ca6e102f67947f3fcc1e5aab5e0d7"
+        },
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 68,
+          "end_line": 71,
+          "source_sha256": "eb1d61d0b5140592b300577efa786cbf9e92fc4f3624c3b7b1a52416667106c5"
+        },
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 72,
+          "end_line": 73,
+          "source_sha256": "42f7c6c5ca61712f1acdcf586a3d7b602edbc2f655b8d094d15b85c6ba2b048e"
+        },
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 74,
+          "end_line": 75,
+          "source_sha256": "cb6e0a24a719a38b873c72b24a6f00df4855ac3bfee23fbfa61c56fca32f52e9"
+        },
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 76,
+          "end_line": 80,
+          "source_sha256": "5095e5cbb7dd6ba349fb749c57d07224e40910971849a8923c356bb22d47d68b"
+        },
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 81,
+          "end_line": 81,
+          "source_sha256": "3a18ddfe0dc5f59fafb5590aac5d439406932f8e8fd3736fada3433da4d3c3fa"
+        }
+      ]
+    },
+    {
+      "id": "934a85c29c783630b0911daa9f2c6e8be9d7ad25490e9ec37fcc6f80dda23065",
+      "detector": "libclang/normalized",
+      "scope": "support",
+      "language": "cpp",
+      "size": "empty",
+      "occurrences": [
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 11,
+          "end_line": 26,
+          "source_sha256": "9b4a647f595ebd7b3692b07a0bb4fa903cb3e16440baa5e77e485cd208ca6837"
+        },
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 32,
+          "end_line": 58,
+          "source_sha256": "ebf9a7f92b0bb428817a8aeef7285109334db9ebeafc4898b020041b9850ac32"
+        },
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 59,
+          "end_line": 67,
+          "source_sha256": "6f4091663e9e73d6fb19f0b3410627e11d9ca6e102f67947f3fcc1e5aab5e0d7"
+        },
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 68,
+          "end_line": 71,
+          "source_sha256": "eb1d61d0b5140592b300577efa786cbf9e92fc4f3624c3b7b1a52416667106c5"
+        },
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 72,
+          "end_line": 73,
+          "source_sha256": "42f7c6c5ca61712f1acdcf586a3d7b602edbc2f655b8d094d15b85c6ba2b048e"
+        },
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 74,
+          "end_line": 75,
+          "source_sha256": "cb6e0a24a719a38b873c72b24a6f00df4855ac3bfee23fbfa61c56fca32f52e9"
+        },
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 76,
+          "end_line": 80,
+          "source_sha256": "5095e5cbb7dd6ba349fb749c57d07224e40910971849a8923c356bb22d47d68b"
+        },
+        {
+          "file": "tools/editor/src/settings_json.h",
+          "line": 81,
+          "end_line": 81,
+          "source_sha256": "3a18ddfe0dc5f59fafb5590aac5d439406932f8e8fd3736fada3433da4d3c3fa"
+        }
+      ]
+    },
+    {
+      "id": "caf91e65109b51b1f4c875743b157ffea068349064a4181e3a15e2f23dbf56e1",
+      "detector": "libclang/normalized",
+      "scope": "support",
+      "language": "cpp",
+      "size": "short",
+      "occurrences": [
+        {
+          "file": "tools/editor/include/bts_editor/document.h",
+          "line": 141,
+          "end_line": 143,
+          "source_sha256": "e74041cdd8915ea2fae7f4f5ccd66b084d335e44fc9647ee73019c489b9219ea"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/document.h",
+          "line": 144,
+          "end_line": 146,
+          "source_sha256": "232c87dced6f02e1c8969ac4d0a28d0d629ebf1bafa42024c7b4369dd2828a25"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/run_timeline.h",
+          "line": 47,
+          "end_line": 49,
+          "source_sha256": "58ba813d718462f228a4457c723e4ff4ef5a833af9d75b3e8f2032c80e101f76"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/run_timeline.h",
+          "line": 53,
+          "end_line": 55,
+          "source_sha256": "62bea608ced10838a144d2e2572f83cc12d033a899b31f360523edfcd538ae6c"
+        }
+      ]
+    },
+    {
+      "id": "471461cc9497f6c7d591eaaafe794818e8ec1d8e643d8853f15db26bfbc9605d",
+      "detector": "cpd/normalized",
+      "scope": "support",
+      "language": "cpp",
+      "size": "partial",
+      "occurrences": [
+        {
+          "file": "tools/editor/src/agent_capability_panel.cpp",
+          "line": 43,
+          "end_line": 66,
+          "source_sha256": "435ae27e3be7af2d43fbbf8f47a8daa442d3259b80ae2e175d48c96954c45acc"
+        },
+        {
+          "file": "tools/editor/src/agent_capability_panel.cpp",
+          "line": 76,
+          "end_line": 99,
+          "source_sha256": "8ec22b32e245b46c590c2e6b5b1ca9ad2a54a98718f431bd4698615db2922c77"
+        }
+      ]
+    },
+    {
+      "id": "63b6efd3ddfc3446f88644c67b16f011b47890beb71e393e4bb0ccf1e6207e89",
+      "detector": "cpd/normalized",
+      "scope": "support",
+      "language": "cpp",
+      "size": "partial",
+      "occurrences": [
+        {
+          "file": "tools/editor/include/bts_editor/document.h",
+          "line": 58,
+          "end_line": 62,
+          "source_sha256": "420d52ef3917e3e735a202e9b16b62effaeb2c1dc9e277a51c32f2c6e0b11619"
+        },
+        {
+          "file": "tools/editor/include/bts_editor/document.h",
+          "line": 66,
+          "end_line": 70,
+          "source_sha256": "9762511d4157dea722833e0627015dea2e5ee4a2e9438a3843dc0feba6ef4f94"
+        }
+      ]
+    }
+  ]
+}

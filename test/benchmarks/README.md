@@ -36,17 +36,10 @@ NavigationEngine facade, multi-domain planning, continuous trajectories and
 6-DoF motion and discrete path following. The default output is
 `test/benchmarks/results`.
 
-From PowerShell, list every benchmark definition by name without building or
-running anything:
-
-```powershell
-.\test\lab\run_visual_tests.ps1 -ListOnly
-```
-
 Run only the complete saved benchmark inventory from PowerShell:
 
 ```powershell
-.\test\lab\run_visual_tests.ps1 -BenchmarksOnly
+wsl bash ./test/benchmarks/run_saved_benchmarks.sh
 ```
 
 The smoke avoidance suite is also part of CTest. Native benchmark contracts are

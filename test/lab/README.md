@@ -1,131 +1,85 @@
 # Closed-loop navigation laboratory
 
-This runner validates a complete control loop rather than replaying a prepared
-path:
+The runner validates the production navigation loop against independent Jolt
+physics: seeded terrain, dynamic obstacle occupancy, deterministic route replay,
+cardinal-connectivity oracle, movement commands, replanning, collision checks,
+numeric stability, goal and time budgets. All existing scenarios remain active.
 
-1. generate a seeded heightfield and feed the same samples to navigation and physics;
-2. build a BeyondTheStars volume and install both a moving oriented-box
-   occluder and its conservative motion envelope;
-3. compare the primary query with deterministic replay and an independent
-   cardinal-connectivity oracle;
-4. convert the route to a continuous trajectory when validation permits it;
-5. apply BeyondTheStars movement commands as forces to a dynamic Jolt capsule;
-6. update and replan around the independently simulated kinematic obstacle;
-7. fail on divergence, non-finite physics, obstacle contact, timeout or missed goal.
-
-## Run headless
+## Run
 
 ```sh
 cmake --preset lab
 cmake --build --preset lab
 ctest --preset lab
+# List physical scenarios without executing them:
+ctest --preset lab -N
 ```
 
-The procedural hills scenario writes `summary.json`, `events.ndjson`,
-`frames.ndjson`, the
-exact `scenario.json` and `telemetry.rrd` below
-`build/lab/test/lab/artifacts/procedural_hills`.
-`summary.json` is the stable CI contract and the process returns non-zero when
-any mandatory check fails.
-
-## Inspect live
-
-From PowerShell, the dynamic launcher discovers every scenario JSON in
-`test/lab/scenarios`, builds the WSL laboratory, installs the pinned Windows
-viewer when needed and opens each run in sequence:
+From PowerShell, use WSL for the same commands, or launch the existing editor:
 
 ```powershell
-.\test\lab\run_visual_tests.ps1
+wsl cmake --preset lab
+wsl cmake --build --preset lab
+wsl ctest --preset lab
+.\tools\editor\run.ps1 test\lab\scenarios\procedural_hills.json
 ```
 
-List the complete test inventory or run only selected visual scenario
-identifiers:
-
-```powershell
-.\test\lab\run_visual_tests.ps1 -ListOnly
-.\test\lab\run_visual_tests.ps1 -Scenario procedural_hills,large_agent -SkipBuild
-```
-
-`-ListOnly` enumerates all three families discovered from the repository: the
-visual laboratory scenarios, every avoidance case from every saved catalog,
-and every native performance benchmark source. No inventory is hard-coded in
-the launcher.
-
-Run the visual scenarios followed by every saved headless benchmark, or run
-only the benchmarks:
-
-```powershell
-.\test\lab\run_visual_tests.ps1 -RunBenchmarks
-.\test\lab\run_visual_tests.ps1 -BenchmarksOnly
-```
-
-Use `-SkipBuild` only when the current sources have already been built. Visual
-artifacts are written below `test/artifacts/visual`; benchmark reports are
-written below `test/benchmarks/results`.
-
-Files ending in `.schema.json` are ignored. Therefore adding a valid scenario
-JSON to the scenarios directory automatically includes it in the next visual
-run and registers it as a headless CTest scenario on the next configuration.
-
-From WSL or Linux, a single live scenario can be started directly:
+For one scenario under Linux/WSL:
 
 ```sh
-./build/lab/test/lab/beyond-the-stars.lab \
+./build/Linux/lab/test/lab/beyond-the-stars.lab \
   --scenario test/lab/scenarios/procedural_hills.json \
-  --output test/artifacts/live \
-  --live
+  --output /tmp/bts-lab-procedural-hills --headless
 ```
 
-Install the checksum-verified native viewer once:
+The lab always runs headless. `--headless` remains accepted for existing callers;
+`--live` and `--connect` have been removed with Rerun. The existing
+[Navigation Studio](../../tools/editor/README.md) imports scenario geometry and
+agent settings and provides its own execution, reports and timeline. Importing a
+scenario does not replay the lab's recorded Jolt dynamics or moving obstacle.
 
-```sh
-./tools/rerun/install_viewer.sh
-```
+## Retained evidence
 
-The live command opens Rerun directly. Its 3D view and simulation timeline are
-preconfigured by the recording; no URL, frame or panel needs to be selected.
+CTest writes under `build/<OS>/lab/test/lab/artifacts/<scenario>`:
 
-The launcher opens one viewer, records every selected scenario into that same
-viewer with a stable human-readable scenario name, and never waits for
-terminal input. Simulation frames are generated as fast as the host permits
-while retaining exact simulation timestamps. Select a recording in Rerun and
-use its timeline play button to replay the agent at the desired speed. The
-resulting RRD files can also be opened directly, while NDJSON remains the
-neutral and script-friendly telemetry export.
+- `scenario.json`: the exact input definition.
+- `summary.json`: stable CI verdict, checks, failure and measured metrics. The
+  runner returns nonzero whenever a mandatory check fails.
+- `events.ndjson`: timestamped start and outcome events.
+- `frames.ndjson`: simulation step/time, positions, velocities, desired velocity,
+  body half-extents, obstacle position, goal distance, clearance, separation,
+  replans and contacts. Existing fields are retained.
+- `geometry.ndjson`: source terrain triangles, timestamped discrete paths,
+  sampled continuous trajectories and the obstacle motion envelope. Positions
+  use native Z-up coordinates and `{x,y,z}` objects. Each line has a `type`;
+  paths/trajectories have `points`, terrain has `triangles`, and the envelope has
+  `center` and `half_extents`.
 
-Roof vertices are rendered translucent in the laboratory so enclosed mazes,
-tunnels and vertical shafts remain inspectable without weakening their
-navigation or physics collision geometry.
+No SDK, external viewer or `.rrd` recording is required. Historical recordings
+in old output directories remain untouched and are not evidence for a new run.
+The laboratory checks agent-to-obstacle separation on every physics step and
+fails below the scenario's `minimum_obstacle_separation`; zero Jolt contacts
+alone do not satisfy that requirement.
 
-The thin blue line is the discrete search path. The thicker yellow line is the
-collision-validated continuous trajectory actually consumed by the movement
-controller. Both are versioned on every successful replan. The laboratory also
-records the geometric agent-to-obstacle separation on every physics step and
-fails a scenario below its explicit `minimum_obstacle_separation`; a zero Jolt
-contact count alone is not accepted as visual safety proof.
+For WSL campaigns, write live reports under Linux `/tmp`, then copy completed
+evidence into the workspace to avoid Windows file locks.
 
 ## Add a scenario
 
-Copy `procedural_hills.json`, keep it valid against `scenario.schema.json`, and
-change only data. The seed controls terrain generation, while all budgets and
-failure thresholds are explicit in the scenario. New regression scenarios
-should be registered as separate CTest cases rather than hidden inside the
-runner.
+Copy `procedural_hills.json` and validate against `scenario.schema.json`. The seed
+controls terrain generation; budgets and failure thresholds are explicit.
+Every JSON except `*.schema.json` is discovered as a separate CTest case on
+configuration. Use `test/benchmarks/run_saved_benchmarks.sh` for saved benchmarks.
 
-`gravity_factor` is explicit. The bundled volumetric scenario uses `0` because
-a 3D planner may climb over terrain and obstacles. A terrestrial scenario must
-use the ground provider and a non-zero gravity factor instead of silently
-constraining a volumetric route after planning.
+`gravity_factor` is explicit. Volumetric scenarios use zero because a 3D planner
+may climb over geometry. A terrestrial scenario requires the Ground provider and
+nonzero gravity; do not constrain a volumetric route after planning.
 
-`terrain.static_boxes` adds oriented solid structures to the shared triangle
-mesh consumed by navigation, Jolt physics and Rerun. It is used for ramps,
-platforms, bridges, tunnels and buildings. Set `agent.snap_to_terrain` to
-`false` for explicit flight starts and goals, and use
-`preferred_clearance_margin` to request additional route clearance without
-changing the physical agent radius.
+`terrain.static_boxes` adds oriented solids to the triangle mesh shared by
+navigation and Jolt: ramps, platforms, bridges, tunnels and buildings.
+Use `agent.snap_to_terrain: false` for explicit flight starts/goals and
+`preferred_clearance_margin` for extra clearance without changing body radius.
 
-The volumetric scenarios use spherical Jolt agents (`half_height: 0`) because
-the production traversal contract currently accepts an agent radius. A capsule
-or box in the physics oracle would claim shape-aware path safety that the query
-does not yet provide. Shape-aware agent traversal requires its own scenario and
-must not be approximated by changing only the physics collider.
+Volumetric scenarios use spherical Jolt agents (`half_height: 0`) to match the
+radius-based traversal contract. Capsule/box safety requires its own scenario;
+changing only the physical collider does not establish shape-aware navigation.

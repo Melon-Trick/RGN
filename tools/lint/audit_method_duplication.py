@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ROOTS = ("native/include/", "native/internal/", "native/src/", "native/tests/",
          "native/benchmarks/", "bindings/java/src/", "platforms/minecraft/common/",
          "platforms/minecraft/fabric-26.1/src/", "native/tools/", "test/lab/",
-         "test/benchmarks/", "tools/rerun/src/", "platforms/minecraft/buildSrc/src/",
+         "test/benchmarks/", "platforms/minecraft/buildSrc/src/",
          "tools/editor/src/", "tools/editor/include/", "tools/editor/tests/", "tools/scene/",
          "platforms/minecraft/tools/editor/")
 CPP = {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp"}
@@ -43,7 +43,7 @@ def source_files() -> list[str]:
 
 
 def scope(path: str) -> str:
-    if path.startswith(("native/tools/", "test/lab/", "test/benchmarks/", "tools/rerun/src/",
+    if path.startswith(("native/tools/", "test/lab/", "test/benchmarks/",
                         "platforms/minecraft/buildSrc/src/", "tools/editor/", "tools/scene/",
                         "platforms/minecraft/tools/editor/")):
         return "support"

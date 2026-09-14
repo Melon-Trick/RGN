@@ -67,11 +67,11 @@ Checks: >
   -readability-convert-member-functions-to-static,
   -readability-use-anyofallof
 WarningsAsErrors: '*'
-HeaderFilterRegex: '.*[\\/](native|test[\\/]lab|test[\\/]benchmarks|tools[\\/]rerun)[\\/](include|internal|src|tests|benchmarks|tools)[\\/].*'
+HeaderFilterRegex: '.*[\\/](native|test[\\/]lab|test[\\/]benchmarks)[\\/](include|internal|src|tests|benchmarks|tools)[\\/].*'
 FormatStyle: file
 SystemHeaders: false
 CheckOptions:
-  misc-include-cleaner.IgnoreHeaders: '.*(Jolt[\\/]|nlohmann[\\/]json\.hpp|rerun\.hpp).*'
+  misc-include-cleaner.IgnoreHeaders: '.*(Jolt[\\/]|nlohmann[\\/]json\.hpp).*'
   performance-move-const-arg.CheckTriviallyCopyableMove: false
   performance-unnecessary-value-param.AllowedTypes: 'std::stop_token'
   readability-inconsistent-declaration-parameter-name.Strict: false

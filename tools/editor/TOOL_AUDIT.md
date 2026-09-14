@@ -12,15 +12,15 @@ des fonctions réellement reprises par l'éditeur. `test/integrations/foxglove` 
 | Ancienne édition par ajout de boîte aplatie et disposition en deux demi-vues | Remplacées par objets paramétriques, inspecteur et onglets ; retirés `boxSize`, l'ancien chemin d'insertion UI et le bouton d'annulation redondant. Le contrat `addBox` reste un adaptateur testé vers la primitive commune. |
 | `native/tests/ground_corpus_mesh.h` | Supprimé : lecteur déplacé dans `tools/scene/obj_mesh.h`, consommé par les deux anciens tests et l'éditeur. Aucun second parseur OBJ. |
 | Génération de terrain / boîtes du laboratoire | Conservée et réutilisée directement par l'éditeur ; aucun générateur concurrent. |
-| `tools/rerun` | Retrait demandé, migration encore incomplète : `test/lab/src/telemetry.cpp` consomme son API ; le laboratoire enregistre terrain, trajectoires, corps Jolt, obstacle mobile, métriques et événements dans `.rrd`. La chronologie de l'éditeur rejoue maintenant ses propres poses/routes, mais ne lit pas ces télémétries physiques et ne remplace pas leur exécution. |
+| `tools/rerun` | Supprimé à la demande de l'utilisateur : SDK, viewer local, installateurs, adaptateur et branchement CMake/Arrow. Le laboratoire écrit directement ses preuves JSON/NDJSON, dont géométrie et trajectoires horodatées. L'éditeur existant reste l'outil visuel ; aucune migration de viewer à construire. |
 | Sérialisation et configuration Jolt | `documentJson` et `writeJson` servent scènes et rapports, avec le même remplacement atomique. `cmake/jolt.cmake` sert éditeur et laboratoire, sans recopier le moteur tiers ni ajouter un téléchargement. Les balayages de l'éditeur sont distincts du solveur de forces du laboratoire. |
-| `test/lab/run_visual_tests.ps1` | Encore actif : lance les scénarios physiques et le viewer Rerun. À retirer avec le raccordement de cette télémétrie à l'éditeur, pas avant. |
+| `test/lab/run_visual_tests.ps1` | Supprimé avec Rerun. `ctest --preset lab` conserve les scénarios physiques ; `test/benchmarks/run_saved_benchmarks.sh` conserve les benchmarks. `tools/editor/run.ps1` et `run.sh` lancent l'éditeur existant. |
 | `tools/visualization` | Conservé : rapports scientifiques automatisés/CTest et reproduction des preuves de régression. Une vue interactive ne remplace pas ces assertions ni les images historiques. |
 | `tools/test`, anciens contrats et corpus Recast | Conservés : l'éditeur s'ajoute à leur validation ; il ne remplace ni le framework de performances ni les tests moteur. |
 | `native/tools` | Conservé : simulateur soak encore utilisé dans CMake et `native-soak.yml`. |
 | Outils lint / profils / codebase-memory-mcp | Conservés : contrôle du code et diagnostic, fonctions absentes de l'éditeur. |
 
-Prochaine suppression : migrer l'enregistrement et le rejeu des scénarios physiques,
-mettre à jour le laboratoire et ses recettes, démontrer les mêmes sorties, puis retirer
-le SDK, les installateurs et les adaptateurs Rerun ensemble. Aucun vieux test utile
-n'est supprimé pour contourner une différence du nouvel éditeur.
+Les captures historiques restent des preuves datées. Les anciens fichiers `.rrd`
+dans les sorties de tests ne sont plus produits ni lus par le projet. Le retrait
+ne supprime aucun scénario physique ou contrat de navigation. L'inspection des
+télémétries physiques du laboratoire dans l'éditeur demeure une évolution séparée.

@@ -5,6 +5,33 @@ OpenGL sous Linux et Metal sous macOS. Sources tierces épinglées, licences et 
 dans `vendor/manifest.json`, sans téléchargement pendant la compilation.
 Les headers Sokol sont conservés sans modification.
 
+## Lancer l'éditeur
+
+Depuis la racine du dépôt, sous PowerShell :
+
+```powershell
+.\tools\editor\run.ps1
+# Ouvrir une scène déjà enregistrée :
+.\tools\editor\run.ps1 -SkipBuild chemin\scene.json
+```
+
+Sous Linux/WSL ou macOS :
+
+```sh
+./tools/editor/run.sh
+./tools/editor/run.sh --skip-build chemin/scene.json
+```
+
+Les scripts configurent le preset `editor`, compilent la cible existante puis la
+lancent. `-SkipBuild` / `--skip-build` réutilise le binaire. Les chemins de scène
+et les arguments natifs (`--view`, `--capture`, etc.) restent relatifs au dossier
+d'appel. PowerShell découvre aussi les outils fournis avec CLion ; Linux requiert
+les bibliothèques graphiques listées ci-dessous. Sous WSL, une session WSLg est
+nécessaire pour afficher la fenêtre. L'éditeur ne dépend pas de Rerun.
+Fermer l'instance Windows avant de recompiler son exécutable, ou utiliser
+`-SkipBuild`. Un build séparé peut être choisi avec `-BuildDirectory` sous
+PowerShell ou `BTS_EDITOR_BUILD_DIR` sous Bash ; ces chemins partent du dossier d'appel.
+
 Navigation Studio est l'atelier de reproduction et de validation visuelle du projet.
 Son rôle est de conserver le lien entre terrain source, capacités de l'agent,
 navigation native, exécution observée et preuve d'échec. Une image seule ne suffit

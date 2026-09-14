@@ -1,0 +1,148 @@
+[
+  {
+    "scenario": "aerial_slalom",
+    "navigation_passed": true,
+    "frames": 397,
+    "geometry_records": 7,
+    "types": [
+      "path",
+      "terrain",
+      "trajectory"
+    ],
+    "telemetry_checked": true
+  },
+  {
+    "scenario": "bridge_and_underpass",
+    "navigation_passed": true,
+    "frames": 401,
+    "geometry_records": 21,
+    "types": [
+      "path",
+      "terrain",
+      "trajectory"
+    ],
+    "telemetry_checked": true
+  },
+  {
+    "scenario": "dynamic_interception",
+    "navigation_passed": true,
+    "frames": 336,
+    "geometry_records": 113,
+    "types": [
+      "path",
+      "terrain",
+      "trajectory"
+    ],
+    "telemetry_checked": true
+  },
+  {
+    "scenario": "large_agent",
+    "navigation_passed": true,
+    "frames": 302,
+    "geometry_records": 62,
+    "types": [
+      "motion_envelope",
+      "path",
+      "terrain",
+      "trajectory"
+    ],
+    "telemetry_checked": true
+  },
+  {
+    "scenario": "megalabyrinth",
+    "navigation_passed": true,
+    "frames": 2137,
+    "geometry_records": 127,
+    "types": [
+      "path",
+      "terrain",
+      "trajectory"
+    ],
+    "telemetry_checked": true
+  },
+  {
+    "scenario": "multilevel_platforms",
+    "navigation_passed": true,
+    "frames": 336,
+    "geometry_records": 17,
+    "types": [
+      "path",
+      "terrain",
+      "trajectory"
+    ],
+    "telemetry_checked": true
+  },
+  {
+    "scenario": "narrow_tunnel",
+    "navigation_passed": true,
+    "frames": 486,
+    "geometry_records": 27,
+    "types": [
+      "path",
+      "terrain",
+      "trajectory"
+    ],
+    "telemetry_checked": true
+  },
+  {
+    "scenario": "procedural_hills",
+    "navigation_passed": true,
+    "frames": 363,
+    "geometry_records": 32,
+    "types": [
+      "motion_envelope",
+      "path",
+      "terrain",
+      "trajectory"
+    ],
+    "telemetry_checked": true
+  },
+  {
+    "scenario": "rotated_ramp_course",
+    "navigation_passed": true,
+    "frames": 310,
+    "geometry_records": 21,
+    "types": [
+      "path",
+      "terrain",
+      "trajectory"
+    ],
+    "telemetry_checked": true
+  },
+  {
+    "scenario": "subterranean_tunnel_network",
+    "navigation_passed": true,
+    "frames": 811,
+    "geometry_records": 39,
+    "types": [
+      "path",
+      "terrain",
+      "trajectory"
+    ],
+    "telemetry_checked": true
+  },
+  {
+    "scenario": "urban_canyon",
+    "navigation_passed": true,
+    "frames": 620,
+    "geometry_records": 35,
+    "types": [
+      "path",
+      "terrain",
+      "trajectory"
+    ],
+    "telemetry_checked": true
+  },
+  {
+    "scenario": "vertical_shaft_labyrinth",
+    "navigation_passed": true,
+    "frames": 723,
+    "geometry_records": 53,
+    "types": [
+      "path",
+      "terrain",
+      "trajectory"
+    ],
+    "telemetry_checked": true
+  }
+]

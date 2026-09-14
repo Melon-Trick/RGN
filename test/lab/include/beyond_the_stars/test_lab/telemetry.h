@@ -38,10 +38,7 @@ public:
     Telemetry(const Telemetry&) = delete;
     Telemetry& operator=(const Telemetry&) = delete;
 
-    [[nodiscard]] bool start(const std::filesystem::path& outputDirectory,
-                             bool live,
-                             bool spawnViewer,
-                             const std::string& recordingId);
+    [[nodiscard]] bool start(const std::filesystem::path& outputDirectory);
     [[nodiscard]] bool logTerrain(const Terrain& terrain);
     [[nodiscard]] bool
     logMotionEnvelope(Vec3 center, Vec3 halfExtents, double simulationTime = 0.0);

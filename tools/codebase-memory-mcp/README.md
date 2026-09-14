@@ -65,8 +65,8 @@ effectués ici. Il occupait environ 200 Mio après le premier index complet.
 Le volume Windows `/mnt/c` ne satisfait pas les contrôles de permissions de CBM.
 
 Le lanceur fixe la racine indexable au dépôt et utilise quatre workers par défaut
-(`CBM_WORKERS` surchargeable). `.cbmignore` écarte le clone de l'outil et le SDK
-Rerun ; les exclusions Git s'appliquent aussi. Les tests du projet restent indexés.
+(`CBM_WORKERS` surchargeable). `.cbmignore` écarte le clone et les caches de l'outil ;
+les exclusions Git s'appliquent aussi. Les tests du projet restent indexés.
 Rejouer `index_repository` pour rafraîchir explicitement le graphe après édition.
 
 ## Validation réelle et limites

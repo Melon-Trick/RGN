@@ -1392,18 +1392,6 @@
       ]
     },
     {
-      "id": "ac4eb8cf39ead42c28fb7e00519637a336eae79242edf4e299654529d0ae432a",
-      "decision": "support",
-      "detector": "tree-sitter/exact",
-      "scope": "support",
-      "size": "short",
-      "occurrences": [
-        "test/lab/src/physics_world.cpp:343-345",
-        "test/lab/src/telemetry.cpp:253-255",
-        "tools/rerun/src/rerun_telemetry.cpp:292-294"
-      ]
-    },
-    {
       "id": "9b284e51fbfebc05ea0e1f07ac76ced8991d738f87abf43ab00919696765afba",
       "decision": "verification",
       "detector": "tree-sitter/exact",
@@ -5542,19 +5530,6 @@
       "occurrences": [
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:596-602",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:637-643"
-      ]
-    },
-    {
-      "id": "4d75497b14b95f1beb8bda2910858ac38cf1ea0d71538462d6e415de9b1b3143",
-      "decision": "support",
-      "detector": "tree-sitter/normalized",
-      "scope": "support",
-      "size": "short",
-      "occurrences": [
-        "test/lab/src/physics_world.cpp:339-341",
-        "test/lab/src/physics_world.cpp:343-345",
-        "test/lab/src/telemetry.cpp:253-255",
-        "tools/rerun/src/rerun_telemetry.cpp:292-294"
       ]
     },
     {
@@ -10724,17 +10699,6 @@
       ]
     },
     {
-      "id": "8c4fa64d800e246968b0f65f3df57293a7868bfafcd4f636b1a9f80b0e9d3e82",
-      "decision": "support",
-      "detector": "cpd/normalized",
-      "scope": "support",
-      "size": "partial",
-      "occurrences": [
-        "tools/rerun/src/rerun_telemetry.cpp:154-168",
-        "tools/rerun/src/rerun_telemetry.cpp:183-197"
-      ]
-    },
-    {
       "id": "3c75c452a248b44979c605ee681c76f426808081e9c5bf0f51896d1d50cc0b8a",
       "decision": "abi",
       "detector": "cpd/normalized",
@@ -12296,31 +12260,6 @@
       ]
     },
     {
-      "id": "51e0760c8d6d4a8f13826c0738942be773ca392b8f920d0d12f83d4607308056",
-      "decision": "empty",
-      "detector": "tree-sitter/exact",
-      "scope": "support",
-      "size": "empty",
-      "occurrences": [
-        "platforms/minecraft/tools/editor/btscase_importer.cpp:27-27",
-        "test/lab/src/physics_world.cpp:187-187",
-        "test/lab/src/telemetry.cpp:47-47",
-        "tools/rerun/src/rerun_telemetry.cpp:79-79"
-      ]
-    },
-    {
-      "id": "cf25232c04ece3c260367424e0f66b2216aadef3fb00eb30b374d7d290a2781d",
-      "decision": "support",
-      "detector": "tree-sitter/exact",
-      "scope": "support",
-      "size": "short",
-      "occurrences": [
-        "tools/editor/src/scene_io.cpp:27-29",
-        "tools/rerun/src/rerun_telemetry.cpp:46-48",
-        "tools/rerun/src/rerun_telemetry.cpp:50-52"
-      ]
-    },
-    {
       "id": "a923e23f37ad6486f910880b5642d1ec28f0b6ceb8d46216d0a23dd14712119b",
       "decision": "empty",
       "detector": "tree-sitter/exact",
@@ -12481,32 +12420,6 @@
       "occurrences": [
         "native/src/navigation/ground/ground_navigation_query.cpp:38-45",
         "native/src/planning/search/path_query.cpp:15-22"
-      ]
-    },
-    {
-      "id": "3b3d64dff1c466d9901a937c5fc494a99d9527ca12576fa1bb36c024ea5d7979",
-      "decision": "empty",
-      "detector": "tree-sitter/normalized",
-      "scope": "support",
-      "size": "empty",
-      "occurrences": [
-        "platforms/minecraft/tools/editor/btscase_importer.cpp:27-27",
-        "test/lab/src/physics_world.cpp:187-187",
-        "test/lab/src/telemetry.cpp:47-47",
-        "tools/rerun/src/rerun_telemetry.cpp:79-79"
-      ]
-    },
-    {
-      "id": "7317fb50e0d4069391d7bc784b34dc3b0e1f288e082c1e376a1d323733e86bc6",
-      "decision": "support",
-      "detector": "tree-sitter/normalized",
-      "scope": "support",
-      "size": "short",
-      "occurrences": [
-        "test/lab/src/physics_world.cpp:106-108",
-        "tools/editor/src/scene_io.cpp:27-29",
-        "tools/rerun/src/rerun_telemetry.cpp:46-48",
-        "tools/rerun/src/rerun_telemetry.cpp:50-52"
       ]
     },
     {
@@ -12706,49 +12619,6 @@
       ]
     },
     {
-      "id": "6279650b3bbdbffc2fded83292e51f3134805441c962218f1db1f54476be66ed",
-      "decision": "editor-json-macros",
-      "detector": "libclang/exact",
-      "scope": "support",
-      "size": "empty",
-      "occurrences": [
-        "tools/editor/src/settings_json.h:12-38",
-        "tools/editor/src/settings_json.h:39-47",
-        "tools/editor/src/settings_json.h:48-51",
-        "tools/editor/src/settings_json.h:52-53",
-        "tools/editor/src/settings_json.h:54-55",
-        "tools/editor/src/settings_json.h:56-60",
-        "tools/editor/src/settings_json.h:61-61"
-      ]
-    },
-    {
-      "id": "cb4eb5add894ac951b69f191c3025fb93979bd044c5fbd3d64efb229663c6bcd",
-      "decision": "editor-json-macros",
-      "detector": "libclang/normalized",
-      "scope": "support",
-      "size": "empty",
-      "occurrences": [
-        "tools/editor/src/settings_json.h:12-38",
-        "tools/editor/src/settings_json.h:39-47",
-        "tools/editor/src/settings_json.h:48-51",
-        "tools/editor/src/settings_json.h:52-53",
-        "tools/editor/src/settings_json.h:54-55",
-        "tools/editor/src/settings_json.h:56-60",
-        "tools/editor/src/settings_json.h:61-61"
-      ]
-    },
-    {
-      "id": "cd622290f8639a17debd0447a1a0e8565a9dfeeb61e6661cb713ea5d55606a0b",
-      "decision": "editor-layer-data",
-      "detector": "cpd/normalized",
-      "scope": "support",
-      "size": "partial",
-      "occurrences": [
-        "tools/editor/include/bts_editor/document.h:47-51",
-        "tools/editor/include/bts_editor/document.h:55-59"
-      ]
-    },
-    {
       "id": "8237feae5c1b85def41db90772e1a4e7f42bcf6fe81ecaf60dda5526b22766bb",
       "decision": "short-contract",
       "detector": "tree-sitter/normalized",
@@ -12760,7 +12630,101 @@
       ]
     },
     {
-      "id": "d38377652e40def51b0eacc730c70599309d36a4cae771edba8041ebe39f13b8",
+      "id": "86b076e60a2734646509d3914dd6963b2a419f2b2781e8307ebd2a8d807e5a44",
+      "decision": "empty",
+      "detector": "tree-sitter/exact",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "platforms/minecraft/tools/editor/btscase_importer.cpp:27-27",
+        "test/lab/src/physics_world.cpp:187-187",
+        "test/lab/src/telemetry.cpp:45-45",
+        "tools/editor/src/file_dialog.cpp:22-22"
+      ]
+    },
+    {
+      "id": "091d171ba2c1c8821b6dae620b635d1958d0c47199ee44a7eca05f995ab53f57",
+      "decision": "support",
+      "detector": "tree-sitter/exact",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "test/lab/src/physics_world.cpp:343-345",
+        "test/lab/src/telemetry.cpp:220-222"
+      ]
+    },
+    {
+      "id": "7f3c781272116eaedbf284838f9211a315c7433dc2bd1ad5d448e1f3d8672124",
+      "decision": "short-contract",
+      "detector": "tree-sitter/exact",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "test/lab/src/terrain.cpp:194-196",
+        "tools/editor/include/bts_editor/action_trajectory.h:32-34"
+      ]
+    },
+    {
+      "id": "43e605798dd073b8de69c09e043f48a692f61961c1b82dba6883aff6b650c96a",
+      "decision": "support",
+      "detector": "tree-sitter/exact",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "tools/editor/src/body_audit.cpp:47-49",
+        "tools/editor/src/scene_io.cpp:35-37"
+      ]
+    },
+    {
+      "id": "efaade0203a9b9a50d32ce7713a94099caa3b1ecc4e8018841c8aab0772a43c8",
+      "decision": "empty",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "platforms/minecraft/tools/editor/btscase_importer.cpp:27-27",
+        "test/lab/src/physics_world.cpp:187-187",
+        "test/lab/src/telemetry.cpp:45-45",
+        "tools/editor/src/file_dialog.cpp:22-22"
+      ]
+    },
+    {
+      "id": "20ddf41f285f71782fe389257732f02c510a0f9b5875e039ee02196120f98c82",
+      "decision": "support",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "test/lab/src/physics_world.cpp:106-108",
+        "tools/editor/src/body_audit.cpp:47-49",
+        "tools/editor/src/scene_io.cpp:35-37"
+      ]
+    },
+    {
+      "id": "8af464644f8cdf874e507cb604ac7ae7377ef29ecc54c42af2df41cf4cd6a328",
+      "decision": "support",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "test/lab/src/physics_world.cpp:339-341",
+        "test/lab/src/physics_world.cpp:343-345",
+        "test/lab/src/telemetry.cpp:220-222"
+      ]
+    },
+    {
+      "id": "7a68f47a2b7caa6af8daefc3d4b998bf92f7a6dca364701e27ac9c16260ddf1d",
+      "decision": "short-contract",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "tools/editor/include/bts_editor/runner.h:54-56",
+        "tools/editor/src/runner.cpp:35-37"
+      ]
+    },
+    {
+      "id": "8026db7461a352eb695373ba7c868dd1489db0d6a3b19cdcf9d7b15189a7fe24",
       "decision": "short-contract",
       "detector": "tree-sitter/normalized",
       "scope": "support",
@@ -12771,33 +12735,112 @@
         "test/lab/src/terrain.cpp:191-193",
         "test/lab/src/terrain.cpp:194-196",
         "test/lab/src/terrain.cpp:197-199",
-        "tools/editor/include/bts_editor/document.h:113-115",
-        "tools/editor/include/bts_editor/document.h:116-118",
-        "tools/editor/include/bts_editor/runner.h:32-34",
-        "tools/editor/include/bts_editor/runner.h:35-37",
-        "tools/editor/include/bts_editor/runner.h:38-40",
-        "tools/editor/include/bts_editor/runner.h:41-43"
+        "tools/editor/include/bts_editor/action_session.h:25-27",
+        "tools/editor/include/bts_editor/action_session.h:28-30",
+        "tools/editor/include/bts_editor/action_session.h:31-33",
+        "tools/editor/include/bts_editor/action_session.h:34-36",
+        "tools/editor/include/bts_editor/action_session.h:37-39",
+        "tools/editor/include/bts_editor/action_trajectory.h:29-31",
+        "tools/editor/include/bts_editor/action_trajectory.h:32-34",
+        "tools/editor/include/bts_editor/document.h:141-143",
+        "tools/editor/include/bts_editor/document.h:144-146",
+        "tools/editor/include/bts_editor/run_timeline.h:47-49",
+        "tools/editor/include/bts_editor/run_timeline.h:53-55",
+        "tools/editor/include/bts_editor/runner.h:48-50",
+        "tools/editor/include/bts_editor/runner.h:51-53",
+        "tools/editor/include/bts_editor/runner.h:60-62",
+        "tools/editor/include/bts_editor/runner.h:65-67",
+        "tools/editor/include/bts_editor/runner.h:68-70"
       ]
     },
     {
-      "id": "1563b68a64f9cc566e53e43533403a6b2516bef935c7cf02f8596d8136fd85ae",
+      "id": "18e3ae5014a6e37be9e762e0145a1baff1fdec55de8e188829a1e135ac1c2246",
+      "decision": "state-access",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "substantial",
+      "occurrences": [
+        "tools/editor/src/runner_capabilities.cpp:67-72",
+        "tools/editor/src/runner_capabilities.cpp:73-78"
+      ]
+    },
+    {
+      "id": "05f2e1080248356121676a603a2c190f9f5b23c63ae3c4667eedbc9627ffcb56",
+      "decision": "diagnostic-schema",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "substantial",
+      "occurrences": [
+        "tools/editor/src/run_report.cpp:15-29",
+        "tools/editor/src/run_report.cpp:30-44"
+      ]
+    },
+    {
+      "id": "ce2b729281f4906f9c47dc9087898ffefe8a6e85e070564f80012b60f07a4f8a",
+      "decision": "editor-json-macros",
+      "detector": "libclang/exact",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "tools/editor/src/settings_json.h:11-26",
+        "tools/editor/src/settings_json.h:32-58",
+        "tools/editor/src/settings_json.h:59-67",
+        "tools/editor/src/settings_json.h:68-71",
+        "tools/editor/src/settings_json.h:72-73",
+        "tools/editor/src/settings_json.h:74-75",
+        "tools/editor/src/settings_json.h:76-80",
+        "tools/editor/src/settings_json.h:81-81"
+      ]
+    },
+    {
+      "id": "934a85c29c783630b0911daa9f2c6e8be9d7ad25490e9ec37fcc6f80dda23065",
+      "decision": "editor-json-macros",
+      "detector": "libclang/normalized",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "tools/editor/src/settings_json.h:11-26",
+        "tools/editor/src/settings_json.h:32-58",
+        "tools/editor/src/settings_json.h:59-67",
+        "tools/editor/src/settings_json.h:68-71",
+        "tools/editor/src/settings_json.h:72-73",
+        "tools/editor/src/settings_json.h:74-75",
+        "tools/editor/src/settings_json.h:76-80",
+        "tools/editor/src/settings_json.h:81-81"
+      ]
+    },
+    {
+      "id": "caf91e65109b51b1f4c875743b157ffea068349064a4181e3a15e2f23dbf56e1",
       "decision": "short-contract",
       "detector": "libclang/normalized",
       "scope": "support",
       "size": "short",
       "occurrences": [
-        "tools/editor/include/bts_editor/document.h:125-127",
-        "tools/editor/include/bts_editor/document.h:128-130"
+        "tools/editor/include/bts_editor/document.h:141-143",
+        "tools/editor/include/bts_editor/document.h:144-146",
+        "tools/editor/include/bts_editor/run_timeline.h:47-49",
+        "tools/editor/include/bts_editor/run_timeline.h:53-55"
       ]
     },
     {
-      "id": "4740c6fdf2b954267339f5da91b51661e525d5bb65bcd2a3303bf7bb13e4270f",
+      "id": "471461cc9497f6c7d591eaaafe794818e8ec1d8e643d8853f15db26bfbc9605d",
+      "decision": "settings",
+      "detector": "cpd/normalized",
+      "scope": "support",
+      "size": "partial",
+      "occurrences": [
+        "tools/editor/src/agent_capability_panel.cpp:43-66",
+        "tools/editor/src/agent_capability_panel.cpp:76-99"
+      ]
+    },
+    {
+      "id": "63b6efd3ddfc3446f88644c67b16f011b47890beb71e393e4bb0ccf1e6207e89",
       "decision": "editor-layer-data",
       "detector": "cpd/normalized",
       "scope": "support",
       "size": "partial",
       "occurrences": [
-        "tools/editor/include/bts_editor/document.h:55-59",
+        "tools/editor/include/bts_editor/document.h:58-62",
         "tools/editor/include/bts_editor/document.h:66-70"
       ]
     }

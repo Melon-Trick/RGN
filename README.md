@@ -10,7 +10,7 @@ Volumetric navigation, ground navigation, arbitrary surfaces, multi-domain
 routing, tactical queries, local avoidance and directional movement compile
 into one library. The native package has no Unreal Engine dependency,
 submodule, nested Git repository or build-time download. The optional
-laboratory is isolated under `test` and records replayable native Rerun scenes.
+laboratory is isolated under `test` and retains JSON/NDJSON validation evidence.
 
 Runtime defaults and operational budgets have one cross-language source of truth in
 [`config/navigation.schema.json`](config/navigation.schema.json). The ownership rules and current
@@ -22,6 +22,9 @@ Current issue status lives in [tickets.md](tickets.md). Follow [convention.md](c
 for ticket types, lifecycle, evidence and issue-prefixed commit titles.
 
 ## Navigation Studio — visual regression workbench
+
+Launch from the repository root with `.\tools\editor\run.ps1` (PowerShell) or
+`./tools/editor/run.sh` (Linux/WSL/macOS). These scripts build and launch the existing editor.
 
 [Navigation Studio](tools/editor/README.md) is the desktop workbench for reproducing
 navigation problems: edit or import the source terrain, configure individual agents,
@@ -387,8 +390,8 @@ ctest --preset lab
 Jolt simulates the terrain, dynamic capsule and moving obstacle independently
 from the navigation volume. The runner checks deterministic replay, an A*
 oracle, continuous physical execution, replanning, collision absence, numeric
-stability and query budgets. Native Rerun recordings make every failure
-inspectable in 3D. Details and artifact paths are documented in
+stability and query budgets. JSON/NDJSON retains geometry, routes, physical states
+and failures. Navigation Studio provides the visual workbench. Details are documented in
 `test/lab/README.md`.
 
 ## Source-tree integration

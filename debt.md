@@ -1427,9 +1427,13 @@ d'objet suivent ses transformations. Les départs de chute obstrués restent ref
 [Validation et captures](test/benchmarks/reports/editor-actions-20260914/README.md).
 
 Reste : streaming/chunks et hiérarchie complète, dynamique Jolt, support/prises
-physiques et dégagement des départs de chute, inspection temporelle des télémétries et obstacles mobiles, puis retrait
-Rerun et des scripts remplacés ; packaging et exécution macOS, caméra/picking sur
+physiques et dégagement des départs de chute, inspection temporelle des télémétries et obstacles mobiles ;
+Rerun et son lanceur sont retirés à la demande de l'utilisateur. Restent packaging et exécution macOS, caméra/picking sur
 très grands mondes et builds asynchrones. ORCA peut bloquer deux acteurs symétriques :
 le test retient le blocage et la séparation, sans valider une arrivée inexistante.
 Le runner refuse un pas sortant du support, ce qui ne constitue pas une certification
 physique du corps entier. Les tests moteur et rapports restent indispensables.
+
+Retrait Rerun : seize suites éditeur/laboratoire passent, les douze exports
+JSON/NDJSON sont vérifiés et les lanceurs PowerShell/Bash de l'éditeur existant
+sont exercés. [Preuves et limites du lot](test/benchmarks/reports/rerun-removal-20260914/README.md).

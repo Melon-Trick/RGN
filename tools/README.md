@@ -15,7 +15,6 @@ indiquent des usages possibles, pas une mesure de fréquence d'exécution.
 | `test` | Framework de non-régression, benchmarks, calibration et tests Windows | [Framework](test/NATIVE_REGRESSION.md) |
 | `visualization` | Images issues des captures natives ; génération automatisée via CTest | `run_obstacle_evidence.py`, renderers Ground, motion, streaming et [mesures des catalogues](test/NATIVE_REGRESSION.md#reference-controls-and-machine-calibration) |
 | `profiling` | Flamegraphs ; autres analyseurs disponibles à la demande | [Installation sélective](profiling/README.md) |
-| `rerun` | Viewer optionnel du laboratoire et télémétrie native | [Usage et installation](rerun/README.md) |
 | `codebase-memory-mcp` | Fork local optionnel pour explorer le code ; limites suivies par TOOL-001 | [Installation et limites](codebase-memory-mcp/README.md) |
 | `../native/tools` | Simulateur de soak, cible CMake et workflow `native-soak.yml` | `beyond-the-stars.simulator` |
 
@@ -24,9 +23,9 @@ Les deux tests de lint sans référence nominale sont exécutés par découverte
 Bash sous Windows. Ils sont conservés. Les renderers de rapports historiques
 restent nécessaires pour reproduire les preuves retenues.
 
-Le SDK Rerun versionné est encore relié à la cible optionnelle du laboratoire ;
-il ne peut pas être supprimé comme un outil abandonné. Les téléchargements ignorés
-et les sorties de `build/` ne sont pas des sources devenues inutiles.
+Rerun, son SDK, ses installateurs et son ancien lanceur sont retirés. Le laboratoire
+conserve ses contrats JSON/NDJSON et ses scénarios CTest. L'outil visuel existant se
+lance avec `editor/run.ps1` ou `editor/run.sh` ; voir [Navigation Studio](editor/README.md).
 
 Le bootstrap de profilage télécharge désormais seulement FlameGraph par défaut.
 Les sept autres sources épinglées sont optionnelles (`--tool` / `--all`) et ne sont

@@ -13,7 +13,6 @@ target_include_directories(beyond-the-stars.lab SYSTEM PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../integrations/jolt)
 target_link_libraries(beyond-the-stars.lab PRIVATE
     BeyondTheStars::Native
-    BeyondTheStars::RerunTelemetry
     Jolt
     nlohmann_json::nlohmann_json)
 bts_enable_clang_tidy(beyond-the-stars.lab)

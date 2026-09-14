@@ -70,7 +70,7 @@ try {
 
     $ownedSourcePattern = [regex]::new(
         "[\\/](native[\\/](src|tests|benchmarks|tools)|" +
-        "test[\\/](lab|benchmarks)[\\/]src|tools[\\/]rerun[\\/]src)[\\/]",
+        "test[\\/](lab|benchmarks)[\\/]src)[\\/]",
         [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
     $externalSourcePattern = [regex]::new(
         "[\\/]native[\\/]src[\\/]navigation[\\/]" +

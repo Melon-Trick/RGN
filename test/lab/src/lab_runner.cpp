@@ -1,10 +1,10 @@
+#include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/runtime/navigation_dynamic_occlusion.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/navigation_planner.h>
 #include <beyond_the_stars/planning/core/query_options.h>
@@ -20,7 +20,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -191,20 +190,6 @@ void recordFailure(RunMetrics& metrics, std::string failure) {
     if (metrics.failure.empty()) {
         metrics.failure = std::move(failure);
     }
-}
-
-[[nodiscard]] std::string recordingTitle(std::string value) {
-    bool capitalize = true;
-    for (char& character : value) {
-        if (character == '-' || character == '_') {
-            character = ' ';
-            capitalize = true;
-        } else if (capitalize) {
-            character = static_cast<char>(std::toupper(static_cast<unsigned char>(character)));
-            capitalize = false;
-        }
-    }
-    return value;
 }
 
 [[nodiscard]] float obstacleSeparation(Vec3 agentPosition,
@@ -392,10 +377,7 @@ int runLab(const LabRunOptions& options) {
         return 2;
     }
     Telemetry telemetry;
-    if (!telemetry.start(options.outputDirectory,
-                         options.live,
-                         options.spawnViewer,
-                         recordingTitle(scenario.name))) {
+    if (!telemetry.start(options.outputDirectory)) {
         std::cerr << "telemetry_error: " << telemetry.error() << '\n';
         return 2;
     }

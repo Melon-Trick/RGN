@@ -46,7 +46,7 @@ permet de choisir l'exécutable et `--output` le répertoire des résultats.
 Les manifests Python utilisent `git ls-files --cached --others --exclude-standard`.
 Ils couvrent les extensions C/C++/Java des sources natives, du SDK Java et de
 Minecraft, avec les tests séparés. Le support (`native/tools`, `test/lab`,
-`test/benchmarks`, `tools/rerun/src`, `tools/editor/{src,include,tests}`, `tools/scene`,
+`test/benchmarks`, `tools/editor/{src,include,tests}`, `tools/scene`,
 `platforms/minecraft/tools/editor`, `platforms/minecraft/buildSrc/src`) est
 inventorié séparément. Les kernels intégrés sont inclus. Les dépendances sous
 `test/integrations`, `tools/editor/vendor`, le clone de Codebase Memory, les sorties ignorées et les

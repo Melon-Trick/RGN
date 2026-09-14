@@ -51,7 +51,7 @@ function Get-OwnedSources {
         throw "git could not enumerate the repository source files."
     }
 
-    $ownedRoots = '^(native/|test/lab/|test/benchmarks/|tools/rerun/src/|tools/editor/(src|include|tests)/|tools/scene/|platforms/minecraft/tools/editor/)'
+    $ownedRoots = '^(native/|test/lab/|test/benchmarks/|tools/editor/(src|include|tests)/|tools/scene/|platforms/minecraft/tools/editor/)'
     $externalSources = '^native/.*/navigation/(avoidance/reciprocal|ground/(build|query))/'
     $migratedSources = '/navigation/ground/build/ground_builder_contours[^/]*\.(cpp|h)$'
     $generatedSources = '^native/include/beyond_the_stars/(configuration_defaults|navigation/configuration/navigation_defaults)\.h$'

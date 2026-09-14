@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "candidates": 972,
+  "detectors": {
+    "tree-sitter/exact": 121,
+    "tree-sitter/normalized": 306,
+    "libclang/exact": 20,
+    "libclang/normalized": 36,
+    "cpd/exact": 24,
+    "cpd/normalized": 465
+  },
+  "review_sha256": "e473654454226b23c3f9ff2cdec38b77ae30a0d003ad94cd65f0f20aee8f3baf",
+  "claim": "All candidates in this audit have an explicit retained-contract decision; not global zero duplication."
+}

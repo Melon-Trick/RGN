@@ -3992,8 +3992,8 @@ de type de bloc propre à un jeu dans le moteur. Les régions exposent les IDs R
 retenus lors du bake (deux octets par polygone, comptabilisés dans le budget natif).
 Les imports Minecraft restent dans leur plateforme ; OBJ et géométrie procédurale
 sont mutualisés avec les anciens tests. Images de test prises dans le framebuffer.
-L'éditeur sera le point d'entrée visuel du laboratoire après raccordement de sa
-physique et de sa timeline ; retirer alors Rerun avec ses consommateurs migrés,
+L'éditeur existant est le point d'entrée visuel. Rerun est retiré à la demande de
+l'utilisateur ; le laboratoire conserve directement ses preuves JSON/NDJSON,
 selon [l'audit](tools/editor/TOOL_AUDIT.md). Conserver les contrôles de régression
 automatisés et les renderers scientifiques qui remplissent un autre rôle.
 

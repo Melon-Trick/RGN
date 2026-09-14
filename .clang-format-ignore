@@ -4,7 +4,6 @@ build*/**
 cmake-build-*/**
 out/**
 test/integrations/**
-tools/rerun/sdk/**
 
 # Imported algorithm implementations keep their upstream formatting. Their
 # BeyondTheStars-facing adapters remain formatted normally.
