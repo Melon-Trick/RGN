@@ -331,6 +331,8 @@ Recast externe et la génération CTest en 7,75 s (`build/visual-automation-nati
 
 ## Éditeur de bureau — EDIT-001 (14 septembre 2026)
 
+- [x] Refuser l'exécution des départs dont les corps se chevauchent après projection, y compris immobiles et paires d'agents ; recontrôler au reset. [Régression rouge/verte, Windows/Linux et corpus](test/benchmarks/reports/editor-start-20260914/README.md). Pas de placement libre automatique ni de garantie physique globale.
+
 Preuves et commandes : [Navigation Studio](tools/editor/README.md),
 [90 contrats fonctionnels et images natives](test/benchmarks/reports/editor-20260914/README.md).
 

@@ -1437,3 +1437,11 @@ physique du corps entier. Les tests moteur et rapports restent indispensables.
 Retrait Rerun : seize suites éditeur/laboratoire passent, les douze exports
 JSON/NDJSON sont vérifiés et les lanceurs PowerShell/Bash de l'éditeur existant
 sont exercés. [Preuves et limites du lot](test/benchmarks/reports/rerun-removal-20260914/README.md).
+
+Admission initiale : les corps en chevauchement détectés par Jolt ne peuvent
+plus lancer le premier pas, même sans pause automatique. Diagnostic explicite,
+reset, undo, gabarits, plafonds et paires d'agents vérifiés Windows/Linux ;
+[preuves](test/benchmarks/reports/editor-start-20260914/README.md).
+Prochaine action : reproduire le départ de la capture utilisateur depuis son
+rapport JSON ; traiter la pose sur terrain réel et les collisions du suivi,
+sans confondre refus initial et placement automatique garanti hors des solides.

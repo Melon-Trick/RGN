@@ -93,6 +93,8 @@ inline void capabilityContracts(const std::filesystem::path& output) {
     slope.actors.front().start = {0, -5, 0};
     slope.actors.front().goal = {0, 2.4F, 2};
     slope.actors.push_back(slope.actors.front());
+    // Compare capabilities without overlapping the two initial bodies.
+    slope.actors[1].start.x = 1.5F;
     slope.actors[1].capabilities.customLimits = true;
     slope.actors[1].capabilities.slopeDegrees = 1;
     slope.actors[1].capabilities.stepHeight = 0;

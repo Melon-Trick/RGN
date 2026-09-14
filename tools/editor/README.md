@@ -94,6 +94,18 @@ une action interdite sans rechercher toutes les combinaisons alternatives.
 
 ### Sens des résultats
 
+Le rayon et la hauteur sont transmis à la navigation : Ground construit son
+maillage avec le maximum des gabarits actifs (diagonale horizontale pour les
+boîtes), puis chaque requête et plan utilisent l'enveloppe de leur agent.
+Cela reste une approximation navigable, pas une preuve de non-collision du corps.
+Après projection des départs, Jolt contrôle les poses réellement retenues, y
+compris les agents immobiles et les paires d'agents. Un chevauchement initial
+refuse toute exécution à **0 pas**, indépendamment de « Pause au premier échec ».
+Corriger le départ, le terrain ou le gabarit puis reconstruire ; Reset recontrôle
+les mêmes poses. Le runner ne recherche pas automatiquement un autre emplacement.
+Ce garde-fou ne corrige pas les collisions susceptibles de survenir pendant le trajet
+et ne remplace pas un test de confinement dans l'intérieur d'un solide fermé.
+
 - `navigation=succeeded` : programme fini, selon le contrôleur natif ; un programme
   infini ou un budget de pas insuffisant reste incomplet.
 - `verdict=failed` : refus de route/support, blocage, capacité interdite,

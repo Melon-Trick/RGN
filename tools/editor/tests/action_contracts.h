@@ -195,6 +195,8 @@ inline void actionContracts(const std::filesystem::path& output) {
     require(slopeCollision.terrain(capsule, {0, 0, 0}, {300, 0, 0}).has_value(),
             "shallow uphill terrain must not be mistaken for a departing horizontal contact");
     gap.actors.push_back(gap.actors.front());
+    // Capability independence requires distinct, physically valid initial poses.
+    gap.actors.back().start.y = 1.5F;
     gap.actors.front().capabilities.jumpRise = .1F;
     gap.actors.front().capabilities.jumpSpeed = .5F;
     gap.actors.back().capabilities.jumpRise = 2;

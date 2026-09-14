@@ -21,6 +21,7 @@
 #include "action_contracts.h"
 #include "assertions.h"
 #include "capability_contracts.h"
+#include "start_contracts.h"
 
 using editor_tests::require;
 using namespace bts_editor;
@@ -228,6 +229,7 @@ int main(int argc, char* argv[]) {
         const std::filesystem::path output = argv[2];
         std::filesystem::create_directories(output);
         geometryContracts();
+        editor_tests::startContracts(output);
         editor_tests::capabilityContracts(output);
         editor_tests::actionContracts(output);
         timelineContracts();

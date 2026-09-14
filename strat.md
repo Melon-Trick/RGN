@@ -4053,6 +4053,13 @@ indépendante des cellules Recast. Cette vérification ne simule ni gravité ni 
 aux contacts : les rapports n'annoncent jamais une réussite physique globale.
 Le premier échec reste retenu même pendant une poursuite de debug.
 
+L'audit des poses initiales est aussi une barrière d'admission du runner : un
+chevauchement corporel, un état non fini ou une erreur d'audit interdit tout
+premier pas, indépendamment de la pause d'interface. Les poses projetées et les
+immobiles sont contrôlés ensemble avant publication d'un mouvement ; un reset
+refait ce contrôle. Conserver les poses et rapports invalides pour diagnostic,
+sans inventer une téléportation de dégagement. [Validation](test/benchmarks/reports/editor-start-20260914/README.md).
+
 `RunReport` sépare résultats de navigation et contrôles corporels, avec mesures,
 code de cause, pas et position. `documentJson`/`writeJson` mutualisent scène et
 rapport atomique ; le rapport contient la scène pour sa réimportation. `RunTimeline`

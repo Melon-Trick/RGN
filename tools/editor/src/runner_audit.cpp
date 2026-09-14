@@ -41,6 +41,26 @@ void Runner::resetReport(const Document& document) {
                  actor.position);
     }
     auditFrame(document, true);
+    // Admission is independent of the UI's optional pause-on-failure setting.
+    // Audit the final projected poses, including idle actors and every actor pair,
+    // before allowing ORCA to publish even its first candidate frame.
+    halted_ = !report_.error.empty();
+    for (std::size_t i = 0; i < actors_.size(); ++i) {
+        auto& actor = actors_[i];
+        auto& report = report_.agents[i];
+        if (!document.actors[i].enabled
+            || (!report.bodyFailed && actor.position.finite() && actor.velocity.finite()))
+            continue;
+        halted_ = true;
+        actor.runnable = false;
+        actor.velocity = actor.preferred = {};
+        actor.status = "Depart invalide : replacer l'agent ou modifier son gabarit";
+        report.navigation = RunVerdict::failed;
+    }
+    if (halted_) {
+        report_.stopped = true;
+        message = "Depart refuse : corriger la pose initiale puis reconstruire";
+    }
 }
 void Runner::auditFrame(const Document& document, bool initial) {
     const auto started = std::chrono::steady_clock::now();
@@ -85,7 +105,8 @@ void Runner::auditFrame(const Document& document, bool initial) {
                     actor.bodyFailed = true;
                     fail(i,
                          "terrain_collision",
-                         "Le corps traverse le terrain source",
+                         initial ? "Depart invalide : le corps chevauche le terrain source"
+                                 : "Le corps traverse le terrain source",
                          hit->position,
                          hit->penetration);
                 }
@@ -102,12 +123,16 @@ void Runner::auditFrame(const Document& document, bool initial) {
                         report_.agents[j].bodyFailed = true;
                         fail(i,
                              "actor_collision",
-                             "Collision avec l'agent " + std::to_string(j + 1),
+                             (initial ? "Depart invalide : chevauchement avec l'agent "
+                                      : "Collision avec l'agent ")
+                                 + std::to_string(j + 1),
                              hit->position,
                              hit->penetration);
                         fail(j,
                              "actor_collision",
-                             "Collision avec l'agent " + std::to_string(i + 1),
+                             (initial ? "Depart invalide : chevauchement avec l'agent "
+                                      : "Collision avec l'agent ")
+                                 + std::to_string(i + 1),
                              hit->position,
                              hit->penetration);
                     }
