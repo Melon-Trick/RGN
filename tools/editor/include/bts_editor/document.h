@@ -43,6 +43,7 @@ enum class Layer : std::size_t {
     voxels,
     regions,
     program,
+    corridorDetails,
     count
 };
 struct LayerDefinition {
@@ -52,31 +53,40 @@ struct LayerDefinition {
     bool initial;
 };
 inline constexpr std::array<LayerDefinition, static_cast<std::size_t>(Layer::count)>
-    layerDefinitions{{{"Terrain", "Surface source", {.42F, .51F, .60F}, true},
-                      {"Aretes", "Triangles du terrain", {.22F, .29F, .36F}, false},
-                      {"Sommets", "Positions des vertices", {.94F, .78F, .34F}, false},
-                      {"Navmesh", "Polygones navigables", {.12F, .72F, .68F}, true},
-                      {"Corridors", "Surfaces retenues par les chemins", {.16F, .83F, .62F}, true},
-                      {"Tuiles", "Limites des tuiles natives", {.58F, .50F, .95F}, false},
-                      {"Liens", "Sauts et chutes generes", {.95F, .35F, .62F}, true},
-                      {"Chemins", "Routes calculees par acteur", {.2F, .8F, 1.F}, true},
-                      {"Acteurs", "Corps et destinations", {.96F, .80F, .39F}, true},
-                      {"Vitesses", "Vitesse appliquee", {.95F, .96F, .97F}, false},
-                      {"Avoidance", "Rayon de perception des voisins", {.68F, .49F, .91F}, false},
-                      {"Traces", "Positions executees", {.98F, .51F, .28F}, true},
-                      {"Limites", "Bornes du monde", {.52F, .58F, .70F}, false},
-                      {"Voxels", "Cellules occupees du volume", {.65F, .43F, .82F}, false},
-                      {"Regions", "Une couleur par region Ground", {.7F, .5F, .8F}, true},
-                      {"Programme", "Objectifs ordonnes des agents", {.8F, .45F, 1.F}, true}}};
+    layerDefinitions{
+        {{"Terrain", "Surface source", {.42F, .51F, .60F}, true},
+         {"Aretes", "Triangles du terrain", {.22F, .29F, .36F}, false},
+         {"Sommets", "Positions des vertices", {.94F, .78F, .34F}, false},
+         {"Navmesh", "Triangles navigables detailles", {.12F, .72F, .68F}, false},
+         {"Corridors", "Surface empruntee par la route", {.16F, .83F, .62F}, true},
+         {"Tuiles", "Limites des tuiles natives", {.58F, .50F, .95F}, false},
+         {"Liens", "Sauts et chutes generes", {.95F, .35F, .62F}, false},
+         {"Chemins", "Routes calculees par acteur", {.2F, .8F, 1.F}, true},
+         {"Acteurs", "Corps et destinations", {.96F, .80F, .39F}, true},
+         {"Vitesses", "Vitesse appliquee", {.95F, .96F, .97F}, false},
+         {"Avoidance", "Rayon de perception des voisins", {.68F, .49F, .91F}, false},
+         {"Traces", "Positions executees", {.98F, .51F, .28F}, false},
+         {"Limites", "Bornes du monde", {.52F, .58F, .70F}, false},
+         {"Voxels", "Cellules occupees du volume", {.65F, .43F, .82F}, false},
+         {"Regions", "Zones Ground : une teinte par ID", {.7F, .5F, .8F}, false},
+         {"Programme", "Objectifs demandes (pointilles)", {.8F, .45F, 1.F}, false},
+         {"Detail corridor", "Triangles de la route retenue", {.16F, .83F, .62F}, false}}};
+
+enum class ViewPreset {
+    navigation,
+    regions,
+    mesh
+};
 
 struct ViewOptions {
     std::array<bool, layerDefinitions.size()> visible{};
-    bool selectedActorOnly{};
+    bool selectedActorOnly{true};
     bool xray{};
     int regionFilter{-1};
     int selectedActor{};
     std::size_t maximumPrimitives{200'000};
     ViewOptions();
+    void applyPreset(ViewPreset preset);
     [[nodiscard]] bool show(Layer layer) const;
 };
 struct ActorDefinition {

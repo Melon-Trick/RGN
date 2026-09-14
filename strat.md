@@ -4027,3 +4027,17 @@ ces règles avec un exécutable de contrats alimenté par les vrais événements
 Le démarrage vide est explicite ; les documents d'exemple des tests restent disponibles.
 `file_dialog` isole la dépendance portable-file-dialogs épinglée : requête asynchrone,
 poll non bloquant, annulation sans mutation, conversion UTF-8 à la frontière OS.
+
+### Surfaces de debug et lisibilité — EDIT-001
+
+Le renderer utilise la triangulation détaillée native, jamais un éventail des seuls
+contours Recast. `debugSurface()` est une capture explicite réutilisant l'extraction
+canonique des corridors ; les appels historiques à `debugSnapshot()` restent inchangés.
+`region_mesh` associe les IDs aux triangles par référence de polygone, indépendamment
+de l'ordre des cellules. Le runner garde cette géométrie jusqu'à la prochaine
+reconstruction ; les étapes, reset et mises à jour de trace ne la recopient pas.
+Les trois préréglages visuels isolent trajet, régions et maillage. Le corridor
+translucide reprend les surfaces de la route retenue ; ses arêtes détaillées sont
+optionnelles. Les étiquettes de départ/cible réutilisent les matrices du viewport,
+sans changer l'échelle des axes. Les autres agents restent visibles même lorsque
+le filtre limite les routes au seul agent sélectionné.

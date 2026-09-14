@@ -349,5 +349,6 @@ Preuves et commandes : [Navigation Studio](tools/editor/README.md),
 - [ ] Reprendre télémétrie temporelle et scénarios physiques, puis supprimer Rerun/anciens lanceurs.
 - [x] Démarrer sur un terrain plat sans agent/objet ; réserver les modifications d'agent à l'éditeur et y afficher sa pose de départ. Clic/glissement exercés par événements ImGui, avec régression rouge/verte conservée. [Preuves](test/benchmarks/reports/editor-interactions-20260914/README.md).
 - [x] Raccorder Importer/Enregistrer aux dialogues du système et ajouter rotation ±90° et pas d'angle réglable. Captures natives conservées ; validation manuelle des dialogues et macOS encore à réaliser.
+- [x] Remplir régions/navmesh depuis les triangles détaillés natifs, reconstruire leur cache après sculpture et annulation ; corridors translucides et détail optionnel, trois vues lisibles, repères de trajet. [Régressions et images](test/benchmarks/reports/editor-regions-20260914/README.md).
 - [ ] Exécuter la matrice macOS et préparer des distributions autonomes pour chaque PC.
 - [ ] Builds asynchrones, picking accéléré et validation UX sur très grands imports.

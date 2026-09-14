@@ -4,6 +4,7 @@
 #include <bts_editor/behavior.h>
 #include <bts_editor/scene_object.h>
 #include <bts_editor/terrain_brush.h>
+#include <bts_editor/viewport_annotations.h>
 // ImGuizmo requires the ImGui declarations first.
 // clang-format off
 #include <imgui.h>
@@ -20,6 +21,7 @@
 #include <string>
 
 #include <bts_editor/application.h>
+#include <bts_editor/region_mesh.h>
 #include <bts_editor/render_target.h>
 #include <bts_editor/scene_edit.h>
 #include <util/sokol_gl.h>
@@ -29,7 +31,7 @@
 
 namespace bts_editor {
 namespace {
-std::array<sgl_pipeline, 2> opaque{}, overlay{};
+std::array<sgl_pipeline, 2> opaque{}, overlay{}, translucent{}, translucentOverlay{};
 std::array<sgl_context, 2> contexts;
 std::array<RenderTarget, 2> targets;
 constexpr float fieldOfView = .8F;
@@ -86,6 +88,15 @@ void actorColor(std::size_t i, float brightness = 1) {
     ImGui::ColorConvertHSVtoRGB(hue, .75F, brightness, r, g, b);
     sgl_c3f(r, g, b);
 }
+void regionColor(const RegionTriangle& triangle) {
+    const auto hue = std::fmod(static_cast<float>(triangle.region) * .618034F + .1F, 1.F);
+    const float light =
+        .55F
+        + .3F * std::abs(beyond_the_stars::dot(triangle.geometry.normal(), Vec3{.3F, -.4F, .866F}));
+    float r{}, g{}, b{};
+    ImGui::ColorConvertHSVtoRGB(hue, .38F, light, r, g, b);
+    sgl_c3f(r, g, b);
+}
 void drawScene(Application& app, bool terrainEditor) {
     const auto& d = app.document;
     const Vec3 lift{0, 0, std::max(.003F, d.ground.cellHeight * .12F)};
@@ -132,27 +143,47 @@ void drawScene(Application& app, bool terrainEditor) {
         if (view.xray)
             sgl_load_pipeline(overlay[terrainEditor ? 1U : 0U]);
         sgl_begin_triangles();
-        for (const auto& polygon : app.runner.groundDebug().polygons) {
+        for (const auto& triangle : app.runner.regions()) {
             if (view.regionFilter >= 0
-                && polygon.region != static_cast<std::uint32_t>(view.regionFilter))
+                && triangle.region != static_cast<std::uint32_t>(view.regionFilter))
                 continue;
-            actorColor(polygon.region);
-            for (std::size_t j = 1; j + 1 < polygon.vertexCount; ++j)
-                if (budget(3)) {
-                    vertex(polygon.vertices[0] + lift * .5F);
-                    vertex(polygon.vertices[j] + lift * .5F);
-                    vertex(polygon.vertices[j + 1] + lift * .5F);
-                }
+            regionColor(triangle);
+            if (budget(3)) {
+                vertex(triangle.geometry.a + lift * .5F);
+                vertex(triangle.geometry.b + lift * .5F);
+                vertex(triangle.geometry.c + lift * .5F);
+            }
         }
         sgl_end();
     }
+    if (view.show(Layer::corridor) && app.runner.current(d)) {
+        sgl_load_pipeline((view.xray ? translucentOverlay : translucent)[terrainEditor ? 1U : 0U]);
+        const auto& c = layerDefinitions[static_cast<std::size_t>(Layer::corridor)].color;
+        sgl_c4f(c[0], c[1], c[2], .5F);
+        sgl_begin_triangles();
+        for (std::size_t i = 0; i < app.runner.actors().size(); ++i) {
+            if (!d.actors[i].enabled
+                || (view.selectedActorOnly && static_cast<int>(i) != view.selectedActor))
+                continue;
+            for (const auto& span : app.runner.actors()[i].route.path.topology) {
+                if (!span.geometry.snapshot)
+                    continue;
+                const auto& vertices = span.geometry.snapshot->vertices;
+                for (const auto& triangle : span.geometry.triangles())
+                    if (budget(3))
+                        for (const auto index : triangle)
+                            vertex(vertices[index] + lift);
+            }
+        }
+        sgl_end();
+    }
+    sgl_load_pipeline(opaque[terrainEditor ? 1U : 0U]);
     if (view.show(Layer::actors)) {
         sgl_load_pipeline(opaque[terrainEditor ? 1U : 0U]);
         sgl_begin_triangles();
         for (std::size_t i = 0; i < d.actors.size(); ++i) {
             const auto& actor = d.actors[i];
-            if (!actor.enabled
-                || (view.selectedActorOnly && static_cast<int>(i) != view.selectedActor))
+            if (!actor.enabled)
                 continue;
             for (const auto& triangle : actorBodyGeometry(
                      actor.body, app.actorPosition(i), actor.profile.radius, actor.profile.height))
@@ -252,11 +283,11 @@ void drawScene(Application& app, bool terrainEditor) {
         const auto& debug = app.runner.groundDebug();
         if (view.show(Layer::navmesh)) {
             color(Layer::navmesh);
-            for (const auto& polygon : debug.polygons)
-                if (budget(polygon.vertexCount * 2))
-                    for (std::size_t i = 0; i < polygon.vertexCount; ++i)
-                        line(polygon.vertices[i] + lift,
-                             polygon.vertices[(i + 1) % polygon.vertexCount] + lift);
+            for (const auto& triangle : app.runner.regions())
+                if ((view.regionFilter < 0
+                     || triangle.region == static_cast<std::uint32_t>(view.regionFilter))
+                    && budget(6))
+                    triangleEdges(triangle.geometry, lift);
         }
         if (view.show(Layer::tiles)) {
             color(Layer::tiles);
@@ -305,7 +336,7 @@ void drawScene(Application& app, bool terrainEditor) {
                 ring(a.position + lift,
                      beyond_the_stars::AvoidanceAgentSettings{}.neighbourDistance);
             }
-            if (view.show(Layer::corridor)) {
+            if (view.show(Layer::corridorDetails)) {
                 color(Layer::corridor);
                 for (const auto& span : a.route.path.topology) {
                     if (!span.geometry.snapshot)
@@ -407,6 +438,14 @@ void initializeRenderer() {
         pipeline.depth.compare = SG_COMPAREFUNC_ALWAYS;
         pipeline.depth.write_enabled = false;
         overlay[i] = sgl_make_pipeline(pipeline);
+        pipeline.colors[0].blend.enabled = true;
+        pipeline.colors[0].blend.src_factor_rgb = SG_BLENDFACTOR_SRC_ALPHA;
+        pipeline.colors[0].blend.dst_factor_rgb = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+        pipeline.colors[0].blend.src_factor_alpha = SG_BLENDFACTOR_ONE;
+        pipeline.colors[0].blend.dst_factor_alpha = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+        translucentOverlay[i] = sgl_make_pipeline(pipeline);
+        pipeline.depth.compare = SG_COMPAREFUNC_LESS_EQUAL;
+        translucent[i] = sgl_make_pipeline(pipeline);
     }
 }
 void shutdownRenderer() {
@@ -416,6 +455,8 @@ void shutdownRenderer() {
         sgl_set_context(contexts[i]);
         sgl_destroy_pipeline(opaque[i]);
         sgl_destroy_pipeline(overlay[i]);
+        sgl_destroy_pipeline(translucent[i]);
+        sgl_destroy_pipeline(translucentOverlay[i]);
         sgl_destroy_context(contexts[i]);
     }
     sgl_shutdown();
@@ -613,10 +654,7 @@ void drawViewportContent(Application& app, bool terrainEditor) {
     target.begin();
     sgl_draw();
     sg_end_pass();
-    const auto label = std::to_string(app.document.triangles.size()) + " triangles | "
-                       + std::to_string(app.hiddenPrimitives) + " primitives hors budget";
-    ImGui::GetWindowDrawList()->AddText(
-        {position.x + 12, position.y + 12}, IM_COL32(190, 205, 220, 255), label.c_str());
+    drawViewportAnnotations(app, view, projection, position, size);
 }
 } // namespace
 void drawViewport(Application& app) {

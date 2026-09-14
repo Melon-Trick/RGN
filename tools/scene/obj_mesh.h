@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
@@ -19,10 +20,13 @@ struct Mesh {
     Aabb bounds;
 };
 
-inline Mesh readObj(const std::string& filename) {
+inline Mesh readObj(const std::filesystem::path& filename) {
     std::ifstream input(filename);
-    if (!input)
-        throw std::runtime_error("cannot read corpus mesh: " + filename);
+    if (!input) {
+        const auto utf8 = filename.u8string();
+        throw std::runtime_error("cannot read corpus mesh: "
+                                 + std::string(utf8.begin(), utf8.end()));
+    }
     std::vector<Vec3> vertices;
     Mesh result;
     std::string line;

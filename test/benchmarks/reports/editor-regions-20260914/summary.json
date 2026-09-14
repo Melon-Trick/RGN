@@ -1,0 +1,220 @@
+{
+  "linux_functional_tests": 91,
+  "windows_editor_and_external_corpus_tests": 6,
+  "captures": {
+    "windows": {
+      "platform": "nt",
+      "passed": true,
+      "captures": [
+        {
+          "case": "startup",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "432b29deca5c4f24f7713f4f21df0f8adf79f501edd55b9072f957870d04160d"
+        },
+        {
+          "case": "terrain",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "1a8ad105d3590b7ee5628aae6488a71446c574c062530c6b8404ba10c101ac89"
+        },
+        {
+          "case": "objects",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "7351608bfabd65c768bc281ebed64898e238f9031440421fe39b75d55a255b70"
+        },
+        {
+          "case": "regions",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "3552511612de67c943d5b0b505acbdb1d8641b872c12206e73b1548137ebb891"
+        },
+        {
+          "case": "sculpted-regions",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "c2ff84f09f9f150bfd234f233dc07a9327c3346f2310b0fd4e30d8961d302da6"
+        },
+        {
+          "case": "sculpted-corridor",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "120e712d7c69d072340ea9e253c9270be7211fd2b972beb18caf140bbf874187"
+        },
+        {
+          "case": "sculpted-mesh",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "16d33f410252bd3446be697ae0297d3385bf2db3798f9984c522e835a95f6a97"
+        },
+        {
+          "case": "avoidance",
+          "steps": 1200,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "76740346638171573e6bc2d7b1bed069b3c0bb4e7f4322b6205e5da1d44fbe11"
+        },
+        {
+          "case": "minecraft",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "9a2fdd4e36f4295ff5d9c30b69541c650bbdccb8de69ec4c1934bbfa65eded49"
+        },
+        {
+          "case": "agents",
+          "steps": 600,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "4d7c65a658e0a326142016cd5330d50c63d9e0d5d9a7fe870d8a25258bd52a6f"
+        },
+        {
+          "case": "circle",
+          "steps": 600,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "975bf0053d45179cf33fb65154f37c391ce44fd44c9638e9340a73183b8b1a6a"
+        },
+        {
+          "case": "agent-properties",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "9e25972276ea875f6b02e4ff60ad7a7a5f6479cbb2406d997e2d40f654af5eff"
+        },
+        {
+          "case": "object-properties",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "031774df8f804c907fa8e4ae09ee8819c3cf525fb73f03c543c6bc5bfdadac79"
+        }
+      ],
+      "editor_sha256": "a5a4398b688b990bbc608578cd69579a2d5a0ea7ef69f61450fe28993e32d69d",
+      "limit": "Frame validity is automatic; visual correctness still requires image inspection."
+    },
+    "linux": {
+      "platform": "posix",
+      "passed": true,
+      "captures": [
+        {
+          "case": "startup",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "58fadcdad44f8895700cc39ea2609ae2815691afe2076a7d15ee649994137309"
+        },
+        {
+          "case": "terrain",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "84a7a464b43474ad3660ac989bf2513d69df668acd5e0f5f2f92d50f9628e23b"
+        },
+        {
+          "case": "objects",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "199ecdb69d387379dcb07739ea94243a6f90f9374c617ba99b3d24cf2d2c712e"
+        },
+        {
+          "case": "regions",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "af7d3285fcadd0ec23d2fcf1d7ab844d76e7b1587c73a52070353089236cd13e"
+        },
+        {
+          "case": "sculpted-regions",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "177a4937d9adb8297afe6c8d266e020f6e2fd3b1c93ee6cd5579cd05d86c8ae2"
+        },
+        {
+          "case": "sculpted-corridor",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "0d107b76b25e6f4942b44449af5e35aa4ae6d3f8b5b6e353ac74ec0a7279b87b"
+        },
+        {
+          "case": "sculpted-mesh",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "e1b9aa7f3978a84f2674e19d09792ce88360ffe043c4c73827625393a29ca7ac"
+        },
+        {
+          "case": "avoidance",
+          "steps": 1200,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "917f833204c8fc7625d0426e59241f5da2d15602d78e7f434d4b3952312cb9a0"
+        },
+        {
+          "case": "minecraft",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "28b6563b3168768e0053f74dc2444e995d220a10b6b656bdd83bfba3f2e2fc4c"
+        },
+        {
+          "case": "agents",
+          "steps": 600,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "42fcfe271df0a9f128ad0bcc29568a2773ad7365a72582b4aa48c2ec3c4aabb2"
+        },
+        {
+          "case": "circle",
+          "steps": 600,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "69d58a6496a5c7c2985dcffbbe8460ffd4ef4c15aa0d93ac37bbd81329cfdd2c"
+        },
+        {
+          "case": "agent-properties",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "6b0719b09f748e3959d4bd89b07a2148911315c27a209adc90a6a2b2345b823b"
+        },
+        {
+          "case": "object-properties",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "5a054dca19816a61ce6c4eca45108cf570d376fe2ac9481b0e28c45fff3089c0"
+        }
+      ],
+      "editor_sha256": "7c13dec5daca803a4ae8a0803bc31eacf8f19b6f0de03ee3edfa637becf59b7b",
+      "limit": "Frame validity is automatic; visual correctness still requires image inspection."
+    }
+  },
+  "red": {
+    "algorithm": "previous polygon fan copied into renderer adapter",
+    "triangles": 14,
+    "peak_z": 0.2
+  },
+  "green": {
+    "triangles": 76,
+    "peak_z": 3.2,
+    "both_directions": true
+  },
+  "timing_campaign": false,
+  "limits": [
+    "macOS not executed",
+    "native file dialogs still require manual exercise",
+    "retained upstream Windows analyzer diagnostic in portable-file-dialogs"
+  ]
+}

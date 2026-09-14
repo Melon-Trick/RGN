@@ -113,7 +113,8 @@ bts_editor::Document importReplayCase(const std::filesystem::path& path) {
     reader.precise(); // arrival tolerance
     reader.skip(20);  // capture budgets
     bts_editor::Document result;
-    result.name = path.stem().string();
+    const auto name = path.stem().u8string();
+    result.name.assign(name.begin(), name.end());
     auto& ground = result.ground;
     ground.cellSize = reader.number();
     ground.cellHeight = reader.number();

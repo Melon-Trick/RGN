@@ -5,6 +5,7 @@
 #include <exception>
 #include <imgui.h>
 #include <imgui_internal.h>
+#include <initializer_list>
 #include <set>
 #include <string>
 
@@ -159,42 +160,66 @@ void scenePanel(Application& app) {
     drawActorList(app);
     ImGui::End();
 }
-void layerPanel(Application& app) {
-    auto& view = app.document.view;
-    ImGui::Begin("Calques");
-    if (ImGui::Button("Tout"))
-        view.visible.fill(true);
-    ImGui::SameLine();
-    if (ImGui::Button("Rien"))
-        view.visible.fill(false);
-    ImGui::SameLine();
-    if (ImGui::Button("Defaut"))
-        view = ViewOptions{};
-    ImGui::Checkbox("Acteur selectionne seulement", &view.selectedActorOnly);
-    ImGui::Checkbox("Voir a travers (debug)", &view.xray);
-    for (std::size_t i = 0; i < layerDefinitions.size(); ++i) {
+void layerControls(ViewOptions& view, std::initializer_list<Layer> layers) {
+    if (!ImGui::BeginTable("##layers", 2, ImGuiTableFlags_SizingStretchProp))
+        return;
+    ImGui::TableSetupColumn("Calque", ImGuiTableColumnFlags_WidthStretch, 1);
+    ImGui::TableSetupColumn("Signification", ImGuiTableColumnFlags_WidthStretch, 1.1F);
+    for (const auto value : layers) {
+        const auto i = static_cast<std::size_t>(value);
         const auto& layer = layerDefinitions[i];
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
         ImGui::PushID(static_cast<int>(i));
-        ImGui::ColorButton("##color",
-                           {layer.color[0], layer.color[1], layer.color[2], 1},
-                           ImGuiColorEditFlags_NoTooltip,
-                           {12, 12});
-        ImGui::SameLine();
+        ImGui::PushStyleColor(ImGuiCol_CheckMark,
+                              {layer.color[0], layer.color[1], layer.color[2], 1});
         ImGui::Checkbox(layer.name, &view.visible[i]);
-        ImGui::SameLine(150);
+        ImGui::PopStyleColor();
+        ImGui::TableNextColumn();
         ImGui::PushFont(nullptr, 13);
         ImGui::TextWrapped("%s", layer.explanation);
         ImGui::PopFont();
         ImGui::PopID();
     }
+    ImGui::EndTable();
+}
+void layerPanel(Application& app) {
+    auto& view = app.document.view;
+    ImGui::Begin("Calques");
+    if (ImGui::Button("Trajets"))
+        view.applyPreset(ViewPreset::navigation);
+    ImGui::SameLine();
+    if (ImGui::Button("Regions"))
+        view.applyPreset(ViewPreset::regions);
+    ImGui::SameLine();
+    if (ImGui::Button("Maillage"))
+        view.applyPreset(ViewPreset::mesh);
+    ImGui::Checkbox("Trajet de l'agent selectionne", &view.selectedActorOnly);
+    ImGui::Checkbox("Voir a travers (debug)", &view.xray);
+    ImGui::SeparatorText("Navigation");
+    layerControls(view,
+                  {Layer::actors, Layer::path, Layer::corridor, Layer::program, Layer::trails});
+    ImGui::SeparatorText("Surface");
+    layerControls(view, {Layer::terrain, Layer::regions, Layer::navmesh});
+    if (ImGui::CollapsingHeader("Diagnostics detailles"))
+        layerControls(view,
+                      {Layer::corridorDetails,
+                       Layer::wireframe,
+                       Layer::vertices,
+                       Layer::tiles,
+                       Layer::links,
+                       Layer::velocity,
+                       Layer::avoidance,
+                       Layer::bounds,
+                       Layer::voxels});
     if (view.show(Layer::regions)) {
         std::set<std::uint32_t> regions;
         if (app.runner.current(app.document))
             for (const auto& polygon : app.runner.groundDebug().polygons)
                 regions.insert(polygon.region);
-        ImGui::Text("%zu regions | ID local au provider", regions.size());
+        ImGui::Text("%zu regions", regions.size());
         ImGui::SetNextItemWidth(120);
-        ImGui::InputInt("Region (-1 = toutes)", &view.regionFilter);
+        ImGui::InputInt("ID (-1 = toutes)", &view.regionFilter);
         view.regionFilter = std::clamp(view.regionFilter, -1, 65535);
         if (!app.runner.current(app.document))
             ImGui::TextWrapped("Reconstruire pour afficher les regions.");

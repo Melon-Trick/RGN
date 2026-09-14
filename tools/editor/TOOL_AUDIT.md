@@ -5,6 +5,7 @@ des fonctions réellement reprises par l'éditeur. `test/integrations/foxglove` 
 
 | Élément | Décision et justification |
 | --- | --- |
+| Remplissage en éventail des régions et affichage systématique des arêtes de corridor | Remplacés par la triangulation native détaillée, mise en cache par build, et un remplissage translucide. L'ancien éventail n'est pas conservé en fallback ; les contours simplifiés de `debugSnapshot()` restent une API de diagnostic utilisée par les autres outils. Aucun extracteur natif dupliqué. |
 | Propriétés fixes dans les panneaux et outils d'agents numérotés par onglet | Retirés au profit des popups agent/objet, du placement dans l'éditeur terrain et d'un enum d'outils partagé. `scene_input` centralise la souris, `scene_edit` le déplacement ; les anciennes branches de picking et d'inspection concurrentes sont retirées. La liste de scène, les calques et réglages de construction restent utiles. |
 | Anciens agents filaires, bouton d'ajout par copie et requête unique dans le runner | Remplacés par corps partagés capsule/boîte, placement 3D, inspecteur dédié et `planLeg` commun au départ et aux étapes. Le helper filaire de boîte reste utilisé pour les tuiles/bornes/voxels. Aucun ancien contrat de croisement n'est supprimé. |
 | Ancienne édition par ajout de boîte aplatie et disposition en deux demi-vues | Remplacées par objets paramétriques, inspecteur et onglets ; retirés `boxSize`, l'ancien chemin d'insertion UI et le bouton d'annulation redondant. Le contrat `addBox` reste un adaptateur testé vers la primitive commune. |

@@ -10,6 +10,7 @@
 #include <vector>
 
 #include <bts_editor/document.h>
+#include <bts_editor/region_mesh.h>
 
 namespace bts_editor {
 struct ActorState {
@@ -39,6 +40,9 @@ public:
     [[nodiscard]] const beyond_the_stars::GroundDebugSnapshot& groundDebug() const {
         return debug_;
     }
+    [[nodiscard]] const std::vector<RegionTriangle>& regions() const {
+        return regions_;
+    }
     [[nodiscard]] const std::shared_ptr<beyond_the_stars::Volume>& volume() const {
         return volume_;
     }
@@ -60,6 +64,7 @@ private:
     std::unique_ptr<beyond_the_stars::GroundNavigationProvider> ground_;
     std::shared_ptr<beyond_the_stars::Volume> volume_;
     beyond_the_stars::GroundDebugSnapshot debug_;
+    std::vector<RegionTriangle> regions_;
     std::vector<beyond_the_stars::Int3> voxels_;
     std::unique_ptr<beyond_the_stars::LocalAvoidanceSystem> avoidance_;
     std::vector<ActorState> actors_;

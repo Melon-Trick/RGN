@@ -26,9 +26,15 @@ Sans fichier en argument, le logiciel ouvre l'éditeur sur un terrain plat vide,
 sans objet ni agent. Les exemples restent disponibles par import.
 
 - **Navigation & régions** : onglet de navigation, calques sélectionnables et filtrage
-  par acteur. Régions colore les polygones selon les véritables identifiants Recast ;
+  des trajets par acteur. **Trajets**, **Régions** et **Maillage** préparent des vues
+  lisibles ; les diagnostics supplémentaires se déplient à la demande. La vue initiale
+  affiche terrain, corps, chemin et corridor du seul agent sélectionné ; les autres
+  agents restent visibles. Décocher le filtre pour comparer leurs trajets.
+  Régions colore les triangles détaillés selon les véritables identifiants Recast ;
   saisir un ID pour isoler une région, `-1` pour toutes. Masquer Terrain ou activer
   Voir à travers pour inspecter les régions sous un plafond. Les IDs sont locaux au provider.
+  Le remplissage suit le relief reconstruit et utilise des teintes atténuées avec éclairage.
+  Le navmesh reste une approximation voxelisée : une pente refusée peut rester grise.
 - **Éditeur de terrain** : onglet 3D complet avec caméra indépendante, palette et
   inspecteur. Blocs, dalles, murs, rampes, escaliers, échelles, colonnes et passerelles :
   choisir puis cliquer, ou glisser depuis la palette. Un aperçu montre la forme à placer.
@@ -66,6 +72,11 @@ sans objet ni agent. Les exemples restent disponibles par import.
   le programme avec un diagnostic. Reset reprend depuis le départ.
 - Le calque **Programme** montre les objectifs demandés en pointillés violets ; **Chemins**
   affiche les routes natives calculées en cyan et **Traces** les déplacements exécutés en orange.
+  **Corridors** remplit en vert translucide la surface détaillée des polygones retenus
+  pour la route ; cette zone peut être large et ne représente pas le gabarit de l'agent.
+  **Détail corridor**, dans les diagnostics, affiche ses triangles. **Navmesh** montre
+  tous les triangles navigables. Départ trajet/Cible repèrent les extrémités du trajet
+  sélectionné, avec des étiquettes superposées à la vue.
 - **Construire et calculer** : reconstruire après édition. Lecture/Pause, Pas et Reset
   pilotent le contrôleur natif et ORCA à 60 pas/s. Une sortie du support arrête toute
   la frame avant publication ; un reset est nécessaire. Un blocage de progression
@@ -98,7 +109,7 @@ build/Linux/editor/tools/editor/beyond-the-stars.editor \
 
 Sous Linux sans écran, préfixer les captures par `xvfb-run -a` (paquet `xvfb`).
 `python tools/editor/capture_scenarios.py --build <dossier-exécutables> --output <dossier-preuves>`
-automatise les contrats, les événements ImGui de clic/glissement et dix captures : démarrage vide, terrain, objets, régions Recast, avoidance,
+automatise les contrats, les événements ImGui de clic/glissement et treize captures : démarrage vide, terrain, objets, régions Recast, relief sous trois vues, avoidance,
 Minecraft, quatre agents, cercle et les deux popups de propriétés. `--inspect agent|object`
 ouvre la popup de la sélection initiale pour reproduire ces captures. La CI
 Linux l'exécute sous Xvfb et conserve images, journaux et empreintes du binaire.
@@ -144,3 +155,5 @@ Voir [l'audit des outils remplacés](TOOL_AUDIT.md).
 Preuves du lot : [tests et images Windows/Linux](../../test/benchmarks/reports/editor-20260914/README.md).
 Évolutions : [objets et régions](../../test/benchmarks/reports/editor-objects-20260914/README.md),
 [corps et programmes](../../test/benchmarks/reports/editor-agents-20260914/README.md).
+[Interactions](../../test/benchmarks/reports/editor-interactions-20260914/README.md) ;
+[surfaces détaillées et corridors](../../test/benchmarks/reports/editor-regions-20260914/README.md).

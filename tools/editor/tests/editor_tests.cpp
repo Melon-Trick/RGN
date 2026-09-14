@@ -10,6 +10,7 @@
 #include "behavior_contracts.h"
 #include "btscase_importer.h"
 #include "object_contracts.h"
+#include "region_surface_contracts.h"
 #include "scene_edit_contracts.h"
 
 using editor_tests::require;
@@ -37,12 +38,15 @@ int main(int argc, char* argv[]) {
         require(document.undo() && document.bounds().max == imported.max,
                 "undo restores imported build bounds");
         document.importedBounds.reset();
-        const auto path = std::filesystem::temp_directory_path() / "bts-editor-roundtrip.json";
+        const auto path = std::filesystem::temp_directory_path()
+                          / std::filesystem::path(u8"bts-éditeur-场景.json");
         document.view.visible.fill(false);
+        document.view.selectedActorOnly = false;
         bts_editor::saveDocument(document, path);
         auto restored = bts_editor::loadDocument(path);
         require(restored.triangles.size() == document.triangles.size()
-                    && restored.view.visible == document.view.visible,
+                    && restored.view.visible == document.view.visible
+                    && !restored.view.selectedActorOnly,
                 "scene roundtrip");
         std::filesystem::remove(path);
         bts_editor::Runner runner;
@@ -87,13 +91,23 @@ int main(int argc, char* argv[]) {
         require(runner.actors().front().arrived,
                 "unobstructed actor must reach its native destination");
         if (argc > 1) {
-            auto external = bts_editor::loadDocument(argv[1]);
+            auto importedPath = path;
+            importedPath.replace_extension(".obj");
+            std::filesystem::copy_file(
+                argv[1], importedPath, std::filesystem::copy_options::overwrite_existing);
+            auto external = bts_editor::loadDocument(importedPath);
+            std::filesystem::remove(importedPath);
             require(external.triangles.size() == 10133, "external Recast OBJ must remain intact");
             require(runner.rebuild(external), "external scene build");
             editor_tests::regionContracts(runner);
         }
         if (argc > 2) {
-            auto minecraft = bts_minecraft::importReplayCase(argv[2]);
+            auto importedPath = path;
+            importedPath.replace_extension(".btscase");
+            std::filesystem::copy_file(
+                argv[2], importedPath, std::filesystem::copy_options::overwrite_existing);
+            auto minecraft = bts_minecraft::importReplayCase(importedPath);
+            std::filesystem::remove(importedPath);
             require(minecraft.triangles.size() == 2
                         && minecraft.actors.front().start == bts_editor::Vec3{-8, -8, 2},
                     "Java codec axis conversion");
@@ -105,9 +119,11 @@ int main(int argc, char* argv[]) {
             const std::filesystem::path output = argv[3];
             std::filesystem::create_directories(output);
             editor_tests::objectContracts(output);
+            editor_tests::regionSurfaceContracts(output);
             editor_tests::behaviorContracts(output);
             if (argc > 1) {
                 auto regions = bts_editor::loadDocument(argv[1]);
+                regions.view.applyPreset(bts_editor::ViewPreset::regions);
                 regions.view.visible[static_cast<std::size_t>(bts_editor::Layer::terrain)] = false;
                 bts_editor::saveDocument(regions, output / "recast-regions.json");
             }
@@ -123,6 +139,7 @@ int main(int argc, char* argv[]) {
         }
         if (argc <= 3) {
             editor_tests::objectContracts();
+            editor_tests::regionSurfaceContracts();
             editor_tests::behaviorContracts();
         }
         editor_tests::sceneEditContracts();

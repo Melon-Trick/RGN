@@ -12,6 +12,7 @@
 
 #include <bts_editor/actor_body.h>
 #include <bts_editor/behavior.h>
+#include <bts_editor/region_mesh.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/timing.h>
 
@@ -37,6 +38,7 @@ bool Runner::rebuild(const Document& document) {
     volume_.reset();
     actors_.clear();
     debug_ = {};
+    regions_.clear();
     voxels_.clear();
     revision_ = std::numeric_limits<std::uint64_t>::max();
     if (document.groundMode) {
@@ -71,6 +73,8 @@ bool Runner::rebuild(const Document& document) {
         volume_ = result.volume;
         voxels_ = volume_->occupiedVoxels();
     }
+    if (ground_)
+        regions_ = captureRegions(*ground_);
     buildMs = elapsedMilliseconds(start);
     revision_ = document.revision;
     return reset(document);

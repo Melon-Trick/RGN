@@ -45,9 +45,10 @@ Document loadDocument(const std::filesystem::path& path) {
     if (std::filesystem::file_size(path) > 256ULL * 1024ULL * 1024ULL)
         throw std::runtime_error("Fichier au-dela du budget de 256 Mio");
     Document result;
-    result.name = path.stem().string();
+    const auto name = path.stem().u8string();
+    result.name.assign(name.begin(), name.end());
     if (path.extension() == ".obj") {
-        auto mesh = bts_scene::readObj(path.string());
+        auto mesh = bts_scene::readObj(path);
         result.replaceGeometry(std::move(mesh.triangles));
         const auto box = result.bounds();
         result.actors.front().start = box.min + box.size() * .25F;
@@ -176,6 +177,7 @@ Document loadDocument(const std::filesystem::path& path) {
             result.view.visible[i] =
                 data.at("layers").value(layerDefinitions[i].name, result.view.visible[i]);
     }
+    result.view.selectedActorOnly = data.value("selected_actor_only", true);
     return result;
 }
 void saveDocument(const Document& document, const std::filesystem::path& path) {
@@ -237,7 +239,9 @@ void saveDocument(const Document& document, const std::filesystem::path& path) {
     }
     for (std::size_t i = 0; i < layerDefinitions.size(); ++i)
         data["layers"][layerDefinitions[i].name] = document.view.visible[i];
-    const auto temporary = std::filesystem::path(path.string() + ".tmp");
+    data["selected_actor_only"] = document.view.selectedActorOnly;
+    auto temporary = path;
+    temporary += ".tmp";
     {
         std::ofstream output(temporary);
         output << data.dump() << '\n';

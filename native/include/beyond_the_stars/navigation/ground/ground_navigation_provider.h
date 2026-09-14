@@ -14,6 +14,7 @@
 namespace beyond_the_stars {
 
 class RetainedMemoryBudget;
+struct NavigationCorridorSnapshot;
 
 namespace ground::portal_detail {
 struct SurfaceAccess;
@@ -246,6 +247,10 @@ public:
     [[nodiscard]] const GroundField& field() const noexcept;
     /// Captures bounded baked-mesh geometry plus the most recent query trace for renderers/tools.
     [[nodiscard]] GroundDebugSnapshot debugSnapshot() const;
+    /// Opt-in immutable detail geometry for all ground polygons, excluding off-mesh links.
+    /// O(V+T+P) allocation/copy, bounded by the baked mesh; keep the provider immutable
+    /// during capture. Reuses canonical corridor extraction and survives provider rebuilds.
+    [[nodiscard]] std::shared_ptr<const NavigationCorridorSnapshot> debugSurface() const;
 
 private:
     friend struct ground::portal_detail::SurfaceAccess;

@@ -18,6 +18,10 @@ class FileDialog {
 public:
     FileDialog();
     ~FileDialog();
+    FileDialog(const FileDialog&) = delete;
+    FileDialog& operator=(const FileDialog&) = delete;
+    FileDialog(FileDialog&&) = delete;
+    FileDialog& operator=(FileDialog&&) = delete;
     [[nodiscard]] bool active() const;
     void request(FileAction action, const std::filesystem::path& current);
     [[nodiscard]] std::optional<FileSelection> poll();

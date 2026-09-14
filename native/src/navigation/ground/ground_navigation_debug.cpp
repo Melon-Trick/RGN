@@ -1,14 +1,20 @@
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_state.h>
+#include <beyond_the_stars/navigation/ground/topology/ground_portal_surface.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <ground_query_mesh.h>
+#include <memory>
 #include <mutex>
 #include <unordered_set>
 
 namespace beyond_the_stars {
+
+std::shared_ptr<const NavigationCorridorSnapshot> GroundNavigationProvider::debugSurface() const {
+    return ground::portal_detail::SurfaceAccess::capture(*this);
+}
 
 GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {
     GroundDebugSnapshot snapshot;

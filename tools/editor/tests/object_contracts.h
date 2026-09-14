@@ -119,5 +119,11 @@ inline void regionContracts(const bts_editor::Runner& runner) {
         regions.insert(polygon.region);
     if (regions.size() < 2 || *regions.rbegin() == 0)
         throw std::runtime_error("External Recast regions were not retained");
+    if (runner.regions().empty())
+        throw std::runtime_error("External Recast detail geometry is missing");
+    for (const auto& triangle : runner.regions())
+        if (!regions.contains(triangle.region) || !triangle.geometry.a.finite()
+            || !triangle.geometry.b.finite() || !triangle.geometry.c.finite())
+            throw std::runtime_error("External detail triangles lost their source region");
 }
 } // namespace editor_tests

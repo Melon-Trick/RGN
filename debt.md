@@ -1404,6 +1404,14 @@ Le scan Windows garde un diagnostic d'analyseur dans la copie tierce PFD (`std::
 absent du scan Linux ; aucune règle n'est désactivée. Les dialogues OS restent à
 exercer manuellement et macOS n'est pas encore validé.
 
+Le remplissage des régions omettait les sommets détaillés : une bosse de 3 m
+restait recouverte par 14 triangles plats à 0,2 m. La régression retient maintenant
+76 triangles atteignant 3,2 m après rasterisation, deux sens de route et annulation.
+Les corridors sont remplis en transparence, leur triangulation reste disponible en
+debug ; trois vues prédéfinies et des calques groupés réduisent la surcharge.
+Les chemins Unicode JSON/OBJ/`.btscase` sont également exercés avec les vrais imports.
+[Preuves du rendu et régressions](test/benchmarks/reports/editor-regions-20260914/README.md).
+
 Reste : streaming/chunks et hiérarchie complète, physique Jolt et exécution des
 actions, inspection temporelle des télémétries et obstacles mobiles, puis retrait
 Rerun et des scripts remplacés ; packaging et exécution macOS, caméra/picking sur
