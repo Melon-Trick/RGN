@@ -12,12 +12,18 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AgentCapabilities,
                                                 walk,
                                                 jump,
                                                 drop,
+                                                climb,
+                                                ladder,
                                                 customLimits,
                                                 slopeDegrees,
                                                 stepHeight,
                                                 jumpRise,
                                                 jumpDistance,
-                                                fallDistance)
+                                                fallDistance,
+                                                jumpSpeed,
+                                                climbHeight,
+                                                climbSpeed,
+                                                ladderSpeed)
 }
 
 // Tool-local serialization of numeric policies. Runtime pointers and plugin registrations

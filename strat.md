@@ -4065,6 +4065,23 @@ reprend pas depuis un ancien index. Le retour au direct est explicite.
 configuration et les permissions saut/chute aux discontinuités retenues. La
 reprojection d'une cible sur un étage différent ne doit pas contourner une capacité
 interdite. Ce filtre final est conservateur et ne garantit pas la recherche de toutes
-les alternatives permises. Les liens autorisés nécessitent encore un exécuteur ;
-leur simple présence n'active pas une fausse animation physique. Le C++ natif et
-ses identités d'actions restent génériques et inchangés dans ce lot.
+les alternatives permises. Le C++ natif et ses identités d'actions restent génériques.
+
+### Exécution des franchissements dans l'éditeur — EDIT-001
+
+`ActionSession` réutilise `NavigationService` pour la recherche multi-domaines,
+les segments de MotionPlan, les départs et les acquittements. `ActionTrajectory`
+possède seulement le mouvement de l'hôte : arc sous gravité constante ou rail
+guidé associé à un objet. Le contrôle Jolt utilise le corps réel avant admission
+et balaie chaque frame exécutée. ORCA ne déforme pas ces trajectoires ; une
+collision avec un acteur mobile refuse la frame entière avant publication.
+Les forces de contact, l'adhérence et les prises physiques ne sont pas simulées.
+Les vitesses/accélérations mesurées restent distinctes des garanties dynamiques.
+
+Entrée/sortie des passages sont exprimées dans le repère local de l'objet et
+suivent ses transformations et son historique d'édition. Les droits et vitesses
+sont individuels. Le réglage de hauteur de saut borne l'apex au-dessus du décollage.
+Le contrôle d'interface est partagé avec le test ImGui réel ; la popup n'affiche
+que commandes, propriétés et unités. Les détails de validité restent dans les
+rapports et la documentation. Les rails/arcs immuables partagent le budget de
+la chronologie. [Preuves](test/benchmarks/reports/editor-actions-20260914/README.md).

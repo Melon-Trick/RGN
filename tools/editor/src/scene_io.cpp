@@ -104,6 +104,12 @@ Document loadDocument(const std::filesystem::path& path) {
             object.transform = item.at("transform").get<Matrix>();
             object.segments = item.at("segments").get<int>();
             object.enabled = item.at("enabled").get<bool>();
+            object.traversal = static_cast<ObjectTraversal>(
+                item.value("traversal", object.kind == ObjectKind::ladder ? 2 : 0));
+            if (item.contains("traversal_entry"))
+                object.traversalEntry = vector(item.at("traversal_entry"));
+            if (item.contains("traversal_exit"))
+                object.traversalExit = vector(item.at("traversal_exit"));
             objects.push_back(std::move(object));
         }
     }
@@ -222,7 +228,10 @@ Json documentJson(const Document& document) {
                                    {"name", object.name},
                                    {"transform", object.transform},
                                    {"segments", object.segments},
-                                   {"enabled", object.enabled}});
+                                   {"enabled", object.enabled},
+                                   {"traversal", static_cast<int>(object.traversal)},
+                                   {"traversal_entry", vector(object.traversalEntry)},
+                                   {"traversal_exit", vector(object.traversalExit)}});
     data["actors"] = Json::array();
     for (const auto& a : document.actors) {
         data["actors"].push_back({{"name", a.name},

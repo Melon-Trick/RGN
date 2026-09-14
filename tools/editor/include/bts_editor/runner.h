@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include <bts_editor/action_session.h>
 #include <bts_editor/body_audit.h>
 #include <bts_editor/document.h>
 #include <bts_editor/region_mesh.h>
@@ -17,7 +18,10 @@
 
 namespace bts_editor {
 struct ActorState {
-    beyond_the_stars::GroundNavigationProvider* groundProvider{};
+    std::shared_ptr<const beyond_the_stars::GroundNavigationProvider> groundProvider;
+    std::unique_ptr<ActionSession> actions;
+    std::optional<Vec3> actionPosition;
+    std::optional<beyond_the_stars::MotionPlan> actionSupport;
     std::string planningFailure;
     beyond_the_stars::AgentId avoidanceId{};
     beyond_the_stars::PathResult route;
@@ -27,6 +31,7 @@ struct ActorState {
     std::vector<Vec3> trail;
     std::vector<Vec3> targets;
     std::size_t targetIndex{}, completedLegs{}, completedCycles{};
+    std::size_t previousActions{};
     float waitRemaining{};
     bool runnable{}, arrived{}, parked{};
     std::string status;
@@ -70,7 +75,8 @@ public:
 
 private:
     struct AgentGround {
-        beyond_the_stars::GroundNavigationProvider provider;
+        std::shared_ptr<beyond_the_stars::GroundNavigationProvider> provider =
+            std::make_shared<beyond_the_stars::GroundNavigationProvider>();
         beyond_the_stars::GroundDebugSnapshot debug;
         std::vector<RegionTriangle> regions;
     };
@@ -88,14 +94,18 @@ private:
     RunReport report_;
     RunTimeline timeline_;
     std::unique_ptr<BodyAudit> bodyAudit_;
-    bool planLeg(ActorState& state, const ActorDefinition& definition, bool initial);
-    bool advanceBehavior(ActorState& state, const ActorDefinition& definition);
+    bool planLeg(ActorState& state,
+                 const ActorDefinition& definition,
+                 const Document& document,
+                 bool initial);
+    bool
+    advanceBehavior(ActorState& state, const ActorDefinition& definition, const Document& document);
     bool parkActor(ActorState& state, const ActorDefinition& definition);
     bool registerAvoidance(ActorState& state, const ActorDefinition& definition, bool moving);
     bool halted_{};
     std::uint64_t reportRevision_{std::numeric_limits<std::uint64_t>::max()};
     std::uint64_t revision_{std::numeric_limits<std::uint64_t>::max()};
-    std::unique_ptr<beyond_the_stars::GroundNavigationProvider> ground_;
+    std::shared_ptr<beyond_the_stars::GroundNavigationProvider> ground_;
     std::shared_ptr<beyond_the_stars::Volume> volume_;
     beyond_the_stars::GroundDebugSnapshot debug_;
     std::vector<RegionTriangle> regions_;

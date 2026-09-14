@@ -11,7 +11,10 @@ bool AgentCapabilities::valid() const {
     return std::isfinite(slopeDegrees) && slopeDegrees >= 0 && slopeDegrees < 90
            && std::isfinite(stepHeight) && stepHeight >= 0 && std::isfinite(jumpRise)
            && jumpRise >= 0 && std::isfinite(jumpDistance) && jumpDistance >= 0
-           && std::isfinite(fallDistance) && fallDistance >= 0;
+           && std::isfinite(fallDistance) && fallDistance >= 0 && std::isfinite(jumpSpeed)
+           && jumpSpeed > 0 && std::isfinite(climbHeight) && climbHeight >= 0
+           && std::isfinite(climbSpeed) && climbSpeed > 0 && std::isfinite(ladderSpeed)
+           && ladderSpeed > 0;
 }
 beyond_the_stars::GroundBuildSettings
 AgentCapabilities::groundSettings(const beyond_the_stars::GroundBuildSettings& world) const {

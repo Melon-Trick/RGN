@@ -122,6 +122,17 @@ void drawObjectProperties(Application& app) {
                 "Segments", &object.segments, object.kind == ObjectKind::column ? 3 : 2, 64);
             active |= ImGui::IsItemActive();
             changed |= ImGui::Checkbox("Inclure dans le terrain", &object.enabled);
+            int traversal = static_cast<int>(object.traversal);
+            if (ImGui::Combo("Franchissement", &traversal, "Aucun\0Escalade\0Echelle\0")) {
+                object.traversal = static_cast<ObjectTraversal>(traversal);
+                changed = true;
+            }
+            if (object.traversal != ObjectTraversal::none) {
+                changed |= ImGui::DragFloat3("Entree locale", &object.traversalEntry.x, .05F);
+                active |= ImGui::IsItemActive();
+                changed |= ImGui::DragFloat3("Sortie locale", &object.traversalExit.x, .05F);
+                active |= ImGui::IsItemActive();
+            }
             if (changed) {
                 ImGuizmo::RecomposeMatrixFromComponents(
                     position, rotation, scale, object.transform.data());
@@ -131,9 +142,6 @@ void drawObjectProperties(Application& app) {
             }
             if (!active)
                 app.inspectorEditing = false;
-            if (object.kind == ObjectKind::ladder)
-                ImGui::TextWrapped(
-                    "Echelle geometrique. Le runner Ground ne simule pas encore son escalade.");
             objectActions(app, true);
         } else
             ImGui::TextWrapped("Selectionner un objet dans la vue ou dans la liste.");

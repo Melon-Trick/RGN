@@ -37,6 +37,7 @@ bool Runner::current(const Document& document) const {
 }
 bool Runner::rebuild(const Document& document) {
     const auto start = Clock::now();
+    actors_.clear();
     ground_.reset();
     report_ = {};
     timeline_.clear();
@@ -59,7 +60,7 @@ bool Runner::rebuild(const Document& document) {
                 bodyClearanceRadius(actor.body, actor.profile.radius, actor.profile.height, true));
             settings.agentHeight = std::max(settings.agentHeight, actor.profile.height);
         }
-        ground_ = std::make_unique<GroundNavigationProvider>();
+        ground_ = std::make_shared<GroundNavigationProvider>();
         const auto result =
             ground_->build(TriangleSoup(document.triangles), document.bounds(), settings);
         message = result.message;
@@ -116,8 +117,8 @@ bool Runner::reset(const Document& document) {
     for (const auto& definition : document.actors) {
         ActorState state;
         state.groundProvider =
-            ground_ ? (agentGround_.at(actors_.size()) ? &agentGround_.at(actors_.size())->provider
-                                                       : ground_.get())
+            ground_ ? (agentGround_.at(actors_.size()) ? agentGround_.at(actors_.size())->provider
+                                                       : ground_)
                     : nullptr;
         state.position = definition.start;
         if (!definition.enabled) {
@@ -129,7 +130,7 @@ bool Runner::reset(const Document& document) {
         if (state.targets.empty())
             state.status = "Immobile";
         else
-            static_cast<void>(planLeg(state, definition, true));
+            static_cast<void>(planLeg(state, definition, document, true));
         if (!registerAvoidance(state, definition, state.runnable)) {
             message = "Creation avoidance refusee";
             return false;
@@ -163,8 +164,10 @@ bool Runner::stepFrame(const Document& document) {
     for (std::size_t index = 0; index < actors_.size(); ++index) {
         auto& actor = actors_[index];
         const auto& definition = document.actors[index];
+        actor.actionPosition.reset();
+        actor.actionSupport.reset();
         if (actor.arrived && actor.runnable)
-            static_cast<void>(advanceBehavior(actor, definition));
+            static_cast<void>(advanceBehavior(actor, definition, document));
         if (halted_)
             return false;
         if (!actor.runnable || actor.arrived) {
@@ -174,7 +177,24 @@ bool Runner::stepFrame(const Document& document) {
         MovementState observation;
         observation.position = actor.position;
         observation.velocity = actor.velocity;
-        const auto command = actor.controller.update(observation, timeStep);
+        MovementCommand command;
+        if (actor.actions) {
+            auto frame = actor.actions->step(actor.position, actor.velocity, timeStep);
+            command = frame.movement;
+            actor.actionPosition = frame.position;
+            actor.actionSupport = std::move(frame.support);
+            if (!frame.failure.empty()) {
+                actor.runnable = false;
+                actor.status = frame.message;
+                report_.agents[index].navigation = RunVerdict::failed;
+                fail(index, frame.failure, frame.message, actor.position);
+                halted_ = true;
+                return false;
+            }
+            if (frame.position)
+                actor.status = frame.message;
+        } else
+            command = actor.controller.update(observation, timeStep);
         if (!command.valid) {
             actor.status = "Commande invalide";
             actor.runnable = false;
@@ -202,7 +222,8 @@ bool Runner::stepFrame(const Document& document) {
                     }
                 }
             }
-            actor.status = actor.arrived ? "Arrive" : "En mouvement";
+            if (!actor.actionPosition)
+                actor.status = actor.arrived ? "Arrive" : "En mouvement";
             if (!actor.arrived
                 && actor.controller.progress().status == NavigationProgressStatus::stalled)
                 actor.status = "Bloque : progression nulle";
@@ -218,15 +239,19 @@ bool Runner::stepFrame(const Document& document) {
     for (auto& actor : actors_) {
         if (!actor.runnable)
             continue;
-        const auto next = avoidance_->position(actor.avoidanceId);
+        const auto next = actor.actionPosition
+                              ? std::optional{*actor.actionPosition + actor.avoidanceOffset}
+                              : avoidance_->position(actor.avoidanceId);
         const auto velocity = avoidance_->velocity(actor.avoidanceId);
         if (!next || !velocity)
             return false;
-        const auto* plan = actor.controller.motionPlan();
+        const auto* plan = actor.actions ? (actor.actionSupport ? &*actor.actionSupport : nullptr)
+                                         : actor.controller.motionPlan();
         const auto* constraint = plan ? plan->constraint() : nullptr;
-        if (!constraint
-            || !constraint->permitsSegment(
-                actor.position, *next - actor.avoidanceOffset, plan->clearanceRadius())) {
+        if (!actor.actionPosition
+            && (!constraint
+                || !constraint->permitsSegment(
+                    actor.position, *next - actor.avoidanceOffset, plan->clearanceRadius()))) {
             for (auto& stopped : actors_)
                 stopped.velocity = {};
             actor.status = "Arret : sortie du support";
@@ -241,11 +266,52 @@ bool Runner::stepFrame(const Document& document) {
             return false;
         }
     }
+    // Actions follow their validated rail/arc, not ORCA's alternative velocity.
+    // Refuse a complete frame before publishing if any live body blocks that motion.
+    for (std::size_t i = 0; i < actors_.size(); ++i) {
+        auto& actor = actors_[i];
+        if (!actor.actionPosition)
+            continue;
+        auto hit = bodyAudit_->terrain(document.actors[i], actor.position, *actor.actionPosition);
+        std::string code = "terrain_collision";
+        for (std::size_t j = 0; !hit && j < actors_.size(); ++j) {
+            if (i == j || !document.actors[j].enabled)
+                continue;
+            const auto& other = actors_[j];
+            const auto otherNext = other.actionPosition.value_or(
+                other.runnable ? avoidance_->position(other.avoidanceId)
+                                         .value_or(other.position + other.avoidanceOffset)
+                                     - other.avoidanceOffset
+                               : other.position);
+            hit = BodyAudit::actors(document.actors[i],
+                                    actor.position,
+                                    *actor.actionPosition,
+                                    document.actors[j],
+                                    other.position,
+                                    otherNext);
+            if (hit)
+                code = "actor_collision";
+        }
+        if (hit) {
+            fail(i, code, "Franchissement bloque", hit->position, hit->penetration);
+            report_.agents[i].bodyFailed = true;
+            report_.agents[i].navigation = RunVerdict::failed;
+            halted_ = true;
+            return false;
+        }
+    }
     for (auto& actor : actors_) {
         if (!actor.runnable)
             continue;
-        actor.position = *avoidance_->position(actor.avoidanceId) - actor.avoidanceOffset;
-        actor.velocity = *avoidance_->velocity(actor.avoidanceId);
+        if (actor.actionPosition) {
+            actor.velocity = (*actor.actionPosition - actor.position) / timeStep;
+            actor.position = *actor.actionPosition;
+            if (!avoidance_->setPosition(actor.avoidanceId, actor.position + actor.avoidanceOffset))
+                return false;
+        } else {
+            actor.position = *avoidance_->position(actor.avoidanceId) - actor.avoidanceOffset;
+            actor.velocity = *avoidance_->velocity(actor.avoidanceId);
+        }
         if (actor.trail.size() < 10'000)
             actor.trail.push_back(actor.position);
     }

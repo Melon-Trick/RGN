@@ -15,10 +15,12 @@ struct TimelineBudget {
 };
 struct TimelineRoute {
     beyond_the_stars::PathResult result;
+    std::vector<std::vector<beyond_the_stars::Vec3>> guides;
     std::shared_ptr<TimelineBudget> budget;
     std::size_t bytes{};
     TimelineRoute(const beyond_the_stars::PathResult& route,
-                  std::shared_ptr<TimelineBudget> storage);
+                  std::shared_ptr<TimelineBudget> storage,
+                  const std::vector<std::vector<beyond_the_stars::Vec3>>& actionGuides = {});
     ~TimelineRoute();
     TimelineRoute(const TimelineRoute&) = delete;
     TimelineRoute& operator=(const TimelineRoute&) = delete;

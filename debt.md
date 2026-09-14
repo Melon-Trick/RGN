@@ -1420,10 +1420,14 @@ partagées, sans rembobiner le contrôleur vivant. Droits marche/saut/chute et l
 par agent ; bake partagé par configuration, refus d'une reprojection sous une
 rampe interdite. [Preuves, commandes et limites](test/benchmarks/reports/editor-reports-20260914/README.md).
 Le filtre final de droits peut refuser un chemin choisi sans explorer toutes les
-alternatives ; les liens autorisés restent non exécutables sans adaptateur.
+alternatives. Le lot suivant raccorde les arcs balistiques et les passages guidés
+d'escalade/échelle via `NavigationService`, avec droits et paramètres individuels,
+contrôle du corps avant admission puis avant chaque frame d'action. Les accès
+d'objet suivent ses transformations. Les départs de chute obstrués restent refusés.
+[Validation et captures](test/benchmarks/reports/editor-actions-20260914/README.md).
 
-Reste : streaming/chunks et hiérarchie complète, dynamique Jolt et exécution des
-actions, inspection temporelle des télémétries et obstacles mobiles, puis retrait
+Reste : streaming/chunks et hiérarchie complète, dynamique Jolt, support/prises
+physiques et dégagement des départs de chute, inspection temporelle des télémétries et obstacles mobiles, puis retrait
 Rerun et des scripts remplacés ; packaging et exécution macOS, caméra/picking sur
 très grands mondes et builds asynchrones. ORCA peut bloquer deux acteurs symétriques :
 le test retient le blocage et la séparation, sans valider une arrivée inexistante.

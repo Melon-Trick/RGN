@@ -238,7 +238,7 @@ void layerPanel(Application& app) {
     }
     ImGui::SeparatorText("Runner natif");
     if (app.timelineFrame())
-        ImGui::TextDisabled("Bilan du run complet (vue historique)");
+        ImGui::TextDisabled("Bilan du run complet");
     const auto& report = app.runner.report();
     const bool failed = report.failed();
     ImGui::TextColored(failed ? ImVec4{1, .38F, .32F, 1} : ImVec4{1, .8F, .4F, 1},
@@ -247,7 +247,7 @@ void layerPanel(Application& app) {
                        : failed                                ? "ECHEC DU TEST"
                                                                : "VALIDATION PARTIELLE");
     ImGui::Text("Navigation : %s", verdictLabel(report.navigation()));
-    ImGui::TextWrapped("Corps : balayages Jolt. Gravite / reactions : non simulees.");
+    ImGui::TextDisabled("Corps : Jolt | Cinematique");
     ImGui::Checkbox("Pause au premier echec", &app.pauseOnFailure);
     ImGui::BeginDisabled(app.fileDialog.active() || !app.runner.reportCurrent(app.document));
     if (ImGui::Button("Exporter rapport JSON")) {

@@ -19,6 +19,9 @@ Vec3 transformPoint(const Matrix& m, Vec3 p) {
             m[2] * p.x + m[6] * p.y + m[10] * p.z + m[14]};
 }
 bool SceneObject::valid() const {
+    if (traversal < ObjectTraversal::none || traversal > ObjectTraversal::ladder
+        || !traversalEntry.finite() || !traversalExit.finite())
+        return false;
     if (kind == ObjectKind::column && segments < 3)
         return false;
     if (kind < ObjectKind::box || kind >= ObjectKind::count || segments < 2 || segments > 64
@@ -36,6 +39,8 @@ SceneObject makeObject(ObjectKind kind, Vec3 position) {
     const auto& preset = objectPresets.at(static_cast<std::size_t>(kind));
     SceneObject object;
     object.kind = kind;
+    if (kind == ObjectKind::ladder)
+        object.traversal = ObjectTraversal::ladder;
     object.name = preset.name;
     object.transform[0] = preset.size.x;
     object.transform[5] = preset.size.y;

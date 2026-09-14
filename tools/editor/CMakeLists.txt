@@ -3,7 +3,7 @@ if(NOT BEYONDTHESTARS_NATIVE_ENABLE_GROUND OR NOT BEYONDTHESTARS_NATIVE_ENABLE_A
 endif()
 
 include("${PROJECT_SOURCE_DIR}/cmake/jolt.cmake")
-add_library(bts_editor_model STATIC src/agent_capabilities.cpp src/runner_capabilities.cpp src/body_audit.cpp src/run_report.cpp src/run_timeline.cpp src/runner_audit.cpp src/document.cpp src/runner.cpp src/runner_behavior.cpp src/region_mesh.cpp src/behavior.cpp src/actor_body.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
+add_library(bts_editor_model STATIC src/action_session.cpp src/action_trajectory.cpp src/agent_capabilities.cpp src/runner_capabilities.cpp src/body_audit.cpp src/run_report.cpp src/run_timeline.cpp src/runner_audit.cpp src/document.cpp src/runner.cpp src/runner_behavior.cpp src/region_mesh.cpp src/behavior.cpp src/actor_body.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
     "${PROJECT_SOURCE_DIR}/test/lab/src/terrain.cpp"
     "${PROJECT_SOURCE_DIR}/test/lab/src/scenario.cpp")
 target_include_directories(bts_editor_model PUBLIC include
@@ -37,7 +37,7 @@ else()
     message(FATAL_ERROR "Supported editor hosts: Windows, Linux, macOS")
 endif()
 
-add_library(bts_editor_interaction STATIC src/application_state.cpp src/scene_input.cpp src/file_dialog.cpp)
+add_library(bts_editor_interaction STATIC src/application_state.cpp src/scene_input.cpp src/file_dialog.cpp src/agent_capability_panel.cpp)
 target_link_libraries(bts_editor_interaction PUBLIC bts_editor_model bts_editor_graphics)
 target_include_directories(bts_editor_interaction SYSTEM PRIVATE vendor/portable-file-dialogs)
 if(WIN32)
@@ -50,7 +50,7 @@ bts_enable_clang_tidy(beyond-the-stars.editor-input-tests)
 add_test(NAME beyond-the-stars.editor-input COMMAND beyond-the-stars.editor-input-tests)
 set_tests_properties(beyond-the-stars.editor-input PROPERTIES LABELS "editor;interaction" TIMEOUT 30)
 
-add_executable(beyond-the-stars.editor src/main.cpp src/panels.cpp src/timeline_panel.cpp src/agent_capability_panel.cpp src/object_panel.cpp src/actor_panel.cpp src/viewport.cpp src/viewport_annotations.cpp src/capture.cpp src/render_target.cpp)
+add_executable(beyond-the-stars.editor src/main.cpp src/panels.cpp src/timeline_panel.cpp src/object_panel.cpp src/actor_panel.cpp src/viewport.cpp src/viewport_annotations.cpp src/capture.cpp src/render_target.cpp)
 target_link_libraries(beyond-the-stars.editor PRIVATE bts_editor_interaction)
 if(MINGW)
     get_filename_component(_editor_runtime_directory "${CMAKE_CXX_COMPILER}" DIRECTORY)

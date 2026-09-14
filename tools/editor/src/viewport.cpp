@@ -19,6 +19,7 @@
 #include <exception>
 #include <sokol_gfx.h>
 #include <string>
+#include <vector>
 
 #include <bts_editor/application.h>
 #include <bts_editor/region_mesh.h>
@@ -314,13 +315,35 @@ void drawScene(Application& app, bool terrainEditor) {
             const auto& route = app.actorRoute(i);
             if (!d.actors[i].enabled)
                 continue;
+            const std::vector<std::vector<Vec3>> emptyGuides;
+            const auto& guides = app.timelineFrame() ? app.timelineFrame()->actors[i].route->guides
+                                 : a.actions         ? a.actions->guides()
+                                                     : emptyGuides;
             actorColor(i);
             if (view.show(Layer::path)) {
                 color(Layer::path);
                 for (std::size_t j = 1; j < route.path.points.size(); ++j)
-                    if (budget(2))
+                    if (!std::any_of(
+                            guides.begin(),
+                            guides.end(),
+                            [&](const auto& guide) {
+                                return !guide.empty()
+                                       && (guide.front() - route.path.points[j - 1].position)
+                                                  .length()
+                                              < 1.e-5F
+                                       && (guide.back() - route.path.points[j].position).length()
+                                              < 1.e-5F;
+                            })
+                        && budget(2))
                         line(route.path.points[j - 1].position + lift * 2,
                              route.path.points[j].position + lift * 2);
+            }
+            if (view.show(Layer::links) || view.show(Layer::path)) {
+                color(Layer::links);
+                for (const auto& guide : guides)
+                    for (std::size_t j = 1; j < guide.size(); ++j)
+                        if (budget(2))
+                            line(guide[j - 1] + lift * 2, guide[j] + lift * 2);
             }
             if (view.show(Layer::trails)) {
                 color(Layer::trails);

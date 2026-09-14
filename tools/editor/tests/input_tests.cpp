@@ -90,6 +90,43 @@ void timelineSelection() {
     require(!app.timelineFrame() && app.timelineIndex == -1,
             "world edits must invalidate the selected historical frame");
 }
+void capabilityInput() {
+    Application app;
+    app.document.actors.resize(2);
+    app.document.actors[0].capabilities.jump = true;
+    const auto other = app.document.actors[1].capabilities;
+    const auto initial = app.document.ground.maximumJumpRise;
+    auto& io = ImGui::GetIO();
+    ImVec2 origin{};
+    const auto frame = [&](float x, float y, bool down) {
+        io.AddMousePosEvent(x, y);
+        io.AddMouseButtonEvent(ImGuiMouseButton_Left, down);
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos({0, 0});
+        ImGui::SetNextWindowSize({600, 600});
+        ImGui::Begin("Agent capabilities test",
+                     nullptr,
+                     ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings);
+        origin = ImGui::GetCursorScreenPos();
+        drawAgentCapabilities(app, app.document.actors[0]);
+        ImGui::End();
+        ImGui::EndFrame();
+    };
+    frame(-100, -100, false);
+    // Two unframed section rows and four preceding framed controls.
+    const float y = origin.y + 2 * ImGui::GetTextLineHeightWithSpacing()
+                    + 4 * ImGui::GetFrameHeightWithSpacing() + ImGui::GetFrameHeight() * .5F;
+    frame(origin.x + 80, y, false);
+    frame(origin.x + 80, y, true);
+    frame(origin.x + 180, y, true);
+    frame(origin.x + 180, y, false);
+    require(app.document.actors[0].capabilities.customLimits
+                && app.document.actors[0].capabilities.jumpRise > initial,
+            "dragging the real jump-height control must update the selected agent");
+    require(app.document.actors[1].capabilities == other,
+            "UI edit must preserve the other agent's limits");
+    require(app.document.revision > 0, "capability edit must invalidate the navigation build");
+}
 } // namespace
 int main() {
     ImGui::CreateContext();
@@ -100,7 +137,8 @@ int main() {
     io.BackendFlags = ImGuiBackendFlags_RendererHasTextures;
     io.Fonts->AddFontDefault();
     int failures{};
-    for (const auto test : {startPose, navigationReadOnly, emptyStartup, timelineSelection}) {
+    for (const auto test :
+         {startPose, navigationReadOnly, emptyStartup, timelineSelection, capabilityInput}) {
         try {
             test();
         } catch (const std::exception& error) {

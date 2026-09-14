@@ -19,11 +19,19 @@
 #include <bts_editor/runner.h>
 #include <bts_editor/timing.h>
 
+#include "bts_editor/action_session.h"
+
 namespace bts_editor {
 using namespace beyond_the_stars;
-bool Runner::planLeg(ActorState& state, const ActorDefinition& definition, bool initial) {
+bool Runner::planLeg(ActorState& state,
+                     const ActorDefinition& definition,
+                     const Document& document,
+                     bool initial) {
     ++state.routeRevision;
     state.planningFailure.clear();
+    if (state.actions)
+        state.previousActions += state.actions->completedActions();
+    state.actions.reset();
     const auto destination = state.targets.at(state.targetIndex);
     const auto origin = state.position;
     auto profile = definition.profile;
@@ -43,7 +51,7 @@ bool Runner::planLeg(ActorState& state, const ActorDefinition& definition, bool 
     state.arrived = false;
     state.preferred = {};
     if (state.route) {
-        if (state.groundProvider && state.groundProvider != ground_.get()) {
+        if (state.groundProvider && state.groundProvider != ground_) {
             // A restrictive bake must not silently move a goal off a forbidden
             // ramp onto the floor beneath it. Compare against the scene's projection.
             const std::array endpoints{
@@ -65,23 +73,37 @@ bool Runner::planLeg(ActorState& state, const ActorDefinition& definition, bool 
             state.status = "Trajet refuse : capacite de marche/saut/chute interdite";
             return false;
         }
-        if (!state.route.path.discontinuities.empty()) {
-            state.planningFailure = "action_executor_missing";
-            state.status = "Lien autorise, mais executeur physique de saut/chute absent";
-            return false;
-        }
         if (state.route.status == PathStatus::partial) {
             state.planningFailure = "partial_route";
             state.status = "Route partielle : destination non atteinte";
             return false;
         }
-        const auto plan =
-            ground_ ? MotionPlan::buildGround(state.route.path, profile.radius, profile.height)
-                    : MotionPlan::buildConstrained(state.route.path,
-                                                   std::make_shared<VolumeTrajectoryConstraint>(
-                                                       volume_->immutableSnapshot()),
-                                                   profile.radius);
-        state.runnable = state.controller.setMotionPlan(plan);
+        if (state.route.path.discontinuities.empty()) {
+            const auto plan =
+                ground_ ? MotionPlan::buildGround(state.route.path, profile.radius, profile.height)
+                        : MotionPlan::buildConstrained(state.route.path,
+                                                       std::make_shared<VolumeTrajectoryConstraint>(
+                                                           volume_->immutableSnapshot()),
+                                                       profile.radius);
+            state.runnable = state.controller.setMotionPlan(plan);
+        }
+    }
+    if (state.groundProvider && definition.capabilities.walk
+        && (!state.route.path.discontinuities.empty() || definition.capabilities.climb
+            || definition.capabilities.ladder)) {
+        state.actions = std::make_unique<ActionSession>(
+            state.groundProvider, document, definition, *bodyAudit_);
+        state.runnable = state.actions->plan(origin, destination, options);
+        state.route = state.actions->route();
+        state.queryMs = elapsedMilliseconds(started);
+        state.planningFailure = state.actions->failure();
+        if (initial && state.route && !state.route.path.points.empty())
+            state.position = state.route.path.points.front().position;
+        if (!state.runnable) {
+            state.status =
+                state.actions->message().empty() ? state.planningFailure : state.actions->message();
+            return false;
+        }
     }
     state.status =
         state.runnable
@@ -91,7 +113,9 @@ bool Runner::planLeg(ActorState& state, const ActorDefinition& definition, bool 
         debug_ = ground_->debugSnapshot();
     return state.runnable;
 }
-bool Runner::advanceBehavior(ActorState& state, const ActorDefinition& definition) {
+bool Runner::advanceBehavior(ActorState& state,
+                             const ActorDefinition& definition,
+                             const Document& document) {
     if (!definition.behavior.repeats()
         || (definition.behavior.cycles > 0
             && state.completedCycles >= static_cast<std::size_t>(definition.behavior.cycles)))
@@ -102,7 +126,7 @@ bool Runner::advanceBehavior(ActorState& state, const ActorDefinition& definitio
         return false;
     }
     state.targetIndex = (state.targetIndex + 1) % state.targets.size();
-    if (planLeg(state, definition, false))
+    if (planLeg(state, definition, document, false))
         return true;
     if (!parkActor(state, definition))
         halted_ = true;

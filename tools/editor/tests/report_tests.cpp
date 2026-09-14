@@ -18,6 +18,7 @@
 #include <bts_editor/runner.h>
 #include <nlohmann/json.hpp>
 
+#include "action_contracts.h"
 #include "assertions.h"
 #include "capability_contracts.h"
 
@@ -228,6 +229,7 @@ int main(int argc, char* argv[]) {
         std::filesystem::create_directories(output);
         geometryContracts();
         editor_tests::capabilityContracts(output);
+        editor_tests::actionContracts(output);
         timelineContracts();
         runnerContracts(output);
         corpusContracts(argv[1], output);

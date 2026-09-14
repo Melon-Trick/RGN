@@ -50,6 +50,7 @@ void initialize() {
     style.GrabRounding = 4;
     style.WindowPadding = {14, 12};
     style.Colors[ImGuiCol_WindowBg] = {.065F, .083F, .115F, 1};
+    style.Colors[ImGuiCol_PopupBg] = {.065F, .083F, .115F, 1};
     style.Colors[ImGuiCol_Header] = {.08F, .28F, .32F, 1};
     style.Colors[ImGuiCol_Button] = {.09F, .35F, .39F, 1};
     bts_editor::initializeRenderer();
@@ -66,7 +67,8 @@ void initialize() {
         app->open(initialFile);
     for (int step = 0; step < simulationSteps; ++step)
         if (!app->runner.step(app->document)) {
-            app->error = "Simulation interrompue";
+            if (!app->runner.report().failed())
+                app->error = "Simulation interrompue";
             break;
         }
     if (seekStep >= 0) {

@@ -70,12 +70,16 @@ void placeFromPopup(Application& app, EditTool tool, int point = -1) {
 } // namespace
 void drawActorContext(Application& app) {
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {.5F, .5F});
-    ImGui::SetNextWindowSizeConstraints({400, 150}, {540, ImGui::GetIO().DisplaySize.y - 50});
+    ImGui::SetNextWindowSizeConstraints({480, 150}, {620, ImGui::GetIO().DisplaySize.y - 50});
     if (!ImGui::BeginPopup("Agent"))
         return;
     if (auto* actor = app.selectedActor()) {
         ImGui::SeparatorText("Proprietes de l'agent");
+        ImGui::BeginChild("##properties",
+                          {0, std::min(560.F, ImGui::GetIO().DisplaySize.y - 270)},
+                          ImGuiChildFlags_None);
         drawActorInspector(app);
+        ImGui::EndChild();
         ImGui::SeparatorText("Actions");
         ImGui::Separator();
         if (ImGui::MenuItem("Placer le depart"))

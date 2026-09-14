@@ -40,9 +40,13 @@ inline void capabilityContracts(const std::filesystem::path& output) {
     require(runner.rebuild(document) && runner.actors().front().route
                 && !runner.actors().front().route.path.discontinuities.empty(),
             "jump permission must expose a real generated native link");
-    require(!runner.actors().front().runnable
-                && runner.report().agents.front().failure->code == "action_executor_missing",
-            "allowed link must not pretend to have a physical executor");
+    require(runner.actors().front().runnable && runner.actors().front().actions,
+            "allowed link must use the native action session");
+    for (int step = 0; step < 1200 && runner.report().navigation() == RunVerdict::running; ++step)
+        require(runner.step(document) && !runner.report().failed(), "jump execution body sweep");
+    require(runner.report().navigation() == RunVerdict::succeeded
+                && runner.actors().front().actions->completedActions() == 1,
+            "jump must land, acknowledge the action and finish its native route");
     saveDocument(document, output / "jump-authorized.json");
     saveRunReport(document, runner, output / "jump-report.json");
     const auto restored = loadDocument(output / "jump-authorized.json");

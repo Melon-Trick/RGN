@@ -32,8 +32,10 @@ measured run metrics and the first failure location.
 
 The editor checks capsule/box sweeps against source geometry and other agents with
 the internally retained Jolt library. Reports distinguish arrival, collision failures
-and missing physical validation. Gravity, contact response and jump/climb execution
-are not yet simulated by this runner; a successful route does not certify physics.
+and missing physical validation. Each agent has separate jump, drop, climb and ladder
+permissions and limits. Native action sessions execute checked ballistic arcs and
+authored climbing/ladder rails. Full rigid-body dynamics and contact response remain
+separate; a successful route does not certify physics.
 The existing native/corpus/performance suites and the physical laboratory remain
 required. See the [tool replacement audit](tools/editor/TOOL_AUDIT.md).
 

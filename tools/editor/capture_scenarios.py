@@ -24,16 +24,32 @@ def main():
     fixture = ROOT / 'tools/editor/tests/fixtures/codec-roundtrip.btscase'
     entries = []
 
-    def run(name, command):
+    def run(name, command, expected=0):
         result = subprocess.run([str(value) for value in command], cwd=ROOT,
                                 capture_output=True, timeout=180)
         (output / (name + '.log')).write_bytes(result.stdout + result.stderr)
-        result.check_returncode()
+        if result.returncode != expected:
+            raise subprocess.CalledProcessError(result.returncode, command, result.stdout, result.stderr)
 
     run('contracts', [contracts, ROOT / 'test/fixtures/recast-v1.6.0/dungeon.obj', fixture, output])
     run('input-contracts', [args.build.resolve() / ('beyond-the-stars.editor-input-tests' + suffix)])
     run('report-contracts', [args.build.resolve() / ('beyond-the-stars.editor-report-tests' + suffix),
                             ROOT / 'test/fixtures/recast-v1.6.0/dungeon.obj', output / 'reports'])
+    reporter = args.build.resolve() / ('beyond-the-stars.editor-report' + suffix)
+    for name in ('ladder', 'jump-authorized'):
+        scene = json.loads((output / 'reports' / (name + '.json')).read_text(encoding='utf-8'))
+        scene['actors'][0]['behavior'].update(kind=1, cycles=2)
+        source = output / 'reports' / (name + '-roundtrip.json')
+        source.write_text(json.dumps(scene), encoding='utf-8')
+        report = source.with_name(name + '-roundtrip-report.json')
+        run(name + '-roundtrip', [reporter, source, report, 6000], expected=3)
+        result = json.loads(report.read_text(encoding='utf-8'))
+        actor = result['agents'][0]
+        if result['verdict'] != 'unverified' or result['navigation'] != 'succeeded' or actor['completed_actions'] != 4 or actor['completed_legs'] != 4:
+            raise ValueError(f'{name}: repeated native actions did not finish all four legs')
+    run('cli-failure', [reporter, output / 'reports/ladder-blocked.json', output / 'cli-failure.json', 1200], expected=1)
+    run('cli-budget', [reporter, output / 'reports/flat.json', output / 'cli-budget.json', 0], expected=3)
+    run('cli-invalid', [reporter, output / 'reports/flat.json', output / 'cli-invalid.json', 'invalid'], expected=2)
     for name, scene, steps, view in [('startup', None, 0, 'terrain'),
                                ('terrain', output / 'edited-terrain.json', 0, 'terrain'),
                                ('objects', output / 'object-gallery.json', 0, 'terrain'),
@@ -50,7 +66,11 @@ def main():
                                ('report-failure', output / 'reports/hill.json', 329, 'navigation'),
                                ('report-arrival', output / 'reports/flat.json', 1200, 'navigation'),
                                ('timeline-history', output / 'reports/hill.json', 329, 'navigation'),
-                               ('capabilities', output / 'reports/jump-authorized.json', 0, 'terrain')]:
+                               ('capabilities', output / 'reports/jump-authorized.json', 0, 'terrain'),
+                               ('jump', output / 'reports/jump-authorized.json', 250, 'navigation'),
+                               ('ladder', output / 'reports/ladder.json', 300, 'navigation'),
+                               ('climb', output / 'reports/climb.json', 350, 'navigation'),
+                               ('ladder-blocked', output / 'reports/ladder-blocked.json', 400, 'navigation')]:
         image = output / (name + '.ppm')
         image.unlink(missing_ok=True)
         command = [editor] + ([scene] if scene else [])

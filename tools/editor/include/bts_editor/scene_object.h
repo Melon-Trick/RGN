@@ -19,6 +19,11 @@ enum class ObjectKind {
     count
 };
 using Matrix = std::array<float, 16>;
+enum class ObjectTraversal {
+    none,
+    climb,
+    ladder
+};
 inline constexpr Matrix identityMatrix{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
 struct ObjectPreset {
     const char* name;
@@ -38,6 +43,10 @@ struct SceneObject {
     Matrix transform{identityMatrix};
     int segments{8};
     bool enabled{true};
+    ObjectTraversal traversal{ObjectTraversal::none};
+    // Local anchors follow object transforms; the host validates the swept body.
+    beyond_the_stars::Vec3 traversalEntry{0, -3, 0};
+    beyond_the_stars::Vec3 traversalExit{0, 3, 1};
     [[nodiscard]] bool valid() const;
 };
 [[nodiscard]] SceneObject makeObject(ObjectKind kind, beyond_the_stars::Vec3 position);

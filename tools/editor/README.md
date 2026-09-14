@@ -32,33 +32,53 @@ images (environ 5 min à 60 Hz) et 64 Mio de données comptabilisées, hors surc
 d'allocateur ; un avertissement signale les images évincées. Les routes inchangées
 partagent une capture, sans recopier leurs corridors à chaque image.
 
-Dans la popup d'agent, **Capacités et droits** expose marche, saut et chute séparés,
-avec limites propres de pente, hauteur de marche, montée/portée de saut et chute.
-Sans limites propres, les valeurs numériques viennent de la scène. Activer un saut
-ou une chute active aussi la génération globale des liens si elle était désactivée ;
-les autres agents gardent leurs permissions. Les configurations identiques partagent
-leur maillage ; les calques montrent celui de l'agent sélectionné. Une cible ne peut
-pas être déplacée sur le sol sous une rampe pour contourner une restriction de pente.
-Accélération, freinage et jerk du contrôleur se règlent également dans cette popup.
+La popup d'agent regroupe **Marche**, **Saut**, **Chute**, **Escalade**, **Échelle**
+et **Accélération et freinage**. Chaque action a son autorisation et ses paramètres.
+La hauteur de saut est l'apex au-dessus du décollage ; portée et vitesse horizontale
+limitent aussi l'arc. L'escalade a une hauteur maximale et une vitesse ; l'échelle
+a sa propre vitesse. Modifier un réglage ne change que l'agent sélectionné et
+invalide le calcul courant. Les anciennes scènes héritent de leurs limites de
+construction jusqu'à la première édition. Les configurations identiques partagent
+leur maillage ; les calques montrent celui de l'agent sélectionné.
+Accélération/freinage/jerk concernent le suivi au sol ; les rails imposent leur
+vitesse et le saut applique une impulsion. Les mesures rendent ces transitions visibles.
 
-Les droits sont des autorisations de planification. Un lien interdit est refusé ;
-un lien autorisé reste **non exécutable** dans ce runner tant que son adaptateur
-physique manque. Escalade/échelles sont indiquées comme non raccordées. Le filtre
-final de droits est conservateur : il peut refuser un chemin choisi contenant une
-action interdite sans rechercher toutes les autres combinaisons de liens.
+Activer saut/chute active la génération des liens si nécessaire. Les arcs sont
+exécutés avec une gravité de 9,80665 m/s² et balayés avec le corps réel. Un arc
+obstrué, trop long ou trop rapide est refusé. Une chute dont le départ accroche
+le bord du terrain reste refusée : le runner n'invente pas un dégagement physique.
+
+Placer une **Échelle** active son passage guidé. Pour une surface à escalader,
+choisir **Franchissement → Escalade** dans la popup de l'objet. **Entrée locale**
+et **Sortie locale** définissent ses accès, transformés avec l'objet. Ils doivent
+atteindre deux surfaces navigables ; le rail monte devant la face, passe au-dessus
+du bord puis rejoint la sortie. Les deux sens sont contrôlés indépendamment.
+Ce sont des passages explicitement construits : pas une reconnaissance automatique
+de toutes les parois ou des prises. Les trajectoires d'action apparaissent en rose,
+les portions marchées en cyan et les traces exécutées en orange.
+
+`NavigationService` natif possède la recherche, les segments et les acquittements
+d'action. L'hôte éditeur exécute les arcs/rails, balaie chaque frame avec Jolt et
+refuse une frame entière lorsqu'un autre corps bloque le passage. Il ne remplace
+pas une action par un déplacement ORCA hors du rail. Les trajectoires sont conservées
+dans la chronologie. Budgets : 120 s par action, 64 000 échantillons par route.
+Le filtre final de droits reste conservateur : il peut refuser un chemin contenant
+une action interdite sans rechercher toutes les combinaisons alternatives.
 
 ### Sens des résultats
 
 - `navigation=succeeded` : programme fini, selon le contrôleur natif ; un programme
   infini ou un budget de pas insuffisant reste incomplet.
-- `verdict=failed` : refus de route/support, blocage, capacité interdite, executeur
-  manquant, collision corporelle ou erreur de contrôle. Le premier échec est conservé,
+- `verdict=failed` : refus de route/support, blocage, capacité interdite,
+  franchissement obstrué, collision corporelle ou erreur de contrôle. Le premier échec est conservé,
   même si l'on poursuit la lecture de debug.
 - `verdict=unverified`, `physics=not_simulated` : aucune certification physique.
   Jolt 5.5.0 contrôle les chevauchements et balayages des capsules/boîtes contre les
   triangles source et les déplacements relatifs des autres acteurs ; tolérance de
-  contact explicite de 1 mm. Il ne résout ici ni gravité, ni forces de support, ni
-  réactions aux contacts. Les vitesses/accélérations sont mesurées, pas une preuve
+  contact explicite de 1 mm. La gravité analytique des sauts ne remplace pas un
+  solveur de corps rigides, les forces de support ou les réactions aux contacts.
+  `motion_model` précise le modèle cinématique avec actions balistiques/guidées.
+  Les vitesses/accélérations sont mesurées, pas une preuve
   du respect de toutes les contraintes dynamiques.
 
 Automatisation sans fenêtre :
@@ -180,8 +200,8 @@ build/Linux/editor/tools/editor/beyond-the-stars.editor \
 
 Sous Linux sans écran, préfixer les captures par `xvfb-run -a` (paquet `xvfb`).
 `python tools/editor/capture_scenarios.py --build <dossier-exécutables> --output <dossier-preuves>`
-automatise les contrats, les événements ImGui de clic/glissement et treize captures : démarrage vide, terrain, objets, régions Recast, relief sous trois vues, avoidance,
-Minecraft, quatre agents, cercle et les deux popups de propriétés. `--inspect agent|object`
+automatise les contrats, les événements ImGui de clic/glissement et 21 captures : démarrage vide, terrain, objets, régions Recast, relief sous trois vues, avoidance,
+Minecraft, agents, popups, rapports, historique, saut, échelle, escalade et passage bloqué. `--inspect agent|object`
 ouvre la popup de la sélection initiale pour reproduire ces captures. La CI
 Linux l'exécute sous Xvfb et conserve images, journaux et empreintes du binaire.
 Le PPM provient du framebuffer natif, GUI et terrain compris ; aucune image de
@@ -195,6 +215,8 @@ substitution. Capture implémentée Windows/Linux, pas encore Metal. Le test Jav
 `scene_io` la persistance ; `behavior` décrit les objectifs ordonnés ; `runner_behavior`
 recalcule chaque étape depuis la position courante, sans téléportation ; `runner`
 appelle les providers, MotionPlan, MovementController et LocalAvoidanceSystem natifs.
+`action_session` raccorde NavigationService et `action_trajectory` l'exécution des
+franchissements par l'hôte ; les arcs/rails et leurs résultats restent inspectables.
 `actor_body` partage dimensions, géométrie et forme native d'avoidance ;
 `terrain_brush` partage l'application des quatre pinceaux et soude le lissage par
 coordonnées communes. `scene_edit` possède le geste de déplacement testable sans interface ; `scene_input`
@@ -206,7 +228,7 @@ procédural et les solides réutilisent `test/lab`, le lecteur OBJ est partagé 
 `tools/scene`. Aucun algorithme de navigation n'est réimplémenté dans l'interface.
 
 Ground monolithique et Volume sont disponibles. Le streaming des chunks, le détail
-hiérarchique complet, la physique Jolt/actions, l'inspection temporelle des anciennes
+hiérarchique complet, la simulation dynamique Jolt, l'inspection temporelle des anciennes
 télémétries et les builds asynchrones restent à raccorder. Importer un scénario du
 laboratoire importe sa géométrie et son acteur ; son obstacle mobile et son exécution
 physique ne sont pas rejoués. Un croisement ORCA parfaitement symétrique peut rester

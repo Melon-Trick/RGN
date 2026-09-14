@@ -61,7 +61,7 @@ inline constexpr std::array<LayerDefinition, static_cast<std::size_t>(Layer::cou
          {"Navmesh", "Triangles navigables detailles", {.12F, .72F, .68F}, false},
          {"Corridors", "Surface empruntee par la route", {.16F, .83F, .62F}, true},
          {"Tuiles", "Limites des tuiles natives", {.58F, .50F, .95F}, false},
-         {"Liens", "Sauts et chutes generes", {.95F, .35F, .62F}, false},
+         {"Liens", "Sauts, chutes et passages guides", {.95F, .35F, .62F}, false},
          {"Chemins", "Routes calculees par acteur", {.2F, .8F, 1.F}, true},
          {"Acteurs", "Corps et destinations", {.96F, .80F, .39F}, true},
          {"Vitesses", "Vitesse appliquee", {.95F, .96F, .97F}, false},

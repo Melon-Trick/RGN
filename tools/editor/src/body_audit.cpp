@@ -111,8 +111,25 @@ std::optional<BodyContact> collide(const JPH::Shape& moving,
         // Tangential/resting contact is allowed; moving into a surface is not.
         const auto axis = hit.mPenetrationAxis.NormalizedOr(JPH::Vec3::sZero());
         if (hit.mPenetrationDepth > BodyAudit::penetrationTolerance
-            || vector(displacement).Dot(axis) > BodyAudit::penetrationTolerance)
+            || vector(displacement).Dot(axis) > BodyAudit::penetrationTolerance) {
+            if (hit.mPenetrationDepth <= BodyAudit::penetrationTolerance
+                && displacement.length() * (1.F - hit.mFraction) <= BodyAudit::penetrationTolerance)
+                continue;
+            // Departing a resting horizontal floor may return a zero-time
+            // backface cast. Reject side contacts, but allow separation above it.
+            const auto bottom =
+                from.Multiply3x3(moving.GetLocalBounds().mMin) + from.GetTranslation();
+            const auto localPoint =
+                obstacleTransform.InversedRotationTranslation() * hit.mContactPointOn2;
+            const auto faceNormal = obstacleTransform.Multiply3x3(
+                obstacle.GetSurfaceNormal(hit.mSubShapeID2, localPoint));
+            if (hit.mFraction == 0 && hit.mPenetrationDepth <= BodyAudit::penetrationTolerance
+                && displacement.z >= 0 && std::abs(axis.GetZ()) > .999F && faceNormal.GetX() == 0
+                && faceNormal.GetY() == 0
+                && hit.mContactPointOn2.GetZ() <= bottom.GetZ() + BodyAudit::penetrationTolerance)
+                continue;
             return BodyContact{vector(hit.mContactPointOn2), hit.mPenetrationDepth, hit.mFraction};
+        }
     }
     return std::nullopt;
 }

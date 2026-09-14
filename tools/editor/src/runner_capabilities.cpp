@@ -49,16 +49,16 @@ bool Runner::buildAgentGround(const Document& document,
         auto& ground = cache[key];
         if (!ground) {
             ground = std::make_shared<AgentGround>();
-            const auto result = ground->provider.build(
+            const auto result = ground->provider->build(
                 beyond_the_stars::TriangleSoup(document.triangles), document.bounds(), settings);
             // An empty walkable surface is a per-agent refusal, not a corrupt scene.
             if (!result && result.status != beyond_the_stars::GroundBuildStatus::emptySurface) {
                 message = result.message;
                 return false;
             }
-            ground->debug = ground->provider.debugSnapshot();
+            ground->debug = ground->provider->debugSnapshot();
             if (result)
-                ground->regions = captureRegions(ground->provider);
+                ground->regions = captureRegions(*ground->provider);
         }
         agentGround_.push_back(ground);
     }

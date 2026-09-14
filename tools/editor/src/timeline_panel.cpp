@@ -14,7 +14,7 @@ void drawTimeline(Application& app) {
     ImGui::Begin("Chronologie");
     const auto& frames = app.runner.timeline().frames();
     if (!app.runner.current(app.document) || frames.empty()) {
-        ImGui::TextWrapped("Construire puis lancer un trajet pour enregistrer son historique.");
+        ImGui::TextDisabled("Aucun enregistrement");
         ImGui::End();
         return;
     }
