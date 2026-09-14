@@ -33,8 +33,25 @@ int pickActor(const Application& app, Vec3 origin, Vec3 direction, float limit) 
 }
 } // namespace
 void sceneViewportInput(Application& app, Vec3 origin, Vec3 direction, std::optional<Vec3> hit) {
+    const float limit = hit && (app.terrainWorkspace || app.document.view.show(Layer::terrain))
+                                && !app.document.view.xray
+                            ? (*hit - origin).length()
+                            : std::numeric_limits<float>::max();
+    if (!app.terrainWorkspace) {
+        app.drag = {};
+        app.popup = EditTarget::none;
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)
+            || ImGui::IsMouseReleased(ImGuiMouseButton_Right)) {
+            const int index = pickActor(app, origin, direction, limit);
+            if (index >= 0) {
+                app.document.view.selectedActor = index;
+                app.selection = EditTarget::agent;
+            }
+        }
+        return;
+    }
     if (app.drag.target != EditTarget::none) {
-        if (ImGui::IsMouseDragging(ImGuiMouseButton_Left) && app.terrainWorkspace) {
+        if (ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
             if (app.drag.update(
                     app.document, origin, direction, app.snapEnabled ? app.gridSize : 0))
                 app.changed();
@@ -46,10 +63,6 @@ void sceneViewportInput(Application& app, Vec3 origin, Vec3 direction, std::opti
         }
         return;
     }
-    const float limit = hit && (app.terrainWorkspace || app.document.view.show(Layer::terrain))
-                                && !app.document.view.xray
-                            ? (*hit - origin).length()
-                            : std::numeric_limits<float>::max();
     const int actorIndex = pickActor(app, origin, direction, limit);
     const bool right = ImGui::IsMouseReleased(ImGuiMouseButton_Right) && !app.rightOrbit;
     const bool left = ImGui::IsMouseClicked(ImGuiMouseButton_Left);
@@ -64,7 +77,7 @@ void sceneViewportInput(Application& app, Vec3 origin, Vec3 direction, std::opti
             app.selection = EditTarget::agent;
             index = static_cast<std::size_t>(actorIndex);
             position = app.actorPosition(index);
-        } else if (app.terrainWorkspace) {
+        } else {
             app.selectedObject = app.document.pickObject(origin, direction);
             if (app.selectedObject >= 0) {
                 app.selection = EditTarget::object;
@@ -85,7 +98,7 @@ void sceneViewportInput(Application& app, Vec3 origin, Vec3 direction, std::opti
     }
     if (!left || !hit)
         return;
-    if (app.tool == EditTool::agent && app.terrainWorkspace) {
+    if (app.tool == EditTool::agent) {
         if (app.document.actors.size() >= 128) {
             app.error = "Maximum 128 agents";
             return;

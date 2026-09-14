@@ -1,0 +1,29 @@
+#pragma once
+#include <filesystem>
+#include <memory>
+#include <optional>
+#include <string_view>
+
+namespace bts_editor {
+[[nodiscard]] std::filesystem::path pathFromUtf8(std::string_view value);
+enum class FileAction {
+    importScene,
+    saveScene
+};
+struct FileSelection {
+    FileAction action;
+    std::filesystem::path path;
+};
+class FileDialog {
+public:
+    FileDialog();
+    ~FileDialog();
+    [[nodiscard]] bool active() const;
+    void request(FileAction action, const std::filesystem::path& current);
+    [[nodiscard]] std::optional<FileSelection> poll();
+
+private:
+    struct Implementation;
+    std::unique_ptr<Implementation> implementation_;
+};
+} // namespace bts_editor

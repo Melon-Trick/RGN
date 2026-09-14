@@ -25,7 +25,7 @@ std::unique_ptr<bts_editor::Application> app;
 std::string initialFile;
 std::string capturePath;
 int simulationSteps{};
-int initialTab{};
+int initialTab{1};
 bts_editor::EditTarget initialInspector{bts_editor::EditTarget::none};
 int frameCount{};
 void initialize() {

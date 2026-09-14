@@ -9,17 +9,13 @@
 #include <string>
 
 #include <bts_editor/application.h>
+#include <bts_editor/file_dialog.h>
 #include <bts_editor/scene_edit.h>
 
 #include "bts_editor/document.h"
 #include "btscase_importer.h"
 
 namespace bts_editor {
-void Application::changed() {
-    ++document.revision;
-    playing = false;
-    accumulator = 0;
-}
 void Application::rebuild() {
     playing = false;
     accumulator = 0;
@@ -40,9 +36,9 @@ void Application::open(const std::string& path) {
         popup = EditTarget::none;
         gizmoEditing = false;
         inspectorEditing = false;
-        document = std::filesystem::path(path).extension() == ".btscase"
-                       ? bts_minecraft::importReplayCase(path)
-                       : loadDocument(path);
+        const auto file = pathFromUtf8(path);
+        document = file.extension() == ".btscase" ? bts_minecraft::importReplayCase(file)
+                                                  : loadDocument(file);
         if (!document.objects().empty())
             selectedObject = 0;
         changed();
@@ -81,16 +77,32 @@ void scenePanel(Application& app) {
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint(
         "##file", "Scene JSON / terrain OBJ", app.filePath.data(), app.filePath.size());
-    if (ImGui::Button("Importer"))
-        app.open(app.filePath.data());
+    ImGui::BeginDisabled(app.fileDialog.active());
+    const bool importing = ImGui::Button("Importer");
     ImGui::SameLine();
-    if (ImGui::Button("Enregistrer")) {
-        try {
-            saveDocument(d, app.filePath.data());
-            app.error.clear();
-        } catch (const std::exception& e) {
-            app.error = e.what();
+    const bool saving = ImGui::Button("Enregistrer");
+    ImGui::EndDisabled();
+    try {
+        if (importing || saving) {
+            app.playing = false;
+            app.fileDialog.request(importing ? FileAction::importScene : FileAction::saveScene,
+                                   pathFromUtf8(app.filePath.data()));
         }
+        if (const auto selection = app.fileDialog.poll()) {
+            const auto utf8 = selection->path.u8string();
+            const std::string path(utf8.begin(), utf8.end());
+            if (selection->action == FileAction::importScene)
+                app.open(path);
+            else {
+                saveDocument(d, selection->path);
+                app.error.clear();
+            }
+            std::fill(app.filePath.begin(), app.filePath.end(), '\0');
+            std::copy_n(
+                path.data(), std::min(path.size(), app.filePath.size() - 1), app.filePath.data());
+        }
+    } catch (const std::exception& error) {
+        app.error = error.what();
     }
     if (app.terrainWorkspace) {
         drawObjectPalette(app);

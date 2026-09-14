@@ -1,0 +1,78 @@
+{
+  "platform": "nt",
+  "passed": true,
+  "captures": [
+    {
+      "case": "startup",
+      "steps": 0,
+      "width": 1600,
+      "height": 1000,
+      "sha256": "947e17f5fc64a080fbe6870298bc4885c25855f29776497ef7fc4176b6263fab"
+    },
+    {
+      "case": "terrain",
+      "steps": 0,
+      "width": 1600,
+      "height": 1000,
+      "sha256": "b2e261256778f54ef38a8edbe15575024c3144df685706d0c23e2083ebe148d4"
+    },
+    {
+      "case": "objects",
+      "steps": 0,
+      "width": 1600,
+      "height": 1000,
+      "sha256": "3ecd650aa0368228c1d8781f61769f60483f1e37ee5ebe30e33951328f70a065"
+    },
+    {
+      "case": "regions",
+      "steps": 0,
+      "width": 1600,
+      "height": 1000,
+      "sha256": "07e17cda51ec68bd6f2b64dbfc8ac4237c507e1a132b4ee9c3e7d0575820f70c"
+    },
+    {
+      "case": "avoidance",
+      "steps": 1200,
+      "width": 1600,
+      "height": 1000,
+      "sha256": "610357b30911dd3082b78df0fa0d7eadf61cecf6922f68e241442adae659994d"
+    },
+    {
+      "case": "minecraft",
+      "steps": 0,
+      "width": 1600,
+      "height": 1000,
+      "sha256": "b6d33eacc48ee4fa9500343b4941246b09d714f328cefcb0d5ad192ecd6a7e6f"
+    },
+    {
+      "case": "agents",
+      "steps": 600,
+      "width": 1600,
+      "height": 1000,
+      "sha256": "523e254cddff904db22cc501a1198553db6bcabbed21819e030f4a9098ff3b91"
+    },
+    {
+      "case": "circle",
+      "steps": 600,
+      "width": 1600,
+      "height": 1000,
+      "sha256": "3dfb4b9e0a4f1a0c0ad4c9e57d100b1256933f9a987967e6ab8edfdbe93e1c2f"
+    },
+    {
+      "case": "agent-properties",
+      "steps": 0,
+      "width": 1600,
+      "height": 1000,
+      "sha256": "69cbf2a6af95217aa31b01f3ae538620929cd1719079c0eb891f0b661c8b44c9"
+    },
+    {
+      "case": "object-properties",
+      "steps": 0,
+      "width": 1600,
+      "height": 1000,
+      "sha256": "14b1289dca923b6b7d57bf0a402a0c5a812c7acde43f449bcf66f7fc43f76a09"
+    }
+  ],
+  "editor_sha256": "a75b4046123950a102b19731b0f44db7e501f8302f6b4a534765812108d51dc6",
+  "limit": "Frame validity is automatic; visual correctness still requires image inspection."
+}

@@ -20,16 +20,6 @@ void chooseBehavior(Application& app, ActorDefinition& actor, BehaviorKind kind)
     app.changed();
 }
 } // namespace
-ActorDefinition* Application::selectedActor() {
-    const int index = document.view.selectedActor;
-    return index >= 0 && static_cast<std::size_t>(index) < document.actors.size()
-               ? &document.actors[static_cast<std::size_t>(index)]
-               : nullptr;
-}
-Vec3 Application::actorPosition(std::size_t index) const {
-    return runner.current(document) ? runner.actors().at(index).position
-                                    : document.actors.at(index).start;
-}
 void drawActorList(Application& app) {
     ImGui::SeparatorText("Agents");
     for (std::size_t i = 0; i < app.document.actors.size(); ++i) {
@@ -41,8 +31,10 @@ void drawActorList(Application& app) {
             app.document.view.selectedActor = static_cast<int>(i);
             app.selectedObject = -1;
             app.selection = EditTarget::agent;
-            app.popup = EditTarget::agent;
-            app.playing = false;
+            if (app.terrainWorkspace) {
+                app.popup = EditTarget::agent;
+                app.playing = false;
+            }
         }
         ImGui::PopID();
     }
@@ -50,6 +42,10 @@ void drawActorList(Application& app) {
         app.tool = EditTool::agent;
 }
 void drawScenePopups(Application& app) {
+    if (!app.terrainWorkspace) {
+        app.popup = EditTarget::none;
+        return;
+    }
     if (app.popup != EditTarget::none) {
         ImGui::OpenPopup(app.popup == EditTarget::agent ? "Agent" : "Objet");
         app.popup = EditTarget::none;

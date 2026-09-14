@@ -1395,6 +1395,15 @@ Le défaut d'arête révélé par une boucle est corrigé dans un commit STREAM-
 distinct, avec [régression rouge/verte](test/benchmarks/reports/ground-shared-edge-20260914/README.md) ;
 cela ne requalifie pas les 2 110 refus historiques de l'audit strict.
 
+Interactions suivantes : scène initiale plate vide, pose de départ éditable même
+après simulation, onglet Navigation en lecture seule pour les agents. Un contrat
+d'événements ImGui reproduit le clic/glissement et conserve son résultat rouge/vert.
+Importer/Enregistrer utilisent portable-file-dialogs épinglé, avec chemins UTF-8 ;
+rotation ±90° et pas réglable. [Preuves](test/benchmarks/reports/editor-interactions-20260914/README.md).
+Le scan Windows garde un diagnostic d'analyseur dans la copie tierce PFD (`std::async`),
+absent du scan Linux ; aucune règle n'est désactivée. Les dialogues OS restent à
+exercer manuellement et macOS n'est pas encore validé.
+
 Reste : streaming/chunks et hiérarchie complète, physique Jolt et exécution des
 actions, inspection temporelle des télémétries et obstacles mobiles, puis retrait
 Rerun et des scripts remplacés ; packaging et exécution macOS, caméra/picking sur

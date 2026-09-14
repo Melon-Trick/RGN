@@ -94,6 +94,10 @@ struct ActorDefinition {
     }
     bool enabled{true};
 };
+enum class InitialScene {
+    example,
+    empty
+};
 struct Document {
     std::string name{"Terrain"};
     std::vector<Triangle> triangles;
@@ -106,7 +110,7 @@ struct Document {
     std::optional<Aabb> importedBounds;
     std::uint64_t revision{};
 
-    Document();
+    explicit Document(InitialScene initial = InitialScene::example);
     [[nodiscard]] Aabb bounds() const;
     [[nodiscard]] Aabb geometryBounds() const;
     [[nodiscard]] int triangleOwner(std::size_t index) const {

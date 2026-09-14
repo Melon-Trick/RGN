@@ -107,6 +107,15 @@ void drawObjectProperties(Application& app) {
             active |= ImGui::IsItemActive();
             changed |= ImGui::DragFloat3("Rotation", rotation, .5F);
             active |= ImGui::IsItemActive();
+            if (ImGui::Button("Tourner -90 deg")) {
+                rotation[2] -= 90;
+                changed = true;
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Tourner +90 deg")) {
+                rotation[2] += 90;
+                changed = true;
+            }
             changed |= ImGui::DragFloat3("Dimensions", scale, .05F, .01F, 1000);
             active |= ImGui::IsItemActive();
             changed |= ImGui::SliderInt(
@@ -143,6 +152,8 @@ void drawObjectInspector(Application& app) {
     ImGui::Checkbox("Axes locaux", &app.localAxes);
     ImGui::RadioButton("Deplacer [W]", &app.gizmoOperation, 0);
     ImGui::RadioButton("Tourner [E]", &app.gizmoOperation, 1);
+    if (app.gizmoOperation == 1)
+        ImGui::SliderFloat("Pas d'angle", &app.rotationSnap, 1, 90, "%.0f deg");
     ImGui::RadioButton("Redimensionner [R]", &app.gizmoOperation, 2);
     const bool shortcuts = !ImGui::GetIO().WantTextInput && !ImGui::IsAnyItemActive();
     const bool control = ImGui::GetIO().KeyCtrl;

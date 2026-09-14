@@ -3,6 +3,7 @@
 #include <string>
 
 #include <bts_editor/document.h>
+#include <bts_editor/file_dialog.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/scene_edit.h>
 
@@ -15,8 +16,9 @@ struct Camera {
     void matrices(float aspect, Matrix& view, Matrix& projection) const;
 };
 struct Application {
-    Document document;
+    Document document{InitialScene::empty};
     Runner runner;
+    FileDialog fileDialog;
     Camera camera;
     Camera terrainCamera;
     std::array<char, 1024> filePath{};
@@ -31,6 +33,7 @@ struct Application {
     bool terrainWorkspace{}, gizmoEditing{}, inspectorEditing{}, snapEnabled{true}, localAxes{},
         grid{true};
     float gridSize{1};
+    float rotationSnap{15};
     bool terrainWireframe{};
     bool brushEditing{};
     float brushHeight{};

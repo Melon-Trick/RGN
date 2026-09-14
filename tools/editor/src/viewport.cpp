@@ -511,7 +511,7 @@ void drawViewportContent(Application& app, bool terrainEditor) {
         const std::array<ImGuizmo::OPERATION, 3> operations{
             ImGuizmo::TRANSLATE, ImGuizmo::ROTATE, ImGuizmo::SCALE};
         const float snapValue = app.gizmoOperation == 0   ? app.gridSize
-                                : app.gizmoOperation == 1 ? 15.F
+                                : app.gizmoOperation == 1 ? app.rotationSnap
                                                           : .1F;
         const std::array<float, 3> snap{snapValue, snapValue, snapValue};
         if (ImGuizmo::Manipulate(view.data(),

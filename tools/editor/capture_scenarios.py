@@ -31,7 +31,9 @@ def main():
         result.check_returncode()
 
     run('contracts', [contracts, ROOT / 'test/fixtures/recast-v1.6.0/dungeon.obj', fixture, output])
-    for name, scene, steps, view in [('terrain', output / 'edited-terrain.json', 0, 'terrain'),
+    run('input-contracts', [args.build.resolve() / ('beyond-the-stars.editor-input-tests' + suffix)])
+    for name, scene, steps, view in [('startup', None, 0, 'terrain'),
+                               ('terrain', output / 'edited-terrain.json', 0, 'terrain'),
                                ('objects', output / 'object-gallery.json', 0, 'terrain'),
                                ('regions', output / 'recast-regions.json', 0, 'navigation'),
                                ('avoidance', output / 'avoidance-crossing.json', 1200, 'navigation'),
@@ -42,7 +44,8 @@ def main():
                                ('object-properties', output / 'object-gallery.json', 0, 'terrain')]:
         image = output / (name + '.ppm')
         image.unlink(missing_ok=True)
-        command = [editor, scene, '--steps', steps, '--view', view, '--capture', image]
+        command = [editor] + ([scene] if scene else [])
+        command.extend(['--steps', steps, '--view', view, '--capture', image])
         if name.endswith('-properties'):
             command.extend(['--inspect', name.split('-')[0]])
         run(name, command)

@@ -4019,3 +4019,11 @@ Les anciens inspecteurs fixes et chemins d'interaction remplacés sont retirés 
 les [preuves](test/benchmarks/reports/editor-agents-20260914/README.md) conservent
 les tests historiques et neuf vues natives par plateforme. Physique, timeline,
 streaming/hiérarchie et validation macOS restent les prochaines intégrations.
+
+L'onglet Navigation observe l'exécution ; la modification et le picking d'agents
+dans l'éditeur utilisent toujours leur départ documenté. Le point d'entrée de souris
+fait respecter cette frontière avant toute mutation. `application_state` partage
+ces règles avec un exécutable de contrats alimenté par les vrais événements ImGui.
+Le démarrage vide est explicite ; les documents d'exemple des tests restent disponibles.
+`file_dialog` isole la dépendance portable-file-dialogs épinglée : requête asynchrone,
+poll non bloquant, annulation sans mutation, conversion UTF-8 à la frontière OS.

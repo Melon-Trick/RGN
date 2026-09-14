@@ -52,5 +52,13 @@
       "ImGuizmo.h": "364b73d46f457ca09293cfc63a66fbbbe9b2e75f981d7afd6dc458ac80d5dba6",
       "LICENSE": "b957968be18bbc4fde7705cfcbda10bea1a71614e62361ace0473bb97dd0b700"
     }
+  },
+  "portable-file-dialogs": {
+    "upstream": "https://github.com/samhocevar/portable-file-dialogs",
+    "revision": "c12ea8c9a727f5320a2b4570aee863bbede2a204",
+    "files": {
+      "portable-file-dialogs.h": "5cb1e6e63af588a274c676519be4cd763ce77904632c58a5b1393b438d1c7c6a",
+      "COPYING": "d20ad7990610153b563c52681da860b8302afcf0778f75237f8815c07d05141f"
+    }
   }
 }

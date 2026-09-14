@@ -23,11 +23,12 @@ ViewOptions::ViewOptions() {
 bool ViewOptions::show(Layer layer) const {
     return visible.at(static_cast<std::size_t>(layer));
 }
-Document::Document() {
+Document::Document(InitialScene initial) {
     procedural.terrain.resolution = 33;
-    procedural.terrain.amplitude = 1.5F;
+    procedural.terrain.amplitude = initial == InitialScene::empty ? 0.F : 1.5F;
     ground.maximumGeneratedLinks = 0;
-    actors.push_back({});
+    if (initial == InitialScene::example)
+        actors.push_back({});
     generate();
     undo_.clear();
 }

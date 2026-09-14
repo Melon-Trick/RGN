@@ -13,13 +13,17 @@ ctest --preset editor
 build/Linux/editor/tools/editor/beyond-the-stars.editor
 ```
 
-Linux requiert `libx11-dev libxi-dev libxcursor-dev libgl1-mesa-dev`.
+Linux requiert `libx11-dev libxi-dev libxcursor-dev libgl1-mesa-dev` et `zenity`
+(ou KDialog) pour les dialogues de fichiers.
 Windows requiert un compilateur C++20 et le SDK Windows (MSVC ou LLVM-MinGW).
 macOS requiert Xcode Command Line Tools. La matrice CI couvre ces trois systèmes ;
 sa configuration ne prouve pas encore leur validation. Les essais locaux couvrent
 Windows ARM64 et Linux ARM64/WSL.
 
 ## Utilisation
+
+Sans fichier en argument, le logiciel ouvre l'éditeur sur un terrain plat vide,
+sans objet ni agent. Les exemples restent disponibles par import.
 
 - **Navigation & régions** : onglet de navigation, calques sélectionnables et filtrage
   par acteur. Régions colore les polygones selon les véritables identifiants Recast ;
@@ -30,6 +34,7 @@ Windows ARM64 et Linux ARM64/WSL.
   choisir puis cliquer, ou glisser depuis la palette. Un aperçu montre la forme à placer.
   Sélection au clic ou dans la liste ; poignées **W** déplacement, **E** rotation,
   **R** dimensions ; axes locaux/globaux, grille et aimantation réglables.
+  En mode rotation, régler le **Pas d'angle** ; la popup propose aussi **Tourner ±90 deg**.
   Glisser directement un objet conserve le point saisi et son altitude ; les poignées
   permettent aussi le déplacement vertical. **Clic droit** ouvre sa popup de propriétés :
   nom, transformation, segments, activation, duplication et suppression.
@@ -49,6 +54,9 @@ Windows ARM64 et Linux ARM64/WSL.
   centre ou points au clic. « Replacer dans la vue » modifie un point existant ;
   Terminer/Échap termine l'ajout de points et rouvre la popup. Départ/Arrivée
   se placent au clic ou par coordonnées ; les corps sont visibles avant construction.
+  Cet onglet montre toujours la pose de départ éditable, même après une simulation.
+  L'onglet Navigation affiche les positions simulées et permet seulement de sélectionner
+  un agent : ses propriétés et son départ s'éditent dans l'éditeur de terrain.
 - **Programmes** : Trajet simple rejoint l'arrivée une fois ; Aller-retour alterne
   départ et arrivée ; Patrouille suit les points puis revient en sens inverse ;
   Boucle suit les points puis rejoint le départ ; Cercle suit un anneau échantillonné
@@ -62,10 +70,13 @@ Windows ARM64 et Linux ARM64/WSL.
   pilotent le contrôleur natif et ORCA à 60 pas/s. Une sortie du support arrête toute
   la frame avant publication ; un reset est nécessaire. Un blocage de progression
   apparaît explicitement. Les durées affichées sont des mesures du processus courant.
-- **Importer** ou déposer un fichier : OBJ Y-up, scénario du laboratoire JSON,
+- **Importer** ouvre le navigateur de fichiers du système ; déposer un fichier fonctionne aussi : OBJ Y-up, scénario du laboratoire JSON,
   scène sauvegardée JSON ou capture Minecraft `.btscase` versions 1 à 6. Le codec
   Minecraft et la conversion d'axes restent dans `platforms/minecraft/tools/editor`.
-  Enregistrer écrit une scène autonome (surface, objets paramétriques, acteurs,
+  **Enregistrer** ouvre le dialogue du système pour choisir le fichier JSON, avec
+  confirmation d'écrasement. Annuler laisse la scène et les fichiers intacts.
+  L'emplacement proposé suit le chemin courant, initialement le dossier de lancement.
+  La sauvegarde écrit une scène autonome (surface, objets paramétriques, acteurs,
   politiques et calques). Le schéma 2 conserve objets, corps et programmes ; les scènes
   anciennes sans ces champs restent lisibles, avec trajet simple et capsule par défaut.
   Les chemins relatifs partent du dossier depuis lequel le logiciel est lancé ;
@@ -87,7 +98,7 @@ build/Linux/editor/tools/editor/beyond-the-stars.editor \
 
 Sous Linux sans écran, préfixer les captures par `xvfb-run -a` (paquet `xvfb`).
 `python tools/editor/capture_scenarios.py --build <dossier-exécutables> --output <dossier-preuves>`
-automatise les contrats et neuf captures : terrain, objets, régions Recast, avoidance,
+automatise les contrats, les événements ImGui de clic/glissement et dix captures : démarrage vide, terrain, objets, régions Recast, avoidance,
 Minecraft, quatre agents, cercle et les deux popups de propriétés. `--inspect agent|object`
 ouvre la popup de la sélection initiale pour reproduire ces captures. La CI
 Linux l'exécute sous Xvfb et conserve images, journaux et empreintes du binaire.
@@ -127,7 +138,7 @@ géométrique, 200 000 primitives par vue, 10 000 positions de trace par acteur.
 Les captures de validation et limitations sont suivies par `EDIT-001`.
 
 Le preset `editor-lint` active les mêmes règles Clang-tidy strictes que le moteur :
-`cmake --preset editor-lint`, puis `cmake --build build/<OS>/editor-lint --target beyond-the-stars.editor beyond-the-stars.editor-tests`.
+`cmake --preset editor-lint`, puis `cmake --build build/<OS>/editor-lint --target beyond-the-stars.editor beyond-the-stars.editor-tests beyond-the-stars.editor-input-tests`.
 
 Voir [l'audit des outils remplacés](TOOL_AUDIT.md).
 Preuves du lot : [tests et images Windows/Linux](../../test/benchmarks/reports/editor-20260914/README.md).
