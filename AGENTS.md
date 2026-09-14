@@ -12,6 +12,8 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 
 - Work on `main` unless the user asks otherwise. Inspect the working tree first and preserve
   unrelated edits. Commit completed, validated changes; push when requested.
+  Integrate completed work into `main` before pushing; detached validation references are not
+  feature branches to merge.
 - Read `tickets.md`, then the relevant sections of `remaining.md`, `debt.md` and `strat.md`
   before continuing tracked work. Keep the next concrete action and remaining limitations current.
 - Communicate briefly in French. Continue authorized work without repeatedly asking to proceed.
@@ -43,5 +45,8 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 - `native/tools` still contains the CMake/CI soak simulator; it is not deprecated by its location.
 - Reference worktrees under `build/` are validation inputs. Do not register them as additional IDE
   VCS roots: doing so displays the same Git history twice. Their detached HEAD can be intentional.
+- Before a WSL campaign, verify `git -C <reference> rev-parse HEAD` there. A Windows-created
+  worktree may need a relative `.git` link; preserve compatibility with the installed Git versions
+  and do not upgrade the common repository format merely to repair that link.
 - Keep vendored dependencies and generated outputs distinct from owned source when auditing
   duplication, lint or storage. Check applicable local instructions before editing a subtree.

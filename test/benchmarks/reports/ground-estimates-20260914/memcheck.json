@@ -1,0 +1,40 @@
+{
+  "before": {
+    "command": [
+      "valgrind",
+      "--tool=memcheck",
+      "--leak-check=full",
+      "--error-exitcode=99",
+      "--log-file=/mnt/c/Users/vriegert/v/BeyondTheStars/test/benchmarks/reports/ground-estimates-20260914/memcheck-before.txt",
+      "/mnt/c/Users/vriegert/v/BeyondTheStars/build/stream001-20260914/estimate-verified/streaming/route-probe-before"
+    ],
+    "exit_code": 0,
+    "binary_sha256": "dabb7262688b4c00c2d2277e284a99a46930cb260ef7f43d3ef80782899b6512",
+    "allocations": 848548,
+    "frees": 848548,
+    "allocated_bytes": 2165888828,
+    "route_sha256": "d36047df998d2d5bc3b41b2d93c9015ca162f9b1f186fa66d8d90d74503d58b9",
+    "route_bytes": 2199272
+  },
+  "after": {
+    "command": [
+      "valgrind",
+      "--tool=memcheck",
+      "--leak-check=full",
+      "--error-exitcode=99",
+      "--log-file=/mnt/c/Users/vriegert/v/BeyondTheStars/test/benchmarks/reports/ground-estimates-20260914/memcheck-after.txt",
+      "/mnt/c/Users/vriegert/v/BeyondTheStars/build/stream001-20260914/estimate-verified/streaming/route-probe-after"
+    ],
+    "exit_code": 0,
+    "binary_sha256": "3e6a73a3b76f3a0089d75564ed178b0aa777d8d5908dcc1db6dc6a83bb074284",
+    "allocations": 737997,
+    "frees": 737997,
+    "allocated_bytes": 2136934908,
+    "route_sha256": "d36047df998d2d5bc3b41b2d93c9015ca162f9b1f186fa66d8d90d74503d58b9",
+    "route_bytes": 2199272
+  },
+  "routes_equal": true,
+  "allocations_saved": 110551,
+  "bytes_saved": 28953920,
+  "passed": true
+}

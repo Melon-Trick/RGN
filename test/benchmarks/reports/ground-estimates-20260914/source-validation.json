@@ -1,0 +1,23 @@
+{
+  "reference_commit": "cd3844e1",
+  "candidate_base_commit": "cd3844e1",
+  "candidate_source_text_sha256": {
+    "native/include/beyond_the_stars/navigation/ground/ground_navigation_provider.h": "7fe4234d979421c58c1f35ddff401166b1c290d03b798d3dd75faac597a3f48d",
+    "native/src/navigation/ground/ground_navigation_provider.cpp": "90f5c6c85dd323d82e9159bf46f75b2709e7400cdcb9b07ded65782ce2c008f9",
+    "native/src/navigation/ground/ground_navigation_query.cpp": "5f7d3c1c3f93cd97519db2a35204a9b647f0f96579e29cc4854496c3e32746ad"
+  },
+  "hash_encoding": "UTF-8 with universal newlines (LF)",
+  "tidy": {
+    "estimate-ground_navigation_provider.cpp.log": "39 warnings generated.\nSuppressed 39 warnings (39 in non-user code).\nUse -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.\n",
+    "estimate-ground_navigation_query.cpp.log": "39 warnings generated.\nSuppressed 39 warnings (39 in non-user code).\nUse -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.\n",
+    "estimate-final-provider.log": ""
+  },
+  "retained_failure": {
+    "test": "beyond-the-stars.ground",
+    "assertion": "point estimates must match materialized surface projection without travel",
+    "cause": "PathEstimate defaults its cost to infinity; the old Path cost default was zero.",
+    "correction": "Explicit zero cost initialization preserves empty and point result costs.",
+    "test_modified": false
+  },
+  "format": "clang-format --dry-run --Werror: 3 changed files, exit 0; final normalization changed only line endings"
+}

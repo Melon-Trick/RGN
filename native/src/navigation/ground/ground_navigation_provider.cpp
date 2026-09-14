@@ -12,7 +12,6 @@
 #include <ground_query.h>
 #include <ground_query_mesh.h>
 #include <memory>
-#include <optional>
 #include <utility>
 
 namespace beyond_the_stars {
@@ -48,26 +47,25 @@ bool GroundNavigationProvider::valid() const noexcept {
 
 PathResult
 GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& options) const {
-    return findPathInternal(start, goal, options, true);
+    return findPathInternal(start, goal, options, nullptr);
 }
 PathEstimate
 GroundNavigationProvider::estimatePath(Vec3 start, Vec3 goal, const QueryOptions& options) const {
-    PathResult result = findPathInternal(start, goal, options, false);
-    const Vec3 endpoint = result.path.points.empty() ? start : result.path.points.back().position;
+    PathEstimate estimate;
+    estimate.cost = 0.0F;
+    estimate.endpoint = start;
+    PathResult result = findPathInternal(start, goal, options, &estimate);
+    estimate.status = result.status;
+    estimate.message = std::move(result.message);
     // Independently rasterized tiles can disagree within one voxel. Keep those projections
     // eligible without admitting another navigable floor: two uncertainty intervals together
     // span at most half the baked body clearance.
-    const float tolerance =
+    estimate.endpointProjectionTolerance =
         implementation_ ? std::min(std::hypot(std::sqrt(2.0F) * implementation_->settings.cellSize,
                                               implementation_->settings.cellHeight),
                                    implementation_->settings.agentHeight * 0.25F)
                         : 0.0F;
-    return {result.status,
-            result.path.cost,
-            endpoint,
-            std::nullopt,
-            std::move(result.message),
-            tolerance};
+    return estimate;
 }
 
 const GroundField& GroundNavigationProvider::field() const noexcept {

@@ -247,8 +247,10 @@ public:
 
 private:
     friend struct ground::portal_detail::SurfaceAccess;
-    [[nodiscard]] PathResult
-    findPathInternal(Vec3 start, Vec3 goal, const QueryOptions& options, bool materialize) const;
+    [[nodiscard]] PathResult findPathInternal(Vec3 start,
+                                              Vec3 goal,
+                                              const QueryOptions& options,
+                                              PathEstimate* estimate) const;
     struct Implementation;
     std::shared_ptr<RetainedMemoryBudget> retainedBudget_;
     std::unique_ptr<Implementation> implementation_;

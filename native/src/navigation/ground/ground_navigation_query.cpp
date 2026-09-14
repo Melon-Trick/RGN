@@ -73,7 +73,8 @@ namespace {
 PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
                                                       Vec3 goal,
                                                       const QueryOptions& options,
-                                                      bool materialize) const {
+                                                      PathEstimate* estimate) const {
+    const bool materialize = estimate == nullptr;
     if (!valid() || !start.finite() || !goal.finite() || !options.valid()
         || options.policies.queryFilter || options.policies.traversalCostCalculator)
         return {PathStatus::invalidRequest, {}, "invalid ground path request"};
@@ -136,9 +137,8 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
         // already returns the detailed surface point; retain the estimate's zero-length contract.
         if (auto interruption = interruptedQuery(options))
             return *interruption;
-        Path projected;
-        projected.points.push_back({trace.projectedStart});
-        return {PathStatus::success, std::move(projected), {}};
+        estimate->endpoint = trace.projectedStart;
+        return {PathStatus::success, {}, {}};
     }
     if (btsGroundQueryStatusFailed(implementation_->query->findNearestPoly(
             goalPosition, extent, &filter, &goalReference, nearestGoal))
@@ -258,20 +258,23 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
             return (flag & BTS_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION) != 0;
         });
     if (!materialize && !containsTraversalLink) {
-        Path estimate;
-        estimate.expandedNodes = static_cast<std::size_t>(corridorCount);
-        estimate.points.reserve(static_cast<std::size_t>(straightCount));
-        for (int index = 0; index < straightCount; ++index) {
+        // Preserve the exact deduplication and accumulation order of pathLength, but
+        // keep only the endpoint and cost consumed by the planner. No PathPoint payload
+        // or heap-backed point list is needed for a candidate without traversal links.
+        Vec3 endpoint{straight[0], straight[2], straight[1]};
+        float length{};
+        for (int index = 1; index < straightCount; ++index) {
             const std::size_t offset = static_cast<std::size_t>(index) * 3U;
             const Vec3 position{straight[offset], straight[offset + 2U], straight[offset + 1U]};
-            if (estimate.points.empty()
-                || distanceSquared(estimate.points.back().position, position) > 1.0e-8F)
-                estimate.points.push_back({position, 0, {}});
+            if (distanceSquared(endpoint, position) > 1.0e-8F) {
+                length += distance(endpoint, position);
+                endpoint = position;
+            }
         }
-        estimate.length = pathLength(estimate);
-        estimate.cost = estimate.length;
+        estimate->endpoint = endpoint;
+        estimate->cost = length;
         return {partialCorridor ? PathStatus::partial : PathStatus::success,
-                std::move(estimate),
+                {},
                 partialCorridor ? "partial ground path to the nearest reachable frontier" : ""};
     }
 
@@ -421,10 +424,13 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
 
     path.length = pathLength(path);
     path.cost = path.length;
-    if (!materialize)
+    if (!materialize) {
+        estimate->endpoint = path.points.back().position;
+        estimate->cost = path.cost;
         return {partialCorridor ? PathStatus::partial : PathStatus::success,
-                std::move(path),
+                {},
                 partialCorridor ? "partial ground path to the nearest reachable frontier" : ""};
+    }
 
     auto topology = ground::detail::captureCorridor(
         *implementation_->mesh,

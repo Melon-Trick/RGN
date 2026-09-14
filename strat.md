@@ -3916,3 +3916,13 @@ Déplacer l'algorithme de requête et ses helpers privés dans une unité dédi�
 textuellement identique, maintient la limite de 600 lignes. La façade conserve
 construction/destruction et points d'entrée publics ; le module et l'ABI restent
 inchangés. [Preuves](test/fixtures/recast-v1.6.0/projection-contract-20260914/README.md).
+
+Une estimation Ground sans lien de traversée conserve seulement son coût et son
+endpoint : accumuler les distances dans l'ordre du funnel, avec la même règle de
+déduplication, évite de construire un tableau temporaire de `PathPoint`. Une
+projection ponctuelle garde un coût nul. Les buffers de recherche restent requis ;
+les estimations contenant des actions conservent l'extraction détaillée et ses
+contrôles avant de produire leur résumé. Le chemin matérialisé reste inchangé.
+L'ancien test de projection ponctuelle a détecté l'initialisation implicite à
+l'infini lors de cette transformation ; son échec est conservé et son assertion
+reste inchangée dans les [preuves du lot](test/benchmarks/reports/ground-estimates-20260914/README.md).

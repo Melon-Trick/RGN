@@ -402,6 +402,15 @@ La campagne globale sur une référence au contrat corrigé reste à terminer ; 
 échecs historiques et la cause système non établie restent conservés.
 [Contrat, mesures et preuve de construction](test/fixtures/recast-v1.6.0/projection-contract-20260914/README.md).
 
+Le lot suivant évite la matérialisation des points d'estimation sans action :
+110 551 allocations et 28 953 920 octets cumulés évités sur le probe Memcheck,
+sans erreur ni fuite. Les 87 tests par version, 21 benchmarks avec contrôles de
+référence et 29 captures passent. Le streaming mesure 287,475 → 277,239 ms de
+médiane (−3,56 %), maximum 312,886 ms. Les 1 536 comparaisons externes gardent
+six extras et 49 différences d'actions. La campagne globale reste refusée par
+un chronométrage de catalogue d'évitement à binaire identique ; voir REG-002.
+[Sources, mesures, images et échecs](test/benchmarks/reports/ground-estimates-20260914/README.md).
+
 Statut : partiel, lot `ground-detail-portals` du 8 septembre 2026. La publication
 interpolait les hauteurs des polygones simplifiés alors que les requêtes projettent
 sur le detail mesh. Sur la publication fine d'`undulating.obj` de Recast v1.6.0,
@@ -1220,6 +1229,16 @@ convexes, bords, trous, étages voisins, gabarits positifs et passage Engine/C/J
 <a id="reg-002"></a>
 
 ## REG-002 — Variabilité du chronométrage sur la machine WSL — ouverte
+
+Le 14 septembre, la campagne Ground passe ses tests, ses 21 benchmarks contrôlés
+et le streaming, puis échoue sur `bounded-wall-pressure-64` du catalogue stress :
+médianes 51,1809715 / 59,6264025 ms, maximum autorisé 56,29906865 ms. Les exécutables
+avant/après ont le même SHA-256, `f364301c11d52bcbb5eece744ff1453f981cce4d6e93e252fb00bd185189fc5a`.
+Les 20 scénarios gardent leurs résultats fonctionnels ; aucune différence de
+programme ne peut expliquer cet écart de mesure. Le résultat reste bloquant et
+la cause système précise non établie. Prochaine action : caractériser ce cas et
+les mesures internes des extensions, que les contrôles de durées de processus
+des 21 benchmarks ne couvrent pas. [Preuves conservées](test/benchmarks/reports/ground-estimates-20260914/README.md).
 
 Le lot Morton produit un refus `world-state` avec deux exécutables de SHA-256
 identique : médianes 42,3013 / 48,0161 ms, limite 47,3013 ms. Le contrôle reste
