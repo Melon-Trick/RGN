@@ -39,6 +39,11 @@ endif()
 set(BEYONDTHESTARS_NATIVE_STANDALONE ${PROJECT_IS_TOP_LEVEL})
 add_subdirectory(native)
 
+option(BEYONDTHESTARS_BUILD_EDITOR "Build the native desktop navigation editor" OFF)
+if(BEYONDTHESTARS_BUILD_EDITOR)
+    add_subdirectory(tools/editor)
+endif()
+
 option(BEYONDTHESTARS_BUILD_LAB
     "Build the isolated closed-loop validation laboratory" OFF)
 if(BEYONDTHESTARS_BUILD_LAB)

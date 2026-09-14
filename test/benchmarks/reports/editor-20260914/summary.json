@@ -1,0 +1,105 @@
+{
+  "date": "2026-09-14",
+  "base_commit": "1cf0e89f",
+  "functional_ctest": {
+    "passed": 90,
+    "total": 90
+  },
+  "initial_full_ctest": {
+    "passed": 109,
+    "total": 110,
+    "failure": "streaming query_total_ms=329.507 > 320"
+  },
+  "streaming_serial_query_total_ms": [
+    273.925,
+    269.551,
+    271.867
+  ],
+  "owned_clang_tidy_units": 10,
+  "compiler_parse_coverage": {
+    "passed": 90,
+    "total": 90
+  },
+  "reviewed_candidates": 966,
+  "jscpd": {
+    "files": 718,
+    "clones": 0,
+    "minimum_tokens": 100,
+    "minimum_lines": 12
+  },
+  "avoidance": {
+    "steps": 1200,
+    "seconds": 20,
+    "minimum_separation_m": 0.425056,
+    "support_rejections": 0,
+    "arrived": false,
+    "status": "symmetric deadlock detected"
+  },
+  "captures": {
+    "windows": {
+      "platform": "nt",
+      "passed": true,
+      "captures": [
+        {
+          "case": "terrain",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "37f8733cad87c890b09261efa9de8a285859b5a9fc6e7fca184d4ddca0f10798"
+        },
+        {
+          "case": "avoidance",
+          "steps": 1200,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "83d61ab35a002e00a7e8817eff304b2460624c7165eedf1b242df8fb0cb6a857"
+        },
+        {
+          "case": "minecraft",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "d816dda68003fa2c03fd8b2866de3b51b7aaa1e7970ff59d74d1dbe745351e8a"
+        }
+      ],
+      "editor_sha256": "ccf6bf408eb8764311236b6a0fde5acf9fa3ec59fc949d0ae204c26379776425",
+      "limit": "Frame validity is automatic; visual correctness still requires image inspection."
+    },
+    "linux": {
+      "platform": "posix",
+      "passed": true,
+      "captures": [
+        {
+          "case": "terrain",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "7bd0495fd4b73abc9cb7943d8a40bd51bfb382b51e9230196142c6c7b4fa3aca"
+        },
+        {
+          "case": "avoidance",
+          "steps": 1200,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "ba32d84588baeec20b1b16d3837580616d3895c936aa67642ae8821404e176c2"
+        },
+        {
+          "case": "minecraft",
+          "steps": 0,
+          "width": 1600,
+          "height": 1000,
+          "sha256": "547eec0f5d1a165a6731d1fd4166cb347fe4371a71e7d6d4fc7245a11cfefa83"
+        }
+      ],
+      "editor_sha256": "01274cd07572dfd5dc73c456a24daad1ad24a1e9fec631bb3f77d618f1ab94bf",
+      "limit": "Frame validity is automatic; visual correctness still requires image inspection."
+    }
+  },
+  "validation_archive_sha256": "402f9926e89b3f5d1cfe7198149b48505a3a691b85a830c58c7f8603e3b5726a",
+  "limitations": [
+    "Mac CI configured, not executed locally",
+    "Kinematic runner, no Jolt action playback",
+    "Rerun retirement pending physical/time-series telemetry migration",
+    "Timing observations do not close REG-002"
+  ]
+}

@@ -1,0 +1,124 @@
+#include <cstdlib>
+#include <exception>
+#include <filesystem>
+#include <iostream>
+#include <stdexcept>
+
+#include <bts_editor/document.h>
+#include <bts_editor/runner.h>
+
+#include "btscase_importer.h"
+
+namespace {
+void require(bool value, const char* message) {
+    if (!value)
+        throw std::runtime_error(message);
+}
+} // namespace
+int main(int argc, char* argv[]) {
+    try {
+        bts_editor::Document document;
+        document.procedural.terrain.amplitude = 0;
+        document.generate();
+        auto hit = document.pick({0, 0, 20}, {0, 0, -1});
+        require(hit && hit->z == 0, "terrain picking");
+        document.sculpt({}, 3, 2);
+        hit = document.pick({0, 0, 20}, {0, 0, -1});
+        require(hit && hit->z > 1.9F, "sculpt must modify geometry");
+        require(document.undo(), "undo");
+        require(document.pick({0, 0, 20}, {0, 0, -1})->z == 0, "undo restores geometry");
+        const auto originalTriangles = document.triangles.size();
+        document.addBox({0, 0, 2}, {4, 4, 4});
+        require(document.triangles.size() == originalTriangles + 12
+                    && document.pick({0, 0, 20}, {0, 0, -1})->z == 4,
+                "box construction must create the shared solid geometry");
+        require(document.undo(), "box undo");
+        const bts_editor::Aabb imported{{-20, -20, -2}, {20, 20, 15}};
+        document.importedBounds = imported;
+        document.sculpt({}, 2, 1);
+        require(document.undo() && document.bounds().max == imported.max,
+                "undo restores imported build bounds");
+        document.importedBounds.reset();
+        const auto path = std::filesystem::temp_directory_path() / "bts-editor-roundtrip.json";
+        document.view.visible.fill(false);
+        bts_editor::saveDocument(document, path);
+        auto restored = bts_editor::loadDocument(path);
+        require(restored.triangles.size() == document.triangles.size()
+                    && restored.view.visible == document.view.visible,
+                "scene roundtrip");
+        std::filesystem::remove(path);
+        bts_editor::Runner runner;
+        require(runner.rebuild(document), "ground build");
+        require(runner.actors().front().runnable, "native motion plan executable");
+        const auto start = runner.actors().front().position;
+        for (int i = 0; i < 120; ++i)
+            require(runner.step(document), "runner step");
+        require((runner.actors().front().position - start).length() > 1,
+                "native controller must move actor");
+        require(runner.reset(document) && runner.seconds == 0
+                    && runner.actors().front().position == start,
+                "reset");
+        ++document.revision;
+        require(!runner.step(document), "stale scene cannot execute");
+        document.actors.front().start = {-12, -1, 0};
+        document.actors.front().goal = {12, 1, 0};
+        auto other = document.actors.front();
+        other.name = "Other";
+        other.start = {12, -1, 0};
+        other.goal = {-12, 1, 0};
+        document.actors.push_back(other);
+        require(runner.rebuild(document), "multi-agent rebuild");
+        for (int i = 0; i < 1200; ++i)
+            require(runner.step(document), "multi-agent native step");
+        std::cout << "Crowd separation=" << runner.minimumSeparation
+                  << " blocked=" << runner.blockedSteps << '\n';
+        for (const auto& actor : runner.actors())
+            std::cout << actor.position.x << ',' << actor.position.y << ',' << actor.position.z
+                      << " " << actor.status
+                      << " goal=" << actor.route.path.points.back().position.x << ','
+                      << actor.route.path.points.back().position.y << '\n';
+        require(runner.minimumSeparation >= -.001F, "actors overlap during avoidance");
+        for (const auto& actor : runner.actors())
+            require(actor.arrived || actor.status == "Bloque : progression nulle",
+                    "arrival or symmetric ORCA deadlock must be exposed explicitly");
+        document.actors.pop_back();
+        ++document.revision;
+        require(runner.rebuild(document), "single actor rebuild");
+        for (int i = 0; i < 1200; ++i)
+            require(runner.step(document), "single actor arrival step");
+        require(runner.actors().front().arrived,
+                "unobstructed actor must reach its native destination");
+        if (argc > 1) {
+            auto external = bts_editor::loadDocument(argv[1]);
+            require(external.triangles.size() == 10133, "external Recast OBJ must remain intact");
+            require(runner.rebuild(external), "external scene build");
+        }
+        if (argc > 2) {
+            auto minecraft = bts_minecraft::importReplayCase(argv[2]);
+            require(minecraft.triangles.size() == 2
+                        && minecraft.actors.front().start == bts_editor::Vec3{-8, -8, 2},
+                    "Java codec axis conversion");
+            require(minecraft.triangles.front().normal().z > 0 && minecraft.bounds().max.z == 8,
+                    "Java codec winding and bounds");
+            require(runner.rebuild(minecraft), "imported Minecraft geometry build");
+        }
+        if (argc > 3) {
+            const std::filesystem::path output = argv[3];
+            std::filesystem::create_directories(output);
+            bts_editor::Document edited;
+            edited.procedural.terrain.amplitude = 0;
+            edited.generate();
+            edited.sculpt({-4, -4, 0}, 8, 3);
+            edited.addBox({1, 0, 2}, {2, 15, 4});
+            bts_editor::saveDocument(edited, output / "edited-terrain.json");
+            document.actors.push_back(other);
+            document.view = bts_editor::ViewOptions{};
+            bts_editor::saveDocument(document, output / "avoidance-crossing.json");
+        }
+        std::cout << "Editor contracts passed\n";
+        return EXIT_SUCCESS;
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return EXIT_FAILURE;
+    }
+}

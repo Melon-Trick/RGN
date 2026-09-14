@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "date": "2026-09-10",
+  "date": "2026-09-14",
   "scope": "All Tree-sitter sizes, all 12 CPD passes at 100 tokens, libclang supplement for all flagged files; inactive branches covered by raw CPD.",
   "decisions": {
     "empty": "Corps vide : constructeur dont le travail est dans la liste d’initialisation, destructeur par défaut ou hook volontairement inactif. Aucun algorithme exécutable à extraire du corps vide.",
@@ -34,7 +34,10 @@
     "batch-query": "Boucles d’adaptation batch vers deux requêtes et deux types de résultats distincts (projection et navigabilité). Les requêtes unitaires possèdent déjà leur algorithme ; garder les surfaces batch typées.",
     "boundary-axes": "Énumération explicite des six faces et permutations d’axes d’une frontière. Les signes et plans changent ; la vérification géométrique commune est déjà la fonction connected/rangesOverlap.",
     "hierarchy-aggregation": "Agrégations distinctes des enfants présents et complètement occupés. Le premier parcours publie aussi l’ensemble des parents ; le second ne renseigne que leur masque de complétude. Conserver ces deux passes et leurs destinations distinctes ; le petit calcul parent/index est le préfixe commun signalé.",
-    "java-record-contract": "Constructeurs et petits adaptateurs Java typés : nullité des champs, copie d’un record, conversion de coordonnées ou appel à un service précis. Les types, champs obligatoires et destinataires changent ; la normalisation efface ces contrats, sans révéler une même opération métier."
+    "java-record-contract": "Constructeurs et petits adaptateurs Java typés : nullité des champs, copie d’un record, conversion de coordonnées ou appel à un service précis. Les types, champs obligatoires et destinataires changent ; la normalisation efface ces contrats, sans révéler une même opération métier.",
+    "editor-layer-data": "Table déclarative des quatorze calques : chaque ligne possède un nom, une explication, une couleur et un état initial distincts. Le renderer et le panneau consomment cette unique table ; la normalisation CPD efface ces données et ne révèle aucun algorithme recopié.",
+    "query-interruption-results": "Les deux adaptateurs Ground et recherche partagent déjà query_detail::interruptionStatus pour décider annulation/délai. Ils publient des diagnostics de domaine différents dans PathResult ; la normalisation efface ces messages. Conserver cette traduction locale des résultats, sans seconde règle de décision.",
+    "editor-json-macros": "Les macros nlohmann de sérialisation sont instanciées pour des politiques natives de types et champs distincts. La portée macro fournie par libclang ne contient pas de tokens de corps ordinaire ; le compilateur a validé les expansions. Le mapping est partagé par lecture et écriture, aucun sérialiseur parallèle manuscrit."
   },
   "candidates": [
     {
@@ -1389,18 +1392,6 @@
       ]
     },
     {
-      "id": "11158e367073c712de914c428a277e25a23e77cd36693123710521ab939e3dbe",
-      "decision": "empty",
-      "detector": "tree-sitter/exact",
-      "scope": "support",
-      "size": "empty",
-      "occurrences": [
-        "test/lab/src/physics_world.cpp:187-187",
-        "test/lab/src/telemetry.cpp:47-47",
-        "tools/rerun/src/rerun_telemetry.cpp:79-79"
-      ]
-    },
-    {
       "id": "ac4eb8cf39ead42c28fb7e00519637a336eae79242edf4e299654529d0ae432a",
       "decision": "support",
       "detector": "tree-sitter/exact",
@@ -1410,54 +1401,6 @@
         "test/lab/src/physics_world.cpp:343-345",
         "test/lab/src/telemetry.cpp:253-255",
         "tools/rerun/src/rerun_telemetry.cpp:292-294"
-      ]
-    },
-    {
-      "id": "bfbe876d3e027f8f338cb5e2c24c280f83578ff8d4f9acb73e86f3295a8e5c49",
-      "decision": "support",
-      "detector": "tree-sitter/exact",
-      "scope": "support",
-      "size": "short",
-      "occurrences": [
-        "tools/rerun/src/rerun_telemetry.cpp:46-48",
-        "tools/rerun/src/rerun_telemetry.cpp:50-52"
-      ]
-    },
-    {
-      "id": "d149d9ff551dbf586f9f26c78cddf07080892ffdfd11b1d83a7e7571a3dc042c",
-      "decision": "empty",
-      "detector": "tree-sitter/exact",
-      "scope": "verification",
-      "size": "empty",
-      "occurrences": [
-        "native/benchmarks/multi_domain_benchmark.cpp:21-22",
-        "native/benchmarks/navigation_engine_benchmark.cpp:27-27",
-        "native/tests/agent_route_tests.cpp:20-23",
-        "native/tests/c_api_signature_tests.cpp:115-115",
-        "native/tests/cmake/sdk_consumer/main.cpp:40-40",
-        "native/tests/continuous_portals_tests.cpp:24-24",
-        "native/tests/engine_ground_memory_tests.cpp:26-26",
-        "native/tests/engine_region_publication_tests.cpp:47-48",
-        "native/tests/ground_trajectory_tests.cpp:522-522",
-        "native/tests/multi_domain_publication_tests.cpp:18-18",
-        "native/tests/multi_domain_tests.cpp:32-38",
-        "native/tests/navigation_engine_tests.cpp:40-40",
-        "native/tests/navigation_engine_tests.cpp:129-130",
-        "native/tests/navigation_service_tests.cpp:37-38",
-        "native/tests/navigation_service_tests.cpp:97-97",
-        "native/tests/production_runtime_tests.cpp:47-47",
-        "native/tests/provider_link_motion_tests.cpp:110-110",
-        "native/tests/provider_link_motion_tests.cpp:259-260",
-        "native/tests/provider_link_motion_tests.cpp:270-270",
-        "native/tests/public_contracts_tests.cpp:14-14",
-        "native/tests/query_scratch_memory_tests.cpp:156-156",
-        "native/tests/query_scratch_memory_tests.cpp:324-324",
-        "native/tests/route_publication_tests.cpp:51-52",
-        "native/tests/spatial_runtime_tests.cpp:26-27",
-        "native/tests/spatial_runtime_tests.cpp:65-67",
-        "native/tests/src/navigation_test_volume.cpp:87-88",
-        "native/tests/volume_query_tests.cpp:85-85",
-        "native/tests/volume_query_tests.cpp:111-112"
       ]
     },
     {
@@ -1634,105 +1577,6 @@
       "occurrences": [
         "native/tests/navigation_engine_tests.cpp:77-79",
         "native/tests/trajectory_shape_tests.cpp:24-26"
-      ]
-    },
-    {
-      "id": "a9e91fc5887d4d647bfa839798fcc803f627e929f1ff814dc0cc312a23f96110",
-      "decision": "verification",
-      "detector": "tree-sitter/exact",
-      "scope": "verification",
-      "size": "short",
-      "occurrences": [
-        "native/tests/action_lifecycle_tests.cpp:36-40",
-        "native/tests/agent_route_tests.cpp:12-16",
-        "native/tests/avoidance_tests.cpp:11-15",
-        "native/tests/c_api_exceptions_tests.cpp:29-33",
-        "native/tests/corridor_view_tests.cpp:14-18",
-        "native/tests/dynamic_navigation_tests.cpp:8-12",
-        "native/tests/engine_ground_memory_tests.cpp:38-42",
-        "native/tests/engine_obstacle_publication_tests.cpp:28-32",
-        "native/tests/engine_region_publication_tests.cpp:39-43",
-        "native/tests/engine_scheduler_memory_tests.cpp:34-38",
-        "native/tests/ground_portal_tests.cpp:19-23",
-        "native/tests/ground_publication_failure_tests.cpp:44-48",
-        "native/tests/ground_refinement_cache_tests.cpp:20-24",
-        "native/tests/ground_streaming_tests.cpp:13-17",
-        "native/tests/ground_tests.cpp:24-28",
-        "native/tests/ground_trajectory_tests.cpp:38-42",
-        "native/tests/incremental_topology_tests.cpp:13-17",
-        "native/tests/kinematic_link_builder_tests.cpp:22-26",
-        "native/tests/managed_cache_tests.cpp:30-34",
-        "native/tests/math_svo_tests.cpp:16-20",
-        "native/tests/motion_route_tests.cpp:23-27",
-        "native/tests/movement_controller_tests.cpp:13-17",
-        "native/tests/multi_domain_tests.cpp:24-28",
-        "native/tests/navigation_engine_tests.cpp:32-36",
-        "native/tests/navigation_service_tests.cpp:20-24",
-        "native/tests/navigator_tests.cpp:15-19",
-        "native/tests/path_composition_tests.cpp:14-18",
-        "native/tests/path_following_tests.cpp:12-16",
-        "native/tests/pathfinding_tests.cpp:21-25",
-        "native/tests/plugin_host_tests.cpp:14-18",
-        "native/tests/production_runtime_tests.cpp:19-23",
-        "native/tests/provider_link_motion_tests.cpp:18-22",
-        "native/tests/query_scheduler_tests.cpp:17-21",
-        "native/tests/query_scratch_memory_tests.cpp:45-49",
-        "native/tests/registry_pipeline_tests.cpp:12-16",
-        "native/tests/route_publication_tests.cpp:30-34",
-        "native/tests/runtime_scalability_tests.cpp:14-18",
-        "native/tests/semantic_navigation_tests.cpp:8-12",
-        "native/tests/spatial_runtime_tests.cpp:18-22",
-        "native/tests/surface_navigation_tests.cpp:20-24",
-        "native/tests/tactical_navigation_tests.cpp:8-12",
-        "native/tests/topology_tests.cpp:12-16",
-        "native/tests/trajectory_shape_tests.cpp:13-17",
-        "native/tests/upstream_parity_tests.cpp:12-16",
-        "native/tests/volume_motion_tests.cpp:17-21",
-        "native/tests/world_state_tests.cpp:13-17"
-      ]
-    },
-    {
-      "id": "20cf712ae29d7136fb99178b292e748e506ec12a044afc4d862a586fccd1fc82",
-      "decision": "verification",
-      "detector": "tree-sitter/exact",
-      "scope": "verification",
-      "size": "short",
-      "occurrences": [
-        "native/tests/c_api_exceptions_tests.cpp:41-43",
-        "native/tests/continuous_portals_tests.cpp:28-30",
-        "native/tests/engine_async_publication_tests.cpp:52-54",
-        "native/tests/engine_region_publication_tests.cpp:54-56",
-        "native/tests/graph_metadata_memory_tests.cpp:23-25",
-        "native/tests/ground_publication_failure_tests.cpp:55-57",
-        "native/tests/ground_trajectory_tests.cpp:516-518",
-        "native/tests/managed_cache_tests.cpp:41-43",
-        "native/tests/multi_domain_publication_tests.cpp:22-24",
-        "native/tests/multi_domain_tests.cpp:84-86",
-        "native/tests/multi_domain_tests.cpp:102-104",
-        "native/tests/navigation_engine_tests.cpp:169-171",
-        "native/tests/navigation_service_tests.cpp:108-110",
-        "native/tests/pathfinding_tests.cpp:38-42",
-        "native/tests/production_runtime_tests.cpp:37-39",
-        "native/tests/provider_link_motion_tests.cpp:114-116",
-        "native/tests/query_scratch_memory_tests.cpp:56-58",
-        "native/tests/route_publication_tests.cpp:56-58"
-      ]
-    },
-    {
-      "id": "2826792364fda5d43f7493c3c13ee400fa1e3511c9b26dbad89ea05eadac0e52",
-      "decision": "verification",
-      "detector": "tree-sitter/exact",
-      "scope": "verification",
-      "size": "short",
-      "occurrences": [
-        "native/benchmarks/navigation_engine_benchmark.cpp:29-31",
-        "native/tests/ground_publication_failure_tests.cpp:52-54",
-        "native/tests/multi_domain_tests.cpp:81-83",
-        "native/tests/multi_domain_tests.cpp:99-101",
-        "native/tests/navigation_engine_tests.cpp:42-44",
-        "native/tests/navigation_engine_tests.cpp:132-134",
-        "native/tests/navigation_engine_tests.cpp:166-168",
-        "native/tests/navigation_service_tests.cpp:105-107"
       ]
     },
     {
@@ -2504,17 +2348,6 @@
         "native/src/engine/agents/navigation_navigator.cpp:90-92",
         "native/src/engine/navigation_engine.cpp:94-96",
         "native/src/engine/plugins/navigation_plugin_host.cpp:1083-1085"
-      ]
-    },
-    {
-      "id": "87bd3b693ad70ed4197e9defec986f4dd83152de049b6adc21e228523844b1d4",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "native/src/engine/streaming/ground/ground_navigation_stream.cpp:55-58",
-        "native/src/planning/multi_domain/multi_domain_portal_refinement.cpp:36-38"
       ]
     },
     {
@@ -3994,17 +3827,6 @@
       "occurrences": [
         "native/src/ffi/native_api_core.cpp:480-487",
         "native/src/ffi/native_api_corridor.cpp:33-40"
-      ]
-    },
-    {
-      "id": "6c53095e361cb7c3e224dc37bf9afa09521426338e321e8edd045c6655002e0e",
-      "decision": "interruption-result",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "native/src/navigation/ground/ground_navigation_provider.cpp:46-53",
-        "native/src/planning/search/path_query.cpp:15-22"
       ]
     },
     {
@@ -5723,30 +5545,6 @@
       ]
     },
     {
-      "id": "651c98d33e7898b800be9f27d4b53daa65097fd6a591d8c73662e778243a869a",
-      "decision": "empty",
-      "detector": "tree-sitter/normalized",
-      "scope": "support",
-      "size": "empty",
-      "occurrences": [
-        "test/lab/src/physics_world.cpp:187-187",
-        "test/lab/src/telemetry.cpp:47-47",
-        "tools/rerun/src/rerun_telemetry.cpp:79-79"
-      ]
-    },
-    {
-      "id": "1e4918bebc9c1155755828d7cc5c2f8676d1f1cc511d30113478c4940dae23f6",
-      "decision": "support",
-      "detector": "tree-sitter/normalized",
-      "scope": "support",
-      "size": "short",
-      "occurrences": [
-        "test/lab/src/physics_world.cpp:106-108",
-        "tools/rerun/src/rerun_telemetry.cpp:46-48",
-        "tools/rerun/src/rerun_telemetry.cpp:50-52"
-      ]
-    },
-    {
       "id": "4d75497b14b95f1beb8bda2910858ac38cf1ea0d71538462d6e415de9b1b3143",
       "decision": "support",
       "detector": "tree-sitter/normalized",
@@ -5779,57 +5577,6 @@
       "occurrences": [
         "test/lab/src/terrain.cpp:171-173",
         "test/lab/src/terrain.cpp:174-176"
-      ]
-    },
-    {
-      "id": "7a544fe85eeca808a4b015b62ce357828073069ee48867db7283a089f0ce3078",
-      "decision": "support",
-      "detector": "tree-sitter/normalized",
-      "scope": "support",
-      "size": "short",
-      "occurrences": [
-        "test/lab/src/physics_world.cpp:69-71",
-        "test/lab/src/terrain.cpp:180-182",
-        "test/lab/src/terrain.cpp:183-185",
-        "test/lab/src/terrain.cpp:186-188",
-        "test/lab/src/terrain.cpp:189-191"
-      ]
-    },
-    {
-      "id": "8075072b963a235c3aa8ecd19b07dc615a7995ee8ebf1d77bfe463ed1b6266ea",
-      "decision": "empty",
-      "detector": "tree-sitter/normalized",
-      "scope": "verification",
-      "size": "empty",
-      "occurrences": [
-        "native/benchmarks/multi_domain_benchmark.cpp:21-22",
-        "native/benchmarks/navigation_engine_benchmark.cpp:27-27",
-        "native/tests/agent_route_tests.cpp:20-23",
-        "native/tests/c_api_signature_tests.cpp:115-115",
-        "native/tests/cmake/sdk_consumer/main.cpp:40-40",
-        "native/tests/continuous_portals_tests.cpp:24-24",
-        "native/tests/engine_ground_memory_tests.cpp:26-26",
-        "native/tests/engine_region_publication_tests.cpp:47-48",
-        "native/tests/ground_trajectory_tests.cpp:522-522",
-        "native/tests/multi_domain_publication_tests.cpp:18-18",
-        "native/tests/multi_domain_tests.cpp:32-38",
-        "native/tests/navigation_engine_tests.cpp:40-40",
-        "native/tests/navigation_engine_tests.cpp:129-130",
-        "native/tests/navigation_service_tests.cpp:37-38",
-        "native/tests/navigation_service_tests.cpp:97-97",
-        "native/tests/production_runtime_tests.cpp:47-47",
-        "native/tests/provider_link_motion_tests.cpp:110-110",
-        "native/tests/provider_link_motion_tests.cpp:259-260",
-        "native/tests/provider_link_motion_tests.cpp:270-270",
-        "native/tests/public_contracts_tests.cpp:14-14",
-        "native/tests/query_scratch_memory_tests.cpp:156-156",
-        "native/tests/query_scratch_memory_tests.cpp:324-324",
-        "native/tests/route_publication_tests.cpp:51-52",
-        "native/tests/spatial_runtime_tests.cpp:26-27",
-        "native/tests/spatial_runtime_tests.cpp:65-67",
-        "native/tests/src/navigation_test_volume.cpp:87-88",
-        "native/tests/volume_query_tests.cpp:85-85",
-        "native/tests/volume_query_tests.cpp:111-112"
       ]
     },
     {
@@ -5878,27 +5625,6 @@
       ]
     },
     {
-      "id": "e9f7b9a9829386c57ce53a76d364607788bf67b7a2c6aa19091e0552bd8f95d2",
-      "decision": "verification",
-      "detector": "tree-sitter/normalized",
-      "scope": "verification",
-      "size": "short",
-      "occurrences": [
-        "native/tests/c_api_exceptions_tests.cpp:44-46",
-        "native/tests/engine_async_publication_tests.cpp:55-57",
-        "native/tests/graph_metadata_memory_tests.cpp:26-28",
-        "native/tests/ground_publication_failure_tests.cpp:58-60",
-        "native/tests/managed_cache_tests.cpp:44-46",
-        "native/tests/multi_domain_publication_tests.cpp:25-27",
-        "native/tests/multi_domain_tests.cpp:87-89",
-        "native/tests/multi_domain_tests.cpp:105-107",
-        "native/tests/navigation_engine_tests.cpp:172-174",
-        "native/tests/navigation_service_tests.cpp:111-113",
-        "native/tests/provider_link_motion_tests.cpp:117-119",
-        "native/tests/query_scratch_memory_tests.cpp:59-61"
-      ]
-    },
-    {
       "id": "87ed3a2bd1ec82b6d64f689f26ea0fd88c08bb18cb1aa9df221b1f667c0a5b0f",
       "decision": "verification",
       "detector": "tree-sitter/normalized",
@@ -5929,64 +5655,6 @@
       "occurrences": [
         "native/benchmarks/ground_scenarios_benchmark.cpp:76-78",
         "native/tests/ground_path_evidence.h:19-21"
-      ]
-    },
-    {
-      "id": "bd3c040ccbb2075338cd8a00eae2058729324f50aae6d339ccab3c09097323f8",
-      "decision": "verification",
-      "detector": "tree-sitter/normalized",
-      "scope": "verification",
-      "size": "short",
-      "occurrences": [
-        "native/tests/action_lifecycle_tests.cpp:36-40",
-        "native/tests/agent_route_tests.cpp:12-16",
-        "native/tests/avoidance_tests.cpp:11-15",
-        "native/tests/c_api_exceptions_tests.cpp:29-33",
-        "native/tests/continuous_portals_tests.cpp:57-61",
-        "native/tests/corridor_view_tests.cpp:14-18",
-        "native/tests/dynamic_navigation_tests.cpp:8-12",
-        "native/tests/engine_async_publication_tests.cpp:39-43",
-        "native/tests/engine_ground_memory_tests.cpp:38-42",
-        "native/tests/engine_obstacle_publication_tests.cpp:28-32",
-        "native/tests/engine_region_publication_tests.cpp:39-43",
-        "native/tests/engine_scheduler_memory_tests.cpp:34-38",
-        "native/tests/graph_metadata_memory_tests.cpp:38-42",
-        "native/tests/ground_portal_tests.cpp:19-23",
-        "native/tests/ground_publication_failure_tests.cpp:44-48",
-        "native/tests/ground_refinement_cache_tests.cpp:20-24",
-        "native/tests/ground_streaming_tests.cpp:13-17",
-        "native/tests/ground_tests.cpp:24-28",
-        "native/tests/ground_trajectory_tests.cpp:38-42",
-        "native/tests/incremental_topology_tests.cpp:13-17",
-        "native/tests/kinematic_link_builder_tests.cpp:22-26",
-        "native/tests/managed_cache_tests.cpp:30-34",
-        "native/tests/math_svo_tests.cpp:16-20",
-        "native/tests/motion_route_tests.cpp:23-27",
-        "native/tests/movement_controller_tests.cpp:13-17",
-        "native/tests/multi_domain_tests.cpp:24-28",
-        "native/tests/navigation_engine_tests.cpp:32-36",
-        "native/tests/navigation_service_tests.cpp:20-24",
-        "native/tests/navigator_tests.cpp:15-19",
-        "native/tests/path_composition_tests.cpp:14-18",
-        "native/tests/path_following_tests.cpp:12-16",
-        "native/tests/pathfinding_tests.cpp:21-25",
-        "native/tests/plugin_host_tests.cpp:14-18",
-        "native/tests/production_runtime_tests.cpp:19-23",
-        "native/tests/provider_link_motion_tests.cpp:18-22",
-        "native/tests/query_scheduler_tests.cpp:17-21",
-        "native/tests/query_scratch_memory_tests.cpp:45-49",
-        "native/tests/registry_pipeline_tests.cpp:12-16",
-        "native/tests/route_publication_tests.cpp:30-34",
-        "native/tests/runtime_scalability_tests.cpp:14-18",
-        "native/tests/semantic_navigation_tests.cpp:8-12",
-        "native/tests/spatial_runtime_tests.cpp:18-22",
-        "native/tests/surface_navigation_tests.cpp:20-24",
-        "native/tests/tactical_navigation_tests.cpp:8-12",
-        "native/tests/topology_tests.cpp:12-16",
-        "native/tests/trajectory_shape_tests.cpp:13-17",
-        "native/tests/upstream_parity_tests.cpp:12-16",
-        "native/tests/volume_motion_tests.cpp:17-21",
-        "native/tests/world_state_tests.cpp:13-17"
       ]
     },
     {
@@ -6032,33 +5700,6 @@
       ]
     },
     {
-      "id": "b4d97c0bb6ef2aeebdb096ced810312f0fb96627fbbc6ff9777b0e713f5a8841",
-      "decision": "verification",
-      "detector": "tree-sitter/normalized",
-      "scope": "verification",
-      "size": "short",
-      "occurrences": [
-        "native/tests/c_api_exceptions_tests.cpp:41-43",
-        "native/tests/continuous_portals_tests.cpp:28-30",
-        "native/tests/engine_async_publication_tests.cpp:52-54",
-        "native/tests/engine_region_publication_tests.cpp:54-56",
-        "native/tests/graph_metadata_memory_tests.cpp:23-25",
-        "native/tests/ground_publication_failure_tests.cpp:55-57",
-        "native/tests/ground_trajectory_tests.cpp:516-518",
-        "native/tests/managed_cache_tests.cpp:41-43",
-        "native/tests/multi_domain_publication_tests.cpp:22-24",
-        "native/tests/multi_domain_tests.cpp:84-86",
-        "native/tests/multi_domain_tests.cpp:102-104",
-        "native/tests/navigation_engine_tests.cpp:169-171",
-        "native/tests/navigation_service_tests.cpp:108-110",
-        "native/tests/pathfinding_tests.cpp:38-42",
-        "native/tests/production_runtime_tests.cpp:37-39",
-        "native/tests/provider_link_motion_tests.cpp:114-116",
-        "native/tests/query_scratch_memory_tests.cpp:56-58",
-        "native/tests/route_publication_tests.cpp:56-58"
-      ]
-    },
-    {
       "id": "707eac6e01156b9867dc59c1ca1dacf1e9a7b91236bafcc4f1e28c329cf7163a",
       "decision": "verification",
       "detector": "tree-sitter/normalized",
@@ -6067,54 +5708,6 @@
       "occurrences": [
         "native/tests/query_scratch_memory_tests.cpp:165-169",
         "native/tests/query_scratch_memory_tests.cpp:220-224"
-      ]
-    },
-    {
-      "id": "1bf3ac91073653d4c3ad05004d5b4f8800934c965e79026fef9276c09cf7a460",
-      "decision": "verification",
-      "detector": "tree-sitter/normalized",
-      "scope": "verification",
-      "size": "short",
-      "occurrences": [
-        "native/benchmarks/multi_domain_benchmark.cpp:24-26",
-        "native/benchmarks/multi_domain_benchmark.cpp:30-32",
-        "native/benchmarks/navigation_engine_benchmark.cpp:29-31",
-        "native/benchmarks/navigation_engine_benchmark.cpp:35-37",
-        "native/tests/agent_route_tests.cpp:25-27",
-        "native/tests/agent_route_tests.cpp:31-33",
-        "native/tests/c_api_exceptions_tests.cpp:38-40",
-        "native/tests/continuous_portals_tests.cpp:25-27",
-        "native/tests/continuous_portals_tests.cpp:31-33",
-        "native/tests/engine_async_publication_tests.cpp:49-51",
-        "native/tests/engine_region_publication_tests.cpp:57-59",
-        "native/tests/graph_metadata_memory_tests.cpp:20-22",
-        "native/tests/ground_publication_failure_tests.cpp:52-54",
-        "native/tests/ground_trajectory_tests.cpp:519-521",
-        "native/tests/include/beyond_the_stars/test/navigation_test_volume.h:63-65",
-        "native/tests/include/beyond_the_stars/test/navigation_test_volume.h:66-68",
-        "native/tests/include/beyond_the_stars/test/navigation_test_volume.h:70-72",
-        "native/tests/managed_cache_tests.cpp:38-40",
-        "native/tests/multi_domain_publication_tests.cpp:19-21",
-        "native/tests/multi_domain_tests.cpp:40-42",
-        "native/tests/multi_domain_tests.cpp:46-48",
-        "native/tests/multi_domain_tests.cpp:81-83",
-        "native/tests/multi_domain_tests.cpp:99-101",
-        "native/tests/navigation_engine_tests.cpp:42-44",
-        "native/tests/navigation_engine_tests.cpp:48-50",
-        "native/tests/navigation_engine_tests.cpp:132-134",
-        "native/tests/navigation_engine_tests.cpp:138-140",
-        "native/tests/navigation_engine_tests.cpp:166-168",
-        "native/tests/navigation_service_tests.cpp:40-42",
-        "native/tests/navigation_service_tests.cpp:46-48",
-        "native/tests/navigation_service_tests.cpp:105-107",
-        "native/tests/provider_link_motion_tests.cpp:111-113",
-        "native/tests/provider_link_motion_tests.cpp:267-269",
-        "native/tests/query_scratch_memory_tests.cpp:53-55",
-        "native/tests/route_publication_tests.cpp:53-55",
-        "native/tests/route_publication_tests.cpp:59-61",
-        "native/tests/spatial_runtime_tests.cpp:29-31",
-        "native/tests/spatial_runtime_tests.cpp:35-37",
-        "native/tests/spatial_runtime_tests.cpp:38-40"
       ]
     },
     {
@@ -12700,6 +12293,477 @@
       "occurrences": [
         "platforms/minecraft/common/presentation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenterTest.java:215-221",
         "platforms/minecraft/common/presentation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenterTest.java:423-430"
+      ]
+    },
+    {
+      "id": "51e0760c8d6d4a8f13826c0738942be773ca392b8f920d0d12f83d4607308056",
+      "decision": "empty",
+      "detector": "tree-sitter/exact",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "platforms/minecraft/tools/editor/btscase_importer.cpp:27-27",
+        "test/lab/src/physics_world.cpp:187-187",
+        "test/lab/src/telemetry.cpp:47-47",
+        "tools/rerun/src/rerun_telemetry.cpp:79-79"
+      ]
+    },
+    {
+      "id": "cf25232c04ece3c260367424e0f66b2216aadef3fb00eb30b374d7d290a2781d",
+      "decision": "support",
+      "detector": "tree-sitter/exact",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "tools/editor/src/scene_io.cpp:27-29",
+        "tools/rerun/src/rerun_telemetry.cpp:46-48",
+        "tools/rerun/src/rerun_telemetry.cpp:50-52"
+      ]
+    },
+    {
+      "id": "a923e23f37ad6486f910880b5642d1ec28f0b6ceb8d46216d0a23dd14712119b",
+      "decision": "empty",
+      "detector": "tree-sitter/exact",
+      "scope": "verification",
+      "size": "empty",
+      "occurrences": [
+        "native/benchmarks/multi_domain_benchmark.cpp:21-22",
+        "native/benchmarks/navigation_engine_benchmark.cpp:27-27",
+        "native/tests/agent_route_tests.cpp:20-23",
+        "native/tests/c_api_signature_tests.cpp:115-115",
+        "native/tests/cmake/sdk_consumer/main.cpp:40-40",
+        "native/tests/continuous_portals_tests.cpp:24-24",
+        "native/tests/engine_ground_memory_tests.cpp:26-26",
+        "native/tests/engine_region_publication_tests.cpp:47-48",
+        "native/tests/ground_trajectory_tests.cpp:522-522",
+        "native/tests/multi_domain_publication_tests.cpp:18-18",
+        "native/tests/multi_domain_tests.cpp:32-38",
+        "native/tests/multi_domain_tests.cpp:81-82",
+        "native/tests/navigation_engine_tests.cpp:40-40",
+        "native/tests/navigation_engine_tests.cpp:129-130",
+        "native/tests/navigation_service_tests.cpp:37-38",
+        "native/tests/navigation_service_tests.cpp:97-97",
+        "native/tests/production_runtime_tests.cpp:47-47",
+        "native/tests/provider_link_motion_tests.cpp:110-110",
+        "native/tests/provider_link_motion_tests.cpp:259-260",
+        "native/tests/provider_link_motion_tests.cpp:270-270",
+        "native/tests/public_contracts_tests.cpp:14-14",
+        "native/tests/query_scratch_memory_tests.cpp:156-156",
+        "native/tests/query_scratch_memory_tests.cpp:324-324",
+        "native/tests/route_publication_tests.cpp:51-52",
+        "native/tests/spatial_runtime_tests.cpp:26-27",
+        "native/tests/spatial_runtime_tests.cpp:65-67",
+        "native/tests/src/navigation_test_volume.cpp:87-88",
+        "native/tests/volume_query_tests.cpp:85-85",
+        "native/tests/volume_query_tests.cpp:111-112"
+      ]
+    },
+    {
+      "id": "0be27cc80de6593cdb83d0b63cc4fb8480d5a3ba50968987b18cdfc27b74bf7f",
+      "decision": "verification",
+      "detector": "tree-sitter/exact",
+      "scope": "verification",
+      "size": "short",
+      "occurrences": [
+        "native/tests/action_lifecycle_tests.cpp:36-40",
+        "native/tests/agent_route_tests.cpp:12-16",
+        "native/tests/avoidance_tests.cpp:11-15",
+        "native/tests/c_api_exceptions_tests.cpp:29-33",
+        "native/tests/corridor_view_tests.cpp:14-18",
+        "native/tests/dynamic_navigation_tests.cpp:8-12",
+        "native/tests/engine_ground_memory_tests.cpp:38-42",
+        "native/tests/engine_obstacle_publication_tests.cpp:28-32",
+        "native/tests/engine_region_publication_tests.cpp:39-43",
+        "native/tests/engine_scheduler_memory_tests.cpp:34-38",
+        "native/tests/ground_path_support_tests.cpp:11-15",
+        "native/tests/ground_portal_tests.cpp:19-23",
+        "native/tests/ground_publication_failure_tests.cpp:44-48",
+        "native/tests/ground_refinement_cache_tests.cpp:20-24",
+        "native/tests/ground_streaming_tests.cpp:18-22",
+        "native/tests/ground_tests.cpp:24-28",
+        "native/tests/ground_trajectory_tests.cpp:38-42",
+        "native/tests/incremental_topology_tests.cpp:13-17",
+        "native/tests/kinematic_link_builder_tests.cpp:22-26",
+        "native/tests/managed_cache_tests.cpp:30-34",
+        "native/tests/math_svo_tests.cpp:16-20",
+        "native/tests/motion_route_tests.cpp:23-27",
+        "native/tests/movement_controller_tests.cpp:13-17",
+        "native/tests/multi_domain_tests.cpp:24-28",
+        "native/tests/navigation_engine_tests.cpp:32-36",
+        "native/tests/navigation_service_tests.cpp:20-24",
+        "native/tests/navigator_tests.cpp:15-19",
+        "native/tests/path_composition_tests.cpp:15-19",
+        "native/tests/path_following_tests.cpp:12-16",
+        "native/tests/pathfinding_tests.cpp:21-25",
+        "native/tests/plugin_host_tests.cpp:14-18",
+        "native/tests/production_runtime_tests.cpp:19-23",
+        "native/tests/provider_link_motion_tests.cpp:18-22",
+        "native/tests/query_scheduler_tests.cpp:17-21",
+        "native/tests/query_scratch_memory_tests.cpp:45-49",
+        "native/tests/registry_pipeline_tests.cpp:12-16",
+        "native/tests/route_publication_tests.cpp:30-34",
+        "native/tests/runtime_scalability_tests.cpp:14-18",
+        "native/tests/semantic_navigation_tests.cpp:8-12",
+        "native/tests/spatial_runtime_tests.cpp:18-22",
+        "native/tests/surface_navigation_tests.cpp:20-24",
+        "native/tests/tactical_navigation_tests.cpp:8-12",
+        "native/tests/topology_tests.cpp:12-16",
+        "native/tests/trajectory_shape_tests.cpp:13-17",
+        "native/tests/upstream_parity_tests.cpp:12-16",
+        "native/tests/volume_motion_tests.cpp:17-21",
+        "native/tests/world_state_tests.cpp:13-17"
+      ]
+    },
+    {
+      "id": "4effc399f9a63faffbbfb326766a0d8d8166b417b1f76fc2c4482c9e06996519",
+      "decision": "verification",
+      "detector": "tree-sitter/exact",
+      "scope": "verification",
+      "size": "short",
+      "occurrences": [
+        "native/tests/c_api_exceptions_tests.cpp:41-43",
+        "native/tests/continuous_portals_tests.cpp:28-30",
+        "native/tests/engine_async_publication_tests.cpp:52-54",
+        "native/tests/engine_region_publication_tests.cpp:54-56",
+        "native/tests/graph_metadata_memory_tests.cpp:23-25",
+        "native/tests/ground_publication_failure_tests.cpp:55-57",
+        "native/tests/ground_trajectory_tests.cpp:516-518",
+        "native/tests/managed_cache_tests.cpp:41-43",
+        "native/tests/multi_domain_publication_tests.cpp:22-24",
+        "native/tests/multi_domain_tests.cpp:86-88",
+        "native/tests/multi_domain_tests.cpp:180-182",
+        "native/tests/multi_domain_tests.cpp:198-200",
+        "native/tests/navigation_engine_tests.cpp:169-171",
+        "native/tests/navigation_service_tests.cpp:108-110",
+        "native/tests/pathfinding_tests.cpp:38-42",
+        "native/tests/production_runtime_tests.cpp:37-39",
+        "native/tests/provider_link_motion_tests.cpp:114-116",
+        "native/tests/query_scratch_memory_tests.cpp:56-58",
+        "native/tests/route_publication_tests.cpp:56-58"
+      ]
+    },
+    {
+      "id": "dfcd6e8514d5eba8e43d8c7fcd6b56c4e212cca035c1064ade87308d9dc13ccd",
+      "decision": "verification",
+      "detector": "tree-sitter/exact",
+      "scope": "verification",
+      "size": "short",
+      "occurrences": [
+        "native/benchmarks/navigation_engine_benchmark.cpp:29-31",
+        "native/tests/ground_publication_failure_tests.cpp:52-54",
+        "native/tests/multi_domain_tests.cpp:83-85",
+        "native/tests/multi_domain_tests.cpp:177-179",
+        "native/tests/multi_domain_tests.cpp:195-197",
+        "native/tests/navigation_engine_tests.cpp:42-44",
+        "native/tests/navigation_engine_tests.cpp:132-134",
+        "native/tests/navigation_engine_tests.cpp:166-168",
+        "native/tests/navigation_service_tests.cpp:105-107"
+      ]
+    },
+    {
+      "id": "e7fa46f00fd2c81d8e730d743cdc84d06a011e464fdc2388b50778ccb59dfbfa",
+      "decision": "short-contract",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "native/src/engine/streaming/ground/ground_navigation_stream.cpp:55-58",
+        "native/src/planning/core/path_composer.cpp:13-17",
+        "native/src/planning/multi_domain/multi_domain_portal_refinement.cpp:36-38"
+      ]
+    },
+    {
+      "id": "634b064f0e5d6a8637828d0ab6623355238132f2001972ce9381175011bda49b",
+      "decision": "query-interruption-results",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "substantial",
+      "occurrences": [
+        "native/src/navigation/ground/ground_navigation_query.cpp:38-45",
+        "native/src/planning/search/path_query.cpp:15-22"
+      ]
+    },
+    {
+      "id": "3b3d64dff1c466d9901a937c5fc494a99d9527ca12576fa1bb36c024ea5d7979",
+      "decision": "empty",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "platforms/minecraft/tools/editor/btscase_importer.cpp:27-27",
+        "test/lab/src/physics_world.cpp:187-187",
+        "test/lab/src/telemetry.cpp:47-47",
+        "tools/rerun/src/rerun_telemetry.cpp:79-79"
+      ]
+    },
+    {
+      "id": "7317fb50e0d4069391d7bc784b34dc3b0e1f288e082c1e376a1d323733e86bc6",
+      "decision": "support",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "test/lab/src/physics_world.cpp:106-108",
+        "tools/editor/src/scene_io.cpp:27-29",
+        "tools/rerun/src/rerun_telemetry.cpp:46-48",
+        "tools/rerun/src/rerun_telemetry.cpp:50-52"
+      ]
+    },
+    {
+      "id": "1aef984972a7dfb42ceb0b6deb572664e1ce9e6d6f50fefdbe8cddb2847b7708",
+      "decision": "short-contract",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "test/lab/src/physics_world.cpp:69-71",
+        "test/lab/src/terrain.cpp:188-190",
+        "test/lab/src/terrain.cpp:191-193",
+        "test/lab/src/terrain.cpp:194-196",
+        "test/lab/src/terrain.cpp:197-199",
+        "tools/editor/include/bts_editor/runner.h:32-34",
+        "tools/editor/include/bts_editor/runner.h:35-37",
+        "tools/editor/include/bts_editor/runner.h:38-40",
+        "tools/editor/include/bts_editor/runner.h:41-43"
+      ]
+    },
+    {
+      "id": "adb894ece2937cd95de76908eab6ee3a86a87c08e11c0936f061969e22db3062",
+      "decision": "empty",
+      "detector": "tree-sitter/normalized",
+      "scope": "verification",
+      "size": "empty",
+      "occurrences": [
+        "native/benchmarks/multi_domain_benchmark.cpp:21-22",
+        "native/benchmarks/navigation_engine_benchmark.cpp:27-27",
+        "native/tests/agent_route_tests.cpp:20-23",
+        "native/tests/c_api_signature_tests.cpp:115-115",
+        "native/tests/cmake/sdk_consumer/main.cpp:40-40",
+        "native/tests/continuous_portals_tests.cpp:24-24",
+        "native/tests/engine_ground_memory_tests.cpp:26-26",
+        "native/tests/engine_region_publication_tests.cpp:47-48",
+        "native/tests/ground_trajectory_tests.cpp:522-522",
+        "native/tests/multi_domain_publication_tests.cpp:18-18",
+        "native/tests/multi_domain_tests.cpp:32-38",
+        "native/tests/multi_domain_tests.cpp:81-82",
+        "native/tests/navigation_engine_tests.cpp:40-40",
+        "native/tests/navigation_engine_tests.cpp:129-130",
+        "native/tests/navigation_service_tests.cpp:37-38",
+        "native/tests/navigation_service_tests.cpp:97-97",
+        "native/tests/production_runtime_tests.cpp:47-47",
+        "native/tests/provider_link_motion_tests.cpp:110-110",
+        "native/tests/provider_link_motion_tests.cpp:259-260",
+        "native/tests/provider_link_motion_tests.cpp:270-270",
+        "native/tests/public_contracts_tests.cpp:14-14",
+        "native/tests/query_scratch_memory_tests.cpp:156-156",
+        "native/tests/query_scratch_memory_tests.cpp:324-324",
+        "native/tests/route_publication_tests.cpp:51-52",
+        "native/tests/spatial_runtime_tests.cpp:26-27",
+        "native/tests/spatial_runtime_tests.cpp:65-67",
+        "native/tests/src/navigation_test_volume.cpp:87-88",
+        "native/tests/volume_query_tests.cpp:85-85",
+        "native/tests/volume_query_tests.cpp:111-112"
+      ]
+    },
+    {
+      "id": "64b9dcca87692453fd6333ce3e619bab8c32b54fbd6d877467cede723b1b1662",
+      "decision": "verification",
+      "detector": "tree-sitter/normalized",
+      "scope": "verification",
+      "size": "short",
+      "occurrences": [
+        "native/tests/c_api_exceptions_tests.cpp:44-46",
+        "native/tests/engine_async_publication_tests.cpp:55-57",
+        "native/tests/graph_metadata_memory_tests.cpp:26-28",
+        "native/tests/ground_publication_failure_tests.cpp:58-60",
+        "native/tests/managed_cache_tests.cpp:44-46",
+        "native/tests/multi_domain_publication_tests.cpp:25-27",
+        "native/tests/multi_domain_tests.cpp:89-91",
+        "native/tests/multi_domain_tests.cpp:183-185",
+        "native/tests/multi_domain_tests.cpp:201-203",
+        "native/tests/navigation_engine_tests.cpp:172-174",
+        "native/tests/navigation_service_tests.cpp:111-113",
+        "native/tests/provider_link_motion_tests.cpp:117-119",
+        "native/tests/query_scratch_memory_tests.cpp:59-61"
+      ]
+    },
+    {
+      "id": "834776836cf5fc6e528352473e413c46e8be59baaa92cd9bd996e655edc3b0d6",
+      "decision": "verification",
+      "detector": "tree-sitter/normalized",
+      "scope": "verification",
+      "size": "short",
+      "occurrences": [
+        "native/tests/action_lifecycle_tests.cpp:36-40",
+        "native/tests/agent_route_tests.cpp:12-16",
+        "native/tests/avoidance_tests.cpp:11-15",
+        "native/tests/c_api_exceptions_tests.cpp:29-33",
+        "native/tests/continuous_portals_tests.cpp:57-61",
+        "native/tests/corridor_view_tests.cpp:14-18",
+        "native/tests/dynamic_navigation_tests.cpp:8-12",
+        "native/tests/engine_async_publication_tests.cpp:39-43",
+        "native/tests/engine_ground_memory_tests.cpp:38-42",
+        "native/tests/engine_obstacle_publication_tests.cpp:28-32",
+        "native/tests/engine_region_publication_tests.cpp:39-43",
+        "native/tests/engine_scheduler_memory_tests.cpp:34-38",
+        "native/tests/graph_metadata_memory_tests.cpp:38-42",
+        "native/tests/ground_path_support_tests.cpp:11-15",
+        "native/tests/ground_portal_tests.cpp:19-23",
+        "native/tests/ground_publication_failure_tests.cpp:44-48",
+        "native/tests/ground_refinement_cache_tests.cpp:20-24",
+        "native/tests/ground_streaming_tests.cpp:18-22",
+        "native/tests/ground_tests.cpp:24-28",
+        "native/tests/ground_trajectory_tests.cpp:38-42",
+        "native/tests/incremental_topology_tests.cpp:13-17",
+        "native/tests/kinematic_link_builder_tests.cpp:22-26",
+        "native/tests/managed_cache_tests.cpp:30-34",
+        "native/tests/math_svo_tests.cpp:16-20",
+        "native/tests/motion_route_tests.cpp:23-27",
+        "native/tests/movement_controller_tests.cpp:13-17",
+        "native/tests/multi_domain_tests.cpp:24-28",
+        "native/tests/navigation_engine_tests.cpp:32-36",
+        "native/tests/navigation_service_tests.cpp:20-24",
+        "native/tests/navigator_tests.cpp:15-19",
+        "native/tests/path_composition_tests.cpp:15-19",
+        "native/tests/path_following_tests.cpp:12-16",
+        "native/tests/pathfinding_tests.cpp:21-25",
+        "native/tests/plugin_host_tests.cpp:14-18",
+        "native/tests/production_runtime_tests.cpp:19-23",
+        "native/tests/provider_link_motion_tests.cpp:18-22",
+        "native/tests/query_scheduler_tests.cpp:17-21",
+        "native/tests/query_scratch_memory_tests.cpp:45-49",
+        "native/tests/registry_pipeline_tests.cpp:12-16",
+        "native/tests/route_publication_tests.cpp:30-34",
+        "native/tests/runtime_scalability_tests.cpp:14-18",
+        "native/tests/semantic_navigation_tests.cpp:8-12",
+        "native/tests/spatial_runtime_tests.cpp:18-22",
+        "native/tests/surface_navigation_tests.cpp:20-24",
+        "native/tests/tactical_navigation_tests.cpp:8-12",
+        "native/tests/topology_tests.cpp:12-16",
+        "native/tests/trajectory_shape_tests.cpp:13-17",
+        "native/tests/upstream_parity_tests.cpp:12-16",
+        "native/tests/volume_motion_tests.cpp:17-21",
+        "native/tests/world_state_tests.cpp:13-17"
+      ]
+    },
+    {
+      "id": "e47ea6c36fcdf17ee3f529a71d874f0937373f7401ea0eed72217f0d6e28fb75",
+      "decision": "verification",
+      "detector": "tree-sitter/normalized",
+      "scope": "verification",
+      "size": "short",
+      "occurrences": [
+        "native/tests/c_api_exceptions_tests.cpp:41-43",
+        "native/tests/continuous_portals_tests.cpp:28-30",
+        "native/tests/engine_async_publication_tests.cpp:52-54",
+        "native/tests/engine_region_publication_tests.cpp:54-56",
+        "native/tests/graph_metadata_memory_tests.cpp:23-25",
+        "native/tests/ground_publication_failure_tests.cpp:55-57",
+        "native/tests/ground_trajectory_tests.cpp:516-518",
+        "native/tests/managed_cache_tests.cpp:41-43",
+        "native/tests/multi_domain_publication_tests.cpp:22-24",
+        "native/tests/multi_domain_tests.cpp:86-88",
+        "native/tests/multi_domain_tests.cpp:180-182",
+        "native/tests/multi_domain_tests.cpp:198-200",
+        "native/tests/navigation_engine_tests.cpp:169-171",
+        "native/tests/navigation_service_tests.cpp:108-110",
+        "native/tests/pathfinding_tests.cpp:38-42",
+        "native/tests/production_runtime_tests.cpp:37-39",
+        "native/tests/provider_link_motion_tests.cpp:114-116",
+        "native/tests/query_scratch_memory_tests.cpp:56-58",
+        "native/tests/route_publication_tests.cpp:56-58"
+      ]
+    },
+    {
+      "id": "a82f1e1fc80fd44230b98715b32adaa0342df3d10b56faa8eb203c9795449344",
+      "decision": "verification",
+      "detector": "tree-sitter/normalized",
+      "scope": "verification",
+      "size": "short",
+      "occurrences": [
+        "native/benchmarks/multi_domain_benchmark.cpp:24-26",
+        "native/benchmarks/multi_domain_benchmark.cpp:30-32",
+        "native/benchmarks/navigation_engine_benchmark.cpp:29-31",
+        "native/benchmarks/navigation_engine_benchmark.cpp:35-37",
+        "native/tests/agent_route_tests.cpp:25-27",
+        "native/tests/agent_route_tests.cpp:31-33",
+        "native/tests/c_api_exceptions_tests.cpp:38-40",
+        "native/tests/continuous_portals_tests.cpp:25-27",
+        "native/tests/continuous_portals_tests.cpp:31-33",
+        "native/tests/engine_async_publication_tests.cpp:49-51",
+        "native/tests/engine_region_publication_tests.cpp:57-59",
+        "native/tests/graph_metadata_memory_tests.cpp:20-22",
+        "native/tests/ground_publication_failure_tests.cpp:52-54",
+        "native/tests/ground_trajectory_tests.cpp:519-521",
+        "native/tests/include/beyond_the_stars/test/navigation_test_volume.h:63-65",
+        "native/tests/include/beyond_the_stars/test/navigation_test_volume.h:66-68",
+        "native/tests/include/beyond_the_stars/test/navigation_test_volume.h:70-72",
+        "native/tests/managed_cache_tests.cpp:38-40",
+        "native/tests/multi_domain_publication_tests.cpp:19-21",
+        "native/tests/multi_domain_tests.cpp:40-42",
+        "native/tests/multi_domain_tests.cpp:46-48",
+        "native/tests/multi_domain_tests.cpp:83-85",
+        "native/tests/multi_domain_tests.cpp:177-179",
+        "native/tests/multi_domain_tests.cpp:195-197",
+        "native/tests/navigation_engine_tests.cpp:42-44",
+        "native/tests/navigation_engine_tests.cpp:48-50",
+        "native/tests/navigation_engine_tests.cpp:132-134",
+        "native/tests/navigation_engine_tests.cpp:138-140",
+        "native/tests/navigation_engine_tests.cpp:166-168",
+        "native/tests/navigation_service_tests.cpp:40-42",
+        "native/tests/navigation_service_tests.cpp:46-48",
+        "native/tests/navigation_service_tests.cpp:105-107",
+        "native/tests/provider_link_motion_tests.cpp:111-113",
+        "native/tests/provider_link_motion_tests.cpp:267-269",
+        "native/tests/query_scratch_memory_tests.cpp:53-55",
+        "native/tests/route_publication_tests.cpp:53-55",
+        "native/tests/route_publication_tests.cpp:59-61",
+        "native/tests/spatial_runtime_tests.cpp:29-31",
+        "native/tests/spatial_runtime_tests.cpp:35-37",
+        "native/tests/spatial_runtime_tests.cpp:38-40"
+      ]
+    },
+    {
+      "id": "6279650b3bbdbffc2fded83292e51f3134805441c962218f1db1f54476be66ed",
+      "decision": "editor-json-macros",
+      "detector": "libclang/exact",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "tools/editor/src/settings_json.h:12-38",
+        "tools/editor/src/settings_json.h:39-47",
+        "tools/editor/src/settings_json.h:48-51",
+        "tools/editor/src/settings_json.h:52-53",
+        "tools/editor/src/settings_json.h:54-55",
+        "tools/editor/src/settings_json.h:56-60",
+        "tools/editor/src/settings_json.h:61-61"
+      ]
+    },
+    {
+      "id": "cb4eb5add894ac951b69f191c3025fb93979bd044c5fbd3d64efb229663c6bcd",
+      "decision": "editor-json-macros",
+      "detector": "libclang/normalized",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "tools/editor/src/settings_json.h:12-38",
+        "tools/editor/src/settings_json.h:39-47",
+        "tools/editor/src/settings_json.h:48-51",
+        "tools/editor/src/settings_json.h:52-53",
+        "tools/editor/src/settings_json.h:54-55",
+        "tools/editor/src/settings_json.h:56-60",
+        "tools/editor/src/settings_json.h:61-61"
+      ]
+    },
+    {
+      "id": "cd622290f8639a17debd0447a1a0e8565a9dfeeb61e6661cb713ea5d55606a0b",
+      "decision": "editor-layer-data",
+      "detector": "cpd/normalized",
+      "scope": "support",
+      "size": "partial",
+      "occurrences": [
+        "tools/editor/include/bts_editor/document.h:47-51",
+        "tools/editor/include/bts_editor/document.h:55-59"
       ]
     }
   ]

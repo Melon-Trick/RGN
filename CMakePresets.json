@@ -124,6 +124,30 @@
         "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": true,
         "BEYONDTHESTARS_NATIVE_INSTALL": false
       }
+    },
+    {
+      "name": "editor",
+      "displayName": "Desktop navigation and terrain editor",
+      "binaryDir": "${sourceDir}/build/${hostSystemName}/editor",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true,
+        "BEYONDTHESTARS_BUILD_EDITOR": true,
+        "BEYONDTHESTARS_BUILD_LAB": false,
+        "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": true,
+        "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": true,
+        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": true,
+        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": false,
+        "BEYONDTHESTARS_NATIVE_INSTALL": false
+      }
+    },
+    {
+      "name": "editor-lint",
+      "inherits": "editor",
+      "binaryDir": "${sourceDir}/build/${hostSystemName}/editor-lint",
+      "cacheVariables": {
+        "BEYONDTHESTARS_ENABLE_CLANG_TIDY": true
+      }
     }
   ],
   "buildPresets": [
@@ -162,7 +186,18 @@
     {
       "name": "lab",
       "configurePreset": "lab",
-      "targets": ["beyond-the-stars.lab"]
+      "targets": [
+        "beyond-the-stars.lab"
+      ]
+    },
+    {
+      "name": "editor",
+      "configurePreset": "editor",
+      "configuration": "Release",
+      "targets": [
+        "beyond-the-stars.editor",
+        "beyond-the-stars.editor-tests"
+      ]
     }
   ],
   "testPresets": [
@@ -212,6 +247,19 @@
       "filter": {
         "include": {
           "label": "lab"
+        }
+      },
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "editor",
+      "configurePreset": "editor",
+      "configuration": "Release",
+      "filter": {
+        "include": {
+          "name": "editor-"
         }
       },
       "output": {

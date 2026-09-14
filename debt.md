@@ -1366,3 +1366,22 @@ des chaînes allouées ou un registre recherché à chaque expansion du pathfind
 
 **Ne pas clôturer cette entrée sur un renommage, l'ajout de quelques valeurs d'enum ou la seule
 création de ce document.**
+
+<a id="edit-001"></a>
+
+## EDIT-001 — Éditeur natif de terrain et navigation
+
+Lot du 14 septembre : C++20, Dear ImGui docking et Sokol épinglés en interne.
+Deux vues 3D indépendantes, terrain généré/sculpté, ajout de solides et annulation,
+imports OBJ/scénarios JSON/captures Java `.btscase`, paramètres start/end, calques
+expliqués, runner natif multi-acteurs et mesures. Contrats Windows ARM64 et Linux
+ARM64 avec le corpus Recast dungeon et un fixture produit par le codec Java réel.
+Voir [usage et limites](tools/editor/README.md) et [audit outils](tools/editor/TOOL_AUDIT.md).
+
+Reste : streaming/chunks et hiérarchie complète, physique Jolt et exécution des
+actions, inspection temporelle des télémétries et obstacles mobiles, puis retrait
+Rerun et des scripts remplacés ; packaging et exécution macOS, caméra/picking sur
+très grands mondes et builds asynchrones. ORCA peut bloquer deux acteurs symétriques :
+le test retient le blocage et la séparation, sans valider une arrivée inexistante.
+Le runner refuse un pas sortant du support, ce qui ne constitue pas une certification
+physique du corps entier. Les tests moteur et rapports restent indispensables.

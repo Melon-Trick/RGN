@@ -23,6 +23,21 @@ def digest(value):
     return hashlib.sha256(value).hexdigest()
 
 
+def include_arguments(commands):
+    roots = set()
+    for command in commands:
+        tokens = iter(command.get('arguments') or shlex.split(command['command']))
+        for token in tokens:
+            for flag in ('-isystem', '-iquote', '-I'):
+                if token == flag:
+                    roots.add((flag, next(tokens)))
+                    break
+                if token.startswith(flag):
+                    roots.add((flag, token[len(flag):]))
+                    break
+    return [argument for pair in sorted(roots) for argument in pair]
+
+
 def inspect(path, includes):
     source = ROOT / path
     language = ['-std=c17', '-x', 'c'] if source.suffix == '.c' else ['-std=c++20', '-x', 'c++']
@@ -72,7 +87,7 @@ def main():
     commands = json.loads(args.compile_commands.read_text())
     # Aggregate project include roots for independent header compilation. This is
     # syntax/body coverage, not dependency-boundary validation (the build owns that).
-    includes = sorted({a for c in commands for a in shlex.split(c['command']) if a.startswith('-I')})
+    includes = include_arguments(commands)
     selected = sorted(p['file'] for p in methods['parse_errors'])
     fingerprints = {f['file']: f['sha256'] for f in methods['files']}
     for path in selected:

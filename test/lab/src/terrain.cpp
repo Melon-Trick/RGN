@@ -105,6 +105,14 @@ void addBox(std::vector<Triangle>& triangles,
 
 } // namespace
 
+void appendBoxGeometry(std::vector<Triangle>& triangles, const StaticBoxSettings& box) {
+    if (!box.valid())
+        return;
+    float minimum = std::numeric_limits<float>::infinity();
+    float maximum = -minimum;
+    addBox(triangles, box, minimum, maximum);
+}
+
 Terrain::Terrain(const Scenario& scenario) : settings_(scenario.terrain), seed_(scenario.seed) {
     if (!settings_.valid())
         return;

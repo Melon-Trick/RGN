@@ -9,7 +9,9 @@ try {
         native/src `
         bindings/java/src/main/java `
         platforms/minecraft/common `
-        platforms/minecraft/fabric-26.1
+        platforms/minecraft/fabric-26.1 `
+        tools/editor/src tools/editor/include tools/editor/tests tools/scene `
+        platforms/minecraft/tools/editor
     if ($LASTEXITCODE -ne 0) {
         throw "Source duplication audit failed with exit code $LASTEXITCODE"
     }

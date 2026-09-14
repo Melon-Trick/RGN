@@ -6,6 +6,8 @@ indiquent des usages possibles, pas une mesure de fréquence d'exécution.
 
 | Répertoire | Usage conservé | Point d'entrée |
 | --- | --- | --- |
+| `editor` | Éditeur de terrain et navigation natifs, deux vues, imports, runner multi-acteurs | [Utilisation](editor/README.md), [audit des remplacements](editor/TOOL_AUDIT.md) |
+| `scene` | Lecteur OBJ commun à l’éditeur et aux contrats Recast | `obj_mesh.h` |
 | `config` | Génération et contrôle du schéma de configuration ; tests CMake | `generate_navigation_config.py`, `audit_numeric_defaults.py` |
 | `docs` | Contrôle des commentaires d'en-têtes publics | `check_public_header_docs.cmake` |
 | `format` | Formatage C++ et Java, Windows et Linux | `run_clang_format.*`, `run_java_format.ps1` |

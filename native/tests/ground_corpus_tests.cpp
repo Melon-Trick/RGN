@@ -15,14 +15,14 @@
 #include <utility>
 #include <vector>
 
-#include "ground_corpus_mesh.h"
+#include "../../tools/scene/obj_mesh.h"
 #include "ground_path_evidence.h"
 #include "ground_path_support.h"
 
 namespace {
 using namespace beyond_the_stars;
 
-using ground_test::readObj;
+using bts_scene::readObj;
 
 bool wellFormed(const Path& path) {
     if (path.points.empty() || !std::isfinite(path.length) || path.length < 0)

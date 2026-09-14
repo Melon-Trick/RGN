@@ -8,8 +8,8 @@
 #include <stdexcept>
 #include <vector>
 
+#include "../../tools/scene/obj_mesh.h"
 #include "ground_builder.h"
-#include "ground_corpus_mesh.h"
 
 namespace {
 void require(bool condition, const char* message) {
@@ -17,7 +17,7 @@ void require(bool condition, const char* message) {
         throw std::runtime_error(message);
 }
 
-void rasterize(const ground_test::Mesh& mesh,
+void rasterize(const bts_scene::Mesh& mesh,
                btsGroundBuildContext& context,
                btsGroundBuildHeightfield& field) {
     std::vector<float> vertices;
@@ -138,7 +138,7 @@ int main(int argc, char** argv) {
             capture.open(argv[2]);
             require(static_cast<bool>(capture), "cannot open region capture");
         }
-        const auto mesh = ground_test::readObj(argv[1]);
+        const auto mesh = bts_scene::readObj(argv[1]);
         btsGroundBuildContext context(false);
         btsGroundBuildHeightfield source;
         rasterize(mesh, context, source);

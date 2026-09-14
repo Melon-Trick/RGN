@@ -52,7 +52,7 @@ le suivi actif et l'historique Git avant d'en créer un.
 | `STREAM`, `SURF`, `KIN`, `MOT` | Streaming, Surface, cinématique, mouvement |
 | `PERF`, `REG` | Performances, contrôles de non-régression |
 | `LINT`, `DUP`, `ARCH`, `SEM` | Analyse statique, duplication, architecture, sémantique |
-| `PUB`, `WIN`, `MC`, `MORTON`, `TOOL` | Publication, Windows, Minecraft, codes spatiaux, outillage |
+| `PUB`, `WIN`, `MC`, `MORTON`, `TOOL`, `EDIT` | Publication, Windows, Minecraft, codes spatiaux, outillage, éditeur de bureau |
 
 Le **type du ticket** décrit son objectif : `bug`, `performance`, `fonctionnalité`,
 `architecture`, `qualité`, `validation` ou `outillage`. Il est indépendant du type

@@ -1,0 +1,20 @@
+# Audit des remplacements — 14 septembre 2026
+
+Recherche des cibles CMake, workflows, imports, scripts et recettes ; comparaison
+des fonctions réellement reprises par l'éditeur. `test/integrations/foxglove` intact.
+
+| Élément | Décision et justification |
+| --- | --- |
+| `native/tests/ground_corpus_mesh.h` | Supprimé : lecteur déplacé dans `tools/scene/obj_mesh.h`, consommé par les deux anciens tests et l'éditeur. Aucun second parseur OBJ. |
+| Génération de terrain / boîtes du laboratoire | Conservée et réutilisée directement par l'éditeur ; aucun générateur concurrent. |
+| `tools/rerun` | Retrait demandé, migration encore incomplète : `test/lab/src/telemetry.cpp` consomme son API ; le laboratoire enregistre terrain, trajectoires, corps Jolt, obstacle mobile, métriques et événements dans `.rrd`. Le runner actuel ne remplace pas ce rejeu temporel. |
+| `test/lab/run_visual_tests.ps1` | Encore actif : lance les scénarios physiques et le viewer Rerun. À retirer avec le raccordement de cette télémétrie à l'éditeur, pas avant. |
+| `tools/visualization` | Conservé : rapports scientifiques automatisés/CTest et reproduction des preuves de régression. Une vue interactive ne remplace pas ces assertions ni les images historiques. |
+| `tools/test`, anciens contrats et corpus Recast | Conservés : l'éditeur s'ajoute à leur validation ; il ne remplace ni le framework de performances ni les tests moteur. |
+| `native/tools` | Conservé : simulateur soak encore utilisé dans CMake et `native-soak.yml`. |
+| Outils lint / profils / codebase-memory-mcp | Conservés : contrôle du code et diagnostic, fonctions absentes de l'éditeur. |
+
+Prochaine suppression : migrer l'enregistrement et le rejeu des scénarios physiques,
+mettre à jour le laboratoire et ses recettes, démontrer les mêmes sorties, puis retirer
+le SDK, les installateurs et les adaptateurs Rerun ensemble. Aucun vieux test utile
+n'est supprimé pour contourner une différence du nouvel éditeur.

@@ -1,0 +1,34 @@
+name: desktop-editor
+on:
+  push:
+    paths: ["tools/editor/**", "tools/scene/**", "platforms/minecraft/tools/editor/**", "native/**", "test/lab/**", "CMakeLists.txt", ".github/workflows/editor.yml"]
+  pull_request:
+    paths: ["tools/editor/**", "tools/scene/**", "platforms/minecraft/tools/editor/**", "native/**", "test/lab/**", "CMakeLists.txt", ".github/workflows/editor.yml"]
+jobs:
+  editor:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux graphics dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxi-dev libxcursor-dev libgl1-mesa-dev xvfb
+      - name: Configure
+        run: cmake -S . -B build/editor -DBEYONDTHESTARS_BUILD_EDITOR=ON -DBEYONDTHESTARS_NATIVE_ENABLE_GROUND=ON -DBEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE=ON -DCMAKE_BUILD_TYPE=Release
+      - name: Compile
+        run: cmake --build build/editor --config Release --target beyond-the-stars.editor beyond-the-stars.editor-tests --parallel 2
+      - name: Editor contracts
+        run: ctest --test-dir build/editor -C Release -R editor- --output-on-failure --output-junit editor-contracts.xml
+      - name: Linux native image
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python3 tools/editor/capture_scenarios.py --build build/editor/tools/editor --output build/editor/evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editor-${{ runner.os }}
+          path: |
+            build/editor/editor-contracts.xml
+            build/editor/evidence

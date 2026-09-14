@@ -1,0 +1,153 @@
+#include <algorithm>
+#include <charconv>
+#include <cstdlib>
+#include <cstring>
+#include <imgui.h>
+#include <iostream>
+#include <memory>
+#include <sokol_app.h>
+#include <sokol_gfx.h>
+#include <sokol_glue.h>
+#include <sokol_log.h>
+#include <string>
+#include <system_error>
+
+#include <bts_editor/application.h>
+#include <bts_editor/capture.h>
+#include <util/sokol_gl.h>
+#include <util/sokol_imgui.h>
+
+#include "bts_editor/runner.h"
+
+namespace {
+std::unique_ptr<bts_editor::Application> app;
+std::string initialFile;
+std::string capturePath;
+int simulationSteps{};
+int frameCount{};
+void initialize() {
+    sg_desc graphics{};
+    graphics.environment = sglue_environment();
+    graphics.logger.func = slog_func;
+    sg_setup(graphics);
+    simgui_desc_t gui{};
+    gui.no_default_font = true;
+    gui.logger.func = slog_func;
+    gui.ini_filename = capturePath.empty() ? "navigation-studio-v2.ini" : nullptr;
+    simgui_setup(gui);
+    ImGui::GetIO().Fonts->AddFontDefaultVector();
+    ImGui::GetIO().ConfigFlags =
+        static_cast<ImGuiConfigFlags>(static_cast<unsigned>(ImGui::GetIO().ConfigFlags)
+                                      | static_cast<unsigned>(ImGuiConfigFlags_DockingEnable));
+    ImGui::StyleColorsDark();
+    auto& style = ImGui::GetStyle();
+    style.FontSizeBase = 16;
+    style.FrameRounding = 4;
+    style.GrabRounding = 4;
+    style.WindowPadding = {14, 12};
+    style.Colors[ImGuiCol_WindowBg] = {.065F, .083F, .115F, 1};
+    style.Colors[ImGuiCol_Header] = {.08F, .28F, .32F, 1};
+    style.Colors[ImGuiCol_Button] = {.09F, .35F, .39F, 1};
+    bts_editor::initializeRenderer();
+    app = std::make_unique<bts_editor::Application>();
+    const std::string file = initialFile.empty() ? "navigation-scene.json" : initialFile;
+    std::memcpy(app->filePath.data(), file.data(), std::min(file.size(), app->filePath.size() - 1));
+    app->camera.frame(app->document.bounds());
+    app->terrainCamera.frame(app->document.bounds());
+    if (initialFile.empty())
+        app->rebuild();
+    else
+        app->open(initialFile);
+    for (int step = 0; step < simulationSteps; ++step)
+        if (!app->runner.step(app->document)) {
+            app->error = "Simulation interrompue";
+            break;
+        }
+    if (!capturePath.empty() && !app->error.empty()) {
+        std::cerr << app->error << '\n';
+        std::_Exit(EXIT_FAILURE);
+    }
+}
+void frame() {
+    simgui_frame_desc_t gui{};
+    gui.width = sapp_width();
+    gui.height = sapp_height();
+    gui.delta_time = sapp_frame_duration();
+    gui.dpi_scale = sapp_dpi_scale();
+    simgui_new_frame(gui);
+    bts_editor::drawPanels(*app);
+    if (app->playing) {
+        app->accumulator += std::min(sapp_frame_duration(), .1) * app->speed;
+        int steps = 0;
+        while (app->accumulator >= bts_editor::Runner::timeStep && steps++ < 8) {
+            if (!app->runner.step(app->document)) {
+                app->playing = false;
+                break;
+            }
+            app->accumulator -= bts_editor::Runner::timeStep;
+        }
+        app->accumulator =
+            std::min(app->accumulator, static_cast<double>(bts_editor::Runner::timeStep) * 8);
+    }
+    sg_pass pass{};
+    pass.swapchain = sglue_swapchain();
+    pass.action.colors[0].load_action = SG_LOADACTION_CLEAR;
+    pass.action.colors[0].clear_value = {.045F, .06F, .085F, 1};
+    sg_begin_pass(pass);
+    simgui_render();
+    sg_end_pass();
+    if (!capturePath.empty() && ++frameCount == 5) {
+        if (!bts_editor::captureFrame(capturePath)) {
+            std::cerr << "Capture impossible\n";
+            std::_Exit(EXIT_FAILURE);
+        }
+        sapp_request_quit();
+    }
+    sg_commit();
+}
+void cleanup() {
+    app.reset();
+    bts_editor::shutdownRenderer();
+    simgui_shutdown();
+    sg_shutdown();
+}
+void event(const sapp_event* ev) {
+    static_cast<void>(simgui_handle_event(ev));
+    if (app && ev->type == SAPP_EVENTTYPE_FILES_DROPPED && sapp_get_num_dropped_files() > 0)
+        app->open(sapp_get_dropped_file_path(0));
+}
+} // namespace
+sapp_desc sokol_main(int argc, char* argv[]) {
+    for (int i = 1; i < argc; ++i) {
+        if (std::string(argv[i]) == "--capture" && i + 1 < argc)
+            capturePath = argv[++i];
+        else if (std::string(argv[i]) == "--steps" && i + 1 < argc) {
+            const std::string value = argv[++i];
+            const auto parsed =
+                std::from_chars(value.data(), value.data() + value.size(), simulationSteps);
+            if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size()
+                || simulationSteps < 0 || simulationSteps > 100'000) {
+                std::cerr << "--steps attend un entier entre 0 et 100000\n";
+                std::_Exit(EXIT_FAILURE);
+            }
+        } else if (std::string(argv[i]).starts_with("--") || !initialFile.empty()) {
+            std::cerr << "Usage: beyond-the-stars.editor [scene.json|terrain.obj|capture.btscase] "
+                         "[--capture image.ppm] [--steps 0..100000]\n";
+            std::_Exit(EXIT_FAILURE);
+        } else
+            initialFile = argv[i];
+    }
+    sapp_desc appDescriptor{};
+    appDescriptor.init_cb = initialize;
+    appDescriptor.frame_cb = frame;
+    appDescriptor.cleanup_cb = cleanup;
+    appDescriptor.event_cb = event;
+    appDescriptor.width = 1600;
+    appDescriptor.height = 1000;
+    appDescriptor.sample_count = 4;
+    appDescriptor.window_title = "BeyondTheStars | Navigation Studio";
+    appDescriptor.enable_clipboard = true;
+    appDescriptor.enable_dragndrop = true;
+    appDescriptor.logger.func = slog_func;
+    return appDescriptor;
+}

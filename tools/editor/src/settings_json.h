@@ -1,0 +1,62 @@
+#pragma once
+#include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <beyond_the_stars/planning/core/query_options.h>
+
+#include <nlohmann/json.hpp>
+
+// Tool-local serialization of numeric policies. Runtime pointers and plugin registrations
+// belong to the host session and are never serialized as document data.
+namespace beyond_the_stars {
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(GroundBuildSettings,
+                                                cellSize,
+                                                cellHeight,
+                                                maximumWalkableSlopeDegrees,
+                                                agentHeight,
+                                                agentRadius,
+                                                maximumClimb,
+                                                maximumJumpRise,
+                                                maximumJumpDistance,
+                                                maximumFallDistance,
+                                                maximumEdgeLength,
+                                                maximumEdgeError,
+                                                minimumRegionSize,
+                                                mergedRegionSize,
+                                                regionPartitioning,
+                                                maximumVerticesPerPolygon,
+                                                detailSampleDistance,
+                                                detailSampleMaximumError,
+                                                spanMergeThreshold,
+                                                maximumTriangles,
+                                                maximumCellCount,
+                                                maximumPathPolygons,
+                                                maximumStraightPathPoints,
+                                                maximumGeneratedLinks,
+                                                candidateLinkOversampling,
+                                                maximumCandidateLinks,
+                                                maximumRejectedLinkDiagnostics)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationAgentProfile,
+                                                radius,
+                                                height,
+                                                maximumSpeed,
+                                                maximumAcceleration,
+                                                maximumDeceleration,
+                                                maximumJerk,
+                                                maximumTurnRateRadians,
+                                                moveOnlyInFacingDirection)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(MovementControllerSettings,
+                                                waypointTolerance,
+                                                lookAheadDistance,
+                                                slowdownDistance)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
+    SearchPolicy, algorithm, connectivity, maximumExpandedNodes, allowPartial)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
+    TraversalPolicy, agentRadius, preferredClearance, clearanceWeight, fixedTraversalCost)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PostProcessPolicy,
+                                                shortcutPath,
+                                                smoothingSubdivisions,
+                                                postProcessCostTolerance,
+                                                corridorSampleSpacing)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(QueryOptions, search, traversal, postProcessing)
+} // namespace beyond_the_stars

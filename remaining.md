@@ -72,7 +72,8 @@ Le contrôle multiplateforme global de la section 8 reste ouvert.
   Le lot d'estimations est refusé sur `bounded-wall-pressure-64` (51,181 → 59,626 ms) à exécutables identiques. Le lot suivant, qui ajoute les contrôles de catalogues, s'arrête plus tôt sur `ground-streaming` à 343,478 ms pour 320 ms, avec le même binaire streaming. Les 20 scénarios des catalogues passent séparément sous contrôle, sans valider la campagne globale ; [résultats et refus conservés](test/benchmarks/reports/catalog-controls-20260914/README.md).
 - [x] Produire des preuves visuelles reproductibles des tests avec triangles source, navmesh, corridors retenus et actions explicites : [captures natives et images](test/fixtures/recast-v1.6.0/evidence/README.md). Les corridors proviennent de `Path::topology`, pas des flags de la dernière requête de debug.
 - [x] Intégrer l’audit strict du support des points dans le test corpus (`--audit-support`) et conserver les six extras dans les deux sens : 88 tests fonctionnels, 1 536 comparaisons, 280 973 points examinés ; mutation origine seule refusée. L’audit strict reste rouge sur 1 330 points d’`undulating` ; cette case valide l’outillage, pas le support général. [Preuves et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md).
-- [ ] Établir le support des points de jonction hors des plages de corridor adjacentes, puis distinguer les arrondis des erreurs de projection sur les arêtes d’`undulating` ; conserver les 1 330 rejets stricts avant toute évolution du contrat.
+- [x] Conserver les positions distinctes des arrivées d’action et connecteurs dans `PathComposer`, même à moins de 0,1 mm : régression rouge/verte, lint et campagne globale acceptés ; [preuves](test/benchmarks/reports/junction-endpoints-20260914/README.md), `1cf0e89f`.
+- [ ] Établir le support des points de jonction hors des plages de corridor adjacentes et distinguer arrondis et projections. L’audit strict passe de 1 330/280 973 à 2 110/281 877 points refusés après conservation des endpoints distincts ; les deux captures sont conservées, sans tolérance élargie.
 - [ ] Fermer les autres configurations de coutures avec actions et les routes supplémentaires/différences d'actions du corpus. Les contrôles d'identité et de support ne prouvent pas la validité corporelle de toute la route ni l'exécution physique ; voir STREAM-001 dans `debt.md`.
 
 Preuve historique : `build/plan-preview-legacy-replay.log` rapportait un échec
@@ -327,3 +328,19 @@ Les cinq contrôles passent, sans sorties périmées ni suppression de fichier t
 scan de 790 sources de production et syntaxe YAML vérifiés.
 Suite complète : 80/80 tests natifs en 418,40 s, dont les trois essais du corpus
 Recast externe et la génération CTest en 7,75 s (`build/visual-automation-native.log`).
+
+## Éditeur de bureau — EDIT-001 (14 septembre 2026)
+
+Preuves et commandes : [Navigation Studio](tools/editor/README.md),
+[90 contrats fonctionnels et images natives](test/benchmarks/reports/editor-20260914/README.md).
+
+- [x] Deux vues natives distinctes : navigation et édition du terrain, échelle isotrope.
+- [x] Générer, sculpter, ajouter des solides, annuler et sauvegarder le terrain.
+- [x] Importer OBJ Recast, scénario JSON et fixture `.btscase` du codec Java réel.
+- [x] Placer départ/arrivée, afficher chemins, navmesh, liens, tuiles, vertices et voxels.
+- [x] Runner natif multi-acteurs, pas/reset et calques expliqués ; blocage ORCA explicite.
+- [x] Mutualiser le lecteur OBJ et supprimer l'ancien helper remplacé ; réutiliser le terrain du laboratoire.
+- [ ] Raccorder streaming/chunks et hiérarchie détaillée, physique/actions et obstacles mobiles.
+- [ ] Reprendre télémétrie temporelle et scénarios physiques, puis supprimer Rerun/anciens lanceurs.
+- [ ] Exécuter la matrice macOS et préparer des distributions autonomes pour chaque PC.
+- [ ] Builds asynchrones, picking accéléré et validation UX sur très grands imports.

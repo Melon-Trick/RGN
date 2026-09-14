@@ -8,6 +8,8 @@
 
 namespace beyond_the_stars::test_lab {
 
+void appendBoxGeometry(std::vector<Triangle>& triangles, const StaticBoxSettings& box);
+
 class Terrain final {
 public:
     explicit Terrain(const Scenario& scenario);

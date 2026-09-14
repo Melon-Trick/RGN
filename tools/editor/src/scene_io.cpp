@@ -1,0 +1,174 @@
+#include <cmath>
+#include <cstddef>
+#include <filesystem>
+#include <fstream>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
+#include "settings_json.h" // IWYU pragma: keep -- ADL serializers for native policy values.
+#ifdef _WIN32
+    // Windows umbrella types must precede the declaration header.
+    // clang-format off
+    #include <windows.h>
+    #include <winbase.h>
+// clang-format on
+#endif
+
+#include <bts_editor/document.h>
+#include <nlohmann/json.hpp>
+
+#include "../../scene/obj_mesh.h"
+#include "beyond_the_stars/test_lab/scenario.h"
+
+namespace bts_editor {
+namespace {
+using Json = nlohmann::json;
+Json vector(Vec3 value) {
+    return {value.x, value.y, value.z};
+}
+Vec3 vector(const Json& value) {
+    if (!value.is_array() || value.size() != 3)
+        throw std::runtime_error("Vecteur invalide");
+    Vec3 result{value.at(0).get<float>(), value.at(1).get<float>(), value.at(2).get<float>()};
+    if (!result.finite())
+        throw std::runtime_error("Vecteur non fini");
+    return result;
+}
+} // namespace
+Document loadDocument(const std::filesystem::path& path) {
+    if (std::filesystem::file_size(path) > 256ULL * 1024ULL * 1024ULL)
+        throw std::runtime_error("Fichier au-dela du budget de 256 Mio");
+    Document result;
+    result.name = path.stem().string();
+    if (path.extension() == ".obj") {
+        auto mesh = bts_scene::readObj(path.string());
+        result.replaceGeometry(std::move(mesh.triangles));
+        const auto box = result.bounds();
+        result.actors.front().start = box.min + box.size() * .25F;
+        result.actors.front().goal = box.min + box.size() * .75F;
+        return result;
+    }
+    std::ifstream input(path);
+    if (!input)
+        throw std::runtime_error("Lecture impossible");
+    const auto data = Json::parse(input);
+    if (!data.contains("editor_schema")) {
+        const auto scenario = beyond_the_stars::test_lab::loadScenario(path);
+        if (!scenario)
+            throw std::runtime_error(scenario.error);
+        result.procedural = scenario.scenario;
+        result.generate();
+        result.name = scenario.scenario.name;
+        result.actors.front().start = scenario.scenario.agent.start;
+        result.actors.front().goal = scenario.scenario.agent.goal;
+        result.actors.front().profile.radius = scenario.scenario.agent.radius;
+        result.actors.front().profile.maximumSpeed = scenario.scenario.agent.maximumSpeed;
+        return result;
+    }
+    if (data.at("editor_schema") != 1)
+        throw std::runtime_error("Version de scene inconnue");
+    std::vector<Triangle> triangles;
+    const auto& geometry = data.at("triangles");
+    if (geometry.empty() || geometry.size() > 2'000'000)
+        throw std::runtime_error("Budget de triangles depasse");
+    triangles.reserve(geometry.size());
+    for (const auto& t : geometry) {
+        if (t.size() != 3)
+            throw std::runtime_error("Triangle invalide");
+        triangles.push_back({vector(t.at(0)), vector(t.at(1)), vector(t.at(2))});
+    }
+    result.replaceGeometry(std::move(triangles));
+    result.name = data.value("name", result.name);
+    result.voxelSize = data.value("voxel_size", 1.F);
+    result.groundMode = data.value("ground_mode", true);
+    result.ground.cellSize = data.value("cell_size", .3F);
+    result.ground.cellHeight = data.value("cell_height", .2F);
+    result.ground.maximumGeneratedLinks = data.value("maximum_links", std::size_t{});
+    if (data.contains("ground"))
+        result.ground = data.at("ground").get<beyond_the_stars::GroundBuildSettings>();
+    if (data.contains("bounds")) {
+        result.importedBounds =
+            Aabb{vector(data.at("bounds").at(0)), vector(data.at("bounds").at(1))};
+        if (!result.importedBounds->valid())
+            throw std::runtime_error("Bornes invalides");
+    }
+    if (!result.ground.valid() || !std::isfinite(result.voxelSize) || result.voxelSize <= 0)
+        throw std::runtime_error("Resolution invalide");
+    result.actors.clear();
+    if (data.at("actors").size() > 128)
+        throw std::runtime_error("Maximum 128 acteurs");
+    for (const auto& a : data.at("actors")) {
+        ActorDefinition actor;
+        actor.name = a.value("name", actor.name);
+        actor.start = vector(a.at("start"));
+        actor.goal = vector(a.at("goal"));
+        actor.profile.radius = a.value("radius", .4F);
+        actor.profile.maximumSpeed = a.value("speed", 3.F);
+        actor.enabled = a.value("enabled", true);
+        if (a.contains("profile"))
+            actor.profile = a.at("profile").get<beyond_the_stars::NavigationAgentProfile>();
+        if (a.contains("controller"))
+            actor.controller =
+                a.at("controller").get<beyond_the_stars::MovementControllerSettings>();
+        if (a.contains("query"))
+            actor.query = a.at("query").get<beyond_the_stars::QueryOptions>();
+        if (!actor.profile.valid() || !actor.controller.valid() || !actor.query.valid())
+            throw std::runtime_error("Politique acteur invalide");
+        if (!std::isfinite(actor.profile.radius) || actor.profile.radius <= 0
+            || !std::isfinite(actor.profile.maximumSpeed) || actor.profile.maximumSpeed <= 0)
+            throw std::runtime_error("Dimensions ou vitesse invalides");
+        result.actors.push_back(std::move(actor));
+    }
+    if (data.contains("layers")) {
+        for (std::size_t i = 0; i < layerDefinitions.size(); ++i)
+            result.view.visible[i] =
+                data.at("layers").value(layerDefinitions[i].name, result.view.visible[i]);
+    }
+    return result;
+}
+void saveDocument(const Document& document, const std::filesystem::path& path) {
+    Json data = {{"editor_schema", 1},
+                 {"name", document.name},
+                 {"voxel_size", document.voxelSize},
+                 {"ground_mode", document.groundMode},
+                 {"cell_size", document.ground.cellSize},
+                 {"cell_height", document.ground.cellHeight},
+                 {"maximum_links", document.ground.maximumGeneratedLinks}};
+    data["ground"] = document.ground;
+    if (document.importedBounds)
+        data["bounds"] = {vector(document.importedBounds->min),
+                          vector(document.importedBounds->max)};
+    data["triangles"] = Json::array();
+    for (const auto& t : document.triangles)
+        data["triangles"].push_back({vector(t.a), vector(t.b), vector(t.c)});
+    data["actors"] = Json::array();
+    for (const auto& a : document.actors)
+        data["actors"].push_back({{"name", a.name},
+                                  {"start", vector(a.start)},
+                                  {"goal", vector(a.goal)},
+                                  {"radius", a.profile.radius},
+                                  {"speed", a.profile.maximumSpeed},
+                                  {"enabled", a.enabled},
+                                  {"profile", a.profile},
+                                  {"controller", a.controller},
+                                  {"query", a.query}});
+    for (std::size_t i = 0; i < layerDefinitions.size(); ++i)
+        data["layers"][layerDefinitions[i].name] = document.view.visible[i];
+    const auto temporary = std::filesystem::path(path.string() + ".tmp");
+    {
+        std::ofstream output(temporary);
+        output << data.dump() << '\n';
+        output.close();
+        if (!output)
+            throw std::runtime_error("Ecriture impossible");
+    }
+#ifdef _WIN32
+    if (!MoveFileExW(
+            temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+        throw std::runtime_error("Remplacement atomique du fichier refuse");
+#else
+    std::filesystem::rename(temporary, path);
+#endif
+}
+} // namespace bts_editor

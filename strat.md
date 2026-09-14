@@ -3977,3 +3977,17 @@ volume ; il ne déplace plus une arrivée d’action retenue et ne supprime plus
 connecteur distinct. L’ajout de points ne crée pas de support de corridor :
 l’audit strict conserve les refus supplémentaires. Régression rouge/verte,
 campagne globale et [preuves](test/benchmarks/reports/junction-endpoints-20260914/README.md).
+
+## Éditeur PC — EDIT-001
+
+L'éditeur reste un consommateur du moteur : `Document` possède la scène, `Runner`
+les providers/plans/contrôleurs/ORCA, l'interface et le rendu ne recalculent pas la
+navigation. C++20 évite une seconde API de bindings ; ImGui docking et Sokol isolent
+Direct3D/OpenGL/Metal avec des sources tierces épinglées et vérifiées. Deux vues
+partagent la scène et conservent des caméras et cibles GPU indépendantes.
+Les imports Minecraft restent dans leur plateforme ; OBJ et géométrie procédurale
+sont mutualisés avec les anciens tests. Images de test prises dans le framebuffer.
+L'éditeur sera le point d'entrée visuel du laboratoire après raccordement de sa
+physique et de sa timeline ; retirer alors Rerun avec ses consommateurs migrés,
+selon [l'audit](tools/editor/TOOL_AUDIT.md). Conserver les contrôles de régression
+automatisés et les renderers scientifiques qui remplissent un autre rôle.

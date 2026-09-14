@@ -34,6 +34,19 @@ class CompilerCoverageTest(unittest.TestCase):
                     result = audit.inspect(name, [])
                 self.assertTrue(result['errors'], name)
 
+    def test_system_include_from_compile_database(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            dependency = root / 'external headers'
+            dependency.mkdir()
+            (dependency / 'third_party.h').write_text('struct External { int value; };\n')
+            (root / 'adapter.h').write_text('#include <third_party.h>\ninline int value(External e) { return e.value; }\n')
+            includes = audit.include_arguments([{'arguments': ['clang++', '-isystem', str(dependency)]}])
+            with patch.object(audit, 'ROOT', root):
+                result = audit.inspect('adapter.h', includes)
+            self.assertFalse(result['errors'])
+            self.assertEqual([b['name'] for b in result['bodies']], ['value'])
+
 
 if __name__ == '__main__':
     unittest.main()

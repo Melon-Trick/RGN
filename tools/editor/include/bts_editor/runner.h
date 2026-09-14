@@ -1,0 +1,59 @@
+#pragma once
+#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/world/volume/volume.h>
+
+#include <limits>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <bts_editor/document.h>
+
+namespace bts_editor {
+struct ActorState {
+    beyond_the_stars::AgentId avoidanceId{};
+    beyond_the_stars::PathResult route;
+    beyond_the_stars::MovementController controller;
+    Vec3 position{}, velocity{}, preferred{};
+    std::vector<Vec3> trail;
+    bool runnable{}, arrived{};
+    std::string status;
+    double queryMs{};
+};
+class Runner {
+public:
+    static constexpr float timeStep = 1.F / 60.F;
+    bool rebuild(const Document& document);
+    bool reset(const Document& document);
+    bool step(const Document& document);
+    [[nodiscard]] bool current(const Document& document) const;
+    [[nodiscard]] const std::vector<ActorState>& actors() const {
+        return actors_;
+    }
+    [[nodiscard]] const beyond_the_stars::GroundDebugSnapshot& groundDebug() const {
+        return debug_;
+    }
+    [[nodiscard]] const std::shared_ptr<beyond_the_stars::Volume>& volume() const {
+        return volume_;
+    }
+    [[nodiscard]] const std::vector<beyond_the_stars::Int3>& voxels() const {
+        return voxels_;
+    }
+    double buildMs{}, stepMs{}, seconds{};
+    float minimumSeparation{std::numeric_limits<float>::infinity()};
+    std::size_t blockedSteps{};
+    std::string message;
+
+private:
+    bool halted_{};
+    std::uint64_t revision_{std::numeric_limits<std::uint64_t>::max()};
+    std::unique_ptr<beyond_the_stars::GroundNavigationProvider> ground_;
+    std::shared_ptr<beyond_the_stars::Volume> volume_;
+    beyond_the_stars::GroundDebugSnapshot debug_;
+    std::vector<beyond_the_stars::Int3> voxels_;
+    std::unique_ptr<beyond_the_stars::LocalAvoidanceSystem> avoidance_;
+    std::vector<ActorState> actors_;
+};
+} // namespace bts_editor

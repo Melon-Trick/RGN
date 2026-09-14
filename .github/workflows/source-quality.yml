@@ -18,6 +18,11 @@ on:
       - "test/lab/**"
       - "test/benchmarks/**"
       - "tools/rerun/src/**"
+      - "tools/editor/src/**"
+      - "tools/editor/include/**"
+      - "tools/editor/tests/**"
+      - "tools/scene/**"
+      - "platforms/minecraft/tools/editor/**"
       - "bindings/java/src/**"
       - "platforms/minecraft/buildSrc/src/**"
       - ".github/workflows/source-quality.yml"
@@ -37,6 +42,11 @@ on:
       - "test/lab/**"
       - "test/benchmarks/**"
       - "tools/rerun/src/**"
+      - "tools/editor/src/**"
+      - "tools/editor/include/**"
+      - "tools/editor/tests/**"
+      - "tools/scene/**"
+      - "platforms/minecraft/tools/editor/**"
       - "bindings/java/src/**"
       - "platforms/minecraft/buildSrc/src/**"
       - ".github/workflows/source-quality.yml"
@@ -72,7 +82,9 @@ jobs:
           echo '4ae396ffaf2b0d3ef0b73a10b2925e77066f73d57a4ce9078c60e7302bcddec9  build/duplication-tools/pmd.zip' | sha256sum --check
           unzip -q build/duplication-tools/pmd.zip -d build/duplication-tools
       - name: Configure compiler source coverage
-        run: cmake --preset native-dev -G Ninja -DBEYONDTHESTARS_NATIVE_INSTALL=OFF
+        run: |
+          sudo apt-get install -y libx11-dev libxi-dev libxcursor-dev libgl1-mesa-dev
+          cmake --preset native-dev -G Ninja -DBEYONDTHESTARS_NATIVE_INSTALL=OFF -DBEYONDTHESTARS_BUILD_EDITOR=ON
       - name: Check all candidates and parser coverage
         run: bash tools/lint/run_reviewed_duplication_audit.sh
       - uses: actions/upload-artifact@v4

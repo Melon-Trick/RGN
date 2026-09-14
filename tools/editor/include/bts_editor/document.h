@@ -1,0 +1,115 @@
+#pragma once
+#include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/test_lab/scenario.h>
+#include <beyond_the_stars/world/geometry/triangle_soup.h>
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace bts_editor {
+using beyond_the_stars::Aabb;
+using beyond_the_stars::Triangle;
+using beyond_the_stars::Vec3;
+
+enum class Layer : std::size_t {
+    terrain,
+    wireframe,
+    vertices,
+    navmesh,
+    corridor,
+    tiles,
+    links,
+    path,
+    actors,
+    velocity,
+    avoidance,
+    trails,
+    bounds,
+    voxels,
+    count
+};
+struct LayerDefinition {
+    const char* name;
+    const char* explanation;
+    std::array<float, 3> color;
+    bool initial;
+};
+inline constexpr std::array<LayerDefinition, static_cast<std::size_t>(Layer::count)>
+    layerDefinitions{{{"Terrain", "Surface source", {.42F, .51F, .60F}, true},
+                      {"Aretes", "Triangles du terrain", {.22F, .29F, .36F}, false},
+                      {"Sommets", "Positions des vertices", {.94F, .78F, .34F}, false},
+                      {"Navmesh", "Polygones navigables", {.12F, .72F, .68F}, true},
+                      {"Corridors", "Surfaces retenues par les chemins", {.16F, .83F, .62F}, true},
+                      {"Tuiles", "Limites des tuiles natives", {.58F, .50F, .95F}, false},
+                      {"Liens", "Sauts et chutes generes", {.95F, .35F, .62F}, true},
+                      {"Chemins", "Routes calculees par acteur", {.98F, .70F, .25F}, true},
+                      {"Acteurs", "Corps et destinations", {.96F, .80F, .39F}, true},
+                      {"Vitesses", "Vitesse appliquee", {.95F, .96F, .97F}, false},
+                      {"Avoidance", "Rayon de perception des voisins", {.68F, .49F, .91F}, false},
+                      {"Traces", "Positions executees", {.98F, .51F, .28F}, true},
+                      {"Limites", "Bornes du monde", {.52F, .58F, .70F}, false},
+                      {"Voxels", "Cellules occupees du volume", {.65F, .43F, .82F}, false}}};
+
+struct ViewOptions {
+    std::array<bool, layerDefinitions.size()> visible{};
+    bool selectedActorOnly{};
+    bool xray{};
+    int selectedActor{};
+    std::size_t maximumPrimitives{200'000};
+    ViewOptions();
+    [[nodiscard]] bool show(Layer layer) const;
+};
+struct ActorDefinition {
+    std::string name{"Acteur"};
+    Vec3 start{-12, -12, 1};
+    Vec3 goal{12, 12, 1};
+    beyond_the_stars::NavigationAgentProfile profile;
+    beyond_the_stars::MovementControllerSettings controller;
+    beyond_the_stars::QueryOptions query;
+    ActorDefinition() {
+        profile.radius = .4F;
+        profile.maximumSpeed = 3;
+    }
+    bool enabled{true};
+};
+struct Document {
+    std::string name{"Terrain"};
+    std::vector<Triangle> triangles;
+    std::vector<ActorDefinition> actors;
+    beyond_the_stars::test_lab::Scenario procedural;
+    beyond_the_stars::GroundBuildSettings ground;
+    ViewOptions view;
+    float voxelSize{1};
+    bool groundMode{true};
+    std::optional<Aabb> importedBounds;
+    std::uint64_t revision{};
+
+    Document();
+    [[nodiscard]] Aabb bounds() const;
+    void generate();
+    void sculpt(Vec3 center, float radius, float amount);
+    void addBox(Vec3 center, Vec3 size);
+    bool undo();
+    void replaceGeometry(std::vector<Triangle> geometry);
+    [[nodiscard]] std::optional<Vec3> pick(Vec3 origin, Vec3 direction) const;
+
+private:
+    struct GeometryState {
+        std::vector<Triangle> triangles;
+        std::optional<Aabb> bounds;
+    };
+    std::vector<GeometryState> undo_;
+};
+
+[[nodiscard]] Document loadDocument(const std::filesystem::path& path);
+void saveDocument(const Document& document, const std::filesystem::path& path);
+} // namespace bts_editor

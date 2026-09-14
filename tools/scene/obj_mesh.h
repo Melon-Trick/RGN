@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace ground_test {
+namespace bts_scene {
 using beyond_the_stars::Aabb;
 using beyond_the_stars::Triangle;
 using beyond_the_stars::Vec3;
@@ -72,4 +72,4 @@ inline Mesh readObj(const std::string& filename) {
     return result;
 }
 
-} // namespace ground_test
+} // namespace bts_scene

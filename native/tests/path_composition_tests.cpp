@@ -1,5 +1,6 @@
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -148,4 +149,3 @@ int main() {
                   "overlapping or unordered action occurrences must be rejected");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
