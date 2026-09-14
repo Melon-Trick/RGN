@@ -3967,3 +3967,13 @@ hors plages adjacentes et la précision près des arêtes à grandes coordonnée
 Le lot ne change pas le planner et ne transforme pas les six extras en équivalence
 prouvée ; les preuves rouges et les limites temporelles restent conservées.
 [Rapport et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md).
+
+
+### Identité des jonctions — 14 septembre 2026
+
+Deux positions proches ne sont pas une identité topologique. `PathComposer`
+partage un index uniquement pour une position exactement égale dans le même
+volume ; il ne déplace plus une arrivée d’action retenue et ne supprime plus un
+connecteur distinct. L’ajout de points ne crée pas de support de corridor :
+l’audit strict conserve les refus supplémentaires. Régression rouge/verte,
+campagne globale et [preuves](test/benchmarks/reports/junction-endpoints-20260914/README.md).

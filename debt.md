@@ -368,6 +368,14 @@ reproductions historiques, pas une validation du suivi actuel en jeu.
 
 ## STREAM-001 — Coutures Ground détaillées et parité du streaming
 
+Lot endpoints du 14 septembre : la composition conserve maintenant les positions
+exactes des arrivées et connecteurs ; régression rouge/verte, lint strict et
+campagne globale acceptés. L’audit strict demeure refusé : 1 330 → 2 110 points
+hors support attribué, pour 280 973 → 281 877 points. Les nouveaux endpoints ne
+reçoivent aucune couverture implicite. Six extras et 49 différences d’actions
+inchangés. Les deux captures, y compris les refus, restent dans les [preuves](test/benchmarks/reports/junction-endpoints-20260914/README.md).
+
+
 Actualisation du 11 septembre : le rejeu complet Release sur `a69ea794` conserve
 zéro trajet perdu, résultat mal formé, origine hors support et statut inattendu
 sur 1 536 comparaisons. Il rapporte 36 routes supplémentaires et 49 différences

@@ -1,0 +1,24 @@
+{
+  "before": {
+    "queries": 1536,
+    "checked_points": 280973,
+    "unsupported_points": 1330,
+    "lost_routes": 0,
+    "extra_routes": 6,
+    "action_differences": 49,
+    "malformed_routes": 0,
+    "unsupported_origins": 0,
+    "query_errors": 0
+  },
+  "after": {
+    "queries": 1536,
+    "checked_points": 281877,
+    "unsupported_points": 2110,
+    "lost_routes": 0,
+    "extra_routes": 6,
+    "action_differences": 49,
+    "malformed_routes": 0,
+    "unsupported_origins": 0,
+    "query_errors": 0
+  }
+}

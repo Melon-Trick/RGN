@@ -10,11 +10,10 @@
 namespace beyond_the_stars::detail {
 namespace {
 
-constexpr float samePointEpsilonSquared = 1.0e-8F;
-
 bool samePathPoint(const PathPoint& lhs, const PathPoint& rhs) noexcept {
-    return lhs.volume == rhs.volume
-           && distanceSquared(lhs.position, rhs.position) < samePointEpsilonSquared;
+    // A proximity merge can move an already retained action endpoint, or silently drop an
+    // authored connector. Only identical positions can share topology/action point indices.
+    return lhs.volume == rhs.volume && lhs.position == rhs.position;
 }
 
 void appendRevision(Path& destination, PathVolumeRevision revision) {

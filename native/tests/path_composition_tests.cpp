@@ -16,11 +16,47 @@ bool require(bool condition, const char* message) {
         std::cerr << message << '\n';
     return condition;
 }
+
+bool exactJunctions() {
+    using namespace beyond_the_stars;
+    bool ok = true;
+    for (const Vec3 offset : {Vec3{}, Vec3{100, -200, 10}}) {
+        for (const Vec3 delta :
+             {Vec3{0.00005F, 0, 0}, Vec3{0, -0.00005F, 0}, Vec3{0, 0, 0.00005F}}) {
+            const Vec3 landing = offset + Vec3{1, 0, 0};
+            const Vec3 next = landing + delta;
+            Path first;
+            first.points = {{offset}, {landing}};
+            first.discontinuities = {{17, 27, 0, 1}};
+            Path second;
+            second.points = {{next}, {offset + Vec3{2, 0, 0}}};
+            second.discontinuities = {{18, 28, 0, 1}};
+            Path combined = first;
+            const auto range = detail::PathComposer::appendSegment(combined, second);
+            ok &= require(range && combined.points.size() == 4
+                              && combined.points[1].position == landing
+                              && combined.points[2].position == next
+                              && combined.discontinuities[0].exitPathPoint == 1
+                              && combined.discontinuities[1].entryPathPoint == 2,
+                          "nearby segment endpoints must not move an action's landing or takeoff");
+            combined = first;
+            const auto index = detail::PathComposer::appendConnector(combined, {next});
+            ok &= require(index == 2 && combined.points.size() == 3
+                              && combined.points[index].position == next
+                              && combined.points[1].position == landing,
+                          "an explicit connector must preserve its exact requested endpoint");
+            const auto repeated = detail::PathComposer::appendConnector(combined, {next});
+            ok &= require(repeated == index && combined.points.size() == 3,
+                          "exactly identical connectors must still share a point");
+        }
+    }
+    return ok;
+}
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
-    bool ok = true;
+    bool ok = exactJunctions();
     auto snapshot = std::make_shared<NavigationCorridorSnapshot>();
     snapshot->domain = navigation_domains::ground;
     snapshot->source = 1;
@@ -112,3 +148,4 @@ int main() {
                   "overlapping or unordered action occurrences must be rejected");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>

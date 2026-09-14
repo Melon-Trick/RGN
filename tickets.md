@@ -4,9 +4,10 @@ Mis à jour le **14 septembre 2026**. Synthèse des 10 tickets actifs identifié
 [debt.md](debt.md), selon [convention.md](convention.md). Les tickets clos sont
 retirés du suivi actif ; Git conserve leur historique. Les rapports détaillent
 les configurations et limites ; les chiffres d'une clôture sont ceux de son lot.
-La dernière campagne globale validée est celle de `a69ea794` : 87 tests par version
-en complet, 66 en minimal, 21/17 benchmarks, 31 tests du framework Windows/WSL,
-29 variantes streaming et 20 scénarios de catalogues.
+La campagne complète du 14 septembre, `cdf47cf2` avec le correctif des endpoints,
+passe sur la référence `cd3844e1` : 87/88 tests, 21 benchmarks, 29 variantes
+streaming et les catalogues. Le profil minimal reste celui du lot `a69ea794`.
+Le support strict et la fiabilité absolue de l’horloge WSL restent ouverts ; [preuves](test/benchmarks/reports/junction-endpoints-20260914/README.md).
 
 ## Suite prioritaire
 
@@ -19,7 +20,7 @@ en complet, 66 en minimal, 21/17 benchmarks, 31 tests du framework Windows/WSL,
 
 | Ticket | Type | Statut | Acquis | Prochaine action / limite | Preuve |
 | --- | --- | --- | --- | --- | --- |
-| [STREAM-001](debt.md#stream-001) | bug | Partiel | 88 tests fonctionnels ; 1 536 comparaisons ; six extras localisés et leurs 1 488 points couverts ; audit strict intégré | Audit strict refusé sur 1 330 points d’undulating : plages de jonction et arrondis à examiner ; six extras, 49 écarts d’actions et campagne temporelle encore ouverts ; `.btscase` absent | [Audit et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md), [estimations](test/benchmarks/reports/ground-estimates-20260914/README.md) |
+| [STREAM-001](debt.md#stream-001) | bug | Partiel | 88 tests fonctionnels ; campagne globale du 14 septembre acceptée ; 1 536 comparaisons ; endpoints exacts préservés | Endpoints exacts corrigés ; audit strict refusé sur 2 110 points : plages de jonction et arrondis à examiner ; six extras, 49 écarts d’actions et campagne temporelle encore ouverts ; `.btscase` absent | [Audit et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md), [estimations](test/benchmarks/reports/ground-estimates-20260914/README.md) |
 | [LINT-002](debt.md#lint-002) | qualité | Ouvert | 254/270 unités passent ; 21 diagnostics sur 16 unités restent | Traiter les diagnostics, conserver les contrats des fixtures et refaire le scan global | [Dernier état](test/benchmarks/reports/morton-lut/README.md) |
 | [REG-002](debt.md#reg-002) | validation | Partiel | Contrôles partagés et diagnostic de timer interne ; 42 tests Windows/WSL ; pic streaming reproduit, divergence WSL/Windows d'environ 9 % observée avec OpenSSL et attente | Établir une horloge de référence fiable ; ne pas déduire les attentes par CPU moins temps écoulé ni appliquer une correction empirique ; origine des pics non établie | [Mesures et expériences indépendantes](test/benchmarks/reports/stream-diagnostic-20260914/README.md), [catalogues](test/benchmarks/reports/catalog-controls-20260914/README.md) |
 | [SEM-001](debt.md#sem-001) | architecture | Ouvert | Contrat fermé et critères de remplacement identifiés | Identités extensibles, composition déterministe, migration C++/C/Java, coût sans allocation par expansion | [Diagnostic et critères](debt.md#sem-001) |

@@ -1,0 +1,8 @@
+Internal ctest changing into directory: /mnt/c/Users/vriegert/v/BeyondTheStars/build/Linux/native-performance
+Test project /mnt/c/Users/vriegert/v/BeyondTheStars/build/Linux/native-performance
+    Start 40: beyond-the-stars.path-composition
+1/1 Test #40: beyond-the-stars.path-composition ...   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.04 sec

@@ -17,6 +17,7 @@ struct AppendedPathRange {
 };
 
 // Losslessly assembles independently planned path segments and explicit links.
+// Only exactly equal positions in the same volume share a point; proximity is not identity.
 class PathComposer final {
 public:
     [[nodiscard]] static AppendedPathRange appendSegment(Path& destination, const Path& segment);
