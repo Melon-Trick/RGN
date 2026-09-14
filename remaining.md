@@ -338,6 +338,7 @@ Preuves et commandes : [Navigation Studio](tools/editor/README.md),
 - [x] Générer, sculpter, ajouter des solides, annuler et sauvegarder le terrain.
 - [x] Remplacer les demi-vues par deux onglets ; huit primitives paramétriques, sélection 3D, poignées TRS, grille, duplication, suppression et annulation/rétablissement. [Contrats et captures Windows/Linux](test/benchmarks/reports/editor-objects-20260914/README.md).
 - [x] Afficher et filtrer les véritables régions Recast ; préserver les objets dans le schéma JSON 2 et relire le schéma 1.
+- [x] Corriger le refus d'une traversée d'arête réelle révélé par une boucle d'agent, sans epsilon ; conserver la régression native rouge/verte et 168 métriques sur 21 benchmarks. [Preuves STREAM-001](test/benchmarks/reports/ground-shared-edge-20260914/README.md).
 - [x] Importer OBJ Recast, scénario JSON et fixture `.btscase` du codec Java réel.
 - [x] Placer départ/arrivée, afficher chemins, navmesh, liens, tuiles, vertices et voxels.
 - [x] Runner natif multi-acteurs, pas/reset et calques expliqués ; blocage ORCA explicite.

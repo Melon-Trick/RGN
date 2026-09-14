@@ -585,6 +585,33 @@ int main(int argc, char** argv) {
     using namespace beyond_the_stars;
     bool ok = true;
     ok &= multiSnapshotUnion();
+    {
+        // Captured from the seventh leg of a native editor loop. Both endpoints are
+        // inside the corridor; opposite evaluations of its shared edge must agree.
+        auto captured = corridor();
+        constexpr float z = .2000000328F;
+        captured->vertices = {{-15.10000038F, 7.400001049F, z},
+                              {-.09999936819F, 15.20000076F, z},
+                              {-15.10000038F, -.09999936819F, z},
+                              {15.20000076F, 7.400001049F, z},
+                              {15.20000076F, -.09999936819F, z},
+                              {-.09999936819F, -15.10000038F, z}};
+        captured->triangles = {{0, 1, 2}, {1, 3, 2}, {3, 4, 2}, {4, 5, 2}};
+        captured->cells = {{1, 0, 6, 6, 0, 4, false}};
+        const Vec3 from{-3.811447144F, 2.704636574F, z};
+        const Vec3 to{-3.811915636F, 2.687976599F, z};
+        for (const bool reversed : {false, true}) {
+            if (reversed)
+                std::reverse(captured->triangles.begin(), captured->triangles.end());
+            GroundTrajectoryConstraint constraint(captured, .1F, 128);
+            ok &=
+                require(constraint.valid() && constraint.contains(from) && constraint.contains(to),
+                        "captured corridor and both crossing endpoints must be valid");
+            ok &= require(constraint.permitsSegment(from, to, 0)
+                              && constraint.permitsSegment(to, from, 0),
+                          "a captured shared-edge crossing must remain covered in both directions");
+        }
+    }
     ok &= loopCompletion(argc == 2 ? &evidence : nullptr);
     ok &= argc != 2 || static_cast<bool>(evidence);
     ok &= fallbackSteering();

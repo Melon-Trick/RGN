@@ -3996,3 +3996,11 @@ L'éditeur sera le point d'entrée visuel du laboratoire après raccordement de 
 physique et de sa timeline ; retirer alors Rerun avec ses consommateurs migrés,
 selon [l'audit](tools/editor/TOOL_AUDIT.md). Conserver les contrôles de régression
 automatisés et les renderers scientifiques qui remplissent un autre rôle.
+
+### Clipping des arêtes partagées — STREAM-001
+
+Les deux faces doivent calculer l'intersection avec une arête depuis la même
+origine, puis rétablir leur orientation. Conserver des intervalles stricts plutôt
+que masquer l'écart d'arrondi par un epsilon. Le cas capturé par une boucle du
+runner devient un contrat natif indépendant de l'éditeur.
+[Rouge/vert et métriques](test/benchmarks/reports/ground-shared-edge-20260914/README.md).

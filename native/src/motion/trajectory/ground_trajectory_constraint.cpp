@@ -78,6 +78,17 @@ bool clip(double start, double end, double& first, double& last) noexcept {
     return first <= last;
 }
 
+bool clipSurfaceEdge(Vec3 a, Vec3 b, Vec3 start, Vec3 end, double& first, double& last) noexcept {
+    // Adjacent faces traverse their common edge in opposite directions. Evaluate
+    // both from the same anchor so their crossing fractions are complementary
+    // even when the two algebraically equivalent determinants round differently.
+    const bool reversed = coordinates(b) < coordinates(a);
+    if (reversed)
+        std::swap(a, b);
+    const double orientation = reversed ? -1.0 : 1.0;
+    return clip(orientation * side(a, b, start), orientation * side(a, b, end), first, last);
+}
+
 double heightError(const SurfaceTriangle& triangle, Vec3 point) noexcept {
     const Vec3 origin = triangle.vertices.front();
     return delta(point.z, origin.z) - triangle.slopeX * delta(point.x, origin.x)
@@ -189,9 +200,7 @@ struct GroundTrajectoryConstraint::Implementation {
             for (std::size_t sideIndex = 0; sideIndex < 3; ++sideIndex) {
                 const Vec3 start = triangle.vertices[sideIndex];
                 const Vec3 end = triangle.vertices[(sideIndex + 1) % 3];
-                inside =
-                    inside
-                    && clip(side(start, end, edge.start), side(start, end, edge.end), first, last);
+                inside = inside && clipSurfaceEdge(start, end, edge.start, edge.end, first, last);
             }
             if (inside && first < last)
                 covered.emplace_back(first, last);
@@ -235,7 +244,7 @@ struct GroundTrajectoryConstraint::Implementation {
             for (std::size_t i = 0; i < triangle.vertices.size(); ++i) {
                 const Vec3 a = triangle.vertices[i];
                 const Vec3 b = triangle.vertices[(i + 1) % triangle.vertices.size()];
-                covered = covered && clip(side(a, b, start), side(a, b, end), first, last);
+                covered = covered && clipSurfaceEdge(a, b, start, end, first, last);
             }
             const double startError = heightError(triangle, start);
             const double endError = heightError(triangle, end);
