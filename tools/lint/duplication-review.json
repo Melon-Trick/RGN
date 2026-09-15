@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "date": "2026-09-14",
+  "date": "2026-09-15",
   "scope": "All Tree-sitter sizes, all 12 CPD passes at 100 tokens, libclang supplement for all flagged files; inactive branches covered by raw CPD.",
   "decisions": {
     "empty": "Corps vide : constructeur dont le travail est dans la liste d’initialisation, destructeur par défaut ou hook volontairement inactif. Aucun algorithme exécutable à extraire du corps vide.",
@@ -12,29 +12,23 @@
     "registry": "Façades de registres fortement typées : handles et valeurs différents, validations propres à chaque service. Insertion/effacement/clear et émission des événements sont maintenant possédés par registry_event_emitter ; les façades conservent leur contrat public.",
     "morton-tables": "Tables Morton pré-calculées : séquences de valeurs répétées dans des tables 2D/3D et axes différents. Ce sont des données de codage indexées, pas des méthodes dupliquées ; leur disposition évite des décalages et chargements supplémentaires.",
     "morton-policies": "Variantes Morton 2D/3D, LUT décalées/non décalées, sélecteurs matériels et arrêts anticipés. Largeurs, masques, tables et nombre de tours diffèrent. La boucle des deux décodeurs 3D for a été partagée et bornée ; les variantes restantes gardent leur stratégie distincte.",
-    "precision": "Les diagnostics soustraient des WorldVector en double ; le replay soustrait des Vec3 en float avant élargissement. Les liens et coordonnées appartiennent à ces deux contrats. Une factorisation en double modifierait l’arrondi du replay.",
     "orientation": "cross2 du maillage de détail et TriArea2D de requête ont des signes opposés. La normalisation des identifiants masque cette différence ; conserver leurs conventions géométriques distinctes.",
     "geometry-primitives": "Expressions vectorielles élémentaires appartenant à des représentations distinctes (tableau Ground, Vector3 reciprocal, Vec3 public), ou paramètres d’axes différents. Les opérations Ground réellement partagées sont déjà dans ground_vector_math ; les autres contrats gardent leurs types, ordre et conventions.",
     "stencils": "Parcours orientés du champ compact : passes avant/arrière, voisins cardinaux/diagonaux, poids ou saturation distincts. L’ordre des lectures et mises à jour fait partie de l’algorithme ; une substitution des identifiants ne prouve pas l’équivalence des passes.",
     "half-edges": "Les deux parcours construisent puis relient les demi-arêtes. Le bloc commun s’arrête avant les traitements différents des orientations ; conserver les deux phases ordonnées, sans mélanger création et appariement.",
     "funnel": "Branches gauche/droite du funnel et reprise stricte/permissive de triangulation : signes, apex/portails et admissibilité diffèrent. Les prédicats communs de diagonale sont déjà paramétrés ; les politiques de traversée restent explicites.",
     "ground-links": "Parcours de liens Ground suivant des rôles différents : murs, voisins accessibles, portails entrant/sortant et connexions off-mesh. Les filtres, destinations, sorties et conditions d’arrêt sont propres à chaque requête ; le préfixe de parcours seul ne définit pas une même opération.",
-    "ground-sampling": "Sélection globale ou depuis un cercle accessible : ensembles visités et statuts de sortie différents. Calcul d’aire et tirage sur le polygone sont désormais communs ; la sélection et la projection gardent leurs responsabilités.",
     "ground-storage": "Allocateurs et destructeurs typés Ground, structures et buffers distincts. Le protocole callback, les hints et les membres libérés restent propres à chaque famille ; garder les signatures et l’ordre de libération de leur propriétaire.",
     "ground-build-policy": "Préparation de construction Ground : même forme de parcours ou de déclaration mais régions/aires/flags, quantification min/max et politiques de filtre distinctes. Empreinte de grille, insertion/copie de contours, fusion choisie et remappage sont déjà partagés ; les écritures métier restantes restent explicites.",
     "search-state": "Recherche par coordonnées et recherche cinématique : états parents, heading et clé de visite distincts. L’ordre et l’extraction de frontière sont déjà communs ; construction et reconstruction conservent leurs représentations et erreurs propres.",
-    "interruption-result": "Les wrappers délèguent annulation/échéance à query_detail::interruptionStatus. Ils ne conservent que le résultat optionnel et les messages propres aux requêtes Ground ou Volume.",
     "io-direction": "Lecture et écriture ont un sens opposé et des types de buffers const/mutables différents. Les primitives entières communes sont centralisées ; conserver les deux contrats de flux et leurs effets distincts.",
     "state-access": "Accès et mutation de services distincts : verrouillage local, résolution du handle, champs et états de retour typés. La ressemblance de la garde ne permet pas d’unifier propriétaires, clés et durée de vie.",
     "corridor-buffers": "Vues de vertices et triangles : buffers, indices, compteurs et types d’éléments différents. Chaque vue valide sa propre plage puis expose un span typé ; aucun parcours de géométrie dupliqué à déplacer.",
     "settings": "Schémas de configuration et copies immuables : noms de clés, bornes, valeurs par défaut, paramètres remplacés et messages distincts. La normalisation efface ces différences ; les validations numériques réellement identiques ont rejoint leur propriétaire de domaine.",
-    "event-wiring": "Enregistrement explicite de types d’événements et construction de records typés. Chaque abonnement cible un événement/handler distinct ; les vérifications de nullité et tables de câblage ne constituent pas des algorithmes interchangeables.",
     "diagnostic-schema": "Champs de diagnostics, replay et représentation graphique explicitement nommés. Écriture du format, lecture du format et objets de sortie ont des schémas différents ; les conversions et messages communs confirmés sont déjà partagés.",
     "clock-expression": "Adaptateurs locaux d’une expression chrono vers les nanosecondes, attachés aux mesures de construction et streaming. Pas de politique de temps indépendante à unifier ; conserver les noms et les unités de chaque métrique.",
     "batch-query": "Boucles d’adaptation batch vers deux requêtes et deux types de résultats distincts (projection et navigabilité). Les requêtes unitaires possèdent déjà leur algorithme ; garder les surfaces batch typées.",
     "boundary-axes": "Énumération explicite des six faces et permutations d’axes d’une frontière. Les signes et plans changent ; la vérification géométrique commune est déjà la fonction connected/rangesOverlap.",
-    "hierarchy-aggregation": "Agrégations distinctes des enfants présents et complètement occupés. Le premier parcours publie aussi l’ensemble des parents ; le second ne renseigne que leur masque de complétude. Conserver ces deux passes et leurs destinations distinctes ; le petit calcul parent/index est le préfixe commun signalé.",
-    "java-record-contract": "Constructeurs et petits adaptateurs Java typés : nullité des champs, copie d’un record, conversion de coordonnées ou appel à un service précis. Les types, champs obligatoires et destinataires changent ; la normalisation efface ces contrats, sans révéler une même opération métier.",
     "editor-layer-data": "Table déclarative des seize calques : chaque ligne possède un nom, une explication, une couleur et un état initial distincts. Le renderer et le panneau consomment cette unique table ; la normalisation CPD efface ces données et ne révèle aucun algorithme recopié.",
     "query-interruption-results": "Les deux adaptateurs Ground et recherche partagent déjà query_detail::interruptionStatus pour décider annulation/délai. Ils publient des diagnostics de domaine différents dans PathResult ; la normalisation efface ces messages. Conserver cette traduction locale des résultats, sans seconde règle de décision.",
     "editor-json-macros": "Les macros nlohmann de sérialisation sont instanciées pour des politiques natives de types et champs distincts. La portée macro fournie par libclang ne contient pas de tokens de corps ordinaire ; le compilateur a validé les expansions. Le mapping est partagé par lecture et écriture, aucun sérialiseur parallèle manuscrit."
@@ -1046,161 +1040,6 @@
       ]
     },
     {
-      "id": "4d3328111e9e59e50de24d115a3aba80f8cb4e533b0bf2294cdc5637a1c0a95b",
-      "decision": "empty",
-      "detector": "tree-sitter/exact",
-      "scope": "production",
-      "size": "empty",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:9-9",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:17-17",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:25-25",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:34-34",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:44-44",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:106-106",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:113-113",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:121-121",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:129-129",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:136-136",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:144-144",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:263-263",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:275-275",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:283-283",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:293-293",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:310-310",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:347-347",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:353-353",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:363-363",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:374-374",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:381-381",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:388-388",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:403-403",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:412-412",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:423-423",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:439-439",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:451-451",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:457-457",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:467-467",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:476-476",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:487-487",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:513-513",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:523-523",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:532-532",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:544-544",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:553-553",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:565-565",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:574-574",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:585-585",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:602-602",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:633-633",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:650-650",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:660-660",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:676-676",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:698-698",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:715-715",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:726-726",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:736-736",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:746-746",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:753-753",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:770-770",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:781-781",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:789-789",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:813-813",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:820-820",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:835-835",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:854-854",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:864-864",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeActionCodec.java:23-23",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeGroundDebug.java:22-22",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeGroundInfo.java:12-12",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeLibraryLoader.java:13-13",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeMemory.java:77-77",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:7-7",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:10-10",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:17-17",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:28-28",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:33-33",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:43-43",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:52-52",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:58-58",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:67-67",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:74-74",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:82-82",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:95-95",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:100-100",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:108-108",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:115-115",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:124-124",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:134-134",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:141-141",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:153-153",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:159-159",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:170-170",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:175-175",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:184-184",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:191-191",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:200-200",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:210-210",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:215-215",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:221-221",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:226-226",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:232-232",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:241-241",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:251-251",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:263-263",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:268-268",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:278-278",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:289-289",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:295-295",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:302-302",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:317-317",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:327-327",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/NavigationActions.java:12-12",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/NavigationDomains.java:15-15",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundLodTransport.java:22-22",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/TrajectoryCodec.java:14-14",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/runtime/NativeResource.java:99-99",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/RotationSmoothingStrategies.java:14-14",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/strategy/SnapRotationStrategy.java:18-19",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/camera/CameraParameterValidation.java:5-5",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/movement/MovementParameterValidation.java:5-5",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/world/VectorComponentValidation.java:5-5",
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationFailureReportJson.java:24-24",
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationReplayCaseCodec.java:26-26",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/bootstrap/NativeLibraryBootstrap.java:10-10",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/config/MinecraftNavigationProfile.java:20-20",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/diagnostics/GroundDebugSnapshotMapper.java:23-23",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/diagnostics/SelectedCorridorMapper.java:10-10",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/MinecraftMotionPlanMapper.java:20-20",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/MovementActuationPolicy.java:5-5",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/session/GroundNavigationQuery.java:9-9",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/hud/HudTextFitter.java:10-10",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationCorridorSceneComposer.java:15-15",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationGeometrySampler.java:11-11",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationMeshSceneComposer.java:33-33",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationRenderFocus.java:11-11",
-        "platforms/minecraft/common/replay/src/main/java/fr/vriege/beyondthestar/platform/minecraft/replay/NavigationReplayCommand.java:14-14",
-        "platforms/minecraft/common/replay/src/main/java/fr/vriege/beyondthestar/platform/minecraft/replay/NavigationReplayCorpusCommand.java:17-17",
-        "platforms/minecraft/common/world/src/main/java/fr/vriege/beyondthestar/platform/minecraft/world/coordinate/MinecraftNavigationCoordinates.java:6-6",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/api/MinecraftNavigation.java:12-12",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/command/BeyondTheStarsCommandCatalog.java:25-25",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/command/FabricClientCommandAdapter.java:16-16",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/command/FabricNavigationCommands.java:5-5",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/config/NavigationSettingsStore.java:19-19"
-      ]
-    },
-    {
-      "id": "ae9122682ea80c1c072edd491009940e5b68b60d035d0c9d2edfb9f6e08c3226",
-      "decision": "short-contract",
-      "detector": "tree-sitter/exact",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/world/WorldVector.java:6-8",
-        "platforms/minecraft/common/world/src/main/java/fr/vriege/beyondthestar/platform/minecraft/world/coordinate/NavigationVector.java:6-8"
-      ]
-    },
-    {
       "id": "9b581007a391f9990722201f4476fce15c4fe42c134c1b24b362d3413cbf8f63",
       "decision": "short-contract",
       "detector": "tree-sitter/exact",
@@ -1214,17 +1053,6 @@
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/scheduler/NavigationScheduler.java:38-40",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/world/NavigationVolume.java:42-44",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/world/NavigationWorld.java:36-38"
-      ]
-    },
-    {
-      "id": "68702a1a1fd4e043c6f38df210fdf04e1dc61e0df91742c6aa37b730aca874f7",
-      "decision": "short-contract",
-      "detector": "tree-sitter/exact",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/runtime/NativeException.java:36-38",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/session/MinecraftNavigationModule.java:103-105"
       ]
     },
     {
@@ -1255,62 +1083,6 @@
       ]
     },
     {
-      "id": "8cd9c80e48f01e05df35b71674f56de9a3f7a622408348f81b829763fed1ff40",
-      "decision": "short-contract",
-      "detector": "tree-sitter/exact",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/diagnostics/GroundDebugSnapshotMapper.java:111-113",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/GroundLinkExecution.java:76-78",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/NativeRouteFollower.java:244-246"
-      ]
-    },
-    {
-      "id": "2e0e5f7d6dc49a182e7612c04e19ef9de4ec36c17287eb34bfef4950d31dc17d",
-      "decision": "short-contract",
-      "detector": "tree-sitter/exact",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/commands/src/main/java/fr/vriege/beyondthestar/platform/minecraft/command/CommandSpec.java:61-63",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/capture/WorldGeometry.java:30-32"
-      ]
-    },
-    {
-      "id": "76a1193bf3257028d868de38a909c77ba14d42b7b19796be5be4588967d37386",
-      "decision": "short-contract",
-      "detector": "tree-sitter/exact",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldScene.java:13-15",
-        "platforms/minecraft/common/runtime/src/main/java/fr/vriege/beyondthestar/platform/minecraft/runtime/PlatformRuntime.java:29-31"
-      ]
-    },
-    {
-      "id": "41e0270b106327448b8883c38f776ee2aa44714f4487c2ef3d4825cfa03f9db0",
-      "decision": "short-contract",
-      "detector": "tree-sitter/exact",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/ground/GroundDebugLink.java:33-35",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationMeshLink.java:26-28"
-      ]
-    },
-    {
-      "id": "ac103699aab2db00dfca6cf21ec1abdd625e885798770a1d450ad53c8ea93fc5",
-      "decision": "short-contract",
-      "detector": "tree-sitter/exact",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/config/MovementCameraPolicy.java:12-14",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/NativeRouteFollower.java:53-55"
-      ]
-    },
-    {
       "id": "b82b40932b065cbc0d032f6dbc223aa625af31fa59e85acb8f9577cb9e6e0352",
       "decision": "short-contract",
       "detector": "tree-sitter/exact",
@@ -1325,50 +1097,6 @@
       ]
     },
     {
-      "id": "9f140023081cc0a72986408efe03b11fa945d112b79e1f59b8990bd8b13d2d68",
-      "decision": "short-contract",
-      "detector": "tree-sitter/exact",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/camera/CameraIntentEvent.java:8-10",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/movement/MovementIntentEvent.java:8-10"
-      ]
-    },
-    {
-      "id": "b4c4d197a250207da4c82678fd6c29674cb4545b2511b41949c3c349fd6bab01",
-      "decision": "short-contract",
-      "detector": "tree-sitter/exact",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/session/MinecraftNavigationModule.java:716-718",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/command/BeyondTheStarsCommandCatalog.java:258-260"
-      ]
-    },
-    {
-      "id": "d6ef5b453ef65748076af61055b07e0eb00592feceef72dfd2e816d8b277c6f0",
-      "decision": "short-contract",
-      "detector": "tree-sitter/exact",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldBox.java:26-28",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldTriangle.java:24-26"
-      ]
-    },
-    {
-      "id": "7ff3ddee72930de78d7e008fbe15298b54e92eb532ab9ef0e33709ad4220af59",
-      "decision": "short-contract",
-      "detector": "tree-sitter/exact",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/commands/src/main/java/fr/vriege/beyondthestar/platform/minecraft/command/CommandSpec.java:65-67",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/capture/WorldGeometry.java:34-36"
-      ]
-    },
-    {
       "id": "0520c8dbeaa0c64fe257f2d5a7b78b2910dc518c425b06dfb0591b3ca65b27fc",
       "decision": "short-contract",
       "detector": "tree-sitter/exact",
@@ -1378,17 +1106,6 @@
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngineRequest.java:16-18",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/query/corridor/NavigationCorridor.java:31-33",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/MotionPlan.java:32-34"
-      ]
-    },
-    {
-      "id": "c7eb22b07b0b183f86c14b14525a9a7193096f124ddba0fc979bf338b8f8c9a2",
-      "decision": "short-contract",
-      "detector": "tree-sitter/exact",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/camera/CameraActuationEvent.java:8-10",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/movement/MovementActuationEvent.java:8-10"
       ]
     },
     {
@@ -1579,17 +1296,6 @@
       ]
     },
     {
-      "id": "c0143c06402067b9e36575c73cd8d7736316d50bc4919a00509c55b836d2db03",
-      "decision": "verification",
-      "detector": "tree-sitter/exact",
-      "scope": "verification",
-      "size": "short",
-      "occurrences": [
-        "native/tests/ground_publication_failure_tests.cpp:61-65",
-        "native/tests/navigation_engine_tests.cpp:74-76"
-      ]
-    },
-    {
       "id": "956a150a31398ccc4022fbdeaf4c786276896903ed88cae95c1e061839720917",
       "decision": "verification",
       "detector": "tree-sitter/exact",
@@ -1661,17 +1367,6 @@
         "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGroundStreamingStateTest.java:95-97",
         "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGuidedLinkTest.java:153-155",
         "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaSurfaceCorridorTest.java:125-127"
-      ]
-    },
-    {
-      "id": "b25d741ca5a1f77a37b32bd8e5615cd3845b9fab4a236f8d70c83e4e2aedffd6",
-      "decision": "verification",
-      "detector": "tree-sitter/exact",
-      "scope": "verification",
-      "size": "substantial",
-      "occurrences": [
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaMotionPlanTest.java:225-255",
-        "platforms/minecraft/common/navigation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/NativeRouteFollowerNativeTest.java:441-470"
       ]
     },
     {
@@ -3964,176 +3659,6 @@
       ]
     },
     {
-      "id": "e753af012030f6a90b218f2b05678187c7bca8c82b40651e3095434f97e50ebc",
-      "decision": "empty",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "empty",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:9-9",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:17-17",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:25-25",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:34-34",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:44-44",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:106-106",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:113-113",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:121-121",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:129-129",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:136-136",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:144-144",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:263-263",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:275-275",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:283-283",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:293-293",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:310-310",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:347-347",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:353-353",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:363-363",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:374-374",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:381-381",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:388-388",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:403-403",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:412-412",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:423-423",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:439-439",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:451-451",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:457-457",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:467-467",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:476-476",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:487-487",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:513-513",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:523-523",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:532-532",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:544-544",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:553-553",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:565-565",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:574-574",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:585-585",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:602-602",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:633-633",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:650-650",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:660-660",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:676-676",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:698-698",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:715-715",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:726-726",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:736-736",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:746-746",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:753-753",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:770-770",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:781-781",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:789-789",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:813-813",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:820-820",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:835-835",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:854-854",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:864-864",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeActionCodec.java:23-23",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeGroundDebug.java:22-22",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeGroundInfo.java:12-12",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeLibraryLoader.java:13-13",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeMemory.java:77-77",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:7-7",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:10-10",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:17-17",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:28-28",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:33-33",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:43-43",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:52-52",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:58-58",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:67-67",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:74-74",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:82-82",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:95-95",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:100-100",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:108-108",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:115-115",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:124-124",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:134-134",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:141-141",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:153-153",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:159-159",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:170-170",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:175-175",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:184-184",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:191-191",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:200-200",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:210-210",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:215-215",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:221-221",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:226-226",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:232-232",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:241-241",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:251-251",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:263-263",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:268-268",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:278-278",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:289-289",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:295-295",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:302-302",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:317-317",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:327-327",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/NavigationActions.java:12-12",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/NavigationDomains.java:15-15",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundLodTransport.java:22-22",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/TrajectoryCodec.java:14-14",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/runtime/NativeResource.java:99-99",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/RotationSmoothingStrategies.java:14-14",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/strategy/SnapRotationStrategy.java:18-19",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/camera/CameraParameterValidation.java:5-5",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/movement/MovementParameterValidation.java:5-5",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/world/VectorComponentValidation.java:5-5",
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationFailureReportJson.java:24-24",
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationReplayCaseCodec.java:26-26",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/bootstrap/NativeLibraryBootstrap.java:10-10",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/config/MinecraftNavigationProfile.java:20-20",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/diagnostics/GroundDebugSnapshotMapper.java:23-23",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/diagnostics/SelectedCorridorMapper.java:10-10",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/MinecraftMotionPlanMapper.java:20-20",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/MovementActuationPolicy.java:5-5",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/session/GroundNavigationQuery.java:9-9",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/hud/HudTextFitter.java:10-10",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationCorridorSceneComposer.java:15-15",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationGeometrySampler.java:11-11",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationMeshSceneComposer.java:33-33",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationRenderFocus.java:11-11",
-        "platforms/minecraft/common/replay/src/main/java/fr/vriege/beyondthestar/platform/minecraft/replay/NavigationReplayCommand.java:14-14",
-        "platforms/minecraft/common/replay/src/main/java/fr/vriege/beyondthestar/platform/minecraft/replay/NavigationReplayCorpusCommand.java:17-17",
-        "platforms/minecraft/common/world/src/main/java/fr/vriege/beyondthestar/platform/minecraft/world/coordinate/MinecraftNavigationCoordinates.java:6-6",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/api/MinecraftNavigation.java:12-12",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/command/BeyondTheStarsCommandCatalog.java:25-25",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/command/FabricClientCommandAdapter.java:16-16",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/command/FabricNavigationCommands.java:5-5",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/config/NavigationSettingsStore.java:19-19"
-      ]
-    },
-    {
-      "id": "6f908562bcd320f326b41e9b2db649282beaef9aa48fa35eb41cfc0938dc519b",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/RotationSmoothingProfile.java:35-37",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/RotationSmoothingProfile.java:39-41",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/RotationSmoothingProfile.java:43-45",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/RotationSmoothingProfile.java:47-49",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/RotationSmoothingProfile.java:51-53"
-      ]
-    },
-    {
-      "id": "c41b7132708014c8232bf0ac37ee9e5ff2b862836048934ad9b5cae686a42d13",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/actions/NavigationActionPolicy.java:24-26",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/FailureDetails.java:40-42",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/hud/HudPanel.java:40-42"
-      ]
-    },
-    {
       "id": "fc39560a55b0db966f925877697f79560b6e771099fed14f990a10cf3cdb443c",
       "decision": "short-contract",
       "detector": "tree-sitter/normalized",
@@ -4158,18 +3683,6 @@
       ]
     },
     {
-      "id": "4a4b5d60aade6b00430bcaae8b0427202cca99668be47f0ff358ae0ce4ead548",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/commands/src/main/java/fr/vriege/beyondthestar/platform/minecraft/command/CommandSpec.java:31-33",
-        "platforms/minecraft/common/commands/src/main/java/fr/vriege/beyondthestar/platform/minecraft/command/CommandSpec.java:36-38",
-        "platforms/minecraft/common/commands/src/main/java/fr/vriege/beyondthestar/platform/minecraft/command/CommandSpec.java:41-43"
-      ]
-    },
-    {
       "id": "83e22b0d887d48da8745cadeeb227e1e49abb7bb89e20e9ad656954b1a42c6dd",
       "decision": "short-contract",
       "detector": "tree-sitter/normalized",
@@ -4179,50 +3692,6 @@
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGeometry.java:38-40",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGeometry.java:80-82",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinks.java:41-43"
-      ]
-    },
-    {
-      "id": "49e3fd72759e9922d587b83e925b635893eb6c435f60a47c9e731e2393c72145",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/api/MinecraftNavigation.java:46-48",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/api/MinecraftNavigation.java:54-56"
-      ]
-    },
-    {
-      "id": "0d360275862112334a5c55d44fec6445d30209e2d0b7d26517d2a452e5eb0b7b",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/concurrent/LatestTaskExecutor.java:36-38",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/api/MinecraftNavigation.java:34-36"
-      ]
-    },
-    {
-      "id": "4dcf6168666e98fd64d45c6fa88fc04cb68a5d40e58ecf0a2c423eed04f07480",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/api/MinecraftNavigation.java:18-20",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/api/MinecraftNavigation.java:26-28"
-      ]
-    },
-    {
-      "id": "5690f565099aaf45e2608c700d4d3dd20fff1b02d5a4d4d3aabe73794b1da055",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/session/MinecraftNavigationModule.java:664-666",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/capture/FabricWorldCaptureModule.java:448-450"
       ]
     },
     {
@@ -4237,22 +3706,6 @@
       ]
     },
     {
-      "id": "1a726e6e15d4339ff7acfaea383adb0e021aac9fb74a7e2f4dd12aea0a765b99",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/geometry/TriangleMesh.java:60-63",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:1035-1037",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/NavigationActions.java:20-22",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundLodBuildException.java:60-62",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundStream.java:55-57",
-        "platforms/minecraft/common/testkit/src/main/java/fr/vriege/beyondthestar/platform/minecraft/testkit/EventRecorder.java:17-19",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/config/TypedProperties.java:78-80"
-      ]
-    },
-    {
       "id": "848a55a8325e5bf44fb1d5952a1260fc04449f8f5b80d8bbdeeeeba45f68d4f6",
       "decision": "short-contract",
       "detector": "tree-sitter/normalized",
@@ -4261,28 +3714,6 @@
       "occurrences": [
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:670-689",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:691-710"
-      ]
-    },
-    {
-      "id": "86170423213497336b91569a587f6a94f940fb2ec13599d1164654f33a6a5e80",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldScene.java:13-15",
-        "platforms/minecraft/common/runtime/src/main/java/fr/vriege/beyondthestar/platform/minecraft/runtime/PlatformRuntime.java:29-31"
-      ]
-    },
-    {
-      "id": "bc84f604dea46282f5a78a8b19ba6bc3f882bd9539c56915291bbbea45dbccec",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/world/WorldVector.java:6-8",
-        "platforms/minecraft/common/world/src/main/java/fr/vriege/beyondthestar/platform/minecraft/world/coordinate/NavigationVector.java:6-8"
       ]
     },
     {
@@ -4317,51 +3748,6 @@
       ]
     },
     {
-      "id": "130fec2b7438e82f0a2d8fdc4a1a55d954d2087820a41dbff2505e842e723408",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/api/MinecraftNavigation.java:30-32",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/api/MinecraftNavigation.java:38-40",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/api/MinecraftNavigation.java:42-44",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/api/MinecraftNavigation.java:50-52",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/api/MinecraftNavigation.java:58-60",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/api/MinecraftNavigation.java:62-64"
-      ]
-    },
-    {
-      "id": "440ca89d1cec9377bb82d8cfa5e4c22d24846c2965dc89c6782d7ab07c5a1da6",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/BeyondTheStars.java:101-103",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/geometry/TriangleMesh.java:37-40",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngineAgent.java:161-163",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/module/CameraControlModule.java:26-28",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/module/CameraControlModule.java:30-32",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/capture/WorldGeometry.java:50-52",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationQueryDiagnostics.java:102-104",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/movement/MovementPlanSegment.java:29-31",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/movement/MovementPlanSegment.java:33-35",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/navigation/NavigationFailureEvent.java:21-23"
-      ]
-    },
-    {
-      "id": "1f771845837284cebf397b6f012218ba01e39fe51a89fe93c2e56e72325964bb",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/movement/MovementPlanSegment.java:25-27",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/navigation/NavigationExecutionPlanEvent.java:18-20"
-      ]
-    },
-    {
       "id": "ab2e836f61c8ca374981596234434abc1255ca5beeaceeb15f2653d2ea3a97bf",
       "decision": "short-contract",
       "detector": "tree-sitter/normalized",
@@ -4376,28 +3762,6 @@
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:783-785",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:817-819",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:895-897"
-      ]
-    },
-    {
-      "id": "0f3c538dfa88d71d62c49afdc26054c0bfa07a8027243697ad1989d89a4d9fcd",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/RotationSmoothingProfile.java:72-76",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/movement/MovementParameterValidation.java:7-11"
-      ]
-    },
-    {
-      "id": "305e2d03039c66cbe14e27c2991565a759bf85a551fcf28eb02066a92c1fb220",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/SurfaceNavigationConfig.java:42-44",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java:197-199"
       ]
     },
     {
@@ -4431,29 +3795,6 @@
       "occurrences": [
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/MotionPlanSegment.java:19-22",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/world/NavigationWorld.java:93-96"
-      ]
-    },
-    {
-      "id": "89ae1b3f4df5469a215b5cf44e01402f9b8ad5832cdd1322c6161378f380106f",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/hud/HudPanel.java:30-33",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/hud/HudPanel.java:35-38"
-      ]
-    },
-    {
-      "id": "2f8bb2b7ccd8a0910253f3274b025a989159760a360da7a5172af35be13fe2a5",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/movement/MovementActuation.java:5-8",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/movement/MovementKeyChord.java:5-8",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/movement/PlayerCollisionEnvelope.java:7-10"
       ]
     },
     {
@@ -4492,17 +3833,6 @@
       ]
     },
     {
-      "id": "ca6f469b2f83f019a50820ee83cb2667c123a57b3a7f93f821bbc5bdb0120961",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/BeyondTheStars.java:172-174",
-        "platforms/minecraft/common/movement/src/main/java/fr/vriege/beyondthestar/platform/minecraft/movement/primitive/MovementPhysics.java:26-28"
-      ]
-    },
-    {
       "id": "a4809945b5060092fc1be07e44c47fc871b07252d1a219ecc8c45a8c4dd61293",
       "decision": "short-contract",
       "detector": "tree-sitter/normalized",
@@ -4529,69 +3859,6 @@
       ]
     },
     {
-      "id": "223ed4bbad03c299a60132e9a48416f15d9949ac7fff20333f3bc714cbc67db2",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/session/GroundNavigationSession.java:109-113",
-        "platforms/minecraft/common/runtime/src/main/java/fr/vriege/beyondthestar/platform/minecraft/runtime/PlatformRuntime.java:114-118"
-      ]
-    },
-    {
-      "id": "8636ed49be8a122351e047bb077f9e8fa12533490356f5dffe0f6ffe248b7d9e",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/config/MinecraftNavigationProfile.java:28-30",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/config/MinecraftNavigationProfile.java:63-65"
-      ]
-    },
-    {
-      "id": "10ce1934579742b6e1cc3f20403d127ae1a3a41cd94d6dd0e7349210e9d82f34",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java:273-275",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/config/RouteFollowerConfig.java:10-12"
-      ]
-    },
-    {
-      "id": "e4747593ec23a5d66b130a39c7614b2deb7a6695b2acadb8383f9d7ca5ca0b42",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/api/MinecraftNavigation.java:14-16",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/api/MinecraftNavigation.java:22-24"
-      ]
-    },
-    {
-      "id": "c41d44f92f7a241310635453405641734a0e9b74f9d6dce4774f930a3b94fb66",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationReplayCaseCodec.java:272-274",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/config/MinecraftNavigationProfile.java:23-26",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/diagnostics/GroundDebugSnapshotMapper.java:111-113",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/GroundLinkExecution.java:76-78",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/MinecraftMotionPlanMapper.java:103-105",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/NativeRouteFollower.java:244-246",
-        "platforms/minecraft/common/world/src/main/java/fr/vriege/beyondthestar/platform/minecraft/world/coordinate/MinecraftNavigationCoordinates.java:8-10",
-        "platforms/minecraft/common/world/src/main/java/fr/vriege/beyondthestar/platform/minecraft/world/coordinate/MinecraftNavigationCoordinates.java:12-14",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/render/world/FabricWorldSceneRenderer.java:107-109",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/render/world/FabricWorldSceneRenderer.java:266-268"
-      ]
-    },
-    {
       "id": "e70fc0c3aeace206d303592d166778bdc8841e8061f95da21a4cb32fcfaa8841",
       "decision": "short-contract",
       "detector": "tree-sitter/normalized",
@@ -4604,81 +3871,6 @@
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:753-760",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:766-773",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:869-872"
-      ]
-    },
-    {
-      "id": "34deb0a4abff1473e2d808a556efa1d82d460a3f8f2798f336cd5528289b62b8",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationActionControls.java:11-13",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/actions/NavigationActionOutcome.java:11-13",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/actions/NavigationActionTarget.java:14-16",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/ground/GroundRegionPartitioning.java:14-16",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/movement/MovementProgressStatus.java:14-16",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/movement/MovementSupport.java:14-16",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/query/QueryState.java:24-26",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/runtime/NativeStatus.java:43-45",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/session/MinecraftNavigationModule.java:716-718",
-        "platforms/minecraft/common/runtime/src/main/java/fr/vriege/beyondthestar/platform/minecraft/runtime/PlatformRuntime.java:25-27",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/capture/FabricWorldCaptureModule.java:47-49",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/capture/FabricWorldCaptureModule.java:369-371",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/command/BeyondTheStarsCommandCatalog.java:258-260",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/config/TypedProperties.java:12-14"
-      ]
-    },
-    {
-      "id": "ddb98a54864fe2ff5039f540f19780ffeef0c5141a0cc4b19305a5c149fba1aa",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/runtime/NativeVersion.java:29-31",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/navigation/NavigationCorridorEvent.java:10-12",
-        "platforms/minecraft/common/movement/src/main/java/fr/vriege/beyondthestar/platform/minecraft/movement/control/WorldRelativeMovementController.java:21-23",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldScene.java:9-11",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/config/NavigationSettingsStore.java:261-263"
-      ]
-    },
-    {
-      "id": "c8932793959b4baf8718f2cd0d4958e7daacdf69121b49dbef3b4208d1bf5155",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldScene.java:21-24",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldScene.java:26-29",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldScene.java:31-34",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldScene.java:47-50"
-      ]
-    },
-    {
-      "id": "446b98004a4df62ee03e58ed1bddda657894a41e3d7a7453dcb6eb22a4fdadfd",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/geometry/TriangleMesh.java:47-49",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/capture/WorldGeometry.java:46-48",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationCorridorMesh.java:52-54",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationCorridorMesh.java:56-58",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationCorridorMesh.java:60-62"
-      ]
-    },
-    {
-      "id": "c5986f684e39bcd5655f0548e6f08be6994f535e0421e2b529d4be188ecc970d",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/NavigationTrajectory.java:92-96",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/strategy/StatefulRotationStrategy.java:11-15"
       ]
     },
     {
@@ -4707,17 +3899,6 @@
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:956-958",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:960-962",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:971-973"
-      ]
-    },
-    {
-      "id": "852538f6f74ec47abd1982620b5d6d4436d18937cf88791bec856a4f937a03c3",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/controller/SmoothCameraController.java:118-122",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/NativeRouteFollower.java:94-98"
       ]
     },
     {
@@ -4766,31 +3947,6 @@
       ]
     },
     {
-      "id": "d2c4b094f5ca55abcd6d1e95674fb9cfc19e53a32092b13a4009b87dee31798f",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeMemory.java:354-356",
-        "platforms/minecraft/common/commands/src/main/java/fr/vriege/beyondthestar/platform/minecraft/command/CommandInvocation.java:22-24",
-        "platforms/minecraft/common/commands/src/main/java/fr/vriege/beyondthestar/platform/minecraft/command/CommandInvocation.java:27-29"
-      ]
-    },
-    {
-      "id": "b72ff72a1673cba95ea369b2660b025cf1dc50805c4912809d4b25684630ac40",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java:74-76",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java:288-290",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/movement/MovementKeyChord.java:10-12",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/movement/PlayerCollisionEnvelope.java:13-15"
-      ]
-    },
-    {
       "id": "e12d839184cf869a1764d503dc04855db58f9bfb6fcab2cde901460a70e9cf82",
       "decision": "short-contract",
       "detector": "tree-sitter/normalized",
@@ -4799,108 +3955,6 @@
       "occurrences": [
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/query/policy/TraversalPolicy.java:12-16",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/TrajectoryCodec.java:16-20"
-      ]
-    },
-    {
-      "id": "ad6c557e9a54bf43c352de6230101f5e7a5fe37cf79221a39bfd253f720e4dca",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGeometry.java:15-17",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinks.java:10-12",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/config/MovementCameraPolicy.java:12-14",
-        "platforms/minecraft/common/commands/src/main/java/fr/vriege/beyondthestar/platform/minecraft/command/CommandInvocation.java:10-12",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/NativeRouteFollower.java:53-55",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/session/GroundNavigationSession.java:40-42",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/render/hud/HudPanelRenderer.java:18-20",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/render/world/FabricWorldSceneRenderer.java:34-36"
-      ]
-    },
-    {
-      "id": "23c768bf03d33b5d2536197c5f05bfe19b8b4b8c6156557c39d935b8d0d6c3bd",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/world/NavigationSnapshot.java:78-81",
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/report/NavigationFailureReporter.java:121-123",
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/report/NavigationFailureReporter.java:131-133",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:323-325",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:327-329"
-      ]
-    },
-    {
-      "id": "211be9605bb8cfc853e7ba39256e0a379962274604dac73223b28395bc083e8d",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/module/CameraControlModule.java:38-40",
-        "platforms/minecraft/common/runtime/src/main/java/fr/vriege/beyondthestar/platform/minecraft/runtime/PlatformRuntime.java:77-79",
-        "platforms/minecraft/common/testkit/src/main/java/fr/vriege/beyondthestar/platform/minecraft/testkit/EventRecorder.java:12-15"
-      ]
-    },
-    {
-      "id": "30f0a3bab6ae469767f2e37b59e37ec09cdd891ee6337e97fefcf490e7017e32",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/ground/GroundDebugLink.java:33-35",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationMeshLink.java:26-28"
-      ]
-    },
-    {
-      "id": "7d2741fb3de8faae290b12213cc64f73ef9249ea72279cc959c2a82a0a49ab84",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java:69-72",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java:283-286"
-      ]
-    },
-    {
-      "id": "295a38892528c9b59699fe2b4546cae67b0420a783ef1420b7e7fd1d6b132e78",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:1453-1455",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:1027-1029",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:1031-1033",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGeometry.java:101-103",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGeometry.java:124-126",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/EasingCurve.java:165-167"
-      ]
-    },
-    {
-      "id": "9fdf59bcf581d7694483140b871a0478a62dab78c22ecb60abe10f031e174b3e",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldBox.java:26-28",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldTriangle.java:24-26"
-      ]
-    },
-    {
-      "id": "78d613a8874128e583434da72b137f51b50f208b3d1aa4fb326c9029a17d2cab",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/bootstrap/BeyondTheStarsMinecraftClient.java:103-108",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/bootstrap/BeyondTheStarsMinecraftClient.java:110-115"
       ]
     },
     {
@@ -4925,17 +3979,6 @@
       "occurrences": [
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngineRequest.java:34-36",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/query/NavigationQuery.java:58-60"
-      ]
-    },
-    {
-      "id": "bb0c764e0326762723e88827197b903241981529ff7f99ed840aa2eb7d9de094",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/runtime/src/main/java/fr/vriege/beyondthestar/platform/minecraft/runtime/PlatformRuntime.java:39-41",
-        "platforms/minecraft/common/runtime/src/main/java/fr/vriege/beyondthestar/platform/minecraft/runtime/PlatformRuntime.java:43-45"
       ]
     },
     {
@@ -4967,17 +4010,6 @@
       ]
     },
     {
-      "id": "2e83af90abbe4cc0b32ca6c11177424107438f768f9456b88c16503d093352b9",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/navigation/NavigationCaptureChunksEvent.java:11-14",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/hud/HudPanel.java:9-12"
-      ]
-    },
-    {
       "id": "27146638893adeb64f99d182d92101c5d50a1d11863f038ecb453c25f94e546e",
       "decision": "short-contract",
       "detector": "tree-sitter/normalized",
@@ -4987,47 +4019,6 @@
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/query/NavigationPath.java:48-52",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/query/NavigationPath.java:58-62",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/MotionPlan.java:67-71"
-      ]
-    },
-    {
-      "id": "308b075c8d8158fe8886a29635fe7bff2553d3dbeaff9f51003f8eb393782a28",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/actions/PendingNavigationAction.java:29-32",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/MotionPlanDiagnostics.java:14-17",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/MotionPlanSegment.java:13-16",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationMeshTile.java:15-18",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/navigation/NavigationFailureEvent.java:8-11"
-      ]
-    },
-    {
-      "id": "f4a0eebf9facd5a744b96180c6168cfad051f5716bcf428c509ac01b1eead70e",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:412-414",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:455-457",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:475-477",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:491-493",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:507-509",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:520-522",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:548-550",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:564-566",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:581-583",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:594-596",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:610-612",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:634-636",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:787-789",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:821-823",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:857-859",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:932-934",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:1047-1049",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/controller/SmoothCameraController.java:51-53"
       ]
     },
     {
@@ -5041,112 +4032,6 @@
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/MotionPlanConfig.java:59-61",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/MotionPlanConfig.java:68-70",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/MotionPlanConfig.java:77-79"
-      ]
-    },
-    {
-      "id": "d02e611975435ecf7afa3d5bbe615eed75120277211e08c0d1e8c69fdbeeebc3",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/BeyondTheStars.java:92-94",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/geometry/TriangleMesh.java:51-53",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:376-378",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeTrajectoryConstraint.java:55-57",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundLodBuildException.java:38-40",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundLodBuildException.java:52-54",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundStream.java:37-39",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundStream.java:46-48",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:54-56",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:74-76",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:83-85",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationRegion.java:30-32",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationRegion.java:39-41",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationRegion.java:48-50",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationRegion.java:57-59",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationRegion.java:61-63",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/actions/NavigationActionOutcome.java:17-19",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/actions/NavigationActionTarget.java:20-22",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/ground/GroundRegionPartitioning.java:23-25",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/movement/MovementSupport.java:21-23",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/runtime/NativeException.java:36-38",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/runtime/NativeResource.java:20-22",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/runtime/NativeStatus.java:52-54",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/controller/SmoothCameraController.java:35-37",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/controller/SmoothCameraController.java:39-41",
-        "platforms/minecraft/common/commands/src/main/java/fr/vriege/beyondthestar/platform/minecraft/command/CommandSpec.java:53-55",
-        "platforms/minecraft/common/commands/src/main/java/fr/vriege/beyondthestar/platform/minecraft/command/CommandSpec.java:57-59",
-        "platforms/minecraft/common/commands/src/main/java/fr/vriege/beyondthestar/platform/minecraft/command/CommandSpec.java:61-63",
-        "platforms/minecraft/common/commands/src/main/java/fr/vriege/beyondthestar/platform/minecraft/command/CommandSpec.java:65-67",
-        "platforms/minecraft/common/commands/src/main/java/fr/vriege/beyondthestar/platform/minecraft/command/CommandSpec.java:69-71",
-        "platforms/minecraft/common/commands/src/main/java/fr/vriege/beyondthestar/platform/minecraft/command/CommandSpec.java:73-75",
-        "platforms/minecraft/common/commands/src/main/java/fr/vriege/beyondthestar/platform/minecraft/command/CommandSpec.java:77-79",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/capture/WorldGeometry.java:30-32",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/capture/WorldGeometry.java:34-36",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/capture/WorldGeometry.java:38-40",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/capture/WorldGeometry.java:42-44",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationCorridorMesh.java:48-50",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationQueryDiagnostics.java:66-68",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationQueryDiagnostics.java:70-72",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationQueryDiagnostics.java:74-76",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationQueryDiagnostics.java:78-80",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationQueryDiagnostics.java:82-84",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationQueryDiagnostics.java:86-88",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationQueryDiagnostics.java:90-92",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationQueryDiagnostics.java:94-96",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationQueryDiagnostics.java:98-100",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/diagnostics/NavigationQueryDiagnostics.java:106-108",
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/sink/JsonFailureReportSink.java:23-25",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/PlannedNavigation.java:21-23",
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/session/MinecraftNavigationModule.java:103-105",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:139-141",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:158-160",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:162-164",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/actuation/FabricMovementActuator.java:20-22",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/actuation/FabricMovementActuator.java:24-26",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/bootstrap/BeyondTheStarsMinecraftClient.java:117-119",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/bootstrap/BeyondTheStarsMinecraftClient.java:125-127",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/bootstrap/BeyondTheStarsMinecraftClient.java:129-131",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/bootstrap/BeyondTheStarsMinecraftClient.java:133-135",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/bootstrap/BeyondTheStarsMinecraftClient.java:137-139",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/bootstrap/BeyondTheStarsMinecraftClient.java:141-143",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/input/PlatformClientInput.java:46-48"
-      ]
-    },
-    {
-      "id": "b8ee6cd27cc2f01a970121233e9323fa179e7bb5acdcd3ead61cb5f20a24644f",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldScene.java:36-45",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldScene.java:52-61",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldScene.java:76-80"
-      ]
-    },
-    {
-      "id": "14eecfc4adeb8f8aa79a4a825cdc3ac6cc72bd31f148ad8495708ccecb370745",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:296-301",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:303-308",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:360-365"
-      ]
-    },
-    {
-      "id": "e190db6f27bdfee4f69b9bbc18be82d205a062661380dad338123cda5e0ad5d8",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java:98-100",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/movement/PlayerMovementCapabilities.java:17-19"
       ]
     },
     {
@@ -5164,36 +4049,6 @@
       ]
     },
     {
-      "id": "394d425d0a025c4feafd32d4db0ba6cc0a091d515dd70315946236e196cd6291",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/camera/CameraActuationEvent.java:8-10",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/camera/CameraIntentEvent.java:8-10",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/movement/MovementActuationEvent.java:8-10",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/movement/MovementIntentEvent.java:8-10",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/navigation/NavigationGeometryEvent.java:8-10",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/navigation/NavigationMeshDebugEvent.java:10-12",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/navigation/NavigationQueryDiagnosticsEvent.java:10-12",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/navigation/NavigationStatusEvent.java:8-10",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/hud/HudText.java:7-9"
-      ]
-    },
-    {
-      "id": "04b30bc95eac96f8422c083981755f4b0ae0b7bb13b4c9a63a743d9cfcfc21dd",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/runtime/src/main/java/fr/vriege/beyondthestar/platform/minecraft/runtime/PlatformRuntime.java:33-37",
-        "platforms/minecraft/common/runtime/src/main/java/fr/vriege/beyondthestar/platform/minecraft/runtime/PlatformRuntime.java:65-69",
-        "platforms/minecraft/common/runtime/src/main/java/fr/vriege/beyondthestar/platform/minecraft/runtime/PlatformRuntime.java:71-75"
-      ]
-    },
-    {
       "id": "cca3349cd102c60ab913115c561d5cd66b840b1640fcb19a25ad52cdd01463c9",
       "decision": "abi",
       "detector": "tree-sitter/normalized",
@@ -5202,17 +4057,6 @@
       "occurrences": [
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:645-649",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:651-655"
-      ]
-    },
-    {
-      "id": "5ce7166f5e644c7fe784553e8842b0504a94b4269e7e094158b2d66491292ccc",
-      "decision": "precision",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationFailureReportJson.java:254-259",
-        "platforms/minecraft/common/replay/src/main/java/fr/vriege/beyondthestar/platform/minecraft/replay/NavigationReplayRunner.java:280-285"
       ]
     },
     {
@@ -5238,28 +4082,6 @@
       ]
     },
     {
-      "id": "e1632cc0f7d6dc72e494dffada40a83a9dcc9c0477461b09530bcec618a114aa",
-      "decision": "java-record-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldArrow.java:9-16",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/world/WorldLine.java:9-16"
-      ]
-    },
-    {
-      "id": "c88c272b22f2f160ce6d72ecf8054ae334ea30802a844f6f17947f33b51f45e7",
-      "decision": "java-record-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/PlannedNavigation.java:16-19",
-        "platforms/minecraft/common/replay/src/main/java/fr/vriege/beyondthestar/platform/minecraft/replay/NavigationReplayRunner.java:42-45"
-      ]
-    },
-    {
       "id": "460dce59051f569d552e008380b9c87a911c32aaaad63b46456af999b10455e8",
       "decision": "abi",
       "detector": "tree-sitter/normalized",
@@ -5271,17 +4093,6 @@
       ]
     },
     {
-      "id": "d8dd7deddce03d832c0792f17aaff6aa9f031594ee04549740c852737efa8fad",
-      "decision": "settings",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java:90-96",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java:218-224"
-      ]
-    },
-    {
       "id": "590ecf176287389b589a90132d4d8a4d94676e9e18ecc61dcc137da66f4daecd",
       "decision": "abi",
       "detector": "tree-sitter/normalized",
@@ -5290,17 +4101,6 @@
       "occurrences": [
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/MotionPlan.java:125-132",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/NavigationTrajectory.java:78-85"
-      ]
-    },
-    {
-      "id": "c3286176dbdb92fd9cd72074a51d761b65ba1f7d21fe54c0a31b5033d5b0820e",
-      "decision": "precision",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationFailureReportJson.java:250-252",
-        "platforms/minecraft/common/replay/src/main/java/fr/vriege/beyondthestar/platform/minecraft/replay/NavigationReplayRunner.java:276-278"
       ]
     },
     {
@@ -5360,18 +4160,6 @@
       ]
     },
     {
-      "id": "30c5a7c586feb77832e5bbf3d97d43de1d324a55fcb7d3005b45f62c79866dc6",
-      "decision": "java-record-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundLodLevel.java:16-20",
-        "platforms/minecraft/common/movement/src/main/java/fr/vriege/beyondthestar/platform/minecraft/movement/control/KeyboardMovementProjection.java:11-15",
-        "platforms/minecraft/common/world/src/main/java/fr/vriege/beyondthestar/platform/minecraft/world/block/BlockChange.java:6-10"
-      ]
-    },
-    {
       "id": "e67b1f5b03ec04b6470897136c76bb8e40d9bcbd025df7405e733d36557aea3d",
       "decision": "settings",
       "detector": "tree-sitter/normalized",
@@ -5398,30 +4186,6 @@
       ]
     },
     {
-      "id": "120707390a7e74be5c5ae47156641caa569477ea52dd0f2d46c2fdfc63596c80",
-      "decision": "settings",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java:201-208",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java:230-237"
-      ]
-    },
-    {
-      "id": "e471c8cceb2fac728fe52f89d68fa341e9e110efc320eb97a2f924711d4bc4ef",
-      "decision": "event-wiring",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/movement/MovementGuidanceEvent.java:9-14",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/movement/MovementKeyChordEvent.java:9-14",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/event/player/PlayerFrameEvent.java:8-13",
-        "platforms/minecraft/common/world/src/main/java/fr/vriege/beyondthestar/platform/minecraft/world/block/BlockDeltaEvent.java:7-12"
-      ]
-    },
-    {
       "id": "ff46f58fc27f1b70620e9b87b1028e37e31838d388c59dc02e542fe249b78b88",
       "decision": "abi",
       "detector": "tree-sitter/normalized",
@@ -5444,51 +4208,6 @@
       ]
     },
     {
-      "id": "0196ee4f2c532efc54130b06addbb39fb5998f51003f3e8ad0ab978ff2be5f6b",
-      "decision": "java-record-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/session/GroundNavigationSession.java:151-153",
-        "platforms/minecraft/common/replay/src/main/java/fr/vriege/beyondthestar/platform/minecraft/replay/NavigationReplayRunner.java:206-208"
-      ]
-    },
-    {
-      "id": "88b03ddd242723fb84117dffe00687035e34193c465ab4f7479bfbf3dc2583b4",
-      "decision": "settings",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java:78-81",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java:292-295"
-      ]
-    },
-    {
-      "id": "acdc86062e436436d0e3f8c29a303f17b9eef0bf79d468e29e124c2c96f882cc",
-      "decision": "diagnostic-schema",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/session/MinecraftNavigationModule.java:606-608",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:518-525"
-      ]
-    },
-    {
-      "id": "1c368b8ed1c93253e06eda5344b0c115b64e244263468c006167991b3a2be416",
-      "decision": "java-record-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/geometry/Vec3.java:20-24",
-        "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/RotationStep.java:5-11",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/world/VectorComponentValidation.java:8-12"
-      ]
-    },
-    {
       "id": "fd150e4b91fb14950bac9f0ec771bd1aa093415434a2cf16f586869a85104b97",
       "decision": "settings",
       "detector": "tree-sitter/normalized",
@@ -5497,28 +4216,6 @@
       "occurrences": [
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/movement/MovementState.java:37-44",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/query/policy/PathPolicy.java:23-30"
-      ]
-    },
-    {
-      "id": "94d89b94fa9dd23156e7fc67cbe5c322e9c5fa2e6b9c35ca88f4685586842e9c",
-      "decision": "diagnostic-schema",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/command/BeyondTheStarsCommandCatalog.java:89-97",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/command/BeyondTheStarsCommandCatalog.java:105-113"
-      ]
-    },
-    {
-      "id": "33a17dd727caca90dcb66ebc96c506b5b52665009a485bb8c89eb7eae954dcde",
-      "decision": "diagnostic-schema",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationFailureReportJson.java:95-100",
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationFailureReportJson.java:338-343"
       ]
     },
     {
@@ -5686,17 +4383,6 @@
       ]
     },
     {
-      "id": "d45838e3d993438c1331b5ac282173573cc6dee63412fb8978d05164f5ad4d1f",
-      "decision": "verification",
-      "detector": "tree-sitter/normalized",
-      "scope": "verification",
-      "size": "short",
-      "occurrences": [
-        "native/tests/ground_publication_failure_tests.cpp:61-65",
-        "native/tests/navigation_engine_tests.cpp:74-76"
-      ]
-    },
-    {
       "id": "3d66ea442e915f86d9d35029379926c34982715b2c198708597e37883f00fdec",
       "decision": "verification",
       "detector": "tree-sitter/normalized",
@@ -5799,17 +4485,6 @@
       ]
     },
     {
-      "id": "5a502f0b4e9906ec0ce4cdc6917c53837058a8fad9306522c471da62cb9ae6bc",
-      "decision": "verification",
-      "detector": "tree-sitter/normalized",
-      "scope": "verification",
-      "size": "short",
-      "occurrences": [
-        "platforms/minecraft/common/presentation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/presentation/hud/HudTextFitterTest.java:8-11",
-        "platforms/minecraft/common/presentation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/presentation/hud/HudTextFitterTest.java:13-16"
-      ]
-    },
-    {
       "id": "5114be58163bfb57f6f27ce7963bd6da9460bc8e23e08bbacee2c4b3777e6d81",
       "decision": "verification",
       "detector": "tree-sitter/normalized",
@@ -5823,17 +4498,6 @@
         "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGroundStreamingStateTest.java:95-97",
         "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGuidedLinkTest.java:153-155",
         "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaSurfaceCorridorTest.java:125-127"
-      ]
-    },
-    {
-      "id": "8014ddf143f314abcd6a641db3bbd0968f2beb4955400289dacff16e48c1271a",
-      "decision": "verification",
-      "detector": "tree-sitter/normalized",
-      "scope": "verification",
-      "size": "substantial",
-      "occurrences": [
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaMotionPlanTest.java:225-255",
-        "platforms/minecraft/common/navigation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/NativeRouteFollowerNativeTest.java:441-470"
       ]
     },
     {
@@ -10919,17 +9583,6 @@
       ]
     },
     {
-      "id": "5725c5d2b5491ac36fdbc0c871e265791f4ec421a77d3fec512a85ffd60ac48a",
-      "decision": "diagnostic-schema",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationFailureReportJson.java:86-108",
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationFailureReportJson.java:329-351"
-      ]
-    },
-    {
       "id": "792769e7fe4a1614baf9c698de1e09033360d40695baac33580a4afe8357dac6",
       "decision": "abi",
       "detector": "cpd/normalized",
@@ -11001,17 +9654,6 @@
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeMemory.java:382-391",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeMemory.java:383-395",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeMemory.java:385-399"
-      ]
-    },
-    {
-      "id": "951a68190785c1bc45329e5700fd4d99cbd7815f0dde3f5d236fcf740ca6c3dd",
-      "decision": "settings",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/config/NavigationSettingsStore.java:148-162",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/config/NavigationSettingsStore.java:180-194"
       ]
     },
     {
@@ -11174,17 +9816,6 @@
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:148-167",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:492-511",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:612-631"
-      ]
-    },
-    {
-      "id": "266192dff281d5d94c46ddd93b7f94632026c5590aaedcfa1257471052e16b33",
-      "decision": "diagnostic-schema",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/replay/src/main/java/fr/vriege/beyondthestar/platform/minecraft/replay/NavigationReplayCommand.java:36-42",
-        "platforms/minecraft/common/replay/src/main/java/fr/vriege/beyondthestar/platform/minecraft/replay/NavigationReplayCommand.java:43-49"
       ]
     },
     {
@@ -11433,18 +10064,6 @@
       ]
     },
     {
-      "id": "95ef9eca0c4a20d4d757b0a5c21da5c406a3e8a8ca4afe406b38353a3d21f802",
-      "decision": "diagnostic-schema",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationReplayCaseCodec.java:84-97",
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationReplayCaseCodec.java:99-112",
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationReplayCaseCodec.java:106-119"
-      ]
-    },
-    {
       "id": "61dae0353e1cde454747cacc208492cb5d926a11ea1119b26009eb4952843b63",
       "decision": "abi",
       "detector": "cpd/normalized",
@@ -11464,17 +10083,6 @@
       "occurrences": [
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeActionCodec.java:82-92",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeMemory.java:439-449"
-      ]
-    },
-    {
-      "id": "a98f804592462fc0bba3460e94dbee27c027c9538e66d29388f286c54a80c0b8",
-      "decision": "diagnostic-schema",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/session/MinecraftNavigationModule.java:107-116",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:105-114"
       ]
     },
     {
@@ -11519,17 +10127,6 @@
       "occurrences": [
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngineRequest.java:18-62",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/query/NavigationQuery.java:40-97"
-      ]
-    },
-    {
-      "id": "aa329f24d0400e565ee9d9a0b55d7d9bbc28726d839d709320338c13732714be",
-      "decision": "diagnostic-schema",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationReplayCaseCodec.java:98-110",
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationReplayCaseCodec.java:112-124"
       ]
     },
     {
@@ -11650,17 +10247,6 @@
       "occurrences": [
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeMemory.java:133-150",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeMemory.java:173-190"
-      ]
-    },
-    {
-      "id": "23a3a900a7473a5ce1916605551ac986a1103da6d25c244516d9b983efd924c9",
-      "decision": "precision",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationFailureReportJson.java:247-261",
-        "platforms/minecraft/common/replay/src/main/java/fr/vriege/beyondthestar/platform/minecraft/replay/NavigationReplayRunner.java:273-287"
       ]
     },
     {
@@ -11819,55 +10405,6 @@
       ]
     },
     {
-      "id": "d17bc0726d7ea10cb19483a6ac67e0cc74e619e139869fbd96fade7d2f818c5d",
-      "decision": "diagnostic-schema",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/session/MinecraftNavigationModule.java:109-116",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:108-115",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:109-116",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:110-117",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:111-118",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:112-119",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:113-120"
-      ]
-    },
-    {
-      "id": "52355dc2ed7a257bbfe92528ba3f8bfdf084bf85bb56c1a7be5e7f8bdfb3f93c",
-      "decision": "settings",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java:198-215",
-        "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java:227-244"
-      ]
-    },
-    {
-      "id": "96c775c362f829160a3e14547fd9db81f9215da5c2895b297f150c740abb1638",
-      "decision": "diagnostic-schema",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationFailureReportJson.java:71-80",
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationFailureReportJson.java:106-115"
-      ]
-    },
-    {
-      "id": "3dd4a4fc5603f58f1117a7d7b585f36b06ce8b51ed5572ea246764aa9c1dd14c",
-      "decision": "diagnostic-schema",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationReplayCaseCodec.java:84-95",
-        "platforms/minecraft/common/diagnostics/src/main/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/codec/NavigationReplayCaseCodec.java:113-124"
-      ]
-    },
-    {
       "id": "0c9da1d166b404bab42fbea8dc298625815f3853e79149d5a3162dd8c76e2480",
       "decision": "abi",
       "detector": "cpd/normalized",
@@ -11937,17 +10474,6 @@
       ]
     },
     {
-      "id": "e12da4fa504d845a4b5b571257e0871fdbd2b69dce89cf24ef46f1c176225623",
-      "decision": "diagnostic-schema",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/navigation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/navigation/session/MinecraftNavigationModule.java:109-116",
-        "platforms/minecraft/common/presentation/src/main/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenter.java:114-121"
-      ]
-    },
-    {
       "id": "59bfc53b3ea8ff6bbdda3294b04803cfd647d7c9f6b85b5654f8ff31a7a39ab9",
       "decision": "abi",
       "detector": "cpd/normalized",
@@ -11989,17 +10515,6 @@
       "occurrences": [
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeMemory.java:204-210",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeMemory.java:232-241"
-      ]
-    },
-    {
-      "id": "a44bfebb6dc7673697e21fc5914d9d0ff23a0cbb932eac30de4aa018e9e62245",
-      "decision": "settings",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/config/NavigationSettingsStore.java:146-156",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/config/NavigationSettingsStore.java:166-176"
       ]
     },
     {
@@ -12106,72 +10621,6 @@
       ]
     },
     {
-      "id": "96176b986fc89e99a4cc44291cd7db4afb637e0c4aaf4817ebd5330cb6123380",
-      "decision": "settings",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/config/NavigationSettingsStore.java:163-168",
-        "platforms/minecraft/fabric-26.1/src/main/java/fr/vriege/beyondthestar/platform/minecraft/fabric/config/NavigationSettingsStore.java:176-183"
-      ]
-    },
-    {
-      "id": "c9b3b6541a54503f481a4d4191ca1eb420acf630e4ff901aac4a5fb4ac7562f6",
-      "decision": "verification",
-      "detector": "cpd/exact",
-      "scope": "verification",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/navigation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/NativeRouteFollowerNativeTest.java:245-256",
-        "platforms/minecraft/common/navigation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/NativeRouteFollowerNativeTest.java:339-349"
-      ]
-    },
-    {
-      "id": "c00baad3dd259012f469f1958850565fc37259ec4ff835314039b2fda8579ea6",
-      "decision": "verification",
-      "detector": "cpd/exact",
-      "scope": "verification",
-      "size": "partial",
-      "occurrences": [
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaMotionPlanTest.java:225-257",
-        "platforms/minecraft/common/navigation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/NativeRouteFollowerNativeTest.java:441-472"
-      ]
-    },
-    {
-      "id": "7f4c77de727c034abc49eab527308d4ed39069f8bfe6deb74af817aaf0fdc0c0",
-      "decision": "verification",
-      "detector": "cpd/normalized",
-      "scope": "verification",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/testkit/src/test/java/fr/vriege/beyondthestar/platform/minecraft/testkit/NavigationSettingsContractTest.java:21-30",
-        "platforms/minecraft/common/testkit/src/test/java/fr/vriege/beyondthestar/platform/minecraft/testkit/NavigationSettingsContractTest.java:32-41"
-      ]
-    },
-    {
-      "id": "33f29e836460d8e643f205eadd77f40dc60e17fd0cba9d29590e73f8186eb835",
-      "decision": "verification",
-      "detector": "cpd/normalized",
-      "scope": "verification",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/navigation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/NativeRouteFollowerNativeTest.java:245-257",
-        "platforms/minecraft/common/navigation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/NativeRouteFollowerNativeTest.java:339-350"
-      ]
-    },
-    {
-      "id": "0b5bf7c55b3a6f6235da17e9e61215b0b739e4887036eb5910796de73a8fef02",
-      "decision": "verification",
-      "detector": "cpd/normalized",
-      "scope": "verification",
-      "size": "partial",
-      "occurrences": [
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaMotionPlanTest.java:222-257",
-        "platforms/minecraft/common/navigation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/navigation/following/NativeRouteFollowerNativeTest.java:438-472"
-      ]
-    },
-    {
       "id": "2f091923ea2a8e3834eba71b6c4f8d1876a23345f1dfd2604413512dd2d3e6ec",
       "decision": "verification",
       "detector": "cpd/normalized",
@@ -12180,83 +10629,6 @@
       "occurrences": [
         "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGroundLodTest.java:18-26",
         "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGroundStreamingStateTest.java:17-28"
-      ]
-    },
-    {
-      "id": "d2436d230301b66a413751fc76030203ce5bffd3221a84e45af51b9e21cad88c",
-      "decision": "verification",
-      "detector": "cpd/normalized",
-      "scope": "verification",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/diagnostics/src/test/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/report/NavigationFailureReporterTest.java:70-81",
-        "platforms/minecraft/common/diagnostics/src/test/java/fr/vriege/beyondthestar/platform/minecraft/diagnostics/report/NavigationFailureReporterTest.java:171-184"
-      ]
-    },
-    {
-      "id": "93f49a573ce05b8ce9264e5908e066db6113a6d6e9a0cea7330037ccbe3966ff",
-      "decision": "verification",
-      "detector": "cpd/normalized",
-      "scope": "verification",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/presentation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenterTest.java:158-178",
-        "platforms/minecraft/common/presentation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenterTest.java:198-216"
-      ]
-    },
-    {
-      "id": "71041f3fdc31c6d7db8c3902916d2eaf33e7d43bfdc659218a89f51dd759d765",
-      "decision": "verification",
-      "detector": "cpd/normalized",
-      "scope": "verification",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/presentation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenterTest.java:75-90",
-        "platforms/minecraft/common/presentation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenterTest.java:308-320"
-      ]
-    },
-    {
-      "id": "df6a6252e7a28bc0b950cb16f2146eb45d3244f8a58ea77b77e69e09d29bad6c",
-      "decision": "verification",
-      "detector": "cpd/normalized",
-      "scope": "verification",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/testkit/src/test/java/fr/vriege/beyondthestar/platform/minecraft/testkit/KeyboardFirstMovementCameraTest.java:32-38",
-        "platforms/minecraft/common/testkit/src/test/java/fr/vriege/beyondthestar/platform/minecraft/testkit/KeyboardFirstMovementCameraTest.java:55-62"
-      ]
-    },
-    {
-      "id": "713229fc315922d14a522ddde7f9086eabcee35592bcb72c5d199ee8887496d4",
-      "decision": "verification",
-      "detector": "cpd/normalized",
-      "scope": "verification",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/presentation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenterTest.java:120-131",
-        "platforms/minecraft/common/presentation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenterTest.java:190-198"
-      ]
-    },
-    {
-      "id": "17ee1dd34d080f865ec5326559bbc4458f7e1df505ce4482be5215d742b983ae",
-      "decision": "verification",
-      "detector": "cpd/normalized",
-      "scope": "verification",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/testkit/src/test/java/fr/vriege/beyondthestar/platform/minecraft/testkit/KeyboardFirstMovementCameraTest.java:27-34",
-        "platforms/minecraft/common/testkit/src/test/java/fr/vriege/beyondthestar/platform/minecraft/testkit/KeyboardFirstMovementCameraTest.java:51-58"
-      ]
-    },
-    {
-      "id": "477c431d04e1623a5d3ff36334f5c403af5f075a7790fcca2a9c8acf0a56a4ce",
-      "decision": "verification",
-      "detector": "cpd/normalized",
-      "scope": "verification",
-      "size": "partial",
-      "occurrences": [
-        "platforms/minecraft/common/presentation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenterTest.java:215-221",
-        "platforms/minecraft/common/presentation/src/test/java/fr/vriege/beyondthestar/platform/minecraft/presentation/navigation/NavigationDebugPresenterTest.java:423-430"
       ]
     },
     {
@@ -12630,19 +11002,6 @@
       ]
     },
     {
-      "id": "86b076e60a2734646509d3914dd6963b2a419f2b2781e8307ebd2a8d807e5a44",
-      "decision": "empty",
-      "detector": "tree-sitter/exact",
-      "scope": "support",
-      "size": "empty",
-      "occurrences": [
-        "platforms/minecraft/tools/editor/btscase_importer.cpp:27-27",
-        "test/lab/src/physics_world.cpp:187-187",
-        "test/lab/src/telemetry.cpp:45-45",
-        "tools/editor/src/file_dialog.cpp:22-22"
-      ]
-    },
-    {
       "id": "091d171ba2c1c8821b6dae620b635d1958d0c47199ee44a7eca05f995ab53f57",
       "decision": "support",
       "detector": "tree-sitter/exact",
@@ -12673,19 +11032,6 @@
       "occurrences": [
         "tools/editor/src/body_audit.cpp:47-49",
         "tools/editor/src/scene_io.cpp:35-37"
-      ]
-    },
-    {
-      "id": "efaade0203a9b9a50d32ce7713a94099caa3b1ecc4e8018841c8aab0772a43c8",
-      "decision": "empty",
-      "detector": "tree-sitter/normalized",
-      "scope": "support",
-      "size": "empty",
-      "occurrences": [
-        "platforms/minecraft/tools/editor/btscase_importer.cpp:27-27",
-        "test/lab/src/physics_world.cpp:187-187",
-        "test/lab/src/telemetry.cpp:45-45",
-        "tools/editor/src/file_dialog.cpp:22-22"
       ]
     },
     {
@@ -12842,6 +11188,426 @@
       "occurrences": [
         "tools/editor/include/bts_editor/document.h:58-62",
         "tools/editor/include/bts_editor/document.h:66-70"
+      ]
+    },
+    {
+      "id": "ce8056964cf696952d35057796ade987daadce130dbbabb6d4ad413a911a0a45",
+      "decision": "empty",
+      "detector": "tree-sitter/exact",
+      "scope": "production",
+      "size": "empty",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:9-9",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:17-17",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:25-25",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:34-34",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:44-44",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:106-106",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:113-113",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:121-121",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:129-129",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:136-136",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:144-144",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:263-263",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:275-275",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:283-283",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:293-293",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:310-310",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:347-347",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:353-353",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:363-363",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:374-374",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:381-381",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:388-388",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:403-403",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:412-412",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:423-423",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:439-439",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:451-451",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:457-457",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:467-467",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:476-476",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:487-487",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:513-513",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:523-523",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:532-532",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:544-544",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:553-553",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:565-565",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:574-574",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:585-585",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:602-602",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:633-633",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:650-650",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:660-660",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:676-676",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:698-698",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:715-715",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:726-726",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:736-736",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:746-746",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:753-753",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:770-770",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:781-781",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:789-789",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:813-813",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:820-820",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:835-835",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:854-854",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:864-864",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeActionCodec.java:23-23",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeGroundDebug.java:22-22",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeGroundInfo.java:12-12",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeLibraryLoader.java:13-13",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeMemory.java:77-77",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:7-7",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:10-10",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:17-17",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:28-28",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:33-33",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:43-43",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:52-52",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:58-58",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:67-67",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:74-74",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:82-82",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:95-95",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:100-100",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:108-108",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:115-115",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:124-124",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:134-134",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:141-141",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:153-153",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:159-159",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:170-170",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:175-175",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:184-184",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:191-191",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:200-200",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:210-210",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:215-215",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:221-221",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:226-226",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:232-232",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:241-241",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:251-251",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:263-263",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:268-268",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:278-278",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:289-289",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:295-295",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:302-302",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:317-317",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:327-327",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/NavigationActions.java:12-12",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/NavigationDomains.java:15-15",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundLodTransport.java:22-22",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/TrajectoryCodec.java:14-14",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/runtime/NativeResource.java:99-99"
+      ]
+    },
+    {
+      "id": "2d25ecdf757dfa6e83f5bd5e24627b3ca123e8a9eb525a399bbab0f0bd03d470",
+      "decision": "empty",
+      "detector": "tree-sitter/exact",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "test/lab/src/physics_world.cpp:187-187",
+        "test/lab/src/telemetry.cpp:45-45",
+        "tools/editor/src/file_dialog.cpp:22-22"
+      ]
+    },
+    {
+      "id": "981ad1272cea30eebb9f01fd9c1d5a3923ecdfeaf0210bacdf1dfc0f497c3585",
+      "decision": "verification",
+      "detector": "tree-sitter/exact",
+      "scope": "verification",
+      "size": "short",
+      "occurrences": [
+        "native/tests/ground_publication_failure_tests.cpp:61-65",
+        "native/tests/navigation_engine_tests.cpp:74-76",
+        "native/tests/path_following_tests.cpp:75-77"
+      ]
+    },
+    {
+      "id": "df833eef39c36b7f3009249f1cccb6c4cc48a4fa18a0cdff21f8d6aa36667ab0",
+      "decision": "empty",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "empty",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:9-9",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:17-17",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:25-25",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:34-34",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:44-44",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:106-106",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:113-113",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:121-121",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:129-129",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:136-136",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:144-144",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:263-263",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:275-275",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:283-283",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:293-293",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:310-310",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:347-347",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:353-353",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:363-363",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:374-374",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:381-381",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:388-388",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:403-403",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:412-412",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:423-423",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:439-439",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:451-451",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:457-457",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:467-467",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:476-476",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:487-487",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:513-513",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:523-523",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:532-532",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:544-544",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:553-553",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:565-565",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:574-574",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:585-585",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:602-602",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:633-633",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:650-650",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:660-660",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:676-676",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:698-698",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:715-715",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:726-726",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:736-736",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:746-746",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:753-753",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:770-770",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:781-781",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:789-789",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:813-813",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:820-820",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:835-835",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:854-854",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:864-864",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeActionCodec.java:23-23",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeGroundDebug.java:22-22",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeGroundInfo.java:12-12",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeLibraryLoader.java:13-13",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeMemory.java:77-77",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:7-7",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:10-10",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:17-17",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:28-28",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:33-33",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:43-43",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:52-52",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:58-58",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:67-67",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:74-74",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:82-82",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:95-95",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:100-100",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:108-108",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:115-115",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:124-124",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:134-134",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:141-141",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:153-153",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:159-159",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:170-170",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:175-175",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:184-184",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:191-191",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:200-200",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:210-210",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:215-215",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:221-221",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:226-226",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:232-232",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:241-241",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:251-251",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:263-263",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:268-268",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:278-278",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:289-289",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:295-295",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:302-302",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:317-317",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java:327-327",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/NavigationActions.java:12-12",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/NavigationDomains.java:15-15",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundLodTransport.java:22-22",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/TrajectoryCodec.java:14-14",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/runtime/NativeResource.java:99-99"
+      ]
+    },
+    {
+      "id": "bfc3777d61c3d60a29ae0b3471293d38d6aac88bb57cfcc7ea5291315de4ae10",
+      "decision": "short-contract",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/geometry/TriangleMesh.java:60-63",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:1035-1037",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/NavigationActions.java:20-22",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundLodBuildException.java:60-62",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundStream.java:55-57"
+      ]
+    },
+    {
+      "id": "77c94152a25a876d13edded9de3ecc3004f427e64f645d37b52c7e9e4d95e6d4",
+      "decision": "short-contract",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/BeyondTheStars.java:101-103",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/geometry/TriangleMesh.java:37-40",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngineAgent.java:161-163"
+      ]
+    },
+    {
+      "id": "d098538b4176e021eb7d2866df54fbbe2b37bf44071f75cc71aad2835240d07b",
+      "decision": "short-contract",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationActionControls.java:11-13",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/actions/NavigationActionOutcome.java:11-13",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/actions/NavigationActionTarget.java:14-16",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/ground/GroundRegionPartitioning.java:14-16",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/movement/MovementProgressStatus.java:14-16",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/movement/MovementSupport.java:14-16",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/query/QueryState.java:24-26",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/runtime/NativeStatus.java:43-45"
+      ]
+    },
+    {
+      "id": "8fbc70b1e9dac2bc92bc563c18cc986e4fcd1483c11b910ba258b54cbe0b6c18",
+      "decision": "short-contract",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGeometry.java:15-17",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinks.java:10-12"
+      ]
+    },
+    {
+      "id": "87e88f54fa45950b7a6c3c6a5265da720c5b0d15c40ada8598073c4c43f87b9a",
+      "decision": "short-contract",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java:1453-1455",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:1027-1029",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:1031-1033",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGeometry.java:101-103",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGeometry.java:124-126"
+      ]
+    },
+    {
+      "id": "cee959011fb313c64fce6ec61e00926f754fcb3f4210dec9b3b1a0f65f25a981",
+      "decision": "short-contract",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/actions/PendingNavigationAction.java:29-32",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/MotionPlanDiagnostics.java:14-17",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/MotionPlanSegment.java:13-16"
+      ]
+    },
+    {
+      "id": "4d5cee02813439aafc6eb786cb6de7a7c2c869a3c1d0e6b3fd4dc92f37d7d5b8",
+      "decision": "short-contract",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:412-414",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:455-457",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:475-477",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:491-493",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:507-509",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:520-522",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:548-550",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:564-566",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:581-583",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:594-596",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:610-612",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:634-636",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:787-789",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:821-823",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:857-859",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:932-934",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:1047-1049"
+      ]
+    },
+    {
+      "id": "aa6c0ef77b9c6a5819466d6cb9a28fb99e0b37fab91ef9eea1c01ce09ec633c2",
+      "decision": "short-contract",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/BeyondTheStars.java:92-94",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/geometry/TriangleMesh.java:51-53",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:376-378",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeTrajectoryConstraint.java:55-57",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundLodBuildException.java:38-40",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundLodBuildException.java:52-54",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundStream.java:37-39",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundStream.java:46-48",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:54-56",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:74-76",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:83-85",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationRegion.java:30-32",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationRegion.java:39-41",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationRegion.java:48-50",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationRegion.java:57-59",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationRegion.java:61-63",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/actions/NavigationActionOutcome.java:17-19",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/actions/NavigationActionTarget.java:20-22",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/ground/GroundRegionPartitioning.java:23-25",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/movement/MovementSupport.java:21-23",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/runtime/NativeException.java:36-38",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/runtime/NativeResource.java:20-22",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/runtime/NativeStatus.java:52-54"
+      ]
+    },
+    {
+      "id": "a8a9a1ab121f5364b3e53efa3eafad9a692cc524e58872e070c752bb4322b69c",
+      "decision": "empty",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "test/lab/src/physics_world.cpp:187-187",
+        "test/lab/src/telemetry.cpp:45-45",
+        "tools/editor/src/file_dialog.cpp:22-22"
+      ]
+    },
+    {
+      "id": "df1c0de9a48a0e441b35b597f1e95f55b803f4c6a11f10f565428da906730d5e",
+      "decision": "verification",
+      "detector": "tree-sitter/normalized",
+      "scope": "verification",
+      "size": "short",
+      "occurrences": [
+        "native/tests/ground_publication_failure_tests.cpp:61-65",
+        "native/tests/navigation_engine_tests.cpp:74-76",
+        "native/tests/path_following_tests.cpp:75-77"
       ]
     }
   ]

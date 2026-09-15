@@ -212,8 +212,7 @@ sans objet ni agent. Les exemples restent disponibles par import.
   la frame avant publication ; un reset est nécessaire. Un blocage de progression
   apparaît explicitement. Les durées affichées sont des mesures du processus courant.
 - **Importer** ouvre le navigateur de fichiers du système ; déposer un fichier fonctionne aussi : OBJ Y-up, scénario du laboratoire JSON,
-  scène sauvegardée JSON ou capture Minecraft `.btscase` versions 1 à 6. Le codec
-  Minecraft et la conversion d'axes restent dans `platforms/minecraft/tools/editor`.
+  scène sauvegardée ou rapport JSON.
   **Enregistrer** ouvre le dialogue du système pour choisir le fichier JSON, avec
   confirmation d'écrasement. Annuler laisse la scène et les fichiers intacts.
   L'emplacement proposé suit le chemin courant, initialement le dossier de lancement.
@@ -229,7 +228,7 @@ sans objet ni agent. Les exemples restent disponibles par import.
 python tools/editor/verify_vendor.py
 build/Linux/editor/tools/editor/beyond-the-stars.editor-tests \
   test/fixtures/recast-v1.6.0/dungeon.obj \
-  tools/editor/tests/fixtures/codec-roundtrip.btscase build/editor-evidence
+  tools/editor/tests/fixtures/imported-plane.json build/editor-evidence
 build/Linux/editor/tools/editor/beyond-the-stars.editor \
   build/editor-evidence/edited-terrain.json --view terrain --capture build/editor-evidence/terrain.ppm
 build/Linux/editor/tools/editor/beyond-the-stars.editor \
@@ -240,12 +239,12 @@ build/Linux/editor/tools/editor/beyond-the-stars.editor \
 Sous Linux sans écran, préfixer les captures par `xvfb-run -a` (paquet `xvfb`).
 `python tools/editor/capture_scenarios.py --build <dossier-exécutables> --output <dossier-preuves>`
 automatise les contrats, les événements ImGui de clic/glissement et 21 captures : démarrage vide, terrain, objets, régions Recast, relief sous trois vues, avoidance,
-Minecraft, agents, popups, rapports, historique, saut, échelle, escalade et passage bloqué. `--inspect agent|object`
+scène importée, agents, popups, rapports, historique, saut, échelle, escalade et passage bloqué. `--inspect agent|object`
 ouvre la popup de la sélection initiale pour reproduire ces captures. La CI
 Linux l'exécute sous Xvfb et conserve images, journaux et empreintes du binaire.
 Le PPM provient du framebuffer natif, GUI et terrain compris ; aucune image de
-substitution. Capture implémentée Windows/Linux, pas encore Metal. Le test Java
-`tests/GenerateReplayCase.java` génère le fixture avec le vrai codec de production.
+substitution. Capture implémentée Windows/Linux, pas encore Metal. Le fixture `tests/fixtures/imported-plane.json` conserve la
+géométrie et le profil de l’ancienne capture, convertis par son lecteur natif.
 
 ## Architecture et limites actuelles
 

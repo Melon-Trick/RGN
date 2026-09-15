@@ -8,7 +8,6 @@
 
 #include "assertions.h"
 #include "behavior_contracts.h"
-#include "btscase_importer.h"
 #include "object_contracts.h"
 #include "region_surface_contracts.h"
 #include "scene_edit_contracts.h"
@@ -105,17 +104,17 @@ int main(int argc, char* argv[]) {
         }
         if (argc > 2) {
             auto importedPath = path;
-            importedPath.replace_extension(".btscase");
+            importedPath.replace_extension(".json");
             std::filesystem::copy_file(
                 argv[2], importedPath, std::filesystem::copy_options::overwrite_existing);
-            auto minecraft = bts_minecraft::importReplayCase(importedPath);
+            auto imported = bts_editor::loadDocument(importedPath);
             std::filesystem::remove(importedPath);
-            require(minecraft.triangles.size() == 2
-                        && minecraft.actors.front().start == bts_editor::Vec3{-8, -8, 2},
-                    "Java codec axis conversion");
-            require(minecraft.triangles.front().normal().z > 0 && minecraft.bounds().max.z == 8,
-                    "Java codec winding and bounds");
-            require(runner.rebuild(minecraft), "imported Minecraft geometry build");
+            require(imported.triangles.size() == 2
+                        && imported.actors.front().start == bts_editor::Vec3{-8, -8, 2},
+                    "imported scene geometry and start");
+            require(imported.triangles.front().normal().z > 0 && imported.bounds().max.z == 8,
+                    "imported scene winding and bounds");
+            require(runner.rebuild(imported), "imported scene geometry build");
         }
         if (argc > 3) {
             const std::filesystem::path output = argv[3];

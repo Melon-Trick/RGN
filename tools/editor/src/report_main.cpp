@@ -10,8 +10,6 @@
 #include <bts_editor/run_report.h>
 #include <bts_editor/runner.h>
 
-#include "btscase_importer.h"
-
 int main(int argc, char* argv[]) {
     if (argc != 4) {
         std::cerr << "Usage: beyond-the-stars.editor-report scene rapport.json pas\n";
@@ -28,8 +26,7 @@ int main(int argc, char* argv[]) {
             std::u8string(argv[1], argv[1] + std::char_traits<char>::length(argv[1]))};
         const std::filesystem::path output{
             std::u8string(argv[2], argv[2] + std::char_traits<char>::length(argv[2]))};
-        auto document = source.extension() == ".btscase" ? bts_minecraft::importReplayCase(source)
-                                                         : bts_editor::loadDocument(source);
+        auto document = bts_editor::loadDocument(source);
         bts_editor::Runner runner;
         if (!runner.rebuild(document)) {
             bts_editor::saveRunReport(document, runner, output);

@@ -19,6 +19,7 @@ CMakeLists.txt text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
 *.sh text eol=lf
+bindings/java/gradlew text eol=lf
 *.ps1 text eol=crlf
 .editorconfig text eol=lf
 

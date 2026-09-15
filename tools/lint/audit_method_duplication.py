@@ -23,11 +23,9 @@ import tree_sitter_java
 
 ROOT = Path(__file__).resolve().parents[2]
 ROOTS = ("native/include/", "native/internal/", "native/src/", "native/tests/",
-         "native/benchmarks/", "bindings/java/src/", "platforms/minecraft/common/",
-         "platforms/minecraft/fabric-26.1/src/", "native/tools/", "test/lab/",
-         "test/benchmarks/", "platforms/minecraft/buildSrc/src/",
-         "tools/editor/src/", "tools/editor/include/", "tools/editor/tests/", "tools/scene/",
-         "platforms/minecraft/tools/editor/")
+         "native/benchmarks/", "bindings/java/src/", "native/tools/", "test/lab/",
+         "test/benchmarks/",
+         "tools/editor/src/", "tools/editor/include/", "tools/editor/tests/", "tools/scene/",)
 CPP = {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp"}
 FUNCTIONS = {"function_definition", "method_declaration", "constructor_declaration",
              "compact_constructor_declaration"}
@@ -43,9 +41,7 @@ def source_files() -> list[str]:
 
 
 def scope(path: str) -> str:
-    if path.startswith(("native/tools/", "test/lab/", "test/benchmarks/",
-                        "platforms/minecraft/buildSrc/src/", "tools/editor/", "tools/scene/",
-                        "platforms/minecraft/tools/editor/")):
+    if path.startswith(("native/tools/", "test/lab/", "test/benchmarks/", "tools/editor/", "tools/scene/",)):
         return "support"
     if path.startswith(("native/tests/", "native/benchmarks/")) or any(
         f"/src/{part}/" in path for part in ("test", "nativeIntegrationTest", "testFixtures")

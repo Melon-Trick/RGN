@@ -68,7 +68,7 @@ its probabilistic map, ROS integration and viewer are not included.
 
 ## Build tooling
 
-The Java SDK and Minecraft platform check in the official Gradle Wrapper 9.7.1 scripts and bootstrap
+The Java SDK checks in the official Gradle Wrapper 9.7.1 scripts and bootstrap
 JAR so a clean checkout does not depend on a system Gradle installation. The
 wrapper is distributed by the Gradle project under Apache-2.0; its licence is
 stored beside the wrapper. The downloaded binary distribution is pinned to its
@@ -76,12 +76,6 @@ official SHA-256 checksum, and CI validates the checked-in wrapper JAR against
 Gradle's official checksum registry. Gradle is build tooling and is not
 packaged into the Java SDK artifacts or the native runtime.
 
-The Minecraft platform compiles against Minecraft Java Edition 26.1 using
-Fabric Loader 0.19.5, Fabric API 0.145.1+26.1 and the non-remapping Fabric Loom 1.17.20 plugin.
-Minecraft is downloaded only into the developer/CI Gradle cache and is not
-redistributed by this repository. Loader and API remain declared runtime mod
-dependencies; Loom is build tooling. Their upstream licence metadata is
-resolved with their pinned Maven artifacts.
 
 ### Avoidance attribution
 

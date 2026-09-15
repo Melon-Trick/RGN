@@ -206,7 +206,7 @@ When enabled per registration, the native action executor rejects success unless
 update reports support; acknowledgement alone does not advance execution. Timeout takes precedence.
 Contact does not replace destination-corridor validation or certify the host's physical model.
 No dispatch entry changed in 1.28; that table was 920 bytes. Java transports the
-same policy and observation. Minecraft enables the policy for Ground link executions.
+same policy and observation. Hosts may enable it for Ground link executions.
 
 ABI 1.29 appends `engine_build_ground_lod` at offset 920 (64-bit table size 928); Java now
 requires this version. Existing dispatch offsets and ABI-1 entry points are unchanged.

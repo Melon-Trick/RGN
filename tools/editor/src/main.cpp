@@ -193,7 +193,7 @@ sapp_desc sokol_main(int argc, char* argv[]) {
             initialInspector = inspector == "agent" ? bts_editor::EditTarget::agent
                                                     : bts_editor::EditTarget::object;
         } else if (std::string(argv[i]).starts_with("--") || !initialFile.empty()) {
-            std::cerr << "Usage: beyond-the-stars.editor [scene.json|terrain.obj|capture.btscase] "
+            std::cerr << "Usage: beyond-the-stars.editor [scene.json|terrain.obj] "
                          "[--capture image.ppm] [--steps 0..100000] [--view terrain|navigation] "
                          "[--inspect agent|object] [--seek image]\n";
             std::_Exit(EXIT_FAILURE);

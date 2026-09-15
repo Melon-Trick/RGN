@@ -44,10 +44,8 @@ permet de choisir l'exécutable et `--output` le répertoire des résultats.
   analysée. C et C++ utilisent la grammaire C++, sans expansion des macros.
 
 Les manifests Python utilisent `git ls-files --cached --others --exclude-standard`.
-Ils couvrent les extensions C/C++/Java des sources natives, du SDK Java et de
-Minecraft, avec les tests séparés. Le support (`native/tools`, `test/lab`,
-`test/benchmarks`, `tools/editor/{src,include,tests}`, `tools/scene`,
-`platforms/minecraft/tools/editor`, `platforms/minecraft/buildSrc/src`) est
+Ils couvrent les extensions C/C++/Java des sources natives et du SDK Java, avec les tests séparés. Le support (`native/tools`, `test/lab`,
+`test/benchmarks`, `tools/editor/{src,include,tests}`, `tools/scene`) est
 inventorié séparément. Les kernels intégrés sont inclus. Les dépendances sous
 `test/integrations`, `tools/editor/vendor`, le clone de Codebase Memory, les sorties ignorées et les
 langages de scripts ne font pas partie de ces manifests. Le runner jscpd ajoute

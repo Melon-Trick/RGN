@@ -39,7 +39,6 @@ if ($runningIdea.Count -gt 0) {
 
 $projects = [ordered]@{
     "java-sdk" = Join-Path $repositoryRoot "bindings\java"
-    "minecraft" = Join-Path $repositoryRoot "platforms\minecraft"
 }
 
 New-Item -ItemType Directory -Force -Path $reportRoot, $cacheRoot | Out-Null

@@ -1,6 +1,6 @@
 # Travail restant — BeyondTheStars
 
-État au **11 septembre 2026**, avec les lots `ground-turn`, `replay-refinement`,
+État au **15 septembre 2026**, avec les lots `ground-turn`, `replay-refinement`,
 `ground-detail-portals`, `ground-origin-projection`, `ground-streaming-actions`,
 `obstacle-admission`, `obstacle-owners`, `occlusion-voxels`, `ground-maintenance-retry`,
 `ground-obstacle-sync`, `ground-obstacle-registration`, `ground-obstacle-padding`,
@@ -16,18 +16,17 @@ Une case non cochée signifie **non terminé ou non démontré**, pas nécessair
 Une case ne se coche qu'avec une preuve correspondant à son périmètre : commit,
 test/scénario, résultat et, pour une optimisation, mesure avant/après.
 
-## Point de départ acquis — ne pas refaire
+Le SDK Java reste maintenu : API, ABI/FFM, tests natifs, format, Javadoc et publication.
+La dernière validation indépendante est conservée dans le
+[rapport du 15 septembre](test/benchmarks/reports/minecraft-removal-20260915/README.md).
 
-- [x] Corriger le transport du facing natif dans Minecraft sans remplacer les touches de déplacement (`ae7864b8`).
-- [x] Afficher les échantillons des feuilles certifiées du MotionPlan en low/medium, conserver les fallbacks discrets et supprimer les paraboles de saut inventées (`5bf9dab3`).
-- [x] Déporter cette capture visuelle sur le worker ; configurer son pas et son plafond de points, signaler les préfixes tronqués dans le HUD et les rapports (`5bf9dab3`).
-- [x] Séparer le compteur de spans Motion natifs du nombre d'arêtes de dessin dans le runner de replay (`5bf9dab3`).
+## Point de départ acquis — ne pas refaire
 
 Les cinq racines de packages, MotionPlan, l'ABI C/Java, les snapshots, le streaming,
 les LOD, le scheduler, les actions et plusieurs admissions mémoire existent déjà.
 Cela ne clôt pas leur intégration ni leur validation complète. Les 83 tests du
 dernier lot concernent ce lot et ses consommateurs ; ils ne prouvent pas la
-fluidité en jeu, la parité Mercuna ou un plafond mémoire de tout le processus.
+fluidité d’exécution, la parité Mercuna ou un plafond mémoire de tout le processus.
 
 ## 1. Priorité immédiate — résoudre les défauts reproduits
 
@@ -39,12 +38,10 @@ fluidité en jeu, la parité Mercuna ou un plafond mémoire de tout le processus
 - [x] Démontrer un virage continu contenu dans le corridor quand il est géométriquement réalisable ; conserver un refus/fallback explicite quand il ne l'est pas. Preuve : `certifiedSamples`, 2 001 échantillons par variante, support/cordes/progression/tangentes vérifiés ; `convexBoundaryTurn` conserve un refus explicite pour un inset impossible.
 - [x] Ajouter les variantes inversées, translatées, étroites, avec coins concaves/convexes et avec budget de fitting épuisé. Preuve : `ground-trajectory`, matrice 2 largeurs × 2 translations × 2 miroirs × 2 sens, bord convexe et 16 épuisements de budget ; `build/ground-turn-variants.log`.
 
-Le lot `ground-turn` ferme le défaut natif reproduit ; le test Minecraft exige
-maintenant `CERTIFIED_GROUND` avec le budget normal. La validation du confort et
-de la physique en jeu reste ouverte dans la section 2. Les preuves natives et
+Le lot `ground-turn` ferme le défaut natif reproduit. Les preuves natives et
 leurs limites sont détaillées dans `strat.md` ; pas de gain CPU revendiqué.
-Validation : 74/74 tests natifs complets, 64/64 minimaux, suite Java ABI et 30 tests
-du module Minecraft sous Linux ; deux régressions de kernels sous Windows ARM64.
+Validation historique : 74/74 tests natifs complets, 64/64 minimaux et suite Java ABI ;
+deux régressions de kernels sous Windows ARM64.
 La DLL Engine passe désormais sous Windows ARM64 avec le wrapper atomique portable
 existant : [lot `windows-engine`](test/benchmarks/reports/windows-engine/README.md).
 Le contrôle multiplateforme global de la section 8 reste ouvert.
@@ -53,12 +50,9 @@ Le contrôle multiplateforme global de la section 8 reste ouvert.
 
 - [x] Actualiser le bilan du corpus sur la base `a69ea794` : 1 536 comparaisons Release, aucun trajet perdu ni contrôle structurel/origine en échec ; 36 routes supplémentaires et 49 différences d'actions restent à expliquer. [Rejeu et preuves du 11 septembre](test/fixtures/recast-v1.6.0/audit-20260911/README.md).
 
-- [ ] Rejouer `BTS-20260904-150823.822-3236-3.btscase` en conservant géométrie, profil et réglages identiques.
-- [x] Aligner le runner sur le cycle de reprise après raffinement du client, ou exposer explicitement les deux modes de test ; éviter deux politiques de reprise divergentes. Preuve : `GroundNavigationQuery` partagé, 14 régressions replay natives dans `build/replay-refinement-parity-tests.log` ; au plus une synchronisation supplémentaire, annulations non relancées.
 - [ ] Déterminer si l'échec vient du stade coarse, des coutures/portails, de la sélection du corridor ou d'une différence d'intégration.
 - [ ] Corriger le défaut établi et transformer le cas en régression ; ne pas remplacer silencieusement le streaming par un build monolithique en production.
 - [ ] Comparer existence, validité, actions et longueur du trajet streamé/monolithique après raffinement, puis après édition locale.
-- [x] Séparer le temps de requête du coût du diagnostic monolithique et des copies/debug dans le runner. Preuve : `NavigationReplayResult` expose `queryAttempts`, `snapshotMilliseconds` et `diagnosticMilliseconds` ; horloge contrôlée sur succès, échec et reprises natives, `build/replay-refinement-parity-tests.log`. `query_ms` ne mesure que les appels streaming `agent.navigate`.
 - [x] Corriger les rejets de portails dus aux hauteurs des polygones simplifiés sur terrain non planaire. Preuve : `ground-detail-portals`, capture des triangles détaillés, coalescence des intervalles colinéaires d'une même cellule et régression externe `ground-corpus.dungeon` ; [résultats et protocole](test/fixtures/recast-v1.6.0/VALIDATION.md).
 - [x] Versionner un corpus externe reproductible et exécuter les comparaisons dans les deux sens, après raffinement et édition locale, avec/sans links. Preuve : trois scènes Recast v1.6.0 intactes, licence et SHA-256 vérifiés par CMake ; [audit de 1 536 comparaisons](test/fixtures/recast-v1.6.0/VALIDATION.md), divergences conservées explicitement.
 - [x] Fermer le refus d'extraction verticale sur `undulating` sans assouplir le contrôle des marches. Preuve : reprojection détaillée de l'origine après le funnel, régressions CTest `ground-corpus.undulating-{walk,links}` dans les deux sens et après édition, et interpolation indépendante du support des origines ; [rapport](test/fixtures/recast-v1.6.0/ORIGIN_VALIDATION.md).
@@ -77,22 +71,7 @@ Le contrôle multiplateforme global de la section 8 reste ouvert.
 - [ ] Fermer les autres configurations de coutures avec actions et les routes supplémentaires/différences d'actions du corpus. Les contrôles d'identité et de support ne prouvent pas la validité corporelle de toute la route ni l'exécution physique ; voir STREAM-001 dans `debt.md`.
 
 Preuve historique : `build/plan-preview-legacy-replay.log` rapportait un échec
-streaming contre 211 points monolithiques. Le `.btscase` correspondant est absent
-de cette machine : **la cause native de ce cas reste non établie**.
-
-Le lot `replay-refinement` ferme la différence de reprise et de métriques. Un fixture
-local à six triangles reproduit l'échec du runner précédent alors que le monolithique
-trouve 102 points (`build/replay-refinement-before.log`) ; le runner corrigé réussit,
-avec reprise observée sur les appels échauffés (`build/replay-refinement-after.log`).
-Le raffinement asynchrone peut aussi finir avant le premier appel : un succès initial
-est légitime. Aucun gain CPU n'est déduit de ces chronomètres désormais distincts.
-La comparaison streaming raffiné/monolithique passe sur un passage étroit déplacé
-localement, links désactivés : existence, longueur, absence d'action et cordes sur
-le sol du fixture. Cela ne clôt pas l'équivalence générale aux coutures, avec actions
-ni le cas historique ; les quatre cases générales de cette section restent ouvertes.
-Validation du lot : 66 tests (14 replay ABI, 17 navigation ABI, 13 navigation,
-22 testkit), zéro échec/ignoré ; compilation stricte Java 25, Spotless et architecture
-verts (`build/replay-refinement-final-tests.log`).
+streaming contre 211 points monolithiques. Les reproductions natives et le corpus externe restent les entrées de validation.
 
 ## 2. MotionPlan, suivi naturel et exécution réelle
 
@@ -102,9 +81,9 @@ verts (`build/replay-refinement-final-tests.log`).
 - [x] Empêcher une arrivée prématurée lorsqu'une courbe revient près de son départ, ainsi que le déclenchement anticipé de l'action suivante. Preuve : `ground-trajectory` reproduit deux boucles terminées au premier appel avant correction (`build/motion-loop-before.log`) ; 32 variantes, 16 000 observations ordonnées, attente initiale et réinstallation ; `provider-link-motion::loopBeforeAction` vérifie la frontière d'action dans le service. Les croisements internes et la projection générale restent ouverts.
 
 Validation `motion-loop` : 77/77 tests natifs hors corpus en 22,62 s, suite Java
-ABI et 31 intégrations Minecraft (14 replay, 17 navigation). Valgrind : 279 623
+ABI et les anciens contrôles hôtes. Valgrind : 279 623
 allocations/libérations pour Ground et 6 827 pour les actions, aucune erreur ni
-fuite (`build/motion-loop-{final-native,java-abi,minecraft,valgrind,actions-valgrind}.log`).
+fuite (`build/motion-loop-{final-native,java-abi,valgrind,actions-valgrind}.log`).
 La [planche et sa capture](test/fixtures/motion-loop/evidence/README.md) sont
 générées par la chaîne CMake/CTest existante, désormais quatre images par lot.
 Les trois tests concernés sont rejoués après les dernières corrections d'export,
@@ -118,26 +97,19 @@ sont verts (`build/motion-loop-{final-targeted,visual-failures,tidy-final-clean}
 - [x] Borner la projection après raccourcissement et maintenir la commande de retour tant que l'endpoint reste distant. Preuve : `trajectory-shape::shortenedTrajectory`, 48 variantes XYZ/sens/translation/longueur/mode, conversion hors plage et arrêt prématuré reproduits avant correction puis absents après ; [protocole et validation](test/benchmarks/reports/retarget-short/README.md). Le suivi physique et le transfert général entre courbes déformées restent ouverts.
 - [ ] Vérifier les enveloppes de vitesse, accélération, freinage et jerk avec les limites réelles de l'agent, sans arrêt superflu à chaque waypoint.
 - [ ] Fermer les lacunes d'atterrissage de KIN-001 : support physique, gabarits non sphériques, observation fraîche et mutations du monde après publication.
-- [ ] Vérifier toute la chaîne des sauts Ground utilisée par Minecraft ; ne pas confondre les tests du helper balistique C++ avec cette chaîne.
+- [ ] Vérifier toute la chaîne des sauts Ground jusqu’à Engine/C/Java ; ne pas confondre les tests du helper balistique C++ avec cette chaîne.
 - [ ] Tester les routes multi-providers et multi-actions dans les deux sens, les transitions sans déplacement, les annulations et les nouvelles destinations pendant une action.
 - [ ] Définir puis implémenter le contrat corporel de Surface : rayon positif, support, plis, bords, trous et `captureMotionConstraint` retenu/révisionné (SURF-001).
 - [ ] Valider le suivi Surface et Volume jusqu'à Engine/C/Java sans annoncer une certification de corps à partir d'un simple point-agent.
 
-### Minecraft — preuves en jeu, pas positions téléportées par un test
-
-- [ ] Exécuter des parcours complets avec les entrées Minecraft ordinaires, sans position/vitesse injectée pour contourner un échec.
-- [ ] Couvrir plaine, forêt/canopée, escaliers, diagonales, sauts, descentes, passages d'un bloc, coins, lave interdite et changements de chunks.
-- [ ] Vérifier absence de jitter, marche arrière inutile, mini-boucles, 360° et oscillations de touches sur ces parcours.
-- [ ] Vérifier visuellement caméra yaw/pitch, interpolation entre ticks, entrée/sortie d'action et changements de vitesse ; conserver son indépendance avec l'actuation.
-- [ ] Capturer des rapports avec la version native actuelle et transformer les échecs nouveaux en reproductions minimisées.
 
 ## 3. Corridors et visualisation fidèles
 
-- [ ] Vérifier en jeu que corridor, route source, courbe affichée et action appartiennent à la même requête/génération.
+- [ ] Vérifier dans l’éditeur que corridor, route source, courbe affichée et action appartiennent à la même requête/génération.
 - [ ] Vérifier le rafraîchissement du visuel après replanification, mutation, raffinement et changement de segment ; retirer les anciens snapshots au bon moment.
 - [ ] Vérifier la fidélité géométrique des cordes d'affichage sur les virages étroits : les échantillons natifs ne certifient pas automatiquement chaque corde dessinée.
 - [ ] Distinguer clairement courbe certifiée, fallback discret et connexion d'action ; ne pas dessiner un arc physique sans données natives correspondantes.
-- [ ] Couvrir low/medium/high, preview sans mouvement, annulation et troncature avec absence de jonction artificielle entre spans.
+- [ ] Couvrir les niveaux de détail, preview sans mouvement, annulation et troncature avec absence de jonction artificielle entre spans.
 - [ ] Mesurer coût de capture, allocations et coût de rendu sur les grandes routes ; utiliser un transport bulk si les appels d'échantillonnage individuels deviennent dominants.
 - [ ] Vérifier que le budget visuel ne dégrade jamais le plan exécuté et que les rapports restent exploitables sous troncature.
 
@@ -147,7 +119,6 @@ sont verts (`build/motion-loop-{final-targeted,visual-failures,tidy-final-clean}
 - [ ] Fermer les écarts réels de cette matrice et leurs tests de layout, ownership, fermeture, exceptions, annulation et durée de vie des snapshots.
 - [ ] Décider explicitement de l'exposition du générateur balistique avec son oracle complet ; ne pas exposer un helper partiellement sûr comme une garantie d'exécution.
 - [ ] Vérifier que les bindings transportent les contrats sans refaire recherche, fitting, progression, déviation ou replanification générique.
-- [ ] Vérifier que Minecraft fournit géométrie/physique observée, entrées et présentation, sans devenir un second kernel de navigation.
 - [ ] Auditer les sept capacités déjà engagées de bout en bout, puis corriger uniquement les manques établis :
   - [ ] Requêtes Engine asynchrones, annulation et résultat périmé.
   - [ ] Recalcul automatique après édition locale et réutilisation du préfixe/suffixe encore valide.
@@ -157,33 +128,33 @@ sont verts (`build/motion-loop-{final-targeted,visual-failures,tidy-final-clean}
   - [ ] Obstacles temporairement immobiles : insertion, déplacement, retrait et reconstruction Ground cohérente.
   - [ ] Multi-waypoints jusqu'à C/Java, remplacement et annulation sans résurrection de destinations.
 
-- [x] Conserver et reprendre les synchronisations Ground d'obstacles refusées, fusionner les notifications et réutiliser les régions déjà réussies. Preuve : `engine_async_publication_tests.cpp` — mur bloquant après reprise du budget, passage rétabli après retrait, deux régions avec refus partiel, tâche unique en file et repos après succès ; reproduction rouge `build/ground-maintenance-before.log`. Validation : 75/75 tests natifs hors corpus, 31 intégrations Minecraft, Java ABI et Valgrind sans erreur ni fuite (`build/ground-maintenance-{native,minecraft,java-abi,valgrind}.log`).
+- [x] Conserver et reprendre les synchronisations Ground d'obstacles refusées, fusionner les notifications et réutiliser les régions déjà réussies. Preuve : `engine_async_publication_tests.cpp` — mur bloquant après reprise du budget, passage rétabli après retrait, deux régions avec refus partiel, tâche unique en file et repos après succès ; reproduction rouge `build/ground-maintenance-before.log`. Validation : 75/75 tests natifs hors corpus, Java ABI et Valgrind sans erreur ni fuite (`build/ground-maintenance-{native,java-abi,valgrind}.log`).
 
 - [x] Conserver les obstacles intégrés dans une synchronisation Ground, inclure leurs triangles dans la limite d'entrée et garder la source hôte séparée. Preuve : `engine_async_publication_tests.cpp::groundSynchronizationPreservesObstacles`, échec avant correction (`build/ground-obstacle-sync-before.log`), puis routes dans les deux sens, source modifiée, génération inchangée réutilisée, refus atomique, déplacement et retrait sans boîte fantôme. Le chargement de nouveaux streams/LOD et la maintenance des marges sont traités ci-dessous.
 
 Validation du lot `ground-obstacle-sync` : 75/75 tests natifs hors corpus, 31
-intégrations Minecraft, Java ABI, Valgrind sans erreur ni fuite et clang-tidy
-verts (`build/ground-obstacle-sync-{native,minecraft,java-abi,valgrind,tidy-final}.log`).
+contrôles hôtes historiques, Java ABI, Valgrind sans erreur ni fuite et clang-tidy
+verts (`build/ground-obstacle-sync-{native,java-abi,valgrind,tidy-final}.log`).
 
 - [x] Inclure les obstacles antérieurs au chargement initial des streams Ground et de tous les niveaux d'un lot LOD, avant publication. Preuve : `engine_async_publication_tests.cpp::groundRegistrationIncludesExistingObstacles`, deux échecs avant correction (`build/ground-obstacle-registration-before.log`), refus typé du second LOD sans région partielle, budget restitué, région distante préservée, capture de 14 triangles par stream, blocage immédiat dans les deux sens puis retrait sans boîte fantôme. Les builders monolithiques restent ouverts ; la sélection et la maintenance des marges sont traitées ci-dessous.
 
 Validation du lot `ground-obstacle-registration` : 75/75 tests natifs hors corpus,
-31 intégrations Minecraft, Java ABI, Valgrind sans erreur ni fuite et clang-tidy
-verts (`build/ground-obstacle-registration-{native,minecraft,java-abi,valgrind,tidy-final}.log`).
+Java ABI, Valgrind sans erreur ni fuite et clang-tidy
+verts (`build/ground-obstacle-registration-{native,java-abi,valgrind,tidy-final}.log`).
 
 - [x] Sélectionner et reconstruire les régions Ground touchées uniquement par la marge d'un obstacle, y compris après déplacement/retrait. Preuve : `engine_async_publication_tests.cpp::paddedGroundObstacleAtBoundary`, huit cas axe/signe/ordre de chargement, 24 assertions rouges avant correction (`build/ground-obstacle-padding-before.log`), puis routes dans les deux sens, synchronisation, déplacement extérieur, retour et retrait verts (`build/ground-obstacle-padding-targeted.log`). Les voisinages LOD/3D généraux restent à valider.
 
 Validation du lot `ground-obstacle-padding` : 75/75 tests natifs hors corpus,
-31 intégrations Minecraft, Java ABI, Valgrind sans erreur ni fuite et clang-tidy
-verts (`build/ground-obstacle-padding-{native,minecraft,java-abi,valgrind,tidy}.log`).
+Java ABI, Valgrind sans erreur ni fuite et clang-tidy
+verts (`build/ground-obstacle-padding-{native,java-abi,valgrind,tidy}.log`).
 
 ## 5. Architecture, configuration et suppression de dette
 
 - [ ] Terminer l'audit sémantique des cinq propriétaires : `world`, `navigation`, `planning`, `motion`, `engine` (ARCH-001).
 - [ ] Vérifier headers publics/privés, dépendances de liaison et sources : une migration de noms ne suffit pas à éliminer un couplage.
 - [ ] Consolider les patterns réellement communs derrière les contrats existants ; supprimer les variantes remplacées et leurs appels morts, sans créer des helpers globaux sans usage commun démontré.
-- [x] Croiser jscpd, PMD CPD et l'inventaire des corps sur 911 fichiers C/C++/Java, avec tests/support séparés, puis consolider union/padding de boîtes, appartenance à la grille et boucles SAT. Les seuils sont conservés ; 80 tests natifs, 21 contrats historiques, 31 intégrations Minecraft, quatre images et 120 000 comparaisons SAT passent. [Audit et occurrences restantes](test/benchmarks/reports/duplication/README.md).
-- [x] Partager `paintRectRegion` et le sweep Ground monotone/layer en conservant les filtres distincts : 54 cas sur les trois maillages Recast, 3 346 668 IDs de spans identiques avant/après, quatre refus d'allocation sans fuite/publication. Suite élargie : 83 tests natifs, 21 contrats historiques, 31 intégrations Minecraft et quatre images ; CPD exact de production passe de 24 à 22 groupes. [Preuves](test/benchmarks/reports/ground-regions/README.md).
+- [x] Croiser jscpd, PMD CPD et l'inventaire des corps sur 911 fichiers C/C++/Java, avec tests/support séparés, puis consolider union/padding de boîtes, appartenance à la grille et boucles SAT. Les seuils sont conservés ; 80 tests natifs, 21 contrats historiques, quatre images et 120 000 comparaisons SAT passent. [Audit et occurrences restantes](test/benchmarks/reports/duplication/README.md).
+- [x] Partager `paintRectRegion` et le sweep Ground monotone/layer en conservant les filtres distincts : 54 cas sur les trois maillages Recast, 3 346 668 IDs de spans identiques avant/après, quatre refus d'allocation sans fuite/publication. Suite élargie : 83 tests natifs, 21 contrats historiques, quatre images ; CPD exact de production passe de 24 à 22 groupes. [Preuves](test/benchmarks/reports/ground-regions/README.md).
 - [x] Partager les quatre validations positives caméra : 16 champs float/double, 112 rejets et 80 acceptations vérifiés avant/après ; ordre des exceptions et amortissement non négatif conservés. Les groupes de corps exacts Java de production passent de 4 à 2. [Preuves](test/benchmarks/reports/camera-validation/README.md).
 - [x] Partager le comparateur des recherches classique, cinématique et hiérarchique : 1 440 permutations et 8 640 extractions vérifiées avant/après, avec égalités, zéros signés et bornes flottantes. Les groupes de corps exacts C/C++ de production passent de 10 à 9. [Preuves](test/benchmarks/reports/search-order/README.md).
 - [x] Partager neuf primitives vectorielles entre les kernels Ground builder/query : 30 008 cas, 1 770 472 composantes identiques bit à bit, 54 partitions externes et 3 346 668 IDs conservés. Points d’entrée, ordre des opérations et aliasing existant maintenus ; les corps exacts C/C++ de production passent de 9 à 4 groupes. Neuf diagnostics de compilation et 18 alertes du header query nouvellement exposées sont corrigés, avec contrats entiers vérifiés. [Preuves](test/benchmarks/reports/ground-vectors/README.md).
@@ -195,9 +166,9 @@ verts (`build/ground-obstacle-padding-{native,minecraft,java-abi,valgrind,tidy}.
 - [ ] Remplacer le vocabulaire fermé de `NavSemantic` par des identités extensibles et des règles de composition déterministes, sans allocation par expansion (SEM-001).
 - [ ] Migrer les consommateurs C++/C/Java et tester catégories personnalisées, combinaisons, restrictions, priorités, coûts et limites de ressources.
 - [ ] Lire et traiter le résultat complet du linter sur le périmètre first-party, pas seulement les fichiers du dernier patch ; justifier toute suppression ciblée.
-- [x] Corriger les huit alertes de headers LINT-001 en conservant les conversions publiques, puis inventorier le lint global Windows : 265 fichiers analysés, 212 propres, 53 en échec et 261 diagnostics uniques suivis dans LINT-002. Régressions exhaustives des masques/clés, 80 tests natifs, 21 contrats historiques, 31 intégrations Minecraft et quatre images ; [rapport](test/benchmarks/reports/clang-tidy-23/README.md). Le traitement global reste ouvert.
-- [x] Corriger les 28 diagnostics d'includes de LINT-002 avec les dépendances propriétaires directes, sans modifier d'algorithme : nouveau balayage des 265 fichiers, 222 propres, 43 en échec et 233 diagnostics restants ; 80 tests natifs, 21 contrats historiques, 31 intégrations Minecraft et quatre images validés. [Rapport](test/benchmarks/reports/clang-tidy-23/includes.md).
-- [x] Traiter 44 diagnostics API C/plugins de LINT-002 sans changer les valeurs ABI : 31 flags/quatre tailles comparés en C17 et C++20, 117 exports C et quatre entrées de plugins conservés ; 80 tests natifs, 21 contrats historiques et 31 intégrations Minecraft passent. Balayage complet : 243/265 fichiers propres, 189 diagnostics restants ; [preuves et suppressions ciblées](test/benchmarks/reports/clang-tidy-23/api.md).
+- [x] Corriger les huit alertes de headers LINT-001 en conservant les conversions publiques, puis inventorier le lint global Windows : 265 fichiers analysés, 212 propres, 53 en échec et 261 diagnostics uniques suivis dans LINT-002. Régressions exhaustives des masques/clés, 80 tests natifs, 21 contrats historiques, quatre images ; [rapport](test/benchmarks/reports/clang-tidy-23/README.md). Le traitement global reste ouvert.
+- [x] Corriger les 28 diagnostics d'includes de LINT-002 avec les dépendances propriétaires directes, sans modifier d'algorithme : nouveau balayage des 265 fichiers, 222 propres, 43 en échec et 233 diagnostics restants ; 80 tests natifs, 21 contrats historiques, quatre images validés. [Rapport](test/benchmarks/reports/clang-tidy-23/includes.md).
+- [x] Traiter 44 diagnostics API C/plugins de LINT-002 sans changer les valeurs ABI : 31 flags/quatre tailles comparés en C17 et C++20, 117 exports C et quatre entrées de plugins conservés ; 80 tests natifs, 21 contrats historiques et 31 contrôles hôtes historiques passent. Balayage complet : 243/265 fichiers propres, 189 diagnostics restants ; [preuves et suppressions ciblées](test/benchmarks/reports/clang-tidy-23/api.md).
 - [x] Traiter 95 diagnostics des tests C sans perdre d'assertion après un échec : 94 expressions conservées, 16 séquences de résultats et trois mutants fautifs détectés par la suite ABI. Balayage complet : 249/265 fichiers propres, 94 diagnostics restants ; [preuves et non-régression](test/benchmarks/reports/duplication/README.md).
 - [x] Corriger les 61 alertes bitwise Ground/hiérarchie de LINT-002 sans suppression : indices locaux partagés, formats et masques conservés. 86 tests natifs passent sous Windows et GCC/WSL ; 21 benchmarks Windows, 168 métriques historiques et captures Recast identiques, contrats avant/après sous UBSan. WSL Debug : 20/21 benchmarks, plafond streaming suivi dans PERF-001. Scan complet : 269 unités, 251 propres, 33 diagnostics restants ; [preuves](test/benchmarks/reports/packed-masks/README.md).
 - [x] Corriger les 12 alertes Morton et le mauvais décodage LUT 2D reproduit sous WSL ARM64, sans changer les tables : 2 525 824 cas par oracle indépendant, avant/après Windows et UBSan WSL ; 87 tests Windows/WSL, 66 en core. Campagne complète de confirmation et campagne core conformes : 21/17 benchmarks, 29 routes identiques et 20 scénarios avoidance. Scan de 270 unités, 21 diagnostics restants ; duplication inchangée. Le premier refus chronométrique à binaires identiques reste archivé dans REG-002. [Preuves et limites](test/benchmarks/reports/morton-lut/README.md).
@@ -269,10 +240,9 @@ ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 - [ ] Chaque report exploitable possède un rejeu déterministe ; les défauts corrigés ont une régression minimisée et versionnée.
 - [ ] La matrice de scénarios couvre déterminisme, diagonales, descentes, escaliers, chunks, coutures, LOD, révisions, actions et destinations mobiles.
 - [ ] Les tests vérifient qualité du chemin et exécution, pas seulement `SUCCESS` : sortie de corridor, boucles, demi-tours, actions, vitesse et progression.
-- [ ] Rejouer les suites natives complète/minimale, Windows/Linux, les contrôles ABI/C/Java et les intégrations Minecraft sur le commit final applicable.
-- [x] Débloquer Engine avec libc++ sous Windows ARM64 et rejouer la suite complète Release : wrapper atomique existant, conversions explicites, fixture deque portée sans retrait d'assertion. Preuve : 80/80 tests natifs dont trois corpus Recast, 21/21 contrats historiques inchangés, 31/31 intégrations Minecraft et quatre images ; [rapport `windows-engine`](test/benchmarks/reports/windows-engine/README.md). La reprise Linux/WSL et le lint global restent ouverts.
+- [ ] Rejouer les suites natives complète/minimale, Windows/Linux, les contrôles ABI/C/Java sur le commit final applicable.
+- [x] Débloquer Engine avec libc++ sous Windows ARM64 et rejouer la suite complète Release : wrapper atomique existant, conversions explicites, fixture deque portée sans retrait d'assertion. Preuve : 80/80 tests natifs dont trois corpus Recast, 21/21 contrats historiques inchangés, quatre images ; [rapport `windows-engine`](test/benchmarks/reports/windows-engine/README.md). La reprise Linux/WSL et le lint global restent ouverts.
 - [ ] Vérifier format, lint complet, documentation, frontières d'architecture et tests mémoire/concurrence appropriés aux changements.
-- [ ] Faire une validation Minecraft réelle sur la version finale : rapport, scénario et observation visuelle conservés.
 - [ ] Réactiver/valider les gates CI quand le quota le permet ; distinguer impossibilité d'exécuter la CI et échec réel du code.
 - [ ] Supprimer les chemins remplacés, fermer les dettes prouvées résolues et conserver explicitement toute limite restante.
 - [ ] Committer tous les lots validés et vérifier l'état Git final ; ne pas inclure accidentellement logs, rapports volumineux ou outils générés.
@@ -333,6 +303,8 @@ Recast externe et la génération CTest en 7,75 s (`build/visual-automation-nati
 
 ## Éditeur de bureau — EDIT-001 (14 septembre 2026)
 
+- [ ] Corriger les trois échecs ARM64 du lot précédent : séparation boîte/capsule, admission de deux agents aux sauts différents, commande native du mur au pas 1865. Les tests sont conservés ; le premier est également reproduit avec le test original de `4a2111a6`. [Rapports Windows/Linux](test/benchmarks/reports/minecraft-removal-20260915/README.md).
+
 - [x] Refuser l'exécution des départs dont les corps se chevauchent après projection, y compris immobiles et paires d'agents ; recontrôler au reset. [Régression rouge/verte, Windows/Linux et corpus](test/benchmarks/reports/editor-start-20260914/README.md). Pas de placement libre automatique ni de garantie physique globale.
 
 Preuves et commandes : [Navigation Studio](tools/editor/README.md),
@@ -343,7 +315,7 @@ Preuves et commandes : [Navigation Studio](tools/editor/README.md),
 - [x] Remplacer les demi-vues par deux onglets ; huit primitives paramétriques, sélection 3D, poignées TRS, grille, duplication, suppression et annulation/rétablissement. [Contrats et captures Windows/Linux](test/benchmarks/reports/editor-objects-20260914/README.md).
 - [x] Afficher et filtrer les véritables régions Recast ; préserver les objets dans le schéma JSON 2 et relire le schéma 1.
 - [x] Corriger le refus d'une traversée d'arête réelle révélé par une boucle d'agent, sans epsilon ; conserver la régression native rouge/verte et 168 métriques sur 21 benchmarks. [Preuves STREAM-001](test/benchmarks/reports/ground-shared-edge-20260914/README.md).
-- [x] Importer OBJ Recast, scénario JSON et fixture `.btscase` du codec Java réel.
+- [x] Importer OBJ Recast, scénarios, scènes et rapports JSON ; conserver la scène de régression importée au format JSON.
 - [x] Placer départ/arrivée, afficher chemins, navmesh, liens, tuiles, vertices et voxels.
 - [x] Runner natif multi-acteurs, pas/reset et calques expliqués ; blocage ORCA explicite.
 - [x] Mutualiser le lecteur OBJ et supprimer l'ancien helper remplacé ; réutiliser le terrain du laboratoire.

@@ -91,7 +91,7 @@ The language boundary does not move navigation policy out of the kernel:
 
 The kernel consumes geometry, navigation domains and agent capabilities rather than game-specific
 world objects. Each host translates its world representation and observed movement limits into
-these contracts. A regression captured in Minecraft may motivate a native correction, but that
+these contracts. A regression captured in an application may motivate a native correction, but that
 correction must express a reusable geometric or navigation invariant; block identities, vanilla
 physics rules and input handling belong to the platform adapter. Independence from a host is not
 proof that every generated action is executable under arbitrary physics: that validation remains
@@ -99,15 +99,12 @@ part of the host's integration contract.
 
 | Layer | Owns | Does not own |
 | --- | --- | --- |
-| Native kernel | world-independent navigation algorithms, routes, trajectories, movement-controller state, generic progress/stall classification and recovery diagnostics | host controls, camera, rendering or Minecraft block semantics |
+| Native kernel | world-independent navigation algorithms, routes, trajectories, movement-controller state, generic progress/stall classification and recovery diagnostics | host controls, camera, rendering or application-specific world semantics |
 | C ABI | versioned plain-data transport, opaque handles, explicit lifetimes and error reporting | navigation decisions or duplicated state machines |
 | Java binding | typed marshalling, native resource ownership and immutable facade values | pathfinding/following policy or host-specific behavior |
-| Minecraft common modules | world/physics conversion, native-agent ownership handoff, physical action acknowledgements and movement intents | generic route search, route rewriting or generic progress classification |
-| Fabric adapter | block/world capture, event hookup, key actuation, camera and rendering backends, composition root | reusable navigation policy |
+| Host application | world/physics conversion, observations, physical action acknowledgements, actuation and rendering | generic route search, route rewriting or generic progress classification |
 
 For example, failure to advance along a native route is detected by `NavigationProgressMonitor` in
-the kernel and exposed unchanged through the C ABI and Java binding. Minecraft now follows the
-prepared Engine agent directly rather than compiling another corridor and owning another generic
-movement controller. Its Ground action executor observes real takeoff and landing and requests
-Minecraft keys; the native action system owns timeout and validates the completion against fresh
-agent state. Headless action tests do not establish in-game physics or camera quality.
+the kernel and exposed unchanged through the C ABI and Java binding. The application supplies fresh observations and applies the returned commands.
+The native action system owns timeout and validates completion against the observed
+agent state. Headless action tests do not establish full contact physics.

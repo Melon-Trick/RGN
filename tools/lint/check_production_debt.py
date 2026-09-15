@@ -14,8 +14,6 @@ PRODUCTION_ROOTS = (
     REPOSITORY_ROOT / "native" / "internal",
     REPOSITORY_ROOT / "native" / "src",
     REPOSITORY_ROOT / "bindings" / "java" / "src",
-    REPOSITORY_ROOT / "platforms" / "minecraft" / "common",
-    REPOSITORY_ROOT / "platforms" / "minecraft" / "fabric-26.1" / "src",
 )
 SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".java", ".kt", ".kts"}
 DEBT_MARKER = re.compile(r"\b(?:TODO|FIXME|HACK)\b", re.IGNORECASE)

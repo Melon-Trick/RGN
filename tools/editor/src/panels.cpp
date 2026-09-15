@@ -15,7 +15,6 @@
 #include <bts_editor/scene_edit.h>
 
 #include "bts_editor/document.h"
-#include "btscase_importer.h"
 
 namespace bts_editor {
 void Application::rebuild() {
@@ -41,8 +40,7 @@ void Application::open(const std::string& path) {
         gizmoEditing = false;
         inspectorEditing = false;
         const auto file = pathFromUtf8(path);
-        document = file.extension() == ".btscase" ? bts_minecraft::importReplayCase(file)
-                                                  : loadDocument(file);
+        document = loadDocument(file);
         if (!document.objects().empty())
             selectedObject = 0;
         changed();

@@ -294,76 +294,6 @@ et zéro octet retenu. La suite Java ABI complète passe également (balayage :
 121 refus, 364 acceptations). Journaux :
 `build/ground-obstacle-padding-{native,minecraft,java-abi,valgrind,tidy}.log`.
 
-<a id="mc-001"></a>
-
-## MC-001 — Fidélité du suivi et du plan présenté dans Minecraft
-
-Complément visuel du 9 septembre : `ground-obstacle-visual` vérifie 24 recherches
-directionnelles et quatre conservations de génération, puis exporte douze états
-natifs. Trois planches 2D/3D montrent les cycles mur/marge, sans chemin fictif sur
-échec. [Captures, images et protocole](test/fixtures/engine-obstacles/evidence/README.md).
-La génération capture/rendu est maintenant raccordée à CMake/CTest via l'option
-`BEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE`, et son archivage est configuré dans la CI
-native. Le pied de page provient des métadonnées du calcul. Les images ne sont
-publiées qu'après succès des assertions et du rendu ; la relecture graphique
-reste manuelle, sans comparaison automatique de pixels.
-Ces fixtures Engine ne remplacent pas les preuves physiques Minecraft ci-dessous.
-
-Statut : partiel. `NativeRouteFollower.ordinaryIntent` recalculait l'orientation
-depuis la cible de déplacement, ignorant `MovementCommand.desiredForward` et donc
-la consigne d'orientation produite par Motion. Le test ABI réel reproduit ce défaut
-sur cinq yaw avant correction (`build/facing-transport-before.log`). L'adaptateur
-transporte maintenant le facing natif ; la cible positionnelle n'est qu'un secours
-pour un facing nul. La direction de déplacement et les touches restent distinctes.
-
-Validation : sept orientations (dont yaw ±179° et pitch ±30°), 14 tests d'intégration
-natifs au total, 13 tests navigation ordinaires et 32 tests caméra/testkit rejoués,
-aucun échec ni test ignoré (`build/facing-transport-verified.log`). Cela prouve le
-transport du contrat, pas le confort visuel ni la physique réelle de Minecraft.
-
-Le lot `plan-preview` ferme ce raccordement : capture sur le worker des échantillons
-natifs par segment, rendu identique en low/medium, chemin discret réservé aux
-diagnostics high ou aux fallbacks natifs. La parabole de saut fabriquée dans le
-présenteur est supprimée : les départs Ground restent des endpoints explicites.
-`preview.sample-distance` et `preview.maximum-points` bornent le travail visuel ;
-un dépassement affiche un préfixe signalé comme tronqué, jamais une jonction au goal.
-Les rapports conservent les points, leur provenance `curveSamples` et la troncature
-(JSON 5). Le codec btscase 6 conserve la politique et lit les anciens formats.
-Les métriques de replay comptent maintenant les spans Motion natifs, pas les arêtes
-de dessin prétendument « exécutables » ; aucun suivi physique n'est simulé par ce compteur.
-
-Validation : 82 tests rejoués (17 ABI/Engine, 13 navigation, 18 présentation,
-5 diagnostics, 22 testkit, 7 Fabric), zéro échec/ignoré ; compilation stricte Java 25
-et architecture validées (`build/plan-preview-verified.log`). Les tests comparent
-les points au sampler natif, séparent le saut, conservent le fallback et vérifient
-qu'une troncature ne modifie pas le plan. Les cordes d'affichage sont des approximations
-visuelles, pas des certificats de collision supplémentaires. Le budget couvre les
-points de dessin, pas toute la mémoire Java ni les données de route diagnostiques.
-
-**Deux suites prioritaires, pas une fermeture de MC-001 :**
-
-- le fixture en L est corrigé par le lot `ground-turn` : le point de fitting restait
-  fixé sur le sommet du bord intérieur, rendant toute enveloppe de courbe positive
-  inadmissible. Le fitter répare localement les points internes dans le corridor,
-  puis recertifie tous les spans avec l'oracle inchangé. Le test natif couvre
-  16 variantes réelles (largeur, translation, miroir, sens), un bord convexe, un
-  inset impossible et le budget épuisé. Le test d'adaptateur exige désormais la
-  certification au budget normal. Les preuves et limites sont dans `strat.md` ;
-  la fluidité et la physique Minecraft restent à valider en jeu ;
-- le dernier btscase est relu avec le nouveau codec, mais son premier build streaming
-  ne trouve pas de corridor, alors que le diagnostic monolithique trouve 211 points
-  (`build/plan-preview-legacy-replay.log`). Le lot `replay-refinement` partage désormais
-  la reprise bornée entre client et runner et sépare requête, copies et diagnostic.
-  Le fixture local à six triangles reproduit l'échec de l'ancien runner, puis réussit
-  avec le nouveau (102 points, `build/replay-refinement-{before,after}.log`). Les
-  14 régressions replay couvrent quatre largeurs, refus, cache, annulation, limite
-  de reprise, métriques et comparaison après édition d'un passage sans actions.
-  Le fichier historique est absent de cette machine : sa cause native, les coutures
-  et la parité générale avec actions restent ouverts. Aucun gain CPU n'est revendiqué.
-
-Les derniers reports locaux datent du 4 septembre (ABI 1.15) : ils restent des
-reproductions historiques, pas une validation du suivi actuel en jeu.
-
 <a id="stream-001"></a>
 
 ## STREAM-001 — Coutures Ground détaillées et parité du streaming
@@ -486,9 +416,8 @@ triangles source, navmesh, corridors des snapshots et chemins, sans trajectoire 
 inventée. Voir [ACTION_VALIDATION.md](test/fixtures/recast-v1.6.0/ACTION_VALIDATION.md)
 pour les résultats actuels, les images et les coûts/limites.
 
-Le `.btscase` historique absent n'est pas remplacé par ce corpus. Aucun fallback
-monolithique en production, assouplissement de tolérance ni certification Minecraft
-n'est introduit. Les feuilles Motion peuvent rester séparées si leur union n'est pas
+Le corpus conserve les divergences natives. Aucun fallback monolithique en
+production ni assouplissement de tolérance n'est introduit. Les feuilles Motion peuvent rester séparées si leur union n'est pas
 certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 <a id="arch-001"></a>
@@ -563,7 +492,7 @@ non sphériques, l'exécution réelle et l'invalidation après mutation future d
 Le snapshot demandé doit effectivement inclure les obstacles pertinents : une implémentation
 du contrat qui déclare à tort l'espace libre ne fournit aucune preuve. Les checks de révision
 avant publication ne verrouillent pas les modifications futures d'occupation.
-Ce helper C++ n'est appelé actuellement que par les tests natifs ; Minecraft utilise une autre
+Ce helper C++ n'est appelé actuellement que par les tests natifs ; L’ancien adaptateur utilisait une autre
 chaîne de génération Ground. Sa configuration comporte encore les neuf entrées historiques de
 la baseline numérique, déplacées sans en augmenter le nombre. Son exposition en C/Java n'est
 pas ajoutée par ce lot : elle reste à décider avec le contrat de validation complet. Il ne faut
@@ -595,7 +524,7 @@ balistique, l'invalidation future du monde de collision, la physique d'atterriss
 Le lot `landing-contact` ferme une lacune plus précise : un succès pouvait être consommé après
 perte de contact physique, tant que la position restait dans la tolérance du corridor. Le host
 transmet maintenant un contact frais dans `MovementState` ; une politique par enregistrement
-exige ce contact lors de la consommation native du succès. Minecraft l'active pour les links
+exige ce contact lors de la consommation native du succès. Les hôtes peuvent l’activer pour les links
 Ground. Le même contrôle couvre callbacks et actions externes, avec priorité au timeout.
 L'ABI 1.28 et Java transportent observation et politique, sans inférer la physique. Cela ne
 prouve ni le gabarit complet, ni la stabilité future du sol, ni l'exécution réelle Minecraft.
@@ -1384,7 +1313,7 @@ création de ce document.**
 
 Lot du 14 septembre : C++20, Dear ImGui docking et Sokol épinglés en interne.
 Deux vues 3D indépendantes, terrain généré/sculpté, ajout de solides et annulation,
-imports OBJ/scénarios JSON/captures Java `.btscase`, paramètres start/end, calques
+imports OBJ/scénarios et rapports JSON, paramètres start/end, calques
 expliqués, runner natif multi-acteurs et mesures. Contrats Windows ARM64 et Linux
 ARM64 avec le corpus Recast dungeon et un fixture produit par le codec Java réel.
 Voir [usage et limites](tools/editor/README.md) et [audit outils](tools/editor/TOOL_AUDIT.md).
@@ -1420,7 +1349,7 @@ restait recouverte par 14 triangles plats à 0,2 m. La régression retient maint
 76 triangles atteignant 3,2 m après rasterisation, deux sens de route et annulation.
 Les corridors sont remplis en transparence, leur triangulation reste disponible en
 debug ; trois vues prédéfinies et des calques groupés réduisent la surcharge.
-Les chemins Unicode JSON/OBJ/`.btscase` sont également exercés avec les vrais imports.
+Les chemins Unicode JSON/OBJ sont également exercés avec les vrais imports.
 [Preuves du rendu et régressions](test/benchmarks/reports/editor-regions-20260914/README.md).
 
 Rapports : verdicts distincts arrivée/collision/physique non simulée, balayages
@@ -1461,3 +1390,10 @@ omise et intégration centre/pieds). Les huit rejeux du mur couvrent natif seul 
 actifs. [Preuves](test/benchmarks/reports/editor-wall-20260914/README.md).
 Prochaine action : les autres parcours physiques et le confort global, sans
 confondre refus initial et placement automatique garanti hors des solides.
+
+Le contrôle ARM64 du 15 septembre conserve trois échecs Windows/Linux dans les
+sources de navigation inchangées : séparation boîte/capsule, admission du second
+agent de saut et commande native du mur au pas 1865. Le test original de
+`4a2111a6`, recompilé contre le modèle inchangé, reproduit le chevauchement.
+Les résultats x64 précédents ne couvrent donc pas cette plateforme. Ne pas
+cocher la validation globale ; [preuves](test/benchmarks/reports/minecraft-removal-20260915/README.md).

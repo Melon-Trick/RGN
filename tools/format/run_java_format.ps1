@@ -8,7 +8,6 @@ $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..\..")).
 $task = if ($Check) { "spotlessCheck" } else { "spotlessApply" }
 $projects = @(
     Join-Path $repositoryRoot "bindings\java"
-    Join-Path $repositoryRoot "platforms\minecraft"
 )
 
 foreach ($projectRoot in $projects) {

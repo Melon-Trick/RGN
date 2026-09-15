@@ -5,14 +5,12 @@ on:
   push:
     paths:
       - "bindings/java/**"
-      - "platforms/minecraft/**"
       - "qodana.yaml"
       - "tools/lint/run_java_inspections.ps1"
       - ".github/workflows/java-quality.yml"
   pull_request:
     paths:
       - "bindings/java/**"
-      - "platforms/minecraft/**"
       - "qodana.yaml"
       - "tools/lint/run_java_inspections.ps1"
       - ".github/workflows/java-quality.yml"
@@ -37,8 +35,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Check Java SDK formatting
         run: ./bindings/java/gradlew -p bindings/java spotlessCheck
-      - name: Check Minecraft formatting
-        run: ./platforms/minecraft/gradlew -p platforms/minecraft spotlessCheck
 
   intellij-inspections:
     name: IntelliJ inspections

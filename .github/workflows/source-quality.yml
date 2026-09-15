@@ -8,8 +8,6 @@ on:
       - "native/internal/**"
       - "native/src/**"
       - "bindings/java/src/main/java/**"
-      - "platforms/minecraft/common/**"
-      - "platforms/minecraft/fabric-26.1/**"
       - ".jscpd.json"
       - "tools/lint/**"
       - "native/tests/**"
@@ -21,9 +19,7 @@ on:
       - "tools/editor/include/**"
       - "tools/editor/tests/**"
       - "tools/scene/**"
-      - "platforms/minecraft/tools/editor/**"
       - "bindings/java/src/**"
-      - "platforms/minecraft/buildSrc/src/**"
       - ".github/workflows/source-quality.yml"
   pull_request:
     paths:
@@ -31,8 +27,6 @@ on:
       - "native/internal/**"
       - "native/src/**"
       - "bindings/java/src/main/java/**"
-      - "platforms/minecraft/common/**"
-      - "platforms/minecraft/fabric-26.1/**"
       - ".jscpd.json"
       - "tools/lint/**"
       - "native/tests/**"
@@ -44,9 +38,7 @@ on:
       - "tools/editor/include/**"
       - "tools/editor/tests/**"
       - "tools/scene/**"
-      - "platforms/minecraft/tools/editor/**"
       - "bindings/java/src/**"
-      - "platforms/minecraft/buildSrc/src/**"
       - ".github/workflows/source-quality.yml"
 
 permissions:

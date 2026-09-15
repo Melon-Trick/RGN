@@ -21,7 +21,7 @@ def main():
     suffix = '.exe' if os.name == 'nt' else ''
     editor = args.build.resolve() / ('beyond-the-stars.editor' + suffix)
     contracts = args.build.resolve() / ('beyond-the-stars.editor-tests' + suffix)
-    fixture = ROOT / 'tools/editor/tests/fixtures/codec-roundtrip.btscase'
+    fixture = ROOT / 'tools/editor/tests/fixtures/imported-plane.json'
     entries = []
 
     def run(name, command, expected=0):
@@ -58,7 +58,7 @@ def main():
                                ('sculpted-corridor', output / 'sculpted-corridor.json', 0, 'navigation'),
                                ('sculpted-mesh', output / 'sculpted-mesh.json', 0, 'navigation'),
                                ('avoidance', output / 'avoidance-crossing.json', 1200, 'navigation'),
-                               ('minecraft', fixture, 0, 'navigation'),
+                               ('imported-plane', fixture, 0, 'navigation'),
                                ('agents', output / 'agent-gallery.json', 600, 'navigation'),
                                ('circle', output / 'agent-circle.json', 600, 'navigation'),
                                ('agent-properties', output / 'agent-gallery.json', 0, 'terrain'),

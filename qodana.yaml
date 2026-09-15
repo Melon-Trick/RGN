@@ -5,4 +5,3 @@ profile:
   name: qodana.recommended
 rootJavaProjects:
   - "./bindings/java"
-  - "./platforms/minecraft"

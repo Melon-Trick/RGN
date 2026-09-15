@@ -18,6 +18,7 @@ des fonctions réellement reprises par l'éditeur. `test/integrations/foxglove` 
 | `tools/visualization` | Conservé : rapports scientifiques automatisés/CTest et reproduction des preuves de régression. Une vue interactive ne remplace pas ces assertions ni les images historiques. |
 | `tools/test`, anciens contrats et corpus Recast | Conservés : l'éditeur s'ajoute à leur validation ; il ne remplace ni le framework de performances ni les tests moteur. |
 | `native/tools` | Conservé : simulateur soak encore utilisé dans CMake et `native-soak.yml`. |
+| Import `.btscase` et miniz | Retirés avec l’intégration Minecraft ; scène convertie en JSON natif et contrats de géométrie/import conservés. OBJ, scènes et rapports JSON restent pris en charge. |
 | Outils lint / profils / codebase-memory-mcp | Conservés : contrôle du code et diagnostic, fonctions absentes de l'éditeur. |
 
 Les captures historiques restent des preuves datées. Les anciens fichiers `.rrd`

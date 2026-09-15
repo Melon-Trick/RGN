@@ -1,0 +1,201 @@
+{
+  "actors": [
+    {
+      "behavior": {
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "clockwise": false,
+        "cycles": 0,
+        "kind": 0,
+        "pause_seconds": 0.0,
+        "points": [],
+        "radius": 5.0,
+        "samples": 12
+      },
+      "body": 0,
+      "capabilities": {
+        "climb": false,
+        "climbHeight": 4.0,
+        "climbSpeed": 1.5,
+        "customLimits": false,
+        "drop": false,
+        "fallDistance": 4.0,
+        "jump": false,
+        "jumpDistance": 4.0,
+        "jumpRise": 2.0,
+        "jumpSpeed": 6.0,
+        "ladder": false,
+        "ladderSpeed": 2.0,
+        "slopeDegrees": 45.0,
+        "stepHeight": 0.5,
+        "walk": true
+      },
+      "controller": {
+        "lookAheadDistance": 2.5,
+        "slowdownDistance": 1.5,
+        "waypointTolerance": 0.30000001192092896
+      },
+      "enabled": true,
+      "goal": [
+        8.0,
+        8.0,
+        2.0
+      ],
+      "name": "Acteur",
+      "profile": {
+        "height": 1.7999999523162842,
+        "maximumAcceleration": 12.0,
+        "maximumDeceleration": 16.0,
+        "maximumJerk": 96.0,
+        "maximumSpeed": 5.611999988555908,
+        "maximumTurnRateRadians": 6.2831854820251465,
+        "moveOnlyInFacingDirection": false,
+        "radius": 0.30000001192092896
+      },
+      "query": {
+        "postProcessing": {
+          "corridorSampleSpacing": 0.0,
+          "postProcessCostTolerance": 0.05000000074505806,
+          "shortcutPath": true,
+          "smoothingSubdivisions": 4
+        },
+        "search": {
+          "algorithm": 2,
+          "allowPartial": false,
+          "connectivity": 26,
+          "maximumExpandedNodes": 250000
+        },
+        "traversal": {
+          "agentRadius": 0.0,
+          "clearanceWeight": 2.0,
+          "fixedTraversalCost": 0.0,
+          "preferredClearance": 0.75
+        }
+      },
+      "radius": 0.30000001192092896,
+      "speed": 5.611999988555908,
+      "start": [
+        -8.0,
+        -8.0,
+        2.0
+      ]
+    }
+  ],
+  "bounds": [
+    [
+      -16.0,
+      -16.0,
+      -2.0
+    ],
+    [
+      16.0,
+      16.0,
+      8.0
+    ]
+  ],
+  "cell_height": 0.10000000149011612,
+  "cell_size": 0.10000000149011612,
+  "editor_schema": 2,
+  "ground": {
+    "agentHeight": 1.7999999523162842,
+    "agentRadius": 0.30000001192092896,
+    "candidateLinkOversampling": 8,
+    "cellHeight": 0.10000000149011612,
+    "cellSize": 0.10000000149011612,
+    "detailSampleDistance": 6.0,
+    "detailSampleMaximumError": 1.0,
+    "maximumCandidateLinks": 262144,
+    "maximumCellCount": 12000000,
+    "maximumClimb": 0.6000000238418579,
+    "maximumEdgeError": 1.2999999523162842,
+    "maximumEdgeLength": 12.0,
+    "maximumFallDistance": 3.0,
+    "maximumGeneratedLinks": 8192,
+    "maximumJumpDistance": 4.199999809265137,
+    "maximumJumpRise": 1.252203345298767,
+    "maximumPathPolygons": 8192,
+    "maximumRejectedLinkDiagnostics": 2048,
+    "maximumStraightPathPoints": 2048,
+    "maximumTriangles": 4000000,
+    "maximumVerticesPerPolygon": 6,
+    "maximumWalkableSlopeDegrees": 50.0,
+    "mergedRegionSize": 4,
+    "minimumRegionSize": 1,
+    "regionPartitioning": 1,
+    "spanMergeThreshold": 1
+  },
+  "ground_mode": true,
+  "layers": {
+    "Acteurs": true,
+    "Aretes": false,
+    "Avoidance": false,
+    "Chemins": true,
+    "Corridors": true,
+    "Detail corridor": false,
+    "Liens": false,
+    "Limites": false,
+    "Navmesh": false,
+    "Programme": false,
+    "Regions": false,
+    "Sommets": false,
+    "Terrain": true,
+    "Traces": false,
+    "Tuiles": false,
+    "Vitesses": false,
+    "Voxels": false
+  },
+  "maximum_links": 8192,
+  "name": "imported-plane",
+  "objects": [],
+  "procedural": {
+    "amplitude": 1.5,
+    "base_height": 0.0,
+    "cell_size": 1.0,
+    "frequency": 0.054999999701976776,
+    "octaves": 4,
+    "persistence": 0.5,
+    "resolution": 33,
+    "seed": 42
+  },
+  "selected_actor_only": true,
+  "triangles": [
+    [
+      [
+        -16.0,
+        -16.0,
+        0.0
+      ],
+      [
+        16.0,
+        -16.0,
+        0.0
+      ],
+      [
+        16.0,
+        16.0,
+        0.0
+      ]
+    ],
+    [
+      [
+        -16.0,
+        -16.0,
+        0.0
+      ],
+      [
+        16.0,
+        16.0,
+        0.0
+      ],
+      [
+        -16.0,
+        16.0,
+        0.0
+      ]
+    ]
+  ],
+  "voxel_size": 1.0
+}

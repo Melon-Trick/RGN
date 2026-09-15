@@ -101,29 +101,8 @@ integration suite from PowerShell:
 ```
 
 See [`bindings/java/README.md`](bindings/java/README.md) for loading,
-deployment, Javadoc and lifecycle guidance.
-
-## Platforms
-
-`platforms/minecraft` is a Java 25 multi-module, event-first Fabric 26.1
-adapter. Its Fabric module is only a game hook: navigation, world-relative
-movement and smooth camera policy remain independently testable modules with
-no Minecraft types. Build every module and the remapped mod with:
-
-```powershell
-.\platforms\minecraft\gradlew.bat -p platforms\minecraft test build
-```
-
-Start the development client and automatically locate/build the native DLL
-with `.\platforms\minecraft\run_client.ps1`. See
-[`platforms/minecraft/README.md`](platforms/minecraft/README.md) for the module
-boundaries and path-submission API.
-
-Owned C++ folders, filenames and include paths use `lower_snake_case`; public
-types use `PascalCase`, while functions and variables use `camelCase`. CMake
-validates the filesystem convention at configure time. See
-[`docs/cpp_style.md`](docs/cpp_style.md) for the complete, intentionally small
-rule set. Vendored code keeps its upstream convention.
+deployment, Javadoc and lifecycle guidance. The Java SDK remains actively maintained,
+with its own architecture, ABI, native integration and publication checks.
 
 ## Capabilities
 
@@ -329,8 +308,7 @@ CLion (the IDE does not permit a second inspection instance):
 Reports are written below `build/Windows/clion-inspections` and can be imported
 through CLion's **Code | Analyze Code | View Offline Inspection Results**.
 
-Java quality uses two complementary analyzers across both `bindings/java` and
-`platforms/minecraft`. Qodana Community JVM runs the versioned IntelliJ
+Java quality uses two complementary analyzers for `bindings/java`. Qodana Community JVM runs the versioned IntelliJ
 recommended inspection profile, while SonarQube for IDE performs local,
 standalone maintainability analysis. Each Gradle root carries the shared
 IntelliJ profile and declares the Sonar plugin as an IDE dependency. Sonar is
@@ -347,7 +325,7 @@ Qodana also runs natively in CI. SonarQube for IDE remains deliberately local;
 the CI workflow contains no Sonar server, credentials or upload step.
 
 Java formatting is enforced with Palantir Java Format through Spotless. The
-same pinned formatter covers the SDK and every Minecraft module, normalizes
+pinned formatter covers the Java SDK, normalizes
 source layout and imports, and rejects wildcard imports. Javadoc reflow is
 deliberately disabled to preserve the SDK's structured `{@snippet}` examples:
 

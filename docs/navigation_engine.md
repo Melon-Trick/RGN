@@ -9,7 +9,7 @@ apply frame outputs, and inspect routes or diagnostics.
 The native stack is intentionally organized from product API to algorithms:
 
 ```text
-application / Minecraft adapter
+host application
         |
         v
 engine                  product facade, presets and managed-region cache
@@ -78,7 +78,7 @@ portal adjustment. DomainSegment carries weak provenance, preserved through acti
 this does not keep a replaced provider's entire dataset alive. The service rejects mixed revisions
 or publications during plan fitting. Before walking it checks remaining provider ranges;
 replacement with an equal revision but different identity is also stale. Engine reports
-`awaitingPath` and recalculates from the next observed position, without Java/Minecraft decisions.
+`awaitingPath` and recalculates from the next observed position, without host-side navigation decisions.
 
 An already engaged physical action is not restarted because of publication or a dirty notification.
 Its original landing support is checked before stale-plan recovery. Changes restricted to consumed
@@ -150,8 +150,8 @@ Unity exposes surfaces, agents and links; Unreal separates navigation data from 
 BeyondTheStars follows those proven boundaries while retaining a single engine facade over ground,
 surface and volumetric providers.
 
-The facade does not absorb algorithms or Minecraft behavior. Camera/key synthesis, block collision
-collection and Minecraft actions remain in the adapter. The native layer owns geometry-derived
+The facade does not absorb application-specific behavior. Camera/key synthesis, block collision
+collection and physical actions remain in the adapter. The native layer owns geometry-derived
 navigation, cross-provider topology, path semantics, motion intent and diagnostics.
 
 ## Specialized APIs

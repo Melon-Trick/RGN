@@ -1,5 +1,14 @@
 # Stratégie BeyondTheStars
 
+## Périmètre maintenu — 15 septembre 2026
+
+L’intégration Minecraft est retirée à la demande de l’utilisateur. Le moteur natif,
+le SDK Java (ABI/FFM, tests et publication), l’éditeur et les régressions génériques
+restent maintenus. Les validations historiques ci-dessous ne constituent pas des
+obligations de rétablir le mod ou ses outils. Les captures utiles sont conservées
+en scènes JSON natives ; le lecteur du format spécifique et sa dépendance miniz
+sont retirés. [Validation du retrait et du SDK Java](test/benchmarks/reports/minecraft-removal-20260915/README.md).
+
 ## Ambition
 
 BeyondTheStars doit fournir une navigation plus simple à intégrer que les middlewares spécialisés,
@@ -26,8 +35,9 @@ résultats au lieu de prétendre à une parité invérifiable.
 
 Les forks Recast/Detour et les stockages SVO sont des backends de `navigation`, pas des couches du
 produit. `bindings/java` transporte les contrats et possède les ressources natives.
-`platforms/minecraft` capture le monde, fournit la physique, applique ZQSD/jump et rend les snapshots.
-Java et Minecraft ne doivent jamais réimplémenter une recherche, une trajectoire générique ou un
+L’hôte capture le monde, fournit les observations physiques et applique les commandes natives.
+Le SDK Java reste un binding maintenu, indépendant des intégrations applicatives.
+Java et les applications hôtes ne doivent jamais réimplémenter une recherche, une trajectoire générique ou un
 état de progression déjà connu du kernel.
 
 La dépendance autorisée suit strictement le flux :
@@ -54,16 +64,6 @@ Les échantillons de rasterisation et les croisements de chaque polygone sont de
 doivent piloter ni le joueur ni le rendu `medium`. Cette séparation reproduit le principe visible
 dans Mercuna : la recherche trouve un chemin, puis une courbe lissée est produite et suivie.
 
-Raccordement Minecraft vérifié (`plan-preview`) : le worker échantillonne chaque feuille certifiée
-du MotionPlan via le sampler C/Java existant, sans fitter Java. Low et medium consomment ces spans
-séparés ; high conserve aussi le chemin source pour comparaison. Un fallback natif reste discret,
-un départ Ground reste une connexion d'endpoints, jamais une parabole inventée par le rendu.
-Les paramètres `preview.sample-distance` (0,25 par défaut) et `preview.maximum-points` (8 192)
-ne changent pas le calcul du chemin. Le plafond est global aux points de dessin d'une capture :
-le preview affiche un préfixe et indique sa troncature, sans relier la coupure à la destination.
-Les cordes rendues approchent la courbe ; elles ne sont pas des preuves physiques indépendantes.
-Le refus de fitting du fixture Ground en L est corrigé par `ground-turn` ci-dessous.
-La fluidité en jeu reste ouverte dans MC-001.
 
 ## Invariant produit : mouvement toujours naturel
 
@@ -87,7 +87,7 @@ modifier les touches nécessaires au suivi physique.
 ### World : traiter moins de géométrie
 
 - snapshots immuables et révisions monotones ;
-- partition spatiale indépendante des chunks Minecraft ;
+- partition spatiale indépendante du découpage de l’hôte ;
 - hash de géométrie et de configuration par tuile ;
 - invalidation des seules tuiles touchées et de leur bordure de raccordement ;
 - capture priorisée autour des agents et du corridor prévisionnel ;
@@ -170,7 +170,7 @@ bulk ; le binding Java ne reconstruit pas les objets point par point lorsque cel
 | Capacité publiquement documentée | BeyondTheStars actuel | Stratégie retenue |
 |---|---|---|
 | Ground quadtree + polymesh | polymesh, BV-tree, streaming Ground | mesurer BV-tree/quadtree puis garder l'index le plus compact et rapide |
-| courbes polynomiales lisses | trajectoire Volume et Ground continu certifié ; MotionPlan multi-spans/actions exposé C/Java ; suivi Minecraft raccordé à l'agent Engine | vérifier le naturel en jeu et compléter la présentation des courbes |
+| courbes polynomiales lisses | trajectoire Volume et Ground continu certifié ; MotionPlan multi-spans/actions exposé C/Java ; suivi raccordé à l’agent Engine | vérifier le naturel en jeu et compléter la présentation des courbes |
 | look-ahead temporel | look-ahead natif et hôte partiellement séparés | progression en longueur d'arc, anticipation mouvement/caméra configurables |
 | recherche asynchrone | disponible dans Engine | unifier build/query/repair dans le scheduler Engine |
 | hiérarchie grande distance | disponible, streaming encore à fiabiliser | portails stables, LOD superposés, réparation de suffixe |
@@ -183,7 +183,7 @@ bulk ; le binding Java ne reconstruit pas les objets point par point lorsque cel
 
 Mercuna reconnaît aussi publiquement certaines limites de Surface Navigation, notamment les escaliers,
 les liens automatiques et les invokers. Notre architecture multi-domain peut dépasser cette limite si
-les transitions restent des contrats communs et si Minecraft fournit correctement sa physique. Cela
+les transitions restent des contrats communs et si l’hôte fournit correctement ses observations physiques. Cela
 reste un objectif à prouver, pas une victoire acquise.
 
 ## Audit du kernel actuel
@@ -353,7 +353,6 @@ allocation temporaire appartient à une arena bornée par job ou par thread.
 | `motion` | segments et coefficients de courbe conservés, samples denses produits à la demande, table de longueur d'arc adaptative et bornée |
 | `engine` | snapshots copy-on-write, anciennes versions libérées après les lecteurs, caches limités en **octets** et non seulement en nombre d'entrées |
 | C ABI/Java | handles opaques, remplissage de buffers bulk fournis par l'appelant ou vues natives à durée contrôlée ; aucune reconstruction objet-par-objet inutile |
-| Minecraft | capture bornée et streamée, seulement les chunks/révisions demandés ; aucune seconde copie durable du navmesh, corridor ou plan natif |
 | observabilité | compteurs toujours disponibles, primitives lourdes seulement si demandées, ring buffers bornés et zéro allocation de debug lorsque le niveau est désactivé |
 
 L'éviction suit une politique pondérée : routes et tuiles actives sont épinglées, puis sont
@@ -371,7 +370,7 @@ Le contrat géométrique natif doit accepter plusieurs formes de source dans un 
 - `HeightPatch` pour les terrains représentables comme champ de hauteur ;
 - attributs sémantiques séparés de la position afin de ne pas dupliquer la géométrie par agent.
 
-Minecraft fournit la primitive la plus compacte correspondant à la collision réelle. Le kernel
+L’hôte fournit la primitive la plus compacte correspondant à la collision réelle. Le kernel
 choisit automatiquement le rasterizer spécialisé ; la triangulation générale reste le fallback exact.
 Ainsi, un cube plein n'est plus obligatoirement matérialisé en douze triangles, sans perdre les
 escaliers, dalles, coins de blocs ni collision particulière.
@@ -457,9 +456,6 @@ corridor ; une violation durable remonte au replanificateur.
 
 ### Supprimer, mais seulement après remplacement et test de non-régression
 
-- le lissage, la progression, la détection de déviation et le choix de look-ahead génériques dans
-  Minecraft lorsqu'ils seront fournis par `MotionPlan` ; Minecraft conserve uniquement actuation,
-  physique propre au jeu et présentation de caméra ;
 - toute conversion directe d'un `pathPointIndex` brut vers un index du plan simplifié ;
 - les chemins de production qui reconstruisent un Engine ou un navmesh complet par requête ; le
   build monolithique reste toutefois comme **oracle de test**, pas comme hot path ;
@@ -488,7 +484,7 @@ physiques. Les milliers de candidats de links, triangles bruts et cellules ne se
 
 ## Pourquoi cette stratégie convient au projet
 
-1. Elle place chaque décision dans le kernel tout en laissant à Minecraft uniquement les faits qu'il
+1. Elle place chaque décision dans le kernel tout en laissant à l’hôte uniquement les faits qu'il
    est seul à connaître : blocs, attributs physiques, touches et caméra.
 2. Elle fonctionne pour Ground, Surface et Volume sans tripler la trajectoire, le cache ou le suivi.
 3. Elle rend les optimisations sûres : chaque pipeline possède un input, un output et des oracles de
@@ -914,8 +910,7 @@ Artefacts locaux : `build/motion-plan-release-repeated.svg`,
 construire la cible `beyond-the-stars.trajectory-benchmark` en Release puis exécuter le binaire ;
 le scénario et ses vérifications sont versionnés dans `native/benchmarks/trajectory_benchmark.cpp`.
 
-Restent : MotionPlan multi-spans/actions, raccordement au rendu
-Minecraft fidèle et suppression de son lissage transitoire, migration physique vers cinq packages,
+Restent : MotionPlan multi-spans/actions et migration physique vers cinq packages,
 budget mémoire global (providers + caches + jobs + plans), puis profils et optimisations comparées.
 La validation en jeu, Windows et CI n'est pas remplacée par les tests WSL.
 
@@ -1236,56 +1231,6 @@ sources de Tracy, Bloaty, Samply, IWYU et Google Benchmark ne vaut pas validatio
 de leur intégration ni de leur utilisation effective. Le passage à une stratégie optimisée reste
 conditionné aux preuves fonctionnelles et aux mesures décrites plus haut.
 
-### Raccordement Minecraft au plan natif — 5 septembre 2026
-
-Le résultat de calcul transfère désormais l'agent Engine au suivi Minecraft, au lieu de le détruire
-puis de reconstruire une route Java. Le mode preview lit le plan sans l'avancer. L'annulation et les
-résultats abandonnés libèrent l'agent ; une génération d'opération distingue aussi les recalculs qui
-réutilisent le même identifiant de requête. Le follower est arrêté avant une nouvelle mutation de
-géométrie et avant la destruction de la session.
-
-Minecraft déclare la capacité Ground-link et son exécution externe. Il convertit les commandes
-natives en intentions consommées par les touches ordinaires du jeu. Pour une action choisie, il
-observe décollage et contact au sol près de l'arrivée ; sa tolérance verticale inclut la résolution
-du mesh, distincte de la hauteur de collision exacte. L'Engine garde les identités, délais et
-validation du corridor après acquittement. Il n'y a ni téléportation ni simulation physique ajoutée
-au client. Un saut à plat reste un saut : la classification des seules actions explicites ne doit
-pas assimiler un gap à un segment de marche.
-
-`MovementExecutionPlan`, son lissage/projection, `MinecraftRouteCompiler` et les anciens moniteurs
-locaux devenus inutilisés sont retirés avec leurs tests spécifiques à ce chemin abandonné. Les
-régressions de remplacement couvrent les actions explicites, le mauvais étage, la quantification
-verticale, le transfert de propriété et l'exécution via la vraie ABI. Le rejeu utilise le même
-mapping du MotionPlan que le client, sans reclasser tous les segments ordinaires.
-
-Le rapport `BTS-20260904-150823.822-3236-3` a révélé un refus natif supplémentaire : un provider
-streamé renvoyait deux snapshots couvrant `0..67` puis `67..211`, alors que le découpage exigeait
-un snapshot unique. Le premier correctif conservait chaque source séparément et créait une jonction
-sans action au waypoint partagé. Le lot « Continuité Ground entre snapshots » ci-dessous supprime
-ensuite cette coupure d'exécution lorsque l'union des surfaces est certifiée, sans fusionner leurs
-identités de provenance. Une lacune, un recouvrement ambigu ou une provenance de link
-incohérente reste un rejet. Travail O(cellules + liens + snapshots), stockage des descripteurs
-O(liens + snapshots), sans fusion ni copie des triangles. La régression native emploie volontairement
-la même référence de link dans deux sources différentes.
-
-Le rejeu réel trouve une route après affinage ; son premier essai sur la version grossière échoue
-encore. Le client possède déjà une relance bornée lorsque l'affinage reste en attente ; le rejeu
-actuel expose chaque tentative séparément. Ne pas présenter le succès du processus de rejeu comme
-un succès de navigation : lire son champ `succeeded`. Aucun facteur d'accélération n'est revendiqué
-en comparant ces tentatives, dont les chemins d'erreur incluent un diagnostic monolithique.
-
-Les observations des tests d'intégration sont simulées : elles ne prouvent pas la qualité physique,
-la fluidité caméra ou le taux de réussite en jeu. Restent également la migration physique des cinq
-packages, le budget mémoire global, les travaux Motion Volume/Surface et les mesures de performance
-du périmètre complet. La dette sémantique `SEM-001` est suivie dans [`debt.md`](debt.md).
-
-Validation du lot : **52/52 tests natifs**, Clang 22 sur le découpage modifié, Memcheck sans
-erreur ni fuite ; `check` Minecraft, compilation Fabric et deux tests d'intégration contre la
-DLL MSVC passent. Les tests unitaires d'actions couvrent également la hauteur rasterisée et les
-faux contacts d'arrivée. Preuves : `build/minecraft-streamed-motion-full-tests.log`,
-`build/minecraft-streamed-motion-tidy.log`, `build/minecraft-streamed-motion-valgrind.log`,
-`build/minecraft-streamed-motion-windows-final.log`, `build/minecraft-engine-following-release.log`
-et `build/minecraft-layout-fix-replay-2.log` (le premier résultat de navigation y reste négatif).
 
 ### Migration physique en cours — World, 5 septembre 2026
 
@@ -3076,7 +3021,7 @@ appels et a permis de corriger `%d` appliqué à un compteur de taille pointeur.
 Le compteur est désormais transporté en `long long` avec `%lld`, sans troncature.
 Deux ordres d'includes de tests ont également été normalisés. Aucun warning n'est
 désactivé pour ces corrections. L'audit global du linter, la validation Minecraft
-réelle et les autres obligations de MC-001 restent ouverts.
+réelle et le confort global restent ouverts.
 
 ### Reprise Ground partagée et métriques de replay — `replay-refinement`, 8 septembre 2026
 
@@ -3201,12 +3146,12 @@ La dette est considérée éteinte uniquement lorsque les conditions suivantes s
 - aucun `TODO`, `FIXME`, `HACK` ou fallback silencieux dans le code de production ;
 - zéro warning sur **tous** les kernels propriétaires, Ground inclus, sans lane advisory ;
 - zéro paramètre produit caché hors schéma/configuration ;
-- zéro responsabilité algorithmique dupliquée entre kernel, ABI, Java et Minecraft ;
+- zéro responsabilité algorithmique dupliquée entre kernel, ABI, Java et les hôtes ;
 - aucun chemin chaud monolithique lorsqu'une révision locale suffit ;
 - aucune allocation non bornée par une politique de ressource ;
 - aucune documentation active contredisant le code ou `strat.md` ;
 - chaque public API possède ownership, thread-safety, erreurs et version ABI documentés ;
-- format, lint, sanitizers, replays, tests multi-domain, ABI, Java et Minecraft sont verts ;
+- format, lint, sanitizers, replays, tests multi-domain, ABI et Java sont verts ;
 - les benchmarks vérifient leur résultat et possèdent des seuils de régression temps **et** mémoire.
 
 Supprimer un commentaire, un test ou un rapport ne rembourse jamais une dette. La dette disparaît
@@ -4020,7 +3965,7 @@ transformation affine sert au bake, au picking et aux poignées ImGuizmo épingl
 La surface et les objets sont assemblés à la frontière du provider, sans introduire
 de type de bloc propre à un jeu dans le moteur. Les régions exposent les IDs Recast
 retenus lors du bake (deux octets par polygone, comptabilisés dans le budget natif).
-Les imports Minecraft restent dans leur plateforme ; OBJ et géométrie procédurale
+OBJ et géométrie procédurale
 sont mutualisés avec les anciens tests. Images de test prises dans le framebuffer.
 L'éditeur existant est le point d'entrée visuel. Rerun est retiré à la demande de
 l'utilisateur ; le laboratoire conserve directement ses preuves JSON/NDJSON,

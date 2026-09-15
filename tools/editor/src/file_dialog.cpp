@@ -50,7 +50,7 @@ void FileDialog::request(FileAction action, const std::filesystem::path& current
             "Importer un terrain ou une scene",
             std::string(utf8.begin(), utf8.end()),
             std::vector<std::string>{
-                "Terrains et scenes", "*.obj *.json *.btscase", "Tous les fichiers", "*"});
+                "Terrains et scenes", "*.obj *.json", "Tous les fichiers", "*"});
     }
 }
 std::optional<FileSelection> FileDialog::poll() {
