@@ -21,6 +21,10 @@ strategy, verified capability inventory and debt-exit criteria live in [`strat.m
 Current issue status lives in [tickets.md](tickets.md). Follow [convention.md](convention.md)
 for ticket types, lifecycle, evidence and issue-prefixed commit titles.
 
+The C++ and Java Engine APIs accept fluent configuration callbacks for agents, world geometry
+and physical link envelopes, with no terminal builder call. See
+[configuration examples and physics integration](docs/navigation_engine.md#configure-in-one-call).
+
 ## Navigation Studio — visual regression workbench
 
 Launch from the repository root with `.\tools\editor\run.ps1` (PowerShell) or

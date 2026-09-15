@@ -2,10 +2,12 @@ package fr.vriege.beyondthestar.navigation.engine;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.NavigationActions;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /** Fluent advanced path for adding one semantic link; ordinary adjacent regions connect automatically. */
-public final class NavigationLinkBuilder {
+public final class NavigationLinkBuilder implements NavigationLinkSetup {
     private final NavigationLinks links;
     private final NavigationRegion from;
     private final NavigationRegion to;
@@ -17,6 +19,8 @@ public final class NavigationLinkBuilder {
     private boolean enabled = true;
     private long userData;
     private NavigationLinkConstraint constraint = NavigationLinkConstraint.unconstrained();
+    private TrajectoryConstraint collision;
+    private float collisionRadius;
 
     NavigationLinkBuilder(NavigationLinks links, NavigationRegion from, NavigationRegion to) {
         this.links = Objects.requireNonNull(links, "links");
@@ -114,6 +118,29 @@ public final class NavigationLinkBuilder {
         return this;
     }
 
+    /** Configures the physical traversal envelope; this does not simulate a body.
+     * @param configure synchronous envelope configuration
+     * @return this connection configuration
+     */
+    public NavigationLinkBuilder physics(Consumer<NavigationLinkPhysics> configure) {
+        NavigationLinkPhysics setup = new NavigationLinkPhysics().settings(constraint);
+        Objects.requireNonNull(configure, "configure").accept(setup);
+        constraint = setup.snapshot();
+        return this;
+    }
+
+    /** Requests native whole-rail certification, currently supported for guided links only.
+     * The snapshot is borrowed for publication; callbacks are not retained by the engine.
+     * @param snapshot complete world collision snapshot
+     * @param radius spherical clearance
+     * @return this connection configuration
+     */
+    public NavigationLinkBuilder collision(TrajectoryConstraint snapshot, float radius) {
+        collision = Objects.requireNonNull(snapshot, "snapshot");
+        collisionRadius = radius;
+        return this;
+    }
+
     /**
      * Validates and returns the immutable descriptor without mutating the engine.
      *
@@ -134,6 +161,7 @@ public final class NavigationLinkBuilder {
      * @return nonzero native transition identifier
      */
     public long add() {
-        return links.add(build());
+        NavigationLink descriptor = build();
+        return collision == null ? links.add(descriptor) : links.addGuided(descriptor, collision, collisionRadius);
     }
 }

@@ -7,6 +7,7 @@ import fr.vriege.beyondthestar.navigation.ground.GroundStreamingConfig;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /** Minimal geometry-ingestion facade with product defaults and an explicit advanced path. */
 public final class NavigationGeometry {
@@ -14,6 +15,53 @@ public final class NavigationGeometry {
 
     NavigationGeometry(NavigationEngine engine) {
         this.engine = Objects.requireNonNull(engine, "engine");
+    }
+
+    /** Configures Ground locally, then validates and publishes through the existing native build.
+     * @param geometry source triangles
+     * @param bounds world-space extent
+     * @param configure synchronous configuration callback
+     * @return registered Ground region
+     */
+    public NavigationRegion ground(TriangleMesh geometry, Bounds3 bounds, Consumer<NavigationGroundSetup> configure) {
+        NavigationGroundSetup setup = new NavigationGroundSetup();
+        Objects.requireNonNull(configure, "configure").accept(setup);
+        return engine.buildGround(geometry, bounds, setup.snapshot());
+    }
+
+    /** Configures a persistent Ground stream before its native publication.
+     * @param geometry source triangles
+     * @param bounds world-space extent
+     * @param configure build and streaming policy callback
+     * @return persistent Ground stream
+     */
+    public GroundStream groundStream(TriangleMesh geometry, Bounds3 bounds, Consumer<NavigationGroundSetup> configure) {
+        NavigationGroundSetup setup = new NavigationGroundSetup();
+        Objects.requireNonNull(configure, "configure").accept(setup);
+        return engine.buildGroundStream(geometry, bounds, setup.snapshot(), setup.streaming());
+    }
+
+    /** Configures and publishes an arbitrary-orientation surface.
+     * @param geometry source triangles
+     * @param configure surface policy callback
+     * @return registered surface region
+     */
+    public NavigationRegion surface(TriangleMesh geometry, Consumer<NavigationSurfaceSetup> configure) {
+        NavigationSurfaceSetup setup = new NavigationSurfaceSetup();
+        Objects.requireNonNull(configure, "configure").accept(setup);
+        return engine.buildSurface(geometry, setup.snapshot());
+    }
+
+    /** Configures and publishes a navigation volume.
+     * @param geometry source triangles
+     * @param bounds initial world-space extent
+     * @param configure voxel and resource policy callback
+     * @return registered volume region
+     */
+    public NavigationRegion volume(TriangleMesh geometry, Bounds3 bounds, Consumer<NavigationVolumeSetup> configure) {
+        NavigationVolumeSetup setup = new NavigationVolumeSetup(bounds);
+        Objects.requireNonNull(configure, "configure").accept(setup);
+        return engine.buildVolume(geometry, setup.snapshot());
     }
 
     /**

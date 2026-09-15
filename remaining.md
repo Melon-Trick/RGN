@@ -343,5 +343,7 @@ Preuves et commandes : [Navigation Studio](tools/editor/README.md),
 
 ## Configuration fluide — ARCH-002
 
-- [ ] Exposer les configurations d'agents, Ground/Surface/Volume et liens/physique par callbacks C++ et Java sans appel terminal ; valider avant publication et réutiliser les opérations existantes.
-- [ ] Rejouer les anciens contrats, le corpus externe dans les deux sens et sur géométrie modifiée ; documenter l'intégration physique et les durées de vie.
+- [x] Exposer les configurations d'agents, Ground/Surface/Volume et liens/physique par callbacks C++ et Java sans appel terminal ; valider avant publication et réutiliser les opérations existantes.
+- [x] Rejouer les anciens contrats, le corpus externe dans les deux sens et sur géométrie modifiée ; documenter l'intégration physique et les durées de vie.
+
+[Preuves ARCH-002 : contrats Windows/Linux, API Java, SDK minimal et audit](test/benchmarks/reports/setup-api-20260915/README.md).

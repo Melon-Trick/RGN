@@ -1,6 +1,6 @@
 # État des tickets
 
-Mis à jour le **15 septembre 2026**. Synthèse des 11 tickets actifs identifiés dans
+Mis à jour le **15 septembre 2026**. Synthèse des 10 tickets actifs identifiés dans
 [debt.md](debt.md), selon [convention.md](convention.md). Les tickets clos sont
 retirés du suivi actif ; Git conserve leur historique. Les rapports détaillent
 les configurations et limites ; les chiffres d'une clôture sont ceux de son lot.
@@ -23,7 +23,6 @@ plus les régressions éditeur Windows/Linux ; [preuves](test/benchmarks/reports
 
 | Ticket | Type | Statut | Acquis | Prochaine action / limite | Preuve |
 | --- | --- | --- | --- | --- | --- |
-| [ARCH-002](debt.md#arch-002) | architecture | En cours | Contrat utilisateur : configuration fluide par callback, sans appel final `.build()` ou `.link()` | Raccorder agents, géométrie et contraintes de liens aux opérations C++/Java existantes ; validation atomique après callback, contrats réels et documentation | [Stratégie](strat.md#configuration-fluide--arch-002) |
 | [EDIT-001](debt.md#edit-001) | fonctionnalité | Partiel | Éditeur/terrain/imports, régions/corridors, rapports Jolt et chronologie ; actions natives, lanceurs testés PowerShell 5.1/7 et WSLg et admission initiale ; mur utilisateur reproduit/corrigé, accélération observée et intégration aux pieds raccordées | Corriger les trois échecs ARM64 conservés dans le [dernier contrôle](test/benchmarks/reports/minecraft-removal-20260915/README.md) ; placement/support physique, dynamique/contact, départs de chute obstrués, alternatives de liens, streaming/hiérarchie, télémétries, macOS/grands imports | [Mur](test/benchmarks/reports/editor-wall-20260914/README.md), [actions](test/benchmarks/reports/editor-actions-20260914/README.md), [rapports](test/benchmarks/reports/editor-reports-20260914/README.md), [lanceurs](test/benchmarks/reports/editor-launcher-hosts-20260915/README.md), [départs](test/benchmarks/reports/editor-start-20260914/README.md) |
 | [STREAM-001](debt.md#stream-001) | bug | Partiel | 88 tests fonctionnels ; campagne globale du 14 septembre acceptée ; 1 536 comparaisons ; endpoints exacts préservés | Endpoints exacts corrigés ; audit strict refusé sur 2 110 points : plages de jonction et arrondis à examiner ; six extras, 49 écarts d’actions et campagne temporelle encore ouverts | [Audit et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md), [estimations](test/benchmarks/reports/ground-estimates-20260914/README.md) |
 | [LINT-002](debt.md#lint-002) | qualité | Ouvert | 254/270 unités passent ; 21 diagnostics sur 16 unités restent | Traiter les diagnostics, conserver les contrats des fixtures et refaire le scan global | [Dernier état](test/benchmarks/reports/morton-lut/README.md) |

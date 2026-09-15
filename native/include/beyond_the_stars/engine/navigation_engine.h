@@ -1,8 +1,15 @@
 #pragma once
 
+#include <beyond_the_stars/engine/configuration/navigation_agent_setup.h>
+#include <beyond_the_stars/engine/configuration/navigation_ground_setup.h>
+#include <beyond_the_stars/engine/configuration/navigation_link_setup.h>
+#include <beyond_the_stars/engine/configuration/navigation_surface_setup.h>
+#include <beyond_the_stars/engine/configuration/navigation_volume_setup.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+
+#include <functional>
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
 #endif
@@ -50,6 +57,33 @@ public:
     NavigationEngine& operator=(NavigationEngine&&) noexcept;
 
     [[nodiscard]] bool valid() const noexcept;
+
+    /// Configure locally, then validate/publish once. A throwing callback publishes nothing here.
+    /// Callbacks must not mutate this engine themselves and must not retain setup references.
+    [[nodiscard]] std::optional<NavigationEngineAgentHandle>
+    agent(const std::function<void(NavigationAgentSetup&)>& configure = {});
+    [[nodiscard]] NavigationRegionResult
+    volume(const GeometryProvider& geometry,
+           Aabb bounds,
+           const std::function<void(NavigationVolumeSetup&)>& configure = {});
+    [[nodiscard]] NavigationRegionResult
+    surface(const GeometryProvider& geometry,
+            const std::function<void(NavigationSurfaceSetup&)>& configure = {});
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    [[nodiscard]] NavigationRegionResult
+    ground(const GeometryProvider& geometry,
+           Aabb bounds,
+           const std::function<void(NavigationGroundSetup&)>& configure = {});
+    [[nodiscard]] NavigationRegionResult
+    groundStream(const GeometryProvider& geometry,
+                 Aabb bounds,
+                 const std::function<void(NavigationGroundSetup&)>& configure = {},
+                 const GroundStreamingSettings& streaming = {});
+#endif
+    [[nodiscard]] std::optional<NavTransitionId>
+    connect(NavigationRegionHandle from,
+            NavigationRegionHandle to,
+            const std::function<void(NavigationLinkSetup&)>& configure);
 
     /// Registers a custom backend. Ordinary integrations should use the build helpers below.
     [[nodiscard]] NavigationRegionResult

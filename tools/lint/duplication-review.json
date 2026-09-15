@@ -31,7 +31,8 @@
     "boundary-axes": "Énumération explicite des six faces et permutations d’axes d’une frontière. Les signes et plans changent ; la vérification géométrique commune est déjà la fonction connected/rangesOverlap.",
     "editor-layer-data": "Table déclarative des seize calques : chaque ligne possède un nom, une explication, une couleur et un état initial distincts. Le renderer et le panneau consomment cette unique table ; la normalisation CPD efface ces données et ne révèle aucun algorithme recopié.",
     "query-interruption-results": "Les deux adaptateurs Ground et recherche partagent déjà query_detail::interruptionStatus pour décider annulation/délai. Ils publient des diagnostics de domaine différents dans PathResult ; la normalisation efface ces messages. Conserver cette traduction locale des résultats, sans seconde règle de décision.",
-    "editor-json-macros": "Les macros nlohmann de sérialisation sont instanciées pour des politiques natives de types et champs distincts. La portée macro fournie par libclang ne contient pas de tokens de corps ordinaire ; le compilateur a validé les expansions. Le mapping est partagé par lecture et écriture, aucun sérialiseur parallèle manuscrit."
+    "editor-json-macros": "Les macros nlohmann de sérialisation sont instanciées pour des politiques natives de types et champs distincts. La portée macro fournie par libclang ne contient pas de tokens de corps ordinaire ; le compilateur a validé les expansions. Le mapping est partagé par lecture et écriture, aucun sérialiseur parallèle manuscrit.",
+    "typed-configuration": "Configurations locales typées : setters de champs, copies de politiques, construction de records et délégation aux opérations Engine. Les champs de Ground, Surface, Volume, agent et enveloppe physique appartiennent à des contrats distincts ; les setters ne portent aucune validation ni algorithme recopié. Les defaults et validations restent dans les settings/records existants, la publication native dans Engine. Les snapshots Java appellent le constructeur canonique avec les champs sélectionnés, au lieu de dupliquer ses règles. Pas de base générique effaçant les types."
   },
   "candidates": [
     {
@@ -1263,28 +1264,6 @@
       ]
     },
     {
-      "id": "81bdbdf0e58c4113b5702b91f224eadd16a386e856cce21255fad35cb0f3b778",
-      "decision": "verification",
-      "detector": "tree-sitter/exact",
-      "scope": "verification",
-      "size": "short",
-      "occurrences": [
-        "native/tests/ground_obstacle_visual_tests.cpp:29-32",
-        "native/tests/ground_region_tests.cpp:15-18"
-      ]
-    },
-    {
-      "id": "a6db9c572cca18bb7c9f36174b6e6dd728ee48d1e4732709a06e61656fdf9f29",
-      "decision": "verification",
-      "detector": "tree-sitter/exact",
-      "scope": "verification",
-      "size": "short",
-      "occurrences": [
-        "native/tests/navigation_engine_tests.cpp:77-79",
-        "native/tests/trajectory_shape_tests.cpp:24-26"
-      ]
-    },
-    {
       "id": "dec25d656dba2b252065690ca1e4c96a25abfd72b007e37bd1af712d9d6bcc3d",
       "decision": "verification",
       "detector": "tree-sitter/exact",
@@ -1316,28 +1295,6 @@
       "occurrences": [
         "native/tests/graph_metadata_memory_tests.cpp:29-35",
         "native/tests/multi_domain_publication_tests.cpp:28-34"
-      ]
-    },
-    {
-      "id": "2549b0f58f8353bf6352c46e887a5fe1f331cca6d7e092550baa978dc8475279",
-      "decision": "empty",
-      "detector": "tree-sitter/exact",
-      "scope": "verification",
-      "size": "empty",
-      "occurrences": [
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaActionTest.java:18-18",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaBindingContractTest.java:27-27",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaBindingSmokeTest.java:63-63",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaBindingTestSuite.java:7-7",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaCorridorTest.java:15-15",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaEngineCacheTest.java:25-25",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaEngineMemoryTest.java:23-23",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGroundLodTest.java:18-18",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGroundStreamingStateTest.java:17-17",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGuidedLinkTest.java:20-20",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaMotionPlanTest.java:26-26",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaSurfaceCorridorTest.java:18-18",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/internal/NativeAbiLayoutTest.java:14-14"
       ]
     },
     {
@@ -4035,20 +3992,6 @@
       ]
     },
     {
-      "id": "3e1548934429ae6156f23f992d44ca2f43002298dc3c946bb6bc1ffa9caab333",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkBuilder.java:57-60",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkBuilder.java:68-71",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkBuilder.java:79-82",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkBuilder.java:90-93",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkBuilder.java:101-104"
-      ]
-    },
-    {
       "id": "cca3349cd102c60ab913115c561d5cd66b840b1640fcb19a25ad52cdd01463c9",
       "decision": "abi",
       "detector": "tree-sitter/normalized",
@@ -4197,17 +4140,6 @@
       ]
     },
     {
-      "id": "74d10957259566d242c76eb5b581b4be8de2d52c8e7688f8e4d9cb517bc26602",
-      "decision": "settings",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "substantial",
-      "occurrences": [
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/ground/GroundNavigationConfig.java:229-257",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/ground/GroundNavigationConfig.java:280-308"
-      ]
-    },
-    {
       "id": "fd150e4b91fb14950bac9f0ec771bd1aa093415434a2cf16f586869a85104b97",
       "decision": "settings",
       "detector": "tree-sitter/normalized",
@@ -4265,27 +4197,6 @@
       ]
     },
     {
-      "id": "04ba19d0cfa78f29d25b393f4107be3f9629bc186bf6e879f49029e6ad4b348a",
-      "decision": "verification",
-      "detector": "tree-sitter/normalized",
-      "scope": "verification",
-      "size": "short",
-      "occurrences": [
-        "native/benchmarks/multi_domain_benchmark.cpp:27-29",
-        "native/benchmarks/navigation_engine_benchmark.cpp:32-34",
-        "native/tests/agent_route_tests.cpp:28-30",
-        "native/tests/engine_async_publication_tests.cpp:58-60",
-        "native/tests/multi_domain_tests.cpp:43-45",
-        "native/tests/navigation_engine_tests.cpp:45-47",
-        "native/tests/navigation_engine_tests.cpp:77-79",
-        "native/tests/navigation_engine_tests.cpp:135-137",
-        "native/tests/navigation_service_tests.cpp:43-45",
-        "native/tests/route_publication_tests.cpp:62-64",
-        "native/tests/spatial_runtime_tests.cpp:32-34",
-        "native/tests/trajectory_shape_tests.cpp:24-26"
-      ]
-    },
-    {
       "id": "96812f587e070f6bf443c9e34057d666be31b99f972f07e417e049100c018a8f",
       "decision": "verification",
       "detector": "tree-sitter/normalized",
@@ -4305,17 +4216,6 @@
       "occurrences": [
         "native/tests/action_lifecycle_tests.cpp:55-58",
         "native/tests/action_lifecycle_tests.cpp:63-65"
-      ]
-    },
-    {
-      "id": "27fa8b064836ff4524e87a5dac4661b43cedf1429a90a56cbcbdc2ebc9dfae2c",
-      "decision": "verification",
-      "detector": "tree-sitter/normalized",
-      "scope": "verification",
-      "size": "short",
-      "occurrences": [
-        "native/tests/ground_obstacle_visual_tests.cpp:29-32",
-        "native/tests/ground_region_tests.cpp:15-18"
       ]
     },
     {
@@ -4436,28 +4336,6 @@
         "native/benchmarks/navigation_engine_benchmark.cpp:38-50",
         "native/tests/navigation_engine_tests.cpp:51-63",
         "native/tests/spatial_runtime_tests.cpp:44-55"
-      ]
-    },
-    {
-      "id": "d3aff72d16b4c3c36cabf8b2a3f79c09a265a234043a6b7587817d5419aa1248",
-      "decision": "empty",
-      "detector": "tree-sitter/normalized",
-      "scope": "verification",
-      "size": "empty",
-      "occurrences": [
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaActionTest.java:18-18",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaBindingContractTest.java:27-27",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaBindingSmokeTest.java:63-63",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaBindingTestSuite.java:7-7",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaCorridorTest.java:15-15",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaEngineCacheTest.java:25-25",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaEngineMemoryTest.java:23-23",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGroundLodTest.java:18-18",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGroundStreamingStateTest.java:17-17",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGuidedLinkTest.java:20-20",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaMotionPlanTest.java:26-26",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaSurfaceCorridorTest.java:18-18",
-        "bindings/java/src/test/java/fr/vriege/beyondthestar/internal/NativeAbiLayoutTest.java:14-14"
       ]
     },
     {
@@ -11320,18 +11198,6 @@
       ]
     },
     {
-      "id": "981ad1272cea30eebb9f01fd9c1d5a3923ecdfeaf0210bacdf1dfc0f497c3585",
-      "decision": "verification",
-      "detector": "tree-sitter/exact",
-      "scope": "verification",
-      "size": "short",
-      "occurrences": [
-        "native/tests/ground_publication_failure_tests.cpp:61-65",
-        "native/tests/navigation_engine_tests.cpp:74-76",
-        "native/tests/path_following_tests.cpp:75-77"
-      ]
-    },
-    {
       "id": "df833eef39c36b7f3009249f1cccb6c4cc48a4fa18a0cdff21f8d6aa36667ab0",
       "decision": "empty",
       "detector": "tree-sitter/normalized",
@@ -11555,7 +11421,296 @@
       ]
     },
     {
-      "id": "aa6c0ef77b9c6a5819466d6cb9a28fb99e0b37fab91ef9eea1c01ce09ec633c2",
+      "id": "a8a9a1ab121f5364b3e53efa3eafad9a692cc524e58872e070c752bb4322b69c",
+      "decision": "empty",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "test/lab/src/physics_world.cpp:187-187",
+        "test/lab/src/telemetry.cpp:45-45",
+        "tools/editor/src/file_dialog.cpp:22-22"
+      ]
+    },
+    {
+      "id": "4033f3ed866039b261bb3b0e4d8c0bd07a81e995297ca15dd1958f0d06c99ba2",
+      "decision": "typed-configuration",
+      "detector": "tree-sitter/exact",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h:10-13",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:12-15",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_physics.h:11-14",
+        "native/include/beyond_the_stars/engine/configuration/navigation_surface_setup.h:11-14",
+        "native/include/beyond_the_stars/engine/configuration/navigation_volume_setup.h:11-14"
+      ]
+    },
+    {
+      "id": "ce1decc6d21a8af3ff3cf65b117dea7ba22b4ae6342b7369e6c16d3f5828feef",
+      "decision": "typed-configuration",
+      "detector": "tree-sitter/exact",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:84-87",
+        "native/include/beyond_the_stars/engine/configuration/navigation_surface_setup.h:31-34"
+      ]
+    },
+    {
+      "id": "4c878734518c5ef5b4a00eb55b71e628d4825af0af9a5acafbec016bf03ad9a0",
+      "decision": "typed-configuration",
+      "detector": "tree-sitter/exact",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:234-237",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationSurfaceSetup.java:73-76"
+      ]
+    },
+    {
+      "id": "cc67517f093cda4217fbaa5056fb722b394f15645d28acea5065861653cce563",
+      "decision": "typed-configuration",
+      "detector": "tree-sitter/exact",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:85-88",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkPhysics.java:90-93"
+      ]
+    },
+    {
+      "id": "1b52a3ef2b8e4db62978186df1959fe7fce26473bfa00053249881dded17ed72",
+      "decision": "verification",
+      "detector": "tree-sitter/exact",
+      "scope": "verification",
+      "size": "short",
+      "occurrences": [
+        "native/tests/engine_setup_tests.cpp:23-26",
+        "native/tests/ground_obstacle_visual_tests.cpp:29-32",
+        "native/tests/ground_region_tests.cpp:15-18"
+      ]
+    },
+    {
+      "id": "dbdbf3672aae5301302283fc636ee6191627e8af6174c84f39a7b7b5fdd621a5",
+      "decision": "verification",
+      "detector": "tree-sitter/exact",
+      "scope": "verification",
+      "size": "short",
+      "occurrences": [
+        "native/tests/engine_setup_tests.cpp:35-37",
+        "native/tests/navigation_engine_tests.cpp:77-79",
+        "native/tests/trajectory_shape_tests.cpp:24-26"
+      ]
+    },
+    {
+      "id": "8a0a09cfc5f814636e387dfc741aaf7034d26dc80d2b9838d68dc825e2531d89",
+      "decision": "verification",
+      "detector": "tree-sitter/exact",
+      "scope": "verification",
+      "size": "short",
+      "occurrences": [
+        "native/tests/engine_setup_tests.cpp:32-34",
+        "native/tests/ground_publication_failure_tests.cpp:61-65",
+        "native/tests/navigation_engine_tests.cpp:74-76",
+        "native/tests/path_following_tests.cpp:75-77"
+      ]
+    },
+    {
+      "id": "7a3a61fe5650a46fb66585ee80bac21a3f9c0ced2aca9975a513b8962602174e",
+      "decision": "empty",
+      "detector": "tree-sitter/exact",
+      "scope": "verification",
+      "size": "empty",
+      "occurrences": [
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaActionTest.java:18-18",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaBindingContractTest.java:27-27",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaBindingSmokeTest.java:63-63",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaBindingTestSuite.java:7-7",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaCorridorTest.java:15-15",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaEngineCacheTest.java:25-25",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaEngineMemoryTest.java:23-23",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGroundLodTest.java:18-18",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGroundStreamingStateTest.java:17-17",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGuidedLinkTest.java:20-20",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaMotionPlanTest.java:26-26",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaSetupTest.java:21-21",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaSurfaceCorridorTest.java:18-18",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/internal/NativeAbiLayoutTest.java:14-14"
+      ]
+    },
+    {
+      "id": "5dc5328e86367f97898ffc1cae7fa7e7f25e4ec0c182ac77d3f06d97a7d08b69",
+      "decision": "typed-configuration",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h:46-49",
+        "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h:50-53",
+        "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h:54-57",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_physics.h:47-50",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_setup.h:41-44"
+      ]
+    },
+    {
+      "id": "c0ad1e91e10db23e6c7258d4a9cee1e91056aef7736b240fe718668076e0c731",
+      "decision": "typed-configuration",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:16-19",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:20-23",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:24-27",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:28-31",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:32-35",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:36-39",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:40-43",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:44-47",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:48-51",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:52-55",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:56-59",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:60-63",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:64-67",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:68-71",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:72-75",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:76-79",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:80-83",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:84-87",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:88-91",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:92-95",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:96-99",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:100-103",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:104-107",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:108-111",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:112-115",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:116-119",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_physics.h:15-18",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_physics.h:19-22",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_physics.h:23-26",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_physics.h:27-30",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_physics.h:31-34",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_physics.h:35-38",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_physics.h:39-42",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_physics.h:43-46",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_setup.h:21-24",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_setup.h:25-28",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_setup.h:29-32",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_setup.h:33-36",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_setup.h:37-40",
+        "native/include/beyond_the_stars/engine/configuration/navigation_surface_setup.h:15-18",
+        "native/include/beyond_the_stars/engine/configuration/navigation_surface_setup.h:19-22",
+        "native/include/beyond_the_stars/engine/configuration/navigation_surface_setup.h:23-26",
+        "native/include/beyond_the_stars/engine/configuration/navigation_surface_setup.h:27-30",
+        "native/include/beyond_the_stars/engine/configuration/navigation_surface_setup.h:31-34",
+        "native/include/beyond_the_stars/engine/configuration/navigation_surface_setup.h:35-38",
+        "native/include/beyond_the_stars/engine/configuration/navigation_volume_setup.h:15-18",
+        "native/include/beyond_the_stars/engine/configuration/navigation_volume_setup.h:19-22",
+        "native/include/beyond_the_stars/engine/configuration/navigation_volume_setup.h:23-26",
+        "native/include/beyond_the_stars/engine/configuration/navigation_volume_setup.h:27-30",
+        "native/include/beyond_the_stars/engine/configuration/navigation_volume_setup.h:31-34"
+      ]
+    },
+    {
+      "id": "202f7f4c2cb05e0c230853c60c8e62cdbba8a6e85289326980f9dfc8926c1a29",
+      "decision": "typed-configuration",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "native/src/engine/navigation_engine_setup.cpp:32-37",
+        "native/src/engine/navigation_engine_setup.cpp:44-49"
+      ]
+    },
+    {
+      "id": "ed0400501e56305ee4b64c4bda6c4218228dcab26321aa77928e662e49ef25ce",
+      "decision": "typed-configuration",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h:14-17",
+        "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h:18-21",
+        "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h:22-25",
+        "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h:26-29",
+        "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h:30-33",
+        "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h:34-37",
+        "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h:38-41",
+        "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h:42-45"
+      ]
+    },
+    {
+      "id": "13853eeaac5dad9c1fd65f4e05fed0433cde538e37b3761f15ba44f43a6ff397",
+      "decision": "typed-configuration",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h:10-13",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:12-15",
+        "native/include/beyond_the_stars/engine/configuration/navigation_link_physics.h:11-14",
+        "native/include/beyond_the_stars/engine/configuration/navigation_surface_setup.h:11-14",
+        "native/include/beyond_the_stars/engine/configuration/navigation_volume_setup.h:11-14"
+      ]
+    },
+    {
+      "id": "c276fa39bae1b64db11e1e50cdaa81892b59c004d51fef5e6cdacef4d70030fc",
+      "decision": "typed-configuration",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:49-52",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:58-61",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkBuilder.java:50-53",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkPhysics.java:117-120"
+      ]
+    },
+    {
+      "id": "be8f6a19e60af4c694aeb8a13d1b3451bfa255dbc000a3c16cf17d888514a564",
+      "decision": "typed-configuration",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:139-142",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:306-309",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:315-318",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkBuilder.java:116-119",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkPhysics.java:45-48",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkPhysics.java:54-57",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkPhysics.java:63-66",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkPhysics.java:108-111",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationVolumeSetup.java:37-40"
+      ]
+    },
+    {
+      "id": "d23f5ad2c421a978059e24652e0b8317ff54a0a2e5d8c47bb520c4500941c071",
+      "decision": "typed-configuration",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:22-24",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:38-40",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkPhysics.java:19-21",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationSurfaceSetup.java:14-16"
+      ]
+    },
+    {
+      "id": "cf5f41b3948f58409615f62335e05b66abcc97fb4a89b925bfb860c90e093861",
+      "decision": "typed-configuration",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "short",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/AgentProfile.java:88-100",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:148-160"
+      ]
+    },
+    {
+      "id": "2b08857898d5ebf3e69efc2864607d1eb8604189bf1d710fb553a0762772253c",
       "decision": "short-contract",
       "detector": "tree-sitter/normalized",
       "scope": "production",
@@ -11569,9 +11724,11 @@
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundLodBuildException.java:52-54",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundStream.java:37-39",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/GroundStream.java:46-48",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:54-56",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:74-76",
-        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:83-85",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:144-146",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:55-57",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:75-77",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java:84-86",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:320-322",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationRegion.java:30-32",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationRegion.java:39-41",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationRegion.java:48-50",
@@ -11587,27 +11744,204 @@
       ]
     },
     {
-      "id": "a8a9a1ab121f5364b3e53efa3eafad9a692cc524e58872e070c752bb4322b69c",
-      "decision": "empty",
+      "id": "5c351e69df1e0558bdf24268e4a1684a72c5d622dbcc5a8381dc6cac706f03b7",
+      "decision": "typed-configuration",
       "detector": "tree-sitter/normalized",
-      "scope": "support",
-      "size": "empty",
+      "scope": "production",
+      "size": "short",
       "occurrences": [
-        "test/lab/src/physics_world.cpp:187-187",
-        "test/lab/src/telemetry.cpp:45-45",
-        "tools/editor/src/file_dialog.cpp:22-22"
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:67-70",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:76-79",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:85-88",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:94-97",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:103-106",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:112-115",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:121-124",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:130-133",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:81-84",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:90-93",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:99-102",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:108-111",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:117-120",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:126-129",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:135-138",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:144-147",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:153-156",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:162-165",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:171-174",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:180-183",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:189-192",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:198-201",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:207-210",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:216-219",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:225-228",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:234-237",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:243-246",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:252-255",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:261-264",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:270-273",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:279-282",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:288-291",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:297-300",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkBuilder.java:61-64",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkBuilder.java:72-75",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkBuilder.java:83-86",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkBuilder.java:94-97",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkBuilder.java:105-108",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkPhysics.java:72-75",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkPhysics.java:81-84",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkPhysics.java:90-93",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkPhysics.java:99-102",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationSurfaceSetup.java:37-40",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationSurfaceSetup.java:46-49",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationSurfaceSetup.java:55-58",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationSurfaceSetup.java:64-67",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationSurfaceSetup.java:73-76",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationSurfaceSetup.java:82-85",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationVolumeSetup.java:46-49",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationVolumeSetup.java:55-58",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationVolumeSetup.java:64-67",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationVolumeSetup.java:73-76"
       ]
     },
     {
-      "id": "df1c0de9a48a0e441b35b597f1e95f55b803f4c6a11f10f565428da906730d5e",
+      "id": "623713506e6354d3f90e5320ee3c425a2a410b73532d661a970d22453fe1fae9",
+      "decision": "typed-configuration",
+      "detector": "tree-sitter/normalized",
+      "scope": "production",
+      "size": "substantial",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:324-352",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/ground/GroundNavigationConfig.java:229-257",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/ground/GroundNavigationConfig.java:280-308"
+      ]
+    },
+    {
+      "id": "838be8f3d28926673907737921244ce76a59e5e24b155e035610d003661e138e",
       "decision": "verification",
       "detector": "tree-sitter/normalized",
       "scope": "verification",
       "size": "short",
       "occurrences": [
+        "native/benchmarks/multi_domain_benchmark.cpp:27-29",
+        "native/benchmarks/navigation_engine_benchmark.cpp:32-34",
+        "native/tests/agent_route_tests.cpp:28-30",
+        "native/tests/engine_async_publication_tests.cpp:58-60",
+        "native/tests/engine_setup_tests.cpp:35-37",
+        "native/tests/multi_domain_tests.cpp:43-45",
+        "native/tests/navigation_engine_tests.cpp:45-47",
+        "native/tests/navigation_engine_tests.cpp:77-79",
+        "native/tests/navigation_engine_tests.cpp:135-137",
+        "native/tests/navigation_service_tests.cpp:43-45",
+        "native/tests/route_publication_tests.cpp:62-64",
+        "native/tests/spatial_runtime_tests.cpp:32-34",
+        "native/tests/trajectory_shape_tests.cpp:24-26"
+      ]
+    },
+    {
+      "id": "e9881548c15b5d7a59822e97930939830b6fd281812d31cb49f0085d09ffd644",
+      "decision": "verification",
+      "detector": "tree-sitter/normalized",
+      "scope": "verification",
+      "size": "short",
+      "occurrences": [
+        "native/tests/engine_setup_tests.cpp:23-26",
+        "native/tests/ground_obstacle_visual_tests.cpp:29-32",
+        "native/tests/ground_region_tests.cpp:15-18"
+      ]
+    },
+    {
+      "id": "3e7da24a71453d9b145a042383c44c93ef62abb17fde65a8979e283dddfbb11b",
+      "decision": "verification",
+      "detector": "tree-sitter/normalized",
+      "scope": "verification",
+      "size": "short",
+      "occurrences": [
+        "native/tests/engine_setup_tests.cpp:32-34",
         "native/tests/ground_publication_failure_tests.cpp:61-65",
         "native/tests/navigation_engine_tests.cpp:74-76",
         "native/tests/path_following_tests.cpp:75-77"
+      ]
+    },
+    {
+      "id": "40d8e6134a1a3fdd4e909a509bc5660f0ab80137c3aa3436b7ff3ae61c101f81",
+      "decision": "empty",
+      "detector": "tree-sitter/normalized",
+      "scope": "verification",
+      "size": "empty",
+      "occurrences": [
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaActionTest.java:18-18",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaBindingContractTest.java:27-27",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaBindingSmokeTest.java:63-63",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaBindingTestSuite.java:7-7",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaCorridorTest.java:15-15",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaEngineCacheTest.java:25-25",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaEngineMemoryTest.java:23-23",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGroundLodTest.java:18-18",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGroundStreamingStateTest.java:17-17",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaGuidedLinkTest.java:20-20",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaMotionPlanTest.java:26-26",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaSetupTest.java:21-21",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaSurfaceCorridorTest.java:18-18",
+        "bindings/java/src/test/java/fr/vriege/beyondthestar/internal/NativeAbiLayoutTest.java:14-14"
+      ]
+    },
+    {
+      "id": "fb74b55047357884bd23b6657280fc187bf671f11cd18754dac682f502853860",
+      "decision": "typed-configuration",
+      "detector": "cpd/normalized",
+      "scope": "production",
+      "size": "partial",
+      "occurrences": [
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:7-32",
+        "native/include/beyond_the_stars/engine/configuration/navigation_surface_setup.h:7-31"
+      ]
+    },
+    {
+      "id": "4a186620933fe9f67250bfa9a310cbdb3f37cd4edb8718cbe324ccfa91180a63",
+      "decision": "typed-configuration",
+      "detector": "cpd/normalized",
+      "scope": "production",
+      "size": "partial",
+      "occurrences": [
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:13-36",
+        "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h:37-60"
+      ]
+    },
+    {
+      "id": "872086601b3bb2fab668006c9256d094ff0cf159bf962137e352f06ad78576aa",
+      "decision": "typed-configuration",
+      "detector": "cpd/normalized",
+      "scope": "production",
+      "size": "partial",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:59-130",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:73-144"
+      ]
+    },
+    {
+      "id": "88b9b5ee3960cf23cf2a063fa26b05b104c6aef70245498ebe90fa650d05696c",
+      "decision": "typed-configuration",
+      "detector": "cpd/normalized",
+      "scope": "production",
+      "size": "partial",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:67-117",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationSurfaceSetup.java:23-73"
+      ]
+    },
+    {
+      "id": "6bd06774aeda03a031cab36521aeaf84d9da6bd72a7c12ddafd9ecf5e662847c",
+      "decision": "typed-configuration",
+      "detector": "cpd/normalized",
+      "scope": "production",
+      "size": "partial",
+      "occurrences": [
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java:60-130",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:83-153",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:92-162",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:101-171",
+        "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:110-180"
       ]
     }
   ]

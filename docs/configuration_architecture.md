@@ -4,6 +4,11 @@ BeyondTheStars separates configuration from algorithmic invariants. The objectiv
 typed contract across C++, the C ABI, Java and platform integrations without introducing global
 string lookups into navigation hot paths.
 
+The [Engine callback API](navigation_engine.md#configure-in-one-call) provides fluent overrides
+without a terminal builder method. Setup objects hold temporary values; the existing typed
+settings/records and Engine operations remain the validation/publication boundary. Their defaults
+come from those existing records, and they add no C ABI layout or navigation algorithm.
+
 ## Source of truth
 
 `config/navigation.schema.json` is the canonical catalog of product settings and resource budgets.

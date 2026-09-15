@@ -4,6 +4,83 @@
 stack into one owned workflow: register or build navigable regions, create agents, request motion,
 apply frame outputs, and inspect routes or diagnostics.
 
+## Configure in one call
+
+The callback form prepares local values and publishes through the existing Engine operation
+after the callback returns. No final `.build()`, `.add()` or `.link()` is required.
+The callback must only configure its argument; it must not mutate the engine itself.
+Exceptions propagate before publication. Native typed failure results and Java exceptions retain
+the underlying operation's conventions. Existing direct settings APIs remain usable.
+
+```cpp
+#include <beyond_the_stars/engine/navigation_engine.h>
+
+beyond_the_stars::NavigationEngine engine;
+auto region = engine.ground(geometry, bounds, [](auto& ground) {
+    ground.cellSize(.25F).agentRadius(.4F).agentHeight(1.8F).maximumClimb(.4F);
+});
+auto agent = engine.agent([](auto& agent) {
+    agent.radius(.4F).height(1.8F).speed(4.F).acceleration(8.F);
+});
+```
+
+Java uses the same configuration style and keeps explicit native resource ownership:
+
+```java
+var region = engine.geometry().ground(mesh, bounds, ground -> ground
+    .cellSize(0.25f).agentRadius(0.4f).agentHeight(1.8f).maximumClimb(0.4f));
+try (var agent = engine.agent(a -> a.radius(0.4f).height(1.8f).speed(4f).acceleration(8f))) {
+    agent.navigate(start, goal);
+    // Feed actual host physics state to the existing update loop.
+}
+```
+
+| Input | C++ | Java |
+| --- | --- | --- |
+| Body, motion limits, allowed domains/actions, following | `engine.agent(callback)` | `engine.agent(callback)` |
+| Ground raster, traversal and allocation limits | `engine.ground(geometry, bounds, callback)` | `engine.geometry().ground(mesh, bounds, callback)` |
+| Persistent Ground | `engine.groundStream(geometry, bounds, callback, streaming)` | `engine.geometry().groundStream(mesh, bounds, callback)`; `setup.streaming(config)` |
+| Arbitrary surfaces | `engine.surface(geometry, callback)` | `engine.geometry().surface(mesh, callback)` |
+| Navigation volumes | `engine.volume(geometry, bounds, callback)` | `engine.geometry().volume(mesh, bounds, callback)` |
+| Manual connection | `engine.connect(from, to, callback)` | `engine.connect(from, to, callback)` |
+| Link motion envelope | `link.physics(callback)` | `link.physics(callback)` |
+
+Ground methods require the optional Ground backend. Setup objects start from their existing SDK
+defaults; `settings(existingPolicy)` preserves a complete advanced policy before selected overrides.
+Agent `.movement(...)` selects following/plan policy. Java publishes immutable records with copied
+lists; changing an escaped setup later cannot modify a published agent. C++ callbacks must not
+retain references to their temporary setup.
+
+### Link physics and world collisions
+
+Link physics configures the traversal model, directions, speed bounds, duration, gravity and
+guidance points. It does not create a rigid-body simulator or a world material model.
+For a guided connection, supply the host collision snapshot to the native whole-segment check:
+
+```java
+long transition = engine.connect(from, to, link -> link
+    .at(entry, exit)
+    .action("game.ladder")
+    .physics(p -> p.motion(NavigationTransitionMotion.GUIDED)
+        .maximumSpeed(2f).guidePoints(List.of(entry, exit)))
+    .collision(worldCollision, 0.4f));
+```
+
+The C++ form uses `.physics([](auto& p) { ...; })`,
+`NavigationTransitionMotion::guided` and `NavAction::fromName("game.ladder")`.
+The engine callback exposes configuration only; Java's older `links().between(...)` builder
+remains available for compatibility and advanced descriptor preparation.
+
+`collision(...)` currently certifies guided rails only. It borrows a `TrajectoryConstraint` for
+the synchronous native call; C++ rejects temporary collision objects at compile time, and the
+referenced object must outlive `connect`. Reject unknown space, test the complete swept sphere,
+and expose a stable collision stamp. World changes still require explicit invalidation.
+Without `collision(...)`, the connection is authored data with no collision certification.
+Gravity parameters alone do not authorize or execute a jump: grant agent actions and connect the
+host executor through the existing action registration, `pendingAction` and `completeAction` APIs.
+
+The configuration adapters do not change the C ABI or implement a second pathfinder.
+
 ## Layering contract
 
 The native stack is intentionally organized from product API to algorithms:

@@ -4085,3 +4085,5 @@ répliquent pas les règles de validation des settings/records et ne construisen
 aucun algorithme de navigation. Les politiques complètes restent réutilisables.
 Une connexion guidée peut fournir un snapshot collision au contrôle natif existant ;
 la gravité et les enveloppes ne remplacent pas l'exécuteur physique du jeu.
+
+Le lot ARCH-002 est validé : 85 contrats natifs par hôte Windows/Linux, 108 comparaisons Recast par hôte, SDK minimal et suite Java/ABI. Les setups réutilisent les politiques et les opérations existantes ; snapshots collision et exécution hôte gardent leurs contrats. [Preuves et revue de duplication](test/benchmarks/reports/setup-api-20260915/README.md).

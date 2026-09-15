@@ -1,0 +1,179 @@
+{
+  "windows": {
+    "commands": [
+      {
+        "name": "build",
+        "command": [
+          "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\toolchains\\editor-build-tools\\cmake\\data\\bin\\cmake.exe",
+          "--build",
+          "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev",
+          "--parallel",
+          "6"
+        ],
+        "returncode": 0,
+        "elapsed_seconds": 50.438
+      },
+      {
+        "name": "native-contracts",
+        "command": [
+          "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\toolchains\\editor-build-tools\\cmake\\data\\bin\\ctest.exe",
+          "--test-dir",
+          "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev\\native\\tests",
+          "--parallel",
+          "2",
+          "--output-on-failure",
+          "--output-junit",
+          "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\setup-api-20260915\\windows\\native-contracts.xml"
+        ],
+        "returncode": 0,
+        "elapsed_seconds": 21.281
+      }
+    ],
+    "native_tests": 85
+  },
+  "linux": {
+    "commands": [
+      {
+        "name": "build",
+        "command": [
+          "cmake",
+          "--build",
+          "/mnt/c/Users/vriegert/v/BeyondTheStars/build/Linux/native-performance",
+          "--parallel",
+          "6"
+        ],
+        "returncode": 0,
+        "elapsed_seconds": 177.112
+      },
+      {
+        "name": "native-contracts",
+        "command": [
+          "ctest",
+          "--test-dir",
+          "/mnt/c/Users/vriegert/v/BeyondTheStars/build/Linux/native-performance/native/tests",
+          "--parallel",
+          "2",
+          "--output-on-failure",
+          "--output-junit",
+          "/tmp/bts-setup-api-20260915/linux/native-contracts.xml"
+        ],
+        "returncode": 0,
+        "elapsed_seconds": 17.84
+      },
+      {
+        "name": "java-integration",
+        "command": [
+          "bash",
+          "bindings/java/run_tests.sh"
+        ],
+        "returncode": 0,
+        "elapsed_seconds": 27.631
+      },
+      {
+        "name": "minimal-configure",
+        "command": [
+          "cmake",
+          "--preset",
+          "native-minimal"
+        ],
+        "returncode": 0,
+        "elapsed_seconds": 63.991
+      },
+      {
+        "name": "minimal-build",
+        "command": [
+          "cmake",
+          "--build",
+          "build/Linux/native-minimal",
+          "--parallel",
+          "6",
+          "--target",
+          "beyond-the-stars.engine-setup"
+        ],
+        "returncode": 0,
+        "elapsed_seconds": 86.521
+      },
+      {
+        "name": "minimal-setup",
+        "command": [
+          "ctest",
+          "--test-dir",
+          "build/Linux/native-minimal/native/tests",
+          "-R",
+          "^beyond-the-stars.engine-setup$",
+          "--output-on-failure"
+        ],
+        "returncode": 0,
+        "elapsed_seconds": 0.118
+      }
+    ],
+    "native_tests": 85
+  },
+  "corpus_per_host": {
+    "comparisons": 108,
+    "identical_routes": 96,
+    "identical_refusals": 12,
+    "cases": [
+      "dungeon.obj",
+      "nav_test.obj",
+      "undulating.obj"
+    ],
+    "edits": "terrain translated vertically by 0.125 m; both directions"
+  },
+  "gradle": {
+    "command": "./gradlew --offline spotlessApply check verifyPublication",
+    "returncode": 0,
+    "observations": "15 tasks executed; API contracts, Javadoc, architecture and publication passed"
+  },
+  "clang_tidy": {
+    "files": [
+      "native/src/engine/navigation_engine_setup.cpp",
+      "native/tests/engine_setup_tests.cpp"
+    ],
+    "header_filter": ".*engine/configuration/.*",
+    "diagnostics": 0
+  },
+  "jscpd": {
+    "version": "4.0.5",
+    "files": 601,
+    "clones": 0,
+    "minimum_lines": 12,
+    "minimum_tokens": 100
+  },
+  "review": {
+    "passed": true,
+    "candidates": 894,
+    "detectors": {
+      "tree-sitter/exact": 112,
+      "tree-sitter/normalized": 258,
+      "libclang/exact": 20,
+      "libclang/normalized": 36,
+      "cpd/exact": 22,
+      "cpd/normalized": 446
+    },
+    "review_sha256": "748a2cb1055281b8a1267c51e44d6a50f53356d5f4c3f72ddac458474976a25c",
+    "claim": "All candidates in this audit have an explicit retained-contract decision; not global zero duplication."
+  },
+  "source_sha256": {
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java": "cc17d51cb31d58ee22a06fef3f7a210f9df4cd21607baf5e7d5b5fc6fc60c4c5",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java": "972bf8c7441316f6227a5a83d6ce8c40557c5c147b17132d0dd46f6a07b3cabb",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGeometry.java": "d3cc536662d0837ed05f2b037b5e8f56b9aa17eb6dafdeff1c9e0f56b59db8eb",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java": "12ee658256638e15f146caeceb1d0ce1202892ccdedf69374dccbfc18fc8dd3a",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkBuilder.java": "f25b5c55a9dff2b4faa23710f6ed7bc0b4b87e80101871f66f70fe27a998d4ea",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkPhysics.java": "656298798af316cb17b65ecbcd84d4e87501ec1d43f58a7cbf393a9594654dbe",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationLinkSetup.java": "0c72d108cbcf7609fa7efb6721433e7a772c6a36b29f7d686d48b4c074d6d9a7",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationSurfaceSetup.java": "ea3138d8ca7172010272bf16b4ccce745fab8f065deb7c09d4dd2210980af5a5",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationVolumeSetup.java": "be45d7c97fbc6527763cdcb76a8b7f86286ef38253ee0fb6f7814dd8662b98e2",
+    "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaBindingTestSuite.java": "f2ea30c2139031400407346848eed8fcd5decf8b6f6e99b8a3c6b5fe46cc63dc",
+    "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaSetupTest.java": "00b54a7a33908cd71efe6adc4a71275e687fb9b3eebe4a210ad15995ec36fa83",
+    "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h": "0e4492511ed8558c964e1e5c27a9c07b9f87accb2d3e9d4890878d5c2abf392f",
+    "native/include/beyond_the_stars/engine/configuration/navigation_ground_setup.h": "1ad5e67ffb8a2ebeab07428c483aac6fe56fbd882601ded34cee08a836fa7ffb",
+    "native/include/beyond_the_stars/engine/configuration/navigation_link_physics.h": "021bc8a1180d3dc622b86fdee15d5816e37c8281a33e0abfb814419e627cc965",
+    "native/include/beyond_the_stars/engine/configuration/navigation_link_setup.h": "266b6b29ffb923e0f30b21a27355e28d3ee4ce23a81428a7c6e8b93e9a1e975b",
+    "native/include/beyond_the_stars/engine/configuration/navigation_surface_setup.h": "d7dd4ba2408fca3bb4067b91d2cbb9330fcf74a1e04c6b4fa18bd60d808653d0",
+    "native/include/beyond_the_stars/engine/configuration/navigation_volume_setup.h": "1fc40e3df72d8e6c1931b42d8d35390f34ac40aa6e6a4c535afa53fbc6dc3311",
+    "native/include/beyond_the_stars/engine/navigation_engine.h": "69b73c12e684650eb13e656a6d678bfca14059f8a3483c93b66e22f8b92e7562",
+    "native/src/engine/navigation_engine_setup.cpp": "904f1b7d58bd1706f0a2e96931b23b060343457a2bd6762a46ee20ba64b75ba0",
+    "native/tests/engine_setup_tests.cpp": "16d073e1a440a54126cb1b0e79be5013db3a84b3404c41610186f7d54426a45a"
+  }
+}

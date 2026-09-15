@@ -1,0 +1,63 @@
+#pragma once
+#include <beyond_the_stars/engine/navigation_engine_settings.h>
+
+#include <utility>
+
+namespace beyond_the_stars {
+/// Callback-local values; existing engine operations own validation and publication.
+class NavigationAgentSetup final {
+public:
+    NavigationAgentSetup& settings(NavigationAgentSettings value) {
+        value_ = std::move(value);
+        return *this;
+    }
+    NavigationAgentSetup& radius(float value) {
+        value_.body.radius = value;
+        return *this;
+    }
+    NavigationAgentSetup& height(float value) {
+        value_.body.height = value;
+        return *this;
+    }
+    NavigationAgentSetup& speed(float value) {
+        value_.motion.maximumSpeed = value;
+        return *this;
+    }
+    NavigationAgentSetup& acceleration(float value) {
+        value_.motion.maximumAcceleration = value;
+        return *this;
+    }
+    NavigationAgentSetup& deceleration(float value) {
+        value_.motion.maximumDeceleration = value;
+        return *this;
+    }
+    NavigationAgentSetup& jerk(float value) {
+        value_.motion.maximumJerk = value;
+        return *this;
+    }
+    NavigationAgentSetup& turnRate(float value) {
+        value_.motion.maximumTurnRateRadians = value;
+        return *this;
+    }
+    NavigationAgentSetup& facingOnly(bool value) {
+        value_.motion.moveOnlyInFacingDirection = value;
+        return *this;
+    }
+    NavigationAgentSetup& domains(NavigationDomainSet value) {
+        value_.domains = std::move(value);
+        return *this;
+    }
+    NavigationAgentSetup& actions(NavigationActionSet value) {
+        value_.actions = std::move(value);
+        return *this;
+    }
+    NavigationAgentSetup& movement(MovementControllerSettings value) {
+        value_.tracking = std::move(value);
+        return *this;
+    }
+
+private:
+    friend class NavigationEngine;
+    NavigationAgentSettings value_{};
+};
+} // namespace beyond_the_stars

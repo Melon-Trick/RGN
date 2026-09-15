@@ -1,0 +1,161 @@
+package fr.vriege.beyondthestar.navigation.engine;
+
+import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import java.util.List;
+import java.util.Objects;
+
+/** Callback-local configuration. The owning API validates and publishes after the callback returns. */
+public final class NavigationAgentSetup {
+    private List<Long> domains;
+    private List<Long> actions;
+    private float radius;
+    private float height;
+    private float maximumSpeed;
+    private float maximumAcceleration;
+    private float maximumDeceleration;
+    private float maximumJerk;
+    private float maximumTurnRateRadians;
+    private boolean moveOnlyInFacingDirection;
+    private MovementControllerConfig movement = MovementControllerConfig.defaults();
+
+    NavigationAgentSetup() {
+        settings(AgentProfile.defaults());
+    }
+
+    /** Starts from a complete existing policy; subsequent setters override only selected fields.
+     * @param value existing validated policy
+     * @return this configuration
+     */
+    public NavigationAgentSetup settings(AgentProfile value) {
+        Objects.requireNonNull(value, "value");
+        domains = value.domains();
+        actions = value.actions();
+        radius = value.radius();
+        height = value.height();
+        maximumSpeed = value.maximumSpeed();
+        maximumAcceleration = value.maximumAcceleration();
+        maximumDeceleration = value.maximumDeceleration();
+        maximumJerk = value.maximumJerk();
+        maximumTurnRateRadians = value.maximumTurnRateRadians();
+        moveOnlyInFacingDirection = value.moveOnlyInFacingDirection();
+        return this;
+    }
+
+    /** Sets domains; validation occurs when the owning call completes.
+     * @param value selected value
+     * @return this configuration
+     */
+    public NavigationAgentSetup domains(List<Long> value) {
+        domains = List.copyOf(value);
+        return this;
+    }
+
+    /** Sets actions; validation occurs when the owning call completes.
+     * @param value selected value
+     * @return this configuration
+     */
+    public NavigationAgentSetup actions(List<Long> value) {
+        actions = List.copyOf(value);
+        return this;
+    }
+
+    /** Sets radius; validation occurs when the owning call completes.
+     * @param value selected value
+     * @return this configuration
+     */
+    public NavigationAgentSetup radius(float value) {
+        radius = value;
+        return this;
+    }
+
+    /** Sets height; validation occurs when the owning call completes.
+     * @param value selected value
+     * @return this configuration
+     */
+    public NavigationAgentSetup height(float value) {
+        height = value;
+        return this;
+    }
+
+    /** Sets maximumSpeed; validation occurs when the owning call completes.
+     * @param value selected value
+     * @return this configuration
+     */
+    public NavigationAgentSetup speed(float value) {
+        maximumSpeed = value;
+        return this;
+    }
+
+    /** Sets maximumAcceleration; validation occurs when the owning call completes.
+     * @param value selected value
+     * @return this configuration
+     */
+    public NavigationAgentSetup acceleration(float value) {
+        maximumAcceleration = value;
+        return this;
+    }
+
+    /** Sets maximumDeceleration; validation occurs when the owning call completes.
+     * @param value selected value
+     * @return this configuration
+     */
+    public NavigationAgentSetup deceleration(float value) {
+        maximumDeceleration = value;
+        return this;
+    }
+
+    /** Sets maximumJerk; validation occurs when the owning call completes.
+     * @param value selected value
+     * @return this configuration
+     */
+    public NavigationAgentSetup jerk(float value) {
+        maximumJerk = value;
+        return this;
+    }
+
+    /** Sets maximumTurnRateRadians; validation occurs when the owning call completes.
+     * @param value selected value
+     * @return this configuration
+     */
+    public NavigationAgentSetup turnRate(float value) {
+        maximumTurnRateRadians = value;
+        return this;
+    }
+
+    /** Sets moveOnlyInFacingDirection; validation occurs when the owning call completes.
+     * @param value selected value
+     * @return this configuration
+     */
+    public NavigationAgentSetup facingOnly(boolean value) {
+        moveOnlyInFacingDirection = value;
+        return this;
+    }
+
+    /** Sets the movement policy.
+     * @param value complete policy
+     * @return this configuration
+     */
+    public NavigationAgentSetup movement(MovementControllerConfig value) {
+        movement = Objects.requireNonNull(value, "value");
+        return this;
+    }
+
+    MovementControllerConfig movement() {
+        return movement;
+    }
+
+    AgentProfile snapshot() {
+        return new AgentProfile(
+                domains,
+                actions,
+                radius,
+                height,
+                maximumSpeed,
+                maximumAcceleration,
+                maximumDeceleration,
+                maximumJerk,
+                maximumTurnRateRadians,
+                moveOnlyInFacingDirection);
+    }
+}

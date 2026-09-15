@@ -28,6 +28,18 @@ have no single walkable curve through their actions. Splitting Ground off-mesh a
 provider remains to be done.
 No blanket claim of complete C++ feature parity is made.
 
+For new integrations, configure directly in the owning call:
+
+```java
+try (var agent = engine.agent(a -> a.radius(0.4f).height(1.8f).speed(4f))) {
+    agent.navigate(start, goal);
+}
+```
+
+Ground, Surface, Volume and connections accept the same callback style; the callback publishes
+no intermediate resource and needs no terminal `.build()` or `.link()`. The existing immutable
+records own validation. [Complete examples and collision lifetime](../../docs/navigation_engine.md#configure-in-one-call).
+
 `NavigationPath.corridorCount()` and `corridor(index)` retain query-selected topology independently
 of mutable debug captures. `NavigationCorridor` exposes source/span/baked-body metadata, ordered
 cells (including discontinuities), vertices and actual detail triangles. Paged reads take a first

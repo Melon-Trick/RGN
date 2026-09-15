@@ -87,6 +87,11 @@ target_link_libraries(beyond-the-stars.corridor-view PRIVATE BeyondTheStars::CAP
 set_tests_properties(beyond-the-stars.corridor-view PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 beyond_the_stars_native_test(beyond-the-stars.navigation-engine navigation_engine_tests.cpp)
+add_executable(beyond-the-stars.engine-setup engine_setup_tests.cpp)
+target_link_libraries(beyond-the-stars.engine-setup PRIVATE BeyondTheStars::Native)
+add_test(NAME beyond-the-stars.engine-setup COMMAND beyond-the-stars.engine-setup
+    "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0")
+set_tests_properties(beyond-the-stars.engine-setup PROPERTIES LABELS "api;engine;corpus" TIMEOUT 120)
 target_include_directories(beyond-the-stars.navigation-engine PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.volume-motion volume_motion_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.managed-cache managed_cache_tests.cpp)

@@ -14,6 +14,7 @@ public final class JavaBindingTestSuite {
         JavaGroundStreamingStateTest.run();
         JavaGroundLodTest.run();
         JavaGuidedLinkTest.run();
+        JavaSetupTest.run();
         JavaEngineMemoryTest.run();
         JavaMotionPlanTest.run();
         JavaCorridorTest.run();

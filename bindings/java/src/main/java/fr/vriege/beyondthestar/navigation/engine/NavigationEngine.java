@@ -40,6 +40,7 @@ import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /** High-level owner for regions, agents, route following and native diagnostics. */
 @SuppressWarnings("exports")
@@ -82,6 +83,37 @@ public final class NavigationEngine extends NativeResource {
      */
     public NavigationLinks links() {
         return links;
+    }
+
+    /** Configures and creates an agent in one call, using existing profile/movement validation.
+     * The callback must only configure its setup. If it throws, this call creates no agent.
+     * @param configure synchronous configuration callback
+     * @return owned native agent
+     */
+    public NavigationEngineAgent agent(Consumer<NavigationAgentSetup> configure) {
+        NavigationAgentSetup setup = new NavigationAgentSetup();
+        Objects.requireNonNull(configure, "configure").accept(setup);
+        return createAgent(setup.snapshot(), setup.movement());
+    }
+
+    /** Creates an agent with the existing SDK defaults.
+     * @return owned native agent
+     */
+    public NavigationEngineAgent agent() {
+        return createAgent(AgentProfile.defaults(), MovementControllerConfig.defaults());
+    }
+
+    /** Configures and publishes a connection without a separate build/add step.
+     * The callback must only configure its setup, not mutate the engine itself.
+     * @param from source region
+     * @param to destination region
+     * @param configure synchronous connection configuration
+     * @return nonzero transition identifier
+     */
+    public long connect(NavigationRegion from, NavigationRegion to, Consumer<NavigationLinkSetup> configure) {
+        NavigationLinkBuilder setup = links.between(from, to);
+        Objects.requireNonNull(configure, "configure").accept(setup);
+        return setup.add();
     }
 
     /**
