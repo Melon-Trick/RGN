@@ -303,6 +303,8 @@ Recast externe et la génération CTest en 7,75 s (`build/visual-automation-nati
 
 ## Éditeur de bureau — EDIT-001 (14 septembre 2026)
 
+- [x] Fournir une scène de port éditable du pont au sommet : 56 objets, trois agents, six arrivées aller/retour et captures natives. [Scène et preuves](test/benchmarks/reports/editor-port-20260915/README.md).
+
 - [x] Vérifier les lanceurs dans PowerShell 5.1/7 et Bash/WSLg : compilation, import/capture, chemins avec espaces et erreur de build absent. [9 contrôles réels](test/benchmarks/reports/editor-launcher-hosts-20260915/README.md).
 
 - [x] Lancer depuis `tools/editor` sans CMake global ni CLion : découvrir les outils du dépôt, réutiliser le build éditeur de ce checkout et conserver les chemins de l’appelant. [Lancements natifs et reproduction](test/benchmarks/reports/editor-launcher-20260915/README.md).

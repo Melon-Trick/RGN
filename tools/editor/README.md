@@ -58,6 +58,12 @@ de construire les cas manquants.
 
 ## Rapports, chronologie et capacités
 
+Scène prête à ouvrir : [Port des Aiguilles](examples/port-montagne.json).
+Départ sur le pont, quais, cargo, entrepôts et montée vers le refuge du sommet ;
+56 objets modifiables et deux autres agents sur les quais. Ouvrir le JSON avec
+**Importer**, puis **Lecture** dans la vue navigation. Les six trajets aller/retour
+ont atteint leur cible ; [captures et limites](../../test/benchmarks/reports/editor-port-20260915/README.md).
+
 Le panneau **Calques → Runner natif** affiche le verdict, l'arrivée et le premier
 échec par agent. **Pause au premier échec** est activée par défaut. **Exporter
 rapport JSON** ouvre le dialogue du système : le fichier contient la scène complète,
