@@ -24,8 +24,9 @@ the fitting outcome and an optional domain/source/revision constraint identity, 
 `segmentCount()`, `segment(index)` and `departure(index)` expose provider-local plans, original
 route ranges and explicit action envelopes (directions, speeds, gravity and guidance points).
 Every closeable segment capture survives the parent plan and Engine. Composite plans deliberately
-have no single walkable curve through their actions. Splitting Ground off-mesh actions within a
-provider remains to be done.
+have no single walkable curve through their actions. Ground off-mesh actions within a provider
+are split into retained segments with exact source/link identities; `JavaMotionPlanTest`
+verifies that these identities and corridor captures survive the ABI.
 No blanket claim of complete C++ feature parity is made.
 
 For new integrations, configure directly in the owning call:

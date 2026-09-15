@@ -1,0 +1,123 @@
+"""Render source/corridor geometry exported by the native editor runner."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.lines import Line2D
+from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+
+def draw(ax, report, compact=False):
+    source = np.asarray(report["source_geometry"])
+    ax.add_collection3d(
+        Poly3DCollection(source, facecolor="#718496", edgecolor="none", alpha=0.22)
+    )
+    points = [source.reshape(-1, 3)]
+    for actor in report["agents"]:
+        corridor = np.asarray(actor.get("corridor", []))
+        if corridor.size:
+            ax.add_collection3d(
+                Poly3DCollection(
+                    corridor, facecolor="#18bca4", edgecolor="none", alpha=0.16
+                )
+            )
+        for key, color, width in [("route", "#108ac2", 1), ("trail", "#ea9028", 1.8)]:
+            route = np.asarray(actor[key])
+            if route.size:
+                ax.plot(*route.T, color=color, lw=width)
+                points.append(route)
+        failure = actor["first_failure"]
+        if failure:
+            ax.scatter(*failure["position"], color="#db3348", marker="x", s=35)
+    vertices = np.concatenate(points)
+    low, high = vertices.min(axis=0), vertices.max(axis=0)
+    span = np.maximum(high - low, 1)
+    ax.set(
+        xlim=(low[0] - 1, high[0] + 1),
+        ylim=(low[1] - 1, high[1] + 1),
+        zlim=(low[2] - 1, high[2] + 1),
+    )
+    ax.set_box_aspect(span + 2)
+    ax.view_init(elev=38, azim=-65)
+    success = report["navigation"] == "succeeded" and all(
+        not a["first_failure"] for a in report["agents"]
+    )
+    name = report["scene"]["name"]
+    ax.set_title(
+        f"{name}\n{'PASS' if success else 'FAIL'} · {report['simulation_s']:.1f} s",
+        fontsize=9 if compact else 14,
+        color="#177850" if success else "#c52e47",
+    )
+    ax.tick_params(labelsize=6 if compact else 9)
+    from matplotlib.ticker import MaxNLocator
+
+    ax.zaxis.set_major_locator(MaxNLocator(2 if compact else 4))
+    ax.xaxis.set_major_locator(MaxNLocator(4 if compact else 6))
+    ax.yaxis.set_major_locator(MaxNLocator(4 if compact else 6))
+    if not compact:
+        ax.set(xlabel="X (m)", ylabel="Y (m)", zlabel="Z (m)")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("reports", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    reports = []
+    for path in sorted(args.reports.glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        if "source_geometry" not in data:
+            continue
+        reports.append((path.stem, data))
+    handles = [
+        Line2D([], [], color=c, label=t, lw=3)
+        for c, t in [
+            ("#718496", "Terrain source"),
+            ("#18bca4", "Corridor navigable"),
+            ("#108ac2", "Trajet calcule"),
+            ("#ea9028", "Trajet execute"),
+        ]
+    ]
+    for name, report in reports:
+        fig = plt.figure(figsize=(12, 10), facecolor="#f4f6f8")
+        ax = fig.add_subplot(projection="3d")
+        draw(ax, report)
+        first = report["agents"][0]
+        fig.text(
+            0.5,
+            0.07,
+            f"Construction {report['build_ms']:.1f} ms · Recherche {first['query_ms']:.1f} ms · Vitesse max {first['maximum_speed_m_s']:.2f} m/s",
+            ha="center",
+            fontsize=10,
+        )
+        fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False)
+        fig.savefig(args.output / (name + ".png"), dpi=130)
+        plt.close(fig)
+    if reports:
+        columns = 4
+        rows = (len(reports) + columns - 1) // columns
+        fig = plt.figure(figsize=(20, rows * 4.3), facecolor="#f4f6f8")
+        for index, (_, report) in enumerate(reports):
+            draw(
+                fig.add_subplot(rows, columns, index + 1, projection="3d"), report, True
+            )
+        fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False)
+        fig.subplots_adjust(
+            top=0.98, bottom=0.035, left=0.035, right=0.965, hspace=0.25, wspace=0.05
+        )
+        fig.savefig(args.output / "catalog.png", dpi=110)
+        plt.close(fig)
+    print(f"{len(reports)} native reports rendered")
+
+
+if __name__ == "__main__":
+    main()

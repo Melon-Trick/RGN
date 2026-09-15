@@ -1192,6 +1192,14 @@ convexes, bords, trous, étages voisins, gabarits positifs et passage Engine/C/J
 
 ## REG-002 — Variabilité du chronométrage sur la machine WSL — ouverte
 
+Lot port du 15 septembre : la campagne `native-all` contre `5681d243` s'arrête sur
+streaming à 341,228 ms (plafond 320). Le diagnostic complémentaire conserve huit
+paires avec contrôles : médianes de requête 290,323 → 297,939 ms, maximum candidat
+359,790 ms et pic de l'ancienne version à 380,626 ms. Les 21 comparaisons de durée
+de processus et les métriques fonctionnelles/ressources passent ; cela ne remplace
+pas le refus du timer interne ni la comparaison des routes modifiées par la
+réparation des arrondis. [Preuves](test/benchmarks/reports/port-navigation-20260915/README.md).
+
 Dernier diagnostic : 26 exécutions du binaire streaming inchangé reproduisent
 328,227 ms pour 320 ms, malgré des médianes et contrôles relatifs conformes.
 Le calibrateur vérifie désormais aussi un timer interne sélectionné, chauffe
@@ -1310,6 +1318,24 @@ création de ce document.**
 <a id="edit-001"></a>
 
 ## EDIT-001 — Éditeur natif de terrain et navigation
+
+**Lot du 15 septembre :** les deux rapports du port sont reproduits et corrigés
+pour leur plafonnement de vitesse, leur diagnostic de budget et l'arrondi d'un
+point de surface. Les 16 parcours natifs/éditeur passent ; la limite initiale de
+512 points reste un refus explicite. Le mur ARM64 passe désormais. L'import/build
+possède un job isolé et un résultat associé à sa révision ; le runner headless est
+le même modèle que l'interface, avec des conditions d'arrêt partagées. La parité
+est vérifiée sur 24 cartes, dont 19 arrivent sans échec. [Preuves](test/benchmarks/reports/port-navigation-20260915/README.md).
+
+**Prochaines corrections :** collisions de contremarche et de raccord rampe/passerelle,
+virage refusé de `avoidance-patrols` (également seul), approche finale bloquée de
+`flight-swarm`, commande invalide de `flight-reactor-spiral`. Les anciens contrats
+boîte/capsule et d'indépendance du second agent de saut échouent encore. Ce dernier
+expose un lien projeté d'environ 4,17 m pour une capacité de 4 m ; la marge d'une
+cellule appliquée à la génération ne doit pas servir à augmenter le droit de l'agent.
+Le coût du port vient majoritairement du maillage détaillé, construit deux fois ;
+le job évite le blocage de l'interface mais ne supprime pas ces calculs. Copie de
+gros documents, annulation, physique des contacts et confort restent à traiter.
 
 Lanceurs : 9 contrôles réels passent sous PowerShell 5.1/7 et WSLg, avec captures et erreurs attendues. La panne nulle signalée reste non reproduite ; la dépendance à la propriété .NET est retirée et les erreurs indiquent leur ligne. [Preuves et limites](test/benchmarks/reports/editor-launcher-hosts-20260915/README.md).
 

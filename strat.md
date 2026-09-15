@@ -3955,6 +3955,27 @@ confort universel : KIN-001 et EDIT-001 demeurent partiels.
 
 ## Éditeur PC — EDIT-001
 
+### Exécution reproductible — 15 septembre 2026
+
+Le produit graphique et `editor-report` lient le même `bts_editor_model`.
+`RunExecution` possède le budget et l'arrêt du rejeu ; la cadence de rendu peut
+découper le travail sans modifier le pas fixe. Le preset `editor-headless` omet
+entièrement les bibliothèques et tests graphiques. La campagne Python orchestre
+les processus et conserve les preuves ; elle ne simule aucun mouvement.
+
+Les scènes éditables du catalogue sont les entrées de test. Leur sérialisation
+utilise les valeurs float32 réellement consommées par le moteur : les différences
+insignifiantes entre les libm des hôtes ne modifient plus les hashes. Les rapports
+observés ne sont jamais arrondis pour rendre une comparaison verte. La parité
+GUI/headless vérifie tous les champs hors temps de calcul, y compris les échecs.
+
+`SceneJob` prépare un document isolé et son runner ; la publication vérifie la
+révision sur le thread GUI. Une erreur de lecture garde l'ancien document. Un
+terrain valide dont le build natif est refusé garde son diagnostic et reste
+modifiable. Les phases d'import, détail Ground, maillages agents, debug, collision
+et planification sont mesurées ; le partage des futurs caches doit préserver
+les droits individuels et les révisions. [Résultats et limites](test/benchmarks/reports/port-navigation-20260915/README.md).
+
 Les tests de démarrage réels sont rejouables avec `tools/editor/tests/launcher_smoke.py` ; ils vérifient les captures et les codes de sortie Windows/Bash. [Hôtes vérifiés](test/benchmarks/reports/editor-launcher-hosts-20260915/README.md).
 
 Le lanceur Windows réutilise les outils locaux et un build éditeur appartenant

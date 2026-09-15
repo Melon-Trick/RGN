@@ -1,0 +1,58 @@
+{
+  "campaign-summary.json": {
+    "bytes": 57234,
+    "sha256": "6af8ee14bd7988c91a7894a7acd568d481df7151111cb1d9d0eafde542eb2ac3"
+  },
+  "campaigns.zip": {
+    "bytes": 9766461,
+    "sha256": "f842ec73fd8b8953a831b2e63cc01866f26fa7cea51da949c9e92f07ab3b86e7"
+  },
+  "canonical-equivalence.json": {
+    "bytes": 147,
+    "sha256": "f3562963c2a3e7506acb368fc741bb28a3d87697bc7b4dc387d96bc7696ca0b0"
+  },
+  "duplication.zip": {
+    "bytes": 714928,
+    "sha256": "b9db15ca55bbe7cc21866fff47b419df602df4038ecfa3f9d273d5aa3ac0ea91"
+  },
+  "gui-parity-summary.json": {
+    "bytes": 35782,
+    "sha256": "74fccf6b450bfeba9bdb21dbc65e82c04dfbfceed0bd4daeabead62e18388693"
+  },
+  "images/catalog.png": {
+    "bytes": 1226470,
+    "sha256": "4c88043aac7f1c00277e8c6a54c6edfd0e91b93928b975457d0c4a32eb1789c1"
+  },
+  "images/flight-shaft-gui.png": {
+    "bytes": 149294,
+    "sha256": "d60c3423659f219a5f61411d6c2b4c437c8e6d03125fce36d104a9c99ec64f9c"
+  },
+  "images/flight-shaft.png": {
+    "bytes": 256077,
+    "sha256": "57e6f8139e62a0bfbf8b894875690adc8699f929b7fa04aa66cc92a92923290a"
+  },
+  "images/parkour-islands-gui.png": {
+    "bytes": 155809,
+    "sha256": "5a0fb5a52254ca40bc3ec1fba6917aaacd6ad04cb0f19ed66e7e4ee725689a4d"
+  },
+  "images/parkour-islands.png": {
+    "bytes": 192545,
+    "sha256": "b3329d0ef1330cf4e814dfe92e04cbaa5e950b3c13c4f8eadc1ec94c28114ef4"
+  },
+  "images/stair-terrace.png": {
+    "bytes": 249061,
+    "sha256": "5cd20d3233d519e9decc2323d11092f56e511b6e59e8f0cfa3f2b7e4369766ac"
+  },
+  "regression.zip": {
+    "bytes": 981167,
+    "sha256": "1b4eee2fe0f20f934f4e40adb48b1d80a9b76e514664053da14a6ab458967385"
+  },
+  "user-inputs.zip": {
+    "bytes": 420433,
+    "sha256": "affd5b6b7dd6adefc268404bd8bcfdf60885aa0284eefdda9014c92d2bfce18a"
+  },
+  "validation.zip": {
+    "bytes": 2620614,
+    "sha256": "f83f7a9edb6a6efe3496a137202b7ae2b46dab98c83b7790b0b34549c4404e3f"
+  }
+}

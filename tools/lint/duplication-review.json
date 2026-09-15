@@ -11186,18 +11186,6 @@
       ]
     },
     {
-      "id": "2d25ecdf757dfa6e83f5bd5e24627b3ca123e8a9eb525a399bbab0f0bd03d470",
-      "decision": "empty",
-      "detector": "tree-sitter/exact",
-      "scope": "support",
-      "size": "empty",
-      "occurrences": [
-        "test/lab/src/physics_world.cpp:187-187",
-        "test/lab/src/telemetry.cpp:45-45",
-        "tools/editor/src/file_dialog.cpp:22-22"
-      ]
-    },
-    {
       "id": "df833eef39c36b7f3009249f1cccb6c4cc48a4fa18a0cdff21f8d6aa36667ab0",
       "decision": "empty",
       "detector": "tree-sitter/normalized",
@@ -11418,18 +11406,6 @@
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:857-859",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:932-934",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java:1047-1049"
-      ]
-    },
-    {
-      "id": "a8a9a1ab121f5364b3e53efa3eafad9a692cc524e58872e070c752bb4322b69c",
-      "decision": "empty",
-      "detector": "tree-sitter/normalized",
-      "scope": "support",
-      "size": "empty",
-      "occurrences": [
-        "test/lab/src/physics_world.cpp:187-187",
-        "test/lab/src/telemetry.cpp:45-45",
-        "tools/editor/src/file_dialog.cpp:22-22"
       ]
     },
     {
@@ -11942,6 +11918,32 @@
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:92-162",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:101-171",
         "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationGroundSetup.java:110-180"
+      ]
+    },
+    {
+      "id": "3de1ba8049515e84c4ed8dc8ece02e3a56d2b73bdfec3a8ad2b7e84c501f4b9d",
+      "decision": "empty",
+      "detector": "tree-sitter/exact",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "test/lab/src/physics_world.cpp:187-187",
+        "test/lab/src/telemetry.cpp:45-45",
+        "tools/editor/include/bts_editor/run_execution.h:11-11",
+        "tools/editor/src/file_dialog.cpp:22-22"
+      ]
+    },
+    {
+      "id": "37b037f89c9f7d21bca742e5033875bdf9714c93e86a37cf4ba472a12d2589c8",
+      "decision": "empty",
+      "detector": "tree-sitter/normalized",
+      "scope": "support",
+      "size": "empty",
+      "occurrences": [
+        "test/lab/src/physics_world.cpp:187-187",
+        "test/lab/src/telemetry.cpp:45-45",
+        "tools/editor/include/bts_editor/run_execution.h:11-11",
+        "tools/editor/src/file_dialog.cpp:22-22"
       ]
     }
   ]

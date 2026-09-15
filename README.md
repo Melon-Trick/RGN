@@ -46,6 +46,13 @@ separate; a successful route does not certify physics.
 The existing native/corpus/performance suites and the physical laboratory remain
 required. See the [tool replacement audit](tools/editor/TOOL_AUDIT.md).
 
+Run the editable 24-map catalog **without opening a window** with
+`python tools/editor/headless.py --all`. The headless executable and GUI share
+the same fixed-step runner; their report comparison is a separate desktop test.
+Use the `editor-headless` CMake preset to build without graphics dependencies.
+The current catalog retains five failing scenarios (19/24 arrivals); its nonzero
+exit keeps those failures visible. See the [commands and limits](tools/editor/README.md#tester-toutes-les-cartes-sans-fenêtre).
+
 ## Native package
 
 The native module graph, ownership rules and long-term change protocol are documented in

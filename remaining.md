@@ -75,6 +75,19 @@ streaming contre 211 points monolithiques. Les reproductions natives et le corpu
 
 ## 2. MotionPlan, suivi naturel et exécution réelle
 
+### Lot utilisateur du 15 septembre — port, fluidité et atelier
+
+- [x] Corriger le plafonnement de vitesse et le point hors corridor des rapports du port ; conserver le refus à 512 points et exposer le budget. Les deux scènes arrivent dans les deux sens, avant/après édition, avec le contrôleur seul et le runner : 16 parcours ; le nouveau contrat échoue avec les bibliothèques antérieures. [Preuves](test/benchmarks/reports/port-navigation-20260915/README.md).
+- [x] Mesurer les phases de reconstruction et déporter import/build dans un job isolé ; refuser un résultat périmé, préserver l'ancienne scène sur erreur de lecture et garder éditable un terrain dont la construction native échoue. Contrats de job et comparaison graphique/sans interface retenus dans le même lot.
+- [ ] Réduire les deux constructions de maillage détaillé du port, mesurer les très gros imports et permettre l'annulation ; la copie de géométrie reste synchrone.
+- [x] Fournir 24 cartes distinctes, un runner sans dépendances graphiques et des rapports/captures. Comparaison GUI/headless exacte hors temps de calcul : 24/24 ; génération Windows/Linux identique après sérialisation float32, sans changement des résultats natifs.
+- [ ] Obtenir 24 arrivées sans échec : 19/24 actuellement. Corriger `stair-terrace`, `ramp-catwalk`, `avoidance-patrols`, `flight-swarm`, `flight-reactor-spiral`, puis ajouter des critères de fluidité revus par scénario.
+- [ ] Fermer la non-régression historique de ce lot : 89 contrats fonctionnels par version passent, mais streaming dépasse 320 ms et les routes strictes changent après réparation des arrondis. Conserver le refus et examiner les captures/mesures, sans modifier les seuils.
+- [x] Rejouer les 85 contrats natifs Windows/Linux, le corpus Recast, Java ABI/FFM, le lint Python, clang-tidy (18 unités modifiées) et la revue complète de duplication. Conserver les deux échecs éditeur historiques restants, sans relever leurs seuils.
+- [ ] Fermer les refus historiques boîte/capsule et second agent de saut ; le lien projeté du second dépasse la limite de 4 m (environ 4,17 m).
+- [x] Vérifier les 112 entrées de la table C dans les downcalls Java et corriger la documentation Ground obsolète d'après le contrat FFM exécuté.
+- [ ] Terminer l'inventaire sémantique de toutes les fonctions publiques C++ et de leurs équivalents C/Java ; l'audit des downcalls ne constitue pas cette preuve de couverture complète.
+
 - [ ] Auditer la certification Ground sur tout le corridor sélectionné, y compris les unions de snapshots, les coutures, les étages et les dégagements supplémentaires.
 - [ ] Vérifier la continuité de tangente des spans ordinaires ; mesurer les ruptures, courbures et à-coups au lieu de juger uniquement le statut de succès.
 - [ ] Vérifier que le curseur ne saute aucune action, ne reboucle pas sur un segment proche et progresse correctement sur les chemins qui se croisent.
