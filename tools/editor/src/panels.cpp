@@ -1,5 +1,4 @@
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -143,6 +142,8 @@ void scenePanel(Application& app) {
     } catch (const std::exception& error) {
         app.error = error.what();
     }
+    if (!app.error.empty())
+        ImGui::TextWrapped("Erreur : %s", app.error.c_str());
     if (app.terrainWorkspace) {
         drawObjectPalette(app);
         drawActorList(app);
@@ -179,9 +180,8 @@ void scenePanel(Application& app) {
         return;
     }
     ImGui::SeparatorText("Navigation");
-    if (ImGui::Checkbox("Ground (sinon volume 3D)", &d.groundMode))
-        app.changed();
-    if (d.groundMode) {
+    ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * .52F);
+    if (ImGui::TreeNodeEx("Sol", ImGuiTreeNodeFlags_DefaultOpen)) {
         if (ImGui::SliderFloat("Cellule nav", &d.ground.cellSize, .1F, 2, "%.2f m"))
             app.changed();
         bool links = d.ground.maximumGeneratedLinks != 0;
@@ -195,8 +195,11 @@ void scenePanel(Application& app) {
                 static_cast<std::size_t>(std::clamp(pointBudget, 2, 1'000'000));
             app.changed();
         }
-    } else if (ImGui::SliderFloat("Voxel", &d.voxelSize, .25F, 4, "%.2f m"))
+        ImGui::TreePop();
+    }
+    if (ImGui::SliderFloat("Voxel 3D", &d.voxelSize, .25F, 4, "%.2f m"))
         app.changed();
+    ImGui::PopItemWidth();
     if (ImGui::Button("Construire et calculer", {-1, 30}))
         app.rebuild();
     if (!app.runner.current(d))
@@ -269,85 +272,6 @@ void layerPanel(Application& app) {
         if (!app.runner.current(app.document))
             ImGui::TextWrapped("Reconstruire pour afficher les regions.");
     }
-    ImGui::SeparatorText("Runner natif");
-    if (app.timelineFrame())
-        ImGui::TextDisabled("Bilan du run complet");
-    const auto& report = app.runner.report();
-    const bool failed = report.failed();
-    ImGui::TextColored(failed ? ImVec4{1, .38F, .32F, 1} : ImVec4{1, .8F, .4F, 1},
-                       "%s",
-                       !app.runner.reportCurrent(app.document) ? "RAPPORT OBSOLETE"
-                       : failed                                ? "ECHEC DU TEST"
-                                                               : "VALIDATION PARTIELLE");
-    ImGui::Text("Navigation : %s", verdictLabel(report.navigation()));
-    ImGui::TextDisabled("Corps : Jolt | Cinematique");
-    ImGui::Checkbox("Pause au premier echec", &app.pauseOnFailure);
-    ImGui::BeginDisabled(app.fileDialog.active() || !app.runner.reportCurrent(app.document));
-    if (ImGui::Button("Exporter rapport JSON")) {
-        app.playing = false;
-        try {
-            app.fileDialog.request(FileAction::saveReport, "navigation-report.json");
-        } catch (const std::exception& error) {
-            app.error = error.what();
-        }
-    }
-    ImGui::EndDisabled();
-    ImGui::BeginDisabled(!app.runner.current(app.document));
-    if (ImGui::Button(app.playing ? "Pause" : "Lecture")) {
-        app.timelineIndex = -1;
-        app.replaying = false;
-        app.playing = !app.playing;
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Pas")) {
-        app.playing = false;
-        app.timelineIndex = -1;
-        app.replaying = false;
-        static_cast<void>(app.runner.step(app.document));
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Reset")) {
-        app.playing = false;
-        app.accumulator = 0;
-        app.timelineIndex = -1;
-        app.replaying = false;
-        static_cast<void>(app.runner.reset(app.document));
-    }
-    ImGui::EndDisabled();
-    ImGui::SliderFloat("Cadence", &app.speed, .1F, 4, "x %.1f");
-    ImGui::Text("Temps simule : %.2f s", app.runner.seconds);
-    ImGui::Text("Construction : %.3f ms", app.runner.buildMs);
-    if (ImGui::TreeNode("Temps de calcul")) {
-        ImGui::Text("Import : %.3f ms", app.importMs);
-        const auto& timings = app.runner.buildMetrics;
-        ImGui::Text("Monde : %.3f ms", timings.groundMs);
-        ImGui::Text("Maillages agents : %.3f ms", timings.agentGroundMs);
-        ImGui::Text("Debug : %.3f ms", timings.debugMs);
-        ImGui::Text("Collision : %.3f ms", timings.collisionMs);
-        ImGui::Text("Planification : %.3f ms", timings.planningMs);
-        ImGui::TreePop();
-    }
-    ImGui::Text("Dernier pas : %.3f ms", app.runner.stepMs);
-    ImGui::Text(
-        "Image : %.2f ms | %.0f FPS", 1000.F / ImGui::GetIO().Framerate, ImGui::GetIO().Framerate);
-    if (std::isfinite(app.runner.minimumSeparation))
-        ImGui::Text("Separation min. : %.3f m", app.runner.minimumSeparation);
-    ImGui::Text("Pas refuses : %zu", app.runner.blockedSteps);
-    ImGui::TextWrapped("%s", app.runner.message.c_str());
-    for (std::size_t i = 0; i < app.runner.actors().size(); ++i) {
-        const auto& a = app.runner.actors()[i];
-        ImGui::Text(
-            "#%zu | %.3f ms | %.2f m", i + 1, a.queryMs, static_cast<double>(a.route.path.length));
-        ImGui::TextWrapped("%s", a.status.c_str());
-        ImGui::Text("Etapes : %zu | Cycles : %zu", a.completedLegs, a.completedCycles);
-        if (i < report.agents.size() && report.agents[i].failure) {
-            const auto& failure = *report.agents[i].failure;
-            ImGui::TextColored({1, .38F, .32F, 1}, "ECHEC a %.2f s", failure.seconds);
-            ImGui::TextWrapped("%s", failure.explanation.c_str());
-        }
-    }
-    if (!app.error.empty())
-        ImGui::TextWrapped("Erreur : %s", app.error.c_str());
     ImGui::End();
 }
 } // namespace

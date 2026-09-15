@@ -1,5 +1,6 @@
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/world/volume/volume_builder.h>
 
 #include <algorithm>
@@ -45,16 +46,20 @@ bool Runner::rebuild(const Document& document) {
     reportRevision_ = document.revision;
     bodyAudit_.reset();
     volume_.reset();
-    actors_.clear();
     agentGround_.clear();
     debug_ = {};
     regions_.clear();
     voxels_.clear();
     revision_ = std::numeric_limits<std::uint64_t>::max();
-    if (document.groundMode) {
+    const auto uses = [&](NavDomain domain) {
+        return std::ranges::any_of(document.actors, [domain](const auto& actor) {
+            return actor.enabled && actor.navigationDomain == domain;
+        });
+    };
+    if (uses(navigation_domains::ground) || document.actors.empty()) {
         auto settings = document.ground;
         for (const auto& actor : document.actors) {
-            if (!actor.enabled)
+            if (!actor.enabled || actor.navigationDomain != navigation_domains::ground)
                 continue;
             settings.agentRadius = std::max(
                 settings.agentRadius,
@@ -80,12 +85,14 @@ bool Runner::rebuild(const Document& document) {
             return false;
         }
         buildMetrics.agentGroundMs = elapsedMilliseconds(agentsStarted);
-    } else {
+    }
+    if (uses(navigation_domains::volume)) {
+        const auto volumeStarted = Clock::now();
         VolumeBuildSettings settings;
         settings.voxelSize = document.voxelSize;
         const auto result =
             VolumeBuilder{}.build(document.bounds(), TriangleSoup(document.triangles), settings);
-        buildMetrics.groundMs = elapsedMilliseconds(start);
+        buildMetrics.volumeMs = elapsedMilliseconds(volumeStarted);
         message = result.message;
         if (!result) {
             report_.error = result.message;
@@ -130,9 +137,10 @@ bool Runner::reset(const Document& document) {
     for (const auto& definition : document.actors) {
         ActorState state;
         state.groundProvider =
-            ground_ ? (agentGround_.at(actors_.size()) ? agentGround_.at(actors_.size())->provider
-                                                       : ground_)
-                    : nullptr;
+            ground_ && definition.navigationDomain == navigation_domains::ground
+                ? (agentGround_.at(actors_.size()) ? agentGround_.at(actors_.size())->provider
+                                                   : ground_)
+                : nullptr;
         state.position = definition.start;
         if (!definition.enabled) {
             state.status = "Desactive";
@@ -251,7 +259,9 @@ bool Runner::stepFrame(const Document& document) {
                                                                            : actor.preferred))
             return false;
     }
-    if (!(volume_ ? avoidance_->step(*volume_) : avoidance_->step()))
+    // In mixed scenes the volume's voxel padding must not clamp grounded bodies.
+    // All neighbours still share ORCA; each proposed step keeps its own retained support below.
+    if (!(volume_ && !ground_ ? avoidance_->step(*volume_) : avoidance_->step()))
         return false;
     // Validate the entire candidate frame before publishing any actor position.
     // A rejected step halts the session: ORCA state must be reset before resuming.

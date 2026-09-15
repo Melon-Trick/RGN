@@ -135,7 +135,7 @@ dont la révision est périmée. Un seul travail s'exécute à la fois. La captu
 la géométrie reste une copie sur le thread GUI ; le budget des très gros imports
 et l'annulation d'un travail en cours restent à améliorer.
 
-**Temps de calcul** détaille import, monde, maillages agents, debug, collision et
+**Chronologie → Mesures** détaille import, navmesh, volume 3D, maillages agents, debug, collision et
 planification. Les rapports conservent aussi les phases Ground. Sur le port, le
 maillage détaillé occupe l'essentiel des deux constructions successives ; sortir
 ce travail de la boucle graphique ne réduit pas à lui seul son coût total.
@@ -151,7 +151,7 @@ Départ sur le pont, quais, cargo, entrepôts et montée vers le refuge du somme
 **Importer**, puis **Lecture** dans la vue navigation. Les six trajets aller/retour
 ont atteint leur cible ; [captures et limites](../../test/benchmarks/reports/editor-port-20260915/README.md).
 
-Le panneau **Calques → Runner natif** affiche le verdict, l'arrivée et le premier
+Le panneau **Chronologie → Bilan** affiche le verdict, l'arrivée et le premier
 échec par agent. **Pause au premier échec** est activée par défaut. **Exporter
 rapport JSON** ouvre le dialogue du système : le fichier contient la scène complète,
 les politiques des agents, les métriques mesurées, les traces et la position/heure
@@ -400,3 +400,30 @@ Preuves du lot : [tests et images Windows/Linux](../../test/benchmarks/reports/e
 [corps et programmes](../../test/benchmarks/reports/editor-agents-20260914/README.md).
 [Interactions](../../test/benchmarks/reports/editor-interactions-20260914/README.md) ;
 [surfaces détaillées et corridors](../../test/benchmarks/reports/editor-regions-20260914/README.md).
+
+### Vol par agent
+
+Scène prête à tester : [croisement marcheur / volant](examples/mixed-ground-flight.json).
+
+Dans la popup de l'agent, cocher **Autoriser le vol**, puis choisir
+**Déplacement → Vol 3D** pour son programme. Le droit et le déplacement sont
+séparés : un agent autorisé à voler peut garder un programme au sol. Ajuster
+l'altitude de ses points ; la permission seule ne déplace pas son corps.
+Les autres agents conservent leur navmesh, leur gabarit et leurs droits.
+
+Le runner construit les domaines nécessaires et partage l'avoidance entre tous
+les agents. Chaque pas garde la contrainte de son domaine et le contrôle Jolt
+contre le terrain et les autres corps. En scène mixte, le volume global ne bride
+pas les marcheurs ; la validation de support reste individuelle. Le programme
+choisit un domaine : les transitions automatiques décollage/atterrissage ne sont
+pas encore proposées par l'éditeur.
+
+Les scènes enregistrées utilisent le schéma 3 : `actors[].navigation_domain`
+(`ground` ou `volume`) choisit le déplacement, `actors[].profile.domains` conserve
+les permissions natives. Les scènes 1/2 restent importables ; leur ancien
+`ground_mode: false` est migré dans chaque agent sans écraser une liste de droits
+explicitement sauvegardée. Aucun interrupteur global de déplacement n'est conservé.
+
+**Lecture / Pause**, **Pas**, **Reset**, cadence et export du rapport sont réunis
+au-dessus des onglets **Timeline**, **Bilan** et **Mesures**. Les calques ne
+contiennent plus les commandes de simulation.

@@ -4,6 +4,9 @@
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
+#include <cstdint>
+#include <stdexcept>
+
 #include <bts_editor/agent_capabilities.h>
 #include <nlohmann/json.hpp>
 
@@ -29,6 +32,36 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AgentCapabilities,
 // Tool-local serialization of numeric policies. Runtime pointers and plugin registrations
 // belong to the host session and are never serialized as document data.
 namespace beyond_the_stars {
+template <typename Identifier>
+void to_json(nlohmann::json& json, const NavigationIdentifierSet<Identifier>& set) {
+    json = nullptr;
+    if (set.allowsAll())
+        return;
+    json = nlohmann::json::array();
+    for (const auto id : set.values())
+        json.push_back(id.value());
+}
+template <typename Identifier>
+void from_json(const nlohmann::json& json, NavigationIdentifierSet<Identifier>& set) {
+    if (json.is_null()) {
+        set = NavigationIdentifierSet<Identifier>::all();
+        return;
+    }
+    if (!json.is_array() || json.size() > 256)
+        throw std::runtime_error("Liste de permissions invalide");
+    set = {};
+    for (const auto& value : json) {
+        if (!value.is_number_unsigned() && !value.is_number_integer())
+            throw std::runtime_error("Identifiant de permission invalide");
+        if (value.is_number_integer() && !value.is_number_unsigned()
+            && value.get<std::int64_t>() < 0)
+            throw std::runtime_error("Identifiant de permission negatif");
+        const auto id = Identifier::fromValue(value.get<std::uint64_t>());
+        if (!id.valid())
+            throw std::runtime_error("Identifiant de permission nul");
+        static_cast<void>(set.allow(id));
+    }
+}
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(GroundBuildSettings,
                                                 cellSize,
                                                 cellHeight,
@@ -57,6 +90,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(GroundBuildSettings,
                                                 maximumCandidateLinks,
                                                 maximumRejectedLinkDiagnostics)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationAgentProfile,
+                                                domains,
+                                                actions,
                                                 radius,
                                                 height,
                                                 maximumSpeed,

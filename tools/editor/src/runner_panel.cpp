@@ -1,0 +1,127 @@
+#include <cmath>
+#include <cstddef>
+#include <exception>
+#include <imgui.h>
+
+#include <bts_editor/application.h>
+#include <bts_editor/file_dialog.h>
+#include <bts_editor/run_report.h>
+
+namespace bts_editor {
+namespace {
+void direct(Application& app) {
+    app.timelineIndex = -1;
+    app.replaying = false;
+    app.replayAccumulator = 0;
+    app.accumulator = 0;
+    app.requestedTab = 0;
+}
+} // namespace
+void drawRunnerControls(Application& app) {
+    ImGui::BeginDisabled(!app.runner.current(app.document));
+    if (ImGui::Button(app.playing ? "Pause" : "Lecture")) {
+        direct(app);
+        app.playing = !app.playing;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Pas")) {
+        direct(app);
+        app.playing = false;
+        static_cast<void>(app.runner.step(app.document));
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Reset")) {
+        direct(app);
+        app.playing = false;
+        static_cast<void>(app.runner.reset(app.document));
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(110);
+    ImGui::SliderFloat("Cadence", &app.speed, .1F, 4, "x %.1f");
+    if (ImGui::GetContentRegionAvail().x > 520)
+        ImGui::SameLine();
+    ImGui::Checkbox("Pause au premier echec", &app.pauseOnFailure);
+    ImGui::SameLine();
+    ImGui::BeginDisabled(app.fileDialog.active() || !app.runner.reportCurrent(app.document));
+    if (ImGui::Button("Exporter rapport JSON")) {
+        app.playing = false;
+        try {
+            app.fileDialog.request(FileAction::saveReport, "navigation-report.json");
+        } catch (const std::exception& error) {
+            app.error = error.what();
+        }
+    }
+    ImGui::EndDisabled();
+}
+void drawRunnerReport(Application& app) {
+    const auto& report = app.runner.report();
+    if (!app.runner.reportCurrent(app.document))
+        ImGui::TextColored({1, .7F, .3F, 1}, "Rapport obsolete : reconstruire");
+    ImGui::TextColored(report.failed() ? ImVec4{1, .38F, .32F, 1} : ImVec4{.3F, .85F, .7F, 1},
+                       "Navigation : %s",
+                       verdictLabel(report.navigation()));
+    if (app.timelineFrame())
+        ImGui::TextDisabled("Bilan du run complet");
+    if (ImGui::BeginTable(
+            "##agents", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+        for (const auto* column :
+             {"Agent", "Etat", "Calcul / longueur", "Etapes / cycles", "Echec"})
+            ImGui::TableSetupColumn(column);
+        ImGui::TableHeadersRow();
+        for (std::size_t i = 0; i < app.runner.actors().size(); ++i) {
+            const auto& actor = app.runner.actors()[i];
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            if (app.runner.reportCurrent(app.document) && i < app.document.actors.size())
+                ImGui::TextUnformatted(app.document.actors[i].name.c_str());
+            else
+                ImGui::Text("#%zu", i + 1);
+            ImGui::TableNextColumn();
+            ImGui::TextWrapped("%s", actor.status.c_str());
+            ImGui::TableNextColumn();
+            ImGui::Text(
+                "%.3f ms / %.2f m", actor.queryMs, static_cast<double>(actor.route.path.length));
+            ImGui::TableNextColumn();
+            ImGui::Text("%zu / %zu", actor.completedLegs, actor.completedCycles);
+            ImGui::TableNextColumn();
+            if (i < report.agents.size() && report.agents[i].failure) {
+                const auto& failure = *report.agents[i].failure;
+                ImGui::TextColored({1, .38F, .32F, 1}, "%.2f s", failure.seconds);
+                ImGui::TextWrapped("%s", failure.explanation.c_str());
+            }
+        }
+        ImGui::EndTable();
+    }
+    if (!report.error.empty())
+        ImGui::TextWrapped("%s", report.error.c_str());
+}
+void drawRunnerMetrics(const Application& app) {
+    if (!ImGui::BeginTable("##metrics", 2, ImGuiTableFlags_RowBg))
+        return;
+    const auto metric = [](const char* name, double value, const char* unit) {
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::TextUnformatted(name);
+        ImGui::TableNextColumn();
+        ImGui::Text("%.3f %s", value, unit);
+    };
+    const auto& timings = app.runner.buildMetrics;
+    metric("Temps simule", app.runner.seconds, "s");
+    metric("Construction", app.runner.buildMs, "ms");
+    metric("Import", app.importMs, "ms");
+    metric("Navmesh", timings.groundMs, "ms");
+    metric("Volume 3D", timings.volumeMs, "ms");
+    metric("Maillages agents", timings.agentGroundMs, "ms");
+    metric("Debug", timings.debugMs, "ms");
+    metric("Collision", timings.collisionMs, "ms");
+    metric("Planification", timings.planningMs, "ms");
+    metric("Dernier pas", app.runner.stepMs, "ms");
+    metric("Image", 1000.F / ImGui::GetIO().Framerate, "ms");
+    metric("Frequence", ImGui::GetIO().Framerate, "FPS");
+    if (std::isfinite(app.runner.minimumSeparation))
+        metric("Separation minimale", app.runner.minimumSeparation, "m");
+    metric("Pas refuses", static_cast<double>(app.runner.blockedSteps), "");
+    ImGui::EndTable();
+}
+} // namespace bts_editor

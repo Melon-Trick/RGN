@@ -62,7 +62,6 @@ Document Document::snapshot() const {
     copy.ground = ground;
     copy.view = view;
     copy.voxelSize = voxelSize;
-    copy.groundMode = groundMode;
     copy.importedBounds = importedBounds;
     copy.revision = revision;
     copy.base_ = base_;

@@ -125,7 +125,7 @@ void runnerContracts(const std::filesystem::path& output) {
     const auto json = nlohmann::json::parse(input);
     require(json.at("navigation") == "succeeded" && json.at("verdict") == "unverified"
                 && json.at("physics") == "not_simulated"
-                && json.at("scene").at("editor_schema") == 2,
+                && json.at("scene").at("editor_schema") == 3,
             "a geometrical pass must never certify physics; retain replayable source scene");
     const auto replay = loadDocument(path);
     require(replay.triangles.size() == document.triangles.size()

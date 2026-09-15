@@ -10978,7 +10978,7 @@
       ]
     },
     {
-      "id": "18e3ae5014a6e37be9e762e0145a1baff1fdec55de8e188829a1e135ac1c2246",
+      "id": "fe499ea76ffd1520fe40541ce5f05031f26df588b131d057420e805583bfba6e",
       "decision": "state-access",
       "detector": "tree-sitter/normalized",
       "scope": "support",
@@ -11000,7 +11000,7 @@
       ]
     },
     {
-      "id": "ce2b729281f4906f9c47dc9087898ffefe8a6e85e070564f80012b60f07a4f8a",
+      "id": "c6f8b791b5ef810cda2f6c397a710245b8b6c74b97e38ccac8898ad4e647f7d3",
       "decision": "editor-json-macros",
       "detector": "libclang/exact",
       "scope": "support",
@@ -11017,7 +11017,7 @@
       ]
     },
     {
-      "id": "934a85c29c783630b0911daa9f2c6e8be9d7ad25490e9ec37fcc6f80dda23065",
+      "id": "a0305c7cef5544c8ea119943b87c841ce2929d166c3ba94b657e4eb8f6e50a93",
       "decision": "editor-json-macros",
       "detector": "libclang/normalized",
       "scope": "support",

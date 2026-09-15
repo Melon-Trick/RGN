@@ -77,7 +77,8 @@ inline void startContracts(const std::filesystem::path& output) {
                     && !runner.step(document) && runner.seconds == 0,
                 "increasing height must refuse a start through the same ceiling");
         saveRunReport(document, runner, output / ("ceiling-start-" + suffix + ".json"));
-        document.groundMode = false;
+        document.actors[0].navigationDomain = beyond_the_stars::navigation_domains::volume;
+        document.actors[0].profile.domains = {beyond_the_stars::navigation_domains::volume};
         ++document.revision;
         require(runner.rebuild(document) && runner.report().agents[0].bodyFailed
                     && !runner.step(document),

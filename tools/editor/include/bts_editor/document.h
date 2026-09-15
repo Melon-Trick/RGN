@@ -91,6 +91,8 @@ struct ViewOptions {
     [[nodiscard]] bool show(Layer layer) const;
 };
 struct ActorDefinition {
+    /// Requested locomotion for this program; profile.domains independently grants permission.
+    beyond_the_stars::NavDomain navigationDomain{beyond_the_stars::navigation_domains::ground};
     AgentCapabilities capabilities;
     BodyKind body{BodyKind::capsule};
     Behavior behavior;
@@ -118,7 +120,6 @@ struct Document {
     beyond_the_stars::GroundBuildSettings ground;
     ViewOptions view;
     float voxelSize{1};
-    bool groundMode{true};
     std::optional<Aabb> importedBounds;
     std::uint64_t revision{};
 

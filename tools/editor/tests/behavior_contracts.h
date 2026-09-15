@@ -138,8 +138,9 @@ inline void behaviorContracts(const std::filesystem::path& output = {}) {
         Document document;
         document.procedural.terrain.amplitude = 0;
         document.generate();
-        document.groundMode = false;
         auto& definition = document.actors.front();
+        definition.navigationDomain = beyond_the_stars::navigation_domains::volume;
+        definition.profile.domains = {beyond_the_stars::navigation_domains::volume};
         definition.body = body;
         const auto height =
             bodyClearanceRadius(body, definition.profile.radius, definition.profile.height, false)

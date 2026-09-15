@@ -1,3 +1,5 @@
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -81,7 +83,8 @@ Document loadDocument(const std::filesystem::path& path) {
         result.actors.front().profile.maximumSpeed = scenario.scenario.agent.maximumSpeed;
         return result;
     }
-    if (data.at("editor_schema") != 1 && data.at("editor_schema") != 2)
+    if (data.at("editor_schema") != 1 && data.at("editor_schema") != 2
+        && data.at("editor_schema") != 3)
         throw std::runtime_error("Version de scene inconnue");
     std::vector<Triangle> triangles;
     const auto& geometry = data.at("triangles");
@@ -129,7 +132,7 @@ Document loadDocument(const std::filesystem::path& path) {
             throw std::runtime_error("Parametres de relief invalides");
     }
     result.voxelSize = data.value("voxel_size", 1.F);
-    result.groundMode = data.value("ground_mode", true);
+    const bool legacyFlight = data.at("editor_schema") != 3 && !data.value("ground_mode", true);
     result.ground.cellSize = data.value("cell_size", .3F);
     result.ground.cellHeight = data.value("cell_height", .2F);
     result.ground.maximumGeneratedLinks = data.value("maximum_links", std::size_t{});
@@ -175,6 +178,16 @@ Document loadDocument(const std::filesystem::path& path) {
             throw std::runtime_error("Comportement invalide");
         if (a.contains("profile"))
             actor.profile = a.at("profile").get<beyond_the_stars::NavigationAgentProfile>();
+        const auto domain = a.value("navigation_domain", legacyFlight ? "volume" : "ground");
+        if (domain != "ground" && domain != "volume")
+            throw std::runtime_error("Domaine de navigation inconnu");
+        actor.navigationDomain = domain == "volume" ? beyond_the_stars::navigation_domains::volume
+                                                    : beyond_the_stars::navigation_domains::ground;
+        // Old scenes selected flight globally and did not persist profile permissions.
+        // An explicit allow-list always wins, including an empty one.
+        if (legacyFlight && (!a.contains("profile") || !a.at("profile").contains("domains")))
+            static_cast<void>(
+                actor.profile.domains.allow(beyond_the_stars::navigation_domains::volume));
         if (a.contains("capabilities"))
             actor.capabilities = a.at("capabilities").get<AgentCapabilities>();
         if (!actor.capabilities.valid())
@@ -200,10 +213,9 @@ Document loadDocument(const std::filesystem::path& path) {
     return result;
 }
 Json documentJson(const Document& document) {
-    Json data = {{"editor_schema", 2},
+    Json data = {{"editor_schema", 3},
                  {"name", document.name},
                  {"voxel_size", document.voxelSize},
-                 {"ground_mode", document.groundMode},
                  {"cell_size", document.ground.cellSize},
                  {"cell_height", document.ground.cellHeight},
                  {"maximum_links", document.ground.maximumGeneratedLinks}};
@@ -234,17 +246,24 @@ Json documentJson(const Document& document) {
                                    {"traversal_exit", vector(object.traversalExit)}});
     data["actors"] = Json::array();
     for (const auto& a : document.actors) {
-        data["actors"].push_back({{"name", a.name},
-                                  {"start", vector(a.start)},
-                                  {"goal", vector(a.goal)},
-                                  {"radius", a.profile.radius},
-                                  {"speed", a.profile.maximumSpeed},
-                                  {"enabled", a.enabled},
-                                  {"body", static_cast<int>(a.body)},
-                                  {"profile", a.profile},
-                                  {"capabilities", a.capabilities},
-                                  {"controller", a.controller},
-                                  {"query", a.query}});
+        if (a.navigationDomain != beyond_the_stars::navigation_domains::ground
+            && a.navigationDomain != beyond_the_stars::navigation_domains::volume)
+            throw std::runtime_error("Domaine de navigation inconnu");
+        data["actors"].push_back(
+            {{"name", a.name},
+             {"navigation_domain",
+              a.navigationDomain == beyond_the_stars::navigation_domains::volume ? "volume"
+                                                                                 : "ground"},
+             {"start", vector(a.start)},
+             {"goal", vector(a.goal)},
+             {"radius", a.profile.radius},
+             {"speed", a.profile.maximumSpeed},
+             {"enabled", a.enabled},
+             {"body", static_cast<int>(a.body)},
+             {"profile", a.profile},
+             {"capabilities", a.capabilities},
+             {"controller", a.controller},
+             {"query", a.query}});
         const auto& behavior = a.behavior;
         if (!behavior.valid())
             throw std::runtime_error("Comportement invalide");

@@ -10,12 +10,11 @@
 #include <bts_editor/runner.h>
 
 namespace bts_editor {
-void drawTimeline(Application& app) {
-    ImGui::Begin("Chronologie");
+namespace {
+void history(Application& app) {
     const auto& frames = app.runner.timeline().frames();
     if (!app.runner.current(app.document) || frames.empty()) {
         ImGui::TextDisabled("Aucun enregistrement");
-        ImGui::End();
         return;
     }
     const int last = static_cast<int>(frames.size()) - 1;
@@ -113,6 +112,26 @@ void drawTimeline(Application& app) {
     if (app.runner.timeline().truncated())
         ImGui::TextWrapped(
             "Historique limite : seules les images retenues restent accessibles (5 min / 64 Mio).");
+}
+} // namespace
+void drawTimeline(Application& app) {
+    ImGui::Begin("Chronologie");
+    drawRunnerControls(app);
+    if (ImGui::BeginTabBar("##runner")) {
+        if (ImGui::BeginTabItem("Timeline")) {
+            history(app);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Bilan")) {
+            drawRunnerReport(app);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Mesures")) {
+            drawRunnerMetrics(app);
+            ImGui::EndTabItem();
+        }
+        ImGui::EndTabBar();
+    }
     ImGui::End();
 }
 } // namespace bts_editor

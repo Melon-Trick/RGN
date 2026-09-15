@@ -39,7 +39,7 @@ else()
     message(FATAL_ERROR "Supported editor hosts: Windows, Linux, macOS")
 endif()
 
-add_library(bts_editor_interaction STATIC src/application_state.cpp src/scene_input.cpp src/file_dialog.cpp src/agent_capability_panel.cpp)
+add_library(bts_editor_interaction STATIC src/application_state.cpp src/scene_input.cpp src/file_dialog.cpp src/agent_capability_panel.cpp src/runner_panel.cpp src/timeline_panel.cpp)
 target_link_libraries(bts_editor_interaction PUBLIC bts_editor_model bts_editor_graphics)
 target_include_directories(bts_editor_interaction SYSTEM PRIVATE vendor/portable-file-dialogs)
 if(WIN32)
@@ -52,7 +52,7 @@ bts_enable_clang_tidy(beyond-the-stars.editor-input-tests)
 add_test(NAME beyond-the-stars.editor-input COMMAND beyond-the-stars.editor-input-tests)
 set_tests_properties(beyond-the-stars.editor-input PROPERTIES LABELS "editor;interaction" TIMEOUT 30)
 
-add_executable(beyond-the-stars.editor src/main.cpp src/panels.cpp src/timeline_panel.cpp src/object_panel.cpp src/actor_panel.cpp src/viewport.cpp src/viewport_annotations.cpp src/capture.cpp src/render_target.cpp)
+add_executable(beyond-the-stars.editor src/main.cpp src/panels.cpp src/object_panel.cpp src/actor_panel.cpp src/viewport.cpp src/viewport_annotations.cpp src/capture.cpp src/render_target.cpp)
 target_link_libraries(beyond-the-stars.editor PRIVATE bts_editor_interaction)
 bts_enable_clang_tidy(beyond-the-stars.editor)
 endif()
@@ -102,6 +102,14 @@ add_test(NAME beyond-the-stars.editor-port COMMAND beyond-the-stars.editor-port-
 set_tests_properties(beyond-the-stars.editor-port PROPERTIES LABELS "editor;navigation;collision;regression" TIMEOUT 240)
 add_executable(beyond-the-stars.editor-job-tests tests/scene_job_tests.cpp)
 add_executable(beyond-the-stars.editor-fluidity-tests tests/fluidity_tests.cpp)
+add_executable(beyond-the-stars.editor-domain-tests tests/domain_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-domain-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-domain-tests)
+add_test(NAME beyond-the-stars.editor-domains COMMAND beyond-the-stars.editor-domain-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
+    "${CMAKE_CURRENT_BINARY_DIR}/domain-contracts")
+set_tests_properties(beyond-the-stars.editor-domains PROPERTIES
+    LABELS "editor;navigation;collision;regression" TIMEOUT 120)
 target_link_libraries(beyond-the-stars.editor-fluidity-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-fluidity-tests)
 add_test(NAME beyond-the-stars.editor-fluidity COMMAND beyond-the-stars.editor-fluidity-tests

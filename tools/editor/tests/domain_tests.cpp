@@ -1,0 +1,128 @@
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+
+#include <algorithm>
+#include <cmath>
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+#include <bts_editor/document.h>
+#include <bts_editor/run_report.h>
+#include <bts_editor/runner.h>
+#include <bts_editor/scene_json.h>
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
+
+#include "assertions.h"
+
+namespace {
+using namespace bts_editor;
+using namespace beyond_the_stars;
+using editor_tests::require;
+
+void replay(Document& document, const std::filesystem::path& output) {
+    Runner runner;
+    require(runner.rebuild(document), "mixed world rebuild");
+    require(runner.volume() && runner.actors()[0].groundProvider
+                && !runner.actors()[1].groundProvider,
+            "agents must retain different navigation providers in the same world");
+    for (int frame = 0; frame < 2400 && runner.report().navigation() == RunVerdict::running;
+         ++frame)
+        if (!runner.step(document))
+            break;
+    runner.finishReport();
+    saveRunReport(document, runner, output, true);
+    require(!runner.report().failed() && runner.report().navigation() == RunVerdict::succeeded,
+            "both ground and flight programs must arrive without body/support failures");
+    for (const auto& pose : runner.actors()[0].trail)
+        require(std::abs(pose.z) < .3F, "grounded agent acquired flight from its neighbour");
+    for (const auto& pose : runner.actors()[1].trail)
+        require(pose.z > 2, "flying agent was projected onto the navmesh");
+}
+
+void permissions(const std::filesystem::path& scenes, const std::filesystem::path& output) {
+    auto legacy = loadDocument(scenes / "flight-shaft.json");
+    require(legacy.actors.front().navigationDomain == navigation_domains::volume
+                && legacy.actors.front().profile.supports(navigation_domains::volume),
+            "legacy global flight must migrate into each agent");
+    auto json = documentJson(legacy);
+    require(json.at("editor_schema") == 3 && !json.contains("ground_mode"),
+            "new scenes must not save a global locomotion switch");
+    const auto path = output / "permission-roundtrip.json";
+    const auto custom = NavDomain::fromName("test.custom");
+    static_cast<void>(legacy.actors.front().profile.domains.allow(custom));
+    saveDocument(legacy, path);
+    auto restored = loadDocument(path);
+    require(restored.actors.front().profile.supports(custom)
+                && restored.actors.front().profile.supports(navigation_domains::volume)
+                && restored.actors.front().navigationDomain == navigation_domains::volume,
+            "scene roundtrip discarded per-agent domain permissions");
+    restored.actors.front().profile.domains = {navigation_domains::ground};
+    Runner denied;
+    require(denied.rebuild(restored), "denied actor should produce a report, not a broken build");
+    require(denied.report().agents.front().failure
+                && denied.report().agents.front().failure->code == "domain_denied"
+                && !denied.actors().front().runnable,
+            "flight without permission must be refused even when a volume exists");
+    saveRunReport(restored, denied, output / "flight-denied.json", true);
+    // An explicit refusal wins even if a legacy global flag remains in imported JSON.
+    json["editor_schema"] = 2;
+    json["ground_mode"] = false;
+    json["actors"][0]["profile"]["domains"] = nlohmann::json::array();
+    {
+        std::ofstream file(path);
+        file << json;
+    }
+    bool refused = false;
+    try {
+        static_cast<void>(loadDocument(path));
+    } catch (const std::runtime_error&) {
+        refused = true;
+    }
+    require(refused, "legacy import must not override an invalid empty permission list");
+}
+} // namespace
+
+int main(int argc, char** argv) {
+    if (argc != 3)
+        return 2;
+    try {
+        const std::filesystem::path output(argv[2]);
+        std::filesystem::create_directories(output);
+        permissions(argv[1], output);
+        for (int edited = 0; edited < 2; ++edited) {
+            for (int reverse = 0; reverse < 2; ++reverse) {
+                Document document;
+                document.procedural.terrain.amplitude = 0;
+                document.generate();
+                document.voxelSize = .5F;
+                auto& walker = document.actors.front();
+                walker.start = {-8, 0, 0};
+                walker.goal = {8, 0, 0};
+                ActorDefinition flyer;
+                flyer.name = "Volant";
+                flyer.start = {8, 0, 2.5F};
+                flyer.goal = {-8, 0, 2.5F};
+                flyer.navigationDomain = navigation_domains::volume;
+                static_cast<void>(flyer.profile.domains.allow(navigation_domains::volume));
+                document.actors.push_back(flyer);
+                if (edited)
+                    document.addBox({0, 5, 1}, {2, 2, 2});
+                if (reverse)
+                    for (auto& actor : document.actors)
+                        std::swap(actor.start, actor.goal);
+                const auto label =
+                    "mixed-" + std::to_string(edited) + "-" + std::to_string(reverse);
+                saveDocument(document, output / (label + "-scene.json"));
+                replay(document, output / (label + ".json"));
+            }
+        }
+        std::cout << "mixed domains, permission refusal and legacy migration passed\n";
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

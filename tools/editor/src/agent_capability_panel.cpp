@@ -1,4 +1,7 @@
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+
 #include <imgui.h>
+#include <utility>
 
 #include <bts_editor/application.h>
 #include <bts_editor/document.h>
@@ -6,6 +9,37 @@
 namespace bts_editor {
 void drawAgentCapabilities(Application& app, ActorDefinition& actor) {
     ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * .52F);
+    using namespace beyond_the_stars;
+    bool flight = actor.profile.supports(navigation_domains::volume);
+    ImGui::BeginDisabled(actor.profile.domains.allowsAll());
+    if (ImGui::Checkbox("Autoriser le vol", &flight)) {
+        if (flight)
+            static_cast<void>(actor.profile.domains.allow(navigation_domains::volume));
+        else {
+            // The editor exposes built-in domains. Explicit custom permissions are preserved.
+            NavigationDomainSet domains;
+            for (const auto domain : actor.profile.domains.values())
+                if (domain != navigation_domains::volume)
+                    static_cast<void>(domains.allow(domain));
+            actor.profile.domains = std::move(domains);
+            actor.navigationDomain = navigation_domains::ground;
+        }
+        app.changed();
+    }
+    ImGui::EndDisabled();
+    int locomotion = actor.navigationDomain == navigation_domains::volume ? 1 : 0;
+    if (ImGui::BeginCombo("Deplacement", locomotion == 0 ? "Au sol" : "Vol 3D")) {
+        for (int choice = 0; choice < 2; ++choice) {
+            ImGui::BeginDisabled(choice == 1 && !flight);
+            if (ImGui::Selectable(choice == 0 ? "Au sol" : "Vol 3D", locomotion == choice)) {
+                actor.navigationDomain =
+                    choice == 0 ? navigation_domains::ground : navigation_domains::volume;
+                app.changed();
+            }
+            ImGui::EndDisabled();
+        }
+        ImGui::EndCombo();
+    }
     auto edited = actor.capabilities;
     if (!edited.customLimits) {
         const auto& world = app.document.ground;

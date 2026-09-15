@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/world/spatial/spatial_math.h>
 
 #include <cstddef>
@@ -106,10 +107,6 @@ void sceneViewportInput(Application& app, Vec3 origin, Vec3 direction, std::opti
         ActorDefinition actor;
         actor.name = "Agent " + std::to_string(app.document.actors.size() + 1);
         actor.start = *hit;
-        if (!app.document.groundMode)
-            actor.start.z +=
-                bodyClearanceRadius(actor.body, actor.profile.radius, actor.profile.height, false)
-                + app.document.voxelSize;
         actor.goal = actor.start + Vec3{4, 0, 0};
         app.document.actors.push_back(actor);
         app.document.view.selectedActor = static_cast<int>(app.document.actors.size() - 1);
@@ -123,7 +120,7 @@ void sceneViewportInput(Application& app, Vec3 origin, Vec3 direction, std::opti
     auto* actor = app.selectedActor();
     if (!actor)
         return;
-    if (!app.document.groundMode)
+    if (actor->navigationDomain == beyond_the_stars::navigation_domains::volume)
         hit->z +=
             bodyClearanceRadius(actor->body, actor->profile.radius, actor->profile.height, false)
             + app.document.voxelSize;

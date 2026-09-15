@@ -18,7 +18,7 @@
 
 namespace bts_editor {
 struct BuildMetrics {
-    double groundMs{}, agentGroundMs{}, debugMs{}, collisionMs{}, planningMs{};
+    double groundMs{}, volumeMs{}, agentGroundMs{}, debugMs{}, collisionMs{}, planningMs{};
     beyond_the_stars::GroundBuildTimings groundStages;
 };
 struct ActorState {

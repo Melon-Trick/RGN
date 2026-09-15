@@ -1,3 +1,5 @@
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+
 #include <cstdlib>
 #include <exception>
 #include <imgui.h>
@@ -113,9 +115,9 @@ void capabilityInput() {
         ImGui::EndFrame();
     };
     frame(-100, -100, false);
-    // Two unframed section rows and four preceding framed controls.
+    // Two section rows, flight/mode controls and four preceding movement controls.
     const float y = origin.y + 2 * ImGui::GetTextLineHeightWithSpacing()
-                    + 4 * ImGui::GetFrameHeightWithSpacing() + ImGui::GetFrameHeight() * .5F;
+                    + 6 * ImGui::GetFrameHeightWithSpacing() + ImGui::GetFrameHeight() * .5F;
     frame(origin.x + 80, y, false);
     frame(origin.x + 80, y, true);
     frame(origin.x + 180, y, true);
@@ -126,6 +128,54 @@ void capabilityInput() {
     require(app.document.actors[1].capabilities == other,
             "UI edit must preserve the other agent's limits");
     require(app.document.revision > 0, "capability edit must invalidate the navigation build");
+    const float flightY = origin.y + ImGui::GetFrameHeight() * .5F;
+    frame(origin.x + 10, flightY, false);
+    frame(origin.x + 10, flightY, true);
+    frame(origin.x + 10, flightY, false);
+    const auto volume = beyond_the_stars::navigation_domains::volume;
+    require(app.document.actors[0].profile.supports(volume)
+                && !app.document.actors[1].profile.supports(volume),
+            "flight checkbox must grant the domain to only the selected agent");
+    frame(origin.x + 10, flightY, true);
+    frame(origin.x + 10, flightY, false);
+    require(!app.document.actors[0].profile.supports(volume),
+            "flight checkbox must revoke the domain");
+}
+void timelineControls() {
+    Application app;
+    app.document.actors.push_back({});
+    app.document.procedural.terrain.amplitude = 0;
+    app.document.generate();
+    app.document.actors[0].start = {-4, 0, 0};
+    app.document.actors[0].goal = {4, 0, 0};
+    require(app.runner.rebuild(app.document), "timeline controls fixture");
+    auto& io = ImGui::GetIO();
+    ImVec2 origin{};
+    const auto frame = [&](float x, float y, bool down) {
+        io.AddMousePosEvent(x, y);
+        io.AddMouseButtonEvent(ImGuiMouseButton_Left, down);
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos({0, 0});
+        ImGui::SetNextWindowSize({780, 300});
+        ImGui::Begin("Timeline controls test", nullptr, ImGuiWindowFlags_NoTitleBar);
+        origin = ImGui::GetCursorScreenPos();
+        drawRunnerControls(app);
+        ImGui::End();
+        ImGui::EndFrame();
+    };
+    frame(-100, -100, false);
+    app.timelineIndex = 0;
+    app.replaying = true;
+    const auto& style = ImGui::GetStyle();
+    const float x = origin.x + ImGui::CalcTextSize("Lecture").x + 2 * style.FramePadding.x
+                    + style.ItemSpacing.x + 8;
+    const float y = origin.y + ImGui::GetFrameHeight() * .5F;
+    frame(x, y, false);
+    frame(x, y, true);
+    frame(x, y, false);
+    require(app.runner.report().steps == 1 && app.timelineIndex == -1 && !app.replaying
+                && !app.playing && app.requestedTab == 0,
+            "timeline step must exit history and advance exactly one live step");
 }
 } // namespace
 int main() {
@@ -137,8 +187,12 @@ int main() {
     io.BackendFlags = ImGuiBackendFlags_RendererHasTextures;
     io.Fonts->AddFontDefault();
     int failures{};
-    for (const auto test :
-         {startPose, navigationReadOnly, emptyStartup, timelineSelection, capabilityInput}) {
+    for (const auto test : {startPose,
+                            navigationReadOnly,
+                            emptyStartup,
+                            timelineSelection,
+                            capabilityInput,
+                            timelineControls}) {
         try {
             test();
         } catch (const std::exception& error) {

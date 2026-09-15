@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
@@ -29,6 +30,11 @@ bool Runner::buildAgentGround(const Document& document,
     std::map<std::array<double, 6>, std::shared_ptr<AgentGround>> cache;
     const auto original = settingsKey(worldSettings);
     for (const auto& actor : document.actors) {
+        if (!actor.enabled
+            || actor.navigationDomain != beyond_the_stars::navigation_domains::ground) {
+            agentGround_.push_back(nullptr);
+            continue;
+        }
         if (!actor.capabilities.valid()) {
             message = "Capacites d'agent invalides";
             return false;
@@ -65,12 +71,22 @@ bool Runner::buildAgentGround(const Document& document,
     return true;
 }
 const beyond_the_stars::GroundDebugSnapshot& Runner::groundDebug(int actor) const {
+    if (actor >= 0 && static_cast<std::size_t>(actor) < actors_.size()
+        && !actors_[static_cast<std::size_t>(actor)].groundProvider) {
+        static const beyond_the_stars::GroundDebugSnapshot empty;
+        return empty;
+    }
     if (actor >= 0 && static_cast<std::size_t>(actor) < agentGround_.size()
         && agentGround_[static_cast<std::size_t>(actor)])
         return agentGround_[static_cast<std::size_t>(actor)]->debug;
     return debug_;
 }
 const std::vector<RegionTriangle>& Runner::regions(int actor) const {
+    if (actor >= 0 && static_cast<std::size_t>(actor) < actors_.size()
+        && !actors_[static_cast<std::size_t>(actor)].groundProvider) {
+        static const std::vector<RegionTriangle> empty;
+        return empty;
+    }
     if (actor >= 0 && static_cast<std::size_t>(actor) < agentGround_.size()
         && agentGround_[static_cast<std::size_t>(actor)])
         return agentGround_[static_cast<std::size_t>(actor)]->regions;

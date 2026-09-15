@@ -1,5 +1,6 @@
 #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/navigation_planner.h>
 #include <beyond_the_stars/planning/core/query_options.h>
@@ -33,11 +34,24 @@ bool Runner::planLeg(ActorState& state,
     if (state.actions)
         state.previousActions += state.actions->completedActions();
     state.actions.reset();
+    state.runnable = false;
+    state.arrived = false;
+    state.preferred = {};
+    if (!definition.profile.supports(definition.navigationDomain)
+        || (definition.navigationDomain != navigation_domains::ground
+            && definition.navigationDomain != navigation_domains::volume)
+        || (!state.groundProvider && definition.navigationDomain == navigation_domains::ground)
+        || (!volume_ && definition.navigationDomain == navigation_domains::volume)) {
+        state.route = {};
+        state.planningFailure = "domain_denied";
+        state.status = "Deplacement non autorise ou domaine indisponible";
+        return false;
+    }
     const auto destination = state.targets.at(state.targetIndex);
     const auto origin = state.position;
     auto profile = definition.profile;
     profile.radius = bodyClearanceRadius(
-        definition.body, profile.radius, profile.height, static_cast<bool>(ground_));
+        definition.body, profile.radius, profile.height, static_cast<bool>(state.groundProvider));
     QueryOptions options = definition.query;
     options.traversal.agentRadius = profile.radius;
     options.trajectory.maximumSpeed = profile.maximumSpeed;
@@ -56,9 +70,6 @@ bool Runner::planLeg(ActorState& state,
     if (initial && state.route && !state.route.path.points.empty())
         state.position = state.route.path.points.front().position;
     state.controller = MovementController(profile, definition.controller);
-    state.runnable = false;
-    state.arrived = false;
-    state.preferred = {};
     if (state.route) {
         if (state.groundProvider && state.groundProvider != ground_) {
             // A restrictive bake must not silently move a goal off a forbidden
@@ -89,17 +100,18 @@ bool Runner::planLeg(ActorState& state,
         }
         if (state.route.path.discontinuities.empty()) {
             const auto plan =
-                ground_ ? prepareGroundMotion(
-                              state.route.path,
-                              definition,
-                              profile.radius,
-                              definition.capabilities.groundSettings(document.ground).maximumClimb,
-                              bodyAudit_,
-                              definition.controller.motionPlan)
-                        : MotionPlan::buildConstrained(state.route.path,
-                                                       std::make_shared<VolumeTrajectoryConstraint>(
-                                                           volume_->immutableSnapshot()),
-                                                       profile.radius);
+                state.groundProvider
+                    ? prepareGroundMotion(
+                          state.route.path,
+                          definition,
+                          profile.radius,
+                          definition.capabilities.groundSettings(document.ground).maximumClimb,
+                          bodyAudit_,
+                          definition.controller.motionPlan)
+                    : MotionPlan::buildConstrained(state.route.path,
+                                                   std::make_shared<VolumeTrajectoryConstraint>(
+                                                       volume_->immutableSnapshot()),
+                                                   profile.radius);
             state.runnable = state.controller.setMotionPlan(plan);
         }
     }
