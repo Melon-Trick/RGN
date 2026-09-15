@@ -38,6 +38,16 @@ Fermer l'instance Windows avant de recompiler son exécutable, ou utiliser
 `-SkipBuild`. Un build séparé peut être choisi avec `-BuildDirectory` sous
 PowerShell ou `BTS_EDITOR_BUILD_DIR` sous Bash ; ces chemins partent du dossier d'appel.
 
+Contrôle automatique des lanceurs (session graphique nécessaire) :
+
+```sh
+python tools/editor/tests/launcher_smoke.py --build-directory build/Linux/native-performance --output /tmp/editor-launcher-check
+```
+
+Sous Windows, utiliser `build/Windows/native-dev` et un dossier de sortie local ;
+`--powershell pwsh.exe` sélectionne PowerShell 7. Le contrôle compile l'éditeur,
+vérifie deux captures natives, les chemins avec espaces et le refus d'un build absent.
+
 Navigation Studio est l'atelier de reproduction et de validation visuelle du projet.
 Son rôle est de conserver le lien entre terrain source, capacités de l'agent,
 navigation native, exécution observée et preuve d'échec. Une image seule ne suffit

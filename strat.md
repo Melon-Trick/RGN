@@ -3955,6 +3955,8 @@ confort universel : KIN-001 et EDIT-001 demeurent partiels.
 
 ## Éditeur PC — EDIT-001
 
+Les tests de démarrage réels sont rejouables avec `tools/editor/tests/launcher_smoke.py` ; ils vérifient les captures et les codes de sortie Windows/Bash. [Hôtes vérifiés](test/benchmarks/reports/editor-launcher-hosts-20260915/README.md).
+
 Le lanceur Windows réutilise les outils locaux et un build éditeur appartenant
 à ce checkout. Les références détachées de validation ne sont ni des builds
 à sélectionner automatiquement ni des branches de développement. Un dossier

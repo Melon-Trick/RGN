@@ -1,0 +1,188 @@
+{
+  "ps51": [
+    {
+      "name": "build",
+      "command": [
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\tools\\editor\\run.ps1",
+        "-BuildDirectory",
+        "build\\Windows\\native-dev",
+        "--capture",
+        "build\\editor-launcher-hosts-20260915\\ps51\\build.ppm"
+      ],
+      "cwd": "C:\\Users\\vriegert\\v\\BeyondTheStars",
+      "returncode": 0,
+      "dimensions": [
+        1600,
+        1000
+      ],
+      "passed": true,
+      "capture_sha256": "8cfeb047a89189f43cf8b0dcb983acb638f4151d8615f410e5beebe76f86cab4"
+    },
+    {
+      "name": "skip build",
+      "command": [
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\tools\\editor\\run.ps1",
+        "-BuildDirectory",
+        "..\\..\\build\\Windows\\native-dev",
+        "-SkipBuild",
+        "..\\..\\build\\editor-launcher-hosts-20260915\\ps51\\launcher scenes w83ihmb3\\imported scene.json",
+        "--capture",
+        "..\\..\\build\\editor-launcher-hosts-20260915\\ps51\\skip build.ppm"
+      ],
+      "cwd": "C:\\Users\\vriegert\\v\\BeyondTheStars\\tools\\editor",
+      "returncode": 0,
+      "dimensions": [
+        1600,
+        1000
+      ],
+      "passed": true,
+      "capture_sha256": "2724e58007cd4189fa634a7201d72153a663641d675eaf23fed3318b7b6a608e"
+    },
+    {
+      "name": "missing build",
+      "command": [
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\tools\\editor\\run.ps1",
+        "-BuildDirectory",
+        "..\\..\\build\\editor-launcher-hosts-20260915\\ps51\\launcher scenes w83ihmb3\\absent build",
+        "-SkipBuild",
+        "--capture",
+        "..\\..\\build\\editor-launcher-hosts-20260915\\ps51\\missing build.ppm"
+      ],
+      "cwd": "C:\\Users\\vriegert\\v\\BeyondTheStars\\tools\\editor",
+      "returncode": 1,
+      "passed": true
+    }
+  ],
+  "ps7": [
+    {
+      "name": "build",
+      "command": [
+        "C:/Users/vriegert/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\tools\\editor\\run.ps1",
+        "-BuildDirectory",
+        "build\\editor-launcher-20260915\\fresh build",
+        "--capture",
+        "build\\editor-launcher-hosts-20260915\\ps7\\build.ppm"
+      ],
+      "cwd": "C:\\Users\\vriegert\\v\\BeyondTheStars",
+      "returncode": 0,
+      "dimensions": [
+        1600,
+        1000
+      ],
+      "passed": true,
+      "capture_sha256": "8cfeb047a89189f43cf8b0dcb983acb638f4151d8615f410e5beebe76f86cab4"
+    },
+    {
+      "name": "skip build",
+      "command": [
+        "C:/Users/vriegert/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\tools\\editor\\run.ps1",
+        "-BuildDirectory",
+        "..\\..\\build\\editor-launcher-20260915\\fresh build",
+        "-SkipBuild",
+        "..\\..\\build\\editor-launcher-hosts-20260915\\ps7\\launcher scenes w5i37k_1\\imported scene.json",
+        "--capture",
+        "..\\..\\build\\editor-launcher-hosts-20260915\\ps7\\skip build.ppm"
+      ],
+      "cwd": "C:\\Users\\vriegert\\v\\BeyondTheStars\\tools\\editor",
+      "returncode": 0,
+      "dimensions": [
+        1600,
+        1000
+      ],
+      "passed": true,
+      "capture_sha256": "2724e58007cd4189fa634a7201d72153a663641d675eaf23fed3318b7b6a608e"
+    },
+    {
+      "name": "missing build",
+      "command": [
+        "C:/Users/vriegert/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\tools\\editor\\run.ps1",
+        "-BuildDirectory",
+        "..\\..\\build\\editor-launcher-hosts-20260915\\ps7\\launcher scenes w5i37k_1\\absent build",
+        "-SkipBuild",
+        "--capture",
+        "..\\..\\build\\editor-launcher-hosts-20260915\\ps7\\missing build.ppm"
+      ],
+      "cwd": "C:\\Users\\vriegert\\v\\BeyondTheStars\\tools\\editor",
+      "returncode": 1,
+      "passed": true
+    }
+  ],
+  "linux": [
+    {
+      "name": "build",
+      "command": [
+        "/mnt/c/Users/vriegert/v/BeyondTheStars/tools/editor/run.sh",
+        "--capture",
+        "../../../../../../tmp/bts-launcher-hosts-20260915/build.ppm"
+      ],
+      "cwd": "/mnt/c/Users/vriegert/v/BeyondTheStars",
+      "returncode": 0,
+      "dimensions": [
+        1600,
+        1000
+      ],
+      "passed": true,
+      "capture_sha256": "287ce46e1dd71fac81720597a9b75eb14b86c725ca70ea62416ffc9b46a4ac29"
+    },
+    {
+      "name": "skip build",
+      "command": [
+        "/mnt/c/Users/vriegert/v/BeyondTheStars/tools/editor/run.sh",
+        "--skip-build",
+        "../../../../../../../../tmp/bts-launcher-hosts-20260915/launcher scenes 0a5rtn4z/imported scene.json",
+        "--capture",
+        "../../../../../../../../tmp/bts-launcher-hosts-20260915/skip build.ppm"
+      ],
+      "cwd": "/mnt/c/Users/vriegert/v/BeyondTheStars/tools/editor",
+      "returncode": 0,
+      "dimensions": [
+        1600,
+        1000
+      ],
+      "passed": true,
+      "capture_sha256": "78345efb803278d06a1040fa5507b59959525b76c44a55981853a2a99c559a3a"
+    },
+    {
+      "name": "missing build",
+      "command": [
+        "/mnt/c/Users/vriegert/v/BeyondTheStars/tools/editor/run.sh",
+        "--skip-build",
+        "--capture",
+        "../../../../../../../../tmp/bts-launcher-hosts-20260915/missing build.ppm"
+      ],
+      "cwd": "/mnt/c/Users/vriegert/v/BeyondTheStars/tools/editor",
+      "returncode": 1,
+      "passed": true
+    }
+  ]
+}

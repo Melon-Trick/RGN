@@ -1311,6 +1311,8 @@ création de ce document.**
 
 ## EDIT-001 — Éditeur natif de terrain et navigation
 
+Lanceurs : 9 contrôles réels passent sous PowerShell 5.1/7 et WSLg, avec captures et erreurs attendues. La panne nulle signalée reste non reproduite ; la dépendance à la propriété .NET est retirée et les erreurs indiquent leur ligne. [Preuves et limites](test/benchmarks/reports/editor-launcher-hosts-20260915/README.md).
+
 Lot du 14 septembre : C++20, Dear ImGui docking et Sokol épinglés en interne.
 Deux vues 3D indépendantes, terrain généré/sculpté, ajout de solides et annulation,
 imports OBJ/scénarios et rapports JSON, paramètres start/end, calques

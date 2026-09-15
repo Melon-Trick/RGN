@@ -54,8 +54,12 @@ try {
         # The package's data executable is standalone; its bin entry may require Python on PATH.
         $localCmake = Join-Path $localTools 'cmake\data\bin\cmake.exe'
         if (Test-Path -LiteralPath $localCmake -PathType Leaf) { $cmake = $localCmake }
-        $architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
-        $target = switch ($architecture) { 'Arm64' { 'aarch64' } 'X64' { 'x86_64' } 'X86' { 'i686' } }
+        # Windows exposes the native architecture even to an emulated shell.
+        # Do not depend on RuntimeInformation's availability in the host's .NET runtime.
+        $architecture = if ($env:PROCESSOR_ARCHITEW6432) {
+            $env:PROCESSOR_ARCHITEW6432
+        } else { $env:PROCESSOR_ARCHITECTURE }
+        $target = switch ($architecture) { 'ARM64' { 'aarch64' } 'AMD64' { 'x86_64' } 'x86' { 'i686' } }
         $localCompiler = $null
         if ($target) {
             $localCompiler = Get-ChildItem (Join-Path $repositoryRoot 'build\toolchains') `
@@ -124,5 +128,7 @@ try {
     }
     & $editor @EditorArguments | Out-Host
     $editorExitCode = $LASTEXITCODE
+} catch {
+    throw "Editor launcher failed at line $($_.InvocationInfo.ScriptLineNumber): $($_.Exception.Message)"
 } finally { $env:Path = $originalPath }
 exit $editorExitCode
