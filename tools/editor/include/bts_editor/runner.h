@@ -17,11 +17,16 @@
 #include <bts_editor/run_timeline.h>
 
 namespace bts_editor {
+struct BuildMetrics {
+    double groundMs{}, agentGroundMs{}, debugMs{}, collisionMs{}, planningMs{};
+    beyond_the_stars::GroundBuildTimings groundStages;
+};
 struct ActorState {
     std::shared_ptr<const beyond_the_stars::GroundNavigationProvider> groundProvider;
     std::unique_ptr<ActionSession> actions;
     std::optional<Vec3> actionPosition;
     std::optional<beyond_the_stars::MotionPlan> actionSupport;
+    bool landed{};
     std::string planningFailure;
     beyond_the_stars::AgentId avoidanceId{};
     beyond_the_stars::PathResult route;
@@ -69,6 +74,7 @@ public:
         return voxels_;
     }
     double buildMs{}, stepMs{}, seconds{};
+    BuildMetrics buildMetrics;
     float minimumSeparation{std::numeric_limits<float>::infinity()};
     std::size_t blockedSteps{};
     std::string message;

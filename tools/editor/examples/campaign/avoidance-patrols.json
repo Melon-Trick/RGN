@@ -1,0 +1,278 @@
+{
+  "editor_schema": 2,
+  "name": "Patrouilles - deux boucles croisees",
+  "ground_mode": true,
+  "voxel_size": 0.5,
+  "triangles": [
+    [
+      [
+        -24,
+        -24,
+        0
+      ],
+      [
+        24,
+        -24,
+        0
+      ],
+      [
+        24,
+        24,
+        0
+      ]
+    ],
+    [
+      [
+        -24,
+        -24,
+        0
+      ],
+      [
+        24,
+        24,
+        0
+      ],
+      [
+        -24,
+        24,
+        0
+      ]
+    ]
+  ],
+  "objects": [
+    {
+      "name": "Jardin",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        6.0,
+        0.0,
+        0,
+        0,
+        -0.0,
+        6.0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "Kiosque",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        4.0,
+        0.0,
+        0,
+        0,
+        -0.0,
+        4.0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        12,
+        12,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "name": "Patrouille A",
+      "start": [
+        -12,
+        -10,
+        0
+      ],
+      "goal": [
+        12,
+        8,
+        0
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 2
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 1.7999999523162842,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": true,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      },
+      "behavior": {
+        "kind": 3,
+        "points": [
+          [
+            -12,
+            10,
+            0
+          ],
+          [
+            10,
+            10,
+            0
+          ],
+          [
+            10,
+            -10,
+            0
+          ]
+        ],
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "radius": 5,
+        "pause_seconds": 0,
+        "samples": 12,
+        "cycles": 1,
+        "clockwise": false
+      }
+    },
+    {
+      "name": "Patrouille B",
+      "start": [
+        14,
+        -8,
+        0
+      ],
+      "goal": [
+        -12,
+        12,
+        0
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 2
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 1.7999999523162842,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": true,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      },
+      "behavior": {
+        "kind": 3,
+        "points": [
+          [
+            14,
+            14,
+            0
+          ],
+          [
+            -14,
+            14,
+            0
+          ],
+          [
+            -14,
+            -8,
+            0
+          ]
+        ],
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "radius": 5,
+        "pause_seconds": 0,
+        "samples": 12,
+        "cycles": 1,
+        "clockwise": false
+      }
+    }
+  ],
+  "bounds": [
+    [
+      -26,
+      -26,
+      -3
+    ],
+    [
+      26,
+      26,
+      32
+    ]
+  ],
+  "ground": {
+    "cellSize": 0.25,
+    "cellHeight": 0.10000000149011612,
+    "agentRadius": 0.30000001192092896,
+    "agentHeight": 1.7999999523162842,
+    "minimumRegionSize": 2,
+    "maximumClimb": 0.4000000059604645,
+    "maximumStraightPathPoints": 4096,
+    "maximumGeneratedLinks": 0,
+    "maximumJumpDistance": 4,
+    "maximumJumpRise": 2,
+    "maximumFallDistance": 4
+  },
+  "selected_actor_only": true
+}

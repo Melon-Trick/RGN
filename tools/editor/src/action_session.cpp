@@ -197,7 +197,7 @@ bool ActionSession::plan(Vec3 start, Vec3 goal, const QueryOptions& options) {
     }
     return true;
 }
-ActionFrame ActionSession::step(Vec3 position, Vec3 velocity, float timeStep) {
+ActionFrame ActionSession::step(Vec3 position, Vec3 velocity, Vec3 acceleration, float timeStep) {
     ActionFrame result;
     if (completed_ && pending_) {
         if (!service_.completeAction(agent_,
@@ -215,6 +215,7 @@ ActionFrame ActionSession::step(Vec3 position, Vec3 velocity, float timeStep) {
     MovementState state;
     state.position = position;
     state.velocity = velocity;
+    state.acceleration = acceleration;
     const auto output = service_.update(agent_, state, timeStep);
     result.message = output.message;
     if (output.state == NavigationServiceState::failed
@@ -263,6 +264,7 @@ ActionFrame ActionSession::step(Vec3 position, Vec3 velocity, float timeStep) {
             : trajectory_->position(elapsed_ - approachDuration_);
     result.movement.desiredVelocity = (*result.position - position) / timeStep;
     completed_ = elapsed_ >= approachDuration_ + trajectory_->duration();
+    result.landed = completed_;
     const auto action = pending_->execution.traversal.action;
     result.message = action == ladderAction                      ? "Echelle"
                      : action == climbAction                     ? "Escalade"

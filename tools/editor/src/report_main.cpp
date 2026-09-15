@@ -1,4 +1,5 @@
 #include <charconv>
+#include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <iostream>
@@ -7,12 +8,14 @@
 #include <system_error>
 
 #include <bts_editor/document.h>
+#include <bts_editor/run_execution.h>
 #include <bts_editor/run_report.h>
 #include <bts_editor/runner.h>
 
 int main(int argc, char* argv[]) {
-    if (argc != 4) {
-        std::cerr << "Usage: beyond-the-stars.editor-report scene rapport.json pas\n";
+    const bool debug = argc == 5 && std::string(argv[4]) == "--debug";
+    if (argc != 4 && !debug) {
+        std::cerr << "Usage: beyond-the-stars.editor-report scene rapport.json pas [--debug]\n";
         return 2;
     }
     try {
@@ -29,16 +32,12 @@ int main(int argc, char* argv[]) {
         auto document = bts_editor::loadDocument(source);
         bts_editor::Runner runner;
         if (!runner.rebuild(document)) {
-            bts_editor::saveRunReport(document, runner, output);
+            bts_editor::saveRunReport(document, runner, output, debug);
             return 1;
         }
-        for (int step = 0; step < steps && !runner.report().failed()
-                           && runner.report().navigation() == bts_editor::RunVerdict::running;
-             ++step)
-            if (!runner.step(document))
-                break;
-        runner.finishReport();
-        bts_editor::saveRunReport(document, runner, output);
+        bts_editor::RunExecution execution(static_cast<std::size_t>(steps));
+        while (execution.advance(runner, document)) {}
+        bts_editor::saveRunReport(document, runner, output, debug);
         std::cout << bts_editor::verdictName(runner.report().navigation())
                   << "; physics=not_simulated\n";
         // No zero exit status can be interpreted as physical certification.

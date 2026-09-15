@@ -11,9 +11,11 @@ target_include_directories(bts_editor_model PUBLIC include
 target_include_directories(bts_editor_model SYSTEM PUBLIC
     "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
 target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native PRIVATE Jolt)
+target_sources(bts_editor_model PRIVATE src/scene_job.cpp)
 target_include_directories(bts_editor_model SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
 bts_enable_clang_tidy(bts_editor_model)
 
+if(BEYONDTHESTARS_BUILD_EDITOR)
 add_library(bts_editor_graphics STATIC src/graphics_backend.cpp
     vendor/imgui/imgui.cpp vendor/imgui/imgui_draw.cpp
     vendor/imgui/imgui_tables.cpp vendor/imgui/imgui_widgets.cpp vendor/imguizmo/ImGuizmo.cpp)
@@ -52,18 +54,8 @@ set_tests_properties(beyond-the-stars.editor-input PROPERTIES LABELS "editor;int
 
 add_executable(beyond-the-stars.editor src/main.cpp src/panels.cpp src/timeline_panel.cpp src/object_panel.cpp src/actor_panel.cpp src/viewport.cpp src/viewport_annotations.cpp src/capture.cpp src/render_target.cpp)
 target_link_libraries(beyond-the-stars.editor PRIVATE bts_editor_interaction)
-if(MINGW)
-    get_filename_component(_editor_runtime_directory "${CMAKE_CXX_COMPILER}" DIRECTORY)
-    foreach(_editor_runtime IN ITEMS libc++.dll libunwind.dll libwinpthread-1.dll)
-        if(EXISTS "${_editor_runtime_directory}/${_editor_runtime}")
-            add_custom_command(TARGET beyond-the-stars.editor POST_BUILD
-                COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-                    "${_editor_runtime_directory}/${_editor_runtime}"
-                    "$<TARGET_FILE_DIR:beyond-the-stars.editor>")
-        endif()
-    endforeach()
-endif()
 bts_enable_clang_tidy(beyond-the-stars.editor)
+endif()
 add_executable(beyond-the-stars.editor-tests tests/editor_tests.cpp)
 target_link_libraries(beyond-the-stars.editor-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-tests)
@@ -80,6 +72,12 @@ endif()
 add_executable(beyond-the-stars.editor-report src/report_main.cpp)
 target_link_libraries(beyond-the-stars.editor-report PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-report)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME beyond-the-stars.editor-headless-launcher COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/headless_contracts.py"
+        "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/headless-contracts")
+    set_tests_properties(beyond-the-stars.editor-headless-launcher PROPERTIES LABELS "editor;headless" TIMEOUT 120)
+endif()
 add_executable(beyond-the-stars.editor-report-tests tests/report_tests.cpp)
 target_link_libraries(beyond-the-stars.editor-report-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-report-tests)
@@ -89,9 +87,42 @@ add_test(NAME beyond-the-stars.editor-reports COMMAND beyond-the-stars.editor-re
 set_tests_properties(beyond-the-stars.editor-reports PROPERTIES LABELS "editor;collision;corpus" TIMEOUT 120)
 
 add_executable(beyond-the-stars.editor-wall-tests tests/wall_tests.cpp)
+add_executable(beyond-the-stars.editor-port-tests tests/port_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-port-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-port-tests)
+add_test(NAME beyond-the-stars.editor-port COMMAND beyond-the-stars.editor-port-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/port-montagne.json"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/port-long-budget.json"
+    "${CMAKE_CURRENT_BINARY_DIR}/port-contracts")
+set_tests_properties(beyond-the-stars.editor-port PROPERTIES LABELS "editor;navigation;collision;regression" TIMEOUT 240)
+add_executable(beyond-the-stars.editor-job-tests tests/scene_job_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-job-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-job-tests)
+add_test(NAME beyond-the-stars.editor-jobs COMMAND beyond-the-stars.editor-job-tests "${CMAKE_CURRENT_BINARY_DIR}/job-contracts")
+set_tests_properties(beyond-the-stars.editor-jobs PROPERTIES LABELS "editor;async" TIMEOUT 90)
 target_link_libraries(beyond-the-stars.editor-wall-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-wall-tests)
 add_test(NAME beyond-the-stars.editor-wall COMMAND beyond-the-stars.editor-wall-tests
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/wall-support-report.json"
     "${CMAKE_CURRENT_BINARY_DIR}/wall-contracts")
 set_tests_properties(beyond-the-stars.editor-wall PROPERTIES LABELS "editor;navigation;collision" TIMEOUT 120)
+
+# Every executable can be built and launched independently, including headless-only builds.
+if(MINGW)
+    get_filename_component(_editor_runtime_directory "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    get_property(_editor_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+    foreach(_editor_target IN LISTS _editor_targets)
+        get_target_property(_editor_target_type "${_editor_target}" TYPE)
+        if(NOT _editor_target_type STREQUAL "EXECUTABLE")
+            continue()
+        endif()
+        foreach(_editor_runtime IN ITEMS libc++.dll libunwind.dll libwinpthread-1.dll)
+            if(EXISTS "${_editor_runtime_directory}/${_editor_runtime}")
+                add_custom_command(TARGET "${_editor_target}" POST_BUILD
+                    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                        "${_editor_runtime_directory}/${_editor_runtime}"
+                        "$<TARGET_FILE_DIR:${_editor_target}>")
+            endif()
+        endforeach()
+    endforeach()
+endif()

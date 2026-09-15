@@ -1,0 +1,68 @@
+#include <chrono>
+#include <cstdint>
+#include <exception>
+#include <filesystem>
+#include <future>
+#include <memory>
+#include <optional>
+#include <utility>
+
+#include <bts_editor/document.h>
+#include <bts_editor/runner.h>
+#include <bts_editor/scene_job.h>
+#include <bts_editor/timing.h>
+
+namespace bts_editor {
+namespace {
+PreparedScene prepare(Document document, bool imported, std::uint64_t revision, double importMs) {
+    PreparedScene result;
+    result.revision = revision;
+    result.importMs = importMs;
+    try {
+        result.runner = std::make_unique<Runner>();
+        if (!result.runner->rebuild(document)) {
+            result.error = result.runner->message;
+        }
+        if (imported)
+            result.imported = std::make_unique<Document>(std::move(document));
+    } catch (const std::exception& error) {
+        result.error = error.what();
+        result.runner.reset();
+    }
+    return result;
+}
+} // namespace
+bool SceneJob::build(const Document& document) {
+    if (active())
+        return false;
+    pending_ = std::async(std::launch::async, [snapshot = document.snapshot()]() mutable {
+        const auto revision = snapshot.revision;
+        return prepare(std::move(snapshot), false, revision, 0);
+    });
+    return true;
+}
+bool SceneJob::import(const std::filesystem::path& path, std::uint64_t revision) {
+    if (active())
+        return false;
+    pending_ = std::async(std::launch::async, [path, revision] {
+        try {
+            const auto started = std::chrono::steady_clock::now();
+            auto document = loadDocument(path);
+            document.revision = revision + 1;
+            const auto importMs = elapsedMilliseconds(started);
+            return prepare(std::move(document), true, revision, importMs);
+        } catch (const std::exception& error) {
+            PreparedScene result;
+            result.revision = revision;
+            result.error = error.what();
+            return result;
+        }
+    });
+    return true;
+}
+std::optional<PreparedScene> SceneJob::poll() {
+    if (!active() || pending_.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+        return {};
+    return pending_.get();
+}
+} // namespace bts_editor

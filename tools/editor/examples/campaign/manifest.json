@@ -1,0 +1,294 @@
+{
+  "schema": 1,
+  "maps": [
+    {
+      "id": "warehouse-chicanes",
+      "file": "warehouse-chicanes.json",
+      "sha256": "dee6a7ea41603cf6f5b95faf5134d639715650ba57a4978cc38ed6147b668016",
+      "tags": [
+        "ground",
+        "narrow",
+        "obstacles"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "canyon-ledge",
+      "file": "canyon-ledge.json",
+      "sha256": "4ad57de5b47127a16628cd3825685ae74fac56df26a41b5a0b13ce15cee4ecc8",
+      "tags": [
+        "ground",
+        "void",
+        "corners"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "city-blocks",
+      "file": "city-blocks.json",
+      "sha256": "e579525eb50920c43375cbdafff364ff0d4a5e2ad29c14ef5f063ee4a96d60d1",
+      "tags": [
+        "ground",
+        "maze"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "serpentine-walls",
+      "file": "serpentine-walls.json",
+      "sha256": "601587ab8595ea6fa72fcd3db9a7ba63ebfe244b76f49138f01d8872ff381c1d",
+      "tags": [
+        "ground",
+        "long",
+        "turns"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "slalom-gates",
+      "file": "slalom-gates.json",
+      "sha256": "623efd2f7ab02ee79d48bc3afad98d5f0cf153d3fdcf58dc2c3bbbb2bbdd93b5",
+      "tags": [
+        "ground",
+        "narrow",
+        "turns"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "under-viaduct",
+      "file": "under-viaduct.json",
+      "sha256": "d8e0436b01bbe6a41fb01d974f79b5201d5aca6cdb7c779ec5ede74c9cac3ae4",
+      "tags": [
+        "ground",
+        "headroom",
+        "layers"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "stair-terrace",
+      "file": "stair-terrace.json",
+      "sha256": "6e8ce4d65a2874289a4efcfb26f604379800b8eadd899af54df26e9b4c5147a7",
+      "tags": [
+        "ground",
+        "steps",
+        "elevation"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "ramp-catwalk",
+      "file": "ramp-catwalk.json",
+      "sha256": "cbd13df1fd85dcfea099d40252c40e3471b74089fb87527c16cb4971acdbb9db",
+      "tags": [
+        "ground",
+        "ramp",
+        "void"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "jump-ravine",
+      "file": "jump-ravine.json",
+      "sha256": "7acfe86a46d43dbb931fda748c6862834681367035c495468e5d38739e5941ee",
+      "tags": [
+        "ground",
+        "jump",
+        "void"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "parkour-islands",
+      "file": "parkour-islands.json",
+      "sha256": "909bb6806f2b27ef4f5b00f0a213294047544682226d56a607fd034fc210c891",
+      "tags": [
+        "ground",
+        "jump",
+        "parkour",
+        "void"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "jump-drop-sequence",
+      "file": "jump-drop-sequence.json",
+      "sha256": "4dc6f7e20436c3e4408ff2a5de2ad31c0d0dc7a0815ddf822ab0d5de94f72068",
+      "tags": [
+        "ground",
+        "jump",
+        "drop",
+        "parkour"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "fall-terraces",
+      "file": "fall-terraces.json",
+      "sha256": "62e83843bb6e3c8bc57a27f6483b8a98c98a1be3727126ecafe3105505f29e02",
+      "tags": [
+        "ground",
+        "drop",
+        "void"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "ladder-loading-dock",
+      "file": "ladder-loading-dock.json",
+      "sha256": "5e64f7a117d54c2c974ad381a04933dc7f43d8f3feb5c931dcb90ccbf984cd5d",
+      "tags": [
+        "ground",
+        "ladder",
+        "elevation"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "climb-lookout",
+      "file": "climb-lookout.json",
+      "sha256": "5f915b66107f8ff35e3c8296e77ea0a066bd92c8961254288d11f52aa9ed7d6b",
+      "tags": [
+        "ground",
+        "climb",
+        "elevation"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "avoidance-crossroads",
+      "file": "avoidance-crossroads.json",
+      "sha256": "5d4bfcf633e627392aa7e612dd2b913de2aee8d3541382bc62cc869a361d050c",
+      "tags": [
+        "ground",
+        "avoidance",
+        "crossing"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "avoidance-convoy",
+      "file": "avoidance-convoy.json",
+      "sha256": "8cf0077774a6a3e069eaadb423a3f7914e58284c60eddd6abd210f0ceabc3865",
+      "tags": [
+        "ground",
+        "avoidance",
+        "bottleneck"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "avoidance-opposed-hall",
+      "file": "avoidance-opposed-hall.json",
+      "sha256": "e66ed2021f873b7feec35bc90bf38680b2227c7fc6ffb2726cbb654c9e48fef2",
+      "tags": [
+        "ground",
+        "avoidance",
+        "opposed"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "avoidance-patrols",
+      "file": "avoidance-patrols.json",
+      "sha256": "4032d57fea35ed820f37321d40dadbe1c1b02a96453f82f582df0b1a8de83476",
+      "tags": [
+        "ground",
+        "avoidance",
+        "loops"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "flight-asteroids",
+      "file": "flight-asteroids.json",
+      "sha256": "1307452ec9040ba4faf55ee665fdb8809987ca1056322af71f9da8e966fcb5a2",
+      "tags": [
+        "flight",
+        "space",
+        "obstacles"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "flight-offset-rings",
+      "file": "flight-offset-rings.json",
+      "sha256": "e659369e02cf85a66d1d56ae203420b4176e2c1517e3b30b90bc86e0e3e1fdb3",
+      "tags": [
+        "flight",
+        "narrow",
+        "elevation"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "flight-shaft",
+      "file": "flight-shaft.json",
+      "sha256": "2ff5b5ea3feebcfe6ae00f45ae7df5df6a32e00689cc9e8d436aef25838bc1b3",
+      "tags": [
+        "flight",
+        "vertical",
+        "turns"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "flight-station-decks",
+      "file": "flight-station-decks.json",
+      "sha256": "71d6db4a5777a61a3c31e65d9be4f4015b46d2ded53d2aaa738f833127fb13aa",
+      "tags": [
+        "flight",
+        "layers",
+        "openings"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "flight-swarm",
+      "file": "flight-swarm.json",
+      "sha256": "66eec8e5576817368629957e5d8568da9d78ede6be534f0f4f1216eb95d3352a",
+      "tags": [
+        "flight",
+        "avoidance",
+        "space"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    },
+    {
+      "id": "flight-reactor-spiral",
+      "file": "flight-reactor-spiral.json",
+      "sha256": "08570fb5f59c006bf28b0e40dfe0d6f741143d505afe1968d6dc1fd8df824838",
+      "tags": [
+        "flight",
+        "patrol",
+        "vertical"
+      ],
+      "expected": "succeeded",
+      "maximum_steps": 18000
+    }
+  ]
+}

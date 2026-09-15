@@ -39,11 +39,19 @@ bool Runner::planLeg(ActorState& state,
         definition.body, profile.radius, profile.height, static_cast<bool>(ground_));
     QueryOptions options = definition.query;
     options.traversal.agentRadius = profile.radius;
+    options.trajectory.maximumSpeed = profile.maximumSpeed;
+    options.trajectory.maximumLateralAcceleration = profile.maximumAcceleration;
     const auto started = std::chrono::steady_clock::now();
     state.route = state.groundProvider
                       ? state.groundProvider->findPath(state.position, destination, options)
                       : NavigationPlanner::findPath(*volume_, state.position, destination, options);
     state.queryMs = elapsedMilliseconds(started);
+    if (!state.route) {
+        state.planningFailure = state.route.status == PathStatus::budgetExceeded
+                                    ? "route_budget_exceeded"
+                                    : "route_unavailable";
+        state.status = state.route.message;
+    }
     if (initial && state.route && !state.route.path.points.empty())
         state.position = state.route.path.points.front().position;
     state.controller = MovementController(profile, definition.controller);
@@ -105,10 +113,10 @@ bool Runner::planLeg(ActorState& state,
             return false;
         }
     }
-    state.status =
-        state.runnable
-            ? "Pret"
-            : (state.route ? "Plan non executable : inspecter les liens/supports" : "Aucun chemin");
+    state.status = state.runnable
+                       ? "Pret"
+                       : (state.route ? "Plan non executable : inspecter les liens/supports"
+                                      : state.route.message);
     if (ground_)
         debug_ = ground_->debugSnapshot();
     return state.runnable;

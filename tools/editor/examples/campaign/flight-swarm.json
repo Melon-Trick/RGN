@@ -1,0 +1,484 @@
+{
+  "editor_schema": 2,
+  "name": "Espace - essaim en croisement 3D",
+  "ground_mode": false,
+  "voxel_size": 0.5,
+  "triangles": [
+    [
+      [
+        -24,
+        -24,
+        0
+      ],
+      [
+        24,
+        -24,
+        0
+      ],
+      [
+        24,
+        24,
+        0
+      ]
+    ],
+    [
+      [
+        -24,
+        -24,
+        0
+      ],
+      [
+        24,
+        24,
+        0
+      ],
+      [
+        -24,
+        24,
+        0
+      ]
+    ]
+  ],
+  "objects": [
+    {
+      "name": "Satellite",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        4.0,
+        0.0,
+        0,
+        0,
+        -0.0,
+        6.0,
+        0,
+        0,
+        0,
+        0,
+        8,
+        0,
+        0,
+        0,
+        10,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "Antenne",
+      "kind": 6,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        1.0,
+        0.0,
+        0,
+        0,
+        -0.0,
+        1.0,
+        0,
+        0,
+        0,
+        0,
+        8,
+        0,
+        0,
+        0,
+        18,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "name": "Drone 1",
+      "start": [
+        -20,
+        -14,
+        4
+      ],
+      "goal": [
+        20,
+        14,
+        25
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 0
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 0.6000000238418579,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": false,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    },
+    {
+      "name": "Drone 2",
+      "start": [
+        -20,
+        -9,
+        7
+      ],
+      "goal": [
+        20,
+        10,
+        23
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 0
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 0.6000000238418579,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": false,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    },
+    {
+      "name": "Drone 3",
+      "start": [
+        -20,
+        -4,
+        10
+      ],
+      "goal": [
+        20,
+        6,
+        21
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 0
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 0.6000000238418579,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": false,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    },
+    {
+      "name": "Drone 4",
+      "start": [
+        -20,
+        1,
+        13
+      ],
+      "goal": [
+        20,
+        2,
+        19
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 0
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 0.6000000238418579,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": false,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    },
+    {
+      "name": "Drone 5",
+      "start": [
+        -20,
+        6,
+        16
+      ],
+      "goal": [
+        20,
+        -2,
+        17
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 0
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 0.6000000238418579,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": false,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    },
+    {
+      "name": "Drone 6",
+      "start": [
+        -20,
+        11,
+        19
+      ],
+      "goal": [
+        20,
+        -6,
+        15
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 0
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 0.6000000238418579,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": false,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    },
+    {
+      "name": "Retour 1",
+      "start": [
+        20,
+        -10,
+        8
+      ],
+      "goal": [
+        -20,
+        10,
+        20
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 0
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 0.6000000238418579,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": false,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    },
+    {
+      "name": "Retour 2",
+      "start": [
+        20,
+        -3,
+        13
+      ],
+      "goal": [
+        -20,
+        4,
+        16
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 0
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 0.6000000238418579,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": false,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    },
+    {
+      "name": "Retour 3",
+      "start": [
+        20,
+        4,
+        18
+      ],
+      "goal": [
+        -20,
+        -2,
+        12
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 0
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 0.6000000238418579,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": false,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    }
+  ],
+  "bounds": [
+    [
+      -26,
+      -26,
+      -3
+    ],
+    [
+      26,
+      26,
+      32
+    ]
+  ],
+  "ground": {
+    "cellSize": 0.25,
+    "cellHeight": 0.10000000149011612,
+    "agentRadius": 0.30000001192092896,
+    "agentHeight": 1.7999999523162842,
+    "minimumRegionSize": 2,
+    "maximumClimb": 0.4000000059604645,
+    "maximumStraightPathPoints": 4096,
+    "maximumGeneratedLinks": 0,
+    "maximumJumpDistance": 4,
+    "maximumJumpRise": 2,
+    "maximumFallDistance": 4
+  },
+  "selected_actor_only": true
+}

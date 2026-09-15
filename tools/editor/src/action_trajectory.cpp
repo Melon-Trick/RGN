@@ -57,7 +57,21 @@ ActionTrajectory::build(const beyond_the_stars::TransitionTraversal& action,
         if (std::hypot(delta.x, delta.y) > limits.jumpDistance
             || (drop ? -delta.z > limits.fallDistance : delta.z > limits.jumpRise))
             return refuse("action_limits");
-        const float rise = drop ? 0.F : limits.jumpRise;
+        float rise = drop ? 0.F : limits.jumpRise;
+        if (drop && limits.jump) {
+            // A lower landing can still require a jump. A pure fall may be too
+            // short to span the horizontal gap within the actor's speed limit.
+            const float required = std::hypot(delta.x, delta.y) / limits.jumpSpeed;
+            const float falling = std::sqrt(-2 * delta.z / gravity);
+            if (required > falling) {
+                const float upward = (delta.z + .5F * gravity * required * required) / required;
+                rise = upward * upward / (2 * gravity);
+                if (rise > limits.jumpRise)
+                    return refuse("action_limits");
+                // Use the configured jump envelope, then validate its complete body sweep.
+                rise = limits.jumpRise;
+            }
+        }
         const float apex = from.z + rise;
         if (apex < to.z)
             return refuse("action_limits");

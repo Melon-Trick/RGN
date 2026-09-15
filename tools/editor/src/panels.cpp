@@ -8,6 +8,7 @@
 #include <initializer_list>
 #include <set>
 #include <string>
+#include <utility>
 
 #include <bts_editor/application.h>
 #include <bts_editor/file_dialog.h>
@@ -17,39 +18,65 @@
 #include "bts_editor/document.h"
 
 namespace bts_editor {
-void Application::rebuild() {
+void Application::rebuild(bool play) {
+    if (job.active())
+        return;
     playing = false;
     accumulator = 0;
     timelineIndex = -1;
     replaying = false;
     try {
-        if (!runner.rebuild(document))
-            error = runner.message;
-        else
-            error.clear();
+        playAfterBuild = play;
+        static_cast<void>(job.build(document));
+        error.clear();
     } catch (const std::exception& e) {
         error = e.what();
     }
 }
 void Application::open(const std::string& path) {
+    if (job.active())
+        return;
     try {
+        playing = replaying = false;
+        playAfterBuild = false;
+        static_cast<void>(job.import(pathFromUtf8(path), document.revision));
+        error.clear();
+    } catch (const std::exception& e) {
+        error = e.what();
+    }
+}
+void Application::pollJob() {
+    auto prepared = job.poll();
+    if (!prepared)
+        return;
+    if (prepared->revision != document.revision) {
+        playAfterBuild = false;
+        return;
+    }
+    error = prepared->error;
+    if (!prepared->runner) {
+        playAfterBuild = false;
+        return;
+    }
+    if (prepared->imported) {
         selectedObject = -1;
         selection = EditTarget::none;
         drag = {};
         popup = EditTarget::none;
         gizmoEditing = false;
         inspectorEditing = false;
-        const auto file = pathFromUtf8(path);
-        document = loadDocument(file);
+        document = std::move(*prepared->imported);
         if (!document.objects().empty())
             selectedObject = 0;
-        changed();
         camera.frame(document.geometryBounds());
         terrainCamera.frame(document.geometryBounds());
-        rebuild();
-    } catch (const std::exception& e) {
-        error = e.what();
     }
+    runner = std::move(*prepared->runner);
+    importMs = prepared->importMs;
+    accumulator = 0;
+    timelineIndex = -1;
+    playing = playAfterBuild && !runner.report().failed();
+    playAfterBuild = false;
 }
 namespace {
 void layout() {
@@ -81,11 +108,13 @@ void scenePanel(Application& app) {
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint(
         "##file", "Scene JSON / terrain OBJ", app.filePath.data(), app.filePath.size());
-    ImGui::BeginDisabled(app.fileDialog.active());
+    ImGui::BeginDisabled(app.fileDialog.active() || app.job.active());
     const bool importing = ImGui::Button("Importer");
     ImGui::SameLine();
     const bool saving = ImGui::Button("Enregistrer");
     ImGui::EndDisabled();
+    if (app.job.active())
+        ImGui::TextDisabled("Preparation en cours...");
     try {
         if (importing || saving) {
             app.playing = false;
@@ -158,6 +187,12 @@ void scenePanel(Application& app) {
         bool links = d.ground.maximumGeneratedLinks != 0;
         if (ImGui::Checkbox("Generer sauts / chutes", &links)) {
             d.ground.maximumGeneratedLinks = links ? 256 : 0;
+            app.changed();
+        }
+        int pointBudget = static_cast<int>(d.ground.maximumStraightPathPoints);
+        if (ImGui::InputInt("Budget points", &pointBudget)) {
+            d.ground.maximumStraightPathPoints =
+                static_cast<std::size_t>(std::clamp(pointBudget, 2, 1'000'000));
             app.changed();
         }
     } else if (ImGui::SliderFloat("Voxel", &d.voxelSize, .25F, 4, "%.2f m"))
@@ -282,6 +317,16 @@ void layerPanel(Application& app) {
     ImGui::SliderFloat("Cadence", &app.speed, .1F, 4, "x %.1f");
     ImGui::Text("Temps simule : %.2f s", app.runner.seconds);
     ImGui::Text("Construction : %.3f ms", app.runner.buildMs);
+    if (ImGui::TreeNode("Temps de calcul")) {
+        ImGui::Text("Import : %.3f ms", app.importMs);
+        const auto& timings = app.runner.buildMetrics;
+        ImGui::Text("Monde : %.3f ms", timings.groundMs);
+        ImGui::Text("Maillages agents : %.3f ms", timings.agentGroundMs);
+        ImGui::Text("Debug : %.3f ms", timings.debugMs);
+        ImGui::Text("Collision : %.3f ms", timings.collisionMs);
+        ImGui::Text("Planification : %.3f ms", timings.planningMs);
+        ImGui::TreePop();
+    }
     ImGui::Text("Dernier pas : %.3f ms", app.runner.stepMs);
     ImGui::Text(
         "Image : %.2f ms | %.0f FPS", 1000.F / ImGui::GetIO().Framerate, ImGui::GetIO().Framerate);

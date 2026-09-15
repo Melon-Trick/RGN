@@ -77,8 +77,11 @@ void Runner::auditFrame(const Document& document, bool initial) {
                 fail(i, "non_finite_state", "Position ou vitesse non finie", state.position);
                 continue;
             }
-            if (state.parked && state.arrived && actor.navigation != RunVerdict::failed)
+            if (state.parked && state.arrived && actor.navigation != RunVerdict::failed) {
                 actor.navigation = RunVerdict::succeeded;
+                if (!actor.arrivalSeconds)
+                    actor.arrivalSeconds = seconds;
+            }
             if (!state.targets.empty() && !state.runnable) {
                 actor.navigation = RunVerdict::failed;
                 fail(i,
@@ -94,9 +97,24 @@ void Runner::auditFrame(const Document& document, bool initial) {
             if (!initial) {
                 actor.distance += (state.position - actor.lastPosition).length();
                 actor.maximumSpeed = std::max(actor.maximumSpeed, state.velocity.length());
+                const auto acceleration = (state.velocity - actor.lastVelocity) / timeStep;
                 actor.maximumAcceleration =
-                    std::max(actor.maximumAcceleration,
-                             (state.velocity - actor.lastVelocity).length() / timeStep);
+                    std::max(actor.maximumAcceleration, acceleration.length());
+                actor.maximumJerk = std::max(
+                    actor.maximumJerk, (acceleration - actor.lastAcceleration).length() / timeStep);
+                actor.lastAcceleration = acceleration;
+                if (state.runnable && !state.arrived && !state.targets.empty()) {
+                    actor.activeSeconds += timeStep;
+                    const bool slow =
+                        state.velocity.length() < definition.profile.maximumSpeed * .2F
+                        && (state.targets[state.targetIndex] - state.position).length()
+                               > definition.controller.slowdownDistance;
+                    actor.currentSlowSeconds = slow ? actor.currentSlowSeconds + timeStep : 0;
+                    if (slow)
+                        actor.slowSeconds += timeStep;
+                    actor.longestSlowSeconds =
+                        std::max(actor.longestSlowSeconds, actor.currentSlowSeconds);
+                }
             }
             if (bodyAudit_) {
                 ++actor.bodyChecks;

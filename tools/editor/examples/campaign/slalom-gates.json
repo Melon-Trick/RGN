@@ -1,0 +1,460 @@
+{
+  "editor_schema": 2,
+  "name": "Slalom - portes et piliers",
+  "ground_mode": true,
+  "voxel_size": 0.5,
+  "triangles": [
+    [
+      [
+        -24,
+        -24,
+        0
+      ],
+      [
+        24,
+        -24,
+        0
+      ],
+      [
+        24,
+        24,
+        0
+      ]
+    ],
+    [
+      [
+        -24,
+        -24,
+        0
+      ],
+      [
+        24,
+        24,
+        0
+      ],
+      [
+        -24,
+        24,
+        0
+      ]
+    ]
+  ],
+  "objects": [
+    {
+      "name": "Porte",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        28.899999618530273,
+        0.0,
+        0,
+        0,
+        -0.0,
+        1.0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        -9.550000190734863,
+        -16,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "Porte",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        16.899999618530273,
+        0.0,
+        0,
+        0,
+        -0.0,
+        1.0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        15.550000190734863,
+        -16,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "Porte",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        16.899999618530273,
+        0.0,
+        0,
+        0,
+        -0.0,
+        1.0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        -15.550000190734863,
+        -8,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "Porte",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        28.899999618530273,
+        0.0,
+        0,
+        0,
+        -0.0,
+        1.0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        9.550000190734863,
+        -8,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "Porte",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        28.899999618530273,
+        0.0,
+        0,
+        0,
+        -0.0,
+        1.0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        -9.550000190734863,
+        0,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "Porte",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        16.899999618530273,
+        0.0,
+        0,
+        0,
+        -0.0,
+        1.0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        15.550000190734863,
+        0,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "Porte",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        16.899999618530273,
+        0.0,
+        0,
+        0,
+        -0.0,
+        1.0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        -15.550000190734863,
+        8,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "Porte",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        28.899999618530273,
+        0.0,
+        0,
+        0,
+        -0.0,
+        1.0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        9.550000190734863,
+        8,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "Porte",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        28.899999618530273,
+        0.0,
+        0,
+        0,
+        -0.0,
+        1.0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        -9.550000190734863,
+        16,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "Porte",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        16.899999618530273,
+        0.0,
+        0,
+        0,
+        -0.0,
+        1.0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        15.550000190734863,
+        16,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "name": "Explorateur",
+      "start": [
+        6,
+        -21,
+        0
+      ],
+      "goal": [
+        6,
+        21,
+        0
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 2
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 1.7999999523162842,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": true,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    }
+  ],
+  "bounds": [
+    [
+      -26,
+      -26,
+      -3
+    ],
+    [
+      26,
+      26,
+      32
+    ]
+  ],
+  "ground": {
+    "cellSize": 0.25,
+    "cellHeight": 0.10000000149011612,
+    "agentRadius": 0.30000001192092896,
+    "agentHeight": 1.7999999523162842,
+    "minimumRegionSize": 2,
+    "maximumClimb": 0.4000000059604645,
+    "maximumStraightPathPoints": 4096,
+    "maximumGeneratedLinks": 0,
+    "maximumJumpDistance": 4,
+    "maximumJumpRise": 2,
+    "maximumFallDistance": 4
+  },
+  "selected_actor_only": true
+}

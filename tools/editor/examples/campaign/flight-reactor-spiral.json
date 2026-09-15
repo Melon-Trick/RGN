@@ -1,0 +1,255 @@
+{
+  "editor_schema": 2,
+  "name": "Vol - spirale autour du reacteur",
+  "ground_mode": false,
+  "voxel_size": 0.5,
+  "triangles": [
+    [
+      [
+        -24,
+        -24,
+        0
+      ],
+      [
+        24,
+        -24,
+        0
+      ],
+      [
+        24,
+        24,
+        0
+      ]
+    ],
+    [
+      [
+        -24,
+        -24,
+        0
+      ],
+      [
+        24,
+        24,
+        0
+      ],
+      [
+        -24,
+        24,
+        0
+      ]
+    ]
+  ],
+  "objects": [
+    {
+      "name": "Reacteur",
+      "kind": 6,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        6.0,
+        0.0,
+        0,
+        0,
+        -0.0,
+        6.0,
+        0,
+        0,
+        0,
+        0,
+        26,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "Passerelle",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        22.0,
+        0.0,
+        0,
+        0,
+        -0.0,
+        2.0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        13,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "name": "Explorateur",
+      "start": [
+        12,
+        0,
+        4
+      ],
+      "goal": [
+        12,
+        0,
+        26
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 0
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 0.6000000238418579,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": false,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      },
+      "behavior": {
+        "kind": 2,
+        "points": [
+          [
+            6.0,
+            10.392304420471191,
+            5.800000190734863
+          ],
+          [
+            -6.0,
+            10.392304420471191,
+            7.599999904632568
+          ],
+          [
+            -12.0,
+            1.469576117223083e-15,
+            9.399999618530273
+          ],
+          [
+            -6.0,
+            -10.392304420471191,
+            11.199999809265137
+          ],
+          [
+            6.0,
+            -10.392304420471191,
+            13.0
+          ],
+          [
+            12.0,
+            -2.939152234446166e-15,
+            14.800000190734863
+          ],
+          [
+            6.0,
+            10.392304420471191,
+            16.600000381469727
+          ],
+          [
+            -6.0,
+            10.392304420471191,
+            18.399999618530273
+          ],
+          [
+            -12.0,
+            4.408728563427486e-15,
+            20.200000762939453
+          ],
+          [
+            -6.0,
+            -10.392304420471191,
+            22.0
+          ],
+          [
+            6.0,
+            -10.392304420471191,
+            23.799999237060547
+          ],
+          [
+            12.0,
+            -5.878304468892332e-15,
+            25.600000381469727
+          ]
+        ],
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "radius": 12,
+        "pause_seconds": 0,
+        "samples": 12,
+        "cycles": 1,
+        "clockwise": false
+      }
+    }
+  ],
+  "bounds": [
+    [
+      -26,
+      -26,
+      -3
+    ],
+    [
+      26,
+      26,
+      32
+    ]
+  ],
+  "ground": {
+    "cellSize": 0.25,
+    "cellHeight": 0.10000000149011612,
+    "agentRadius": 0.30000001192092896,
+    "agentHeight": 1.7999999523162842,
+    "minimumRegionSize": 2,
+    "maximumClimb": 0.4000000059604645,
+    "maximumStraightPathPoints": 4096,
+    "maximumGeneratedLinks": 0,
+    "maximumJumpDistance": 4,
+    "maximumJumpRise": 2,
+    "maximumFallDistance": 4
+  },
+  "selected_actor_only": true
+}

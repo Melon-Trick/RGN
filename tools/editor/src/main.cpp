@@ -1,10 +1,13 @@
 #include <algorithm>
 #include <charconv>
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <imgui.h>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <sokol_app.h>
 #include <sokol_gfx.h>
 #include <sokol_glue.h>
@@ -14,6 +17,9 @@
 
 #include <bts_editor/application.h>
 #include <bts_editor/capture.h>
+#include <bts_editor/file_dialog.h>
+#include <bts_editor/run_execution.h>
+#include <bts_editor/run_report.h>
 #include <bts_editor/scene_edit.h>
 #include <util/sokol_gl.h>
 #include <util/sokol_imgui.h>
@@ -24,11 +30,15 @@ namespace {
 std::unique_ptr<bts_editor::Application> app;
 std::string initialFile;
 std::string capturePath;
+std::string reportPath;
 int simulationSteps{};
 int seekStep{-1};
 int initialTab{1};
 bts_editor::EditTarget initialInspector{bts_editor::EditTarget::none};
 int frameCount{};
+bool initialReady{};
+bool runRequested{};
+std::optional<bts_editor::RunExecution> initialExecution;
 void initialize() {
     sg_desc graphics{};
     graphics.environment = sglue_environment();
@@ -65,12 +75,40 @@ void initialize() {
         app->rebuild();
     else
         app->open(initialFile);
-    for (int step = 0; step < simulationSteps; ++step)
-        if (!app->runner.step(app->document)) {
-            if (!app->runner.report().failed())
-                app->error = "Simulation interrompue";
+}
+void prepareInitialRun() {
+    if (initialReady || app->job.active())
+        return;
+    if (!app->error.empty() && !app->runner.reportCurrent(app->document)) {
+        initialReady = true;
+        if (!capturePath.empty()) {
+            std::cerr << app->error << '\n';
+            std::_Exit(EXIT_FAILURE);
+        }
+        return;
+    }
+    if (!initialExecution && runRequested)
+        initialExecution.emplace(static_cast<std::size_t>(simulationSteps));
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(8);
+    bool complete = !initialExecution;
+    while (initialExecution && std::chrono::steady_clock::now() < deadline) {
+        if (!initialExecution->advance(app->runner, app->document)) {
+            complete = true;
             break;
         }
+    }
+    if (!complete)
+        return;
+    if (!reportPath.empty()) {
+        try {
+            bts_editor::saveRunReport(
+                app->document, app->runner, bts_editor::pathFromUtf8(reportPath), true);
+        } catch (const std::exception& error) {
+            std::cerr << error.what() << '\n';
+            std::_Exit(EXIT_FAILURE);
+        }
+    }
+    initialReady = true;
     if (seekStep >= 0) {
         const auto& frames = app->runner.timeline().frames();
         const auto selected = std::lower_bound(
@@ -85,7 +123,7 @@ void initialize() {
             app->terrainWorkspace = false;
         }
     }
-    if (!capturePath.empty() && !app->error.empty()) {
+    if (!capturePath.empty() && !app->error.empty() && app->error != app->runner.report().error) {
         std::cerr << app->error << '\n';
         std::_Exit(EXIT_FAILURE);
     }
@@ -97,6 +135,8 @@ void frame() {
     gui.delta_time = sapp_frame_duration();
     gui.dpi_scale = sapp_dpi_scale();
     simgui_new_frame(gui);
+    app->pollJob();
+    prepareInitialRun();
     if (frameCount == 2 && initialInspector != bts_editor::EditTarget::none) {
         app->popup = initialInspector;
         app->selection = initialInspector;
@@ -114,7 +154,7 @@ void frame() {
         if (app->timelineIndex >= last)
             app->replaying = false;
     }
-    if (app->playing) {
+    if (app->playing && !app->job.active() && initialReady) {
         app->accumulator += std::min(sapp_frame_duration(), .1) * app->speed;
         int steps = 0;
         while (app->accumulator >= bts_editor::Runner::timeStep && steps++ < 8) {
@@ -138,7 +178,8 @@ void frame() {
     sg_begin_pass(pass);
     simgui_render();
     sg_end_pass();
-    ++frameCount;
+    if (initialReady)
+        ++frameCount;
     if (!capturePath.empty() && frameCount == 5) {
         if (seekStep >= 0
             && (!app->timelineFrame()
@@ -170,9 +211,13 @@ sapp_desc sokol_main(int argc, char* argv[]) {
     for (int i = 1; i < argc; ++i) {
         if (std::string(argv[i]) == "--capture" && i + 1 < argc)
             capturePath = argv[++i];
+        else if (std::string(argv[i]) == "--report" && i + 1 < argc)
+            reportPath = argv[++i];
         else if ((std::string(argv[i]) == "--steps" || std::string(argv[i]) == "--seek")
                  && i + 1 < argc) {
             const bool seeking = std::string(argv[i]) == "--seek";
+            if (!seeking)
+                runRequested = true;
             const std::string value = argv[++i];
             auto& count = seeking ? seekStep : simulationSteps;
             const auto parsed = std::from_chars(value.data(), value.data() + value.size(), count);
@@ -195,7 +240,7 @@ sapp_desc sokol_main(int argc, char* argv[]) {
         } else if (std::string(argv[i]).starts_with("--") || !initialFile.empty()) {
             std::cerr << "Usage: beyond-the-stars.editor [scene.json|terrain.obj] "
                          "[--capture image.ppm] [--steps 0..100000] [--view terrain|navigation] "
-                         "[--inspect agent|object] [--seek image]\n";
+                         "[--inspect agent|object] [--seek image] [--report rapport.json]\n";
             std::_Exit(EXIT_FAILURE);
         } else
             initialFile = argv[i];

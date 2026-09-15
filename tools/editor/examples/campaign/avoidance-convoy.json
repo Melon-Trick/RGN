@@ -1,0 +1,294 @@
+{
+  "editor_schema": 2,
+  "name": "Convoi - passage unique",
+  "ground_mode": true,
+  "voxel_size": 0.5,
+  "triangles": [
+    [
+      [
+        -24,
+        -24,
+        0
+      ],
+      [
+        24,
+        -24,
+        0
+      ],
+      [
+        24,
+        24,
+        0
+      ]
+    ],
+    [
+      [
+        -24,
+        -24,
+        0
+      ],
+      [
+        24,
+        24,
+        0
+      ],
+      [
+        -24,
+        24,
+        0
+      ]
+    ]
+  ],
+  "objects": [
+    {
+      "name": "Mur gauche",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        22.0,
+        0.0,
+        0,
+        0,
+        -0.0,
+        2.0,
+        0,
+        0,
+        0,
+        0,
+        5,
+        0,
+        -13,
+        0,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "Mur droit",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        22.0,
+        0.0,
+        0,
+        0,
+        -0.0,
+        2.0,
+        0,
+        0,
+        0,
+        0,
+        5,
+        0,
+        13,
+        0,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "name": "Convoi 1",
+      "start": [
+        0.5,
+        -20,
+        0
+      ],
+      "goal": [
+        2,
+        16,
+        0
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 2
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 1.7999999523162842,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": true,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    },
+    {
+      "name": "Convoi 2",
+      "start": [
+        -0.5,
+        -17,
+        0
+      ],
+      "goal": [
+        -2,
+        18,
+        0
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 2
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 1.7999999523162842,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": true,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    },
+    {
+      "name": "Convoi 3",
+      "start": [
+        0.5,
+        -14,
+        0
+      ],
+      "goal": [
+        2,
+        20,
+        0
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 2
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 1.7999999523162842,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": true,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    },
+    {
+      "name": "Convoi 4",
+      "start": [
+        -0.5,
+        -11,
+        0
+      ],
+      "goal": [
+        -2,
+        22,
+        0
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 2
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 1.7999999523162842,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": true,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    }
+  ],
+  "bounds": [
+    [
+      -26,
+      -26,
+      -3
+    ],
+    [
+      26,
+      26,
+      32
+    ]
+  ],
+  "ground": {
+    "cellSize": 0.25,
+    "cellHeight": 0.10000000149011612,
+    "agentRadius": 0.30000001192092896,
+    "agentHeight": 1.7999999523162842,
+    "minimumRegionSize": 2,
+    "maximumClimb": 0.4000000059604645,
+    "maximumStraightPathPoints": 4096,
+    "maximumGeneratedLinks": 0,
+    "maximumJumpDistance": 4,
+    "maximumJumpRise": 2,
+    "maximumFallDistance": 4
+  },
+  "selected_actor_only": true
+}

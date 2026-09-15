@@ -5,6 +5,7 @@
 #include <utility>
 
 #include <bts_editor/body_audit.h>
+#include <bts_editor/document.h>
 #include <bts_editor/run_report.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/scene_json.h>
@@ -47,7 +48,7 @@ RunVerdict RunReport::navigation() const {
         return RunVerdict::failed;
     bool any = false, pending = false;
     for (const auto& actor : agents) {
-        if (actor.navigation == RunVerdict::failed)
+        if (actor.navigation == RunVerdict::failed || actor.failure)
             return RunVerdict::failed;
         any |= actor.navigation != RunVerdict::empty;
         pending |= actor.navigation == RunVerdict::running;
@@ -64,7 +65,8 @@ bool RunReport::failed() const {
 }
 void saveRunReport(const Document& document,
                    const Runner& runner,
-                   const std::filesystem::path& path) {
+                   const std::filesystem::path& path,
+                   bool includeGeometry) {
     if (!runner.reportCurrent(document))
         throw std::runtime_error("Reconstruire avant d'exporter : la scene a change");
     const auto& report = runner.report();
@@ -88,10 +90,28 @@ void saveRunReport(const Document& document,
         {"steps", report.steps},
         {"simulation_s", runner.seconds},
         {"build_ms", runner.buildMs},
+        {"build_phases_ms",
+         {{"world", runner.buildMetrics.groundMs},
+          {"agent_worlds", runner.buildMetrics.agentGroundMs},
+          {"debug", runner.buildMetrics.debugMs},
+          {"collision", runner.buildMetrics.collisionMs},
+          {"planning", runner.buildMetrics.planningMs}}},
+        {"ground_stages_ns",
+         {{"raster", runner.buildMetrics.groundStages.rasterizationNanoseconds},
+          {"regions", runner.buildMetrics.groundStages.regionsNanoseconds},
+          {"detail", runner.buildMetrics.groundStages.detailMeshNanoseconds},
+          {"links", runner.buildMetrics.groundStages.linksNanoseconds}}},
         {"last_step_ms", runner.stepMs},
         {"last_audit_ms", report.auditMs},
         {"error", report.error},
         {"agents", nlohmann::json::array()}};
+    const auto pointJson = [](Vec3 p) { return nlohmann::json::array({p.x, p.y, p.z}); };
+    if (includeGeometry) {
+        data["source_geometry"] = nlohmann::json::array();
+        for (const auto& triangle : document.triangles)
+            data["source_geometry"].push_back(
+                {pointJson(triangle.a), pointJson(triangle.b), pointJson(triangle.c)});
+    }
     for (std::size_t i = 0; i < report.agents.size(); ++i) {
         const auto& actor = report.agents[i];
         const auto& state = runner.actors()[i];
@@ -107,11 +127,22 @@ void saveRunReport(const Document& document,
             {"distance_m", actor.distance},
             {"maximum_speed_m_s", actor.maximumSpeed},
             {"maximum_acceleration_m_s2", actor.maximumAcceleration},
+            {"maximum_jerk_m_s3", actor.maximumJerk},
+            {"active_s", actor.activeSeconds},
+            {"slow_s", actor.slowSeconds},
+            {"longest_slow_s", actor.longestSlowSeconds},
+            {"slow_speed_ratio", .2},
+            {"arrival_s",
+             actor.arrivalSeconds ? nlohmann::json(*actor.arrivalSeconds)
+                                  : nlohmann::json(nullptr)},
             {"completed_legs", state.completedLegs},
             {"completed_cycles", state.completedCycles},
             {"completed_actions",
              state.previousActions + (state.actions ? state.actions->completedActions() : 0)},
             {"query_ms", state.queryMs},
+            {"query_status", static_cast<int>(state.route.status)},
+            {"expanded_nodes", state.route.path.expandedNodes},
+            {"query_message", state.route.message},
             {"first_failure", nullptr},
             {"trail", nlohmann::json::array()}};
         for (const auto point : state.trail)
@@ -120,6 +151,16 @@ void saveRunReport(const Document& document,
         for (const auto& point : state.route.path.points)
             item["route"].push_back({point.position.x, point.position.y, point.position.z});
         item["action_guides"] = nlohmann::json::array();
+        if (includeGeometry) {
+            item["corridor"] = nlohmann::json::array();
+            for (const auto& span : state.route.path.topology)
+                for (const auto& triangle : span.geometry.triangles()) {
+                    const auto& vertices = span.geometry.snapshot->vertices;
+                    item["corridor"].push_back({pointJson(vertices[triangle[0]]),
+                                                pointJson(vertices[triangle[1]]),
+                                                pointJson(vertices[triangle[2]])});
+                }
+        }
         if (state.actions)
             for (const auto& guide : state.actions->guides()) {
                 auto points = nlohmann::json::array();

@@ -37,6 +37,7 @@ bool Runner::current(const Document& document) const {
 }
 bool Runner::rebuild(const Document& document) {
     const auto start = Clock::now();
+    buildMetrics = {};
     actors_.clear();
     ground_.reset();
     report_ = {};
@@ -63,6 +64,8 @@ bool Runner::rebuild(const Document& document) {
         ground_ = std::make_shared<GroundNavigationProvider>();
         const auto result =
             ground_->build(TriangleSoup(document.triangles), document.bounds(), settings);
+        buildMetrics.groundMs = elapsedMilliseconds(start);
+        buildMetrics.groundStages = result.field.timings;
         message = result.message;
         if (!result) {
             report_.error = result.message;
@@ -70,16 +73,19 @@ bool Runner::rebuild(const Document& document) {
             buildMs = elapsedMilliseconds(start);
             return false;
         }
+        const auto agentsStarted = Clock::now();
         if (!buildAgentGround(document, settings)) {
             report_.error = message;
             buildMs = elapsedMilliseconds(start);
             return false;
         }
+        buildMetrics.agentGroundMs = elapsedMilliseconds(agentsStarted);
     } else {
         VolumeBuildSettings settings;
         settings.voxelSize = document.voxelSize;
         const auto result =
             VolumeBuilder{}.build(document.bounds(), TriangleSoup(document.triangles), settings);
+        buildMetrics.groundMs = elapsedMilliseconds(start);
         message = result.message;
         if (!result) {
             report_.error = result.message;
@@ -89,8 +95,11 @@ bool Runner::rebuild(const Document& document) {
         volume_ = result.volume;
         voxels_ = volume_->occupiedVoxels();
     }
+    const auto debugStarted = Clock::now();
     if (ground_)
         regions_ = captureRegions(*ground_);
+    buildMetrics.debugMs = elapsedMilliseconds(debugStarted);
+    const auto collisionStarted = Clock::now();
     try {
         bodyAudit_ = std::make_unique<BodyAudit>(document.triangles);
     } catch (const std::exception& error) {
@@ -99,9 +108,13 @@ bool Runner::rebuild(const Document& document) {
         buildMs = elapsedMilliseconds(start);
         return false;
     }
-    buildMs = elapsedMilliseconds(start);
+    buildMetrics.collisionMs = elapsedMilliseconds(collisionStarted);
     revision_ = document.revision;
-    return reset(document);
+    const auto planningStarted = Clock::now();
+    const auto result = reset(document);
+    buildMetrics.planningMs = elapsedMilliseconds(planningStarted);
+    buildMs = elapsedMilliseconds(start);
+    return result;
 }
 bool Runner::reset(const Document& document) {
     if (!current(document))
@@ -166,6 +179,7 @@ bool Runner::stepFrame(const Document& document) {
         const auto& definition = document.actors[index];
         actor.actionPosition.reset();
         actor.actionSupport.reset();
+        actor.landed = false;
         if (actor.arrived && actor.runnable)
             static_cast<void>(advanceBehavior(actor, definition, document));
         if (halted_)
@@ -180,10 +194,12 @@ bool Runner::stepFrame(const Document& document) {
         observation.acceleration = actor.acceleration;
         MovementCommand command;
         if (actor.actions) {
-            auto frame = actor.actions->step(actor.position, actor.velocity, timeStep);
+            auto frame =
+                actor.actions->step(actor.position, actor.velocity, actor.acceleration, timeStep);
             command = frame.movement;
             actor.actionPosition = frame.position;
             actor.actionSupport = std::move(frame.support);
+            actor.landed = frame.landed;
             if (!frame.failure.empty()) {
                 actor.runnable = false;
                 actor.status = frame.message;
@@ -316,6 +332,11 @@ bool Runner::stepFrame(const Document& document) {
                 return false;
         }
         actor.acceleration = (actor.velocity - previousVelocity) / timeStep;
+        // The kinematic action ends at a held landing, with no retained airborne
+        // velocity/acceleration for the following ground segment. This is a host
+        // landing policy, not a simulated contact impulse.
+        if (actor.landed)
+            actor.velocity = actor.acceleration = {};
         if (actor.trail.size() < 10'000)
             actor.trail.push_back(actor.position);
     }

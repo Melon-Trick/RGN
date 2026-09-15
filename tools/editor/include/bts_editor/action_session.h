@@ -13,6 +13,7 @@ struct ActionFrame {
     std::optional<beyond_the_stars::MotionPlan> support;
     std::string failure;
     std::string message;
+    bool landed{};
 };
 class ActionSession {
 public:
@@ -21,7 +22,7 @@ public:
                   const ActorDefinition& actor,
                   const BodyAudit& collision);
     bool plan(Vec3 start, Vec3 goal, const beyond_the_stars::QueryOptions& options);
-    [[nodiscard]] ActionFrame step(Vec3 position, Vec3 velocity, float timeStep);
+    [[nodiscard]] ActionFrame step(Vec3 position, Vec3 velocity, Vec3 acceleration, float timeStep);
     [[nodiscard]] const beyond_the_stars::PathResult& route() const {
         return route_;
     }

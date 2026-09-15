@@ -1,4 +1,6 @@
 
+#include <beyond_the_stars/planning/core/query_options.h>
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -91,8 +93,7 @@ void drawActorContext(Application& app) {
         if (ImGui::MenuItem("Placer le centre du cercle"))
             placeFromPopup(app, EditTool::center);
         if (ImGui::MenuItem("Calculer et executer")) {
-            app.rebuild();
-            app.playing = app.runner.current(app.document);
+            app.rebuild(true);
             ImGui::CloseCurrentPopup();
         }
         if (ImGui::MenuItem("Supprimer l'agent")) {
@@ -133,6 +134,25 @@ void drawActorInspector(Application& app) {
     if (ImGui::SliderFloat("Vitesse", &actor->profile.maximumSpeed, .1F, 10, "%.1f m/s"))
         app.changed();
     drawAgentCapabilities(app, *actor);
+    if (ImGui::CollapsingHeader("Recherche et suivi")) {
+        int algorithm = static_cast<int>(actor->query.search.algorithm);
+        if (ImGui::Combo("Algorithme", &algorithm, "A*\0Theta*\0Lazy Theta*\0A* cinematique\0")) {
+            actor->query.search.algorithm =
+                static_cast<beyond_the_stars::SearchAlgorithm>(algorithm);
+            app.changed();
+        }
+        if (ImGui::Checkbox("Raccourcir le trajet", &actor->query.postProcessing.shortcutPath))
+            app.changed();
+        if (ImGui::SliderFloat("Anticipation",
+                               &actor->controller.lookAheadDistance,
+                               std::max(.25F, actor->controller.waypointTolerance),
+                               std::max(8.F, actor->controller.waypointTolerance),
+                               "%.2f m"))
+            app.changed();
+        if (ImGui::SliderFloat(
+                "Distance de freinage", &actor->controller.slowdownDistance, .25F, 8.F, "%.2f m"))
+            app.changed();
+    }
     ImGui::SeparatorText("Programme");
     if (ImGui::BeginCombo("Mode",
                           behaviorNames.at(static_cast<std::size_t>(actor->behavior.kind)))) {

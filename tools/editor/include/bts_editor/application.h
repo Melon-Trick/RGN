@@ -6,6 +6,7 @@
 #include <bts_editor/file_dialog.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/scene_edit.h>
+#include <bts_editor/scene_job.h>
 
 namespace bts_editor {
 struct Camera {
@@ -18,6 +19,9 @@ struct Camera {
 struct Application {
     Document document{InitialScene::empty};
     Runner runner;
+    SceneJob job;
+    bool playAfterBuild{};
+    double importMs{};
     FileDialog fileDialog;
     Camera camera;
     Camera terrainCamera;
@@ -47,8 +51,9 @@ struct Application {
     double accumulator{};
     std::size_t renderedVertices{}, hiddenPrimitives{};
     void changed();
-    void rebuild();
+    void rebuild(bool play = false);
     void open(const std::string& path);
+    void pollJob();
     [[nodiscard]] Vec3 actorPosition(std::size_t index) const;
     [[nodiscard]] Vec3 actorVelocity(std::size_t index) const;
     [[nodiscard]] const beyond_the_stars::PathResult& actorRoute(std::size_t index) const;

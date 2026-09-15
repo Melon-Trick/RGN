@@ -58,6 +58,78 @@ de construire les cas manquants.
 
 ## Rapports, chronologie et capacités
 
+### Tester toutes les cartes sans fenêtre
+
+```sh
+python tools/editor/headless.py --all
+python tools/editor/headless.py tools/editor/examples/campaign/flight-shaft.json
+```
+
+Le lanceur utilise **beyond-the-stars.editor-report**, le même modèle natif que
+l'interface. Il n'ouvre aucune fenêtre. Chaque exécution crée un dossier distinct
+sous `build/editor-campaign` et affiche son chemin. `--output`, `--executable`,
+`--manifest`, `--timeout` et `--steps` permettent de choisir les entrées, le binaire
+et les budgets. Un dossier explicite déjà rempli est refusé pour préserver les preuves.
+
+Le [catalogue](examples/campaign/manifest.json) contient 24 terrains modifiables :
+entrepôt, ville, corniche, escaliers, rampe, parkours, chutes, échelle, escalade,
+foules et vol 3D. Ouvrir n'importe quel JSON avec **Importer** pour rejouer ou
+modifier ses objets et agents. Le générateur `campaign/generate_maps.py` écrit
+des scènes, sans réimplémenter la navigation. Le manifeste conserve leurs SHA-256
+et un budget de 18 000 pas par cas. Le dernier lot valide **19/24 cartes** ; les cinq
+échecs restent des échecs, avec leurs rapports et leurs traces.
+
+Le code de sortie Python vaut 0 uniquement si toutes les arrivées attendues sont
+obtenues sans échec détecté. Cela ne certifie pas la dynamique physique.
+Les métriques incluent distance, vitesse, accélération, jerk, temps d'arrivée et
+ralentissements sous 20 % de la vitesse réglée, hors approche finale et pauses.
+Ces métriques rendent les défauts visibles ; elles n'établissent pas encore une
+garantie de confort universelle. Les benchmarks historiques restent obligatoires.
+
+Pour construire le runner seul, sans ImGui, Sokol, X11, OpenGL ou Metal :
+
+```sh
+cmake --preset editor-headless
+cmake --build build/Linux/editor-headless --target beyond-the-stars.editor-report --parallel 4
+```
+
+Remplacer `Linux` par `Windows` ou `Darwin` selon l'hôte et utiliser son compilateur
+C++ habituel. Sous Windows, le lanceur Python découvre aussi le binaire déjà
+construit dans `native-dev` par `run.ps1`.
+
+La comparaison graphique est **une commande séparée**, qui ouvre réellement les
+fenêtres et conserve des captures :
+
+```sh
+python tools/editor/tests/gui_parity.py --build-directory build/Windows/native-dev --output build/editor-parity
+```
+
+Elle compare exactement les scènes, routes, corridors, traces, compteurs, métriques
+de mouvement et échecs des deux exécutables ; seuls les temps de calcul sont exclus.
+Les deux passent par `RunExecution`, avec le même pas de 1/60 s, la même politique
+d'arrêt et `Runner`. La parité a été constatée sur les **24 cartes**, y compris les
+cinq échecs. Elle concerne ces binaires et cette configuration ; elle ne garantit
+pas des résultats bit à bit identiques entre compilateurs ou architectures.
+
+### Import et reconstruction
+
+Lecture du fichier, construction du monde, maillages spécifiques aux agents,
+collision et planification s'exécutent dans `SceneJob`. L'interface conserve la
+scène courante jusqu'à publication d'un résultat complet et rejette un résultat
+dont la révision est périmée. Un seul travail s'exécute à la fois. La capture de
+la géométrie reste une copie sur le thread GUI ; le budget des très gros imports
+et l'annulation d'un travail en cours restent à améliorer.
+
+**Temps de calcul** détaille import, monde, maillages agents, debug, collision et
+planification. Les rapports conservent aussi les phases Ground. Sur le port, le
+maillage détaillé occupe l'essentiel des deux constructions successives ; sortir
+ce travail de la boucle graphique ne réduit pas à lui seul son coût total.
+
+Les réglages de l'agent proposent **Recherche et suivi** : algorithme, raccourcissement,
+anticipation et freinage. Les scènes de vol choisissent explicitement A* avec
+raccourcissement. **Budget points** règle l'extraction Ground : un budget dépassé
+reste signalé comme tel, sans devenir un générique « aucun chemin ».
+
 Scène prête à ouvrir : [Port des Aiguilles](examples/port-montagne.json).
 Départ sur le pont, quais, cargo, entrepôts et montée vers le refuge du sommet ;
 56 objets modifiables et deux autres agents sur les quais. Ouvrir le JSON avec
@@ -288,8 +360,9 @@ procédural et les solides réutilisent `test/lab`, le lecteur OBJ est partagé 
 `tools/scene`. Aucun algorithme de navigation n'est réimplémenté dans l'interface.
 
 Ground monolithique et Volume sont disponibles. Le streaming des chunks, le détail
-hiérarchique complet, la simulation dynamique Jolt, l'inspection temporelle des anciennes
-télémétries et les builds asynchrones restent à raccorder. Importer un scénario du
+hiérarchique complet, la simulation dynamique Jolt et l'inspection temporelle des anciennes
+télémétries restent à raccorder. Import et construction utilisent des jobs asynchrones ;
+leur annulation et le coût de copie des grandes scènes restent à traiter. Importer un scénario du
 laboratoire importe sa géométrie et son acteur ; son obstacle mobile et son exécution
 physique ne sont pas rejoués. Un croisement ORCA parfaitement symétrique peut rester
 bloqué : le test conserve ce résultat, sans prétendre que les acteurs arrivent.

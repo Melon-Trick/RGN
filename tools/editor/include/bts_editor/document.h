@@ -123,6 +123,7 @@ struct Document {
     std::uint64_t revision{};
 
     explicit Document(InitialScene initial = InitialScene::example);
+    [[nodiscard]] Document snapshot() const;
     [[nodiscard]] Aabb bounds() const;
     [[nodiscard]] Aabb geometryBounds() const;
     [[nodiscard]] int triangleOwner(std::size_t index) const {

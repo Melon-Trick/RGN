@@ -1,0 +1,294 @@
+{
+  "editor_schema": 2,
+  "name": "Place - croisements multiples",
+  "ground_mode": true,
+  "voxel_size": 0.5,
+  "triangles": [
+    [
+      [
+        -24,
+        -24,
+        0
+      ],
+      [
+        24,
+        -24,
+        0
+      ],
+      [
+        24,
+        24,
+        0
+      ]
+    ],
+    [
+      [
+        -24,
+        -24,
+        0
+      ],
+      [
+        24,
+        24,
+        0
+      ],
+      [
+        -24,
+        24,
+        0
+      ]
+    ]
+  ],
+  "objects": [
+    {
+      "name": "Ilot",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        5.0,
+        0.0,
+        0,
+        0,
+        -0.0,
+        5.0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        -15,
+        -15,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "Ilot",
+      "kind": 0,
+      "enabled": true,
+      "segments": 12,
+      "transform": [
+        5.0,
+        0.0,
+        0,
+        0,
+        -0.0,
+        5.0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        15,
+        15,
+        0,
+        1
+      ],
+      "traversal": 0,
+      "traversal_entry": [
+        0,
+        -3,
+        0
+      ],
+      "traversal_exit": [
+        0,
+        3,
+        1
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "name": "Est",
+      "start": [
+        -18,
+        -3,
+        0
+      ],
+      "goal": [
+        18,
+        2,
+        0
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 2
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 1.7999999523162842,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": true,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    },
+    {
+      "name": "Ouest",
+      "start": [
+        18,
+        5,
+        0
+      ],
+      "goal": [
+        -18,
+        -1,
+        0
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 2
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 1.7999999523162842,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": true,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    },
+    {
+      "name": "Nord",
+      "start": [
+        2,
+        -18,
+        0
+      ],
+      "goal": [
+        -3,
+        18,
+        0
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 2
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 1.7999999523162842,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": true,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    },
+    {
+      "name": "Sud",
+      "start": [
+        -6,
+        18,
+        0
+      ],
+      "goal": [
+        4,
+        -18,
+        0
+      ],
+      "enabled": true,
+      "body": 0,
+      "query": {
+        "search": {
+          "algorithm": 2
+        }
+      },
+      "profile": {
+        "radius": 0.30000001192092896,
+        "height": 1.7999999523162842,
+        "maximumSpeed": 3,
+        "maximumAcceleration": 8,
+        "maximumDeceleration": 12,
+        "maximumJerk": 64,
+        "maximumTurnRateRadians": 3.1415927410125732,
+        "moveOnlyInFacingDirection": false
+      },
+      "capabilities": {
+        "walk": true,
+        "jump": false,
+        "drop": false,
+        "climb": false,
+        "ladder": false,
+        "customLimits": false
+      }
+    }
+  ],
+  "bounds": [
+    [
+      -26,
+      -26,
+      -3
+    ],
+    [
+      26,
+      26,
+      32
+    ]
+  ],
+  "ground": {
+    "cellSize": 0.25,
+    "cellHeight": 0.10000000149011612,
+    "agentRadius": 0.30000001192092896,
+    "agentHeight": 1.7999999523162842,
+    "minimumRegionSize": 2,
+    "maximumClimb": 0.4000000059604645,
+    "maximumStraightPathPoints": 4096,
+    "maximumGeneratedLinks": 0,
+    "maximumJumpDistance": 4,
+    "maximumJumpRise": 2,
+    "maximumFallDistance": 4
+  },
+  "selected_actor_only": true
+}

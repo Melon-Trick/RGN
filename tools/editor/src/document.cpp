@@ -53,6 +53,23 @@ Aabb Document::bounds() const {
     result.max.z += 8;
     return result;
 }
+Document Document::snapshot() const {
+    Document copy(InitialScene::empty);
+    copy.name = name;
+    copy.triangles = triangles;
+    copy.actors = actors;
+    copy.procedural = procedural;
+    copy.ground = ground;
+    copy.view = view;
+    copy.voxelSize = voxelSize;
+    copy.groundMode = groundMode;
+    copy.importedBounds = importedBounds;
+    copy.revision = revision;
+    copy.base_ = base_;
+    copy.objects_ = objects_;
+    copy.owners_ = owners_;
+    return copy;
+}
 Aabb Document::geometryBounds() const {
     if (triangles.empty())
         return {{-16, -16, -2}, {16, 16, 10}};

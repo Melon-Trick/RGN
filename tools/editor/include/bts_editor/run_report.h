@@ -27,9 +27,11 @@ struct RunFailure {
 struct AgentRunReport {
     RunVerdict navigation{RunVerdict::empty};
     std::optional<RunFailure> failure;
-    Vec3 lastPosition{}, lastVelocity{};
+    Vec3 lastPosition{}, lastVelocity{}, lastAcceleration{};
     double distance{};
-    float maximumSpeed{}, maximumAcceleration{};
+    float maximumSpeed{}, maximumAcceleration{}, maximumJerk{};
+    double activeSeconds{}, slowSeconds{}, longestSlowSeconds{}, currentSlowSeconds{};
+    std::optional<double> arrivalSeconds;
     std::size_t bodyChecks{};
     bool bodyFailed{};
 };
@@ -46,5 +48,6 @@ class Runner;
 // One self-contained JSON: original scene, per-agent outcomes and first failures.
 void saveRunReport(const Document& document,
                    const Runner& runner,
-                   const std::filesystem::path& path);
+                   const std::filesystem::path& path,
+                   bool includeGeometry = false);
 } // namespace bts_editor
