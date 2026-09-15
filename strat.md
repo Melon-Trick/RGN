@@ -4129,3 +4129,22 @@ Une connexion guidée peut fournir un snapshot collision au contrôle natif exis
 la gravité et les enveloppes ne remplacent pas l'exécuteur physique du jeu.
 
 Le lot ARCH-002 est validé : 85 contrats natifs par hôte Windows/Linux, 108 comparaisons Recast par hôte, SDK minimal et suite Java/ABI. Les setups réutilisent les politiques et les opérations existantes ; snapshots collision et exécution hôte gardent leurs contrats. [Preuves et revue de duplication](test/benchmarks/reports/setup-api-20260915/README.md).
+
+### Autorisation de vol et choix de déplacement — EDIT-001
+
+`NavigationAgentProfile.domains` reste la source unique des permissions. Le
+builder `flight()` ajoute Volume sans toucher aux autres domaines ; `domains(...)`
+remplace les permissions. Les listes C/Java conservent les mêmes identifiants,
+sans nouveau booléen ABI. La présence d'un provider ne confère pas son droit à
+un agent. Les hôtes gardent la politique de disponibilité du monde et des liens.
+
+L'éditeur conserve séparément `navigationDomain` pour le programme de chaque
+acteur. Les builds Ground excluent les gabarits volants ; les domaines nécessaires
+sont construits ensemble. ORCA partage les voisins, puis chaque acteur valide son
+pas contre son support et le terrain source. La contrainte globale de voxels ne
+s'applique pas aux marcheurs d'une scène mixte. Les transitions automatiques entre
+ces programmes restent à intégrer, sans les confondre avec l'autorisation de vol.
+
+Les commandes d'exécution appartiennent à Chronologie, avec Timeline/Bilan/Mesures.
+Les calques ne contiennent que la visibilité ; les erreurs d'import restent près
+du projet. Les captures et les clics ImGui réels vérifient cette organisation.

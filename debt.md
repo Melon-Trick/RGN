@@ -1336,6 +1336,16 @@ rasants sont résolus avec une précision Jolt plus stricte, sans agrandir la to
 La ville passe de 43,18 à 25,68 s. Une politique JSON refuse les régressions de
 durée, de vitesse et les longues phases au ralenti. [Preuves](test/benchmarks/reports/map-fluidity-20260915/README.md).
 
+**Vol par agent et Chronologie, 15 septembre :** le profil `domains` porte
+l'autorisation ; `flight()` C++/Java ajoute Volume, avec les mêmes IDs dans le C ABI.
+Le programme éditeur choisit Ground ou Volume sans donner de droits aux voisins.
+Les deux supports peuvent cohabiter ; les anciennes scènes sont migrées au schéma 3.
+Quatre croisements mixtes, les 24 cartes et leurs 24 variantes passent sous
+Windows/Linux. Le refus avant/après et les clics/captures ImGui sont vérifiés sur
+Windows ; les permissions traversent Java/FFM sous Linux. La Chronologie
+regroupe commandes, bilan et mesures. Décollage/atterrissage automatique reste ouvert.
+[Preuves et limites de l'audit](test/benchmarks/reports/agent-flight-20260915/README.md).
+
 **Prochaines corrections :** l'ancien contrat d'indépendance du second agent de saut
 échoue encore ; le contrat boîte/capsule passe dans ce lot. Le saut
 expose un lien projeté d'environ 4,17 m pour une capacité de 4 m ; la marge d'une
