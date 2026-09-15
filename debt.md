@@ -424,6 +424,13 @@ certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 ## ARCH-001 — Finir la séparation sémantique Navigation / Planning
 
+Périmètre précisé le 15 septembre : contrat commun et stratégies spécialisées pour
+toutes les fonctionnalités et leurs consommateurs C++/C/Java. L'[inventaire initial](docs/extensibility_audit.md)
+identifie notamment les corridors triangulaires, les callbacks liés au Volume,
+les APIs d'avoidance distinctes et les vues Ground. Prochaine action : valider
+le lot de lissage en cours, puis compléter la matrice de capacités et migrer les
+écarts avec leurs contrats. Cette revue ne ferme pas la parité des bindings.
+
 Statut : ouvert. Les cinq racines publiques et d'implémentation existent, mais cela ne prouve
 pas à lui seul que chaque responsabilité a migré.
 

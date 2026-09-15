@@ -1,5 +1,17 @@
 # Stratégie BeyondTheStars
 
+## Extensibilité de toutes les fonctionnalités — 15 septembre 2026
+
+Appliquer des contrats communs, des stratégies spécialisées et une configuration
+cohérente C++/C/Java à toutes les familles, avec leurs consommateurs éditeur,
+persistance, rapports et debug. Réutiliser les abstractions existantes ; une
+fonction ou politique suffit lorsqu'une interface dynamique n'est pas utile.
+Les sémantiques propres aux domaines restent explicites. Une option non prise
+en charge doit être identifiable, jamais silencieusement ignorée.
+L'[inventaire initial ARCH-001](docs/extensibility_audit.md) distingue les contrats
+observés des écarts à migrer. Valider d'abord le lissage en cours, puis migrer
+par périmètre avec tests communs et parité ; aucune réécriture globale sans preuve.
+
 ## Périmètre maintenu — 15 septembre 2026
 
 L’intégration Minecraft est retirée à la demande de l’utilisateur. Le moteur natif,

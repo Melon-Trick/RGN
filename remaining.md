@@ -170,6 +170,7 @@ verts (`build/ground-obstacle-padding-{native,java-abi,valgrind,tidy}.log`).
 ## 5. Architecture, configuration et suppression de dette
 
 - [ ] Terminer l'audit sémantique des cinq propriétaires : `world`, `navigation`, `planning`, `motion`, `engine` (ARCH-001).
+- [ ] Vérifier l'extensibilité de toutes les familles : contrats, stratégies, capacités effectives, paramètres C++/C/Java, sérialisation et vues. [Inventaire initial](docs/extensibility_audit.md) ; un header commun ne valide pas la substituabilité des modes.
 - [ ] Vérifier headers publics/privés, dépendances de liaison et sources : une migration de noms ne suffit pas à éliminer un couplage.
 - [ ] Consolider les patterns réellement communs derrière les contrats existants ; supprimer les variantes remplacées et leurs appels morts, sans créer des helpers globaux sans usage commun démontré.
 - [x] Croiser jscpd, PMD CPD et l'inventaire des corps sur 911 fichiers C/C++/Java, avec tests/support séparés, puis consolider union/padding de boîtes, appartenance à la grille et boucles SAT. Les seuils sont conservés ; 80 tests natifs, 21 contrats historiques, quatre images et 120 000 comparaisons SAT passent. [Audit et occurrences restantes](test/benchmarks/reports/duplication/README.md).

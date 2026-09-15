@@ -20,6 +20,13 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 - Keep native C++ generic across host worlds. Maintain the host-neutral Java bindings,
   their ABI contracts, tests and publication independently of any application integration.
 - Do not modify `test/integrations/foxglove`.
+- Apply the same extensibility rule across all features: separate shared contracts and
+  orchestration from algorithms or domain adapters. Reuse existing contracts; do not add
+  an interface to every class or force incompatible domain semantics together. Expose
+  supported public modes and configuration through C++, C ABI and Java, with explicit
+  unsupported-capability results and shared behavioral tests. Audit editor controls,
+  persistence, reports and rendering as consumers too. Track unverified parity under
+  ARCH-001; see [docs/extensibility_audit.md](docs/extensibility_audit.md).
 
 ## Validation
 

@@ -1,0 +1,57 @@
+# Extensibilité transversale — ARCH-001
+
+Inventaire initial du 15 septembre 2026. La demande concerne toutes les
+fonctionnalités, pas seulement le lissage, les régions et les corridors. Cette
+lecture des contrats ne certifie ni un pourcentage d'uniformité, ni une parité
+exhaustive des bindings.
+
+## Règle
+
+Partager les entrées, résultats, erreurs, budgets et invariants pertinents d'une
+fonctionnalité. Les stratégies portent les différences algorithmiques ; les
+adaptateurs portent celles des domaines. La validation et l'orchestration communes
+ne sont pas recopiées pour ajouter un mode.
+
+Une interface virtuelle n'est pas obligatoire : fonction, politique ou type de
+résultat commun peuvent suffire. Un header partagé ou un enum ne prouve pas la
+substituabilité. Une capacité absente doit être identifiable et son option ne
+doit pas être silencieusement ignorée.
+
+Les modes publics et paramètres doivent traverser C++, C ABI et Java, avec les
+mêmes valeurs et unités dans les builders, la sérialisation, les rapports et
+l'éditeur. Sélectionner un mode intégré et fournir un algorithme personnalisé
+par callback sont deux capacités distinctes à vérifier.
+
+## Contrats observés et écarts
+
+Les chemins abrégés partent de `native/include/beyond_the_stars/`.
+
+| Famille | Contrat observé | Vérification / migration restante |
+| --- | --- | --- |
+| Données du monde | `world/geometry/geometry_provider.h`, `world/volume/volume.h` | Ingestion triangulaire et stockage volumique ont des responsabilités différentes. Auditer adaptateurs, révisions et budgets sans imposer une représentation unique. |
+| Providers | `planning/core/i_navigation_provider.h` | Requêtes communes Ground/Volume/Surface ; vérifier les options honorées et les refus par domaine. |
+| Régions | `engine/navigation_engine_runtime.h`, registre de providers | Politique Engine commune de sélection/cache. Une région Engine n'est pas une partition Recast ou une cellule SVO ; inspection visuelle encore différente. |
+| Corridors | `planning/core/navigation_corridor.h` | Snapshot partagé en cellules/sommets/triangles, avec paramètres de bake Ground. Ce n'est pas encore un corridor volumique complet ni un certificat corporel. |
+| Recherche, coût, heuristique | `planning/core/query_options.h`, `planning/search/` | Politiques regroupées, mais callbacks de coût liés à `Volume`/`Int3`. Vérifier applicabilit� par domaine et parité C/Java. |
+| Lissage et certification | `motion/trajectory/navigation_trajectory.h`, `world/geometry/trajectory_constraint.h` | Fitter et oracle partagés. Nouveaux modes en chantier : dispatch, budgets et bindings restent à valider. Le helper interne `smoothKnots` n'est pas un registre public de plugins. |
+| Suivi et contrôle | `motion/following/`, `motion/control/`, `motion/trajectory/motion_plan.h` | Observation commune ; vérifier progression, refus et dynamique de chaque mode. Une courbe valide ne garantit pas son exécution. |
+| Actions et modèles physiques | `motion/actions/navigation_action_system.h`, `motion/models/navigation_motion_model.h` | Interfaces `INavigationActionHandler` et `INavigationMotionModel`. Auditer enregistrement, durée de vie, annulation, support d'arrivée et callbacks C/Java. |
+| Avoidance | `motion/avoidance/local_avoidance.h`, `motion/avoidance/context_steering.h` | `ILocalAvoidance` existe ; ContextSteering possède une API distincte. Vérifier la différence de sémantique avant un adaptateur commun. |
+| Streaming et publication | `engine/streaming/`, `engine/world/` | Runtimes spécialisés. Auditer génération, échec, annulation, invalidation, cache et mémoire sans fusionner leurs stockages. |
+| Debug, rapports, éditeur | `tools/editor/src/viewport.cpp`, `tools/editor/src/run_report.cpp` | Vues encore liées au debug Ground. Définir des capacités communes et conserver les détails spécialisés typés, sans fabriquer des surfaces pour représenter le vide navigable. |
+
+## Suite et validation
+
+1. Terminer et valider les modes de lissage en cours avec les échecs conservés.
+2. Compléter la matrice des modes, paramètres et capacités C++/C/Java pour chaque
+   famille ; vérifier que les options influencent effectivement le bon composant.
+3. Traiter topologie/corridors et inspection, puis les écarts de recherche,
+   avoidance et lifecycle identifiés ici.
+4. Migrer un périmètre à la fois avec ses consommateurs. Retirer les chemins
+   remplacés après découverte de leurs appels, CMake, CI, scripts et tests.
+
+Chaque migration conserve modes historiques, contraintes et budgets. Couvrir
+cas externes et synthétiques, routes inversées, monde modifié, erreurs, ABI et
+sérialisation selon le périmètre. Exécuter le framework de non-régression pour
+les changements de routes, ressources ou performances. Cette règle architecturale
+ne constitue pas une garantie universelle de sûreté ou de physique complète.

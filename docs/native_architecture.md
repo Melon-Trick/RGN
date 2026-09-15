@@ -1,5 +1,9 @@
 # Native architecture
 
+The cross-feature extension rule and initial contract/gap inventory are tracked in
+[`extensibility_audit.md`](extensibility_audit.md) under ARCH-001. This applies to all
+subsystems and their C++/C/Java consumers, not only navigation-domain providers.
+
 The target five-package pipeline and the migration rules for high-quality routes are specified in
 [`strat.md`](../strat.md). The compiled modules below are
 the current compilation dependency graph; they will converge toward those five ownership boundaries
