@@ -37,6 +37,10 @@ try (var agent = engine.agent(a -> a.radius(0.4f).height(1.8f).speed(4f))) {
 }
 ```
 
+Use `engine.agent(a -> a.flight().speed(4f))` to permit flight for one agent.
+`flight()` adds `NavigationDomains.VOLUME` without changing other agents or creating
+world data. Replace permissions with `domains(...)` to revoke it.
+
 Ground, Surface, Volume and connections accept the same callback style; the callback publishes
 no intermediate resource and needs no terminal `.build()` or `.link()`. The existing immutable
 records own validation. [Complete examples and collision lifetime](../../docs/navigation_engine.md#configure-in-one-call).

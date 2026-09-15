@@ -35,7 +35,7 @@ final class JavaSetupTest {
             var profile = AgentProfile.defaults().withDomains(domains);
             try (var configured = engine.agent(a -> {
                         captured[0] = a;
-                        a.settings(profile).speed(2).domains(domains);
+                        a.settings(profile).speed(2).domains(domains).flight().flight();
                     });
                     var direct = engine.createAgent(profile, MovementControllerConfig.defaults())) {
                 domains.clear();
@@ -51,6 +51,21 @@ final class JavaSetupTest {
                         if (!actual.points().equals(expected.points())
                                 || !actual.info().equals(expected.info()))
                             throw new AssertionError("setup must preserve the native route and metrics");
+                    }
+                }
+            }
+            try (var flying = engine.agent(a -> a.radius(0.2F).height(1).flight());
+                    var walker = engine.agent(a -> a.radius(0.2F).height(1));
+                    var revoked = engine.agent(a -> a.flight().domains(List.of(NavigationDomains.GROUND)))) {
+                if (flying.navigate(start, goal).pathStatus() != NativeStatus.SUCCESS)
+                    throw new AssertionError("flight permission must cross FFM");
+                for (var denied : List.of(walker, revoked)) {
+                    try {
+                        denied.navigate(start, goal);
+                        throw new AssertionError("world data must not grant flight to a ground-only agent");
+                    } catch (NativeException expected) {
+                        if (expected.status() != NativeStatus.NO_PATH)
+                            throw expected;
                     }
                 }
             }

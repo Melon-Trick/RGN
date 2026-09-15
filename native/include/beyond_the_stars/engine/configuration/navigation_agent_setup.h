@@ -47,6 +47,12 @@ public:
         value_.domains = std::move(value);
         return *this;
     }
+    /// Allows volumetric flight in addition to the existing domains. Does not create world data
+    /// or takeoff/landing links. Use domains() to replace or revoke permissions.
+    NavigationAgentSetup& flight() {
+        static_cast<void>(value_.domains.allow(navigation_domains::volume));
+        return *this;
+    }
     NavigationAgentSetup& actions(NavigationActionSet value) {
         value_.actions = std::move(value);
         return *this;

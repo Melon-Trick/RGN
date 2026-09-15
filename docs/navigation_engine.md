@@ -51,6 +51,24 @@ Agent `.movement(...)` selects following/plan policy. Java publishes immutable r
 lists; changing an escaped setup later cannot modify a published agent. C++ callbacks must not
 retain references to their temporary setup.
 
+### Per-agent flight permission
+
+Use `engine.agent([](auto& a) { a.flight().speed(4); })` in C++, or
+`engine.agent(a -> a.flight().speed(4))` in Java. `flight()` adds the built-in
+Volume domain to that agent's existing allow-list and is idempotent. It preserves
+Ground and custom permissions. `domains(...)` replaces the allow-list, including
+when revoking flight. No terminal builder call is needed.
+
+The direct C++ profile uses `profile.domains.allow(navigation_domains::volume)`;
+Java's direct profile uses `withDomains(...)` and `NavigationDomains.VOLUME`.
+At the C boundary, `BtsNavigationAgentProfile.domains/domain_count` carry the same
+stable domain IDs; no second flight flag or ABI layout change is introduced.
+
+The world must still provide navigable Volume data. Creating it does not grant
+flight to other agents, and granting flight does not create takeoff/landing links
+or world geometry. Hosts control availability through their registered providers
+and transition policies.
+
 ### Link physics and world collisions
 
 Link physics configures the traversal model, directions, speed bounds, duration, gravity and

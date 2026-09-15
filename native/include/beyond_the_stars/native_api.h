@@ -191,6 +191,8 @@ enum {
 typedef struct BtsNavigationAgentProfile {
     uint32_t struct_size;
     uint32_t struct_version;
+    /** Per-agent permissions: include the stable ID of "beyond-the-stars.volume" for flight.
+     * World registration alone never grants this permission. */
     const uint64_t* domains;
     uint64_t domain_count;
     const uint64_t* actions;

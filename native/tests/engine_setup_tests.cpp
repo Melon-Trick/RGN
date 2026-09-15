@@ -64,11 +64,18 @@ void factories() {
         check(std::string_view(error.what()) == "agent setup aborted" && engine.agentCount() == 0,
               "callback must propagate before publication");
     }
-    const auto agent = engine.agent(
-        [](auto& a) { a.radius(.2F).height(1).speed(3).domains({navigation_domains::volume}); });
+    const auto agent =
+        engine.agent([](auto& a) { a.radius(.2F).height(1).speed(3).flight().flight(); });
     check(agent.has_value(), "fluent agent must be created");
     check(static_cast<bool>(engine.navigate(*agent, {1, 1, 1}, {3, 3, 1})),
           "fluent volume route missing");
+    const auto walker = engine.agent([](auto& a) { a.radius(.2F).height(1); });
+    const auto revoked = engine.agent(
+        [](auto& a) { a.radius(.2F).height(1).flight().domains({navigation_domains::ground}); });
+    check(walker && revoked, "ground-only agents must still register");
+    check(!engine.navigate(*walker, {1, 1, 1}, {3, 3, 1})
+              && !engine.navigate(*revoked, {1, 1, 1}, {3, 3, 1}),
+          "another agent's flight permission must never authorize a walker");
     check(!engine.connect(left.region, right.region, [](auto& c) { c.enabled(true); }),
           "missing endpoints must not become zero endpoints");
     Collision collision;

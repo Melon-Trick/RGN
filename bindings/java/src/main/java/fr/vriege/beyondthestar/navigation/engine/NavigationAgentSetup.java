@@ -1,7 +1,9 @@
 package fr.vriege.beyondthestar.navigation.engine;
 
 import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -48,6 +50,19 @@ public final class NavigationAgentSetup {
      */
     public NavigationAgentSetup domains(List<Long> value) {
         domains = List.copyOf(value);
+        return this;
+    }
+
+    /** Allows volumetric flight alongside existing domains, without creating world data or
+     * takeoff/landing links. Use {@link #domains(List)} to replace or revoke permissions.
+     * @return this configuration
+     */
+    public NavigationAgentSetup flight() {
+        if (!domains.contains(NavigationDomains.VOLUME)) {
+            var permitted = new ArrayList<>(domains);
+            permitted.add(NavigationDomains.VOLUME);
+            domains = List.copyOf(permitted);
+        }
         return this;
     }
 
