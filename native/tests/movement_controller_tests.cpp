@@ -1,11 +1,14 @@
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/navigation.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <utility>
 
 namespace {
@@ -16,11 +19,53 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
+bool terminalCurve() {
+    using namespace beyond_the_stars;
+    auto world = Volume::empty({{-24, -24, 0}, {24, 24, 32}}, {1.F, 0.F, 1000000});
+    if (!world)
+        return false;
+    auto constraint =
+        std::make_shared<VolumeTrajectoryConstraint>(world.volume->immutableSnapshot());
+    Path path;
+    path.points = {
+        {{-20, 1, 13}}, {{-2.25F, 2.25F, 19.25F}}, {{19.75F, 2.25F, 19.25F}}, {{20, 2, 19}}};
+    const auto plan = MotionPlan::buildConstrained(path, constraint, .6F);
+    NavigationAgentProfile agent;
+    agent.maximumSpeed = 3;
+    agent.maximumAcceleration = 8;
+    agent.maximumDeceleration = 12;
+    agent.maximumJerk = 64;
+    MovementController controller(agent);
+    if (!controller.setMotionPlan(plan) || !controller.hasTrajectory())
+        return false;
+    MovementState observed;
+    observed.position = path.points.front().position;
+    constexpr float dt = 1.F / 60;
+    for (int step = 0; step < 1800; ++step) {
+        const auto command = controller.update(observed, dt);
+        if (!command.valid || controller.progress().status == NavigationProgressStatus::stalled) {
+            return false;
+        }
+        if (command.reachedPathEnd)
+            return true;
+        if (command.desiredSpeed > agent.maximumSpeed + .001F
+            || command.desiredJerk.length() > agent.maximumJerk + .001F)
+            return false;
+        observed.acceleration = (command.desiredVelocity - observed.velocity) / dt;
+        observed.velocity = command.desiredVelocity;
+        observed.position += observed.velocity * dt;
+    }
+    return false;
+}
+
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+    ok &= require(
+        terminalCurve(),
+        "a sharp terminal curve must arrive without creep, overshoot stall or invalid commands");
     constexpr NavDomain zeroGravity = NavDomain::fromName("test.zero-gravity");
     NavigationAgentProfile directionalAgent;
     directionalAgent.domains = NavigationDomainSet{zeroGravity};

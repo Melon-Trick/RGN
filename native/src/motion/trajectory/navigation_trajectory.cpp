@@ -140,38 +140,53 @@ bool repairBoundaryKnots(const Path& source,
                          const TrajectoryConstraint& constraint,
                          float radius) {
     bool changed = false;
-    for (std::size_t index = 1; index + 1 < points.size(); ++index) {
-        if (!invalid[index] || attempted[index])
-            continue;
-        const Vec3 origin = source.points[index].position;
-        const Vec3 previous = points[index - 1] - origin;
-        const Vec3 next = points[index + 1] - origin;
-        const float previousLength = previous.length();
-        const float nextLength = next.length();
-        if (previousLength <= trajectoryEpsilon || nextLength <= trajectoryEpsilon)
-            continue;
-        // The midpoint of equal-length incident legs defines two opposite bisector candidates,
-        // each at most the shorter leg away. Prefer the outside of a concave turn, then try the
-        // inside for a convex boundary. No world-scale tolerance or new search is involved.
-        // Try this pair once per interior knot; endpoints and diagnostic Path stay fixed.
-        // Tangent shrinking alone cannot free a knot sitting on a corridor boundary.
-        const float legLength = std::min({previousLength,
-                                          nextLength,
-                                          distance(source.points[index - 1].position, origin),
-                                          distance(source.points[index + 1].position, origin)});
-        const Vec3 offset = (previous / previousLength + next / nextLength) * (0.5F * legLength);
-        // Densified straight boundary runs have no bisector until a neighboring corner moves.
-        // Do not consume their one attempt on a numerically zero offset.
-        if (offset.lengthSquared() <= trajectoryEpsilon * trajectoryEpsilon)
-            continue;
-        attempted[index] = 1;
-        for (const Vec3 candidate : {origin - offset, origin + offset}) {
-            if (candidate.finite() && constraint.contains(candidate)
-                && constraint.permitsSegment(points[index - 1], candidate, radius)
-                && constraint.permitsSegment(candidate, points[index + 1], radius)) {
-                points[index] = candidate;
-                changed = true;
-                break;
+    // Visit both directions: a repaired corner can free a preceding straight run
+    // in the same iteration. Each nonzero candidate pair is still attempted once.
+    for (int pass = 0; pass < 2; ++pass) {
+        for (std::size_t offsetIndex = 1; offsetIndex + 1 < points.size(); ++offsetIndex) {
+            const std::size_t index = pass == 0 ? offsetIndex : points.size() - 1 - offsetIndex;
+            if (!invalid[index] || attempted[index])
+                continue;
+            const Vec3 origin = source.points[index].position;
+            const Vec3 previous = points[index - 1] - origin;
+            const Vec3 next = points[index + 1] - origin;
+            const float previousLength = previous.length();
+            const float nextLength = next.length();
+            if (previousLength <= trajectoryEpsilon || nextLength <= trajectoryEpsilon)
+                continue;
+            // The midpoint of equal-length incident legs defines two opposite bisector candidates,
+            // each at most the shorter leg away. Prefer the outside of a concave turn, then try the
+            // inside for a convex boundary. No world-scale tolerance or new search is involved.
+            // Try this pair once per interior knot; endpoints and diagnostic Path stay fixed.
+            // Tangent shrinking alone cannot free a knot sitting on a corridor boundary.
+            const float legLength = std::min({previousLength,
+                                              nextLength,
+                                              distance(source.points[index - 1].position, origin),
+                                              distance(source.points[index + 1].position, origin)});
+            const Vec3 offset =
+                (previous / previousLength + next / nextLength) * (0.5F * legLength);
+            // Densified straight boundary runs have no bisector until a neighboring corner moves.
+            // Do not consume their one attempt on a numerically zero offset.
+            // Subdivision introduces coordinate-rounding bends on a straight run.
+            // Do not spend its one repair on that noise before its neighbour moves.
+            // This only selects candidates; the swept oracle keeps its exact limits.
+            const float coordinateScale = std::max({std::abs(origin.x),
+                                                    std::abs(origin.y),
+                                                    std::abs(origin.z),
+                                                    previousLength,
+                                                    nextLength});
+            const float rounding = 8 * std::numeric_limits<float>::epsilon() * coordinateScale;
+            if (offset.lengthSquared() <= rounding * rounding)
+                continue;
+            attempted[index] = 1;
+            for (const Vec3 candidate : {origin - offset, origin + offset}) {
+                if (candidate.finite() && constraint.contains(candidate)
+                    && constraint.permitsSegment(points[index - 1], candidate, radius)
+                    && constraint.permitsSegment(candidate, points[index + 1], radius)) {
+                    points[index] = candidate;
+                    changed = true;
+                    break;
+                }
             }
         }
     }

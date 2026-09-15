@@ -100,10 +100,10 @@ bool certifyRoundedStep(const MotionPlan& plan,
     // Every candidate must make progress, obey the original dynamics limits and
     // pass the unchanged support oracle after re-integration. Otherwise refuse.
     const auto projectedNext = next;
-    for (int mask = 0; mask < 8; ++mask) {
-        next = {mask & 1 ? projectedNext.x : originalNext.x,
-                mask & 2 ? projectedNext.y : originalNext.y,
-                mask & 4 ? projectedNext.z : originalNext.z};
+    for (unsigned mask = 0; mask < 8; ++mask) {
+        next = {mask & 1U ? projectedNext.x : originalNext.x,
+                mask & 2U ? projectedNext.y : originalNext.y,
+                mask & 4U ? projectedNext.z : originalNext.z};
         for (int x = -1; x <= 1; ++x)
             for (int y = -1; y <= 1; ++y)
                 for (int z = -1; z <= 1; ++z) {
@@ -209,7 +209,9 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
     const float slowdown =
         std::clamp(result.remainingDistance / settings.slowdownDistance, 0.0F, 1.0F);
     float maximumSpeed = agent.maximumSpeed;
-    if (target->curvature > 1.0e-6F)
+    // A visible terminal chord ends at rest: endpoint curvature must not impose
+    // an arbitrarily low cruise speed while returning from a small overshoot.
+    if (target->position != endpoint->position && target->curvature > 1.0e-6F)
         maximumSpeed =
             std::min(maximumSpeed, std::sqrt(agent.maximumAcceleration / target->curvature));
     const Vec3 requestedVelocity = direction * (maximumSpeed * slowdown);
@@ -356,7 +358,7 @@ MovementCommand MovementController::update(const MovementState& state, float del
     Vec3 requestedDirection = pathMotion.direction;
     // The follower exposes a filtered preview. Apply dynamics once, from the
     // geometric target and route speed, using the host's observed acceleration.
-    if (motionPlan_ && motionPlan_->constraint() && !hasTrajectory() && !pathMotion.reachedPathEnd)
+    if (motionPlan_ && motionPlan_->constraint() && !pathMotion.reachedPathEnd)
         requestedDirection = (pathMotion.target - state.position).normalized(0);
     if (requestedDirection.lengthSquared() < 1.0e-8F)
         requestedDirection = state.forward.normalized();
@@ -370,7 +372,7 @@ MovementCommand MovementController::update(const MovementState& state, float del
         requestedDirection = requestedFacing;
 
     float requestedSpeed = pathMotion.speed;
-    if (motionPlan_ && motionPlan_->constraint() && !hasTrajectory()) {
+    if (motionPlan_ && motionPlan_->constraint()) {
         const float targetDistance = distance(state.position, pathMotion.target);
         requestedSpeed =
             pathMotion.reachedPathEnd
@@ -378,13 +380,16 @@ MovementCommand MovementController::update(const MovementState& state, float del
                 : pathMotion.speedLimit
                       * std::clamp(
                           pathMotion.remainingDistance / settings_.slowdownDistance, 0.F, 1.F);
-        // Approach a retained/refined target, not just the final route endpoint.
+        // A discrete fallback may retain an indispensable corner. A fitted curve
+        // already supplies a curvature speed cap; its moving look-ahead is not a stop.
         // The 3/4 power reaches zero distance in finite time while its ideal
         // acceleration and jerk tend to zero. Actual dynamics remain bounded below.
-        requestedSpeed = std::min(
-            requestedSpeed,
-            pathMotion.speedLimit
-                * std::pow(std::min(1.F, targetDistance / settings_.slowdownDistance), .75F));
+        if (!hasTrajectory()) {
+            requestedSpeed = std::min(
+                requestedSpeed,
+                pathMotion.speedLimit
+                    * std::pow(std::min(1.F, targetDistance / settings_.slowdownDistance), .75F));
+        }
         requestedSpeed = std::min(requestedSpeed, targetDistance / deltaTime);
     }
     const Vec3 requestedVelocity = requestedDirection * requestedSpeed;
@@ -403,7 +408,7 @@ MovementCommand MovementController::update(const MovementState& state, float del
     if (velocityDelta.lengthSquared() > maximumVelocityDelta * maximumVelocityDelta)
         velocityDelta = velocityDelta.normalized() * maximumVelocityDelta;
     Vec3 requestedAcceleration = velocityDelta / deltaTime;
-    if (motionPlan_ && motionPlan_->constraint() && !hasTrajectory()) {
+    if (motionPlan_ && motionPlan_->constraint()) {
         // Reserve velocity error for ramping acceleration back down under the
         // jerk bound. A pure acceleration clamp otherwise overshoots and oscillates.
         // a^2 / (2 J) is the velocity consumed by that ramp; retain a factor-two margin.

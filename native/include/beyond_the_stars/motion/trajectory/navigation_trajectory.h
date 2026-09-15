@@ -68,6 +68,8 @@ enum class NavigationTrajectoryBuildStatus {
 /// displacement is bounded by the shorter source leg; endpoints and the complete source Path remain
 /// unchanged. Both incident chords must pass the oracle before the candidate is retained, and all
 /// cubic spans are then recertified with shared knot tangents. There is no new provider search.
+/// Forward and reverse visits propagate repairs through aligned subdivisions. Coordinate-rounding
+/// offsets do not consume a knot's single candidate pair; no collision tolerance is changed.
 /// Scratch remains O(source points + samples); knot repair adds at most four swept-chord checks
 /// per interior source point over the whole build, within the existing repair iterations.
 /// Failure returns a NavigationTrajectoryBuildStatus and never publishes a partially
