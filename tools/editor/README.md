@@ -76,8 +76,23 @@ entrepôt, ville, corniche, escaliers, rampe, parkours, chutes, échelle, escala
 foules et vol 3D. Ouvrir n'importe quel JSON avec **Importer** pour rejouer ou
 modifier ses objets et agents. Le générateur `campaign/generate_maps.py` écrit
 des scènes, sans réimplémenter la navigation. Le manifeste conserve leurs SHA-256
-et un budget de 18 000 pas par cas. Le dernier lot valide **19/24 cartes** ; les cinq
-échecs restent des échecs, avec leurs rapports et leurs traces.
+et un budget de 18 000 pas par cas. Le lot de fluidité valide **24/24 cartes**,
+plus **24 variantes** dans les deux sens et après édition du terrain.
+Les anciens échecs restent conservés dans les preuves.
+
+`--all` applique aussi `campaign/quality-policy.json` : durée maximale par carte,
+vitesse maximale de l'agent et absence de longues phases au ralenti entre objectifs.
+Pour les trajets continus, une phase sous 20 % de la vitesse maximale ne doit pas
+dépasser 0,5 s ; le cumul est limité à 0,5 s par étape du programme. Les approches
+finales sont exclues de cette mesure. Les cartes avec actions ont un budget de
+durée distinct, car les sauts, rails et atterrissages imposent leurs propres vitesses.
+`--quality-policy chemin.json` permet de fournir une autre politique, aussi pour
+une scène seule. Une arrivée hors critères renvoie un échec et conserve les mesures.
+CTest exécute le catalogue entier avec `editor-campaign`, et les variantes des
+six régressions avec `editor-fluidity`. Chaque campagne conserve un nouveau dossier
+de rapports ; un second lancement n'écrase pas les preuves du premier.
+Ces bornes détectent les régressions du catalogue, sans certifier un mouvement
+optimal ou une simulation physique complète dans tout monde.
 
 Le code de sortie Python vaut 0 uniquement si toutes les arrivées attendues sont
 obtenues sans échec détecté. Cela ne certifie pas la dynamique physique.
@@ -349,7 +364,9 @@ recalcule chaque étape depuis la position courante, sans téléportation ; `run
 appelle les providers, MotionPlan, MovementController et LocalAvoidanceSystem natifs.
 `action_session` raccorde NavigationService et `action_trajectory` l'exécution des
 franchissements par l'hôte ; les arcs/rails et leurs résultats restent inspectables.
-`actor_body` partage dimensions, géométrie et forme native d'avoidance ;
+`ground_motion` prépare le gabarit réel dans le corridor conservé, avec le budget
+de marche de l'agent et les sweeps du terrain source ; `actor_body` partage
+dimensions, géométrie et forme native d'avoidance ;
 `terrain_brush` partage l'application des quatre pinceaux et soude le lissage par
 coordonnées communes. `scene_edit` possède le geste de déplacement testable sans interface ; `scene_input`
 traduit les événements souris, `actor_panel` possède les popups et programmes.

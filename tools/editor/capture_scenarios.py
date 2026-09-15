@@ -4,9 +4,8 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -26,7 +25,7 @@ def main():
 
     def run(name, command, expected=0):
         result = subprocess.run([str(value) for value in command], cwd=ROOT,
-                                capture_output=True, timeout=180)
+                                capture_output=True, timeout=180, check=False)
         (output / (name + '.log')).write_bytes(result.stdout + result.stderr)
         if result.returncode != expected:
             raise subprocess.CalledProcessError(result.returncode, command, result.stdout, result.stderr)

@@ -9,6 +9,7 @@ namespace bts_editor {
 struct BodyContact {
     Vec3 position{};
     float penetration{}, fraction{};
+    Vec3 normal{};
 };
 // Collision queries against source geometry, independent of the navigation mesh.
 // These are swept rigid shapes, not a gravity/contact-response simulation.

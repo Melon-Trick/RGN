@@ -49,6 +49,19 @@ def main():
         (work / "bounded/warehouse-chicanes.json").read_text(encoding="utf-8")
     )
     assert bounded["steps"] == 2 and bounded["navigation"] == "incomplete"
+    policy_path = ROOT / "tools/editor/campaign/quality-policy.json"
+    policy = json.loads(policy_path.read_text(encoding="utf-8"))
+    policy["maximum_simulation_s"][source.stem] = 1
+    strict = work / "strict-quality.json"
+    strict.write_text(json.dumps(policy), encoding="utf-8")
+    run(
+        "quality-refusal",
+        [str(source), "--quality-policy", str(strict), "--output", str(work / "slow")],
+        1,
+    )
+    quality = json.loads((work / "slow/summary.json").read_text(encoding="utf-8"))
+    assert quality["cases"][0]["navigation"] == "succeeded"
+    assert quality["cases"][0]["quality_failures"] and not quality["passed"]
     manifest = work / "manifest.json"
     item = {
         "id": "warehouse",

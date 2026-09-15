@@ -11,6 +11,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from campaign.quality import evaluate
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -53,12 +55,17 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--steps", type=int, default=18000)
     parser.add_argument("--timeout", type=float, default=180)
+    parser.add_argument("--quality-policy", type=Path)
     args = parser.parse_args()
     if bool(args.scene) == args.all:
         parser.error("Choose one scene or --all")
     if not 0 <= args.steps <= 100000 or args.timeout <= 0:
         parser.error("Invalid step/time budget")
     program = (args.executable or executable()).resolve()
+    policy_path = args.quality_policy
+    if args.all and policy_path is None:
+        policy_path = Path(__file__).parent / "campaign/quality-policy.json"
+    policy = json.loads(policy_path.read_text(encoding="utf-8")) if policy_path else None
     if args.all:
         catalog = json.loads(args.manifest.read_text(encoding="utf-8"))
         if catalog["schema"] != 1:
@@ -92,6 +99,7 @@ def main():
         "executable_sha256": hashlib.sha256(program.read_bytes()).hexdigest(),
         "passed": False,
         "cases": [],
+        "quality_policy": policy,
     }
     summary_path = args.output / "summary.json"
 
@@ -151,6 +159,9 @@ def main():
                 and report["navigation"] == case["expected"]
                 and not any(a["first_failure"] for a in report["agents"])
             )
+            if policy:
+                row["quality_failures"] = evaluate(report, case["id"], policy)
+                row["passed"] = row["passed"] and not row["quality_failures"]
         except (subprocess.TimeoutExpired, OSError, ValueError, KeyError) as error:
             row["error"] = str(error)
         row["elapsed_s"] = time.perf_counter() - started

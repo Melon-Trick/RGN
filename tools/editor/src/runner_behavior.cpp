@@ -16,6 +16,7 @@
 #include <bts_editor/agent_capabilities.h>
 #include <bts_editor/behavior.h>
 #include <bts_editor/document.h>
+#include <bts_editor/ground_motion.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/timing.h>
 
@@ -88,7 +89,13 @@ bool Runner::planLeg(ActorState& state,
         }
         if (state.route.path.discontinuities.empty()) {
             const auto plan =
-                ground_ ? MotionPlan::buildGround(state.route.path, profile.radius, profile.height)
+                ground_ ? prepareGroundMotion(
+                              state.route.path,
+                              definition,
+                              profile.radius,
+                              definition.capabilities.groundSettings(document.ground).maximumClimb,
+                              bodyAudit_,
+                              definition.controller.motionPlan)
                         : MotionPlan::buildConstrained(state.route.path,
                                                        std::make_shared<VolumeTrajectoryConstraint>(
                                                            volume_->immutableSnapshot()),

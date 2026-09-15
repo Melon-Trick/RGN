@@ -88,13 +88,18 @@ std::optional<BodyContact> collide(const JPH::Shape& moving,
                                                  overlapSettings,
                                                  overlap);
     if (overlap.HadHit() && overlap.mHit.mPenetrationDepth > BodyAudit::penetrationTolerance)
-        return BodyContact{
-            vector(overlap.mHit.mContactPointOn2), overlap.mHit.mPenetrationDepth, 0};
+        return BodyContact{vector(overlap.mHit.mContactPointOn2),
+                           overlap.mHit.mPenetrationDepth,
+                           0,
+                           vector(-overlap.mHit.mPenetrationAxis.NormalizedOr(JPH::Vec3::sZero()))};
     if (displacement.length() == 0)
         return std::nullopt;
     JPH::ShapeCastSettings settings;
     settings.SetBackFaceMode(JPH::EBackFaceMode::CollideWithBackFaces);
     settings.mReturnDeepestPoint = true;
+    // GJK's default 0.1 mm convergence error can turn a tangent capsule cast into
+    // an inward normal. Resolve it below the unchanged 1 mm penetration tolerance.
+    settings.mCollisionTolerance = BodyAudit::penetrationTolerance * .001F;
     JPH::AllHitCollisionCollector<JPH::CastShapeCollector> sweep;
     JPH::CollisionDispatch::sCastShapeVsShapeWorldSpace(
         JPH::ShapeCast(&moving, JPH::Vec3::sReplicate(1), from, vector(displacement)),
@@ -128,7 +133,8 @@ std::optional<BodyContact> collide(const JPH::Shape& moving,
                 && faceNormal.GetY() == 0
                 && hit.mContactPointOn2.GetZ() <= bottom.GetZ() + BodyAudit::penetrationTolerance)
                 continue;
-            return BodyContact{vector(hit.mContactPointOn2), hit.mPenetrationDepth, hit.mFraction};
+            return BodyContact{
+                vector(hit.mContactPointOn2), hit.mPenetrationDepth, hit.mFraction, vector(-axis)};
         }
     }
     return std::nullopt;

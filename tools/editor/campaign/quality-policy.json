@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "continuous": {
+    "maximum_slow_episode_s": 0.5,
+    "maximum_slow_s_per_leg": 0.5,
+    "speed_rounding_m_s": 0.001
+  },
+  "maximum_simulation_s": {
+    "warehouse-chicanes": 22.762,
+    "canyon-ledge": 21.112,
+    "city-blocks": 30,
+    "serpentine-walls": 26.078,
+    "slalom-gates": 27.526,
+    "under-viaduct": 15.557,
+    "jump-ravine": 17.88,
+    "parkour-islands": 23.486,
+    "jump-drop-sequence": 22.796,
+    "fall-terraces": 18.756,
+    "ladder-loading-dock": 11.938,
+    "climb-lookout": 13.032,
+    "avoidance-crossroads": 13.571,
+    "avoidance-convoy": 13.116,
+    "avoidance-opposed-hall": 13.857,
+    "flight-asteroids": 24.008,
+    "flight-offset-rings": 17.375,
+    "flight-shaft": 13.908,
+    "flight-station-decks": 21.887,
+    "stair-terrace": 16,
+    "ramp-catwalk": 16,
+    "avoidance-patrols": 45,
+    "flight-swarm": 23,
+    "flight-reactor-spiral": 140
+  }
+}

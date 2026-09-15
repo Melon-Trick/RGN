@@ -99,7 +99,7 @@ private:
               float penetration = 0);
     RunReport report_;
     RunTimeline timeline_;
-    std::unique_ptr<BodyAudit> bodyAudit_;
+    std::shared_ptr<BodyAudit> bodyAudit_;
     bool planLeg(ActorState& state,
                  const ActorDefinition& definition,
                  const Document& document,

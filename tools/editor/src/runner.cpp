@@ -101,7 +101,7 @@ bool Runner::rebuild(const Document& document) {
     buildMetrics.debugMs = elapsedMilliseconds(debugStarted);
     const auto collisionStarted = Clock::now();
     try {
-        bodyAudit_ = std::make_unique<BodyAudit>(document.triangles);
+        bodyAudit_ = std::make_shared<BodyAudit>(document.triangles);
     } catch (const std::exception& error) {
         report_.error = error.what();
         message = report_.error;
@@ -245,8 +245,10 @@ bool Runner::stepFrame(const Document& document) {
                 && actor.controller.progress().status == NavigationProgressStatus::stalled)
                 actor.status = "Bloque : progression nulle";
         }
-        if (!avoidance_->setPreferredVelocity(actor.avoidanceId,
-                                              actor.arrived ? Vec3{} : actor.preferred))
+        if (!avoidance_->setPreferredVelocity(
+                actor.avoidanceId,
+                actor.arrived && (actor.parked || actor.waitRemaining > 0) ? Vec3{}
+                                                                           : actor.preferred))
             return false;
     }
     if (!(volume_ ? avoidance_->step(*volume_) : avoidance_->step()))
@@ -332,6 +334,8 @@ bool Runner::stepFrame(const Document& document) {
                 return false;
         }
         actor.acceleration = (actor.velocity - previousVelocity) / timeStep;
+        if (actor.arrived && (actor.parked || actor.waitRemaining > 0))
+            actor.acceleration = {};
         // The kinematic action ends at a held landing, with no retained airborne
         // velocity/acceleration for the following ground segment. This is a host
         // landing policy, not a simulated contact impulse.

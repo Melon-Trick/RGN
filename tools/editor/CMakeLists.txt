@@ -11,7 +11,7 @@ target_include_directories(bts_editor_model PUBLIC include
 target_include_directories(bts_editor_model SYSTEM PUBLIC
     "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
 target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native PRIVATE Jolt)
-target_sources(bts_editor_model PRIVATE src/scene_job.cpp)
+target_sources(bts_editor_model PRIVATE src/scene_job.cpp src/ground_motion.cpp)
 target_include_directories(bts_editor_model SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
 bts_enable_clang_tidy(bts_editor_model)
 
@@ -77,6 +77,11 @@ if(Python3_Interpreter_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/headless_contracts.py"
         "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/headless-contracts")
     set_tests_properties(beyond-the-stars.editor-headless-launcher PROPERTIES LABELS "editor;headless" TIMEOUT 120)
+    add_test(NAME beyond-the-stars.editor-campaign COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/campaign_contracts.py"
+        "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/campaign-contracts")
+    set_tests_properties(beyond-the-stars.editor-campaign PROPERTIES
+        LABELS "editor;headless;navigation;regression" TIMEOUT 300)
 endif()
 add_executable(beyond-the-stars.editor-report-tests tests/report_tests.cpp)
 target_link_libraries(beyond-the-stars.editor-report-tests PRIVATE bts_editor_model)
@@ -96,6 +101,14 @@ add_test(NAME beyond-the-stars.editor-port COMMAND beyond-the-stars.editor-port-
     "${CMAKE_CURRENT_BINARY_DIR}/port-contracts")
 set_tests_properties(beyond-the-stars.editor-port PROPERTIES LABELS "editor;navigation;collision;regression" TIMEOUT 240)
 add_executable(beyond-the-stars.editor-job-tests tests/scene_job_tests.cpp)
+add_executable(beyond-the-stars.editor-fluidity-tests tests/fluidity_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-fluidity-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-fluidity-tests)
+add_test(NAME beyond-the-stars.editor-fluidity COMMAND beyond-the-stars.editor-fluidity-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
+    "${CMAKE_CURRENT_BINARY_DIR}/fluidity-contracts")
+set_tests_properties(beyond-the-stars.editor-fluidity PROPERTIES
+    LABELS "editor;navigation;collision;regression" TIMEOUT 240)
 target_link_libraries(beyond-the-stars.editor-job-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-job-tests)
 add_test(NAME beyond-the-stars.editor-jobs COMMAND beyond-the-stars.editor-job-tests "${CMAKE_CURRENT_BINARY_DIR}/job-contracts")
