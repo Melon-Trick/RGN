@@ -3955,6 +3955,27 @@ confort universel : KIN-001 et EDIT-001 demeurent partiels.
 
 ## Éditeur PC — EDIT-001
 
+### Fluidité et gabarits — 15 septembre 2026
+
+Le contrôleur applique une seule fois les limites de dynamique au suivi contraint.
+Une cible mobile de courbe n'est pas un point d'arrêt ; la courbure du dernier
+knot ne plafonne pas indéfiniment le retour vers l'arrivée. Les programmes sans
+pause conservent leur vitesse entre étapes. Les réparations de courbe visitent
+les subdivisions dans les deux sens ; les déplacements dus aux seuls arrondis
+ne consomment pas leur unique tentative. L'oracle géométrique reste inchangé.
+
+L'hôte ajoute une contrainte corporelle retenue : corridor Ground et sweeps Jolt
+du terrain source doivent tous deux accepter le mouvement. La hauteur de marche
+autorisée borne la correction des points, sans autoriser un lien interdit. Le
+plan conserve le corps et le terrain immuable ; le rapport garde la route source.
+Les contacts rasants utilisent une convergence Jolt plus précise, avec la même
+tolérance de pénétration de 1 mm. Ce modèle reste cinématique.
+
+Le runner de l'éditeur exécute les cartes de test. Une politique JSON indépendante
+compare leurs durées et leur fluidité ; les traces négatives restent archivées.
+Les assertions de variantes complètent les contrats Recast et les benchmarks,
+sans les remplacer ni changer leurs seuils.
+
 ### Exécution reproductible — 15 septembre 2026
 
 Le produit graphique et `editor-report` lient le même `bts_editor_model`.

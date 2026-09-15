@@ -1327,15 +1327,22 @@ possède un job isolé et un résultat associé à sa révision ; le runner head
 le même modèle que l'interface, avec des conditions d'arrêt partagées. La parité
 est vérifiée sur 24 cartes, dont 19 arrivent sans échec. [Preuves](test/benchmarks/reports/port-navigation-20260915/README.md).
 
-**Prochaines corrections :** collisions de contremarche et de raccord rampe/passerelle,
-virage refusé de `avoidance-patrols` (également seul), approche finale bloquée de
-`flight-swarm`, commande invalide de `flight-reactor-spiral`. Les anciens contrats
-boîte/capsule et d'indépendance du second agent de saut échouent encore. Ce dernier
+**Lot fluidité du 15 septembre :** les cinq refus initiaux sont corrigés :
+24/24 cartes et 24 variantes (sens et terrain modifié) passent sur Windows/Linux
+ARM64. Le contrôleur évite le double filtrage et le freinage de chaque cible mobile ;
+les réparations des courbes se propagent dans les deux sens. Le gabarit réel est
+vérifié dès la préparation Ground, avec le budget de marche autorisé. Les contacts
+rasants sont résolus avec une précision Jolt plus stricte, sans agrandir la tolérance.
+La ville passe de 43,18 à 25,68 s. Une politique JSON refuse les régressions de
+durée, de vitesse et les longues phases au ralenti. [Preuves](test/benchmarks/reports/map-fluidity-20260915/README.md).
+
+**Prochaines corrections :** l'ancien contrat d'indépendance du second agent de saut
+échoue encore ; le contrat boîte/capsule passe dans ce lot. Le saut
 expose un lien projeté d'environ 4,17 m pour une capacité de 4 m ; la marge d'une
 cellule appliquée à la génération ne doit pas servir à augmenter le droit de l'agent.
 Le coût du port vient majoritairement du maillage détaillé, construit deux fois ;
 le job évite le blocage de l'interface mais ne supprime pas ces calculs. Copie de
-gros documents, annulation, physique des contacts et confort restent à traiter.
+gros documents, annulation, physique des contacts et confort global restent à traiter.
 
 Lanceurs : 9 contrôles réels passent sous PowerShell 5.1/7 et WSLg, avec captures et erreurs attendues. La panne nulle signalée reste non reproduite ; la dépendance à la propriété .NET est retirée et les erreurs indiquent leur ligne. [Preuves et limites](test/benchmarks/reports/editor-launcher-hosts-20260915/README.md).
 

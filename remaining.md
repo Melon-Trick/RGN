@@ -81,10 +81,12 @@ streaming contre 211 points monolithiques. Les reproductions natives et le corpu
 - [x] Mesurer les phases de reconstruction et déporter import/build dans un job isolé ; refuser un résultat périmé, préserver l'ancienne scène sur erreur de lecture et garder éditable un terrain dont la construction native échoue. Contrats de job et comparaison graphique/sans interface retenus dans le même lot.
 - [ ] Réduire les deux constructions de maillage détaillé du port, mesurer les très gros imports et permettre l'annulation ; la copie de géométrie reste synchrone.
 - [x] Fournir 24 cartes distinctes, un runner sans dépendances graphiques et des rapports/captures. Comparaison GUI/headless exacte hors temps de calcul : 24/24 ; génération Windows/Linux identique après sérialisation float32, sans changement des résultats natifs.
-- [ ] Obtenir 24 arrivées sans échec : 19/24 actuellement. Corriger `stair-terrace`, `ramp-catwalk`, `avoidance-patrols`, `flight-swarm`, `flight-reactor-spiral`, puis ajouter des critères de fluidité revus par scénario.
+- [x] Obtenir 24 arrivées sans échec et ajouter les critères de fluidité du catalogue : 24/24 cartes et 24 variantes sur Windows/Linux ARM64 (six régressions, deux sens, terrain initial/modifié). Durées, vitesse et épisodes au ralenti sont contrôlés par une politique JSON ; [preuves](test/benchmarks/reports/map-fluidity-20260915/README.md).
+- [ ] Étendre la garantie de confort au-delà de ce catalogue : actions, contraintes dynamiques d'avoidance et simulation physique complète. Les budgets de durée et les contrôles de contact ne constituent pas une preuve universelle de trajectoire optimale.
 - [ ] Fermer la non-régression historique de ce lot : 89 contrats fonctionnels par version passent, mais streaming dépasse 320 ms et les routes strictes changent après réparation des arrondis. Conserver le refus et examiner les captures/mesures, sans modifier les seuils.
 - [x] Rejouer les 85 contrats natifs Windows/Linux, le corpus Recast, Java ABI/FFM, le lint Python, clang-tidy (18 unités modifiées) et la revue complète de duplication. Conserver les deux échecs éditeur historiques restants, sans relever leurs seuils.
-- [ ] Fermer les refus historiques boîte/capsule et second agent de saut ; le lien projeté du second dépasse la limite de 4 m (environ 4,17 m).
+- [x] Rejouer le contrat historique boîte/capsule : il passe sur Windows/Linux dans le lot fluidité.
+- [ ] Fermer le refus historique du second agent de saut ; le lien projeté dépasse la limite de 4 m (environ 4,17 m).
 - [x] Vérifier les 112 entrées de la table C dans les downcalls Java et corriger la documentation Ground obsolète d'après le contrat FFM exécuté.
 - [ ] Terminer l'inventaire sémantique de toutes les fonctions publiques C++ et de leurs équivalents C/Java ; l'audit des downcalls ne constitue pas cette preuve de couverture complète.
 

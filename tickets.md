@@ -14,14 +14,15 @@ plus les régressions éditeur Windows/Linux ; [preuves](test/benchmarks/reports
 
 ## Suite prioritaire
 
-Lot éditeur du 15 septembre : port corrigé, jobs d'import/build, 24 cartes et runner
-headless partagés ; parité graphique/sans interface 24/24, arrivées 19/24. La suite
-concrète est la résolution des marches/raccords physiques, des virages de patrouille
-et des deux refus de vol. Les résultats négatifs et limites restent dans
-[le rapport](test/benchmarks/reports/port-navigation-20260915/README.md).
-Le contrôle historique du lot passe les 89 contrats par version ; la campagne
-globale reste refusée par le plafond streaming et les routes strictement différentes.
-Le diagnostic conserve des pics au-dessus de 320 ms sur le candidat et l'ancienne version.
+Lot fluidité du 15 septembre : 24/24 cartes et 24 variantes passent sous Windows
+et Linux ARM64, avec une politique de durée/vitesse/ralentissement. Les cinq refus
+initiaux et les longues phases lentes en ville sont corrigés. Le lien de saut
+historique au-delà de la portée reste ouvert, ainsi que la simulation physique
+complète ; [preuves](test/benchmarks/reports/map-fluidity-20260915/README.md).
+Le lot fluidité passe la campagne globale contre `8f7ecbbb` : 21 benchmarks,
+contrats, streaming et catalogues. Le lot port précédent conserve son refus sur
+le plafond streaming et les routes strictement différentes ; ce nouveau passage
+ne résout pas rétroactivement ses écarts ni la dette d'horloge REG-002.
 
 1. **REG-002** : établir une horloge de référence fiable après la divergence d'environ 9 % observée entre WSL et Windows, également hors du moteur ; ne pas relancer les campagnes jusqu'au vert ni recalibrer les seuils.
    **STREAM-001** : traiter le support des jonctions et les écarts numériques révélés par l’audit strict ; examiner les trois paires supplémentaires et 49 différences d’actions, indépendamment du diagnostic temporel.
@@ -32,7 +33,7 @@ Le diagnostic conserve des pics au-dessus de 320 ms sur le candidat et l'ancienn
 
 | Ticket | Type | Statut | Acquis | Prochaine action / limite | Preuve |
 | --- | --- | --- | --- | --- | --- |
-| [EDIT-001](debt.md#edit-001) | fonctionnalité | Partiel | Éditeur, actions, rapports et chronologie ; port rejoué sur 16 parcours ; imports/builds asynchrones ; 24 cartes, runner headless sans dépendance graphique et parité GUI/headless vérifiée | 19/24 arrivées : marches, raccord rampe, patrouille et deux cas de vol refusés ; deux anciens échecs ARM64 subsistent (corps mixtes, lien au-delà de la portée) ; coût des maillages détaillés, grands imports, physique/contact, alternatives, streaming/hiérarchie et macOS restent ouverts | [Port et campagne](test/benchmarks/reports/port-navigation-20260915/README.md), [lanceurs](test/benchmarks/reports/editor-launcher-hosts-20260915/README.md) |
+| [EDIT-001](debt.md#edit-001) | fonctionnalité | Partiel | 24/24 cartes et 24 variantes Windows/Linux ; fluidité contrôlée par JSON ; corps réels dans le corridor ; imports/builds asynchrones et runner headless partagé | Lien historique au-delà de la portée ; coût des maillages détaillés, grands imports, physique/contact, confort global, alternatives, streaming/hiérarchie et macOS restent ouverts | [Fluidité](test/benchmarks/reports/map-fluidity-20260915/README.md), [port](test/benchmarks/reports/port-navigation-20260915/README.md) |
 | [STREAM-001](debt.md#stream-001) | bug | Partiel | 88 tests fonctionnels ; campagne globale du 14 septembre acceptée ; 1 536 comparaisons ; endpoints exacts préservés | Endpoints exacts corrigés ; audit strict refusé sur 2 110 points : plages de jonction et arrondis à examiner ; six extras, 49 écarts d’actions et campagne temporelle encore ouverts | [Audit et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md), [estimations](test/benchmarks/reports/ground-estimates-20260914/README.md) |
 | [LINT-002](debt.md#lint-002) | qualité | Ouvert | 254/270 unités passent ; 21 diagnostics sur 16 unités restent | Traiter les diagnostics, conserver les contrats des fixtures et refaire le scan global | [Dernier état](test/benchmarks/reports/morton-lut/README.md) |
 | [REG-002](debt.md#reg-002) | validation | Partiel | Contrôles partagés et diagnostic de timer interne ; 42 tests Windows/WSL ; pic streaming reproduit, divergence WSL/Windows d'environ 9 % observée avec OpenSSL et attente | Établir une horloge de référence fiable ; ne pas déduire les attentes par CPU moins temps écoulé ni appliquer une correction empirique ; origine des pics non établie | [Mesures et expériences indépendantes](test/benchmarks/reports/stream-diagnostic-20260914/README.md), [catalogues](test/benchmarks/reports/catalog-controls-20260914/README.md) |

@@ -50,8 +50,11 @@ Run the editable 24-map catalog **without opening a window** with
 `python tools/editor/headless.py --all`. The headless executable and GUI share
 the same fixed-step runner; their report comparison is a separate desktop test.
 Use the `editor-headless` CMake preset to build without graphics dependencies.
-The current catalog retains five failing scenarios (19/24 arrivals); its nonzero
-exit keeps those failures visible. See the [commands and limits](tools/editor/README.md#tester-toutes-les-cartes-sans-fenêtre).
+The current catalog passes all 24 scenarios and 24 additional route/terrain variants
+on Windows and Linux ARM64. Configurable duration, speed and slowdown checks turn
+an arrival outside the quality policy into a campaign failure. See the
+[retained evidence](test/benchmarks/reports/map-fluidity-20260915/README.md) and
+[commands and limits](tools/editor/README.md#tester-toutes-les-cartes-sans-fenêtre).
 
 ## Native package
 
