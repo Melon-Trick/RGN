@@ -1397,3 +1397,8 @@ agent de saut et commande native du mur au pas 1865. Le test original de
 `4a2111a6`, recompilé contre le modèle inchangé, reproduit le chevauchement.
 Les résultats x64 précédents ne couvrent donc pas cette plateforme. Ne pas
 cocher la validation globale ; [preuves](test/benchmarks/reports/minecraft-removal-20260915/README.md).
+
+Lanceur Windows : absence de CMake global reproduite dans PowerShell 5.1, puis
+corrigée par découverte du cache et des outils locaux. Lancement depuis
+`tools/editor`, sans build et avec build neuf ARM64 dans un chemin contenant
+des espaces validés. [Preuves](test/benchmarks/reports/editor-launcher-20260915/README.md).

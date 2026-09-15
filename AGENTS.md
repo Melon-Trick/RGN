@@ -45,6 +45,7 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 - `native/tools` still contains the CMake/CI soak simulator; it is not deprecated by its location.
 - Reference worktrees under `build/` are validation inputs. Do not register them as additional IDE
   VCS roots: doing so displays the same Git history twice. Their detached HEAD can be intentional.
+  Nested tool clones also stay outside the IDE VCS roots; show only the main repository there.
 - Before a WSL campaign, verify `git -C <reference> rev-parse HEAD` there. A Windows-created
   worktree may need a relative `.git` link; preserve compatibility with the installed Git versions
   and do not upgrade the common repository format merely to repair that link.

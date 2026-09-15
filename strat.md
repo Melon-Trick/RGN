@@ -3955,6 +3955,12 @@ confort universel : KIN-001 et EDIT-001 demeurent partiels.
 
 ## Éditeur PC — EDIT-001
 
+Le lanceur Windows réutilise les outils locaux et un build éditeur appartenant
+à ce checkout. Les références détachées de validation ne sont ni des builds
+à sélectionner automatiquement ni des branches de développement. Un dossier
+explicitement choisi garde son générateur et ses compilateurs.
+[Reproduction et lancements](test/benchmarks/reports/editor-launcher-20260915/README.md).
+
 L'éditeur reste un consommateur du moteur : `Document` possède la scène, `Runner`
 les providers/plans/contrôleurs/ORCA, l'interface et le rendu ne recalculent pas la
 navigation. C++20 évite une seconde API de bindings ; ImGui docking et Sokol isolent

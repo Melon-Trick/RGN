@@ -303,6 +303,8 @@ Recast externe et la génération CTest en 7,75 s (`build/visual-automation-nati
 
 ## Éditeur de bureau — EDIT-001 (14 septembre 2026)
 
+- [x] Lancer depuis `tools/editor` sans CMake global ni CLion : découvrir les outils du dépôt, réutiliser le build éditeur de ce checkout et conserver les chemins de l’appelant. [Lancements natifs et reproduction](test/benchmarks/reports/editor-launcher-20260915/README.md).
+
 - [ ] Corriger les trois échecs ARM64 du lot précédent : séparation boîte/capsule, admission de deux agents aux sauts différents, commande native du mur au pas 1865. Les tests sont conservés ; le premier est également reproduit avec le test original de `4a2111a6`. [Rapports Windows/Linux](test/benchmarks/reports/minecraft-removal-20260915/README.md).
 
 - [x] Refuser l'exécution des départs dont les corps se chevauchent après projection, y compris immobiles et paires d'agents ; recontrôler au reset. [Régression rouge/verte, Windows/Linux et corpus](test/benchmarks/reports/editor-start-20260914/README.md). Pas de placement libre automatique ni de garantie physique globale.

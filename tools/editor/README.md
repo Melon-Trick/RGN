@@ -25,7 +25,13 @@ Sous Linux/WSL ou macOS :
 Les scripts configurent le preset `editor`, compilent la cible existante puis la
 lancent. `-SkipBuild` / `--skip-build` réutilise le binaire. Les chemins de scène
 et les arguments natifs (`--view`, `--capture`, etc.) restent relatifs au dossier
-d'appel. PowerShell découvre aussi les outils fournis avec CLion ; Linux requiert
+d'appel. PowerShell découvre aussi CMake dans le cache de build, les outils sous
+`build/toolchains` et ceux fournis avec CLion. LLVM-MinGW local est sélectionné
+selon l’architecture Windows, avec Ninja, pour un nouveau build sans compilateur imposé.
+Si `build/Windows/editor` n’est pas configuré, le lanceur réutilise un build
+`native-dev` ou `ide-dev` de ce dépôt ayant l’éditeur activé. Un `-BuildDirectory`
+explicite reste prioritaire. Depuis `tools/editor`, lancer simplement `.\run.ps1`.
+Linux requiert
 les bibliothèques graphiques listées ci-dessous. Sous WSL, une session WSLg est
 nécessaire pour afficher la fenêtre. L'éditeur ne dépend pas de Rerun.
 Fermer l'instance Windows avant de recompiler son exécutable, ou utiliser
