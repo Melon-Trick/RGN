@@ -224,21 +224,6 @@ bool NavigationTestVolume::generate() {
     return true;
 }
 
-float NavigationTestVolume::estimatedOcclusionFraction() const noexcept {
-    const Vec3 size = settings_.bounds.size();
-    const double total =
-        static_cast<double>(size.x) * static_cast<double>(size.y) * static_cast<double>(size.z);
-    if (!(total > 0.0))
-        return 0.0F;
-    double occupied = 0.0;
-    for (const Aabb& obstacle : obstacles_) {
-        const Vec3 obstacleSize = obstacle.size();
-        occupied += static_cast<double>(obstacleSize.x) * static_cast<double>(obstacleSize.y)
-                    * static_cast<double>(obstacleSize.z);
-    }
-    return static_cast<float>(std::min(1.0, occupied / total));
-}
-
 BuildResult NavigationTestVolume::build(VolumeBuildSettings settings) const {
     if (!settings_.valid())
         return {{}, BuildError::invalidData, "invalid procedural test-volume settings"};

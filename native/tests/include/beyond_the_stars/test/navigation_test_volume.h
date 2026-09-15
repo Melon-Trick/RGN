@@ -66,7 +66,6 @@ public:
     [[nodiscard]] const std::vector<Aabb>& obstacles() const noexcept {
         return obstacles_;
     }
-    [[nodiscard]] float estimatedOcclusionFraction() const noexcept;
     [[nodiscard]] const std::string& error() const noexcept {
         return error_;
     }
