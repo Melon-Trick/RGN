@@ -212,6 +212,7 @@ set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_builder.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_provider.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_query.cpp"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_surface_rounding.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_corridor_capture.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_debug.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_query_trace_scope.cpp"

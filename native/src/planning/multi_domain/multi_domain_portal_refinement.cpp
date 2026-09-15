@@ -1,5 +1,6 @@
 #include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/foundation/planar_orientation.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
@@ -26,12 +27,7 @@ struct Corner {
     std::size_t portal{};
 };
 
-double area(Vec3 a, Vec3 b, Vec3 c) noexcept {
-    return (static_cast<double>(b.x) - static_cast<double>(a.x))
-               * (static_cast<double>(c.y) - static_cast<double>(a.y))
-           - (static_cast<double>(b.y) - static_cast<double>(a.y))
-                 * (static_cast<double>(c.x) - static_cast<double>(a.x));
-}
+using foundation_detail::signedAreaXY;
 
 bool sameXY(Vec3 a, Vec3 b) noexcept {
     return a.x == b.x && a.y == b.y;
@@ -64,9 +60,9 @@ foundation_detail::BudgetVector<Corner> funnel(std::span<const NavigationTransit
             return {};
         const Vec3 nextLeft = index <= portals.size() ? portals[index - 1].entry[0] : goal;
         const Vec3 nextRight = index <= portals.size() ? portals[index - 1].entry[1] : goal;
-        if (area(apex.position, right.position, nextRight) >= 0.0) {
+        if (signedAreaXY(apex.position, right.position, nextRight) >= 0.0) {
             if (sameXY(apex.position, right.position)
-                || area(apex.position, left.position, nextRight) < 0.0) {
+                || signedAreaXY(apex.position, left.position, nextRight) < 0.0) {
                 right = {nextRight, index};
             } else {
                 corners.push_back(left);
@@ -77,9 +73,9 @@ foundation_detail::BudgetVector<Corner> funnel(std::span<const NavigationTransit
                 continue;
             }
         }
-        if (area(apex.position, left.position, nextLeft) <= 0.0) {
+        if (signedAreaXY(apex.position, left.position, nextLeft) <= 0.0) {
             if (sameXY(apex.position, left.position)
-                || area(apex.position, right.position, nextLeft) > 0.0) {
+                || signedAreaXY(apex.position, right.position, nextLeft) > 0.0) {
                 left = {nextLeft, index};
             } else {
                 corners.push_back(right);

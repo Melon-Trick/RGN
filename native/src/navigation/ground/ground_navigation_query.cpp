@@ -3,6 +3,7 @@
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_state.h>
 #include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
+#include <beyond_the_stars/navigation/ground/ground_surface_rounding.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/path_point_geometry.h>
@@ -404,6 +405,11 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
                             overSurface ? probe[2] : projected[2],
                             nextHeight};
             }
+            if (!ground::detail::roundSurfacePoint(
+                    *implementation_->mesh, segmentReference, position))
+                return failExtraction(GroundPathExtractionFailure::surfaceProjection,
+                                      PathStatus::noPath,
+                                      "ground surface sample is outside its detailed polygon");
             if (std::abs(nextHeight - surfaceHeight) > maximumHeightChange)
                 return failExtraction(
                     GroundPathExtractionFailure::verticalDiscontinuity,

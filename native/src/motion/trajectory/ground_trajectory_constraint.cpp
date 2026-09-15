@@ -2,6 +2,7 @@
 #include <beyond_the_stars/navigation/foundation/hash_mix.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/foundation/planar_orientation.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
@@ -64,9 +65,7 @@ double delta(float a, float b) noexcept {
     return static_cast<double>(a) - static_cast<double>(b);
 }
 
-double side(Vec3 a, Vec3 b, Vec3 point) noexcept {
-    return delta(b.x, a.x) * delta(point.y, a.y) - delta(b.y, a.y) * delta(point.x, a.x);
-}
+using foundation_detail::signedAreaXY;
 
 bool clip(double start, double end, double& first, double& last) noexcept {
     if (start < 0.0 && end < 0.0)
@@ -86,7 +85,10 @@ bool clipSurfaceEdge(Vec3 a, Vec3 b, Vec3 start, Vec3 end, double& first, double
     if (reversed)
         std::swap(a, b);
     const double orientation = reversed ? -1.0 : 1.0;
-    return clip(orientation * side(a, b, start), orientation * side(a, b, end), first, last);
+    return clip(orientation * signedAreaXY(a, b, start),
+                orientation * signedAreaXY(a, b, end),
+                first,
+                last);
 }
 
 double heightError(const SurfaceTriangle& triangle, Vec3 point) noexcept {
@@ -108,8 +110,8 @@ bool sharesSurface(const SurfaceTriangle& a, const SurfaceTriangle& b) noexcept 
         for (std::size_t edge = 0; edge < 3; ++edge) {
             const Vec3 start = from.vertices[edge];
             const Vec3 end = from.vertices[(edge + 1) % 3];
-            if (!std::ranges::any_of(to.vertices,
-                                     [&](Vec3 point) { return side(start, end, point) > 0; }))
+            if (!std::ranges::any_of(
+                    to.vertices, [&](Vec3 point) { return signedAreaXY(start, end, point) > 0; }))
                 return false;
         }
         return true;
@@ -124,7 +126,7 @@ bool sharesSurface(const SurfaceTriangle& a, const SurfaceTriangle& b) noexcept 
         for (std::size_t edgeB = 0; edgeB < 3; ++edgeB) {
             const Vec3 first = b.vertices[edgeB];
             const Vec3 last = b.vertices[(edgeB + 1) % 3];
-            if (side(start, end, first) == 0 && side(start, end, last) == 0
+            if (signedAreaXY(start, end, first) == 0 && signedAreaXY(start, end, last) == 0
                 && std::max(std::min(coordinate(start), coordinate(end)),
                             std::min(coordinate(first), coordinate(last)))
                        < std::min(std::max(coordinate(start), coordinate(end)),
@@ -192,7 +194,7 @@ struct GroundTrajectoryConstraint::Implementation {
             const auto& triangle = triangles[index];
             // Keep the outer union boundary when both faces lie on the same side of this edge.
             if (!std::ranges::any_of(triangle.vertices,
-                                     [&](Vec3 point) { return side(a, b, point) < 0; }))
+                                     [&](Vec3 point) { return signedAreaXY(a, b, point) < 0; }))
                 continue;
             double first = 0;
             double last = 1;
@@ -349,7 +351,8 @@ GroundTrajectoryConstraint::GroundTrajectoryConstraint(
                                       view.snapshot->vertices[indices[1]],
                                       view.snapshot->vertices[indices[2]]}};
             triangle.sourceView = sourceView;
-            double area = side(triangle.vertices[0], triangle.vertices[1], triangle.vertices[2]);
+            double area =
+                signedAreaXY(triangle.vertices[0], triangle.vertices[1], triangle.vertices[2]);
             if (area == 0.0)
                 return;
             if (area < 0.0) {
