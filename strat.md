@@ -4075,3 +4075,13 @@ Le contrôle d'interface est partagé avec le test ImGui réel ; la popup n'affi
 que commandes, propriétés et unités. Les détails de validité restent dans les
 rapports et la documentation. Les rails/arcs immuables partagent le budget de
 la chronologie. [Preuves](test/benchmarks/reports/editor-actions-20260914/README.md).
+
+## Configuration fluide — ARCH-002
+
+Le point d'entrée possède l'opération : `engine.agent(configure)` ou
+`engine.connect(from, to, configure)` ; la configuration locale n'exige aucun
+appel terminal. Même principe pour Ground, Surface et Volume. Les setters ne
+répliquent pas les règles de validation des settings/records et ne construisent
+aucun algorithme de navigation. Les politiques complètes restent réutilisables.
+Une connexion guidée peut fournir un snapshot collision au contrôle natif existant ;
+la gravité et les enveloppes ne remplacent pas l'exécuteur physique du jeu.

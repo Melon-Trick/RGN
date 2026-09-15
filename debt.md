@@ -1404,3 +1404,16 @@ Lanceur Windows : absence de CMake global reproduite dans PowerShell 5.1, puis
 corrigée par découverte du cache et des outils locaux. Lancement depuis
 `tools/editor`, sans build et avec build neuf ARM64 dans un chemin contenant
 des espaces validés. [Preuves](test/benchmarks/reports/editor-launcher-20260915/README.md).
+
+## ARCH-002 — Configuration fluide C++ / Java sans étape finale
+
+Demande utilisateur du 15 septembre : configurer agent, monde, liens et enveloppes
+physiques par des appels chaînés, sans `.build()` ni `.link()` final obligatoire.
+Le point d'entrée reçoit un callback synchrone, prépare localement la politique,
+puis délègue sa validation et publication à l'opération existante. Un callback
+qui échoue ne doit pas publier de ressource ; il ne doit pas muter le moteur lui-même.
+
+Prochaine action : comparer les parcours et refus entre les deux façades, vérifier
+le callback collision guidé via FFM, conserver l'ABI et les configurations avancées.
+Les enveloppes physiques restent des contraintes de navigation ; le moteur hôte
+fournit toujours collisions et exécution des actions. Aucune simulation implicite.

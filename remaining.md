@@ -340,3 +340,8 @@ Preuves et commandes : [Navigation Studio](tools/editor/README.md),
 - [ ] Raccorder réponse aux contacts et support physique, reconnaissance des prises et dégagement des départs de chute ; élargir le filtre pour rechercher les alternatives autorisées et l'inspection des télémétries physiques.
 - [ ] Exécuter la matrice macOS et préparer des distributions autonomes pour chaque PC.
 - [ ] Builds asynchrones, picking accéléré et validation UX sur très grands imports.
+
+## Configuration fluide — ARCH-002
+
+- [ ] Exposer les configurations d'agents, Ground/Surface/Volume et liens/physique par callbacks C++ et Java sans appel terminal ; valider avant publication et réutiliser les opérations existantes.
+- [ ] Rejouer les anciens contrats, le corpus externe dans les deux sens et sur géométrie modifiée ; documenter l'intégration physique et les durées de vie.
