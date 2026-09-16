@@ -159,6 +159,10 @@ public final class NativeMemory {
                 offset + NativeAbi.PathQuery.CORRIDOR_SAMPLE_SPACING,
                 query.policy().postProcessing().corridorSampleSpacing());
         target.set(
+                JAVA_LONG,
+                offset + NativeAbi.PathQuery.MAXIMUM_CORRIDOR_CELLS,
+                query.policy().postProcessing().maximumCorridorCells());
+        target.set(
                 JAVA_FLOAT,
                 offset + NativeAbi.PathQuery.TRAJECTORY_MAXIMUM_SPEED,
                 query.policy().trajectory().maximumSpeed());
@@ -217,6 +221,7 @@ public final class NativeMemory {
 
     public static void writeAsyncQuery(MemorySegment target, AsyncPathQuery query) {
         writePathQuery(target, NativeAbi.AsyncQuery.PATH, query.path());
+        target.set(JAVA_INT, NativeAbi.StructureHeader.VERSION, 2);
         target.set(JAVA_INT, NativeAbi.AsyncQuery.PRIORITY, query.priority());
         target.set(JAVA_LONG, NativeAbi.AsyncQuery.MAXIMUM_QUEUE_WAIT, milliseconds(query.maximumQueueWait()));
         target.set(JAVA_LONG, NativeAbi.AsyncQuery.MAXIMUM_RUNTIME, milliseconds(query.maximumRuntime()));

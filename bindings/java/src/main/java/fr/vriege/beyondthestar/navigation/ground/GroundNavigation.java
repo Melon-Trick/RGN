@@ -5,11 +5,13 @@ import fr.vriege.beyondthestar.internal.NativeGroundDebug;
 import fr.vriege.beyondthestar.internal.NativeGroundInfo;
 import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.navigation.inspection.InspectableNavigation;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
 import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.query.QueryableNavigation;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -24,7 +26,7 @@ import java.util.Objects;
  * threads, atomically publish it, then close the retired instance after its readers finish.</p>
  */
 @SuppressWarnings("exports")
-public final class GroundNavigation extends NativeResource implements InspectableNavigation {
+public final class GroundNavigation extends NativeResource implements InspectableNavigation, QueryableNavigation {
     @Override
     public NavigationInspection inspect(InspectionConfig config) {
         return NativeInspection.capture(
@@ -63,14 +65,12 @@ public final class GroundNavigation extends NativeResource implements Inspectabl
      * @param query endpoints, clearance and path-smoothing policy
      * @return an owned native path that the caller must close
      */
+    @Override
     public NavigationPath findPath(PathQuery query) {
-        Objects.requireNonNull(query, "query");
-        try (Arena arena = Arena.ofConfined()) {
-            MemorySegment nativeQuery = NativeMemory.structure(arena, NativeMemory.PATH_QUERY_SIZE);
-            NativeMemory.writePathQuery(nativeQuery, 0, query);
-            return new NavigationPath(
-                    nativeFunctions(), nativeFunctions().groundFindPath(handle(), nativeQuery, arena));
-        }
+        return NativeQueries.findPath(
+                nativeFunctions(),
+                query,
+                (request, arena) -> nativeFunctions().groundFindPath(handle(), request, arena));
     }
 
     /**

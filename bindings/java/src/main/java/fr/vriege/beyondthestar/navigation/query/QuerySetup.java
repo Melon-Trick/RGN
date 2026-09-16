@@ -59,6 +59,22 @@ public final class QuerySetup {
         return this;
     }
 
+    /**
+     * Requests owned corridor cells for any navigation domain.
+     * @param maximumCells nonnegative budget; zero preserves legacy extraction
+     * @return this configuration
+     */
+    public QuerySetup corridor(long maximumCells) {
+        var value = query.policy();
+        return policy(new PathPolicy(
+                value.search(),
+                value.traversal(),
+                value.postProcessing().withMaximumCorridorCells(maximumCells),
+                value.trajectory(),
+                value.hierarchy(),
+                value.kinematic()));
+    }
+
     static PathQuery configured(Vec3 start, Vec3 goal, Consumer<QuerySetup> configure) {
         var setup = new QuerySetup(start, goal);
         Objects.requireNonNull(configure).accept(setup);

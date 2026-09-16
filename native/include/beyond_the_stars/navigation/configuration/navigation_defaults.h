@@ -108,6 +108,7 @@ inline constexpr bool shortcutPath = BTS_CONFIG_PATHFINDING_POST_PROCESS_SHORTCU
 inline constexpr int smoothingSubdivisions = BTS_CONFIG_PATHFINDING_POST_PROCESS_SMOOTHING_SUBDIVISIONS;
 inline constexpr float costTolerance = BTS_CONFIG_PATHFINDING_POST_PROCESS_COST_TOLERANCE;
 inline constexpr float corridorSampleSpacing = BTS_CONFIG_PATHFINDING_POST_PROCESS_CORRIDOR_SAMPLE_SPACING;
+inline constexpr std::uint64_t maximumCorridorCells = BTS_CONFIG_PATHFINDING_POST_PROCESS_MAXIMUM_CORRIDOR_CELLS;
 } // namespace pathfinding::postProcess
 
 namespace pathfinding::trajectory {

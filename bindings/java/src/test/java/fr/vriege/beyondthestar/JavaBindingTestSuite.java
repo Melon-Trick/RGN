@@ -32,6 +32,8 @@ public final class JavaBindingTestSuite {
         JavaEngineMemoryTest.run();
         JavaMotionPlanTest.run();
         JavaSurfaceCorridorTest.run();
+        JavaVolumeCorridorTest.run();
+        JavaQuerySourceTest.run();
         System.out.println("BeyondTheStars Java binding test suite passed");
     }
 }

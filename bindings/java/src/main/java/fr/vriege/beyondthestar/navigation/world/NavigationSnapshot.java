@@ -5,14 +5,15 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.query.QueryableNavigation;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * Immutable query view captured from a {@link NavigationWorld}.
@@ -22,7 +23,7 @@ import java.util.Objects;
  * same open snapshot. The application must still ensure that {@link #close()} does not race an
  * active read or a scheduler job that retains it.</p>
  */
-public final class NavigationSnapshot extends NativeResource {
+public final class NavigationSnapshot extends NativeResource implements QueryableNavigation {
     @SuppressWarnings("unused")
     private List<NavigationVolume> retainedVolumes;
 
@@ -60,14 +61,12 @@ public final class NavigationSnapshot extends NativeResource {
      * @throws IllegalStateException if this snapshot is closed
      * @throws NativeException when no path exists or the search fails
      */
+    @Override
     public NavigationPath findPath(PathQuery query) {
-        Objects.requireNonNull(query, "query");
-        try (Arena arena = Arena.ofConfined()) {
-            MemorySegment nativeQuery = NativeMemory.structure(arena, NativeMemory.PATH_QUERY_SIZE);
-            NativeMemory.writePathQuery(nativeQuery, 0, query);
-            return new NavigationPath(
-                    nativeFunctions(), nativeFunctions().snapshotFindPath(handle(), nativeQuery, arena));
-        }
+        return NativeQueries.findPath(
+                nativeFunctions(),
+                query,
+                (request, arena) -> nativeFunctions().snapshotFindPath(handle(), request, arena));
     }
 
     @Override

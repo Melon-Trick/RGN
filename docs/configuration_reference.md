@@ -64,6 +64,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `pathfinding.postProcess.smoothingSubdivisions` | int32 | `0` | 0 .. 1024 | passes | soft_limit | Curve subdivision passes. |
 | `pathfinding.postProcess.costTolerance` | float | `0.05` | 0.0 .. 1000.0 | ratio | setting | Relative cost increase accepted after processing. |
 | `pathfinding.postProcess.corridorSampleSpacing` | float | `0.0` | 0.0 .. 1000000.0 | world | setting | Corridor sample spacing; zero selects an implementation value. |
+| `pathfinding.postProcess.maximumCorridorCells` | uint64 | `0` | 0 .. 1000000000 | cells | soft_limit | Selected corridor cell budget; zero preserves legacy extraction. |
 | `pathfinding.trajectory.maximumSpeed` | float | `1.0` | 1e-06 .. 1000000.0 | world/s | setting | Maximum recommended trajectory speed. |
 | `pathfinding.trajectory.maximumLateralAcceleration` | float | `1.0` | 1e-06 .. 1000000.0 | world/s2 | setting | Maximum lateral acceleration in curves. |
 | `pathfinding.hierarchy.enabled` | bool | `True` | - | boolean | setting | Enable coarse-to-fine guidance. |

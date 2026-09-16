@@ -5,11 +5,13 @@ import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.navigation.inspection.InspectableNavigation;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
 import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.query.QueryableNavigation;
 import fr.vriege.beyondthestar.navigation.scheduler.NavigationScheduler;
 import fr.vriege.beyondthestar.navigation.trajectory.NavigationTrajectory;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
@@ -36,7 +38,7 @@ import java.util.Objects;
  * concurrency guarantees.</p>
  */
 @SuppressWarnings("exports")
-public final class NavigationVolume extends NativeResource implements InspectableNavigation {
+public final class NavigationVolume extends NativeResource implements InspectableNavigation, QueryableNavigation {
     @Override
     public NavigationInspection inspect(InspectionConfig config) {
         return NativeInspection.capture(
@@ -113,13 +115,10 @@ public final class NavigationVolume extends NativeResource implements Inspectabl
      * @throws NativeException with {@link NativeStatus#NO_PATH} when no allowed path exists, or
      *     another status when validation/allocation fails
      */
+    @Override
     public NavigationPath findPath(PathQuery query) {
-        Objects.requireNonNull(query, "query");
-        try (Arena arena = Arena.ofConfined()) {
-            MemorySegment nativeQuery = NativeMemory.structure(arena, NativeMemory.PATH_QUERY_SIZE);
-            NativeMemory.writePathQuery(nativeQuery, 0, query);
-            return new NavigationPath(nativeFunctions(), nativeFunctions().pathFind(handle(), nativeQuery, arena));
-        }
+        return NativeQueries.findPath(
+                nativeFunctions(), query, (request, arena) -> nativeFunctions().pathFind(handle(), request, arena));
     }
 
     /**

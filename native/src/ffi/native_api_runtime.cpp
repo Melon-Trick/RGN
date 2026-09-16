@@ -1,6 +1,21 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
 
+#include <cstring>
+
 namespace {
+
+// ABI <= 1.33 embeds a 184-byte path query. Its trailing scheduling fields must not
+// move when a newer library reads an older caller's allocation.
+struct LegacyAsyncQuery {
+    std::uint32_t structSize;
+    std::uint32_t structVersion;
+    alignas(BtsNavigationPathQuery) std::byte path[184];
+    std::int32_t priority;
+    std::uint64_t maximumQueueWaitMilliseconds;
+    std::uint64_t maximumRuntimeMilliseconds;
+};
+static_assert(sizeof(LegacyAsyncQuery) == 216);
+static_assert(offsetof(BtsNavigationPathQuery, maximum_corridor_cells) == 184);
 
 [[nodiscard]] std::optional<std::chrono::milliseconds> milliseconds(uint64_t value) noexcept {
     using Representation = std::chrono::milliseconds::rep;
@@ -163,23 +178,45 @@ bts_navigation_scheduler_submit(BtsNavigationScheduler* scheduler,
     if (!outputQuery)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "output query is null");
     *outputQuery = nullptr;
+    const bool legacyLayout = query && query->struct_version == BTS_NATIVE_STRUCT_VERSION_1
+                              && query->struct_size >= sizeof(LegacyAsyncQuery);
+    const bool currentLayout = query && query->struct_version == BTS_NATIVE_STRUCT_VERSION_2
+                               && query->struct_size >= asyncQuerySize;
     if (!scheduler || !scheduler->value || !snapshot || !snapshot->value
-        || !validStructure(query, asyncQuerySize))
+        || (!legacyLayout && !currentLayout))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid asynchronous query");
-    const auto options = convertQuery(&query->path);
-    const float gap = maximumInterVolumeGap(&query->path);
-    const auto queueWait = milliseconds(query->maximum_queue_wait_milliseconds);
-    const auto runtime = milliseconds(query->maximum_runtime_milliseconds);
+    BtsNavigationPathQuery path{};
+    std::int32_t priority{};
+    std::uint64_t queueWaitMilliseconds{}, runtimeMilliseconds{};
+    if (query->struct_version == BTS_NATIVE_STRUCT_VERSION_2) {
+        path = query->path;
+        priority = query->priority;
+        queueWaitMilliseconds = query->maximum_queue_wait_milliseconds;
+        runtimeMilliseconds = query->maximum_runtime_milliseconds;
+    } else {
+        LegacyAsyncQuery legacy{};
+        std::memcpy(&legacy, query, sizeof(legacy));
+        std::memcpy(&path, legacy.path, sizeof(legacy.path));
+        path.struct_size =
+            std::min(path.struct_size, static_cast<std::uint32_t>(sizeof(legacy.path)));
+        priority = legacy.priority;
+        queueWaitMilliseconds = legacy.maximumQueueWaitMilliseconds;
+        runtimeMilliseconds = legacy.maximumRuntimeMilliseconds;
+    }
+    const auto options = convertQuery(&path);
+    const float gap = maximumInterVolumeGap(&path);
+    const auto queueWait = milliseconds(queueWaitMilliseconds);
+    const auto runtime = milliseconds(runtimeMilliseconds);
     if (!options || gap < 0.0F || !queueWait || !runtime)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid asynchronous query settings");
     return protect([&]() -> BtsNavigationStatus {
         AsyncNavigationQuery request;
         request.snapshot = snapshot->value;
-        request.start = convert(query->path.start);
-        request.goal = convert(query->path.goal);
+        request.start = convert(path.start);
+        request.goal = convert(path.goal);
         request.options = *options;
         request.maximumInterVolumeGap = gap;
-        request.priority = query->priority;
+        request.priority = priority;
         request.maximumQueueWait = *queueWait;
         request.maximumRuntime = *runtime;
         auto handle = scheduler->value->submit(std::move(request));

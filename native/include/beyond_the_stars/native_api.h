@@ -84,12 +84,13 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 33,
+    BTS_NATIVE_ABI_VERSION_MINOR = 34,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
     BTS_NATIVE_API_VERSION_PATCH = BTS_NATIVE_ABI_VERSION_PATCH,
-    BTS_NATIVE_STRUCT_VERSION_1 = 1
+    BTS_NATIVE_STRUCT_VERSION_1 = 1,
+    BTS_NATIVE_STRUCT_VERSION_2 = 2
 };
 
 typedef uint64_t BtsNativeCapabilityFlags;
@@ -434,6 +435,9 @@ typedef struct BtsNavigationPathQuery {
     uint32_t require_goal_direction;
     BtsVec3 goal_direction;
     float goal_direction_tolerance_radians;
+    /** Zero keeps legacy capture behavior; positive values request bounded selected-cell topology.
+     */
+    uint64_t maximum_corridor_cells;
 } BtsNavigationPathQuery;
 
 typedef struct BtsNavigationPathPointInfo {
@@ -495,6 +499,9 @@ typedef struct BtsNavigationAsyncQuery {
     uint64_t maximum_queue_wait_milliseconds;
     uint64_t maximum_runtime_milliseconds;
 } BtsNavigationAsyncQuery;
+/** ABI 1.34 uses struct version 2 for the enlarged embedded path. Version 1 callers
+ * retain the
+ * ABI 1.33 (184-byte path, 216-byte async query) layout, including extensions. */
 
 typedef uint32_t BtsNavigationQueryState;
 enum {
@@ -1166,7 +1173,8 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      BTS_CONFIG_PATHFINDING_KINEMATIC_REVERSE_COST_MULTIPLIER,                                     \
      BTS_CONFIG_PATHFINDING_KINEMATIC_REQUIRE_GOAL_DIRECTION,                                      \
      {1.0F, 0.0F, 0.0F},                                                                           \
-     BTS_CONFIG_PATHFINDING_KINEMATIC_GOAL_DIRECTION_TOLERANCE_RADIANS}
+     BTS_CONFIG_PATHFINDING_KINEMATIC_GOAL_DIRECTION_TOLERANCE_RADIANS,                            \
+     BTS_CONFIG_PATHFINDING_POST_PROCESS_MAXIMUM_CORRIDOR_CELLS}
 #define BTS_NAVIGATION_PATH_POINT_INFO_INIT                                                        \
     {sizeof(BtsNavigationPathPointInfo),                                                           \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -1186,7 +1194,7 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
     {sizeof(BtsNavigationSchedulerStats), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
 #define BTS_NAVIGATION_ASYNC_QUERY_INIT                                                            \
     {sizeof(BtsNavigationAsyncQuery),                                                              \
-     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_NATIVE_STRUCT_VERSION_2,                                                                  \
      BTS_NAVIGATION_PATH_QUERY_INIT,                                                               \
      0,                                                                                            \
      0,                                                                                            \
@@ -1292,7 +1300,8 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      BTS_CONFIG_GROUND_BUDGET_CANDIDATE_OVERSAMPLING,                                              \
      BTS_CONFIG_GROUND_BUDGET_MAXIMUM_CANDIDATE_LINKS,                                             \
      BTS_CONFIG_GROUND_DIAGNOSTICS_MAXIMUM_REJECTED_LINKS,                                         \
-     BTS_GROUND_REGION_PARTITIONING_WATERSHED, 0}
+     BTS_GROUND_REGION_PARTITIONING_WATERSHED,                                                     \
+     0}
 #define BTS_GROUND_STREAMING_SETTINGS_INIT                                                         \
     {sizeof(BtsGroundStreamingSettings),                                                           \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -1988,6 +1997,11 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_diagnosti
  * storage_bytes reports native payload capacity, excluding handles and allocator metadata.
  * A corridor describes geometry at query time; its presence does not certify a swept-agent curve.
  */
+typedef enum BtsNavigationCorridorGeometry {
+    BTS_NAVIGATION_CORRIDOR_SURFACE = 0,
+    BTS_NAVIGATION_CORRIDOR_VOLUME = 1
+} BtsNavigationCorridorGeometry;
+
 typedef struct BtsNavigationCorridorInfo {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -2003,11 +2017,21 @@ typedef struct BtsNavigationCorridorInfo {
     float baked_agent_height;
     float baked_vertical_resolution;
     uint32_t reserved;
+    uint32_t geometry;
+    uint32_t reserved_geometry;
+    uint64_t revision;
+    uint64_t reference_frame;
+    uint64_t frame_revision;
 } BtsNavigationCorridorInfo;
 
 #define BTS_NAVIGATION_CORRIDOR_INFO_INIT                                                          \
     {sizeof(BtsNavigationCorridorInfo),                                                            \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
      0,                                                                                            \
      0,                                                                                            \
      0,                                                                                            \
@@ -2164,9 +2188,12 @@ enum {
     BTS_INSPECTION_PARTITIONS = 1U << 3U,
     BTS_INSPECTION_LINKS = 1U << 4U,
     BTS_INSPECTION_ALL_LAYERS = 31U,
-    BTS_INSPECTION_POINT = 0, BTS_INSPECTION_LINE = 1,
-    BTS_INSPECTION_TRIANGLE = 2, BTS_INSPECTION_BOX = 3,
-    BTS_INSPECTION_SUCCESS = 0, BTS_INSPECTION_INVALID_REQUEST = 1,
+    BTS_INSPECTION_POINT = 0,
+    BTS_INSPECTION_LINE = 1,
+    BTS_INSPECTION_TRIANGLE = 2,
+    BTS_INSPECTION_BOX = 3,
+    BTS_INSPECTION_SUCCESS = 0,
+    BTS_INSPECTION_INVALID_REQUEST = 1,
     BTS_INSPECTION_UNAVAILABLE = 2
 };
 typedef struct BtsInspectionSettings {
@@ -2193,11 +2220,14 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_inspect
     const BtsNavigationVolume*, const BtsInspectionSettings*, BtsNavigationInspection**);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_ground_navigation_inspect(
     const BtsGroundNavigation*, const BtsInspectionSettings*, BtsNavigationInspection**);
-BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_inspect(
-    const BtsNavigationEngine*, const BtsNavigationEngineHandle*, const BtsInspectionSettings*, BtsNavigationInspection**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_inspect(const BtsNavigationEngine*,
+                              const BtsNavigationEngineHandle*,
+                              const BtsInspectionSettings*,
+                              BtsNavigationInspection**);
 BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_inspection_destroy(BtsNavigationInspection*);
-BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_inspection_get_info(
-    const BtsNavigationInspection*, BtsInspectionInfo*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_inspection_get_info(const BtsNavigationInspection*, BtsInspectionInfo*);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_inspection_get_primitive(
     const BtsNavigationInspection*, uint64_t, BtsInspectionPrimitive*);
 
@@ -2584,12 +2614,22 @@ typedef struct BtsNativeApi {
                                                                const BtsSteeringIntent* intent,
                                                                const BtsVec3* forward);
     /** ABI 1.33 tail: shared inspection for all region domains. */
-    BtsNavigationStatus(BTS_NATIVE_CALL* volume_inspect)(const BtsNavigationVolume*, const BtsInspectionSettings*, BtsNavigationInspection**);
-    BtsNavigationStatus(BTS_NATIVE_CALL* ground_inspect)(const BtsGroundNavigation*, const BtsInspectionSettings*, BtsNavigationInspection**);
-    BtsNavigationStatus(BTS_NATIVE_CALL* engine_inspect)(const BtsNavigationEngine*, const BtsNavigationEngineHandle*, const BtsInspectionSettings*, BtsNavigationInspection**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* volume_inspect)(const BtsNavigationVolume*,
+                                                         const BtsInspectionSettings*,
+                                                         BtsNavigationInspection**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* ground_inspect)(const BtsGroundNavigation*,
+                                                         const BtsInspectionSettings*,
+                                                         BtsNavigationInspection**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_inspect)(const BtsNavigationEngine*,
+                                                         const BtsNavigationEngineHandle*,
+                                                         const BtsInspectionSettings*,
+                                                         BtsNavigationInspection**);
     void(BTS_NATIVE_CALL* inspection_destroy)(BtsNavigationInspection*);
-    BtsNavigationStatus(BTS_NATIVE_CALL* inspection_get_info)(const BtsNavigationInspection*, BtsInspectionInfo*);
-    BtsNavigationStatus(BTS_NATIVE_CALL* inspection_get_primitive)(const BtsNavigationInspection*, uint64_t, BtsInspectionPrimitive*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* inspection_get_info)(const BtsNavigationInspection*,
+                                                              BtsInspectionInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* inspection_get_primitive)(const BtsNavigationInspection*,
+                                                                   uint64_t,
+                                                                   BtsInspectionPrimitive*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

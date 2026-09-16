@@ -220,6 +220,9 @@ PathResult buildSurfaceRoute(const SurfaceGraph& graph,
                              foundation_detail::BudgetMemoryResource* memory) {
     if (chain.empty())
         return {PathStatus::invalidRequest, {}, "empty surface corridor"};
+    if (options.postProcessing.maximumCorridorCells > 0
+        && chain.size() > options.postProcessing.maximumCorridorCells)
+        return {PathStatus::budgetExceeded, {}, "surface corridor cell budget exceeded"};
     auto chart = firstChart(graph.patches[chain.front()].triangle);
     if (!chart)
         return {PathStatus::noPath, {}, "degenerate surface chart"};
@@ -272,6 +275,7 @@ PathResult buildSurfaceRoute(const SurfaceGraph& graph,
     auto snapshot = std::make_shared<NavigationCorridorSnapshot>();
     snapshot->domain = navigation_domains::surface;
     snapshot->source = graph.source;
+    snapshot->revision = graph.revision;
     snapshot->cells.reserve(chain.size());
     snapshot->triangles.reserve(chain.size());
     snapshot->vertices.reserve(chain.size() * 3);

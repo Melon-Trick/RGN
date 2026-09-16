@@ -31,6 +31,11 @@ public:
         value_.search.maximumExpandedNodes = value;
         return *this;
     }
+    /// Requests owned corridor cells with a hard count limit; zero preserves legacy behavior.
+    QuerySetup& corridor(std::size_t maximumCells) {
+        value_.postProcessing.corridor(maximumCells);
+        return *this;
+    }
 
 private:
     friend class NavigationPlanner;

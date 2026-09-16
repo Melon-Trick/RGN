@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.33. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.34. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -28,6 +28,12 @@ have no single walkable curve through their actions. Ground off-mesh actions wit
 are split into retained segments with exact source/link identities; `JavaMotionPlanTest`
 verifies that these identities and corridor captures survive the ABI.
 No blanket claim of complete C++ feature parity is made.
+
+`QueryableNavigation` is the shared synchronous contract of `NavigationVolume`,
+`GroundNavigation` and `NavigationSnapshot`, including the callback configuration
+overload. Their request marshalling and Engine agent navigation use the same
+`NativeQueries` implementation. Engine navigation retains its distinct execution
+semantics. See [typed corridor capture](../../docs/navigation_corridors.md).
 
 ## Native avoidance and local intent
 
@@ -106,6 +112,10 @@ cells (including discontinuities), vertices and actual detail triangles. Paged r
 index and count, use one native call per buffer and return flat arrays for vertices/indices.
 Captures share native payloads and survive the path and provider. They describe geometry at query
 time, not a live-world guarantee or a swept-agent certificate. Close every native capture explicitly.
+Use `PathQuery.between(start, goal, setup -> setup.corridor(4096))` to request a
+bounded capture for any provider, including Volume. Metadata distinguishes surface
+support from closed volume cells and retains source and coordinate-frame generations.
+Zero preserves legacy extraction. [Contract and compatibility](../../docs/navigation_corridors.md).
 
 Configure the native plan when creating an agent (all other follower settings are preserved):
 

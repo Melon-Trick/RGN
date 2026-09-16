@@ -14,7 +14,16 @@
 
 namespace beyond_the_stars {
 
+/// Surface triangles support motion on a sheet; volume triangles bound free-space cells.
+/// Neither representation alone certifies clearance for a moving body.
+enum class NavigationCorridorGeometry : std::uint32_t {
+    surface,
+    volume
+};
+
 /// A cell in query order. Boundary vertices precede additional detail vertices in its range.
+/// Surface boundaries are polygon rings; volume boundaries are vertices of closed polyhedra.
+/// Voxel boxes use XYZ-bit corner order. Their edges are not the consecutive vertex pairs.
 /// Transition cells are explicit discontinuities and must never be fitted as walkable surfaces.
 struct NavigationCorridorCell {
     std::uint64_t reference{};
@@ -28,7 +37,7 @@ struct NavigationCorridorCell {
 
 /// Query-owned topology, independent of mutable debug traces and provider lifetime.
 /// Only selected cells and their detailed surface are copied, not the entire navigation mesh.
-/// References are scoped to source, a process-local build identity, not a persistent archive ID.
+/// References are scoped to (source, revision), not persistent archive identifiers.
 /// Producers finish construction before publishing shared_ptr<const NavigationCorridorSnapshot>.
 /// This is geometric evidence, NOT by itself a swept-agent collision certificate.
 /// Storage is O(selected vertices + triangles + cells), bounded by the provider's corridor budget
@@ -44,6 +53,12 @@ struct NavigationCorridorSnapshot {
     float bakedAgentHeight{};
     /// Vertical raster resolution. Zero denotes an exact/synthetic surface with no raster band.
     float bakedVerticalResolution{};
+    NavigationCorridorGeometry geometry{NavigationCorridorGeometry::surface};
+    /// Generation of the source used by the query. Immutable builds may leave this zero.
+    std::uint64_t revision{};
+    /// Coordinate-frame provenance; zero denotes untransformed provider coordinates.
+    NavigationReferenceFrameId referenceFrame{};
+    std::uint64_t frameRevision{};
 
     /// Checks finite data and range/index structure, not geometric coverage or agent clearance.
     [[nodiscard]] bool valid() const noexcept;

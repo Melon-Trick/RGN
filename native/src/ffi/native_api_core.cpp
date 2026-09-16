@@ -217,6 +217,14 @@ std::optional<QueryOptions> convertQuery(const BtsNavigationPathQuery* query) no
                  offsetof(BtsNavigationPathQuery, goal_direction_tolerance_radians),
                  sizeof(query->goal_direction_tolerance_radians)))
         options.kinematic.goalDirectionToleranceRadians = query->goal_direction_tolerance_radians;
+    if (hasField(query,
+                 offsetof(BtsNavigationPathQuery, maximum_corridor_cells),
+                 sizeof(query->maximum_corridor_cells))) {
+        if (query->maximum_corridor_cells > std::numeric_limits<std::size_t>::max())
+            return std::nullopt;
+        options.postProcessing.maximumCorridorCells =
+            static_cast<std::size_t>(query->maximum_corridor_cells);
+    }
     return options.valid() ? std::optional<QueryOptions>{std::move(options)} : std::nullopt;
 }
 

@@ -4,6 +4,7 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/path_query_engine.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/planning/core/volume_corridor_capture.h>
 #include <beyond_the_stars/planning/search/hierarchy_corridor.h>
 #include <beyond_the_stars/planning/search/path_query.h>
 #include <beyond_the_stars/planning/search/path_reconstruction.h>
@@ -63,10 +64,8 @@ PathResult executePathQuery(const Volume& volume,
                                         revision,
                                         corridor.active() ? &corridor : nullptr,
                                         scratch};
-        if (*startVoxel == *goalVoxel)
-            return buildTrivialPath(request);
-
-        PathResult result = executeSearch(request, algorithm);
+        PathResult result = *startVoxel == *goalVoxel ? buildTrivialPath(request)
+                                                      : executeSearch(request, algorithm);
         if (request.corridor && result.status == PathStatus::noPath) {
             const PreparedPathQuery fallback{volume,
                                              start,
@@ -83,6 +82,11 @@ PathResult executePathQuery(const Volume& volume,
                 result.path.hierarchyExpandedNodes = corridor.expandedNodes;
                 result.path.hierarchyFallback = true;
             }
+        }
+        if (result && options.postProcessing.maximumCorridorCells > 0) {
+            const auto status = captureVolumeCorridor(volume, result.path, options);
+            if (status != PathStatus::success)
+                return {status, {}, "volume corridor capture failed or exceeded its cell budget"};
         }
         return result;
     } catch (const foundation_detail::MemoryBudgetExceeded&) {

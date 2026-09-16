@@ -454,6 +454,9 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
                 partialCorridor ? "partial ground path to the nearest reachable frontier" : ""};
     }
 
+    if (options.postProcessing.maximumCorridorCells > 0
+        && static_cast<std::size_t>(corridorCount) > options.postProcessing.maximumCorridorCells)
+        return {PathStatus::budgetExceeded, {}, "ground corridor cell budget exceeded"};
     auto topology = ground::detail::captureCorridor(
         *implementation_->mesh,
         implementation_->source,

@@ -14,6 +14,7 @@ import fr.vriege.beyondthestar.internal.NativeGroundDebug;
 import fr.vriege.beyondthestar.internal.NativeGroundInfo;
 import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
@@ -631,16 +632,13 @@ public final class NavigationEngine extends NativeResource {
     }
 
     NavigationEngineStart navigate(int index, int generation, PathQuery query) {
-        Objects.requireNonNull(query, "query");
-        try (Arena arena = Arena.ofConfined()) {
-            MemorySegment nativeQuery = NativeMemory.structure(arena, NativeMemory.PATH_QUERY_SIZE);
+        return NativeQueries.execute(query, (nativeQuery, arena) -> {
             MemorySegment result = NativeMemory.structure(arena, NativeMemory.ENGINE_START_INFO_SIZE);
-            NativeMemory.writePathQuery(nativeQuery, 0, query);
             nativeFunctions().engineNavigateQuery(handle(), writeHandle(arena, index, generation), nativeQuery, result);
             return new NavigationEngineStart(
                     result.get(JAVA_LONG, NativeAbi.EngineStartInfo.REQUEST_ID),
                     NativeStatus.fromNative(result.get(JAVA_INT, NativeAbi.EngineStartInfo.PATH_STATUS)));
-        }
+        });
     }
 
     NavigationEngineFrame update(int index, int generation, MovementState state, float deltaTime) {

@@ -15,7 +15,9 @@ bool validCellRange(const NavigationCorridorSnapshot& data,
     if (!data.domain.valid() || data.source == 0 || selected.empty()
         || !std::isfinite(data.bakedAgentRadius) || data.bakedAgentRadius < 0.0F
         || !std::isfinite(data.bakedAgentHeight) || data.bakedAgentHeight < 0.0F
-        || !std::isfinite(data.bakedVerticalResolution) || data.bakedVerticalResolution < 0.0F)
+        || !std::isfinite(data.bakedVerticalResolution) || data.bakedVerticalResolution < 0.0F
+        || (data.geometry != NavigationCorridorGeometry::surface
+            && data.geometry != NavigationCorridorGeometry::volume))
         return false;
     std::size_t nextVertex = selected.front().firstVertex;
     std::size_t nextTriangle = selected.front().firstTriangle;
@@ -30,6 +32,9 @@ bool validCellRange(const NavigationCorridorSnapshot& data,
             return false;
         if (cell.transition ? (cell.boundaryVertexCount != 2 || cell.triangleCount != 0)
                             : (cell.boundaryVertexCount < 3 || cell.triangleCount == 0))
+            return false;
+        if (!cell.transition && data.geometry == NavigationCorridorGeometry::volume
+            && (cell.boundaryVertexCount < 4 || cell.triangleCount < 4))
             return false;
         for (std::size_t index = 0; index < cell.vertexCount; ++index)
             if (!data.vertices[cell.firstVertex + index].finite())

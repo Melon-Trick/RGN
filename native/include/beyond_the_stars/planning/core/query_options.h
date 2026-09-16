@@ -97,6 +97,15 @@ struct PostProcessPolicy {
     /// Corridor sample spacing in world units; zero selects the implementation default.
     float corridorSampleSpacing{
         configuration::defaults::pathfinding::postProcess::corridorSampleSpacing};
+    /// Positive values request owned selected-cell geometry and bound cells per provider query.
+    /// Zero preserves legacy behavior (Ground/Surface retain topology; Volume omits it).
+    std::size_t maximumCorridorCells{
+        configuration::defaults::pathfinding::postProcess::maximumCorridorCells};
+
+    PostProcessPolicy& corridor(std::size_t maximumCells) noexcept {
+        maximumCorridorCells = maximumCells;
+        return *this;
+    }
 
     /// Validates finite non-negative processing parameters.
     [[nodiscard]] bool valid() const noexcept;

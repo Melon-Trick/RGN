@@ -114,6 +114,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNavigationPathQuery, require_goal_direction);
         BTS_EMIT_OFFSET(BtsNavigationPathQuery, goal_direction);
         BTS_EMIT_OFFSET(BtsNavigationPathQuery, goal_direction_tolerance_radians);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, maximum_corridor_cells);
     }
     BTS_EMIT_SIZE(BtsNavigationPathPointInfo);
     BTS_EMIT_OFFSET(BtsNavigationPathPointInfo, point);
@@ -697,6 +698,10 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNavigationCorridorInfo, baked_agent_radius);
         BTS_EMIT_OFFSET(BtsNavigationCorridorInfo, baked_agent_height);
         BTS_EMIT_OFFSET(BtsNavigationCorridorInfo, baked_vertical_resolution);
+        BTS_EMIT_OFFSET(BtsNavigationCorridorInfo, geometry);
+        BTS_EMIT_OFFSET(BtsNavigationCorridorInfo, revision);
+        BTS_EMIT_OFFSET(BtsNavigationCorridorInfo, reference_frame);
+        BTS_EMIT_OFFSET(BtsNavigationCorridorInfo, frame_revision);
         BTS_EMIT_SIZE(BtsNavigationCorridorCell);
         BTS_EMIT_OFFSET(BtsNavigationCorridorCell, reference);
         BTS_EMIT_OFFSET(BtsNavigationCorridorCell, first_vertex);

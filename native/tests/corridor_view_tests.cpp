@@ -21,6 +21,8 @@ auto fixture() {
     auto data = std::make_shared<NavigationCorridorSnapshot>();
     data->domain = navigation_domains::ground;
     data->source = 17;
+    data->referenceFrame = 23;
+    data->frameRevision = 7;
     data->bakedAgentRadius = 0.3F;
     data->bakedAgentHeight = 2;
     data->vertices = {{0, 0, 0},
@@ -55,6 +57,7 @@ bool checksAbiView() {
     bool ok = bts_navigation_corridor_get_info(captured, &info) == BTS_NAVIGATION_SUCCESS
               && info.vertex_count == 4 && info.triangle_count == 2 && info.cell_count == 1
               && info.first_path_point == 0 && info.last_path_point == 1;
+    ok &= info.reference_frame == 23 && info.frame_revision == 7;
     ok &= bts_navigation_corridor_copy_vertices(captured, 0, 4, vertices) == BTS_NAVIGATION_SUCCESS
           && vertices[0].x == 6 && vertices[3].x == 6;
     ok &=

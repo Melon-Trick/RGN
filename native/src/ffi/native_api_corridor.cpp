@@ -66,7 +66,7 @@ void BTS_NATIVE_CALL bts_navigation_corridor_destroy(BtsNavigationCorridor* corr
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_corridor_get_info(
     const BtsNavigationCorridor* corridor, BtsNavigationCorridorInfo* output) {
     using namespace beyond_the_stars::ffi_detail;
-    if (!corridor || !validStructure(output, sizeof(*output)))
+    if (!corridor || !validStructure(output, offsetof(BtsNavigationCorridorInfo, geometry)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid corridor info request");
     const auto& view = corridor->span.geometry;
     const auto& snapshot = *view.snapshot;
@@ -82,6 +82,22 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_corridor_get_info(
     output->baked_agent_height = snapshot.bakedAgentHeight;
     output->baked_vertical_resolution = snapshot.bakedVerticalResolution;
     output->reserved = 0;
+    if (hasField(output, offsetof(BtsNavigationCorridorInfo, geometry), sizeof(output->geometry)))
+        output->geometry = static_cast<std::uint32_t>(snapshot.geometry);
+    if (hasField(output,
+                 offsetof(BtsNavigationCorridorInfo, reserved_geometry),
+                 sizeof(output->reserved_geometry)))
+        output->reserved_geometry = 0;
+    if (hasField(output, offsetof(BtsNavigationCorridorInfo, revision), sizeof(output->revision)))
+        output->revision = snapshot.revision;
+    if (hasField(output,
+                 offsetof(BtsNavigationCorridorInfo, reference_frame),
+                 sizeof(output->reference_frame)))
+        output->reference_frame = snapshot.referenceFrame;
+    if (hasField(output,
+                 offsetof(BtsNavigationCorridorInfo, frame_revision),
+                 sizeof(output->frame_revision)))
+        output->frame_revision = snapshot.frameRevision;
     return BTS_NAVIGATION_SUCCESS;
 }
 

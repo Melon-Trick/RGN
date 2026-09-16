@@ -51,7 +51,11 @@ public final class NavigationCorridor extends NativeResource {
                     info.get(JAVA_LONG, NativeAbi.CorridorInfo.STORAGE_BYTES),
                     info.get(JAVA_FLOAT, NativeAbi.CorridorInfo.BAKED_AGENT_RADIUS),
                     info.get(JAVA_FLOAT, NativeAbi.CorridorInfo.BAKED_AGENT_HEIGHT),
-                    info.get(JAVA_FLOAT, NativeAbi.CorridorInfo.BAKED_VERTICAL_RESOLUTION));
+                    info.get(JAVA_FLOAT, NativeAbi.CorridorInfo.BAKED_VERTICAL_RESOLUTION),
+                    CorridorGeometry.fromNative(info.get(JAVA_INT, NativeAbi.CorridorInfo.GEOMETRY)),
+                    info.get(JAVA_LONG, NativeAbi.CorridorInfo.REVISION),
+                    info.get(JAVA_LONG, NativeAbi.CorridorInfo.REFERENCE_FRAME),
+                    info.get(JAVA_LONG, NativeAbi.CorridorInfo.FRAME_REVISION));
         }
     }
 

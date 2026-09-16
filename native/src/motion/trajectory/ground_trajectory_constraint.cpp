@@ -313,6 +313,7 @@ GroundTrajectoryConstraint::GroundTrajectoryConstraint(
     float rasterBand = std::numeric_limits<float>::infinity();
     for (const auto& view : views) {
         if (!view.valid() || view.snapshot->domain != navigation_domains::ground
+            || view.snapshot->geometry != NavigationCorridorGeometry::surface
             || view.triangles().empty()
             || view.triangles().size() > maximumTriangles - triangleCount
             || std::ranges::any_of(view.cells(), [](const auto& cell) { return cell.transition; }))

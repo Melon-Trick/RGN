@@ -56,7 +56,7 @@ public final class NativeAbi {
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
         public static final int TRAJECTORY_CONSTRAINT_STAMP = 24;
-        public static final int CORRIDOR_INFO = 88;
+        public static final int CORRIDOR_INFO = 120;
         public static final int CORRIDOR_CELL = 56;
         public static final int CORRIDOR_TRIANGLE = 24;
         public static final int MOTION_PLAN_SEGMENT_INFO = 48;
@@ -68,14 +68,14 @@ public final class NativeAbi {
         public static final int ERROR_INFO = 268;
         public static final int VOLUME_CONFIG = 64;
         public static final int AGENT_PROFILE = 72;
-        public static final int PATH_QUERY = 184;
+        public static final int PATH_QUERY = 192;
         public static final int PATH_POINT_INFO = 52;
         public static final int PATH_INFO = 48;
         public static final int WORLD_CONFIG = 8;
         public static final int SNAPSHOT_INFO = 24;
         public static final int SCHEDULER_CONFIG = 24;
         public static final int SCHEDULER_STATS = 88;
-        public static final int ASYNC_QUERY = 216;
+        public static final int ASYNC_QUERY = 224;
         public static final int TRAJECTORY_CONFIG = 40;
         public static final int TRAJECTORY_INFO = 40;
         public static final int TRAJECTORY_SAMPLE = 64;
@@ -524,6 +524,7 @@ public final class NativeAbi {
         public static final long REQUIRE_GOAL_DIRECTION = 160;
         public static final long GOAL_DIRECTION = 164;
         public static final long GOAL_DIRECTION_TOLERANCE_RADIANS = 176;
+        public static final long MAXIMUM_CORRIDOR_CELLS = 184;
 
         private PathQuery() {}
     }
@@ -586,9 +587,9 @@ public final class NativeAbi {
 
     public static final class AsyncQuery {
         public static final long PATH = 8;
-        public static final long PRIORITY = 192;
-        public static final long MAXIMUM_QUEUE_WAIT = 200;
-        public static final long MAXIMUM_RUNTIME = 208;
+        public static final long PRIORITY = 200;
+        public static final long MAXIMUM_QUEUE_WAIT = 208;
+        public static final long MAXIMUM_RUNTIME = 216;
 
         private AsyncQuery() {}
     }
@@ -616,6 +617,10 @@ public final class NativeAbi {
         public static final long BAKED_AGENT_RADIUS = 72;
         public static final long BAKED_AGENT_HEIGHT = 76;
         public static final long BAKED_VERTICAL_RESOLUTION = 80;
+        public static final long GEOMETRY = 88;
+        public static final long REVISION = 96;
+        public static final long REFERENCE_FRAME = 104;
+        public static final long FRAME_REVISION = 112;
 
         private CorridorInfo() {}
     }
@@ -1198,6 +1203,7 @@ public final class NativeAbi {
                 entry(
                         "BtsNavigationPathQuery.goal_direction_tolerance_radians",
                         PathQuery.GOAL_DIRECTION_TOLERANCE_RADIANS),
+                entry("BtsNavigationPathQuery.maximum_corridor_cells", PathQuery.MAXIMUM_CORRIDOR_CELLS),
                 entry("BtsNavigationPathPointInfo.size", Size.PATH_POINT_INFO),
                 entry("BtsNavigationPathInfo.size", Size.PATH_INFO),
                 entry("BtsNavigationWorldCreateInfo.size", Size.WORLD_CONFIG),
@@ -1555,6 +1561,10 @@ public final class NativeAbi {
                 entry("BtsNavigationCorridorInfo.baked_agent_radius", CorridorInfo.BAKED_AGENT_RADIUS),
                 entry("BtsNavigationCorridorInfo.baked_agent_height", CorridorInfo.BAKED_AGENT_HEIGHT),
                 entry("BtsNavigationCorridorInfo.baked_vertical_resolution", CorridorInfo.BAKED_VERTICAL_RESOLUTION),
+                entry("BtsNavigationCorridorInfo.geometry", CorridorInfo.GEOMETRY),
+                entry("BtsNavigationCorridorInfo.revision", CorridorInfo.REVISION),
+                entry("BtsNavigationCorridorInfo.reference_frame", CorridorInfo.REFERENCE_FRAME),
+                entry("BtsNavigationCorridorInfo.frame_revision", CorridorInfo.FRAME_REVISION),
                 entry("BtsNavigationCorridorCell.size", Size.CORRIDOR_CELL),
                 entry("BtsNavigationCorridorCell.reference", CorridorCell.REFERENCE),
                 entry("BtsNavigationCorridorCell.first_vertex", CorridorCell.FIRST_VERTEX),

@@ -142,6 +142,7 @@ public final class NavigationDefaults {
             public static final int SMOOTHING_SUBDIVISIONS = 0;
             public static final float COST_TOLERANCE = 0.05F;
             public static final float CORRIDOR_SAMPLE_SPACING = 0.0F;
+            public static final long MAXIMUM_CORRIDOR_CELLS = 0L;
 
             private PostProcess() {}
         }
