@@ -1,5 +1,20 @@
 # StratÃ©gie BeyondTheStars
 
+## Politiques spatiales partagées — 16 septembre 2026
+
+Le port `NavigationQueryPolicy` partage filtre, coût et heuristique entre les
+adaptateurs Ground, Surface et Volume. Les contextes utilisent des positions et
+identités de source/repère ; les anciens plugins voxel restent compatibles.
+Le C ABI 1.37 et Java retiennent les callbacks pendant les travaux en file.
+L'état d'erreur/interruption appartient à la requête ; les raccourcis contrôlent
+les segments réels, sans relancer une recherche pour masquer un échec de lissage.
+
+Continuer avec les ports hôtes providers/planners/modèles/loaders/archives et le
+smoother remplaçable ; cette migration ne clôt pas ARCH-001 ni les tickets
+corporels ou mémoire. [Contrat](docs/query_policies.md),
+[preuves](test/benchmarks/reports/query-policy-20260916/README.md).
+
+
 ## Capacités effectives et revue transversale — 16 septembre 2026
 
 Chaque backend possède sa déclaration `QueryCapabilities`. L'Engine compose les
@@ -16,9 +31,9 @@ Les budgets Ground bornent le travail de recherche, pas seulement son résultat 
 chaque requête remet ses traces à zéro, y compris les trajets dans un seul polygone.
 
 La [matrice](docs/query_capabilities.md) et la [revue](docs/extensibility_audit.md)
-distinguent contrats intégrés et extensions hôtes. Généraliser ensuite le contexte
-des politiques personnalisées, puis les ports providers/planners/modèles/loaders
-C/Java. Conserver l'admission globale dans PUB-001, les identités dans SEM-001
+distinguent contrats intégrés et extensions hôtes. Le contexte des politiques
+personnalisées est maintenant partagé ; poursuivre les ports providers/planners/
+modèles/loaders C/Java. Conserver l'admission globale dans PUB-001, les identités dans SEM-001
 et le contrat corporel Surface dans SURF-001. Ne pas déclarer une parité globale
 sur la seule base des 140 fonctions C couvertes par Java.
 

@@ -5,6 +5,16 @@ Product `0.2.x` may continue to improve its C++ source API, while the exported
 C ABI has its own append-only `1.x` contract. Java, JavaScript, Rust, C#, Python
 and other bindings should target the C ABI, not the compiler-specific C++ ABI.
 
+## C ABI 1.37: shared host query policies
+
+Ground, Surface and Volume share spatial filter, edge-cost and heuristic callbacks.
+The two appended create/destroy functions use retained callback ownership, including
+queued requests. The dispatch table has 142 entries (1,168 bytes on 64-bit hosts).
+Path queries append an optional handle at byte 192; async v3 preserves explicit
+decoders for frozen v1/v2 layouts. The Java SDK requires 1.37. See
+[query policies](query_policies.md) for callbacks, errors, threads, cancellation,
+backend adaptations and compatibility.
+
 ## C ABI 1.36: effective query capabilities
 
 Two appended entries expose built-in domain profiles and actual Engine-region
@@ -14,7 +24,7 @@ native, adapted, unavailable and unknown support. Existing entry offsets and
 structure prefixes are unchanged. See [query capabilities](query_capabilities.md).
 
 ABI 1.34 extended shared corridor provenance; ABI 1.35 added local inspection
-work/scratch limits. The current Java SDK requires ABI 1.36. Historical fixtures
+work/scratch limits. The SDK released with that lot required ABI 1.36. Historical fixtures
 remain checked independently of the SDK's minimum required version.
 
 ## C ABI 1.33: shared inspection

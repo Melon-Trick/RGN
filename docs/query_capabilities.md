@@ -1,4 +1,4 @@
-# Capacités des requêtes — ABI 1.36
+# Capacités des requêtes — ABI 1.37
 
 `INavigationProvider::queryCapabilities()` décrit l'implémentation appelée. Le
 contrat `QueryCapabilities` distingue **supporté**, **adapté**, **indisponible** et
@@ -29,7 +29,7 @@ un rayon de braquage ou une orientation finale.
 ## Options effectives
 
 **S** : supporté ; **A** : adaptation détaillée ci-dessous ; **N** : indisponible.
-Les noms de champs viennent de `planning/core/query_options.h`. Les 25 groupes
+Les noms de champs viennent de `planning/core/query_options.h`. Les 26 groupes
 ont les mêmes bits en C++, C et Java.
 
 | Groupe | Champs | Volume | Ground | Surface |
@@ -59,6 +59,7 @@ ont les mêmes bits en C++, C et Java.
 | cancellation | execution.cancellationFlag, runtimeCancellationFlags | S | S | S |
 | deadline | execution.deadline | S | S | S |
 | scratchAdmission | execution.memoryBudget | A | N | A |
+| genericPolicy | policies.generic | S | S | S |
 
 - Ground/Surface utilisent leur métrique euclidienne. Manhattan est refusé ;
   Dijkstra ne consulte ni heuristique ni poids. Ground conserve son facteur
@@ -97,7 +98,7 @@ est refusé lorsqu'elle est indisponible ; désactiver cette hiérarchie reste v
 
 `BtsQueryCapabilities` possède le préfixe taille/version habituel, deux masques
 d'algorithmes et trois masques de fonctionnalités. La structure fait 40 octets.
-Les deux nouvelles entrées portent la table C à 140 fonctions :
+Les deux entrées ajoutées en 1.36 ont porté la table C à 140 fonctions :
 
 - `bts_navigation_query_capabilities` : profil intégré par domaine ;
 - `bts_navigation_engine_query_capabilities` : provider d'une région enregistrée.
@@ -117,11 +118,12 @@ seconde configuration de capacités n'est nécessaire. Le runner expose le profi
 effectif par agent dans `query_capabilities` des rapports JSON. Le profil affiché
 pendant l'édition est celui du domaine choisi, même avant reconstruction.
 
-La parité des 140 fonctions C et de ces 25 groupes est contrôlée automatiquement,
+La parité des 142 fonctions C et de ces 26 groupes est contrôlée automatiquement,
 avec layouts natifs et appels FFM complets/minimaux. Elle ne signifie pas que
-toutes les interfaces virtuelles C++ ont un callback Java : les calculateurs
-personnalisés de coût/heuristique/filtre restent liés à Volume/Int3 en C++.
-Leur généralisation et leur exposition hôte restent dans ARCH-001.
+toutes les interfaces virtuelles C++ ont un callback Java. Les [politiques
+personnalisées](query_policies.md) partagent maintenant un contexte spatial et
+leurs ports C/Java ; les anciens plugins voxel restent compatibles. Les autres
+extensions hôtes restent dans ARCH-001.
 
 Un nouveau provider implémente le même contrat de requête, déclare ses capacités,
 valide les options qu'il accepte et possède son profil dans son module. L'Engine

@@ -434,9 +434,17 @@ Windows 137/137, minimal 77/77, Java FFM et 22 unités clang-tidy passent.
 [Matrice complète des options](docs/query_capabilities.md),
 [preuves et comparatif](test/benchmarks/reports/capabilities-20260916/README.md).
 
+Lot politiques hôtes du 16 septembre : contexte spatial commun, filtre/coût/
+heuristique sur Ground, Surface et Volume, en C++/C/Java. ABI 1.37, 142 entrées,
+26 groupes. Ownership asynchrone, erreurs et interruptions partagés ; le lissage
+Volume contrôle les segments réels et Ground ne recompte pas son arrivée.
+Windows 138/138, minimal 78/78, Java complet/minimal ; 20 comparatifs concluants
+et Ground confirmé séparément après un contrôle référence/référence indécis
+conservé. Aucun seuil changé ; [preuves du lot](test/benchmarks/reports/query-policy-20260916/README.md).
+
 La [revue des cinq propriétaires](docs/extensibility_audit.md) identifie la suite
-concrète : callbacks de recherche encore liés à Volume/Int3 ; ports C/Java
-absents pour extensions providers/planners/modèles et loaders/archives ; aucun
+concrète : ports C/Java absents pour extensions providers/planners/modèles et
+loaders/archives ; aucun
 registre public de stratégie de lissage remplaçable. Ces lacunes empêchent la
 clôture globale. PUB-001, SEM-001 et SURF-001 gardent leurs périmètres propres.
 La couverture des fonctions C existantes n'est pas une parité exhaustive C++.

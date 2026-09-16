@@ -29,10 +29,10 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 | Famille | Contrat observé | Vérification / migration restante |
 | --- | --- | --- |
 | Données du monde | `world/geometry/geometry_provider.h`, `world/volume/volume.h` | Ingestion triangulaire et stockage volumique ont des responsabilités différentes. Auditer adaptateurs, révisions et budgets sans imposer une représentation unique. |
-| Providers | `planning/core/i_navigation_provider.h` | Requêtes et déclaration `QueryCapabilities` communes Ground/Volume/Surface, streaming et repères ; Java partage `QueryableNavigation` et le marshalling de ses sources/Engine. [Options effectives et refus](query_capabilities.md), ABI 1.36. |
+| Providers | `planning/core/i_navigation_provider.h` | Requêtes et déclaration `QueryCapabilities` communes Ground/Volume/Surface, streaming et repères ; Java partage `QueryableNavigation` et le marshalling de ses sources/Engine. [Options effectives et refus](query_capabilities.md), ABI 1.37. |
 | Régions | `engine/navigation_engine_runtime.h`, registre de providers ; `navigation/foundation/navigation_inspection.h` | Politique Engine commune de sélection/cache. Inspection commune des régions Recast, composantes Surface et cellules libres Volume ; identités source/génération. Leurs topologies gardent leurs sémantiques et ne certifient pas le passage d'un corps. |
 | Corridors | `planning/core/navigation_corridor.h` | Ground/Surface/Volume partagent cellules/sommets/faces, géométrie typée, source/révision et repère/révision jusque C/Java. Capture volumique bornée du trajet retenu et transformations des snapshots validées. Un volume de passage n'est pas un certificat corporel ; admission globale de mémoire/scratch encore ouverte. [Contrat](navigation_corridors.md). |
-| Recherche, coût, heuristique | `planning/core/query_options.h`, `planning/search/` | 25 groupes déclarés C++/C/Java ; validation des refus partagée Ground/Surface. Budget d'expansion Ground et coût fixe corrigés. Callbacks personnalisés encore liés à `Volume`/`Int3` et non exposés en C/Java. |
+| Recherche, coût, heuristique | `planning/core/query_options.h`, `planning/search/` | 26 groupes déclarés C++/C/Java ; validation des refus partagée Ground/Surface. Budget d'expansion Ground et coût fixe corrigés. Politiques spatiales communes, callbacks C/Java et adaptateurs historiques Volume ; [contrat](query_policies.md). |
 | Lissage et certification | `motion/trajectory/navigation_trajectory.h`, `world/geometry/trajectory_constraint.h` | Fitter et oracle partagés ; modes linear/rounded/comfort, budgets et bindings validés dans le lot du 16 septembre. Comfort compare deux courbes certifiées avec le même objectif. Le helper interne `smoothKnots` n'est pas un registre public de plugins. |
 | Suivi et contrôle | `motion/following/`, `motion/control/`, `motion/trajectory/motion_plan.h` | Observation, plan retenu, progression et résultats partagés. Calcul de direction/courbure/vitesse consolidé pour les trois providers. Tests path-following, movement-controller, volume-motion et runner rejoués. Contact/support physique reste KIN-001. |
 | Actions et modèles physiques | `motion/actions/navigation_action_system.h`, `motion/models/navigation_motion_model.h` | `INavigationActionHandler` produit un état isolé par exécution ; C/Java utilisent les actions externes possédées, acquittées avec support d'arrivée. `INavigationMotionModel` est stateless ; modèles et plugins personnalisés restent C++ sans port d'enregistrement C/Java. |
@@ -48,11 +48,11 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 | --- | --- | --- | --- |
 | `world` | `GeometryProvider` emprunte les triangles pendant la visite ; builds et snapshots possèdent leurs données. Volume et maillage ne sont pas des représentations interchangeables. | build-ownership, world/volume, publications, corpus édité | Les loaders/archives C++ n'ont pas tous un port C/Java ; le budget de bout en bout reste PUB-001. |
 | `navigation` | Chaque backend possède son profil de capacités et sa topologie ; l'Engine compose les profils. Inspection/corridor gardent source et génération. | inspection, corridor-geometry, Surface, Ground, corpus et budgets | Surface ne certifie pas encore un corps de rayon positif (SURF-001). |
-| `planning` | Une `QueryPathPolicy` commune porte l'identité de cache ; le contrôle d'exécution et les objets de politiques restent séparés. Les profils ne créent pas de dépendance Ground → Volume. | registry-pipeline, query-scheduler, multi-domain, query-scratch-memory, ABI/FFM | Les interfaces personnalisées d'heuristique/coût/filtre parlent encore Volume/Int3 ; leur port C/Java manque. |
+| `planning` | Une `QueryPathPolicy` commune porte l'identité de cache ; le contrôle d'exécution et les objets de politiques restent séparés. Les profils ne créent pas de dépendance Ground → Volume. | registry-pipeline, query-scheduler, multi-domain, query-scratch-memory, ABI/FFM | Contexte spatial et ports C/Java des politiques disponibles ; providers/planners hôtes encore à exposer. |
 | `motion` | Fitter/oracle, plans, intentions et état de suivi communs. Action : état par exécution, annulation/timeout ; modèle physique : objet stateless partagé. | trajectory, path-following, mouvement, actions, steering, avoidance, catalogues éditeur | Pas de registre public de smoother ; plugins de modèles physiques sans port C/Java. Contact complet hors du contrat géométrique (KIN-001). |
 | `engine` | Handles générationnels, annulation composée, orchestration, cache et publication possédés. Adaptateurs de repère transmettent les capacités du provider réel. | engine, navigator, service, publications, plugin, C/Java, complet/minimal | Loader externe et extension de provider/planner non exposés intégralement en C/Java ; admission globale distincte. |
 
-La revue distingue la parité des **140 fonctions C existantes** de l'exposition
+La revue distingue la parité des **142 fonctions C existantes** de l'exposition
 de **toutes les interfaces C++**. La première est contrôlée par
 `check_java_api_parity.py`, les layouts et les tests FFM ; la seconde n'est pas
 terminée. Un test natif de plugin ne prouve pas un callback Java. Les scènes JSON
@@ -66,15 +66,17 @@ une abstraction supplémentaire. Aucune garantie de zéro code mort global.
 
 ### Prochaines migrations identifiées
 
-1. Définir un contexte commun de politique de recherche, indépendant de
-   `Volume`/`Int3`, puis adapter les stratégies existantes ; ajouter ports C/Java,
-   ownership, exceptions, threads, annulation et tests de callback réels.
-2. Exposer les extensions manquantes des providers/planners/modèles physiques
+Contexte spatial de recherche migré : [politiques communes](query_policies.md),
+filtres/coûts/heuristiques Ground/Surface/Volume, C/Java et ownership en file.
+Contrats, lissage, repères, coûts nuls et interruptions vérifiés dans le
+[lot dédié](../test/benchmarks/reports/query-policy-20260916/README.md).
+
+1. Exposer les extensions manquantes des providers/planners/modèles physiques
    et loaders dans une ABI hôte stable ; conserver les plugins C++ et actions
    externes existants. Un enum de capacités seul ne comble pas ces ports.
-3. Définir le contrat de stratégie de lissage remplaçable si l'on veut charger
+2. Définir le contrat de stratégie de lissage remplaçable si l'on veut charger
    un algorithme hôte ; les trois modes intégrés partagent déjà fitter et oracle.
-4. Terminer séparément PUB-001, SEM-001 et SURF-001 pour leurs garanties de
+3. Terminer séparément PUB-001, SEM-001 et SURF-001 pour leurs garanties de
    mémoire, identités extensibles et corps Surface. Les contrats communs ne
    rendent pas ces fonctionnalités implicitement disponibles.
 

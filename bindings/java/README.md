@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.36. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.37. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -273,3 +273,6 @@ l'évitement 3D ; une normale non nulle conserve la composante de la vitesse
 préférée sur cet axe et résout l'évitement dans le plan orthogonal. Par exemple,
 `agent -> agent.velocityPlaneNormal(Vec3.UP)` convient à un hôte dont le suivi du
 sol détermine déjà la vitesse verticale. Ce choix reste propre à chaque agent.
+
+Shared [spatial query callbacks](../../docs/query_policies.md) cover Ground, Surface and Volume,
+including builders, queued ownership and failure propagation.
