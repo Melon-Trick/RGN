@@ -1,6 +1,7 @@
 {
   "schemaVersion": 3,
   "values": [
+    {"key":"inspection.capture.maximumPrimitives","domain":"inspection","group":"capture","name":"maximumPrimitives","type":"uint64","default":100000,"minimum":0,"maximum":2147483647,"unit":"primitives","classification":"soft_limit","description":"Shared inspection output limit; zero queries metadata without copying geometry."},
     {"key":"avoidance.orca.timeStep","domain":"avoidance","group":"orca","name":"timeStep","type":"float","default":0.1,"minimum":1e-06,"maximum":1000000,"unit":"s","classification":"setting","description":"orca native avoidance timeStep; copied by its Java configuration."},
     {"key":"avoidance.orca.neighbourDistance","domain":"avoidance","group":"orca","name":"neighbourDistance","type":"float","default":15.0,"minimum":0,"maximum":1000000,"unit":"world","classification":"setting","description":"orca native avoidance neighbourDistance; copied by its Java configuration."},
     {"key":"avoidance.orca.maximumNeighbours","domain":"avoidance","group":"orca","name":"maximumNeighbours","type":"uint64","default":16,"minimum":1,"maximum":1000000,"unit":"count","classification":"setting","description":"orca native avoidance maximumNeighbours; copied by its Java configuration."},

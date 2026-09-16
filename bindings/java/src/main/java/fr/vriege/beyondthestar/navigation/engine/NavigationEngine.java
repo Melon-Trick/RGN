@@ -12,6 +12,7 @@ import fr.vriege.beyondthestar.internal.NativeActionCodec;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGroundDebug;
 import fr.vriege.beyondthestar.internal.NativeGroundInfo;
+import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
@@ -25,6 +26,9 @@ import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingState;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingUpdate;
+import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
+import fr.vriege.beyondthestar.navigation.inspection.InspectionSetup;
+import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
@@ -484,6 +488,40 @@ public final class NavigationEngine extends NativeResource {
                     output.get(JAVA_INT, NativeAbi.EngineHandle.INDEX),
                     output.get(JAVA_INT, NativeAbi.EngineHandle.GENERATION));
         }
+    }
+
+    /**
+     * Inspects any supported region through the common native provider contract.
+     * @param region region owned by this engine
+     * @param config layer selection and output budget
+     * @return Java-owned snapshot with explicit capabilities
+     */
+    public NavigationInspection inspect(NavigationRegion region, InspectionConfig config) {
+        Objects.requireNonNull(region, "region");
+        return NativeInspection.capture(
+                nativeFunctions(),
+                Objects.requireNonNull(config, "config"),
+                (request, arena) ->
+                        nativeFunctions().engineInspect(handle(), writeRegionHandle(arena, region), request, arena));
+    }
+
+    /**
+     * Inspects a region using the shared configuration callback.
+     * @param region region owned by this engine
+     * @param configure layer selection and output budget
+     * @return Java-owned native evidence
+     */
+    public NavigationInspection inspect(NavigationRegion region, Consumer<InspectionSetup> configure) {
+        return inspect(region, InspectionConfig.configure(configure));
+    }
+
+    /**
+     * Inspects a region with the native default limits.
+     * @param region region owned by this engine
+     * @return Java-owned native evidence
+     */
+    public NavigationInspection inspect(NavigationRegion region) {
+        return inspect(region, InspectionConfig.defaults());
     }
 
     /**

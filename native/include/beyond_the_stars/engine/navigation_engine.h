@@ -49,6 +49,9 @@ class Volume;
 /// serialized by the owning gameplay thread.
 class NavigationEngine final {
 public:
+    /// Captures the selected region through its provider's common inspection contract.
+    [[nodiscard]] std::optional<NavigationInspection>
+    inspect(NavigationRegionHandle region, const InspectionSettings& settings = {}) const;
     explicit NavigationEngine(NavigationEngineSettings settings = {});
     ~NavigationEngine();
     NavigationEngine(const NavigationEngine&) = delete;

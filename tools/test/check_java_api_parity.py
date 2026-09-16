@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail on unmapped C dispatch entries and avoidance configuration fields.
+"""Fail on unmapped C dispatch entries and avoidance/inspection configuration fields.
 
 This declaration guard complements native ABI-layout and FFM behavior tests. It does
 not infer that every C++ subsystem already has a C ABI, or prove algorithm correctness.
@@ -82,9 +82,31 @@ def audit() -> dict:
             if not re.search(r"\b" + snake + r"\s*;", c_fields):
                 failures.append(f"{record}.{field} has no Bts{abi} field")
         configurations[native] = {"java": record, "fields": sorted(fields), "sphere_alias": "radius -> shape.radius" if "radius" in fields else None}
+    inspection = source(NATIVE / "navigation/foundation/navigation_inspection.h")
+    layer_block = block(inspection, "enum class InspectionLayer", "};")
+    native_layers = {re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper(): 1 << int(bit)
+                     for name, bit in re.findall(r"(\w+)\s*=\s*1U\s*<<\s*(\d+)U", layer_block)}
+    java_layers = {name: int(value) for name, value in re.findall(
+        r"\b([A-Z_]+)\((\d+)\)", source(JAVA / "navigation/inspection/InspectionLayer.java"))}
+    if native_layers != java_layers:
+        failures.append("Inspection semantic layers differ between C++ and Java")
+    for name, value in native_layers.items():
+        bit = value.bit_length() - 1
+        if not re.search(r"BTS_INSPECTION_" + name + r"\s*=\s*1U\s*<<\s*" + str(bit) + r"U", header):
+            failures.append(f"Inspection C layer mismatch: {name}")
+    declarations = block(inspection, "struct InspectionSettings {", "[[nodiscard]]")
+    inspection_fields = set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*\{", declarations, re.MULTILINE))
+    components = block(source(JAVA / "navigation/inspection/InspectionConfig.java"),
+                       "public record InspectionConfig(", ")")
+    java_fields = set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", components))
+    setters = set(re.findall(r"public\s+InspectionSetup\s+(\w+)\s*\(",
+                            executable_java(source(JAVA / "navigation/inspection/InspectionSetup.java"))))
+    if inspection_fields != java_fields or setters != java_fields:
+        failures.append("Inspection request, immutable config and builder fields differ")
     return {"schema_version": 1, "passed": not failures, "c_dispatch_entries": len(entries),
+            "inspection": {"layers": native_layers, "fields": sorted(inspection_fields)},
             "java_helpers": len(methods), "configurations": configurations, "failures": failures,
-            "scope": "C dispatch and avoidance policies; runtime semantics require the FFM suite; other C++ families remain under ARCH-001."}
+            "scope": "C dispatch, avoidance policies and inspection requests/layers; runtime semantics require the FFM suite; other C++ families remain under ARCH-001."}
 
 
 def main() -> int:

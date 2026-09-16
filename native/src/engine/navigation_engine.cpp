@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
@@ -33,6 +34,16 @@
 namespace beyond_the_stars {
 
 using engine_detail::failedRegion;
+
+std::optional<NavigationInspection>
+NavigationEngine::inspect(NavigationRegionHandle region, const InspectionSettings& settings) const {
+    if (!implementation_)
+        return std::nullopt;
+    const auto binding = implementation_->regions.resolve(region);
+    if (!binding || !binding->implementation)
+        return std::nullopt;
+    return binding->implementation->inspect(settings);
+}
 
 bool NavigationBody::valid() const noexcept {
     return std::isfinite(radius) && radius >= 0.0F && std::isfinite(height) && height > 0.0F;

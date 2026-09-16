@@ -3,7 +3,11 @@ package fr.vriege.beyondthestar.navigation.world;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.navigation.inspection.InspectableNavigation;
+import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
+import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.scheduler.NavigationScheduler;
@@ -32,7 +36,15 @@ import java.util.Objects;
  * concurrency guarantees.</p>
  */
 @SuppressWarnings("exports")
-public final class NavigationVolume extends NativeResource {
+public final class NavigationVolume extends NativeResource implements InspectableNavigation {
+    @Override
+    public NavigationInspection inspect(InspectionConfig config) {
+        return NativeInspection.capture(
+                nativeFunctions(),
+                Objects.requireNonNull(config, "config"),
+                (request, arena) -> nativeFunctions().volumeInspect(handle(), request, arena));
+    }
+
     /**
      * Infrastructure constructor used by the SDK facade.
      *

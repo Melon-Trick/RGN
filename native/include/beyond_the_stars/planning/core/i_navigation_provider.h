@@ -1,6 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
@@ -28,6 +29,9 @@ public:
     [[nodiscard]] virtual NavDomain domain() const noexcept = 0;
     [[nodiscard]] virtual bool valid() const noexcept = 0;
     [[nodiscard]] virtual Aabb bounds() const noexcept = 0;
+    /// Optional domain-neutral inspection. Availability must not be inferred from empty buffers.
+    [[nodiscard]] virtual NavigationInspection
+    inspect(const InspectionSettings& settings = {}) const;
     /// Identity of the currently published query data, monotonically increasing without reuse.
     /// Mutable providers advance it on every successful publication, including refinement, but
     /// not failed/unchanged updates. Zero is the default for immutable providers or integrations

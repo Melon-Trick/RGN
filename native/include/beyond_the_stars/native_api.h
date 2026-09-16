@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 32,
+    BTS_NATIVE_ABI_VERSION_MINOR = 33,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -679,6 +679,7 @@ typedef struct BtsGroundNavigationSettings {
     uint64_t maximum_candidate_links;
     uint64_t maximum_rejected_link_diagnostics;
     BtsGroundRegionPartitioning region_partitioning;
+    uint64_t maximum_inspection_cells;
 } BtsGroundNavigationSettings;
 
 /** Native-owned Ground partitioning and progressive publication policy. */
@@ -1291,7 +1292,7 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      BTS_CONFIG_GROUND_BUDGET_CANDIDATE_OVERSAMPLING,                                              \
      BTS_CONFIG_GROUND_BUDGET_MAXIMUM_CANDIDATE_LINKS,                                             \
      BTS_CONFIG_GROUND_DIAGNOSTICS_MAXIMUM_REJECTED_LINKS,                                         \
-     BTS_GROUND_REGION_PARTITIONING_WATERSHED}
+     BTS_GROUND_REGION_PARTITIONING_WATERSHED, 0}
 #define BTS_GROUND_STREAMING_SETTINGS_INIT                                                         \
     {sizeof(BtsGroundStreamingSettings),                                                           \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -2154,7 +2155,52 @@ bts_navigation_engine_complete_action(BtsNavigationEngine* engine,
                                       uint64_t request,
                                       BtsNavigationActionOutcome outcome);
 
-/** Size-negotiated dispatch table. Append new entries without reordering existing fields. */
+/** ABI 1.33: owned, domain-neutral inspection. Layer absence and truncation are explicit. */
+typedef struct BtsNavigationInspection BtsNavigationInspection;
+enum {
+    BTS_INSPECTION_OCCUPIED_CELLS = 1U << 0U,
+    BTS_INSPECTION_SURFACE = 1U << 1U,
+    BTS_INSPECTION_REGIONS = 1U << 2U,
+    BTS_INSPECTION_PARTITIONS = 1U << 3U,
+    BTS_INSPECTION_LINKS = 1U << 4U,
+    BTS_INSPECTION_ALL_LAYERS = 31U,
+    BTS_INSPECTION_POINT = 0, BTS_INSPECTION_LINE = 1,
+    BTS_INSPECTION_TRIANGLE = 2, BTS_INSPECTION_BOX = 3,
+    BTS_INSPECTION_SUCCESS = 0, BTS_INSPECTION_INVALID_REQUEST = 1,
+    BTS_INSPECTION_UNAVAILABLE = 2
+};
+typedef struct BtsInspectionSettings {
+    uint32_t struct_size, struct_version;
+    uint32_t layers, reserved;
+    uint64_t maximum_primitives;
+} BtsInspectionSettings;
+typedef struct BtsInspectionInfo {
+    uint32_t struct_size, struct_version;
+    uint32_t status, supported_layers, available_layers, truncated_layers;
+    uint64_t domain, source, revision, reference_frame, frame_revision, primitive_count;
+} BtsInspectionInfo;
+typedef struct BtsInspectionPrimitive {
+    uint32_t struct_size, struct_version;
+    uint32_t kind, layer;
+    uint64_t reference, source;
+    uint32_t region, reserved;
+    BtsVec3 points[8];
+} BtsInspectionPrimitive;
+#define BTS_INSPECTION_SETTINGS_INIT {sizeof(BtsInspectionSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_INSPECTION_ALL_LAYERS, 0, BTS_CONFIG_INSPECTION_CAPTURE_MAXIMUM_PRIMITIVES}
+#define BTS_INSPECTION_INFO_INIT {sizeof(BtsInspectionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+#define BTS_INSPECTION_PRIMITIVE_INIT {sizeof(BtsInspectionPrimitive), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, {{0, 0, 0}}}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_inspect(
+    const BtsNavigationVolume*, const BtsInspectionSettings*, BtsNavigationInspection**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_ground_navigation_inspect(
+    const BtsGroundNavigation*, const BtsInspectionSettings*, BtsNavigationInspection**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_inspect(
+    const BtsNavigationEngine*, const BtsNavigationEngineHandle*, const BtsInspectionSettings*, BtsNavigationInspection**);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_inspection_destroy(BtsNavigationInspection*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_inspection_get_info(
+    const BtsNavigationInspection*, BtsInspectionInfo*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_inspection_get_primitive(
+    const BtsNavigationInspection*, uint64_t, BtsInspectionPrimitive*);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -2537,6 +2583,13 @@ typedef struct BtsNativeApi {
                                                                uint64_t agent,
                                                                const BtsSteeringIntent* intent,
                                                                const BtsVec3* forward);
+    /** ABI 1.33 tail: shared inspection for all region domains. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* volume_inspect)(const BtsNavigationVolume*, const BtsInspectionSettings*, BtsNavigationInspection**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* ground_inspect)(const BtsGroundNavigation*, const BtsInspectionSettings*, BtsNavigationInspection**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_inspect)(const BtsNavigationEngine*, const BtsNavigationEngineHandle*, const BtsInspectionSettings*, BtsNavigationInspection**);
+    void(BTS_NATIVE_CALL* inspection_destroy)(BtsNavigationInspection*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* inspection_get_info)(const BtsNavigationInspection*, BtsInspectionInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* inspection_get_primitive)(const BtsNavigationInspection*, uint64_t, BtsInspectionPrimitive*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

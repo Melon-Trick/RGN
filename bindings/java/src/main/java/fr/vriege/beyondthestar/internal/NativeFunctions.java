@@ -22,12 +22,18 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.32. */
+/** Strongly typed downcalls for ABI 1.33. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 32;
+    private static final int REQUIRED_ABI_MINOR = 33;
 
     private final Path library;
+    private final MethodHandle volumeInspect;
+    private final MethodHandle groundInspect;
+    private final MethodHandle engineInspect;
+    private final MethodHandle inspectionDestroy;
+    private final MethodHandle inspectionGetInfo;
+    private final MethodHandle inspectionGetPrimitive;
     private final MethodHandle apiVersion;
     private final MethodHandle getVersion;
     private final MethodHandle getLastError;
@@ -335,6 +341,14 @@ public final class NativeFunctions {
         groundDestroy = bind(linker, dispatch, NativeAbi.Api.GROUND_DESTROY, ofVoid(ADDRESS));
         groundGetInfo = bind(linker, dispatch, NativeAbi.Api.GROUND_GET_INFO, ofInt(ADDRESS, ADDRESS));
         groundFindPath = bind(linker, dispatch, NativeAbi.Api.GROUND_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        volumeInspect = bind(linker, dispatch, NativeAbi.Api.VOLUME_INSPECT, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        groundInspect = bind(linker, dispatch, NativeAbi.Api.GROUND_INSPECT, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineInspect = bind(linker, dispatch, NativeAbi.Api.ENGINE_INSPECT, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        inspectionDestroy =
+                bind(linker, dispatch, NativeAbi.Api.INSPECTION_DESTROY, FunctionDescriptor.ofVoid(ADDRESS));
+        inspectionGetInfo = bind(linker, dispatch, NativeAbi.Api.INSPECTION_GET_INFO, ofInt(ADDRESS, ADDRESS));
+        inspectionGetPrimitive =
+                bind(linker, dispatch, NativeAbi.Api.INSPECTION_GET_PRIMITIVE, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
         groundCaptureDebug = bind(linker, dispatch, NativeAbi.Api.GROUND_CAPTURE_DEBUG, ofInt(ADDRESS, ADDRESS));
         groundDebugDestroy = bind(linker, dispatch, NativeAbi.Api.GROUND_DEBUG_DESTROY, ofVoid(ADDRESS));
         groundDebugGetInfo = bind(linker, dispatch, NativeAbi.Api.GROUND_DEBUG_GET_INFO, ofInt(ADDRESS, ADDRESS));
@@ -759,6 +773,31 @@ public final class NativeFunctions {
 
     public MemorySegment groundFindPath(MemorySegment ground, MemorySegment query, Arena arena) {
         return outputHandle(groundFindPath, "path", arena, ground, query);
+    }
+
+    public MemorySegment volumeInspect(MemorySegment volume, MemorySegment settings, Arena arena) {
+        return outputHandle(volumeInspect, "volume inspection", arena, volume, settings);
+    }
+
+    public MemorySegment groundInspect(MemorySegment ground, MemorySegment settings, Arena arena) {
+        return outputHandle(groundInspect, "ground inspection", arena, ground, settings);
+    }
+
+    public MemorySegment engineInspect(
+            MemorySegment engine, MemorySegment region, MemorySegment settings, Arena arena) {
+        return outputHandle(engineInspect, "region inspection", arena, engine, region, settings);
+    }
+
+    public void inspectionDestroy(MemorySegment snapshot) {
+        voidCall(inspectionDestroy, snapshot);
+    }
+
+    public void inspectionInfo(MemorySegment snapshot, MemorySegment output) {
+        check(intCall(inspectionGetInfo, snapshot, output));
+    }
+
+    public void inspectionPrimitive(MemorySegment snapshot, long index, MemorySegment output) {
+        check(intCall(inspectionGetPrimitive, snapshot, index, output));
     }
 
     public MemorySegment groundCaptureDebug(MemorySegment ground, Arena arena) {

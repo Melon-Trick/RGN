@@ -85,6 +85,7 @@ struct GroundStreamingState {
 /// refinement, but readers must always observe a complete revision.
 class GroundNavigationStream final : public INavigationProvider {
 public:
+    [[nodiscard]] NavigationInspection inspect(const InspectionSettings& settings = {}) const override;
     /// Shares baked-payload admission across tiles, refinements and still-live old generations.
     /// Does not include partition/build scratch or stream graph/query-result allocations.
     explicit GroundNavigationStream(std::shared_ptr<RetainedMemoryBudget> retainedBudget = {});

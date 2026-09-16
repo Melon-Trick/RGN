@@ -3,7 +3,11 @@ package fr.vriege.beyondthestar.navigation.ground;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGroundDebug;
 import fr.vriege.beyondthestar.internal.NativeGroundInfo;
+import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.navigation.inspection.InspectableNavigation;
+import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
+import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.runtime.NativeResource;
@@ -20,7 +24,15 @@ import java.util.Objects;
  * threads, atomically publish it, then close the retired instance after its readers finish.</p>
  */
 @SuppressWarnings("exports")
-public final class GroundNavigation extends NativeResource {
+public final class GroundNavigation extends NativeResource implements InspectableNavigation {
+    @Override
+    public NavigationInspection inspect(InspectionConfig config) {
+        return NativeInspection.capture(
+                nativeFunctions(),
+                Objects.requireNonNull(config, "config"),
+                (request, arena) -> nativeFunctions().groundInspect(handle(), request, arena));
+    }
+
     /**
      * Infrastructure constructor used by the SDK facade.
      *

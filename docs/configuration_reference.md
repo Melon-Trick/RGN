@@ -4,6 +4,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 
 | Key | Type | Default | Range | Unit | Class | Description |
 |---|---:|---:|---:|---|---|---|
+| `inspection.capture.maximumPrimitives` | uint64 | `100000` | 0 .. 2147483647 | primitives | soft_limit | Shared inspection output limit; zero queries metadata without copying geometry. |
 | `avoidance.orca.timeStep` | float | `0.1` | 1e-06 .. 1000000 | s | setting | orca native avoidance timeStep; copied by its Java configuration. |
 | `avoidance.orca.neighbourDistance` | float | `15.0` | 0 .. 1000000 | world | setting | orca native avoidance neighbourDistance; copied by its Java configuration. |
 | `avoidance.orca.maximumNeighbours` | uint64 | `16` | 1 .. 1000000 | count | setting | orca native avoidance maximumNeighbours; copied by its Java configuration. |

@@ -260,6 +260,8 @@ public:
                 std::pmr::memory_resource* scratch = nullptr) const;
     /// Returns all occupied fine voxels in deterministic spatial order.
     [[nodiscard]] std::vector<Int3> occupiedVoxels() const;
+    /// Deterministic prefix, with output storage bounded by @p maximumCount.
+    [[nodiscard]] std::vector<Int3> occupiedVoxels(std::size_t maximumCount) const;
     /// Returns the 64-bit subvoxel occupancy mask for a local leaf coordinate.
     [[nodiscard]] std::uint64_t leafMask(Int3 leafCoordinate) const;
     /// Returns number of materialized sparse hierarchy layers.

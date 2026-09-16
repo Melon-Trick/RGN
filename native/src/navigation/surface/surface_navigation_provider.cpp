@@ -1,6 +1,8 @@
+#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/foundation/inspection_writer.h>
 #include <beyond_the_stars/navigation/surface/surface_geometry.h>
 #include <beyond_the_stars/navigation/surface/surface_graph.h>
 #include <beyond_the_stars/navigation/surface/surface_graph_builder.h>
@@ -39,6 +41,43 @@ struct SurfaceNavigationProvider::Implementation {
     std::shared_ptr<const surface_detail::SurfaceGraph> graph =
         std::make_shared<const surface_detail::SurfaceGraph>();
 };
+
+NavigationInspection SurfaceNavigationProvider::inspect(const InspectionSettings& settings) const {
+    NavigationInspection result;
+    result.domain = domain();
+    result.supported = inspectionLayer(InspectionLayer::surface)
+                       | inspectionLayer(InspectionLayer::partitions);
+    if (!settings.valid()) {
+        result.status = InspectionStatus::invalidRequest;
+        return result;
+    }
+    if (!implementation_)
+        return result;
+    std::shared_ptr<const surface_detail::SurfaceGraph> graph;
+    {
+        std::shared_lock lock(implementation_->mutex);
+        graph = implementation_->graph;
+    }
+    if (graph->patches.empty())
+        return result;
+    result.status = InspectionStatus::success;
+    result.source = graph->source;
+    result.revision = graph->revision;
+    result.available = result.supported;
+    inspection_detail::Writer writer(result, settings);
+    if (writer.wants(InspectionLayer::partitions))
+        writer.box(InspectionLayer::partitions, graph->bounds, result.source);
+    if (writer.wants(InspectionLayer::surface)) {
+        for (const auto& patch : graph->patches) {
+            if (patch.enabled
+                && !writer.append({InspectionPrimitiveKind::triangle, InspectionLayer::surface,
+                                   {patch.triangle.a, patch.triangle.b, patch.triangle.c},
+                                   patch.id, 0}))
+                break;
+        }
+    }
+    return result;
+}
 
 SurfaceNavigationProvider::SurfaceNavigationProvider()
     : implementation_(std::make_unique<Implementation>()) {}

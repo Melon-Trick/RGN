@@ -103,6 +103,12 @@ convertGroundSettings(const BtsGroundNavigationSettings* settings) noexcept {
                 return std::nullopt;
         }
     }
+    if (hasField(settings, offsetof(BtsGroundNavigationSettings, maximum_inspection_cells),
+                 sizeof(settings->maximum_inspection_cells))) {
+        if (settings->maximum_inspection_cells > std::numeric_limits<std::size_t>::max())
+            return std::nullopt;
+        converted.maximumInspectionCells = static_cast<std::size_t>(settings->maximum_inspection_cells);
+    }
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }
 

@@ -385,6 +385,7 @@ public final class NativeMemory {
     }
 
     public static void writeGroundConfig(MemorySegment target, GroundNavigationConfig config) {
+        target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_INSPECTION_CELLS, config.maximumInspectionCells());
         target.set(JAVA_FLOAT, NativeAbi.GroundSettings.CELL_SIZE, config.cellSize());
         target.set(JAVA_FLOAT, NativeAbi.GroundSettings.CELL_HEIGHT, config.cellHeight());
         target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_WALKABLE_SLOPE, config.maximumWalkableSlopeDegrees());

@@ -1,0 +1,53 @@
+#include <beyond_the_stars/native_api.h>
+
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+#define CHECK(value)                                                                               \
+    do {                                                                                           \
+        if (!(value)) {                                                                            \
+            fputs("inspection C contract: " #value "\n", stderr);                                  \
+            return EXIT_FAILURE;                                                                   \
+        }                                                                                          \
+    } while (0)
+int main(void) {
+    BtsNativeApi api = BTS_NATIVE_API_INIT;
+    CHECK(bts_native_get_api(BTS_NATIVE_ABI_VERSION_MAJOR, &api) == BTS_NAVIGATION_SUCCESS);
+    BtsNavigationVolume* volume = NULL;
+    CHECK(bts_navigation_volume_create_empty((BtsAabb){{-4, -4, -4}, {4, 4, 4}}, 1, 1000, &volume)
+          == BTS_NAVIGATION_SUCCESS);
+    CHECK(api.volume_set_occupied(volume, 1, 2, 3, 1) == BTS_NAVIGATION_SUCCESS);
+    CHECK(api.volume_set_occupied(volume, 2, 2, 3, 1) == BTS_NAVIGATION_SUCCESS);
+    BtsInspectionSettings settings = BTS_INSPECTION_SETTINGS_INIT;
+    settings.layers = BTS_INSPECTION_OCCUPIED_CELLS;
+    settings.maximum_primitives = 1;
+    BtsNavigationInspection* snapshot = NULL;
+    CHECK(api.volume_inspect(volume, &settings, &snapshot) == BTS_NAVIGATION_SUCCESS
+          && snapshot != NULL);
+    BtsInspectionInfo info = BTS_INSPECTION_INFO_INIT;
+    CHECK(api.inspection_get_info(snapshot, &info) == BTS_NAVIGATION_SUCCESS);
+    CHECK(info.status == BTS_INSPECTION_SUCCESS && info.primitive_count == 1
+          && info.truncated_layers == BTS_INSPECTION_OCCUPIED_CELLS);
+    BtsInspectionPrimitive primitive = BTS_INSPECTION_PRIMITIVE_INIT;
+    CHECK(api.inspection_get_primitive(snapshot, 0, &primitive) == BTS_NAVIGATION_SUCCESS);
+    CHECK(primitive.kind == BTS_INSPECTION_BOX && primitive.layer == BTS_INSPECTION_OCCUPIED_CELLS
+          && primitive.points[7].x - primitive.points[0].x == 1
+          && primitive.points[7].y - primitive.points[0].y == 1
+          && primitive.points[7].z - primitive.points[0].z == 1);
+    CHECK(api.inspection_get_primitive(snapshot, UINT64_MAX, &primitive)
+          == BTS_NAVIGATION_INVALID_ARGUMENT);
+    api.volume_destroy(volume);
+    CHECK(api.inspection_get_primitive(snapshot, 0, &primitive) == BTS_NAVIGATION_SUCCESS);
+    BtsNavigationInspection* retained = snapshot;
+    settings.layers = 0x80000000U;
+    CHECK(api.volume_inspect(NULL, &settings, &snapshot) == BTS_NAVIGATION_INVALID_ARGUMENT
+          && snapshot == NULL);
+    api.inspection_destroy(retained);
+    settings = (BtsInspectionSettings)BTS_INSPECTION_SETTINGS_INIT;
+    settings.struct_size = 8;
+    CHECK(api.engine_inspect(NULL, NULL, &settings, &snapshot) == BTS_NAVIGATION_INVALID_ARGUMENT
+          && snapshot == NULL);
+    api.inspection_destroy(NULL);
+    return EXIT_SUCCESS;
+}

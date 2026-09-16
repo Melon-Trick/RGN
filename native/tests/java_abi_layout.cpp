@@ -417,6 +417,38 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNavigationTemporaryObstacleObservation, enabled);
     }
 
+    if (!abi17) {
+        BTS_EMIT_SIZE(BtsInspectionSettings);
+        BTS_EMIT_OFFSET(BtsInspectionSettings, layers);
+        BTS_EMIT_OFFSET(BtsInspectionSettings, reserved);
+        BTS_EMIT_OFFSET(BtsInspectionSettings, maximum_primitives);
+        BTS_EMIT_SIZE(BtsInspectionInfo);
+        BTS_EMIT_OFFSET(BtsInspectionInfo, status);
+        BTS_EMIT_OFFSET(BtsInspectionInfo, supported_layers);
+        BTS_EMIT_OFFSET(BtsInspectionInfo, available_layers);
+        BTS_EMIT_OFFSET(BtsInspectionInfo, truncated_layers);
+        BTS_EMIT_OFFSET(BtsInspectionInfo, domain);
+        BTS_EMIT_OFFSET(BtsInspectionInfo, source);
+        BTS_EMIT_OFFSET(BtsInspectionInfo, revision);
+        BTS_EMIT_OFFSET(BtsInspectionInfo, reference_frame);
+        BTS_EMIT_OFFSET(BtsInspectionInfo, frame_revision);
+        BTS_EMIT_OFFSET(BtsInspectionInfo, primitive_count);
+        BTS_EMIT_SIZE(BtsInspectionPrimitive);
+        BTS_EMIT_OFFSET(BtsInspectionPrimitive, kind);
+        BTS_EMIT_OFFSET(BtsInspectionPrimitive, layer);
+        BTS_EMIT_OFFSET(BtsInspectionPrimitive, reference);
+        BTS_EMIT_OFFSET(BtsInspectionPrimitive, source);
+        BTS_EMIT_OFFSET(BtsInspectionPrimitive, region);
+        BTS_EMIT_OFFSET(BtsInspectionPrimitive, reserved);
+        BTS_EMIT_OFFSET(BtsInspectionPrimitive, points);
+        BTS_EMIT_OFFSET(BtsNativeApi, volume_inspect);
+        BTS_EMIT_OFFSET(BtsNativeApi, ground_inspect);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_inspect);
+        BTS_EMIT_OFFSET(BtsNativeApi, inspection_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, inspection_get_info);
+        BTS_EMIT_OFFSET(BtsNativeApi, inspection_get_primitive);
+        BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_inspection_cells);
+    }
     emit("BtsNativeApi.size", abi17 ? offsetof(BtsNativeApi, engine_create) : sizeof(BtsNativeApi));
     BTS_EMIT_OFFSET(BtsNativeApi, abi_major);
     BTS_EMIT_OFFSET(BtsNativeApi, abi_minor);

@@ -154,6 +154,12 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.context_steering_set_pair = &bts_context_steering_set_pair;
     api.context_steering_clear_pair = &bts_context_steering_clear_pair;
     api.avoidance_set_intent = &bts_avoidance_set_intent;
+    api.volume_inspect = &bts_navigation_volume_inspect;
+    api.ground_inspect = &bts_ground_navigation_inspect;
+    api.engine_inspect = &bts_navigation_engine_inspect;
+    api.inspection_destroy = &bts_navigation_inspection_destroy;
+    api.inspection_get_info = &bts_navigation_inspection_get_info;
+    api.inspection_get_primitive = &bts_navigation_inspection_get_primitive;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

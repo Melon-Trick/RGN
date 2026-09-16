@@ -5,6 +5,14 @@ Product `0.2.x` may continue to improve its C++ source API, while the exported
 C ABI has its own append-only `1.x` contract. Java, JavaScript, Rust, C#, Python
 and other bindings should target the C ABI, not the compiler-specific C++ ABI.
 
+## C ABI 1.33: shared inspection
+
+Six appended dispatch entries expose owned inspection snapshots for Volume,
+Ground and Engine regions. Ground settings append `maximum_inspection_cells`;
+older structure sizes retain the default of zero. Existing dispatch offsets
+are unchanged. Java requires minor 33 and copies native snapshots before releasing
+their handles. See [the shared contract](navigation_inspection.md).
+
 ## C++ occlusion voxel-set migration (0.2.0 unreleased)
 
 `NavigationDynamicOcclusion::voxels()` now returns `const OcclusionVoxelSet&`.

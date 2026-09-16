@@ -11,6 +11,10 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace inspection::capture {
+inline constexpr std::uint64_t maximumPrimitives = BTS_CONFIG_INSPECTION_CAPTURE_MAXIMUM_PRIMITIVES;
+} // namespace inspection::capture
+
 namespace avoidance::orca {
 inline constexpr float timeStep = BTS_CONFIG_AVOIDANCE_ORCA_TIME_STEP;
 inline constexpr float neighbourDistance = BTS_CONFIG_AVOIDANCE_ORCA_NEIGHBOUR_DISTANCE;

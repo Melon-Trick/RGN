@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/world/clearance/volume_clearance_field.h>
 #include <beyond_the_stars/world/geometry/voxel_grid_geometry.h>
@@ -265,11 +266,18 @@ std::optional<Int3> Volume::closestFree(Vec3 point,
 }
 
 std::vector<Int3> Volume::occupiedVoxels() const {
+    return occupiedVoxels(std::numeric_limits<std::size_t>::max());
+}
+
+std::vector<Int3> Volume::occupiedVoxels(std::size_t maximumCount) const {
     auto lock = readLock();
     const auto occupancy = state_->occupancyView();
     std::vector<Int3> result;
-    result.reserve(occupancy.size());
-    occupancy.forEachOccupied([&](Int3 coordinate) { result.push_back(coordinate); });
+    result.reserve(std::min(occupancy.size(), maximumCount));
+    occupancy.forEachOccupied([&](Int3 coordinate) {
+        if (result.size() < maximumCount)
+            result.push_back(coordinate);
+    });
     return result;
 }
 

@@ -291,6 +291,7 @@ std::uint64_t fingerprint(const GroundBuildSettings& settings) noexcept {
     mix(hash, settings.candidateLinkOversampling);
     mix(hash, settings.maximumCandidateLinks);
     mix(hash, settings.maximumRejectedLinkDiagnostics);
+    mix(hash, settings.maximumInspectionCells);
     return hash;
 }
 

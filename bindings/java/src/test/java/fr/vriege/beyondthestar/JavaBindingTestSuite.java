@@ -14,6 +14,7 @@ public final class JavaBindingTestSuite {
     public static void main(String[] arguments) {
         JavaBindingContractTest.run();
         NativeAbiLayoutTest.run();
+        JavaInspectionTest.run();
         JavaBindingSmokeTest.run();
         JavaEngineCacheTest.run();
         if (groundAvailable(BeyondTheStars.loadDefault())) {

@@ -9,6 +9,10 @@ namespace beyond_the_stars {
 /// Callback-local values; existing engine operations own validation and publication.
 class NavigationGroundSetup final {
 public:
+    NavigationGroundSetup& maximumInspectionCells(std::size_t value) {
+        value_.maximumInspectionCells = value;
+        return *this;
+    }
     NavigationGroundSetup& settings(GroundBuildSettings value) {
         value_ = std::move(value);
         return *this;

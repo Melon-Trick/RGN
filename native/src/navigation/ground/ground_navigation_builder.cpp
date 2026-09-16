@@ -261,6 +261,24 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     for (std::size_t index = 0; index < cellCount; ++index)
         for (btsGroundBuildSpan* span = heightfield->spans[index]; span; span = span->next)
             ++spans;
+    std::vector<Aabb> inspectionCells;
+    const std::size_t inspectionCount = std::min(spans, settings.maximumInspectionCells);
+    inspectionCells.reserve(inspectionCount);
+    for (int row = 0; row < depth && inspectionCells.size() < inspectionCount; ++row) {
+        for (int column = 0; column < width && inspectionCells.size() < inspectionCount; ++column) {
+            const auto index = static_cast<std::size_t>(row) * static_cast<std::size_t>(width)
+                               + static_cast<std::size_t>(column);
+            for (const auto* span = heightfield->spans[index];
+                 span && inspectionCells.size() < inspectionCount; span = span->next) {
+                const Vec3 minimum{config.bmin[0] + static_cast<float>(column) * config.cs,
+                                   config.bmin[2] + static_cast<float>(row) * config.cs,
+                                   config.bmin[1] + static_cast<float>(span->smin) * config.ch};
+                inspectionCells.push_back(
+                    {minimum, {minimum.x + config.cs, minimum.y + config.cs,
+                               config.bmin[1] + static_cast<float>(span->smax) * config.ch}});
+            }
+        }
+    }
     const std::size_t walkable = static_cast<std::size_t>(
         std::count(areas.begin(), areas.end(), BTS_GROUND_BUILD_WALKABLE_AREA));
     timings.rasterizationNanoseconds = elapsedNanoseconds(rasterizationStarted);
@@ -454,11 +472,15 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     candidate->settings = settings;
     candidate->rejectedLinks = std::move(selectedLinks->rejected);
     candidate->polygonRegions.assign(polyMesh->regs, polyMesh->regs + polyMesh->npolys);
+    candidate->inspectionCells = std::move(inspectionCells);
+    candidate->inspectionCellsTruncated = settings.maximumInspectionCells != 0
+                                          && inspectionCount < spans;
     if (retainedBudget_) {
         const std::size_t bytes = sizeof(Implementation) + candidate->mesh->retainedBytes()
                                   + candidate->query->retainedBytes()
                                   + candidate->rejectedLinks.capacity() * sizeof(GroundDebugLink)
-                                  + candidate->polygonRegions.capacity() * sizeof(std::uint16_t);
+                                  + candidate->polygonRegions.capacity() * sizeof(std::uint16_t)
+                                  + candidate->inspectionCells.capacity() * sizeof(Aabb);
         auto reservation = retainedBudget_->reserve(bytes);
         if (!reservation)
             return fail(GroundBuildStatus::budgetExceeded,

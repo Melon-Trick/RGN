@@ -16,6 +16,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_engine_regions.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_engine_links.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_ground.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_inspection.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_motion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_steering.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_avoidance.cpp"
@@ -220,6 +221,7 @@ set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_surface_rounding.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_corridor_capture.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_debug.cpp"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_inspection.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_query_trace_scope.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/topology/ground_portal_generator.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/topology/ground_portal_surface.cpp"
@@ -228,6 +230,7 @@ set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
 
 set(BEYONDTHESTARS_NATIVE_GROUND_STREAMING_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream_inspection.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream_build.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream_partition.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream_refinement.cpp"

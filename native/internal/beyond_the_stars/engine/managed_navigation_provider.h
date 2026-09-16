@@ -55,6 +55,9 @@ makeNavigationRetentionState(std::size_t maximumCacheBytes, std::size_t maximumR
 /// Tests: managed-cache.
 class ManagedNavigationProvider final : public INavigationProvider {
 public:
+    [[nodiscard]] NavigationInspection inspect(const InspectionSettings& settings = {}) const override {
+        return provider_ ? provider_->inspect(settings) : INavigationProvider::inspect(settings);
+    }
     ManagedNavigationProvider(std::shared_ptr<const INavigationProvider> provider,
                               NavigationRegionPolicy policy,
                               std::size_t defaultCacheCapacity,

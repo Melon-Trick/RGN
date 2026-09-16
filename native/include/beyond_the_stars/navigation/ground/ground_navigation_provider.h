@@ -73,6 +73,8 @@ struct GroundBuildSettings {
     /// Maximum rejected traversal links retained for renderer and failure-report diagnostics.
     std::size_t maximumRejectedLinkDiagnostics{
         configuration::defaults::ground::diagnostics::maximumRejectedLinks};
+    /// Optional retained raster spans for inspection. Zero disables capture; excess is reported.
+    std::size_t maximumInspectionCells{};
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -217,6 +219,8 @@ public:
 /// Queryable ground navigation provider backed by a polygon mesh.
 class GroundNavigationProvider final : public INavigationProvider {
 public:
+    [[nodiscard]] NavigationInspection
+    inspect(const InspectionSettings& settings = {}) const override;
     /// Optional shared admission for baked mesh, query pools and rejected-link payload.
     /// A replacement needs room alongside the old generation. Admission occurs before publication;
     /// build scratch, allocator overhead and subsequent query traces/results are not included.

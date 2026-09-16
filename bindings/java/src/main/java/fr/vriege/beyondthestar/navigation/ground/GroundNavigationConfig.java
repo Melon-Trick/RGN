@@ -35,6 +35,7 @@ import fr.vriege.beyondthestar.internal.NavigationDefaults;
  * @param candidateLinkOversampling candidate-to-accepted traversal link ratio
  * @param maximumCandidateLinks absolute traversal candidate budget
  * @param maximumRejectedLinkDiagnostics rejected-link reservoir retained for diagnostics
+ * @param maximumInspectionCells retained raster-span limit; zero disables capture
  * @param regionPartitioning region construction strategy
  */
 public record GroundNavigationConfig(
@@ -63,7 +64,93 @@ public record GroundNavigationConfig(
         long candidateLinkOversampling,
         long maximumCandidateLinks,
         long maximumRejectedLinkDiagnostics,
-        GroundRegionPartitioning regionPartitioning) {
+        GroundRegionPartitioning regionPartitioning,
+        long maximumInspectionCells) {
+    /** Compatibility constructor with inspection disabled.
+     * @param cellSize horizontal raster-cell size in world units
+     * @param cellHeight vertical raster-cell size in world units
+     * @param maximumWalkableSlopeDegrees steepest surface angle considered walkable, in degrees
+     * @param agentHeight minimum free vertical space required by the represented agent
+     * @param agentRadius horizontal clearance baked around obstacles
+     * @param maximumClimb greatest traversable vertical step in world units
+     * @param maximumJumpRise greatest upward discontinuity eligible for generated jump links
+     * @param maximumJumpDistance maximum horizontal endpoint separation for generated jump links
+     * @param maximumFallDistance greatest downward discontinuity eligible for generated fall links
+     * @param maximumEdgeLength longest permitted polygon edge in world units
+     * @param maximumEdgeError maximum contour simplification error
+     * @param minimumRegionSize minimum retained connected-region area
+     * @param mergedRegionSize connected-region area eligible for merging
+     * @param maximumVerticesPerPolygon upper bound on vertices in a navigation polygon
+     * @param detailSampleDistance sampling interval used for the detail mesh
+     * @param detailSampleMaximumError maximum permitted detail-mesh height error
+     * @param spanMergeThreshold maximum neighboring-span height difference eligible for merging
+     * @param maximumTriangles hard limit on input triangles accepted by one build
+     * @param maximumCellCount hard limit on raster cells allocated by one build
+     * @param maximumPathPolygons hard limit on polygons visited by one path query
+     * @param maximumStraightPathPoints hard limit on points returned by one path query
+     * @param maximumGeneratedLinks hard budget for generated jump and fall links; zero disables generation
+     * @param candidateLinkOversampling candidate-to-accepted traversal link ratio
+     * @param maximumCandidateLinks absolute traversal candidate budget
+     * @param maximumRejectedLinkDiagnostics rejected-link reservoir retained for diagnostics
+     * @param regionPartitioning region construction strategy
+     */
+    public GroundNavigationConfig(
+            float cellSize,
+            float cellHeight,
+            float maximumWalkableSlopeDegrees,
+            float agentHeight,
+            float agentRadius,
+            float maximumClimb,
+            float maximumJumpRise,
+            float maximumJumpDistance,
+            float maximumFallDistance,
+            float maximumEdgeLength,
+            float maximumEdgeError,
+            int minimumRegionSize,
+            int mergedRegionSize,
+            int maximumVerticesPerPolygon,
+            float detailSampleDistance,
+            float detailSampleMaximumError,
+            int spanMergeThreshold,
+            long maximumTriangles,
+            long maximumCellCount,
+            long maximumPathPolygons,
+            long maximumStraightPathPoints,
+            long maximumGeneratedLinks,
+            long candidateLinkOversampling,
+            long maximumCandidateLinks,
+            long maximumRejectedLinkDiagnostics,
+            GroundRegionPartitioning regionPartitioning) {
+        this(
+                cellSize,
+                cellHeight,
+                maximumWalkableSlopeDegrees,
+                agentHeight,
+                agentRadius,
+                maximumClimb,
+                maximumJumpRise,
+                maximumJumpDistance,
+                maximumFallDistance,
+                maximumEdgeLength,
+                maximumEdgeError,
+                minimumRegionSize,
+                mergedRegionSize,
+                maximumVerticesPerPolygon,
+                detailSampleDistance,
+                detailSampleMaximumError,
+                spanMergeThreshold,
+                maximumTriangles,
+                maximumCellCount,
+                maximumPathPolygons,
+                maximumStraightPathPoints,
+                maximumGeneratedLinks,
+                candidateLinkOversampling,
+                maximumCandidateLinks,
+                maximumRejectedLinkDiagnostics,
+                regionPartitioning,
+                0);
+    }
+
     /**
      * Compatibility constructor for the ABI 1.9 ground configuration surface.
      *
@@ -144,6 +231,7 @@ public record GroundNavigationConfig(
 
     /** Validates the complete native ground-build policy before crossing the FFM boundary. */
     public GroundNavigationConfig {
+        if (maximumInspectionCells < 0) throw new IllegalArgumentException("negative inspection budget");
         if (regionPartitioning == null) {
             throw new NullPointerException("regionPartitioning");
         }
@@ -253,7 +341,8 @@ public record GroundNavigationConfig(
                 candidateLinkOversampling,
                 maximumCandidateLinks,
                 maximumRejectedLinkDiagnostics,
-                partitioning);
+                partitioning,
+                maximumInspectionCells);
     }
 
     /**
@@ -304,7 +393,8 @@ public record GroundNavigationConfig(
                 candidateLinkOversampling,
                 candidateBudget,
                 maximumRejectedLinkDiagnostics,
-                regionPartitioning);
+                regionPartitioning,
+                maximumInspectionCells);
     }
 
     private static boolean finitePositive(float value) {

@@ -40,6 +40,7 @@ public:
     [[nodiscard]] NavDomain domain() const noexcept override;
     [[nodiscard]] bool valid() const noexcept override;
     [[nodiscard]] Aabb bounds() const noexcept override;
+    [[nodiscard]] NavigationInspection inspect(const InspectionSettings& settings = {}) const override;
     [[nodiscard]] PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
 

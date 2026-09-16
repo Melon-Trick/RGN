@@ -6,6 +6,16 @@ public final class NavigationDefaults {
 
     private NavigationDefaults() {}
 
+    public static final class Inspection {
+        private Inspection() {}
+
+        public static final class Capture {
+            public static final long MAXIMUM_PRIMITIVES = 100_000L;
+
+            private Capture() {}
+        }
+    }
+
     public static final class Avoidance {
         private Avoidance() {}
 

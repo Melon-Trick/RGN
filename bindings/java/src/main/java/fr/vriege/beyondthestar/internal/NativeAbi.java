@@ -51,7 +51,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1088;
+        public static final int NATIVE_API = 1136;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -84,7 +84,7 @@ public final class NativeAbi {
         public static final int MOVEMENT_PROGRESS = 32;
         public static final int MOVEMENT_STATE = 72;
         public static final int MOVEMENT_COMMAND = 120;
-        public static final int GROUND_SETTINGS = 152;
+        public static final int GROUND_SETTINGS = 160;
         public static final int GROUND_STREAMING_SETTINGS = 80;
         public static final int GROUND_STREAMING_UPDATE = 96;
         public static final int GROUND_STREAMING_STATE = 48;
@@ -259,6 +259,44 @@ public final class NativeAbi {
         private SteeringObservation() {}
     }
 
+    public static final class InspectionSettings {
+        public static final int SIZE = 24;
+        public static final int LAYERS = 8;
+        public static final int RESERVED = 12;
+        public static final int MAXIMUM_PRIMITIVES = 16;
+
+        private InspectionSettings() {}
+    }
+
+    public static final class InspectionInfo {
+        public static final int SIZE = 72;
+        public static final int STATUS = 8;
+        public static final int SUPPORTED_LAYERS = 12;
+        public static final int AVAILABLE_LAYERS = 16;
+        public static final int TRUNCATED_LAYERS = 20;
+        public static final int DOMAIN = 24;
+        public static final int SOURCE = 32;
+        public static final int REVISION = 40;
+        public static final int REFERENCE_FRAME = 48;
+        public static final int FRAME_REVISION = 56;
+        public static final int PRIMITIVE_COUNT = 64;
+
+        private InspectionInfo() {}
+    }
+
+    public static final class InspectionPrimitive {
+        public static final int SIZE = 136;
+        public static final int KIND = 8;
+        public static final int LAYER = 12;
+        public static final int REFERENCE = 16;
+        public static final int SOURCE = 24;
+        public static final int REGION = 32;
+        public static final int RESERVED = 36;
+        public static final int POINTS = 40;
+
+        private InspectionPrimitive() {}
+    }
+
     public static final class Api {
         public static final long ABI_MAJOR = 8;
         public static final long ABI_MINOR = 12;
@@ -395,6 +433,13 @@ public final class NativeAbi {
 
         public static final long TRAJECTORY_CREATE_CONFIGURED = 928;
         public static final long MOVEMENT_SET_TRAJECTORY_CONFIGURED = 936;
+
+        public static final long VOLUME_INSPECT = 1088;
+        public static final long GROUND_INSPECT = 1096;
+        public static final long ENGINE_INSPECT = 1104;
+        public static final long INSPECTION_DESTROY = 1112;
+        public static final long INSPECTION_GET_INFO = 1120;
+        public static final long INSPECTION_GET_PRIMITIVE = 1128;
 
         private Api() {}
     }
@@ -787,6 +832,8 @@ public final class NativeAbi {
         public static final long MAXIMUM_CANDIDATE_LINKS = 128;
         public static final long MAXIMUM_REJECTED_LINK_DIAGNOSTICS = 136;
         public static final long REGION_PARTITIONING = 144;
+
+        public static final long MAXIMUM_INSPECTION_CELLS = 152;
 
         private GroundSettings() {}
     }
@@ -1247,6 +1294,7 @@ public final class NativeAbi {
                         "BtsGroundNavigationSettings.maximum_rejected_link_diagnostics",
                         GroundSettings.MAXIMUM_REJECTED_LINK_DIAGNOSTICS),
                 entry("BtsGroundNavigationSettings.region_partitioning", GroundSettings.REGION_PARTITIONING),
+                entry("BtsGroundNavigationSettings.maximum_inspection_cells", GroundSettings.MAXIMUM_INSPECTION_CELLS),
                 entry("BtsGroundStreamingSettings.size", Size.GROUND_STREAMING_SETTINGS),
                 entry("BtsGroundStreamingSettings.tile_size", GroundStreamingSettings.TILE_SIZE),
                 entry("BtsGroundStreamingSettings.maximum_tiles", GroundStreamingSettings.MAXIMUM_TILES),
@@ -1316,6 +1364,35 @@ public final class NativeAbi {
                         "BtsNavigationTemporaryObstacleObservation.delta_seconds",
                         TemporaryObstacleObservation.DELTA_SECONDS),
                 entry("BtsNavigationTemporaryObstacleObservation.enabled", TemporaryObstacleObservation.ENABLED),
+                entry("BtsInspectionSettings.size", InspectionSettings.SIZE),
+                entry("BtsInspectionSettings.layers", InspectionSettings.LAYERS),
+                entry("BtsInspectionSettings.reserved", InspectionSettings.RESERVED),
+                entry("BtsInspectionSettings.maximum_primitives", InspectionSettings.MAXIMUM_PRIMITIVES),
+                entry("BtsInspectionInfo.size", InspectionInfo.SIZE),
+                entry("BtsInspectionInfo.status", InspectionInfo.STATUS),
+                entry("BtsInspectionInfo.supported_layers", InspectionInfo.SUPPORTED_LAYERS),
+                entry("BtsInspectionInfo.available_layers", InspectionInfo.AVAILABLE_LAYERS),
+                entry("BtsInspectionInfo.truncated_layers", InspectionInfo.TRUNCATED_LAYERS),
+                entry("BtsInspectionInfo.domain", InspectionInfo.DOMAIN),
+                entry("BtsInspectionInfo.source", InspectionInfo.SOURCE),
+                entry("BtsInspectionInfo.revision", InspectionInfo.REVISION),
+                entry("BtsInspectionInfo.reference_frame", InspectionInfo.REFERENCE_FRAME),
+                entry("BtsInspectionInfo.frame_revision", InspectionInfo.FRAME_REVISION),
+                entry("BtsInspectionInfo.primitive_count", InspectionInfo.PRIMITIVE_COUNT),
+                entry("BtsInspectionPrimitive.size", InspectionPrimitive.SIZE),
+                entry("BtsInspectionPrimitive.kind", InspectionPrimitive.KIND),
+                entry("BtsInspectionPrimitive.layer", InspectionPrimitive.LAYER),
+                entry("BtsInspectionPrimitive.reference", InspectionPrimitive.REFERENCE),
+                entry("BtsInspectionPrimitive.source", InspectionPrimitive.SOURCE),
+                entry("BtsInspectionPrimitive.region", InspectionPrimitive.REGION),
+                entry("BtsInspectionPrimitive.reserved", InspectionPrimitive.RESERVED),
+                entry("BtsInspectionPrimitive.points", InspectionPrimitive.POINTS),
+                entry("BtsNativeApi.volume_inspect", Api.VOLUME_INSPECT),
+                entry("BtsNativeApi.ground_inspect", Api.GROUND_INSPECT),
+                entry("BtsNativeApi.engine_inspect", Api.ENGINE_INSPECT),
+                entry("BtsNativeApi.inspection_destroy", Api.INSPECTION_DESTROY),
+                entry("BtsNativeApi.inspection_get_info", Api.INSPECTION_GET_INFO),
+                entry("BtsNativeApi.inspection_get_primitive", Api.INSPECTION_GET_PRIMITIVE),
                 entry("BtsNativeApi.size", Size.NATIVE_API),
                 entry("BtsNativeApi.abi_major", Api.ABI_MAJOR),
                 entry("BtsNativeApi.abi_minor", Api.ABI_MINOR),

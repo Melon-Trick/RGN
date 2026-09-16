@@ -33,6 +33,7 @@ public final class NavigationGroundSetup {
     private long maximumCandidateLinks;
     private long maximumRejectedLinkDiagnostics;
     private GroundRegionPartitioning regionPartitioning;
+    private long maximumInspectionCells;
     private GroundStreamingConfig streaming = GroundStreamingConfig.defaults();
 
     NavigationGroundSetup() {
@@ -71,6 +72,7 @@ public final class NavigationGroundSetup {
         maximumCandidateLinks = value.maximumCandidateLinks();
         maximumRejectedLinkDiagnostics = value.maximumRejectedLinkDiagnostics();
         regionPartitioning = value.regionPartitioning();
+        maximumInspectionCells = value.maximumInspectionCells();
         return this;
     }
 
@@ -321,6 +323,16 @@ public final class NavigationGroundSetup {
         return streaming;
     }
 
+    /**
+     * Configures retained raster spans for inspection.
+     * @param value maximum spans; zero disables capture
+     * @return this configuration
+     */
+    public NavigationGroundSetup maximumInspectionCells(long value) {
+        maximumInspectionCells = value;
+        return this;
+    }
+
     GroundNavigationConfig snapshot() {
         return new GroundNavigationConfig(
                 cellSize,
@@ -348,6 +360,7 @@ public final class NavigationGroundSetup {
                 candidateLinkOversampling,
                 maximumCandidateLinks,
                 maximumRejectedLinkDiagnostics,
-                regionPartitioning);
+                regionPartitioning,
+                maximumInspectionCells);
     }
 }

@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -8,6 +9,15 @@
 #include <utility>
 
 namespace beyond_the_stars {
+
+NavigationInspection INavigationProvider::inspect(const InspectionSettings& settings) const {
+    NavigationInspection result;
+    result.domain = domain();
+    result.revision = revision();
+    result.status = settings.valid() ? InspectionStatus::unavailable
+                                     : InspectionStatus::invalidRequest;
+    return result;
+}
 
 std::shared_ptr<const TrajectoryConstraint>
 INavigationProvider::captureMotionConstraint(const Path&) const {

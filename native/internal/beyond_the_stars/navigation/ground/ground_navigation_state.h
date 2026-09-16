@@ -41,6 +41,8 @@ struct GroundNavigationProvider::Implementation {
     GroundBuildSettings settings{};
     std::vector<GroundDebugLink> rejectedLinks;
     std::vector<std::uint16_t> polygonRegions;
+    std::vector<Aabb> inspectionCells;
+    bool inspectionCellsTruncated{};
     mutable std::mutex traceMutex;
     mutable QueryTrace lastTrace;
 };

@@ -1,3 +1,5 @@
+#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
+#include <cstddef>
 #include <beyond_the_stars/engine/world/navigation_reference_frame_system.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
@@ -94,6 +96,21 @@ bool NavigationReferenceFrameProvider::valid() const noexcept {
     std::shared_lock lock(implementation_->mutex);
     return implementation_->id != 0 && implementation_->transform.valid()
            && implementation_->linearVelocity.finite() && implementation_->angularVelocity.finite();
+}
+
+NavigationInspection NavigationReferenceFrameProvider::inspect(const InspectionSettings& settings) const {
+    if (!valid())
+        return INavigationProvider::inspect(settings);
+    const auto frame = state();
+    auto result = implementation_->localProvider->inspect(settings);
+    result.referenceFrame = frame.id;
+    result.frameRevision = frame.revision;
+    for (auto& primitive : result.primitives) {
+        const std::size_t count = inspectionPointCount(primitive.kind);
+        for (std::size_t i = 0; i < count; ++i)
+            primitive.points[i] = frame.transform.transformPoint(primitive.points[i]);
+    }
+    return result;
 }
 
 Aabb NavigationReferenceFrameProvider::bounds() const noexcept {
