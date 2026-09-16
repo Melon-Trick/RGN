@@ -221,7 +221,7 @@ public final class NativeMemory {
 
     public static void writeAsyncQuery(MemorySegment target, AsyncPathQuery query) {
         writePathQuery(target, NativeAbi.AsyncQuery.PATH, query.path());
-        target.set(JAVA_INT, NativeAbi.StructureHeader.VERSION, 2);
+        target.set(JAVA_INT, NativeAbi.StructureHeader.VERSION, 3);
         target.set(JAVA_INT, NativeAbi.AsyncQuery.PRIORITY, query.priority());
         target.set(JAVA_LONG, NativeAbi.AsyncQuery.MAXIMUM_QUEUE_WAIT, milliseconds(query.maximumQueueWait()));
         target.set(JAVA_LONG, NativeAbi.AsyncQuery.MAXIMUM_RUNTIME, milliseconds(query.maximumRuntime()));

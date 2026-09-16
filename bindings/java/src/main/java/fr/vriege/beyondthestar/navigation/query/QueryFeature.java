@@ -52,4 +52,6 @@ public enum QueryFeature {
     DEADLINE,
     /** Scratch admission. */
     SCRATCH_ADMISSION,
+    /** Shared spatial filter, traversal cost and heuristic callbacks. */
+    GENERIC_POLICY,
 }

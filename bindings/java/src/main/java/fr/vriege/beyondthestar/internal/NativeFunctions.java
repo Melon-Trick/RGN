@@ -22,12 +22,14 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.36. */
+/** Strongly typed downcalls for ABI 1.37. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 36;
+    private static final int REQUIRED_ABI_MINOR = 37;
 
     private final Path library;
+    private final MethodHandle queryPolicyCreate;
+    private final MethodHandle queryPolicyDestroy;
     private final MethodHandle queryCapabilities;
     private final MethodHandle engineQueryCapabilities;
     private final MethodHandle volumeInspect;
@@ -343,6 +345,8 @@ public final class NativeFunctions {
         groundDestroy = bind(linker, dispatch, NativeAbi.Api.GROUND_DESTROY, ofVoid(ADDRESS));
         groundGetInfo = bind(linker, dispatch, NativeAbi.Api.GROUND_GET_INFO, ofInt(ADDRESS, ADDRESS));
         groundFindPath = bind(linker, dispatch, NativeAbi.Api.GROUND_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        queryPolicyCreate = bind(linker, dispatch, NativeAbi.Api.QUERY_POLICY_CREATE, ofInt(ADDRESS, ADDRESS));
+        queryPolicyDestroy = bind(linker, dispatch, NativeAbi.Api.QUERY_POLICY_DESTROY, ofVoid(ADDRESS));
         queryCapabilities = bind(linker, dispatch, NativeAbi.Api.QUERY_CAPABILITIES, ofInt(JAVA_LONG, ADDRESS));
         engineQueryCapabilities =
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_QUERY_CAPABILITIES, ofInt(ADDRESS, ADDRESS, ADDRESS));
@@ -778,6 +782,14 @@ public final class NativeFunctions {
 
     public MemorySegment groundFindPath(MemorySegment ground, MemorySegment query, Arena arena) {
         return outputHandle(groundFindPath, "path", arena, ground, query);
+    }
+
+    public MemorySegment queryPolicyCreate(MemorySegment settings, Arena arena) {
+        return outputHandle(queryPolicyCreate, "query policy", arena, settings);
+    }
+
+    public void queryPolicyDestroy(MemorySegment policy) {
+        voidCall(queryPolicyDestroy, policy);
     }
 
     public void queryCapabilities(long domain, MemorySegment output) {

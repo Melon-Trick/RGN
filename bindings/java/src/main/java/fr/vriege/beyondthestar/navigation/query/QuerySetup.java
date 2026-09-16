@@ -75,6 +75,22 @@ public final class QuerySetup {
                 value.kinematic()));
     }
 
+    /** Installs shared spatial callbacks.
+     * @param value immutable thread-safe policy, null to clear
+     * @return this configuration
+     */
+    public QuerySetup customPolicy(QueryPolicy value) {
+        query = query.withCustomPolicy(value);
+        return this;
+    }
+    /** Configures filter, cost and heuristic callbacks without a terminal call.
+     * @param configure callback selection
+     * @return this configuration
+     */
+    public QuerySetup callbacks(Consumer<QueryPolicySetup> configure) {
+        return customPolicy(QueryPolicySetup.configured(configure));
+    }
+
     static PathQuery configured(Vec3 start, Vec3 goal, Consumer<QuerySetup> configure) {
         var setup = new QuerySetup(start, goal);
         Objects.requireNonNull(configure).accept(setup);

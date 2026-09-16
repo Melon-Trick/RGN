@@ -51,7 +51,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1152;
+        public static final int NATIVE_API = 1168;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -68,14 +68,14 @@ public final class NativeAbi {
         public static final int ERROR_INFO = 268;
         public static final int VOLUME_CONFIG = 64;
         public static final int AGENT_PROFILE = 72;
-        public static final int PATH_QUERY = 192;
+        public static final int PATH_QUERY = 200;
         public static final int PATH_POINT_INFO = 52;
         public static final int PATH_INFO = 48;
         public static final int WORLD_CONFIG = 8;
         public static final int SNAPSHOT_INFO = 24;
         public static final int SCHEDULER_CONFIG = 24;
         public static final int SCHEDULER_STATS = 88;
-        public static final int ASYNC_QUERY = 224;
+        public static final int ASYNC_QUERY = 232;
         public static final int TRAJECTORY_CONFIG = 40;
         public static final int TRAJECTORY_INFO = 40;
         public static final int TRAJECTORY_SAMPLE = 64;
@@ -257,6 +257,35 @@ public final class NativeAbi {
         public static final long FORWARD = 32;
 
         private SteeringObservation() {}
+    }
+
+    public static final class QueryPolicyContext {
+        public static final int SIZE = 96;
+        public static final long DOMAIN = 8;
+        public static final long SOURCE = 16;
+        public static final long REVISION = 24;
+        public static final long REFERENCE_FRAME = 32;
+        public static final long FRAME_REVISION = 40;
+        public static final long FROM = 48;
+        public static final long TO = 60;
+        public static final long FROM_REFERENCE = 72;
+        public static final long TO_REFERENCE = 80;
+        public static final long OPERATION = 88;
+        public static final long DEFAULT_VALUE = 92;
+
+        private QueryPolicyContext() {}
+    }
+
+    public static final class QueryPolicySettings {
+        public static final int SIZE = 48;
+        public static final long OPERATIONS = 8;
+        public static final long RESERVED = 12;
+        public static final long USER_DATA = 16;
+        public static final long EVALUATE = 24;
+        public static final long RETAIN = 32;
+        public static final long RELEASE = 40;
+
+        private QueryPolicySettings() {}
     }
 
     public static final class QueryCapabilities {
@@ -458,6 +487,8 @@ public final class NativeAbi {
         public static final long INSPECTION_GET_PRIMITIVE = 1128;
         public static final long QUERY_CAPABILITIES = 1136;
         public static final long ENGINE_QUERY_CAPABILITIES = 1144;
+        public static final long QUERY_POLICY_CREATE = 1152;
+        public static final long QUERY_POLICY_DESTROY = 1160;
 
         private Api() {}
     }
@@ -544,6 +575,8 @@ public final class NativeAbi {
         public static final long GOAL_DIRECTION_TOLERANCE_RADIANS = 176;
         public static final long MAXIMUM_CORRIDOR_CELLS = 184;
 
+        public static final long CUSTOM_POLICY = 192;
+
         private PathQuery() {}
     }
 
@@ -605,9 +638,9 @@ public final class NativeAbi {
 
     public static final class AsyncQuery {
         public static final long PATH = 8;
-        public static final long PRIORITY = 200;
-        public static final long MAXIMUM_QUEUE_WAIT = 208;
-        public static final long MAXIMUM_RUNTIME = 216;
+        public static final long PRIORITY = 208;
+        public static final long MAXIMUM_QUEUE_WAIT = 216;
+        public static final long MAXIMUM_RUNTIME = 224;
 
         private AsyncQuery() {}
     }
@@ -1400,6 +1433,28 @@ public final class NativeAbi {
                 entry("BtsQueryCapabilities.supported_features", QueryCapabilities.SUPPORTED_FEATURES),
                 entry("BtsQueryCapabilities.adapted_features", QueryCapabilities.ADAPTED_FEATURES),
                 entry("BtsQueryCapabilities.unavailable_features", QueryCapabilities.UNAVAILABLE_FEATURES),
+                entry("BtsQueryPolicyContext.size", QueryPolicyContext.SIZE),
+                entry("BtsQueryPolicyContext.domain", QueryPolicyContext.DOMAIN),
+                entry("BtsQueryPolicyContext.source", QueryPolicyContext.SOURCE),
+                entry("BtsQueryPolicyContext.revision", QueryPolicyContext.REVISION),
+                entry("BtsQueryPolicyContext.reference_frame", QueryPolicyContext.REFERENCE_FRAME),
+                entry("BtsQueryPolicyContext.frame_revision", QueryPolicyContext.FRAME_REVISION),
+                entry("BtsQueryPolicyContext.from", QueryPolicyContext.FROM),
+                entry("BtsQueryPolicyContext.to", QueryPolicyContext.TO),
+                entry("BtsQueryPolicyContext.from_reference", QueryPolicyContext.FROM_REFERENCE),
+                entry("BtsQueryPolicyContext.to_reference", QueryPolicyContext.TO_REFERENCE),
+                entry("BtsQueryPolicyContext.operation", QueryPolicyContext.OPERATION),
+                entry("BtsQueryPolicyContext.default_value", QueryPolicyContext.DEFAULT_VALUE),
+                entry("BtsQueryPolicySettings.size", QueryPolicySettings.SIZE),
+                entry("BtsQueryPolicySettings.operations", QueryPolicySettings.OPERATIONS),
+                entry("BtsQueryPolicySettings.reserved", QueryPolicySettings.RESERVED),
+                entry("BtsQueryPolicySettings.user_data", QueryPolicySettings.USER_DATA),
+                entry("BtsQueryPolicySettings.evaluate", QueryPolicySettings.EVALUATE),
+                entry("BtsQueryPolicySettings.retain", QueryPolicySettings.RETAIN),
+                entry("BtsQueryPolicySettings.release", QueryPolicySettings.RELEASE),
+                entry("BtsNavigationPathQuery.custom_policy", PathQuery.CUSTOM_POLICY),
+                entry("BtsNativeApi.query_policy_create", Api.QUERY_POLICY_CREATE),
+                entry("BtsNativeApi.query_policy_destroy", Api.QUERY_POLICY_DESTROY),
                 entry("BtsNativeApi.query_capabilities", Api.QUERY_CAPABILITIES),
                 entry("BtsNativeApi.engine_query_capabilities", Api.ENGINE_QUERY_CAPABILITIES),
                 entry("BtsInspectionInfo.work_items", InspectionInfo.WORK_ITEMS),

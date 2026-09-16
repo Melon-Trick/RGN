@@ -11,17 +11,28 @@ import java.util.function.BiFunction;
 public final class NativeQueries {
     private NativeQueries() {}
 
-    public static <T> T execute(PathQuery query, BiFunction<MemorySegment, Arena, T> operation) {
+    public static <T> T execute(
+            NativeFunctions functions, PathQuery query, BiFunction<MemorySegment, Arena, T> operation) {
         Objects.requireNonNull(query, "query");
-        try (Arena arena = Arena.ofConfined()) {
+        try (NativeQueryPolicy policy = new NativeQueryPolicy(functions, query.customPolicy());
+                Arena arena = Arena.ofConfined()) {
             MemorySegment request = NativeMemory.structure(arena, NativeMemory.PATH_QUERY_SIZE);
             NativeMemory.writePathQuery(request, 0, query);
-            return operation.apply(request, arena);
+            policy.attach(request, 0);
+            try {
+                T result = operation.apply(request, arena);
+                policy.rethrowFailure();
+                return result;
+            } catch (RuntimeException failure) {
+                policy.rethrowFailure();
+                throw failure;
+            }
         }
     }
 
     public static NavigationPath findPath(
             NativeFunctions functions, PathQuery query, BiFunction<MemorySegment, Arena, MemorySegment> operation) {
-        return execute(query, (request, arena) -> new NavigationPath(functions, operation.apply(request, arena)));
+        return execute(
+                functions, query, (request, arena) -> new NavigationPath(functions, operation.apply(request, arena)));
     }
 }

@@ -645,7 +645,7 @@ public final class NavigationEngine extends NativeResource {
     }
 
     NavigationEngineStart navigate(int index, int generation, PathQuery query) {
-        return NativeQueries.execute(query, (nativeQuery, arena) -> {
+        return NativeQueries.execute(nativeFunctions(), query, (nativeQuery, arena) -> {
             MemorySegment result = NativeMemory.structure(arena, NativeMemory.ENGINE_START_INFO_SIZE);
             nativeFunctions().engineNavigateQuery(handle(), writeHandle(arena, index, generation), nativeQuery, result);
             return new NavigationEngineStart(
