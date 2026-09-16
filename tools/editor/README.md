@@ -3,6 +3,10 @@
 Les calques natifs et les rapports utilisent le [contrat commun d'inspection](../../docs/navigation_inspection.md).
 « Voxels » affiche aussi le raster Ground ; les capacités suivent l'agent sélectionné.
 Une capture limitée est signalée, et les données indisponibles désactivent leur option.
+« Limites d'inspection » règle le nombre de primitives, le travail et le scratch.
+Ces valeurs sont conservées dans la scène, le build en arrière-plan et le headless.
+Les régions incluent les composantes Surface et les cellules libres de la hiérarchie
+Flight, sans réutiliser le maillage Ground d'un autre agent.
 Les [corridors Ground, Surface et Flight](../../docs/navigation_corridors.md) partagent
 la géométrie possédée par la requête. « Cellules du corridor » règle la limite par
 agent ; l'export conserve les générations et le repère, comme le rendu.
@@ -276,7 +280,7 @@ sans objet ni agent. Les exemples restent disponibles par import.
   lisibles ; les diagnostics supplémentaires se déplient à la demande. La vue initiale
   affiche terrain, corps, chemin et corridor du seul agent sélectionné ; les autres
   agents restent visibles. Décocher le filtre pour comparer leurs trajets.
-  Régions colore les triangles détaillés selon les véritables identifiants Recast ;
+  Régions colore les triangles Ground/Surface ou les boîtes libres Flight selon leurs IDs natifs ;
   saisir un ID pour isoler une région, `-1` pour toutes. Masquer Terrain ou activer
   Voir à travers pour inspecter les régions sous un plafond. Les IDs sont locaux au provider.
   Le remplissage suit le relief reconstruit et utilise des teintes atténuées avec éclairage.

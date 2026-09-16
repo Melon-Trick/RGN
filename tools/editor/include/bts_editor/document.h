@@ -121,6 +121,7 @@ struct Document {
     std::vector<ActorDefinition> actors;
     beyond_the_stars::test_lab::Scenario procedural;
     beyond_the_stars::GroundBuildSettings ground;
+    beyond_the_stars::InspectionSettings inspection;
     ViewOptions view;
     float voxelSize{1};
     std::optional<Aabb> importedBounds;

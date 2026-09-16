@@ -123,6 +123,7 @@ void saveRunReport(const Document& document,
                                    {"supported_layers", snapshot->supported},
                                    {"available_layers", snapshot->available},
                                    {"truncated_layers", snapshot->truncated},
+                                   {"work_items", snapshot->workItems},
                                    {"primitives", nlohmann::json::array()}};
             for (const auto& primitive : snapshot->primitives) {
                 auto points = nlohmann::json::array();

@@ -13,7 +13,6 @@
 #include <bts_editor/body_audit.h>
 #include <bts_editor/document.h>
 #include <bts_editor/motion_preview.h>
-#include <bts_editor/region_mesh.h>
 #include <bts_editor/run_report.h>
 #include <bts_editor/run_timeline.h>
 
@@ -68,7 +67,6 @@ public:
         return actors_;
     }
     [[nodiscard]] const beyond_the_stars::GroundDebugSnapshot& groundDebug(int actor = 0) const;
-    [[nodiscard]] const std::vector<RegionTriangle>& regions(int actor = 0) const;
     [[nodiscard]] const std::shared_ptr<beyond_the_stars::Volume>& volume() const {
         return volume_;
     }
@@ -85,7 +83,6 @@ private:
         std::shared_ptr<beyond_the_stars::GroundNavigationProvider> provider =
             std::make_shared<beyond_the_stars::GroundNavigationProvider>();
         beyond_the_stars::GroundDebugSnapshot debug;
-        std::vector<RegionTriangle> regions;
         beyond_the_stars::NavigationInspection inspection;
     };
     std::vector<std::shared_ptr<AgentGround>> agentGround_;
@@ -116,7 +113,6 @@ private:
     std::shared_ptr<beyond_the_stars::GroundNavigationProvider> ground_;
     std::shared_ptr<beyond_the_stars::Volume> volume_;
     beyond_the_stars::GroundDebugSnapshot debug_;
-    std::vector<RegionTriangle> regions_;
     beyond_the_stars::NavigationInspection groundInspection_, volumeInspection_;
     std::unique_ptr<beyond_the_stars::LocalAvoidanceSystem> avoidance_;
     std::vector<ActorState> actors_;

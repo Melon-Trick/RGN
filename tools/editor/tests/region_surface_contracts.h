@@ -9,13 +9,14 @@
 #include <bts_editor/runner.h>
 
 #include "assertions.h"
+#include "inspection_contracts.h"
 
 namespace editor_tests {
 inline float regionHeight(const bts_editor::Runner& runner) {
     float height = -1000;
-    for (const auto& triangle : runner.regions())
+    for (const auto& triangle : regionTriangles(runner))
         height =
-            std::max({height, triangle.geometry.a.z, triangle.geometry.b.z, triangle.geometry.c.z});
+            std::max({height, triangle.points[0].z, triangle.points[1].z, triangle.points[2].z});
     return height;
 }
 inline void regionSurfaceContracts(const std::filesystem::path& output = {}) {
@@ -35,13 +36,14 @@ inline void regionSurfaceContracts(const std::filesystem::path& output = {}) {
         std::size_t fanTriangles{};
         for (const auto& polygon : runner.groundDebug().polygons)
             fanTriangles += polygon.vertexCount - 2;
-        std::cout << "Hill direction=" << direction << " rendered=" << runner.regions().size()
-                  << " coarse=" << fanTriangles << " peak=" << regionHeight(runner) << '\n';
-        require(runner.regions().size() > fanTriangles && regionHeight(runner) > 2.5F,
+        std::cout << "Hill direction=" << direction
+                  << " rendered=" << regionTriangles(runner).size() << " coarse=" << fanTriangles
+                  << " peak=" << regionHeight(runner) << '\n';
+        require(regionTriangles(runner).size() > fanTriangles && regionHeight(runner) > 2.5F,
                 "region renderer misses detailed summit triangles");
         require(!runner.actors().front().route.path.topology.empty(), "hill route lacks corridor");
-        const auto* cached = runner.regions().data();
-        require(runner.reset(document) && runner.regions().data() == cached,
+        const auto* cached = runner.inspection().primitives.data();
+        require(runner.reset(document) && runner.inspection().primitives.data() == cached,
                 "reset needlessly replaces cached detail mesh");
         std::swap(actor.start, actor.goal);
         ++document.revision;

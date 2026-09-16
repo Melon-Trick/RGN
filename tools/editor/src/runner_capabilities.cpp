@@ -10,7 +10,6 @@
 #include <vector>
 
 #include <bts_editor/document.h>
-#include <bts_editor/region_mesh.h>
 #include <bts_editor/runner.h>
 
 namespace bts_editor {
@@ -64,8 +63,7 @@ bool Runner::buildAgentGround(const Document& document,
             }
             ground->debug = ground->provider->debugSnapshot();
             if (result) {
-                ground->inspection = ground->provider->inspect();
-                ground->regions = captureRegions(ground->inspection);
+                ground->inspection = ground->provider->inspect(document.inspection);
             }
         }
         agentGround_.push_back(ground);
@@ -83,8 +81,10 @@ const beyond_the_stars::NavigationInspection& Runner::inspection(int actor) cons
 }
 std::vector<const beyond_the_stars::NavigationInspection*> Runner::inspections() const {
     std::vector<const beyond_the_stars::NavigationInspection*> result;
-    if (ground_) result.push_back(&groundInspection_);
-    if (volume_) result.push_back(&volumeInspection_);
+    if (ground_)
+        result.push_back(&groundInspection_);
+    if (volume_)
+        result.push_back(&volumeInspection_);
     for (const auto& ground : agentGround_) {
         if (ground && std::ranges::find(result, &ground->inspection) == result.end())
             result.push_back(&ground->inspection);
@@ -101,16 +101,5 @@ const beyond_the_stars::GroundDebugSnapshot& Runner::groundDebug(int actor) cons
         && agentGround_[static_cast<std::size_t>(actor)])
         return agentGround_[static_cast<std::size_t>(actor)]->debug;
     return debug_;
-}
-const std::vector<RegionTriangle>& Runner::regions(int actor) const {
-    if (actor >= 0 && static_cast<std::size_t>(actor) < actors_.size()
-        && !actors_[static_cast<std::size_t>(actor)].groundProvider) {
-        static const std::vector<RegionTriangle> empty;
-        return empty;
-    }
-    if (actor >= 0 && static_cast<std::size_t>(actor) < agentGround_.size()
-        && agentGround_[static_cast<std::size_t>(actor)])
-        return agentGround_[static_cast<std::size_t>(actor)]->regions;
-    return regions_;
 }
 } // namespace bts_editor

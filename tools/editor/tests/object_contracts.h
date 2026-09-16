@@ -11,6 +11,8 @@
 #include <bts_editor/runner.h>
 #include <nlohmann/json.hpp>
 
+#include "inspection_contracts.h"
+
 namespace editor_tests {
 inline void objectContracts(const std::filesystem::path& output = {}) {
     using namespace bts_editor;
@@ -119,11 +121,11 @@ inline void regionContracts(const bts_editor::Runner& runner) {
         regions.insert(polygon.region);
     if (regions.size() < 2 || *regions.rbegin() == 0)
         throw std::runtime_error("External Recast regions were not retained");
-    if (runner.regions().empty())
+    if (regionTriangles(runner).empty())
         throw std::runtime_error("External Recast detail geometry is missing");
-    for (const auto& triangle : runner.regions())
-        if (!regions.contains(triangle.region) || !triangle.geometry.a.finite()
-            || !triangle.geometry.b.finite() || !triangle.geometry.c.finite())
+    for (const auto& triangle : regionTriangles(runner))
+        if (!regions.contains(triangle.region) || !triangle.points[0].finite()
+            || !triangle.points[1].finite() || !triangle.points[2].finite())
             throw std::runtime_error("External detail triangles lost their source region");
 }
 } // namespace editor_tests

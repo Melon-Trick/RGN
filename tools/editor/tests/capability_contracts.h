@@ -9,6 +9,7 @@
 #include <bts_editor/scene_object.h>
 
 #include "assertions.h"
+#include "inspection_contracts.h"
 
 namespace editor_tests {
 inline void capabilityContracts(const std::filesystem::path& output) {
@@ -100,7 +101,7 @@ inline void capabilityContracts(const std::filesystem::path& output) {
     slope.actors[1].capabilities.stepHeight = 0;
     require(runner.rebuild(slope) && runner.actors()[0].runnable,
             "walkable ramp must preserve the original agent's route");
-    require(runner.regions(0).size() != runner.regions(1).size(),
+    require(regionTriangles(runner, 0).size() != regionTriangles(runner, 1).size(),
             "agents with different slope limits must use different walkable surfaces");
     require(!runner.actors()[1].runnable, "restricted agent cannot climb the other agent's ramp");
     saveDocument(slope, output / "agent-limits.json");

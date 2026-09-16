@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import colorsys
 import json
 from pathlib import Path
 
@@ -12,18 +13,50 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 
 
-def draw(ax, report, compact=False):
+def draw_regions(ax, report, minimum_box_edge=0):
+    """Render owned native primitives; box corner order preserves moving reference frames."""
+    triangles, triangle_colors, edges, edge_colors, points = [], [], [], [], []
+    for snapshot in report.get("inspections", []):
+        for primitive in snapshot["primitives"]:
+            if primitive["layer"] != 4:
+                continue
+            vertices = np.asarray(primitive["points"])
+            color = colorsys.hsv_to_rgb((primitive["region"] * .618034) % 1, .65, .8)
+            if primitive["kind"] == 2:
+                triangles.append(vertices)
+                triangle_colors.append(color)
+            elif primitive["kind"] == 3:
+                if min(np.linalg.norm(vertices[axis] - vertices[0]) for axis in (1, 2, 4)) < minimum_box_edge:
+                    continue
+                for corner in range(8):
+                    for axis in (1, 2, 4):
+                        if corner & axis == 0:
+                            edges.append(vertices[[corner, corner | axis]])
+                            edge_colors.append(color)
+            else:
+                continue
+            points.append(vertices)
+    if triangles:
+        ax.add_collection3d(Poly3DCollection(triangles, facecolors=triangle_colors, alpha=.4, linewidth=.1))
+    if edges:
+        ax.add_collection3d(Line3DCollection(edges, colors=edge_colors, linewidths=.3, alpha=.4))
+    return points
+
+
+def draw(ax, report, compact=False, view="navigation", minimum_box_edge=0):
     source = np.asarray(report["source_geometry"])
     ax.add_collection3d(
         Poly3DCollection(source, facecolor="#718496", edgecolor="none", alpha=0.22)
     )
     points = [source.reshape(-1, 3)]
+    if view == "regions":
+        points.extend(draw_regions(ax, report, minimum_box_edge))
     for actor in report["agents"]:
         corridor = np.asarray(actor.get("corridor", []))
-        if corridor.size:
+        if corridor.size and view == "navigation":
             volume = any(span.get("geometry") == "volume"
                          for span in actor.get("corridor_spans", []))
             ax.add_collection3d(
@@ -56,8 +89,10 @@ def draw(ax, report, compact=False):
         not a["first_failure"] for a in report["agents"]
     )
     name = report["scene"]["name"]
+    partial = view == "regions" and any(s["truncated_layers"] & 4 for s in report.get("inspections", []))
     ax.set_title(
-        f"{name}\n{'PASS' if success else 'FAIL'} · {report['simulation_s']:.1f} s",
+        f"{name}\n{'PASS' if success else 'FAIL'} · {report['simulation_s']:.1f} s"
+        + (" · capture partielle" if partial else ""),
         fontsize=9 if compact else 14,
         color="#177850" if success else "#c52e47",
     )
@@ -75,7 +110,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reports", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--view", choices=("navigation", "regions"), default="navigation")
+    parser.add_argument("--minimum-region-edge", type=float, default=0,
+                        help="Only display region boxes whose shortest edge reaches this world-space size")
     args = parser.parse_args()
+    if not np.isfinite(args.minimum_region_edge) or args.minimum_region_edge < 0:
+        parser.error("--minimum-region-edge must be finite and nonnegative")
     args.output.mkdir(parents=True, exist_ok=True)
     reports = []
     for path in sorted(args.reports.glob("*.json")):
@@ -87,7 +127,9 @@ def main():
         Line2D([], [], color=c, label=t, lw=3)
         for c, t in [
             ("#718496", "Terrain : triangles"),
-            ("#18bca4", "Corridor : cellules retenues"),
+            ("#18bca4", "Corridor : cellules retenues" if args.view == "navigation"
+             else "Regions : couleurs par ID natif" +
+             (f" · boites ≥ {args.minimum_region_edge:g} m" if args.minimum_region_edge else "")),
             ("#108ac2", "Trajet : calcul"),
             ("#ea9028", "Trace : mouvement execute"),
         ]
@@ -95,7 +137,7 @@ def main():
     for name, report in reports:
         fig = plt.figure(figsize=(12, 10), facecolor="#f4f6f8")
         ax = fig.add_subplot(projection="3d")
-        draw(ax, report)
+        draw(ax, report, view=args.view, minimum_box_edge=args.minimum_region_edge)
         first = report["agents"][0]
         fig.text(
             0.5,
@@ -104,7 +146,7 @@ def main():
             ha="center",
             fontsize=10,
         )
-        fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False)
+        fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False)
         fig.savefig(args.output / (name + ".png"), dpi=130)
         plt.close(fig)
     if reports:
@@ -113,7 +155,8 @@ def main():
         fig = plt.figure(figsize=(5 * columns, rows * 4.8), facecolor="#f4f6f8")
         for index, (_, report) in enumerate(reports):
             draw(
-                fig.add_subplot(rows, columns, index + 1, projection="3d"), report, True
+                fig.add_subplot(rows, columns, index + 1, projection="3d"), report, True, args.view,
+                args.minimum_region_edge
             )
         fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False)
         fig.subplots_adjust(

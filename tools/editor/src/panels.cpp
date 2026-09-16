@@ -7,7 +7,6 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <initializer_list>
-#include <set>
 #include <string>
 #include <utility>
 
@@ -207,6 +206,22 @@ void scenePanel(Application& app) {
             static_cast<std::size_t>(std::clamp(inspectionCells, 0, 1'000'000));
         ++d.revision;
     }
+    if (ImGui::TreeNode("Limites d'inspection")) {
+        const struct {
+            const char* label;
+            std::size_t* value;
+        } limits[]{{"Primitives", &d.inspection.maximumPrimitives},
+                   {"Travail", &d.inspection.maximumWorkItems},
+                   {"Memoire temporaire (octets)", &d.inspection.maximumScratchBytes}};
+        for (const auto& limit : limits) {
+            auto value = static_cast<std::uint64_t>(*limit.value);
+            if (ImGui::InputScalar(limit.label, ImGuiDataType_U64, &value)) {
+                *limit.value = static_cast<std::size_t>(value);
+                ++d.revision;
+            }
+        }
+        ImGui::TreePop();
+    }
     if (ImGui::SliderFloat("Voxel 3D", &d.voxelSize, .25F, 4, "%.2f m"))
         app.changed();
     ImGui::PopItemWidth();
@@ -280,16 +295,9 @@ void layerPanel(Application& app) {
                        Layer::bounds,
                        Layer::voxels});
     if (view.show(Layer::regions)) {
-        std::set<std::uint32_t> regions;
-        if (app.runner.current(app.document))
-            for (const auto* snapshot : visibleInspections(app.runner, view))
-                for (const auto& primitive : snapshot->primitives)
-                    if (primitive.layer == beyond_the_stars::InspectionLayer::regions)
-                        regions.insert(primitive.region);
-        ImGui::Text("%zu regions", regions.size());
         ImGui::SetNextItemWidth(120);
         ImGui::InputInt("ID (-1 = toutes)", &view.regionFilter);
-        view.regionFilter = std::clamp(view.regionFilter, -1, 65535);
+        view.regionFilter = std::max(view.regionFilter, -1);
         if (!app.runner.current(app.document))
             ImGui::TextWrapped("Reconstruire pour afficher les regions.");
     }

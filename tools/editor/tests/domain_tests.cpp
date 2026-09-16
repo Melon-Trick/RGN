@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 
 #include <algorithm>
@@ -40,6 +41,21 @@ void inspectionBudget(const std::filesystem::path& output) {
     saveDocument(document, saved);
     require(loadDocument(saved).ground.maximumInspectionCells == 0,
             "scene migration must preserve an explicit disabled capture");
+    document.inspection.work(0).scratch(64).capacity(17);
+    require(document.snapshot().inspection.maximumWorkItems == 0
+                && document.snapshot().inspection.maximumScratchBytes == 64,
+            "GUI background build must retain the same inspection limits as headless");
+    ++document.revision;
+    require(runner.rebuild(document)
+                && runner.inspection().status == InspectionStatus::budgetExceeded
+                && runner.inspection().primitives.empty(),
+            "editor must pass native inspection work limits");
+    saveDocument(document, saved);
+    const auto restored = loadDocument(saved);
+    require(restored.inspection.maximumWorkItems == 0
+                && restored.inspection.maximumScratchBytes == 64
+                && restored.inspection.maximumPrimitives == 17,
+            "all inspection limits must survive scene persistence");
 }
 
 void replay(Document& document, const std::filesystem::path& output) {
@@ -52,8 +68,16 @@ void replay(Document& document, const std::filesystem::path& output) {
             "Ground inspection must expose retained raster and native regions");
     document.view.selectedActor = 1;
     require(layerAvailable(runner, document, Layer::voxels)
-                && !layerAvailable(runner, document, Layer::regions),
-            "Flight must expose its own capabilities without borrowing Ground regions");
+                && layerAvailable(runner, document, Layer::regions),
+            "Flight must expose its own native free regions");
+    require(runner.inspection(1).domain == navigation_domains::volume
+                && std::ranges::any_of(runner.inspection(1).primitives,
+                                       [](const auto& primitive) {
+                                           return primitive.layer == InspectionLayer::regions
+                                                  && primitive.kind == InspectionPrimitiveKind::box
+                                                  && primitive.region != 0;
+                                       }),
+            "Flight region geometry must come from its own volume");
     document.view.selectedActorOnly = false;
     require(layerAvailable(runner, document, Layer::regions),
             "mixed selection lost Ground evidence");

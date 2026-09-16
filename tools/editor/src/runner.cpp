@@ -16,7 +16,6 @@
 #include <bts_editor/actor_body.h>
 #include <bts_editor/behavior.h>
 #include <bts_editor/body_audit.h>
-#include <bts_editor/region_mesh.h>
 #include <bts_editor/run_report.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/timing.h>
@@ -49,7 +48,6 @@ bool Runner::rebuild(const Document& document) {
     volume_.reset();
     agentGround_.clear();
     debug_ = {};
-    regions_.clear();
     groundInspection_ = {};
     volumeInspection_ = {};
     revision_ = std::numeric_limits<std::uint64_t>::max();
@@ -105,10 +103,9 @@ bool Runner::rebuild(const Document& document) {
     }
     const auto debugStarted = Clock::now();
     if (volume_)
-        volumeInspection_ = VolumeNavigationProvider(volume_).inspect();
+        volumeInspection_ = VolumeNavigationProvider(volume_).inspect(document.inspection);
     if (ground_) {
-        groundInspection_ = ground_->inspect();
-        regions_ = captureRegions(groundInspection_);
+        groundInspection_ = ground_->inspect(document.inspection);
     }
     buildMetrics.debugMs = elapsedMilliseconds(debugStarted);
     const auto collisionStarted = Clock::now();

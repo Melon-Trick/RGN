@@ -140,6 +140,13 @@ Document loadDocument(const std::filesystem::path& path) {
         result.ground = data.at("ground").get<beyond_the_stars::GroundBuildSettings>();
     if (!data.contains("ground") || !data.at("ground").contains("maximumInspectionCells"))
         result.ground.maximumInspectionCells = 100'000;
+    if (data.contains("inspection")) {
+        const auto& capture = data.at("inspection");
+        result.inspection.maximumPrimitives = capture.at("maximum_primitives").get<std::size_t>();
+        result.inspection.maximumWorkItems = capture.at("maximum_work_items").get<std::size_t>();
+        result.inspection.maximumScratchBytes =
+            capture.at("maximum_scratch_bytes").get<std::size_t>();
+    }
     if (data.contains("bounds")) {
         result.importedBounds =
             Aabb{vector(data.at("bounds").at(0)), vector(data.at("bounds").at(1))};
@@ -229,6 +236,9 @@ Json documentJson(const Document& document) {
                  {"cell_height", document.ground.cellHeight},
                  {"maximum_links", document.ground.maximumGeneratedLinks}};
     data["ground"] = document.ground;
+    data["inspection"] = {{"maximum_primitives", document.inspection.maximumPrimitives},
+                          {"maximum_work_items", document.inspection.maximumWorkItems},
+                          {"maximum_scratch_bytes", document.inspection.maximumScratchBytes}};
     data["procedural"] = {{"resolution", document.procedural.terrain.resolution},
                           {"amplitude", document.procedural.terrain.amplitude},
                           {"cell_size", document.procedural.terrain.cellSize},

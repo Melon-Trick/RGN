@@ -19,8 +19,10 @@ void drawViewportAnnotations(const Application& app,
     draw->PushClipRect(origin, {origin.x + size.x, origin.y + size.y}, true);
     auto label = std::to_string(app.document.triangles.size()) + " triangles terrain";
     if (!app.terrainWorkspace && app.runner.current(app.document))
-        label += " | " + std::to_string(app.runner.regions(app.document.view.selectedActor).size())
-                 + " triangles nav";
+        label += " | "
+                 + std::to_string(
+                     app.runner.inspection(app.document.view.selectedActor).primitives.size())
+                 + " primitives nav";
     if (app.hiddenPrimitives > 0)
         label += " | " + std::to_string(app.hiddenPrimitives) + " hors budget";
     draw->AddText({origin.x + 12, origin.y + 12}, IM_COL32(190, 205, 220, 255), label.c_str());

@@ -61,6 +61,7 @@ Document Document::snapshot() const {
     copy.actors = actors;
     copy.procedural = procedural;
     copy.ground = ground;
+    copy.inspection = inspection;
     copy.view = view;
     copy.voxelSize = voxelSize;
     copy.importedBounds = importedBounds;

@@ -27,7 +27,6 @@
 #include <vector>
 
 #include <bts_editor/application.h>
-#include <bts_editor/region_mesh.h>
 #include <bts_editor/render_target.h>
 #include <bts_editor/scene_edit.h>
 #include <util/sokol_gl.h>
@@ -94,11 +93,10 @@ void actorColor(std::size_t i, float brightness = 1) {
     ImGui::ColorConvertHSVtoRGB(hue, .75F, brightness, r, g, b);
     sgl_c3f(r, g, b);
 }
-void regionColor(const RegionTriangle& triangle) {
-    const auto hue = std::fmod(static_cast<float>(triangle.region) * .618034F + .1F, 1.F);
+void regionColor(std::uint32_t region, const beyond_the_stars::Triangle& triangle) {
+    const auto hue = std::fmod(static_cast<float>(region) * .618034F + .1F, 1.F);
     const float light =
-        .55F
-        + .3F * std::abs(beyond_the_stars::dot(triangle.geometry.normal(), Vec3{.3F, -.4F, .866F}));
+        .55F + .3F * std::abs(beyond_the_stars::dot(triangle.normal(), Vec3{.3F, -.4F, .866F}));
     float r{}, g{}, b{};
     ImGui::ColorConvertHSVtoRGB(hue, .38F, light, r, g, b);
     sgl_c3f(r, g, b);
@@ -158,14 +156,13 @@ void drawScene(Application& app, bool terrainEditor) {
                 if (view.regionFilter >= 0
                     && primitive.region != static_cast<std::uint32_t>(view.regionFilter))
                     continue;
-                const RegionTriangle triangle{
-                    {primitive.points[0], primitive.points[1], primitive.points[2]},
-                    primitive.region};
-                regionColor(triangle);
+                const beyond_the_stars::Triangle triangle{
+                    primitive.points[0], primitive.points[1], primitive.points[2]};
+                regionColor(primitive.region, triangle);
                 if (budget(3)) {
-                    vertex(triangle.geometry.a + lift * .5F);
-                    vertex(triangle.geometry.b + lift * .5F);
-                    vertex(triangle.geometry.c + lift * .5F);
+                    vertex(triangle.a + lift * .5F);
+                    vertex(triangle.b + lift * .5F);
+                    vertex(triangle.c + lift * .5F);
                 }
             }
         }
@@ -318,11 +315,19 @@ void drawScene(Application& app, bool terrainEditor) {
                         layer = Layer::links;
                         break;
                     case InspectionLayer::regions:
+                        if (primitive.kind == InspectionPrimitiveKind::box
+                            && (view.regionFilter < 0
+                                || primitive.region
+                                       == static_cast<std::uint32_t>(view.regionFilter)))
+                            layer = Layer::regions;
                         break;
                 }
                 if (!layer || !view.show(*layer))
                     continue;
                 color(*layer);
+                if (*layer == Layer::regions)
+                    regionColor(primitive.region,
+                                {primitive.points[0], primitive.points[1], primitive.points[3]});
                 switch (primitive.kind) {
                     case InspectionPrimitiveKind::point:
                         if (budget(6)) {
