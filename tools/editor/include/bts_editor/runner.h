@@ -72,6 +72,7 @@ public:
     }
     [[nodiscard]] const beyond_the_stars::NavigationInspection& inspection(int actor = 0) const;
     [[nodiscard]] std::vector<const beyond_the_stars::NavigationInspection*> inspections() const;
+    [[nodiscard]] beyond_the_stars::QueryCapabilities queryCapabilities(std::size_t actor) const;
     double buildMs{}, stepMs{}, seconds{};
     BuildMetrics buildMetrics;
     float minimumSeparation{std::numeric_limits<float>::infinity()};

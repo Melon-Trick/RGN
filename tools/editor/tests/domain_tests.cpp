@@ -115,6 +115,12 @@ void replay(Document& document, const std::filesystem::path& output) {
                     "report and viewport must consume identical inspection snapshots");
         }
         for (std::size_t i = 0; i < runner.actors().size(); ++i) {
+            const auto capabilities = runner.queryCapabilities(i);
+            const auto& declared = exported.at("agents").at(i).at("query_capabilities");
+            require(declared.at("supported_features") == capabilities.supported
+                        && declared.at("adapted_algorithms") == capabilities.adaptedAlgorithms
+                        && declared.at("unavailable_features") == capabilities.unavailable,
+                    "reports must retain the actual actor provider's capability declaration");
             const auto& spans = exported.at("agents").at(i).at("corridor_spans");
             const auto& topology = runner.actors()[i].route.path.topology;
             require(spans.size() == topology.size(), "report omitted corridor provenance");

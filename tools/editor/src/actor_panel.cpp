@@ -1,4 +1,6 @@
 
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/planning/core/query_capabilities.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
 #include <algorithm>
@@ -138,15 +140,42 @@ void drawActorInspector(Application& app) {
         app.changed();
     drawAgentCapabilities(app, *actor);
     if (ImGui::CollapsingHeader("Recherche et suivi")) {
+        const auto capabilities =
+            beyond_the_stars::NavigationEngine::builtinQueryCapabilities(actor->navigationDomain)
+                .value_or(beyond_the_stars::QueryCapabilities{});
+        using Support = beyond_the_stars::QueryFeatureSupport;
         int algorithm = static_cast<int>(actor->query.search.algorithm);
-        if (ImGui::Combo(
-                "Algorithme", &algorithm, "A*\0Theta*\0Lazy Theta*\0A* cinematique\0Dijkstra\0")) {
-            actor->query.search.algorithm =
-                static_cast<beyond_the_stars::SearchAlgorithm>(algorithm);
-            app.changed();
+        constexpr std::array names{"A*", "Theta*", "Lazy Theta*", "A* cinematique", "Dijkstra"};
+        constexpr std::array adaptedNames{
+            "A*", "Theta* (A* natif)", "Lazy Theta* (A* natif)", "A* cinematique", "Dijkstra"};
+        const auto label = [&](int choice) {
+            if (choice < 0 || choice >= static_cast<int>(names.size()))
+                return "Invalide";
+            return capabilities.support(static_cast<beyond_the_stars::SearchAlgorithm>(choice))
+                           == Support::adapted
+                       ? adaptedNames[static_cast<std::size_t>(choice)]
+                       : names[static_cast<std::size_t>(choice)];
+        };
+        if (ImGui::BeginCombo("Algorithme", label(algorithm))) {
+            for (int choice = 0; choice < static_cast<int>(names.size()); ++choice) {
+                const auto support =
+                    capabilities.support(static_cast<beyond_the_stars::SearchAlgorithm>(choice));
+                ImGui::BeginDisabled(support == Support::unavailable
+                                     || support == Support::unknown);
+                if (ImGui::Selectable(label(choice), choice == algorithm)) {
+                    actor->query.search.algorithm =
+                        static_cast<beyond_the_stars::SearchAlgorithm>(choice);
+                    app.changed();
+                }
+                ImGui::EndDisabled();
+            }
+            ImGui::EndCombo();
         }
+        ImGui::BeginDisabled(capabilities.support(beyond_the_stars::QueryFeature::shortcut)
+                             != Support::supported);
         if (ImGui::Checkbox("Raccourcir le trajet", &actor->query.postProcessing.shortcutPath))
             app.changed();
+        ImGui::EndDisabled();
         auto corridorCells =
             static_cast<std::uint64_t>(actor->query.postProcessing.maximumCorridorCells);
         if (ImGui::InputScalar("Cellules du corridor", ImGuiDataType_U64, &corridorCells)) {

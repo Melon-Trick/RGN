@@ -1,5 +1,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
+#include <beyond_the_stars/planning/core/query_capabilities.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
 #include <algorithm>
@@ -69,6 +71,14 @@ bool Runner::buildAgentGround(const Document& document,
         agentGround_.push_back(ground);
     }
     return true;
+}
+beyond_the_stars::QueryCapabilities Runner::queryCapabilities(std::size_t actor) const {
+    if (actor >= actors_.size())
+        return {};
+    if (actors_[actor].groundProvider)
+        return actors_[actor].groundProvider->queryCapabilities();
+    return volume_ ? beyond_the_stars::VolumeNavigationProvider(volume_).queryCapabilities()
+                   : beyond_the_stars::QueryCapabilities{};
 }
 const beyond_the_stars::NavigationInspection& Runner::inspection(int actor) const {
     if (actor >= 0 && static_cast<std::size_t>(actor) < actors_.size()

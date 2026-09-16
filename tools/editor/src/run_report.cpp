@@ -178,6 +178,12 @@ void saveRunReport(const Document& document,
             {"trail", nlohmann::json::array()}};
         for (const auto point : state.trail)
             item["trail"].push_back({point.x, point.y, point.z});
+        const auto capabilities = runner.queryCapabilities(i);
+        item["query_capabilities"] = {{"native_algorithms", capabilities.nativeAlgorithms},
+                                      {"adapted_algorithms", capabilities.adaptedAlgorithms},
+                                      {"supported_features", capabilities.supported},
+                                      {"adapted_features", capabilities.adapted},
+                                      {"unavailable_features", capabilities.unavailable}};
         item["route"] = nlohmann::json::array();
         for (const auto& point : state.route.path.points)
             item["route"].push_back({point.position.x, point.position.y, point.position.z});

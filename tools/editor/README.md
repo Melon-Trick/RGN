@@ -11,6 +11,11 @@ Les [corridors Ground, Surface et Flight](../../docs/navigation_corridors.md) pa
 la géométrie possédée par la requête. « Cellules du corridor » règle la limite par
 agent ; l'export conserve les générations et le repère, comme le rendu.
 
+Les [capacités de requête](../../docs/query_capabilities.md) pilotent les choix
+d'algorithme : les adaptations vers A* sont indiquées, les modes indisponibles
+sont désactivés. Les rapports conservent le profil natif effectif de chaque agent
+dans `query_capabilities`.
+
 Éditeur de bureau C++20, Dear ImGui docking, ImGuizmo et Sokol : Direct3D 11 sous Windows,
 OpenGL sous Linux et Metal sous macOS. Sources tierces épinglées, licences et SHA-256
 dans `vendor/manifest.json`, sans téléchargement pendant la compilation.
