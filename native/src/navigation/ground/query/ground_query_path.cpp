@@ -17,6 +17,7 @@
 // 3. This notice may not be removed or altered from any source distribution.
 //
 #include <float.h>
+#include <cmath>
 #include "ground_query.h"
 #include "ground_query_mesh.h"
 #include "ground_query_node.h"
@@ -80,7 +81,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 	btsGroundQueryVcopy(startNode->pos, startPos);
 	startNode->setParentIndex(0);
 	startNode->cost = 0.0F;
-	startNode->total = filter->uniformCost() ? 0.F : btsGroundQueryVdist(startPos, endPos) * heuristicScale;
+	startNode->total = filter->uniformCost() ? 0.F : filter->heuristic(startPos, endPos, btsGroundQueryVdist(startPos, endPos) * heuristicScale);
+	if (!std::isfinite(startNode->total)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 	startNode->id = startRef;
 	startNode->setFlags(BTS_GROUND_QUERY_NODE_OPEN);
 	m_openList->push(startNode);
@@ -199,7 +201,11 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 				heuristic = btsGroundQueryVdist(neighbourNode->pos, endPos)*heuristicScale;
 			}
 
-			const float total = cost + (filter->uniformCost() ? 0.F : heuristic);
+			if (!std::isfinite(cost)) continue;
+			// The terminal segment is already charged above; no remaining cost is estimated.
+            const float adjustedHeuristic = filter->uniformCost() || neighbourRef == endRef ? 0.F : filter->heuristic(neighbourNode->pos, endPos, heuristic);
+			if (!std::isfinite(adjustedHeuristic)) continue;
+			const float total = cost + adjustedHeuristic;
 
 			// The node is already in open list and the new result is worse, skip.
 			if ((neighbourNode->flags & BTS_GROUND_QUERY_NODE_OPEN) && total >= neighbourNode->total)

@@ -5,6 +5,9 @@
 namespace beyond_the_stars::foundation_detail {
 class BudgetMemoryResource;
 }
+namespace beyond_the_stars::query_detail {
+class QueryPolicyInvocation;
+}
 
 namespace beyond_the_stars::surface_detail {
 
@@ -14,7 +17,8 @@ public:
                                          Vec3 start,
                                          Vec3 goal,
                                          const QueryOptions& options,
-                                         foundation_detail::BudgetMemoryResource* memory);
+                                         foundation_detail::BudgetMemoryResource* memory,
+                                         query_detail::QueryPolicyInvocation* policy = nullptr);
 };
 
 } // namespace beyond_the_stars::surface_detail

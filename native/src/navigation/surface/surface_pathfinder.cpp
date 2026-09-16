@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/surface/surface_geometry.h>
 #include <beyond_the_stars/navigation/surface/surface_graph.h>
@@ -7,12 +8,15 @@
 #include <beyond_the_stars/navigation/surface/surface_route_builder.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_query_policy.h>
 #include <beyond_the_stars/planning/core/path_point_geometry.h>
 #include <beyond_the_stars/planning/core/query_capability_validation.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/planning/core/query_policy_invocation.h>
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <limits>
@@ -57,7 +61,8 @@ PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
                                    Vec3 start,
                                    Vec3 goal,
                                    const QueryOptions& options,
-                                   foundation_detail::BudgetMemoryResource* memory) {
+                                   foundation_detail::BudgetMemoryResource* memory,
+                                   query_detail::QueryPolicyInvocation* policy) {
     if (!start.finite() || !goal.finite() || !options.valid()) {
         return {PathStatus::invalidRequest, {}, "invalid surface path request"};
     }
@@ -111,17 +116,43 @@ PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
             SearchRecord& nextRecord = records[neighbour];
             if (!next.enabled || nextRecord.closed)
                 continue;
-            const float candidate =
-                currentRecord.cost + distance(currentPatch.center, next.center)
+            float step =
+                distance(currentPatch.center, next.center)
                 + graph.settings.normalChangeCost
                       * surfaceNormalAngle(currentPatch.normal, next.normal)
                 + options.traversal.fixedTraversalCost
                 + options.traversal.slopeWeight * std::abs(currentPatch.center.z - next.center.z);
+            QueryPolicyContext context{navigation_domains::surface,
+                                       graph.source,
+                                       graph.revision,
+                                       0,
+                                       0,
+                                       currentPatch.center,
+                                       next.center,
+                                       currentPatch.id,
+                                       next.id};
+            if (policy) {
+                if (!policy->allows(context))
+                    continue;
+                step = policy->evaluate(context, QueryPolicyOperation::traversalCost, step);
+            }
+            if (!std::isfinite(step))
+                continue;
+            const float candidate = currentRecord.cost + step;
             if (candidate + 1.0e-6F >= nextRecord.cost)
                 continue;
             nextRecord.cost = candidate;
             nextRecord.parent = current.patch;
-            const float heuristic = distance(next.center, projectedGoal.point);
+            float heuristic = distance(next.center, projectedGoal.point);
+            if (policy && options.search.algorithm != SearchAlgorithm::dijkstra) {
+                context.from = next.center;
+                context.to = projectedGoal.point;
+                context.fromReference = next.id;
+                context.toReference = graph.patches[projectedGoal.patch].id;
+                heuristic = policy->evaluate(context, QueryPolicyOperation::heuristic, heuristic);
+            }
+            if (!std::isfinite(heuristic))
+                continue;
             pending.push({candidate
                               + (options.search.algorithm == SearchAlgorithm::dijkstra
                                      ? 0.F
@@ -165,6 +196,15 @@ PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
 
     for (std::size_t index = 0; index < path.points.size(); ++index)
         path_detail::annotatePointMotion(path, index, options, 1e-5F, false);
+    if (policy && policy->uses(QueryPolicyOperation::traversalCost)) {
+        if (chain.size() == 1) {
+            QueryPolicyContext context{navigation_domains::surface, graph.source, graph.revision};
+            context.from = projectedStart.point;
+            context.to = projectedGoal.point;
+            path.cost = policy->evaluate(context, QueryPolicyOperation::traversalCost, path.length);
+        } else
+            path.cost = records[projectedGoal.patch].cost;
+    }
     return reconstructed;
 }
 

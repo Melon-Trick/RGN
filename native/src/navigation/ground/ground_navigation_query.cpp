@@ -8,6 +8,7 @@
 #include <beyond_the_stars/navigation/ground/traversal/ground_traversal_envelope.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_query_policy.h>
 #include <beyond_the_stars/planning/core/path_point_geometry.h>
 #include <beyond_the_stars/planning/core/query_capability_validation.h>
 #include <beyond_the_stars/planning/core/query_interruption.h>
@@ -78,6 +79,28 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
                                                       Vec3 goal,
                                                       const QueryOptions& options,
                                                       PathEstimate* estimate) const {
+    if (!options.policies.generic)
+        return findPathImpl(start, goal, options, estimate, nullptr);
+    query_detail::QueryPolicyInvocation invocation(options.policies.generic.get(),
+                                                   &options.execution);
+    if (invocation.failed())
+        return invocation.finish({});
+    auto result = findPathImpl(start, goal, options, nullptr, &invocation);
+    result = invocation.validatePath(
+        std::move(result), {domain(), implementation_ ? implementation_->source : 0, revision()});
+    if (estimate && result) {
+        estimate->cost = result.path.cost;
+        estimate->endpoint =
+            result.path.points.empty() ? start : result.path.points.back().position;
+    }
+    return result;
+}
+
+PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
+                                                  Vec3 goal,
+                                                  const QueryOptions& options,
+                                                  PathEstimate* estimate,
+                                                  query_detail::QueryPolicyInvocation* host) const {
     const bool materialize = estimate == nullptr;
     if (!valid() || !start.finite() || !goal.finite() || !options.valid())
         return {PathStatus::invalidRequest, {}, "invalid ground path request"};
@@ -129,7 +152,7 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
     filter.setAbortCallback(&groundQueryShouldAbort, &options);
     std::unique_ptr<RouteCostContext> routeCost;
     if (options.traversal.clearanceWeight > 0 || options.traversal.slopeWeight > 0
-        || options.traversal.actionWeight > 0 || options.traversal.fixedTraversalCost > 0) {
+        || options.traversal.actionWeight > 0 || options.traversal.fixedTraversalCost > 0 || host) {
         routeCost = std::make_unique<RouteCostContext>(options.traversal,
                                                        implementation_->settings.agentRadius);
         if (btsGroundQueryStatusFailed(routeCost->clearance.init(implementation_->mesh, 128)))
@@ -138,6 +161,10 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
         routeCost->wallFilter.setExcludeFlags(0);
         routeCost->wallFilter.setAbortCallback(&groundQueryShouldAbort, &options);
         filter.setCostCallback(&RouteCostContext::cost, routeCost.get());
+        routeCost->host = host;
+        routeCost->context = {domain(), implementation_->source, revision()};
+        if (host && host->uses(QueryPolicyOperation::heuristic))
+            filter.setHeuristicCallback(&RouteCostContext::heuristic, routeCost.get());
     }
     btsGroundQueryPolyRef startReference{};
     btsGroundQueryPolyRef goalReference{};
@@ -209,6 +236,17 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
         if (!std::isfinite(preferredCost))
             preferredCost = 0;
     }
+    if (host && host->uses(QueryPolicyOperation::traversalCost) && corridorCount == 1
+        && startReference == goalReference) {
+        QueryPolicyContext context{domain(), implementation_->source, revision()};
+        context.from = trace.projectedStart;
+        context.to = trace.projectedGoal;
+        context.fromReference = startReference;
+        context.toReference = goalReference;
+        preferredCost = host->evaluate(
+            context, QueryPolicyOperation::traversalCost, distance(context.from, context.to));
+    }
+    const bool customCost = host && host->uses(QueryPolicyOperation::traversalCost);
     const btsGroundQueryNodePool* exploredNodes = implementation_->query->getNodePool();
     if (collectQueryTrace && exploredNodes) {
         trace.explored.reserve(static_cast<std::size_t>(exploredNodes->getNodeCount()));
@@ -309,7 +347,7 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
             }
         }
         estimate->endpoint = endpoint;
-        estimate->cost = routeCost && preferredCost > 0 ? preferredCost : length;
+        estimate->cost = routeCost && (preferredCost > 0 || customCost) ? preferredCost : length;
         return {partialCorridor ? PathStatus::partial : PathStatus::success,
                 {},
                 partialCorridor ? "partial ground path to the nearest reachable frontier" : ""};
@@ -453,7 +491,7 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
     }
 
     path.length = pathLength(path);
-    path.cost = routeCost && preferredCost > 0 ? preferredCost : path.length;
+    path.cost = routeCost && (preferredCost > 0 || customCost) ? preferredCost : path.length;
     if (!materialize) {
         estimate->endpoint = path.points.back().position;
         estimate->cost = path.cost;

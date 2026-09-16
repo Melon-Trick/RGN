@@ -15,6 +15,9 @@ namespace beyond_the_stars {
 
 class RetainedMemoryBudget;
 struct NavigationCorridorSnapshot;
+namespace query_detail {
+class QueryPolicyInvocation;
+}
 
 namespace ground::portal_detail {
 struct SurfaceAccess;
@@ -263,6 +266,11 @@ private:
                                               Vec3 goal,
                                               const QueryOptions& options,
                                               PathEstimate* estimate) const;
+    [[nodiscard]] PathResult findPathImpl(Vec3 start,
+                                          Vec3 goal,
+                                          const QueryOptions& options,
+                                          PathEstimate* estimate,
+                                          query_detail::QueryPolicyInvocation* host) const;
     struct Implementation;
     std::shared_ptr<RetainedMemoryBudget> retainedBudget_;
     std::unique_ptr<Implementation> implementation_;

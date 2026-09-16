@@ -33,6 +33,7 @@
 /// Defines polygon filtering and traversal costs for navigation mesh query operations.
 /// @ingroup bts_ground_query
 typedef bool (*btsGroundQueryAbortCallback)(const void* context);
+typedef float (*btsGroundQueryHeuristicCallback)(const void* context, const float* from, const float* to, float base);
 typedef float (*btsGroundQueryCostCallback)(const void* context, const float* from,
     const float* to, btsGroundQueryPolyRef reference, const btsGroundQueryPoly* polygon, float cost);
 
@@ -48,11 +49,19 @@ class btsGroundQueryQueryFilter
 	const void* m_costContext{};
     bool m_uniformCost{};
     unsigned int m_maximumExpandedNodes{~0U};
+    btsGroundQueryHeuristicCallback m_heuristicCallback{};
+    const void* m_heuristicContext{};
 	
 public:
 	btsGroundQueryQueryFilter();
     void setUniformCost(bool value) { m_uniformCost = value; }
     bool uniformCost() const { return m_uniformCost; }
+    void setHeuristicCallback(btsGroundQueryHeuristicCallback callback, const void* context) {
+        m_heuristicCallback = callback; m_heuristicContext = context;
+    }
+    float heuristic(const float* from, const float* to, float base) const {
+        return m_heuristicCallback ? m_heuristicCallback(m_heuristicContext, from, to, base) : base;
+    }
     void setMaximumExpandedNodes(unsigned int value) { m_maximumExpandedNodes = value; }
     unsigned int maximumExpandedNodes() const { return m_maximumExpandedNodes; }
     void setCostCallback(btsGroundQueryCostCallback callback, const void* context) {

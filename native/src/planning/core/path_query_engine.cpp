@@ -1,10 +1,13 @@
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/path_query_engine.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/planning/core/query_policy_invocation.h>
 #include <beyond_the_stars/planning/core/volume_corridor_capture.h>
+#include <beyond_the_stars/planning/core/volume_query_policy.h>
 #include <beyond_the_stars/planning/search/hierarchy_corridor.h>
 #include <beyond_the_stars/planning/search/path_query.h>
 #include <beyond_the_stars/planning/search/path_reconstruction.h>
@@ -12,14 +15,16 @@
 #include <beyond_the_stars/world/volume/volume.h>
 
 #include <optional>
+#include <utility>
 
 namespace beyond_the_stars::pathfinding_detail {
 
-PathResult executePathQuery(const Volume& volume,
-                            Vec3 start,
-                            Vec3 goal,
-                            const QueryOptions& options,
-                            SearchAlgorithm algorithm) {
+namespace {
+PathResult executePathQueryImpl(const Volume& volume,
+                                Vec3 start,
+                                Vec3 goal,
+                                const QueryOptions& options,
+                                SearchAlgorithm algorithm) {
     const char* budgetFailure = "volume projection scratch memory budget exceeded";
     try {
         if (!validPathQuery(start, goal, options))
@@ -94,4 +99,22 @@ PathResult executePathQuery(const Volume& volume,
     }
 }
 
+} // namespace
+PathResult executePathQuery(const Volume& volume,
+                            Vec3 start,
+                            Vec3 goal,
+                            const QueryOptions& options,
+                            SearchAlgorithm algorithm) {
+    if (options.policies.generic) {
+        query_detail::QueryPolicyInvocation invocation(options.policies.generic.get(),
+                                                       &options.execution);
+        if (invocation.failed())
+            return invocation.finish({});
+        const VolumeQueryPolicy adapter(volume, options, invocation);
+        auto result = executePathQueryImpl(volume, start, goal, adapter.adapt(), algorithm);
+        return invocation.validatePath(
+            std::move(result), {navigation_domains::volume, volume.id(), volume.revision()});
+    }
+    return executePathQueryImpl(volume, start, goal, options, algorithm);
+}
 } // namespace beyond_the_stars::pathfinding_detail

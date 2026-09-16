@@ -1,7 +1,10 @@
 #include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_query_policy.h>
+#include <beyond_the_stars/planning/core/query_policy_invocation.h>
 #include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
 #include <beyond_the_stars/planning/search/hierarchy_corridor.h>
 #include <beyond_the_stars/planning/search/path_reconstruction.h>
@@ -43,6 +46,18 @@ PathResult buildTrivialPath(const PreparedPathQuery& query) {
         return {
             PathStatus::noPath, {}, "path post-processing could not preserve query constraints"};
     path.cost = path.length;
+    if (query.options.policies.generic) {
+        query_detail::QueryPolicyInvocation policy(query.options.policies.generic.get());
+        path.cost = policy.evaluate({navigation_domains::volume,
+                                     query.volume.id(),
+                                     query.revision,
+                                     0,
+                                     0,
+                                     safeStart,
+                                     safeGoal},
+                                    QueryPolicyOperation::traversalCost,
+                                    path.length);
+    }
     return {PathStatus::success, std::move(path), {}};
 }
 

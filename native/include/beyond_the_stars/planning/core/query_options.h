@@ -17,6 +17,7 @@ class Volume;
 class NavigationPathHeuristicCalculator;
 class NavigationPathTraversalCostCalculator;
 class NavigationQueryFilter;
+class NavigationQueryPolicy;
 class NavigationQueryObserver;
 class RetainedMemoryBudget;
 
@@ -237,6 +238,9 @@ struct QueryPolicySet {
     std::shared_ptr<const NavigationPathTraversalCostCalculator> traversalCostCalculator;
     /// Optional predicate that may reject nodes/transitions.
     std::shared_ptr<const NavigationQueryFilter> queryFilter;
+    /// Domain-neutral host policy, retained through queued execution. Legacy voxel policies
+    /// remain composable; the generic policy runs after their base decision/cost.
+    std::shared_ptr<const NavigationQueryPolicy> generic;
 };
 
 /// Complete value-semantic configuration for one navigation query.
@@ -268,6 +272,11 @@ struct QueryOptions {
     QueryControl execution;
     /// Optional application/plugin policies.
     QueryPolicySet policies;
+
+    QueryOptions& customPolicy(std::shared_ptr<const NavigationQueryPolicy> value) noexcept {
+        policies.generic = std::move(value);
+        return *this;
+    }
 
     /// Validates every numeric policy. Shared pointers may be null.
     [[nodiscard]] bool valid() const noexcept;

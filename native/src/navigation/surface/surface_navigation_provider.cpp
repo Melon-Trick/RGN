@@ -13,6 +13,7 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_capabilities.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/planning/core/query_policy_invocation.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 
 #include <algorithm>
@@ -195,6 +196,10 @@ SurfaceNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
         graph = implementation_->graph;
     }
     PathResult result;
+    query_detail::QueryPolicyInvocation policy(
+        options.policies.generic.get(), options.policies.generic ? &options.execution : nullptr);
+    if (policy.failed())
+        return policy.finish({});
     try {
         // No provider lock spans allocation or optional Engine cache reclamation. Each call owns
         // its resource; concurrent/nested calls share only the atomic admission ledger.
@@ -202,8 +207,14 @@ SurfaceNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
         if (options.execution.memoryBudget)
             scratch.emplace(*options.execution.memoryBudget,
                             foundation_detail::BudgetMemoryResource::Reclamation::allowed);
-        result = surface_detail::SurfacePathfinder::find(
-            *graph, start, goal, options, scratch ? &*scratch : nullptr);
+        result =
+            surface_detail::SurfacePathfinder::find(*graph,
+                                                    start,
+                                                    goal,
+                                                    options,
+                                                    scratch ? &*scratch : nullptr,
+                                                    options.policies.generic ? &policy : nullptr);
+        result = policy.validatePath(std::move(result), {domain(), graph->source, graph->revision});
     } catch (const foundation_detail::MemoryBudgetExceeded&) {
         return {PathStatus::budgetExceeded, {}, "surface query scratch memory budget exceeded"};
     }

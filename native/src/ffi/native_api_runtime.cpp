@@ -6,15 +6,16 @@ namespace {
 
 // ABI <= 1.33 embeds a 184-byte path query. Its trailing scheduling fields must not
 // move when a newer library reads an older caller's allocation.
+template <std::size_t PathSize>
 struct LegacyAsyncQuery {
     std::uint32_t structSize;
     std::uint32_t structVersion;
-    alignas(BtsNavigationPathQuery) std::byte path[184];
+    alignas(BtsNavigationPathQuery) std::byte path[PathSize];
     std::int32_t priority;
     std::uint64_t maximumQueueWaitMilliseconds;
     std::uint64_t maximumRuntimeMilliseconds;
 };
-static_assert(sizeof(LegacyAsyncQuery) == 216);
+static_assert(sizeof(LegacyAsyncQuery<184>) == 216);
 static_assert(offsetof(BtsNavigationPathQuery, maximum_corridor_cells) == 184);
 
 [[nodiscard]] std::optional<std::chrono::milliseconds> milliseconds(uint64_t value) noexcept {
@@ -179,29 +180,37 @@ bts_navigation_scheduler_submit(BtsNavigationScheduler* scheduler,
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "output query is null");
     *outputQuery = nullptr;
     const bool legacyLayout = query && query->struct_version == BTS_NATIVE_STRUCT_VERSION_1
-                              && query->struct_size >= sizeof(LegacyAsyncQuery);
-    const bool currentLayout = query && query->struct_version == BTS_NATIVE_STRUCT_VERSION_2
+                              && query->struct_size >= sizeof(LegacyAsyncQuery<184>);
+    const bool secondLayout = query && query->struct_version == BTS_NATIVE_STRUCT_VERSION_2
+                              && query->struct_size >= sizeof(LegacyAsyncQuery<192>);
+    const bool currentLayout = query && query->struct_version == BTS_NATIVE_STRUCT_VERSION_3
                                && query->struct_size >= asyncQuerySize;
     if (!scheduler || !scheduler->value || !snapshot || !snapshot->value
-        || (!legacyLayout && !currentLayout))
+        || (!legacyLayout && !secondLayout && !currentLayout))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid asynchronous query");
     BtsNavigationPathQuery path{};
     std::int32_t priority{};
     std::uint64_t queueWaitMilliseconds{}, runtimeMilliseconds{};
-    if (query->struct_version == BTS_NATIVE_STRUCT_VERSION_2) {
+    if (currentLayout) {
         path = query->path;
         priority = query->priority;
         queueWaitMilliseconds = query->maximum_queue_wait_milliseconds;
         runtimeMilliseconds = query->maximum_runtime_milliseconds;
     } else {
-        LegacyAsyncQuery legacy{};
-        std::memcpy(&legacy, query, sizeof(legacy));
-        std::memcpy(&path, legacy.path, sizeof(legacy.path));
-        path.struct_size =
-            std::min(path.struct_size, static_cast<std::uint32_t>(sizeof(legacy.path)));
-        priority = legacy.priority;
-        queueWaitMilliseconds = legacy.maximumQueueWaitMilliseconds;
-        runtimeMilliseconds = legacy.maximumRuntimeMilliseconds;
+        const auto readLegacy = [&]<std::size_t Size>() {
+            LegacyAsyncQuery<Size> legacy{};
+            std::memcpy(&legacy, query, sizeof(legacy));
+            std::memcpy(&path, legacy.path, sizeof(legacy.path));
+            path.struct_size =
+                std::min(path.struct_size, static_cast<std::uint32_t>(sizeof(legacy.path)));
+            priority = legacy.priority;
+            queueWaitMilliseconds = legacy.maximumQueueWaitMilliseconds;
+            runtimeMilliseconds = legacy.maximumRuntimeMilliseconds;
+        };
+        if (secondLayout)
+            readLegacy.operator()<192>();
+        else
+            readLegacy.operator()<184>();
     }
     const auto options = convertQuery(&path);
     const float gap = maximumInterVolumeGap(&path);

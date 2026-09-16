@@ -29,6 +29,10 @@
 
 // IWYU pragma: end_exports
 
+struct BtsNavigationQueryPolicy {
+    std::shared_ptr<const beyond_the_stars::NavigationQueryPolicy> value;
+};
+
 struct BtsNavigationVolume {
     std::shared_ptr<beyond_the_stars::Volume> value;
 };

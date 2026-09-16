@@ -181,7 +181,7 @@ bool ManagedNavigationProvider::compatible(const QueryOptions& options) const no
 bool ManagedNavigationProvider::cacheable(const QueryOptions& options) const noexcept {
     return cacheCapacity_ > 0 && budget_->maximumBytes > 0 && !options.execution.observer
            && !options.policies.heuristicCalculator && !options.policies.traversalCostCalculator
-           && !options.policies.queryFilter;
+           && !options.policies.queryFilter && !options.policies.generic;
 }
 
 ManagedNavigationProvider::CacheKey

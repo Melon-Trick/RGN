@@ -225,6 +225,11 @@ std::optional<QueryOptions> convertQuery(const BtsNavigationPathQuery* query) no
         options.postProcessing.maximumCorridorCells =
             static_cast<std::size_t>(query->maximum_corridor_cells);
     }
+    if (hasField(query,
+                 offsetof(BtsNavigationPathQuery, custom_policy),
+                 sizeof(const BtsNavigationQueryPolicy*))
+        && query->custom_policy)
+        options.policies.generic = query->custom_policy->value;
     return options.valid() ? std::optional<QueryOptions>{std::move(options)} : std::nullopt;
 }
 

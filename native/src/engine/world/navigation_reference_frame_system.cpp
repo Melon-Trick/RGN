@@ -8,6 +8,7 @@
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_query_policy.h>
 #include <beyond_the_stars/planning/core/query_capabilities.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
@@ -24,6 +25,32 @@
 #include <vector>
 
 namespace beyond_the_stars {
+namespace {
+class FramedQueryPolicy final : public NavigationQueryPolicy {
+public:
+    FramedQueryPolicy(std::shared_ptr<const NavigationQueryPolicy> policy,
+                      NavigationTransform transform,
+                      std::uint64_t frame,
+                      std::uint64_t revision)
+        : policy_(std::move(policy)), transform_(transform), frame_(frame), revision_(revision) {}
+    QueryPolicyOperations operations() const noexcept override {
+        return policy_->operations();
+    }
+    float evaluate(const QueryPolicyContext& context) const override {
+        auto world = context;
+        world.from = transform_.transformPoint(context.from);
+        world.to = transform_.transformPoint(context.to);
+        world.referenceFrame = frame_;
+        world.frameRevision = revision_;
+        return policy_->evaluate(world);
+    }
+
+private:
+    std::shared_ptr<const NavigationQueryPolicy> policy_;
+    NavigationTransform transform_;
+    std::uint64_t frame_, revision_;
+};
+} // namespace
 namespace {
 
 template <class TransformPoint>
@@ -181,8 +208,15 @@ PathResult NavigationReferenceFrameProvider::findPath(Vec3 start,
         id = implementation_->id;
         revision = implementation_->revision;
     }
-    auto result = implementation_->localProvider->findPath(
-        transform.inverseTransformPoint(start), transform.inverseTransformPoint(goal), options);
+    std::optional<QueryOptions> localOptions;
+    if (options.policies.generic) {
+        localOptions = options;
+        localOptions->policies.generic =
+            std::make_shared<FramedQueryPolicy>(options.policies.generic, transform, id, revision);
+    }
+    auto result = implementation_->localProvider->findPath(transform.inverseTransformPoint(start),
+                                                           transform.inverseTransformPoint(goal),
+                                                           localOptions ? *localOptions : options);
     if (result) {
         transformPath(result.path, transform, id, revision);
         result.path.referenceFrameRevisions.push_back({id, revision, transform});

@@ -1,9 +1,11 @@
 #include <beyond_the_stars/navigation/ground/ground_route_cost.h>
+#include <beyond_the_stars/planning/core/navigation_query_policy.h>
 
 #include <algorithm>
 #include <cmath>
 #include <ground_query_mesh.h>
 #include <ground_query_status.h>
+#include <limits>
 namespace beyond_the_stars {
 float RouteCostContext::cost(const void* data,
                              const float* from,
@@ -15,7 +17,18 @@ float RouteCostContext::cost(const void* data,
     float value = base + context.policy.fixedTraversalCost
                   + context.policy.slopeWeight * std::abs(to[1] - from[1]);
     if (polygon->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
-        return value + context.policy.actionWeight;
+        value += context.policy.actionWeight;
+    if (context.host) {
+        auto request = context.context;
+        request.from = {from[0], from[2], from[1]};
+        request.to = {to[0], to[2], to[1]};
+        request.fromReference = reference;
+        if (!context.host->allows(request))
+            return std::numeric_limits<float>::infinity();
+        value = context.host->evaluate(request, QueryPolicyOperation::traversalCost, value);
+    }
+    if (polygon->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
+        return value;
     if (context.policy.clearanceWeight > 0
         && context.policy.preferredClearance > context.bakedRadius) {
         const float middle[3]{
@@ -32,5 +45,15 @@ float RouteCostContext::cost(const void* data,
         value *= 1.F + context.policy.clearanceWeight * deficit;
     }
     return value;
+}
+float RouteCostContext::heuristic(const void* data,
+                                  const float* from,
+                                  const float* to,
+                                  float base) {
+    const auto& context = *static_cast<const RouteCostContext*>(data);
+    auto request = context.context;
+    request.from = {from[0], from[2], from[1]};
+    request.to = {to[0], to[2], to[1]};
+    return context.host->evaluate(request, QueryPolicyOperation::heuristic, base);
 }
 } // namespace beyond_the_stars

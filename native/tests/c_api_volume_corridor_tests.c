@@ -8,16 +8,7 @@
 
 #include "c_api_test_check.h"
 
-/* Real ABI 1.33 layout, including an unknown extension larger than the new struct. */
-typedef struct LegacyAsync {
-    uint32_t struct_size, struct_version;
-    _Alignas(8) unsigned char path[184];
-    int32_t priority;
-    uint64_t queue_wait, runtime;
-    uint64_t future[4];
-} LegacyAsync;
-_Static_assert(offsetof(LegacyAsync, priority) == 192, "legacy ABI layout");
-
+/* Frozen async layouts: v1 embeds 184 bytes, v2 embeds 192. Future bytes are canaries. */
 static int legacy_async(BtsNavigationVolume* volume, const BtsNavigationPathQuery* query) {
     BtsNavigationWorldCreateInfo world_info = BTS_NAVIGATION_WORLD_CREATE_INFO_INIT;
     BtsNavigationSchedulerCreateInfo scheduler_info = BTS_NAVIGATION_SCHEDULER_CREATE_INFO_INIT;
@@ -29,33 +20,42 @@ static int legacy_async(BtsNavigationVolume* volume, const BtsNavigationPathQuer
         && bts_navigation_world_add_volume(world, volume) == BTS_NAVIGATION_SUCCESS
         && bts_navigation_world_capture_snapshot(world, &snapshot) == BTS_NAVIGATION_SUCCESS
         && bts_navigation_scheduler_create(&scheduler_info, &scheduler) == BTS_NAVIGATION_SUCCESS;
-    for (int extended = 0; ok && extended < 2; ++extended) {
-        LegacyAsync legacy = {0};
-        legacy.struct_size = extended ? sizeof(legacy) : offsetof(LegacyAsync, future);
-        legacy.struct_version = BTS_NATIVE_STRUCT_VERSION_1;
-        BtsNavigationPathQuery prefix = *query;
-        prefix.struct_size = sizeof(legacy.path);
-        // Both object extents exceed the fixed legacy prefix.
-        // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
-        memcpy(legacy.path, &prefix, sizeof(legacy.path));
-        legacy.priority = -3;
-        legacy.queue_wait = 30000;
-        legacy.runtime = 30000;
-        legacy.future[0] = UINT64_MAX;
-        BtsNavigationQuery* handle = NULL;
-        BtsNavigationPath* path = NULL;
-        uint64_t count = UINT64_MAX;
-        bts_test_accumulate(
-            &ok,
-            bts_navigation_scheduler_submit(
-                scheduler, snapshot, (const BtsNavigationAsyncQuery*)&legacy, &handle)
-                    == BTS_NAVIGATION_SUCCESS
-                && bts_navigation_query_wait(handle, 60000) == BTS_NAVIGATION_SUCCESS
-                && bts_navigation_query_get_result(handle, &path) == BTS_NAVIGATION_SUCCESS
-                && bts_navigation_path_get_corridor_count(path, &count) == BTS_NAVIGATION_SUCCESS
-                && count == 0);
-        bts_navigation_path_destroy(path);
-        bts_navigation_query_destroy(handle);
+    for (uint32_t version = 1; ok && version <= 2; ++version) {
+        for (int extended = 0; ok && extended < 2; ++extended) {
+            _Alignas(8) unsigned char legacy[264] = {0};
+            const uint32_t path_size = version == 1 ? 184 : 192;
+            const uint32_t size = path_size + 32 + (extended ? 32 : 0);
+            const int32_t priority = -3;
+            const uint64_t duration = 30000;
+            BtsNavigationPathQuery prefix = *query;
+            prefix.struct_size = path_size;
+            prefix.maximum_corridor_cells = 0;
+            // Fixed ABI offsets fit both frozen layouts and the 264-byte allocation.
+            // NOLINTBEGIN(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
+            memcpy(legacy, &size, sizeof(size));
+            memcpy(legacy + 4, &version, sizeof(version));
+            memcpy(legacy + 8, &prefix, path_size);
+            memcpy(legacy + path_size + 8, &priority, sizeof(priority));
+            memcpy(legacy + path_size + 16, &duration, sizeof(duration));
+            memcpy(legacy + path_size + 24, &duration, sizeof(duration));
+            memset(legacy + path_size + 32, 0xA5, 32);
+            // NOLINTEND(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
+            BtsNavigationQuery* handle = NULL;
+            BtsNavigationPath* path = NULL;
+            uint64_t count = UINT64_MAX;
+            bts_test_accumulate(
+                &ok,
+                bts_navigation_scheduler_submit(
+                    scheduler, snapshot, (const BtsNavigationAsyncQuery*)legacy, &handle)
+                        == BTS_NAVIGATION_SUCCESS
+                    && bts_navigation_query_wait(handle, 60000) == BTS_NAVIGATION_SUCCESS
+                    && bts_navigation_query_get_result(handle, &path) == BTS_NAVIGATION_SUCCESS
+                    && bts_navigation_path_get_corridor_count(path, &count)
+                           == BTS_NAVIGATION_SUCCESS
+                    && count == 0);
+            bts_navigation_path_destroy(path);
+            bts_navigation_query_destroy(handle);
+        }
     }
     bts_navigation_scheduler_destroy(scheduler);
     bts_navigation_snapshot_destroy(snapshot);

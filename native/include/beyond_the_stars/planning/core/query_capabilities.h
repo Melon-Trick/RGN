@@ -35,9 +35,10 @@ enum class QueryFeature : std::uint64_t {
     cancellation = 1ULL << 22U,
     deadline = 1ULL << 23U,
     scratchAdmission = 1ULL << 24U,
+    genericPolicy = 1ULL << 25U,
 };
 using QueryFeatures = std::uint64_t;
-inline constexpr QueryFeatures allQueryFeatures = (1ULL << 25U) - 1U;
+inline constexpr QueryFeatures allQueryFeatures = (1ULL << 26U) - 1U;
 [[nodiscard]] constexpr QueryFeatures
 queryFeatures(std::initializer_list<QueryFeature> features) noexcept {
     QueryFeatures result{};

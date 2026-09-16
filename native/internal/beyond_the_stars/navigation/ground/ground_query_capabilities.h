@@ -2,7 +2,8 @@
 #include <beyond_the_stars/planning/core/query_capabilities.h>
 namespace beyond_the_stars::navigation_detail {
 [[nodiscard]] constexpr QueryCapabilities groundQueryCapabilities() noexcept {
-    const auto supported = queryFeatures({QueryFeature::expansionBudget,
+    const auto supported = queryFeatures({QueryFeature::genericPolicy,
+                                          QueryFeature::expansionBudget,
                                           QueryFeature::partialPath,
                                           QueryFeature::clearancePreference,
                                           QueryFeature::fixedTraversalCost,

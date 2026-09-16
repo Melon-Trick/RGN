@@ -84,13 +84,14 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 36,
+    BTS_NATIVE_ABI_VERSION_MINOR = 37,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
     BTS_NATIVE_API_VERSION_PATCH = BTS_NATIVE_ABI_VERSION_PATCH,
     BTS_NATIVE_STRUCT_VERSION_1 = 1,
-    BTS_NATIVE_STRUCT_VERSION_2 = 2
+    BTS_NATIVE_STRUCT_VERSION_2 = 2,
+    BTS_NATIVE_STRUCT_VERSION_3 = 3
 };
 
 typedef uint64_t BtsNativeCapabilityFlags;
@@ -400,6 +401,34 @@ typedef struct BtsNavigationAgentProfile {
     uint32_t move_only_in_facing_direction;
 } BtsNavigationAgentProfile;
 
+typedef struct BtsNavigationQueryPolicy BtsNavigationQueryPolicy;
+typedef struct BtsQueryPolicyContext {
+    uint32_t struct_size, struct_version;
+    uint64_t domain, source, revision, reference_frame, frame_revision;
+    BtsVec3 from, to;
+    uint64_t from_reference, to_reference;
+    uint32_t operation;
+    float default_value;
+} BtsQueryPolicyContext;
+enum { BTS_QUERY_POLICY_FILTER = 0, BTS_QUERY_POLICY_TRAVERSAL_COST = 1, BTS_QUERY_POLICY_HEURISTIC = 2 };
+/** Immutable callbacks. No exceptions may cross this boundary. Positions are in the caller's
+ * spatial frame. Filter returns 0/1; cost and heuristic return finite nonnegative values.
+ * Do not mutate or reenter the queried provider. A failed callback invalidates the whole query.
+ * Retain/release are paired; required for nonnull user_data. Native queued queries retain the
+ * callback owner independently of the public handle. The context argument is borrowed per call.
+ */
+typedef struct BtsQueryPolicySettings {
+    uint32_t struct_size, struct_version, operations, reserved;
+    void* user_data;
+    BtsNavigationStatus(BTS_NATIVE_CALL* evaluate)(void*, const BtsQueryPolicyContext*, float*);
+    void(BTS_NATIVE_CALL* retain)(void*);
+    void(BTS_NATIVE_CALL* release)(void*);
+} BtsQueryPolicySettings;
+#define BTS_QUERY_POLICY_SETTINGS_INIT {sizeof(BtsQueryPolicySettings), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, NULL, NULL, NULL, NULL}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_query_policy_create(const BtsQueryPolicySettings* settings, BtsNavigationQueryPolicy** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_query_policy_destroy(BtsNavigationQueryPolicy* policy);
+
 typedef struct BtsNavigationPathQuery {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -438,6 +467,7 @@ typedef struct BtsNavigationPathQuery {
     /** Zero keeps legacy capture behavior; positive values request bounded selected-cell topology.
      */
     uint64_t maximum_corridor_cells;
+    const BtsNavigationQueryPolicy* custom_policy;
 } BtsNavigationPathQuery;
 
 typedef struct BtsNavigationPathPointInfo {
@@ -1174,7 +1204,7 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      BTS_CONFIG_PATHFINDING_KINEMATIC_REQUIRE_GOAL_DIRECTION,                                      \
      {1.0F, 0.0F, 0.0F},                                                                           \
      BTS_CONFIG_PATHFINDING_KINEMATIC_GOAL_DIRECTION_TOLERANCE_RADIANS,                            \
-     BTS_CONFIG_PATHFINDING_POST_PROCESS_MAXIMUM_CORRIDOR_CELLS}
+     BTS_CONFIG_PATHFINDING_POST_PROCESS_MAXIMUM_CORRIDOR_CELLS, NULL}
 #define BTS_NAVIGATION_PATH_POINT_INFO_INIT                                                        \
     {sizeof(BtsNavigationPathPointInfo),                                                           \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -1194,7 +1224,7 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
     {sizeof(BtsNavigationSchedulerStats), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
 #define BTS_NAVIGATION_ASYNC_QUERY_INIT                                                            \
     {sizeof(BtsNavigationAsyncQuery),                                                              \
-     BTS_NATIVE_STRUCT_VERSION_2,                                                                  \
+     BTS_NATIVE_STRUCT_VERSION_3,                                                                  \
      BTS_NAVIGATION_PATH_QUERY_INIT,                                                               \
      0,                                                                                            \
      0,                                                                                            \
@@ -2209,6 +2239,7 @@ enum {
     BTS_QUERY_FEATURE_CANCELLATION = 1U << 22U,
     BTS_QUERY_FEATURE_DEADLINE = 1U << 23U,
     BTS_QUERY_FEATURE_SCRATCH_ADMISSION = 1U << 24U,
+    BTS_QUERY_FEATURE_GENERIC_POLICY = 1U << 25U,
 };
 
 typedef struct BtsQueryCapabilities {
@@ -2687,6 +2718,8 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_query_capabilities)(const BtsNavigationEngine*,
                                                                  const BtsNavigationEngineHandle*,
                                                                  BtsQueryCapabilities*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* query_policy_create)(const BtsQueryPolicySettings*, BtsNavigationQueryPolicy**);
+    void(BTS_NATIVE_CALL* query_policy_destroy)(BtsNavigationQueryPolicy*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

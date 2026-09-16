@@ -162,6 +162,8 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.inspection_get_primitive = &bts_navigation_inspection_get_primitive;
     api.query_capabilities = &bts_navigation_query_capabilities;
     api.engine_query_capabilities = &bts_navigation_engine_query_capabilities;
+    api.query_policy_create = &bts_navigation_query_policy_create;
+    api.query_policy_destroy = &bts_navigation_query_policy_destroy;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

@@ -1,6 +1,8 @@
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/planning/core/query_policy_invocation.h>
 #include <beyond_the_stars/planning/core/traversal_cost_policy.h>
 #include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
 #include <beyond_the_stars/planning/post_processing/path_segment_evaluator.h>
@@ -34,6 +36,12 @@ NavigationPathSegmentEvaluation PathSegmentEvaluator::evaluate(const Volume& vol
     result.minimumClearance = clearanceHorizon(volume, options);
     if (!start.finite() || !end.finite())
         return result;
+    if (options.policies.generic) {
+        query_detail::QueryPolicyInvocation policy(options.policies.generic.get());
+        if (!policy.allows(
+                {navigation_domains::volume, volume.id(), volume.revision(), 0, 0, start, end}))
+            return result;
+    }
     const auto startVoxel = volume.worldToVoxel(start);
     const auto endVoxel = volume.worldToVoxel(end);
     if (!startVoxel || !endVoxel)

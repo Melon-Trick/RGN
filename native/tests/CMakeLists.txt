@@ -13,7 +13,7 @@ function(beyond_the_stars_native_test name source)
     target_link_libraries(${name} PRIVATE
         BeyondTheStars::Native
         beyond_the_stars_test_support)
-    add_test(NAME ${name} COMMAND ${name})
+    add_test(NAME ${name} COMMAND ${name} ${ARGN})
 endfunction()
 
 # No aggregate product or test-support archive: the linker must prove that these kernels do not
@@ -29,6 +29,11 @@ function(beyond_the_stars_kernel_test name source)
 endfunction()
 
 beyond_the_stars_native_test(beyond-the-stars.inspection inspection_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.query-policy query_policy_tests.cpp
+    "${PROJECT_BINARY_DIR}/query-policy.csv")
+target_link_libraries(beyond-the-stars.query-policy PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.query-policy PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 beyond_the_stars_native_test(beyond-the-stars.corridor-geometry corridor_geometry_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.math-svo math_svo_tests.cpp)
 add_executable(beyond-the-stars.morton-decode morton_decode_tests.cpp)
