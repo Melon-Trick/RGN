@@ -102,9 +102,10 @@ bool Runner::rebuild(const Document& document) {
             return false;
         }
         volume_ = result.volume;
-        volumeInspection_ = VolumeNavigationProvider(volume_).inspect();
     }
     const auto debugStarted = Clock::now();
+    if (volume_)
+        volumeInspection_ = VolumeNavigationProvider(volume_).inspect();
     if (ground_) {
         groundInspection_ = ground_->inspect();
         regions_ = captureRegions(groundInspection_);
