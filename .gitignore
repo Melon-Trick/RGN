@@ -49,8 +49,15 @@ compile_commands.json
 .DS_Store
 Thumbs.db
 Desktop.ini
-/navigation-studio*.ini
-/tools/editor/navigation-studio*.ini
+
+# Navigation Studio runtime state (the working directory can be an imported scene).
+navigation-studio*.ini
+
+# Local editor reports. Keep authored scenes and retained test evidence visible.
+/navigation-report*.json
+/*-navigation-report.json
+/tools/editor/**/navigation-report*.json
+/tools/editor/**/*-navigation-report.json
 
 # Upstream text meshes used by native corpus validation.
 !/test/fixtures/recast-v1.6.0/*.obj
