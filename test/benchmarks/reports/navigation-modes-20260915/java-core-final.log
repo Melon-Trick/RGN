@@ -1,0 +1,3 @@
+Ground disabled: Ground-only fixtures skipped; unsupported-module rejection remains checked by smoke tests
+Java removal budget sweep: 168 refused, 330 accepted
+BeyondTheStars Java binding test suite passed

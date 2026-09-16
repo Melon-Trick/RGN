@@ -103,16 +103,17 @@ def main():
         fig.savefig(args.output / (name + ".png"), dpi=130)
         plt.close(fig)
     if reports:
-        columns = 4
+        columns = min(4, len(reports))
         rows = (len(reports) + columns - 1) // columns
-        fig = plt.figure(figsize=(20, rows * 4.3), facecolor="#f4f6f8")
+        fig = plt.figure(figsize=(5 * columns, rows * 4.8), facecolor="#f4f6f8")
         for index, (_, report) in enumerate(reports):
             draw(
                 fig.add_subplot(rows, columns, index + 1, projection="3d"), report, True
             )
         fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False)
         fig.subplots_adjust(
-            top=0.98, bottom=0.035, left=0.035, right=0.965, hspace=0.25, wspace=0.05
+            top=0.88 if rows == 1 else 0.95, bottom=0.10 if rows == 1 else 0.035,
+            left=0.035, right=0.965, hspace=0.25, wspace=0.05
         )
         fig.savefig(args.output / "catalog.png", dpi=110)
         plt.close(fig)

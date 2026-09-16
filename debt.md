@@ -431,6 +431,23 @@ les APIs d'avoidance distinctes et les vues Ground. Prochaine action : valider
 le lot de lissage en cours, puis compléter la matrice de capacités et migrer les
 écarts avec leurs contrats. Cette revue ne ferme pas la parité des bindings.
 
+Lot avoidance/Java en cours : ORCA et ContextSteering sont exposés par ABI 1.32,
+avec politiques complètes, formes, paires, obstacles, état, intents et builders.
+`ISteeringAgents` partage l'intention C++ ; les simulations gardent leurs contrats
+distincts. Les buffers et la durée de vie Java sont partagés dans `AvoidanceSystem`.
+Le garde-fou CTest couvre 132 entrées C et cinq politiques, avec tests FFM réels.
+Le dernier lot Windows passe 132/133 tests ; les 24 variantes comfort et les
+24 variantes historiques de fluidité passent. Le saut historique reste refusé. [Preuves et limites](test/benchmarks/reports/navigation-modes-20260915/README.md).
+Les deux refus comfort sont corrigés : ORCA peut respecter le plan de vitesse
+propre à l'agent, les tangentes tiennent compte des longueurs voisines, et comfort
+compare des courbes certifiées avec les mêmes poids de confort. Le contrôle
+Volume rejette tôt les collisions et reste sur le segment initial pour éviter
+la dérive numérique. La physique de contact complète et l'inventaire de toutes
+les APIs C++ restent ouverts. La revue des 1 090 groupes de duplication et
+48 unités clang-tidy est consignée. Reprendre la comparaison globale après
+récupération WSL : le surcoût trajectory détecté a été corrigé et vérifié
+isolément, mais la référence du rejeu final est bloquée avant les mesures.
+
 Statut : ouvert. Les cinq racines publiques et d'implémentation existent, mais cela ne prouve
 pas à lui seul que chaque responsabilité a migré.
 

@@ -32,17 +32,17 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 | Providers | `planning/core/i_navigation_provider.h` | Requêtes communes Ground/Volume/Surface ; vérifier les options honorées et les refus par domaine. |
 | Régions | `engine/navigation_engine_runtime.h`, registre de providers | Politique Engine commune de sélection/cache. Une région Engine n'est pas une partition Recast ou une cellule SVO ; inspection visuelle encore différente. |
 | Corridors | `planning/core/navigation_corridor.h` | Snapshot partagé en cellules/sommets/triangles, avec paramètres de bake Ground. Ce n'est pas encore un corridor volumique complet ni un certificat corporel. |
-| Recherche, coût, heuristique | `planning/core/query_options.h`, `planning/search/` | Politiques regroupées, mais callbacks de coût liés à `Volume`/`Int3`. Vérifier applicabilit� par domaine et parité C/Java. |
+| Recherche, coût, heuristique | `planning/core/query_options.h`, `planning/search/` | Politiques regroupées, mais callbacks de coût liés à `Volume`/`Int3`. Vérifier applicabilité par domaine et parité C/Java. |
 | Lissage et certification | `motion/trajectory/navigation_trajectory.h`, `world/geometry/trajectory_constraint.h` | Fitter et oracle partagés. Nouveaux modes en chantier : dispatch, budgets et bindings restent à valider. Le helper interne `smoothKnots` n'est pas un registre public de plugins. |
 | Suivi et contrôle | `motion/following/`, `motion/control/`, `motion/trajectory/motion_plan.h` | Observation commune ; vérifier progression, refus et dynamique de chaque mode. Une courbe valide ne garantit pas son exécution. |
 | Actions et modèles physiques | `motion/actions/navigation_action_system.h`, `motion/models/navigation_motion_model.h` | Interfaces `INavigationActionHandler` et `INavigationMotionModel`. Auditer enregistrement, durée de vie, annulation, support d'arrivée et callbacks C/Java. |
-| Avoidance | `motion/avoidance/local_avoidance.h`, `motion/avoidance/context_steering.h` | `ILocalAvoidance` existe ; ContextSteering possède une API distincte. Vérifier la différence de sémantique avant un adaptateur commun. |
+| Avoidance | `motion/intent/steering_agents.h`, `motion/avoidance/avoidance_settings.h`, solveurs ORCA/Context | Port d'intention C++ commun, handle C et propriétaire Java partagés ; politiques typées et paramètres transmis. Tests FFM et contrôle de parité ajoutés. L'intégration libre ORCA et l'intégration sur Volume de Context restent différentes ; ORCA expose un plan de vitesse par agent, utilisé par le suivi Ground et testé en Java ; la physique de contact complète reste distincte. |
 | Streaming et publication | `engine/streaming/`, `engine/world/` | Runtimes spécialisés. Auditer génération, échec, annulation, invalidation, cache et mémoire sans fusionner leurs stockages. |
 | Debug, rapports, éditeur | `tools/editor/src/viewport.cpp`, `tools/editor/src/run_report.cpp` | Vues encore liées au debug Ground. Définir des capacités communes et conserver les détails spécialisés typés, sans fabriquer des surfaces pour représenter le vide navigable. |
 
 ## Suite et validation
 
-1. Terminer et valider les modes de lissage en cours avec les échecs conservés.
+1. Reprendre le rejeu comparatif global après récupération WSL ; les cartes et variantes comfort, les appels Java et la revue de duplication du lot sont validés avec les échecs conservés.
 2. Compléter la matrice des modes, paramètres et capacités C++/C/Java pour chaque
    famille ; vérifier que les options influencent effectivement le bon composant.
 3. Traiter topologie/corridors et inspection, puis les écarts de recherche,

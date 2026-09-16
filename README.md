@@ -131,11 +131,13 @@ with its own architecture, ABI, native integration and publication checks.
 - `MoveTo`, waypoint and tracked-target navigation with automatic revision replans.
 - Executable transition actions with handler capacity, reservation and timeout.
 - Bounded query traces, structured logs and renderer-independent debug frames.
-- A*, Theta* and Lazy Theta* with bounded hierarchical guidance.
+- A*, Theta*, Lazy Theta* and Dijkstra, selected through the C++ and Java query APIs.
 - Orientation-state kinematic A* with turning-radius and reverse constraints.
 - Hard agent-radius validation and clearance-weighted safe routing.
 - Incrementally propagated clearance gradients for wall-aware movement.
-- Constraint-preserving shortcuts, spline smoothing and volumetric corridors.
+- Constraint-preserving shortcuts, volumetric corridors and configurable linear,
+  rounded or comfort smoothing, with curvature/clearance preferences and shared
+  C++/C/Java settings. Comfort compares certified curves before selecting one.
 - Collision-validated continuous trajectories with arc-length sampling,
   curvature-aware speed and local retargeting without another graph search.
 - Sphere, capsule and oriented-box collision shapes for agents and externally
@@ -157,6 +159,8 @@ with its own architecture, ABI, native integration and publication checks.
 - Ground-navmesh construction and path queries.
 - Acceleration-, deceleration- and jerk-bounded path following, ORCA and context steering with priority,
   repulsion, cohesion, wall constraints and deterministic stuck recovery.
+  Both native solvers are available through owned Java bindings and typed configuration
+  callbacks, with eight shared steering intents and per-agent ORCA velocity planes.
 - Seed-based reachability pruning and coarse-to-full staged navigation builds.
 - A versioned C ABI (`native_api.h`) with sized structures, capability discovery
   and compatibility entry points for future Java, JavaScript and other bindings.

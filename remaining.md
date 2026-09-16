@@ -92,6 +92,11 @@ streaming contre 211 points monolithiques. Les reproductions natives et le corpu
 - [x] Rejouer le contrat historique boîte/capsule : il passe sur Windows/Linux dans le lot fluidité.
 - [ ] Fermer le refus historique du second agent de saut ; le lien projeté dépasse la limite de 4 m (environ 4,17 m).
 - [x] Vérifier les 112 entrées de la table C dans les downcalls Java et corriger la documentation Ground obsolète d'après le contrat FFM exécuté.
+- [x] Exposer les deux solveurs d'avoidance à Java avec leurs cinq politiques, shapes, paires, obstacles, cycle de simulation et intentions ; vérifier 16 campagnes natives FFM, les croisements et la durée de vie. Ajouter le garde-fou de parité sur les 132 entrées C et les builders ; [preuves du lot en cours](test/benchmarks/reports/navigation-modes-20260915/README.md).
+- [x] Corriger les refus comfort de patrouille et de vol ; 24/24 cartes et 24 variantes supplémentaires passent sous Windows et Linux avec les critères de fluidité inchangés. Contraindre ORCA au plan de vitesse propre à l'agent, borner les tangentes et sélectionner la courbe certifiée selon un objectif commun. [Preuves](test/benchmarks/reports/navigation-modes-20260915/README.md).
+- [x] Éviter la dérive numérique des contrôles de segments et rejeter tôt les candidats en collision ; corpus indépendant de 480 segments, trois échelles et deux sens, plus le cas tangent conservé.
+- [x] Revoir les duplications du lot : 1 090 groupes avec décisions explicites, supplément libclang et 12 passes PMD ; garde-fou historique validé. 48 unités modifiées passent clang-tidy, Java FFM/Javac/Javadoc/Spotless passent. Cela ne clôture pas LINT-002 ni la parité de toutes les familles C++.
+- [ ] Reprendre la comparaison globale du lot après récupération WSL : le surcoût trajectory détecté est corrigé et contrôlé isolément, mais le dernier rejeu reste bloqué dans les tests inchangés de la référence. Conserver les deux campagnes négatives ; ne pas transformer le contrôle ciblé en validation globale.
 - [ ] Terminer l'inventaire sémantique de toutes les fonctions publiques C++ et de leurs équivalents C/Java ; l'audit des downcalls ne constitue pas cette preuve de couverture complète.
 
 - [ ] Auditer la certification Ground sur tout le corridor sélectionné, y compris les unions de snapshots, les coutures, les étages et les dégagements supplémentaires.

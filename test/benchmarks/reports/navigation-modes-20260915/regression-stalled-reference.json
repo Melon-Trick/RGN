@@ -1,0 +1,398 @@
+{
+  "passed": false,
+  "stages": [
+    {
+      "name": "build-reference",
+      "command": [
+        "cmake",
+        "--build",
+        "/mnt/c/Users/vriegert/v/BeyondTheStars/build/steering-reference-build",
+        "--config",
+        "Release",
+        "--parallel",
+        "2"
+      ],
+      "passed": true,
+      "elapsed_ms": 22669.74453000148,
+      "exit_code": 0
+    },
+    {
+      "name": "build-candidate",
+      "command": [
+        "cmake",
+        "--build",
+        "/mnt/c/Users/vriegert/v/BeyondTheStars/build/port-regression-candidate-build",
+        "--config",
+        "Release",
+        "--parallel",
+        "2"
+      ],
+      "passed": true,
+      "elapsed_ms": 22834.87220400275,
+      "exit_code": 0
+    },
+    {
+      "name": "revision-reference",
+      "command": [
+        "git",
+        "-C",
+        "/mnt/c/Users/vriegert/v/BeyondTheStars/build/steering-reference",
+        "rev-parse",
+        "HEAD"
+      ],
+      "passed": true,
+      "elapsed_ms": 41.64672100159805,
+      "exit_code": 0
+    },
+    {
+      "name": "revision-candidate",
+      "command": [
+        "git",
+        "-C",
+        "/mnt/c/Users/vriegert/v/BeyondTheStars",
+        "rev-parse",
+        "HEAD"
+      ],
+      "passed": true,
+      "elapsed_ms": 24.292961999890395,
+      "exit_code": 0
+    },
+    {
+      "name": "catalog-reference",
+      "command": [
+        "ctest",
+        "--test-dir",
+        "/mnt/c/Users/vriegert/v/BeyondTheStars/build/steering-reference-build",
+        "--show-only=json-v1",
+        "-C",
+        "Release"
+      ],
+      "passed": true,
+      "elapsed_ms": 214.54356300091604,
+      "exit_code": 0
+    },
+    {
+      "name": "catalog-candidate",
+      "command": [
+        "ctest",
+        "--test-dir",
+        "/mnt/c/Users/vriegert/v/BeyondTheStars/build/port-regression-candidate-build",
+        "--show-only=json-v1",
+        "-C",
+        "Release"
+      ],
+      "passed": true,
+      "elapsed_ms": 185.30434199783485,
+      "exit_code": 0
+    },
+    {
+      "name": "functional-reference",
+      "command": [
+        "ctest",
+        "--test-dir",
+        "/mnt/c/Users/vriegert/v/BeyondTheStars/build/steering-reference-build",
+        "-C",
+        "Release",
+        "-E",
+        "benchmark-contract",
+        "--no-tests=error",
+        "--output-on-failure",
+        "--parallel",
+        "2",
+        "--output-junit",
+        "/tmp/bts-navigation-lazy-regression/functional-reference.xml"
+      ],
+      "passed": false,
+      "elapsed_ms": 673045.5805210003,
+      "exit_code": -2
+    }
+  ],
+  "environment": "Linux-6.6.87.2-microsoft-standard-WSL2-aarch64-with-glibc2.39",
+  "policy": {
+    "path": "/mnt/c/Users/vriegert/v/BeyondTheStars/tools/test/regression/profiles/native-all.json",
+    "sha256": "a6921a2cc5cec67f7866a827d099ebae2c496fff57465a1f71d66222d72e86df",
+    "effective": {
+      "version": 1,
+      "name": "native-all",
+      "systems": [
+        "Linux"
+      ],
+      "build": {
+        "configuration": "Release",
+        "required_cache": {
+          "BUILD_TESTING": "ON",
+          "BEYONDTHESTARS_NATIVE_BUILD_TESTS": "ON",
+          "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": "ON",
+          "BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS": "ON",
+          "BEYONDTHESTARS_ENABLE_PROFILING": "OFF",
+          "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": "ON",
+          "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": "ON",
+          "BEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE": "ON"
+        },
+        "equal_cache": [
+          "CMAKE_C_COMPILER",
+          "CMAKE_CXX_COMPILER",
+          "CMAKE_C_FLAGS",
+          "CMAKE_C_FLAGS_RELEASE",
+          "CMAKE_CXX_FLAGS",
+          "CMAKE_CXX_FLAGS_RELEASE",
+          "CMAKE_EXE_LINKER_FLAGS",
+          "CMAKE_EXE_LINKER_FLAGS_RELEASE"
+        ],
+        "manifest": "native/benchmarks/benchmark-manifest-{configuration}.txt",
+        "additional_benchmarks": {
+          "link-publication": {
+            "from": "multi-domain",
+            "arguments": [
+              "--link-publication"
+            ]
+          }
+        }
+      },
+      "tests": {
+        "benchmark_pattern": "benchmark-contract",
+        "required_patterns": [
+          "benchmark-contract[.]",
+          "ground-corpus[.]",
+          "ground-obstacle-images"
+        ]
+      },
+      "protected_files": {
+        "baselines": [
+          "test/benchmarks/baselines/native/*.txt"
+        ],
+        "workloads": [
+          "native/benchmarks/*.cpp",
+          "native/benchmarks/*.h",
+          "native/benchmarks/*.hpp"
+        ]
+      },
+      "metrics": {
+        "timing_pattern": "(^|_)(ms|us|ns|seconds|time|speed|speedup|ratio|rate)(_|$)",
+        "resource_pattern": "(^|_)(allocations|allocated_bytes|retained_bytes|bytes)$"
+      },
+      "timing": {
+        "rounds": 8,
+        "warmups": 1,
+        "maximum_regression_percent": 10,
+        "jitter_ms": 5,
+        "reference_controls": true
+      },
+      "timeouts": {
+        "build": 1800,
+        "tests": 1800,
+        "benchmark": 180,
+        "check": 1800
+      },
+      "checks": {
+        "streaming": {
+          "command": [
+            "{python}",
+            "{tools}/compare_ground_streaming.py",
+            "--before",
+            "{reference_benchmarks[ground-streaming]}",
+            "--after",
+            "{candidate_benchmarks[ground-streaming]}",
+            "--before-library",
+            "{reference_build}/native/libbeyond_the_stars_native.a",
+            "--after-library",
+            "{candidate_build}/native/libbeyond_the_stars_native.a",
+            "--before-include",
+            "{reference_source}/native/include",
+            "--after-include",
+            "{candidate_source}/native/include",
+            "--compiler",
+            "{compiler}",
+            "--baseline",
+            "{reference_source}/test/benchmarks/baselines/native/ground-streaming.txt",
+            "--rounds",
+            "{rounds}",
+            "--maximum-regression-percent",
+            "{maximum_regression_percent}",
+            "--output",
+            "{output}/streaming",
+            "--warmups",
+            "{warmups}"
+          ],
+          "result_file": "streaming/comparison.json",
+          "success_path": [
+            "checks",
+            "passed"
+          ]
+        },
+        "avoidance-catalogs": {
+          "command": [
+            "{python}",
+            "{tools}/compare_avoidance_catalogs.py",
+            "--before-source",
+            "{reference_source}",
+            "--after-source",
+            "{candidate_source}",
+            "--before-library",
+            "{reference_build}/native/libbeyond_the_stars_native.a",
+            "--after-library",
+            "{candidate_build}/native/libbeyond_the_stars_native.a",
+            "--compiler",
+            "{compiler}",
+            "--rounds",
+            "{rounds}",
+            "--maximum-regression-percent",
+            "{maximum_regression_percent}",
+            "--jitter-ms",
+            "{jitter_ms}",
+            "--output",
+            "{output}/catalogs",
+            "--warmups",
+            "{warmups}"
+          ],
+          "result_file": "catalogs/regression.json",
+          "success_path": [
+            "passed"
+          ]
+        }
+      }
+    }
+  },
+  "timing_environment": {
+    "system": "Linux",
+    "release": "6.6.87.2-microsoft-standard-WSL2",
+    "machine": "aarch64",
+    "processor": "aarch64",
+    "logical_cpus": 8,
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "clock": {
+      "implementation": "clock_gettime(CLOCK_MONOTONIC)",
+      "monotonic": true,
+      "adjustable": false,
+      "resolution": 1e-09
+    },
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "source_commits": {
+    "reference": "4f1eb070a81bd4375facf446e6aa34843a4a7a60",
+    "candidate": "d9ce3509275ee55f79f631fdbe20684668aee467"
+  },
+  "configuration": {
+    "reference": {
+      "BEYONDTHESTARS_ENABLE_PROFILING": "OFF",
+      "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": "ON",
+      "BEYONDTHESTARS_NATIVE_BUILD_TESTS": "ON",
+      "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": "ON",
+      "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": "ON",
+      "BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS": "ON",
+      "BEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE": "ON",
+      "BUILD_TESTING": "ON",
+      "CMAKE_BUILD_TYPE": "Release",
+      "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+      "CMAKE_CXX_FLAGS": "",
+      "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+      "CMAKE_C_COMPILER": "/usr/bin/cc",
+      "CMAKE_C_FLAGS": "",
+      "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG",
+      "CMAKE_EXE_LINKER_FLAGS": "",
+      "CMAKE_EXE_LINKER_FLAGS_RELEASE": "",
+      "CMAKE_GENERATOR": "Ninja",
+      "CMAKE_HOME_DIRECTORY": "/mnt/c/Users/vriegert/v/BeyondTheStars/build/steering-reference"
+    },
+    "candidate": {
+      "BEYONDTHESTARS_ENABLE_PROFILING": "OFF",
+      "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": "ON",
+      "BEYONDTHESTARS_NATIVE_BUILD_TESTS": "ON",
+      "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": "ON",
+      "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": "ON",
+      "BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS": "ON",
+      "BEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE": "ON",
+      "BUILD_TESTING": "ON",
+      "CMAKE_BUILD_TYPE": "Release",
+      "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+      "CMAKE_CXX_FLAGS": "",
+      "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+      "CMAKE_C_COMPILER": "/usr/bin/cc",
+      "CMAKE_C_FLAGS": "",
+      "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG",
+      "CMAKE_EXE_LINKER_FLAGS": "",
+      "CMAKE_EXE_LINKER_FLAGS_RELEASE": "",
+      "CMAKE_GENERATOR": "Ninja",
+      "CMAKE_HOME_DIRECTORY": "/mnt/c/Users/vriegert/v/BeyondTheStars"
+    }
+  },
+  "protected_files": {
+    "baselines": {
+      "sha256": {
+        "test/benchmarks/baselines/native/advanced-runtime.txt": "7ccd3a81e5a3f8b810e9c70195dfb9bd508dbefdaddab1064e96a89d6e47039c",
+        "test/benchmarks/baselines/native/avoidance.txt": "c5ccbc845e795f563e737a326441de8b1723ef99dea76a388bd94f3ad3e412f9",
+        "test/benchmarks/baselines/native/clearance.txt": "fadfeef529dc81345bf745a328f612a2f3e24347fda6799c4787ba2a18f9c1e0",
+        "test/benchmarks/baselines/native/ground-navigation.txt": "0c0fd6b786c9b865f2f89ca18ab89ad7ddd910e980359f1c813ba8a0f8f12c01",
+        "test/benchmarks/baselines/native/ground-scenarios.txt": "90bd4b9de1d17d3745b1fce13e3df2c4e5c00290d45ad5e65566ae2dfd3d2038",
+        "test/benchmarks/baselines/native/ground-streaming.txt": "049e3fcae7db80d6cb6fa9d0e28276464bb5d2450c893bf97e4f2523ccc4c2d0",
+        "test/benchmarks/baselines/native/kinematic-pathfinding.txt": "98974b78f36a5f562531f146490a876a148de207154984c9172ee4da9228c0a2",
+        "test/benchmarks/baselines/native/multi-domain.txt": "5ef0c6931bdb3f551300fc818c45af626a56c161b7ae3f417c4144b560132a15",
+        "test/benchmarks/baselines/native/navigation-engine.txt": "4d26b7c59ecdf457e67d3a9059e2f8b880a9ea8b2d25d05c020660257f71b1d8",
+        "test/benchmarks/baselines/native/navigation-pipeline.txt": "95462608a0bc871620044e1f154dd0be79f2a83f0266356c5393dd43dbb86236",
+        "test/benchmarks/baselines/native/path-following.txt": "5c77c5e1464116be8d2ee667c6c2a042f14413e463d9b13306fa3bc07ac16310",
+        "test/benchmarks/baselines/native/production-runtime.txt": "0baf35f5594220f9f7c022b10e85613bdd1f8150954caf87139f3c740eda6bbc",
+        "test/benchmarks/baselines/native/registry-pipeline.txt": "311c0cca43ec7574c5d3b8d980abbef4c1009f0dfc9b6752b25e75c86d3c8da4",
+        "test/benchmarks/baselines/native/runtime-scalability.txt": "352ee206bb6b28253307dfe973d270b7d72dd14b60b475a12e30a15e7e82ce18",
+        "test/benchmarks/baselines/native/snapshot-cow.txt": "e8d3b8c783147d1d61bfa7b47882a119f7181f3c3dd7821ad23bbb5938beb10f",
+        "test/benchmarks/baselines/native/surface-navigation.txt": "99b2611333d9f1e6c50d331261d929bb61146f4411ce0c9ee8f8445bc5e9b0ec",
+        "test/benchmarks/baselines/native/trajectory-retarget.txt": "8fa47169f5d7553f651b710bade266b18992c99b386e50588d57de58d53fb859",
+        "test/benchmarks/baselines/native/trajectory.txt": "7dcf48cd94487e7ff2d3e1c954a2dfbaf92f02542a7e8030dd8f8fc4f64faf1b",
+        "test/benchmarks/baselines/native/volume-query.txt": "7a2d4e53e8fd1db9cc6af5aa50abb9e668832a27e81b61d2f0d0b19989d03a95",
+        "test/benchmarks/baselines/native/world-state.txt": "5c714617c76873ab6e980f8b4f9a4f6e9e62328ca1cbff7fdd4445a6c78e5dcd"
+      },
+      "added": []
+    },
+    "workloads": {
+      "sha256": {
+        "native/benchmarks/advanced_runtime_benchmark.cpp": "ffe46e110447ed7efe2a9eb537458cc0eacf1857878a30ba9dae96c1f4c2e12f",
+        "native/benchmarks/allocation_probe.cpp": "983d30ef29ba2e2c1974a7f3238a34a955a3f9a968a8e79d456d0fac602c85f8",
+        "native/benchmarks/avoidance_benchmark.cpp": "66513d5cbf9f761299a07016d7882584eee2983102bf3c486d15e425bd58d468",
+        "native/benchmarks/clearance_benchmark.cpp": "273ce2cef2d2f54a906b0c3c99355443576c7a0df9711509aada01e3624c36ab",
+        "native/benchmarks/ground_navigation_benchmark.cpp": "c328d95b66808a577232f59732caa960c7fe48ea95aa5e46e63a29134c67a1b6",
+        "native/benchmarks/ground_scenarios_benchmark.cpp": "5a6820fc2ae94bce1ca84d1311225aad26f6af007c1cf5595c4a4fe0bf31ed1b",
+        "native/benchmarks/ground_streaming_benchmark.cpp": "ca792fa2bc81f96937b069a6bd4ad0511f9e9ae8472ee4267fed6786dbc3979d",
+        "native/benchmarks/kinematic_pathfinding_benchmark.cpp": "366ee5501e8a95f5c842ec762b77ba5823c3e716b3a6536c5a6212825bb6523c",
+        "native/benchmarks/multi_domain_benchmark.cpp": "a9fbb0995595ed17a02260e0c87838b88e327dcc5f00dea44343f9185a8347a1",
+        "native/benchmarks/navigation_engine_benchmark.cpp": "336a379c21183cfba8a0083ddd464a1910d7308ec587e8a8dbb0ca6ea2709721",
+        "native/benchmarks/navigation_pipeline_benchmark.cpp": "ad902c7efc56f8f571e4785707cffa770c9ea32bda8c5acf44c07fe1ea7724a7",
+        "native/benchmarks/path_following_benchmark.cpp": "49b40be912d8b805e6e46d1891539c3917dbe59492553ef4bb981ff66392e33e",
+        "native/benchmarks/production_runtime_benchmark.cpp": "a91cfc545f097144efc8add02faac98287a24d0c50ccf72840d63e00e3a39350",
+        "native/benchmarks/registry_pipeline_benchmark.cpp": "f4410bfee6116bc478e5545701f4a6a2dc77d9bfdeaaa2c7a054b2669b9a6408",
+        "native/benchmarks/runtime_scalability_benchmark.cpp": "fd900ccada2b883003cb2dc6d30adf21a9c023f520f77f096e93d5775ed0e651",
+        "native/benchmarks/snapshot_cow_benchmark.cpp": "34a1da655acb51b7d0352c8c882bb538f7ae499ff1e6dda05c89b2d3b38e18a9",
+        "native/benchmarks/surface_navigation_benchmark.cpp": "b3819af42a88e5ccf63dab67313f4bddafba990205cccb5c2ad971e8067442be",
+        "native/benchmarks/trajectory_benchmark.cpp": "d1ad515e67ad13cc0b756cc6b9fd5ebbbf7ee7a2a787f2d16de4c94955744399",
+        "native/benchmarks/trajectory_retarget_benchmark.cpp": "890c1ab9a000b103e4c3be5134c67eca5a1ea085ef235e760d7e0544700f099e",
+        "native/benchmarks/volume_query_benchmark.cpp": "f6f4aab8d5e46b3404a2ee75a769f0195d849f7cf501765c5727db4ca157dc8f",
+        "native/benchmarks/world_state_benchmark.cpp": "938e4e309ab3fae45f3787a7998479488d8bc26de20e48cbfaeacbb7ba6362e7",
+        "native/benchmarks/allocation_probe.h": "ca2ec72b3aab8ae17d1e708b5ac05014275e07787292fff3cc2cade55edb0deb"
+      },
+      "added": []
+    }
+  },
+  "text_hash_encoding": "UTF-8 with universal newlines (LF)",
+  "coverage": {
+    "reference": 110,
+    "candidate": 116,
+    "added": [
+      "beyond-the-stars.c-api-avoidance",
+      "beyond-the-stars.c-api-steering",
+      "beyond-the-stars.dijkstra",
+      "beyond-the-stars.java-api-parity",
+      "beyond-the-stars.smoothing",
+      "beyond-the-stars.steering-intent"
+    ],
+    "removed": []
+  },
+  "tests": {},
+  "error": "functional-reference failed (-2); see /tmp/bts-navigation-lazy-regression/functional-reference.log"
+}

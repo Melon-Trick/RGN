@@ -1,0 +1,120 @@
+[New LWP 159908]
+[New LWP 159907]
+[New LWP 159906]
+[New LWP 159905]
+[New LWP 159904]
+[New LWP 159903]
+[New LWP 159902]
+[New LWP 159901]
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
+0x0000fe7ca74c1d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0xfffff3cf7c68, op=137, expected=0, futex_word=0xb2d35bcb50b8) at ./nptl/futex-internal.c:57
+
+warning: 57	./nptl/futex-internal.c: No such file or directory
+
+Thread 9 (Thread 0xfe7ca743f140 (LWP 159901) "beyond-the-star"):
+#0  0x0000fe7ca74c1d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xb2d35bd06da0) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xb2d35bd06da0) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb2d35bd06da0, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000fe7ca74c49f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xb2d35bcb40a0, cond=0xb2d35bd06d78) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0xb2d35bd06d78, mutex=0xb2d35bcb40a0) at ./nptl/pthread_cond_wait.c:627
+#5  0x0000b2d35bb4a480 in beyond_the_stars::engine_detail::NavigationEngineScheduler::worker(std::stop_token) ()
+#6  0x0000b2d35bb4b15c in std::thread::_State_impl<std::thread::_Invoker<std::tuple<beyond_the_stars::engine_detail::NavigationEngineScheduler::NavigationEngineScheduler(unsigned long, unsigned long, beyond_the_stars::RetainedMemoryBudget const*)::{lambda(std::stop_token)#1}, std::stop_token> > >::_M_run() ()
+#7  0x0000fe7ca77d1ae0 in ?? () from /lib/aarch64-linux-gnu/libstdc++.so.6
+#8  0x0000fe7ca74c582c [PAC] in start_thread (arg=0xfe7ca79aa760) at ./nptl/pthread_create.c:447
+#9  0x0000fe7ca752bb4c in thread_start () at ../sysdeps/unix/sysv/linux/aarch64/clone3.S:76
+
+Thread 8 (Thread 0xfe7ca6c2f140 (LWP 159902) "beyond-the-star"):
+#0  0x0000fe7ca74c1d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xb2d35bd06da0) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xb2d35bd06da0) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb2d35bd06da0, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000fe7ca74c49f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xb2d35bcb40a0, cond=0xb2d35bd06d78) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0xb2d35bd06d78, mutex=0xb2d35bcb40a0) at ./nptl/pthread_cond_wait.c:627
+#5  0x0000b2d35bb4a480 in beyond_the_stars::engine_detail::NavigationEngineScheduler::worker(std::stop_token) ()
+#6  0x0000b2d35bb4b15c in std::thread::_State_impl<std::thread::_Invoker<std::tuple<beyond_the_stars::engine_detail::NavigationEngineScheduler::NavigationEngineScheduler(unsigned long, unsigned long, beyond_the_stars::RetainedMemoryBudget const*)::{lambda(std::stop_token)#1}, std::stop_token> > >::_M_run() ()
+#7  0x0000fe7ca77d1ae0 in ?? () from /lib/aarch64-linux-gnu/libstdc++.so.6
+#8  0x0000fe7ca74c582c [PAC] in start_thread (arg=0xfe7ca79aa760) at ./nptl/pthread_create.c:447
+#9  0x0000fe7ca752bb4c in thread_start () at ../sysdeps/unix/sysv/linux/aarch64/clone3.S:76
+
+Thread 7 (Thread 0xfe7ca5c0f140 (LWP 159903) "beyond-the-star"):
+#0  0x0000fe7ca74c1d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xb2d35bd57fb4) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xb2d35bd57fb4) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb2d35bd57fb4, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000fe7ca74c49f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xb2d35bd05f50, cond=0xb2d35bd57f88) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0xb2d35bd57f88, mutex=0xb2d35bd05f50) at ./nptl/pthread_cond_wait.c:627
+#5  0x0000b2d35bb4a480 in beyond_the_stars::engine_detail::NavigationEngineScheduler::worker(std::stop_token) ()
+#6  0x0000b2d35bb4b15c in std::thread::_State_impl<std::thread::_Invoker<std::tuple<beyond_the_stars::engine_detail::NavigationEngineScheduler::NavigationEngineScheduler(unsigned long, unsigned long, beyond_the_stars::RetainedMemoryBudget const*)::{lambda(std::stop_token)#1}, std::stop_token> > >::_M_run() ()
+#7  0x0000fe7ca77d1ae0 in ?? () from /lib/aarch64-linux-gnu/libstdc++.so.6
+#8  0x0000fe7ca74c582c [PAC] in start_thread (arg=0xfe7ca79aa760) at ./nptl/pthread_create.c:447
+#9  0x0000fe7ca752bb4c in thread_start () at ../sysdeps/unix/sysv/linux/aarch64/clone3.S:76
+
+Thread 6 (Thread 0xfe7ca641f140 (LWP 159904) "beyond-the-star"):
+#0  0x0000fe7ca74c1d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xb2d35bd57fb4) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xb2d35bd57fb4) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb2d35bd57fb4, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000fe7ca74c49f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xb2d35bd05f50, cond=0xb2d35bd57f88) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0xb2d35bd57f88, mutex=0xb2d35bd05f50) at ./nptl/pthread_cond_wait.c:627
+#5  0x0000b2d35bb4a480 in beyond_the_stars::engine_detail::NavigationEngineScheduler::worker(std::stop_token) ()
+#6  0x0000b2d35bb4b15c in std::thread::_State_impl<std::thread::_Invoker<std::tuple<beyond_the_stars::engine_detail::NavigationEngineScheduler::NavigationEngineScheduler(unsigned long, unsigned long, beyond_the_stars::RetainedMemoryBudget const*)::{lambda(std::stop_token)#1}, std::stop_token> > >::_M_run() ()
+#7  0x0000fe7ca77d1ae0 in ?? () from /lib/aarch64-linux-gnu/libstdc++.so.6
+#8  0x0000fe7ca74c582c [PAC] in start_thread (arg=0xfe7ca79aa760) at ./nptl/pthread_create.c:447
+#9  0x0000fe7ca752bb4c in thread_start () at ../sysdeps/unix/sysv/linux/aarch64/clone3.S:76
+
+Thread 5 (Thread 0xfe7ca53ff140 (LWP 159905) "beyond-the-star"):
+#0  0x0000fe7ca74c1d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xb2d35bcb5b04) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xb2d35bcb5b04) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb2d35bcb5b04, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000fe7ca74c49f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xb2d35bcb6260, cond=0xb2d35bcb5ad8) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0xb2d35bcb5ad8, mutex=0xb2d35bcb6260) at ./nptl/pthread_cond_wait.c:627
+#5  0x0000b2d35bb4a480 in beyond_the_stars::engine_detail::NavigationEngineScheduler::worker(std::stop_token) ()
+#6  0x0000b2d35bb4b15c in std::thread::_State_impl<std::thread::_Invoker<std::tuple<beyond_the_stars::engine_detail::NavigationEngineScheduler::NavigationEngineScheduler(unsigned long, unsigned long, beyond_the_stars::RetainedMemoryBudget const*)::{lambda(std::stop_token)#1}, std::stop_token> > >::_M_run() ()
+#7  0x0000fe7ca77d1ae0 in ?? () from /lib/aarch64-linux-gnu/libstdc++.so.6
+#8  0x0000fe7ca74c582c [PAC] in start_thread (arg=0xfe7ca79aa760) at ./nptl/pthread_create.c:447
+#9  0x0000fe7ca752bb4c in thread_start () at ../sysdeps/unix/sysv/linux/aarch64/clone3.S:76
+
+Thread 4 (Thread 0xfe7ca4bef140 (LWP 159906) "beyond-the-star"):
+#0  0x0000fe7ca74c1d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xb2d35bcb5b04) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xb2d35bcb5b04) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb2d35bcb5b04, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000fe7ca74c49f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xb2d35bcb6260, cond=0xb2d35bcb5ad8) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0xb2d35bcb5ad8, mutex=0xb2d35bcb6260) at ./nptl/pthread_cond_wait.c:627
+#5  0x0000b2d35bb4a480 in beyond_the_stars::engine_detail::NavigationEngineScheduler::worker(std::stop_token) ()
+#6  0x0000b2d35bb4b15c in std::thread::_State_impl<std::thread::_Invoker<std::tuple<beyond_the_stars::engine_detail::NavigationEngineScheduler::NavigationEngineScheduler(unsigned long, unsigned long, beyond_the_stars::RetainedMemoryBudget const*)::{lambda(std::stop_token)#1}, std::stop_token> > >::_M_run() ()
+#7  0x0000fe7ca77d1ae0 in ?? () from /lib/aarch64-linux-gnu/libstdc++.so.6
+#8  0x0000fe7ca74c582c [PAC] in start_thread (arg=0xfe7ca79aa760) at ./nptl/pthread_create.c:447
+#9  0x0000fe7ca752bb4c in thread_start () at ../sysdeps/unix/sysv/linux/aarch64/clone3.S:76
+
+Thread 3 (Thread 0xfe7c97fff140 (LWP 159907) "beyond-the-star"):
+#0  0x0000fe7ca74c1d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xb2d35bcb7b54) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xb2d35bcb7b54) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb2d35bcb7b54, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000fe7ca74c49f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xb2d35bcb8340, cond=0xb2d35bcb7b28) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0xb2d35bcb7b28, mutex=0xb2d35bcb8340) at ./nptl/pthread_cond_wait.c:627
+#5  0x0000b2d35bb4a480 in beyond_the_stars::engine_detail::NavigationEngineScheduler::worker(std::stop_token) ()
+#6  0x0000b2d35bb4b15c in std::thread::_State_impl<std::thread::_Invoker<std::tuple<beyond_the_stars::engine_detail::NavigationEngineScheduler::NavigationEngineScheduler(unsigned long, unsigned long, beyond_the_stars::RetainedMemoryBudget const*)::{lambda(std::stop_token)#1}, std::stop_token> > >::_M_run() ()
+#7  0x0000fe7ca77d1ae0 in ?? () from /lib/aarch64-linux-gnu/libstdc++.so.6
+#8  0x0000fe7ca74c582c [PAC] in start_thread (arg=0xfe7ca79aa760) at ./nptl/pthread_create.c:447
+#9  0x0000fe7ca752bb4c in thread_start () at ../sysdeps/unix/sysv/linux/aarch64/clone3.S:76
+
+Thread 2 (Thread 0xfe7c977ef140 (LWP 159908) "beyond-the-star"):
+#0  0x0000fe7ca74fbd94 in __GI___clock_nanosleep (clock_id=<optimized out>, clock_id@entry=0, flags=flags@entry=0, req=0xfe7c977eb5e0, rem=0xfe7c977eb5e0) at ../sysdeps/unix/sysv/linux/clock_nanosleep.c:78
+#1  0x0000fe7ca75060bc in __GI___nanosleep (req=<optimized out>, rem=<optimized out>) at ../sysdeps/unix/sysv/linux/nanosleep.c:25
+#2  0x0000b2d35bb0dd80 in (anonymous namespace)::CancellableProvider::findPath(beyond_the_stars::Vec3, beyond_the_stars::Vec3, beyond_the_stars::QueryOptions const&) const ()
+#3  0x0000b2d35bb597f0 in beyond_the_stars::engine_detail::ManagedNavigationProvider::findPath(beyond_the_stars::Vec3, beyond_the_stars::Vec3, beyond_the_stars::QueryOptions const&) const ()
+#4  0x0000b2d35bb59f84 in beyond_the_stars::engine_detail::ManagedNavigationProvider::estimatePath(beyond_the_stars::Vec3, beyond_the_stars::Vec3, beyond_the_stars::QueryOptions const&) const ()
+#5  0x0000b2d35bb92938 in decltype ({parm#3}()) beyond_the_stars::multi_domain_detail::ProviderQueryReadSet::query<beyond_the_stars::multi_domain_detail::ProviderQueryReadSet::estimate(unsigned long, std::shared_ptr<beyond_the_stars::INavigationProvider const> const&, beyond_the_stars::Vec3, beyond_the_stars::Vec3, beyond_the_stars::QueryOptions const&)::{lambda()#1}>(unsigned long, std::shared_ptr<beyond_the_stars::INavigationProvider const> const&, beyond_the_stars::multi_domain_detail::ProviderQueryReadSet::estimate(unsigned long, std::shared_ptr<beyond_the_stars::INavigationProvider const> const&, beyond_the_stars::Vec3, beyond_the_stars::Vec3, beyond_the_stars::QueryOptions const&)::{lambda()#1}&&) ()
+#6  0x0000b2d35bb8e1d0 in beyond_the_stars::multi_domain_detail::MultiDomainRouteSearch::find(beyond_the_stars::multi_domain_detail::MultiDomainGraph const&, beyond_the_stars::Vec3, beyond_the_stars::Vec3, beyond_the_stars::QueryOptions const&, beyond_the_stars::MultiDomainSettings const&, beyond_the_stars::foundation_detail::BudgetMemoryResource*) ()
+#7  0x0000b2d35bb74994 in beyond_the_stars::MultiDomainPlanner::findPath(beyond_the_stars::Vec3, beyond_the_stars::Vec3, beyond_the_stars::QueryOptions const&, beyond_the_stars::MultiDomainSettings const&) const ()
+#8  0x0000b2d35bc297a8 in beyond_the_stars::AgentRoutePlanner::findPath(beyond_the_stars::AgentRouteQuery const&) const ()
+#9  0x0000b2d35bbc4314 in beyond_the_stars::engine_detail::ServicePlanning::prepare(beyond_the_stars::NavigationService&, beyond_the_stars::engine_detail::ServicePlanning::Work&) ()
+
+Thread 1 (Thread 0xfe7ca79aa020 (LWP 159638) "beyond-the-star"):
+#0  0x0000fe7ca74c1d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0xfffff3cf7c68, op=137, expected=0, futex_word=0xb2d35bcb50b8) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0xfffff3cf7c68, clockid=1540051128, expected=0, futex_word=0xb2d35bcb50b8) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb2d35bcb50b8, expected=expected@entry=0, clockid=clockid@entry=1, abstime=abstime@entry=0xfffff3cf7c68, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000fe7ca74c5010 in __pthread_cond_wait_common (abstime=0xfffff3cf7c68, clockid=1, mutex=0xb2d35bcb5060, cond=0xb2d35bcb5090) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_clockwait64 (abstime=0xfffff3cf7c68, clockid=1, mutex=0xb2d35bcb5060, cond=0xb2d35bcb5090) at ./nptl/pthread_cond_wait.c:691
+#5  ___pthread_cond_clockwait64 (cond=0xb2d35bcb5090, mutex=0xb2d35bcb5060, clockid=1, abstime=0xfffff3cf7c68) at ./nptl/pthread_cond_wait.c:679
+#6  0x0000b2d35bb47e68 in beyond_the_stars::engine_detail::AsyncRequestState::waitFor(std::chrono::duration<long, std::ratio<1l, 1000l> >) const ()
+#7  0x0000b2d35bb0bbc0 in main ()
+[Inferior 1 (process 159638) detached]
