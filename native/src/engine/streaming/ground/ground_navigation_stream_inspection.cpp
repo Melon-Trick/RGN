@@ -3,6 +3,8 @@
 #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream_state.h>
 #include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <beyond_the_stars/navigation/ground/ground_query_capabilities.h>
+#include <beyond_the_stars/planning/core/query_capabilities.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -12,6 +14,10 @@
 #include <vector>
 
 namespace beyond_the_stars {
+
+QueryCapabilities GroundNavigationStream::queryCapabilities() const noexcept {
+    return navigation_detail::groundQueryCapabilities();
+}
 
 NavigationInspection GroundNavigationStream::inspect(const InspectionSettings& settings) const {
     NavigationInspection result;

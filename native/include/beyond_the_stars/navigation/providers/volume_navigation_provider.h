@@ -12,6 +12,7 @@ class Volume;
 /// The SVO adapter lives with navigation backends; Planning does not depend on this implementation.
 class VolumeNavigationProvider final : public INavigationProvider {
 public:
+    [[nodiscard]] QueryCapabilities queryCapabilities() const noexcept override;
     /// Retains @p volume. A null volume creates an invalid provider.
     explicit VolumeNavigationProvider(std::shared_ptr<const Volume> volume);
 

@@ -15,6 +15,7 @@ import fr.vriege.beyondthestar.internal.NativeGroundInfo;
 import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
+import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
 import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
@@ -34,6 +35,7 @@ import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
@@ -489,6 +491,17 @@ public final class NavigationEngine extends NativeResource {
                     output.get(JAVA_INT, NativeAbi.EngineHandle.INDEX),
                     output.get(JAVA_INT, NativeAbi.EngineHandle.GENERATION));
         }
+    }
+
+    /**
+     * Reads the actual registered provider declaration.
+     * @param region region owned by this engine
+     * @return capabilities, including unknown declarations from custom providers
+     */
+    public QueryCapabilities queryCapabilities(NavigationRegion region) {
+        Objects.requireNonNull(region, "region");
+        return NativeQueryCapabilities.read((output, arena) ->
+                nativeFunctions().engineQueryCapabilities(handle(), writeRegionHandle(arena, region), output));
     }
 
     /**

@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.35. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.36. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -28,6 +28,11 @@ have no single walkable curve through their actions. Ground off-mesh actions wit
 are split into retained segments with exact source/link identities; `JavaMotionPlanTest`
 verifies that these identities and corridor captures survive the ABI.
 No blanket claim of complete C++ feature parity is made.
+
+`queryCapabilities(domain)` describes a compiled built-in backend;
+`engine.queryCapabilities(region)` describes the actual registered provider.
+The immutable result classifies 25 option groups and each search algorithm as
+supported, adapted, unavailable or unknown. See the [effective option matrix](../../docs/query_capabilities.md).
 
 `QueryableNavigation` is the shared synchronous contract of `NavigationVolume`,
 `GroundNavigation` and `NavigationSnapshot`, including the callback configuration

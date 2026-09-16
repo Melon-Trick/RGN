@@ -62,15 +62,16 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 	}
 
+	// A same-polygon query must not expose the previous search's costs or closed nodes.
+	m_nodePool->clear();
+	m_openList->clear();
+
 	if (startRef == endRef)
 	{
 		path[0] = startRef;
 		*pathCount = 1;
 		return BTS_GROUND_QUERY_SUCCESS;
 	}
-
-	m_nodePool->clear();
-	m_openList->clear();
 
 	btsGroundQueryNode* startNode = m_nodePool->getNode(startRef);
 	if (!startNode)
@@ -92,6 +93,11 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 
 	while (!m_openList->empty())
 	{
+		if (interruptionCounter >= filter->maximumExpandedNodes())
+		{
+			outOfNodes = true;
+			break;
+		}
 		// Keep the hot loop cheap while bounding cancellation/deadline latency.
 		if ((interruptionCounter++ & 63u) == 0u && filter->shouldAbort())
 			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_QUERY_ABORTED;

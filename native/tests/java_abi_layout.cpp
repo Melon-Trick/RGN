@@ -421,6 +421,14 @@ int main(int argumentCount, char** arguments) {
     if (!abi17) {
         BTS_EMIT_OFFSET(BtsInspectionSettings, maximum_work_items);
         BTS_EMIT_OFFSET(BtsInspectionSettings, maximum_scratch_bytes);
+        BTS_EMIT_SIZE(BtsQueryCapabilities);
+        BTS_EMIT_OFFSET(BtsQueryCapabilities, native_algorithms);
+        BTS_EMIT_OFFSET(BtsQueryCapabilities, adapted_algorithms);
+        BTS_EMIT_OFFSET(BtsQueryCapabilities, supported_features);
+        BTS_EMIT_OFFSET(BtsQueryCapabilities, adapted_features);
+        BTS_EMIT_OFFSET(BtsQueryCapabilities, unavailable_features);
+        BTS_EMIT_OFFSET(BtsNativeApi, query_capabilities);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_query_capabilities);
         BTS_EMIT_SIZE(BtsInspectionSettings);
         BTS_EMIT_OFFSET(BtsInspectionSettings, layers);
         BTS_EMIT_OFFSET(BtsInspectionSettings, reserved);

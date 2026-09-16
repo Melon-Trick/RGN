@@ -22,12 +22,14 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.35. */
+/** Strongly typed downcalls for ABI 1.36. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 35;
+    private static final int REQUIRED_ABI_MINOR = 36;
 
     private final Path library;
+    private final MethodHandle queryCapabilities;
+    private final MethodHandle engineQueryCapabilities;
     private final MethodHandle volumeInspect;
     private final MethodHandle groundInspect;
     private final MethodHandle engineInspect;
@@ -341,6 +343,9 @@ public final class NativeFunctions {
         groundDestroy = bind(linker, dispatch, NativeAbi.Api.GROUND_DESTROY, ofVoid(ADDRESS));
         groundGetInfo = bind(linker, dispatch, NativeAbi.Api.GROUND_GET_INFO, ofInt(ADDRESS, ADDRESS));
         groundFindPath = bind(linker, dispatch, NativeAbi.Api.GROUND_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        queryCapabilities = bind(linker, dispatch, NativeAbi.Api.QUERY_CAPABILITIES, ofInt(JAVA_LONG, ADDRESS));
+        engineQueryCapabilities =
+                bind(linker, dispatch, NativeAbi.Api.ENGINE_QUERY_CAPABILITIES, ofInt(ADDRESS, ADDRESS, ADDRESS));
         volumeInspect = bind(linker, dispatch, NativeAbi.Api.VOLUME_INSPECT, ofInt(ADDRESS, ADDRESS, ADDRESS));
         groundInspect = bind(linker, dispatch, NativeAbi.Api.GROUND_INSPECT, ofInt(ADDRESS, ADDRESS, ADDRESS));
         engineInspect = bind(linker, dispatch, NativeAbi.Api.ENGINE_INSPECT, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
@@ -773,6 +778,14 @@ public final class NativeFunctions {
 
     public MemorySegment groundFindPath(MemorySegment ground, MemorySegment query, Arena arena) {
         return outputHandle(groundFindPath, "path", arena, ground, query);
+    }
+
+    public void queryCapabilities(long domain, MemorySegment output) {
+        check(intCall(queryCapabilities, domain, output));
+    }
+
+    public void engineQueryCapabilities(MemorySegment engine, MemorySegment region, MemorySegment output) {
+        check(intCall(engineQueryCapabilities, engine, region, output));
     }
 
     public MemorySegment volumeInspect(MemorySegment volume, MemorySegment settings, Arena arena) {

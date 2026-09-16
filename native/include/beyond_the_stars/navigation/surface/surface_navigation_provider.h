@@ -99,6 +99,7 @@ struct SurfaceProjectionResult {
 /// admission. Surface tests sweep pressure and retry; the benchmark checks release after queries.
 class SurfaceNavigationProvider final : public INavigationProvider {
 public:
+    [[nodiscard]] QueryCapabilities queryCapabilities() const noexcept override;
     SurfaceNavigationProvider();
     ~SurfaceNavigationProvider() override;
     SurfaceNavigationProvider(SurfaceNavigationProvider&&) noexcept;

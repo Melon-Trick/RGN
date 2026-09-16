@@ -219,6 +219,7 @@ public:
 /// Queryable ground navigation provider backed by a polygon mesh.
 class GroundNavigationProvider final : public INavigationProvider {
 public:
+    [[nodiscard]] QueryCapabilities queryCapabilities() const noexcept override;
     [[nodiscard]] NavigationInspection
     inspect(const InspectionSettings& settings = {}) const override;
     /// Optional shared admission for baked mesh, query pools and rejected-link payload.

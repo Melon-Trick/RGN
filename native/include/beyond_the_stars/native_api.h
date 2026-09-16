@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 35,
+    BTS_NATIVE_ABI_VERSION_MINOR = 36,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -2179,6 +2179,57 @@ bts_navigation_engine_complete_action(BtsNavigationEngine* engine,
                                       uint64_t request,
                                       BtsNavigationActionOutcome outcome);
 
+/** ABI 1.36: per-provider query applicability. Bit i identifies C++ QueryFeature i.
+ * Algorithm masks use bit (BtsNavigationSearchAlgorithm - 1).
+ * Adapted features use the documented native backend semantics; zero masks mean unknown.
+ * This descriptor does not replace validation of an individual body, world or request. */
+enum {
+    BTS_QUERY_FEATURE_HEURISTIC = 1U << 0U,
+    BTS_QUERY_FEATURE_HEURISTIC_WEIGHT = 1U << 1U,
+    BTS_QUERY_FEATURE_CONNECTIVITY = 1U << 2U,
+    BTS_QUERY_FEATURE_EXPANSION_BUDGET = 1U << 3U,
+    BTS_QUERY_FEATURE_PARTIAL_PATH = 1U << 4U,
+    BTS_QUERY_FEATURE_AGENT_RADIUS = 1U << 5U,
+    BTS_QUERY_FEATURE_CLEARANCE_PREFERENCE = 1U << 6U,
+    BTS_QUERY_FEATURE_FIXED_TRAVERSAL_COST = 1U << 7U,
+    BTS_QUERY_FEATURE_SLOPE_COST = 1U << 8U,
+    BTS_QUERY_FEATURE_ACTION_COST = 1U << 9U,
+    BTS_QUERY_FEATURE_SHORTCUT = 1U << 10U,
+    BTS_QUERY_FEATURE_SUBDIVISION_SMOOTHING = 1U << 11U,
+    BTS_QUERY_FEATURE_POST_PROCESS_COST_TOLERANCE = 1U << 12U,
+    BTS_QUERY_FEATURE_CORRIDOR_SAMPLING = 1U << 13U,
+    BTS_QUERY_FEATURE_CORRIDOR_CAPTURE = 1U << 14U,
+    BTS_QUERY_FEATURE_TRAJECTORY_SPEED = 1U << 15U,
+    BTS_QUERY_FEATURE_HIERARCHY = 1U << 16U,
+    BTS_QUERY_FEATURE_KINEMATIC_LIMITS = 1U << 17U,
+    BTS_QUERY_FEATURE_HEURISTIC_CALLBACK = 1U << 18U,
+    BTS_QUERY_FEATURE_TRAVERSAL_COST_CALLBACK = 1U << 19U,
+    BTS_QUERY_FEATURE_FILTER_CALLBACK = 1U << 20U,
+    BTS_QUERY_FEATURE_OBSERVATION = 1U << 21U,
+    BTS_QUERY_FEATURE_CANCELLATION = 1U << 22U,
+    BTS_QUERY_FEATURE_DEADLINE = 1U << 23U,
+    BTS_QUERY_FEATURE_SCRATCH_ADMISSION = 1U << 24U,
+};
+
+typedef struct BtsQueryCapabilities {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint32_t native_algorithms;
+    uint32_t adapted_algorithms;
+    uint64_t supported_features;
+    uint64_t adapted_features;
+    uint64_t unavailable_features;
+} BtsQueryCapabilities;
+#define BTS_QUERY_CAPABILITIES_INIT { sizeof(BtsQueryCapabilities), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0 }
+/** Built-in backend profile; unknown domains and disabled backends return NOT_SUPPORTED. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_query_capabilities(uint64_t domain, BtsQueryCapabilities* output);
+/** Resolves the actual registered provider, including custom-provider declarations. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_query_capabilities(const BtsNavigationEngine* engine,
+                                          const BtsNavigationEngineHandle* region,
+                                          BtsQueryCapabilities* output);
+
 /** ABI 1.33: owned, domain-neutral inspection. Layer absence and truncation are explicit. */
 typedef struct BtsNavigationInspection BtsNavigationInspection;
 enum {
@@ -2632,6 +2683,10 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* inspection_get_primitive)(const BtsNavigationInspection*,
                                                                    uint64_t,
                                                                    BtsInspectionPrimitive*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* query_capabilities)(uint64_t, BtsQueryCapabilities*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_query_capabilities)(const BtsNavigationEngine*,
+                                                                 const BtsNavigationEngineHandle*,
+                                                                 BtsQueryCapabilities*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

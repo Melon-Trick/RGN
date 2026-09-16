@@ -13,6 +13,7 @@ import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeLibraryLoader;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceSystem;
 import fr.vriege.beyondthestar.navigation.avoidance.ContextConfig;
@@ -27,6 +28,7 @@ import fr.vriege.beyondthestar.navigation.ground.GroundNavigation;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementController;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
 import fr.vriege.beyondthestar.navigation.scheduler.NavigationScheduler;
 import fr.vriege.beyondthestar.navigation.scheduler.SchedulerConfig;
 import fr.vriege.beyondthestar.navigation.steering.SteeringConfig;
@@ -124,6 +126,15 @@ public final class BeyondTheStars {
                 throw failure;
             }
         }
+    }
+
+    /**
+     * Reads a built-in backend profile from the loaded binary.
+     * @param domain stable identifier from NavigationDomains
+     * @return native feature and algorithm applicability
+     */
+    public QueryCapabilities queryCapabilities(long domain) {
+        return NativeQueryCapabilities.read((output, arena) -> nativeFunctions.queryCapabilities(domain, output));
     }
 
     private final NativeFunctions nativeFunctions;

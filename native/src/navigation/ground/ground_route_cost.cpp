@@ -12,7 +12,8 @@ float RouteCostContext::cost(const void* data,
                              const btsGroundQueryPoly* polygon,
                              float base) {
     auto& context = *static_cast<const RouteCostContext*>(data);
-    float value = base + context.policy.slopeWeight * std::abs(to[1] - from[1]);
+    float value = base + context.policy.fixedTraversalCost
+                  + context.policy.slopeWeight * std::abs(to[1] - from[1]);
     if (polygon->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
         return value + context.policy.actionWeight;
     if (context.policy.clearanceWeight > 0

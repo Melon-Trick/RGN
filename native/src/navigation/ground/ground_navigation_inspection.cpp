@@ -3,12 +3,18 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_state.h>
+#include <beyond_the_stars/navigation/ground/ground_query_capabilities.h>
+#include <beyond_the_stars/planning/core/query_capabilities.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <ground_query_mesh.h>
 
 namespace beyond_the_stars {
+
+QueryCapabilities GroundNavigationProvider::queryCapabilities() const noexcept {
+    return navigation_detail::groundQueryCapabilities();
+}
 
 NavigationInspection GroundNavigationProvider::inspect(const InspectionSettings& settings) const {
     NavigationInspection result;
@@ -81,7 +87,9 @@ NavigationInspection GroundNavigationProvider::inspect(const InspectionSettings&
                                          ? tile->verts
                                                + static_cast<std::size_t>(polygon.verts[local]) * 3
                                          : tile->detailVerts
-                                         + (static_cast<std::size_t>(detail.vertBase) + local - polygon.vertCount) * 3);
+                                               + (static_cast<std::size_t>(detail.vertBase) + local
+                                                  - polygon.vertCount)
+                                                     * 3);
                     };
                     for (std::size_t triangleIndex = 0; triangleIndex < detail.triCount;
                          ++triangleIndex) {

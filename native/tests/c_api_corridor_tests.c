@@ -120,6 +120,13 @@ int main(void) {
                         bts_navigation_path_capture_corridor(path, 0, NULL)
                             == BTS_NAVIGATION_INVALID_ARGUMENT);
     bts_navigation_path_destroy(path);
+    query.algorithm = BTS_NAVIGATION_SEARCH_KINEMATIC_A_STAR;
+    path = NULL;
+    const BtsNavigationStatus refused = bts_ground_navigation_find_path(ground, &query, &path);
+    bts_test_accumulate(&ok, refused == BTS_NAVIGATION_INVALID_ARGUMENT && path == NULL);
+    if (refused != BTS_NAVIGATION_INVALID_ARGUMENT)
+        fputs("Ground accepted unsupported kinematic constraints\n", stderr);
+    bts_navigation_path_destroy(path);
     bts_ground_navigation_destroy(ground);
     if (ok)
         ok = check_capture(corridor);

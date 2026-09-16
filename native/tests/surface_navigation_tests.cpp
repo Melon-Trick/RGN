@@ -124,6 +124,24 @@ int main() {
                   "surface provider must build a linked arbitrary-orientation graph");
 
     const PathResult gravityPath = surface->findPath({0.5F, 0.5F, 0.2F}, {1.5F, 0.5F, 1.8F});
+    QueryOptions slowTurns;
+    slowTurns.trajectory.maximumSpeed = 4;
+    slowTurns.trajectory.maximumLateralAcceleration = .01F;
+    const auto paced = surface->findPath({.5F, .5F, .2F}, {1.5F, .5F, 1.8F}, slowTurns);
+    bool curvatureLimited = false;
+    ok &= require(paced && paced.path.points.size() == gravityPath.path.points.size(),
+                  "Surface speed policy must preserve the intrinsic route");
+    for (const auto& point : paced.path.points) {
+        ok &= require(point.recommendedSpeed > 0 && point.recommendedSpeed <= 4,
+                      "Surface must publish a bounded positive speed recommendation");
+        if (point.curvature > 1e-5F) {
+            curvatureLimited = true;
+            ok &= require(std::abs(point.recommendedSpeed - std::sqrt(.01F / point.curvature))
+                              < 1e-5F,
+                          "Surface corner speed must honor lateral acceleration");
+        }
+    }
+    ok &= require(curvatureLimited, "Surface folds must participate in the common speed envelope");
     ok &= require(gravityPath && gravityPath.path.points.size() >= 5
                       && gravityPath.path.expandedNodes > 0
                       && gravityPath.path.volumeRevision == surface->revision(),

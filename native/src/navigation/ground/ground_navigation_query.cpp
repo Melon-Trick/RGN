@@ -9,6 +9,7 @@
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/path_point_geometry.h>
+#include <beyond_the_stars/planning/core/query_capability_validation.h>
 #include <beyond_the_stars/planning/core/query_interruption.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
@@ -78,9 +79,12 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
                                                       const QueryOptions& options,
                                                       PathEstimate* estimate) const {
     const bool materialize = estimate == nullptr;
-    if (!valid() || !start.finite() || !goal.finite() || !options.valid()
-        || options.policies.queryFilter || options.policies.traversalCostCalculator)
+    if (!valid() || !start.finite() || !goal.finite() || !options.valid())
         return {PathStatus::invalidRequest, {}, "invalid ground path request"};
+    if (query_detail::unsupportedRequestedFeatures(queryCapabilities(), options) != 0)
+        return {PathStatus::invalidRequest, {}, "requested ground query feature is unavailable"};
+    if (options.search.algorithm == SearchAlgorithm::kinematicAStar)
+        return {PathStatus::invalidRequest, {}, "ground does not implement kinematic A*"};
     if (options.traversal.agentRadius > implementation_->settings.agentRadius)
         return {PathStatus::invalidRequest,
                 {},
@@ -125,7 +129,7 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
     filter.setAbortCallback(&groundQueryShouldAbort, &options);
     std::unique_ptr<RouteCostContext> routeCost;
     if (options.traversal.clearanceWeight > 0 || options.traversal.slopeWeight > 0
-        || options.traversal.actionWeight > 0) {
+        || options.traversal.actionWeight > 0 || options.traversal.fixedTraversalCost > 0) {
         routeCost = std::make_unique<RouteCostContext>(options.traversal,
                                                        implementation_->settings.agentRadius);
         if (btsGroundQueryStatusFailed(routeCost->clearance.init(implementation_->mesh, 128)))
@@ -170,6 +174,9 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
         std::min({implementation_->settings.maximumPathPolygons,
                   options.search.maximumExpandedNodes,
                   static_cast<std::size_t>(std::numeric_limits<int>::max())});
+    filter.setMaximumExpandedNodes(static_cast<unsigned int>(
+        std::min(options.search.maximumExpandedNodes,
+                 static_cast<std::size_t>(std::numeric_limits<unsigned int>::max()))));
     // Query kernels initialize their output prefix. Keep the configured capacities,
     // but avoid zeroing the unused tails on every local route estimate.
     auto corridorStorage = std::make_unique_for_overwrite<btsGroundQueryPolyRef[]>(polygonBudget);
@@ -222,6 +229,7 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
         corridor[static_cast<std::size_t>(corridorCount - 1)] != goalReference;
     if (partialCorridor && !options.search.allowPartial) {
         if (btsGroundQueryStatusDetail(corridorStatus, BTS_GROUND_QUERY_BUFFER_TOO_SMALL)
+            || btsGroundQueryStatusDetail(corridorStatus, BTS_GROUND_QUERY_OUT_OF_NODES)
             || static_cast<std::size_t>(corridorCount) >= corridor.size()) {
             commitTrace(GroundDebugQueryState::budgetExceeded);
             return {PathStatus::budgetExceeded, {}, "ground polygon budget exhausted"};
@@ -514,11 +522,6 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
     std::size_t nextClearanceSample = clearanceSamples.size() > 1 ? 1 : 0;
     for (std::size_t index = 0; index < path.points.size(); ++index) {
         PathPoint& point = path.points[index];
-        const auto [previous, next, incoming, outgoing, direction] =
-            path_detail::pointGeometry(path, index);
-        point.direction = direction;
-        point.facingDirection = point.direction;
-
         while (nextClearanceSample + 1 < clearanceSamples.size()
                && clearanceSamples[nextClearanceSample] < index)
             ++nextClearanceSample;
@@ -539,27 +542,9 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
                                  std::max(0.0F, point.clearance - options.traversal.agentRadius),
                                  {}});
 
-        point.curvature = 0.0F;
-        if (index > 0 && index + 1 < path.points.size()) {
-            const float averageLength =
-                0.5F * (distance(previous, point.position) + distance(point.position, next));
-            if (averageLength > std::numeric_limits<float>::epsilon()) {
-                const float cosine = std::clamp(dot(incoming, outgoing), -1.0F, 1.0F);
-                point.curvature = std::acos(cosine) / averageLength;
-            }
-        }
-        point.recommendedSpeed = options.trajectory.maximumSpeed;
-        if (point.curvature > std::numeric_limits<float>::epsilon())
-            point.recommendedSpeed = std::min(
-                point.recommendedSpeed,
-                std::sqrt(options.trajectory.maximumLateralAcceleration / point.curvature));
-        if (options.traversal.preferredClearance > options.traversal.agentRadius) {
-            const float desiredRoom =
-                options.traversal.preferredClearance - options.traversal.agentRadius;
-            const float availableRoom =
-                std::max(0.0F, point.clearance - options.traversal.agentRadius);
-            point.recommendedSpeed *= std::clamp(availableRoom / desiredRoom, 0.1F, 1.0F);
-        }
+        path_detail::annotatePointMotion(
+            path, index, options, std::numeric_limits<float>::epsilon());
+        point.facingDirection = point.direction;
     }
     commitTrace(partialCorridor ? GroundDebugQueryState::corridorPartial
                                 : GroundDebugQueryState::success);

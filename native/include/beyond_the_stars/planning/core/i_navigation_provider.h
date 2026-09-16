@@ -3,6 +3,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_capabilities.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <cstdint>
@@ -29,6 +30,11 @@ public:
     [[nodiscard]] virtual NavDomain domain() const noexcept = 0;
     [[nodiscard]] virtual bool valid() const noexcept = 0;
     [[nodiscard]] virtual Aabb bounds() const noexcept = 0;
+    /// Declares effective query features. Custom providers default to unknown, never inferred
+    /// from their domain tag. The descriptor does not validate an individual body or request.
+    [[nodiscard]] virtual QueryCapabilities queryCapabilities() const noexcept {
+        return {};
+    }
     /// Optional domain-neutral inspection. Availability must not be inferred from empty buffers.
     [[nodiscard]] virtual NavigationInspection
     inspect(const InspectionSettings& settings = {}) const;

@@ -27,6 +27,16 @@ int main(void) {
           && snapshot != NULL);
     BtsInspectionInfo info = BTS_INSPECTION_INFO_INIT;
     CHECK(api.inspection_get_info(snapshot, &info) == BTS_NAVIGATION_SUCCESS);
+    BtsQueryCapabilities capabilities = BTS_QUERY_CAPABILITIES_INIT;
+    CHECK(api.query_capabilities(info.domain, &capabilities) == BTS_NAVIGATION_SUCCESS);
+    CHECK(capabilities.native_algorithms == 31 && capabilities.adapted_algorithms == 0
+          && (capabilities.supported_features & (uint64_t)BTS_QUERY_FEATURE_CORRIDOR_CAPTURE) != 0);
+    CHECK(api.query_capabilities(0, &capabilities) == BTS_NAVIGATION_NOT_SUPPORTED);
+    CHECK(api.query_capabilities(info.domain, NULL) == BTS_NAVIGATION_INVALID_ARGUMENT);
+    CHECK(api.engine_query_capabilities(NULL, NULL, &capabilities)
+          == BTS_NAVIGATION_INVALID_ARGUMENT);
+    capabilities.struct_size = 8;
+    CHECK(api.query_capabilities(info.domain, &capabilities) == BTS_NAVIGATION_INVALID_ARGUMENT);
     CHECK(info.status == BTS_INSPECTION_SUCCESS && info.primitive_count == 1
           && info.truncated_layers == BTS_INSPECTION_OCCUPIED_CELLS);
     BtsInspectionPrimitive primitive = BTS_INSPECTION_PRIMITIVE_INIT;

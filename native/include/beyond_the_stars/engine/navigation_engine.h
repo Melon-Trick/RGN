@@ -49,9 +49,14 @@ class Volume;
 /// serialized by the owning gameplay thread.
 class NavigationEngine final {
 public:
+    /// Compiled-in backend declarations, independent of any live region or body.
+    [[nodiscard]] static std::optional<QueryCapabilities>
+    builtinQueryCapabilities(NavDomain domain) noexcept;
     /// Captures the selected region through its provider's common inspection contract.
     [[nodiscard]] std::optional<NavigationInspection>
     inspect(NavigationRegionHandle region, const InspectionSettings& settings = {}) const;
+    [[nodiscard]] std::optional<QueryCapabilities>
+    queryCapabilities(NavigationRegionHandle region) const;
     explicit NavigationEngine(NavigationEngineSettings settings = {});
     ~NavigationEngine();
     NavigationEngine(const NavigationEngine&) = delete;

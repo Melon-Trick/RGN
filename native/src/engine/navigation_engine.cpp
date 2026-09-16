@@ -1,4 +1,3 @@
-#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
@@ -11,9 +10,16 @@
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
+#include <beyond_the_stars/navigation/providers/volume_query_capabilities.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
+#include <beyond_the_stars/navigation/surface/surface_query_capabilities.h>
+#include <beyond_the_stars/planning/core/query_capabilities.h>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_query_capabilities.h>
+#endif
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 #include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
@@ -34,6 +40,29 @@
 namespace beyond_the_stars {
 
 using engine_detail::failedRegion;
+
+std::optional<QueryCapabilities>
+NavigationEngine::builtinQueryCapabilities(NavDomain domain) noexcept {
+    if (domain == navigation_domains::volume)
+        return navigation_detail::volumeQueryCapabilities();
+    if (domain == navigation_domains::surface)
+        return navigation_detail::surfaceQueryCapabilities();
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    if (domain == navigation_domains::ground)
+        return navigation_detail::groundQueryCapabilities();
+#endif
+    return std::nullopt;
+}
+
+std::optional<QueryCapabilities>
+NavigationEngine::queryCapabilities(NavigationRegionHandle region) const {
+    if (!implementation_)
+        return std::nullopt;
+    const auto binding = implementation_->regions.resolve(region);
+    if (!binding || !binding->implementation)
+        return std::nullopt;
+    return binding->implementation->queryCapabilities();
+}
 
 std::optional<NavigationInspection>
 NavigationEngine::inspect(NavigationRegionHandle region, const InspectionSettings& settings) const {

@@ -51,7 +51,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1136;
+        public static final int NATIVE_API = 1152;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -157,7 +157,7 @@ public final class NativeAbi {
     }
 
     public static final class OrcaSettings {
-        public static final long SIZE = 40;
+        public static final int SIZE = 40;
         public static final long TIME_STEP = 8;
         public static final long NEIGHBOUR_DISTANCE = 12;
         public static final long MAXIMUM_NEIGHBOURS = 16;
@@ -257,6 +257,17 @@ public final class NativeAbi {
         public static final long FORWARD = 32;
 
         private SteeringObservation() {}
+    }
+
+    public static final class QueryCapabilities {
+        public static final int SIZE = 40;
+        public static final long NATIVE_ALGORITHMS = 8;
+        public static final long ADAPTED_ALGORITHMS = 12;
+        public static final long SUPPORTED_FEATURES = 16;
+        public static final long ADAPTED_FEATURES = 24;
+        public static final long UNAVAILABLE_FEATURES = 32;
+
+        private QueryCapabilities() {}
     }
 
     public static final class InspectionSettings {
@@ -445,6 +456,8 @@ public final class NativeAbi {
         public static final long INSPECTION_DESTROY = 1112;
         public static final long INSPECTION_GET_INFO = 1120;
         public static final long INSPECTION_GET_PRIMITIVE = 1128;
+        public static final long QUERY_CAPABILITIES = 1136;
+        public static final long ENGINE_QUERY_CAPABILITIES = 1144;
 
         private Api() {}
     }
@@ -1381,6 +1394,14 @@ public final class NativeAbi {
                 entry("BtsInspectionSettings.layers", InspectionSettings.LAYERS),
                 entry("BtsInspectionSettings.reserved", InspectionSettings.RESERVED),
                 entry("BtsInspectionSettings.maximum_primitives", InspectionSettings.MAXIMUM_PRIMITIVES),
+                entry("BtsQueryCapabilities.size", QueryCapabilities.SIZE),
+                entry("BtsQueryCapabilities.native_algorithms", QueryCapabilities.NATIVE_ALGORITHMS),
+                entry("BtsQueryCapabilities.adapted_algorithms", QueryCapabilities.ADAPTED_ALGORITHMS),
+                entry("BtsQueryCapabilities.supported_features", QueryCapabilities.SUPPORTED_FEATURES),
+                entry("BtsQueryCapabilities.adapted_features", QueryCapabilities.ADAPTED_FEATURES),
+                entry("BtsQueryCapabilities.unavailable_features", QueryCapabilities.UNAVAILABLE_FEATURES),
+                entry("BtsNativeApi.query_capabilities", Api.QUERY_CAPABILITIES),
+                entry("BtsNativeApi.engine_query_capabilities", Api.ENGINE_QUERY_CAPABILITIES),
                 entry("BtsInspectionInfo.work_items", InspectionInfo.WORK_ITEMS),
                 entry("BtsInspectionInfo.size", InspectionInfo.SIZE),
                 entry("BtsInspectionInfo.status", InspectionInfo.STATUS),

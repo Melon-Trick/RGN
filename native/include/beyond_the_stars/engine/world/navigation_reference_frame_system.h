@@ -25,6 +25,7 @@ struct NavigationReferenceFrameState {
 /// World-space provider façade over navigation data local to a moving platform.
 class NavigationReferenceFrameProvider final : public INavigationProvider {
 public:
+    [[nodiscard]] QueryCapabilities queryCapabilities() const noexcept override;
     /// Retains @p localProvider and initializes the world transform and velocities.
     NavigationReferenceFrameProvider(NavigationReferenceFrameId id,
                                      std::shared_ptr<const INavigationProvider> localProvider,
@@ -40,7 +41,8 @@ public:
     [[nodiscard]] NavDomain domain() const noexcept override;
     [[nodiscard]] bool valid() const noexcept override;
     [[nodiscard]] Aabb bounds() const noexcept override;
-    [[nodiscard]] NavigationInspection inspect(const InspectionSettings& settings = {}) const override;
+    [[nodiscard]] NavigationInspection
+    inspect(const InspectionSettings& settings = {}) const override;
     [[nodiscard]] PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
 

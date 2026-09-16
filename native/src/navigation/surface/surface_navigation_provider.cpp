@@ -9,7 +9,9 @@
 #include <beyond_the_stars/navigation/surface/surface_graph_builder.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 #include <beyond_the_stars/navigation/surface/surface_pathfinder.h>
+#include <beyond_the_stars/navigation/surface/surface_query_capabilities.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_capabilities.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 
@@ -42,6 +44,10 @@ struct SurfaceNavigationProvider::Implementation {
     std::shared_ptr<const surface_detail::SurfaceGraph> graph =
         std::make_shared<const surface_detail::SurfaceGraph>();
 };
+
+QueryCapabilities SurfaceNavigationProvider::queryCapabilities() const noexcept {
+    return navigation_detail::surfaceQueryCapabilities();
+}
 
 NavigationInspection SurfaceNavigationProvider::inspect(const InspectionSettings& settings) const {
     NavigationInspection result;

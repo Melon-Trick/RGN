@@ -1,11 +1,16 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/world/navigation_reference_frame_system.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_capabilities.h>
+#include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #include <beyond_the_stars/world/volume/volume.h>
 #include <beyond_the_stars/world/volume/volume_build_settings.h>
@@ -30,6 +35,15 @@ bool require(bool value, const char* message) {
 }
 bool sharedContract(const INavigationProvider& provider) {
     bool ok = true;
+    const auto capabilities = provider.queryCapabilities();
+    ok &= require((capabilities.supported | capabilities.adapted | capabilities.unavailable)
+                          == allQueryFeatures
+                      && (capabilities.supported & capabilities.adapted) == 0
+                      && (capabilities.supported & capabilities.unavailable) == 0
+                      && (capabilities.adapted & capabilities.unavailable) == 0
+                      && capabilities.support(QueryFeature::expansionBudget)
+                             == QueryFeatureSupport::supported,
+                  "query features must be classified once by each native provider");
     const auto metadata = provider.inspect(InspectionSettings{}.capacity(0));
     ok &= require(metadata.status == InspectionStatus::success && metadata.primitives.empty(),
                   "metadata-only inspection must not materialize geometry");
@@ -67,6 +81,38 @@ bool sharedContract(const INavigationProvider& provider) {
     }
     return ok;
 }
+bool rejectedPolygonOptions(const INavigationProvider& provider, float scale) {
+    std::vector<QueryOptions> rejected(5);
+    rejected[0].search.connectivity = 6;
+    rejected[1].search.heuristic = Heuristic::manhattan;
+    rejected[2].postProcessing.shortcutPath = false;
+    rejected[3].postProcessing.smoothingSubdivisions = 2;
+    rejected[4].hierarchy.minimumDistanceVoxels = 1;
+    bool ok = true;
+    for (const auto& options : rejected) {
+        const Vec3 start{-scale, 0, 0}, goal{scale, 0, 0};
+        ok &= require(provider.findPath(start, goal, options).status == PathStatus::invalidRequest
+                          && provider.estimatePath(start, goal, options).status
+                                 == PathStatus::invalidRequest,
+                      "unsupported active polygon options must fail queries and estimates");
+    }
+    return ok;
+}
+class UndeclaredProvider final : public INavigationProvider {
+public:
+    NavDomain domain() const noexcept override {
+        return navigation_domains::ground;
+    }
+    bool valid() const noexcept override {
+        return true;
+    }
+    Aabb bounds() const noexcept override {
+        return {{-1, -1, -1}, {1, 1, 1}};
+    }
+    PathResult findPath(Vec3, Vec3, const QueryOptions&) const override {
+        return {PathStatus::noPath, {}, "test provider"};
+    }
+};
 TriangleSoup floor(float scale, float altitude = 0) {
     return TriangleSoup({{{-4 * scale, -4 * scale, altitude},
                           {4 * scale, -4 * scale, altitude},
@@ -132,6 +178,14 @@ bool domains() {
         SurfaceNavigationProvider surface;
         ok &= require(static_cast<bool>(surface.build(floor(scale))), "surface fixture");
         ok &= sharedContract(surface);
+        ok &= rejectedPolygonOptions(surface, scale);
+        QueryOptions kinematic;
+        kinematic.search.algorithm = SearchAlgorithm::kinematicAStar;
+        ok &= require(surface.queryCapabilities().support(kinematic.search.algorithm)
+                              == QueryFeatureSupport::unavailable
+                          && surface.findPath({-scale, 0, 0}, {scale, 0, 0}, kinematic).status
+                                 == PathStatus::invalidRequest,
+                      "surface must refuse kinematic search rather than ignore body constraints");
         ok &= require(surface.inspect().primitives.size() == 5,
                       "surface triangles, regions and graph bounds");
 #if defined(BEYONDTHESTARS_HAS_GROUND)
@@ -144,6 +198,7 @@ bool domains() {
         settings.maximumClimb = .25F * scale;
         settings.maximumJumpRise = settings.maximumClimb;
         settings.maximumGeneratedLinks = 0;
+        settings.maximumVerticesPerPolygon = 3;
         const Aabb bounds{{-4 * scale, -4 * scale, -scale}, {4 * scale, 4 * scale, 4 * scale}};
         ok &= require(static_cast<bool>(ground.build(floor(scale), bounds, settings)),
                       "ground fixture");
@@ -154,6 +209,49 @@ bool domains() {
         ok &= require(static_cast<bool>(ground.build(floor(scale), bounds, settings)),
                       "retained ground fixture");
         ok &= sharedContract(ground);
+        ok &= rejectedPolygonOptions(ground, scale);
+        bool chargedTraversal = false;
+        for (const Vec3 start : {Vec3{-2 * scale, -scale, 0}, Vec3{-scale, -2 * scale, 0}}) {
+            const Vec3 goal{-start.x, -start.y, 0};
+            QueryOptions fixedCost;
+            fixedCost.traversal.fixedTraversalCost = 10 * scale;
+            const auto baseline = ground.findPath(start, goal);
+            const auto charged = ground.findPath(start, goal, fixedCost);
+            const auto estimated = ground.estimatePath(start, goal, fixedCost);
+            ok &= require(baseline && charged && estimated
+                              && std::abs(charged.path.cost - estimated.cost) < .001F * scale,
+                          "Ground fixed costs must agree between query and estimate");
+            if (baseline && charged)
+                chargedTraversal |= charged.path.cost > baseline.path.cost + scale;
+        }
+        ok &= require(chargedTraversal, "Ground silently ignored fixed traversal cost");
+        QueryOptions limited;
+        limited.search.maximumExpandedNodes = 1;
+        (void)ground.findPath({-2 * scale, -scale, 0}, {2 * scale, scale, 0}, limited);
+        std::size_t explored{};
+        for (const auto& polygon : ground.debugSnapshot().polygons)
+            explored += polygon.explored ? 1U : 0U;
+        ok &= require(explored <= 1, "Ground expansion budget only limited output polygons");
+        QueryOptions chargedOptions;
+        chargedOptions.traversal.fixedTraversalCost = 10 * scale;
+        (void)ground.findPath({-2 * scale, -scale, 0}, {2 * scale, scale, 0}, chargedOptions);
+        const auto stationary =
+            ground.findPath({2 * scale, scale, 0}, {2 * scale, scale, 0}, chargedOptions);
+        ok &= require(stationary && stationary.path.cost == 0,
+                      "same-polygon query reused the preceding search cost");
+        for (const auto& polygon : ground.debugSnapshot().polygons)
+            ok &=
+                require(!polygon.explored, "same-polygon query reused the preceding search trace");
+        ok &= require(ground.queryCapabilities().support(kinematic.search.algorithm)
+                              == QueryFeatureSupport::unavailable
+                          && ground.findPath({-scale, 0, 0}, {scale, 0, 0}, kinematic).status
+                                 == PathStatus::invalidRequest,
+                      "ground must refuse kinematic search rather than ignore body constraints");
+        QueryOptions heuristic;
+        heuristic.policies.heuristicCalculator = std::make_shared<NavigationEuclideanHeuristic>();
+        ok &= require(ground.findPath({-scale, 0, 0}, {scale, 0, 0}, heuristic).status
+                          == PathStatus::invalidRequest,
+                      "ground must refuse voxel heuristic callbacks");
         const auto raster = ground.inspect(
             InspectionSettings{}.include(inspectionLayer(InspectionLayer::occupiedCells)));
         ok &= require(!raster.primitives.empty() && raster.truncated == 0,
@@ -181,6 +279,13 @@ bool domains() {
 }
 bool adapters() {
     bool ok = true;
+    auto undeclared = std::make_shared<UndeclaredProvider>();
+    NavigationReferenceFrameProvider undeclaredFrame(91, undeclared, {});
+    ok &= require(
+        undeclaredFrame.queryCapabilities().support(QueryFeature::agentRadius)
+                == QueryFeatureSupport::unknown
+            && !NavigationEngine::builtinQueryCapabilities(NavDomain::fromName("test.custom")),
+        "a custom domain tag must not manufacture built-in capabilities");
     VolumeBuildSettings settings;
     settings.voxelSize = .5F;
     auto volume = Volume::empty(Aabb{{-2, -2, -2}, {2, 2, 2}}, settings).volume;
@@ -214,6 +319,10 @@ bool adapters() {
     if (!require(static_cast<bool>(region), "engine provider fixture"))
         return false;
     const auto exposed = engine.inspect(region.region);
+    const auto declared = engine.queryCapabilities(region.region);
+    ok &= require(declared && declared->supported == provider->queryCapabilities().supported
+                      && !engine.queryCapabilities({}),
+                  "Engine and moving frames must preserve provider capability declarations");
     ok &= require(exposed && exposed->source == world.source
                       && exposed->referenceFrame == world.referenceFrame,
                   "engine lost common inspection");

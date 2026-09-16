@@ -8,6 +8,7 @@
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_capabilities.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
 #include <algorithm>
@@ -128,6 +129,12 @@ bool NavigationReferenceFrameProvider::valid() const noexcept {
     std::shared_lock lock(implementation_->mutex);
     return implementation_->id != 0 && implementation_->transform.valid()
            && implementation_->linearVelocity.finite() && implementation_->angularVelocity.finite();
+}
+
+QueryCapabilities NavigationReferenceFrameProvider::queryCapabilities() const noexcept {
+    return implementation_ && implementation_->localProvider
+               ? implementation_->localProvider->queryCapabilities()
+               : QueryCapabilities{};
 }
 
 NavigationInspection

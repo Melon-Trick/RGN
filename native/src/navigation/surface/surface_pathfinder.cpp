@@ -3,9 +3,12 @@
 #include <beyond_the_stars/navigation/surface/surface_geometry.h>
 #include <beyond_the_stars/navigation/surface/surface_graph.h>
 #include <beyond_the_stars/navigation/surface/surface_pathfinder.h>
+#include <beyond_the_stars/navigation/surface/surface_query_capabilities.h>
 #include <beyond_the_stars/navigation/surface/surface_route_builder.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/path_point_geometry.h>
+#include <beyond_the_stars/planning/core/query_capability_validation.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
 #include <algorithm>
@@ -58,15 +61,12 @@ PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
     if (!start.finite() || !goal.finite() || !options.valid()) {
         return {PathStatus::invalidRequest, {}, "invalid surface path request"};
     }
-    if (options.traversal.agentRadius > 0.0F)
-        return {PathStatus::invalidRequest, {}, "surface body clearance is not implemented"};
-    // These callbacks consume voxel coordinates, not Surface patches. Never accept and then
-    // silently ignore an integrator's policy; a Surface-specific extension needs its own contract.
-    if (options.policies.queryFilter || options.policies.traversalCostCalculator
-        || options.policies.heuristicCalculator)
-        return {PathStatus::invalidRequest,
-                {},
-                "surface queries do not support voxel policy callbacks"};
+    if (query_detail::unsupportedRequestedFeatures(navigation_detail::surfaceQueryCapabilities(),
+                                                   options)
+        != 0)
+        return {PathStatus::invalidRequest, {}, "requested surface query feature is unavailable"};
+    if (options.search.algorithm == SearchAlgorithm::kinematicAStar)
+        return {PathStatus::invalidRequest, {}, "surface does not implement kinematic A*"};
     if (auto interruption = interrupted(options))
         return *interruption;
     if (graph.patches.empty()) {
@@ -163,6 +163,8 @@ PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
                                       - graph.patches[chain[index]].center.z);
     }
 
+    for (std::size_t index = 0; index < path.points.size(); ++index)
+        path_detail::annotatePointMotion(path, index, options, 1e-5F, false);
     return reconstructed;
 }
 

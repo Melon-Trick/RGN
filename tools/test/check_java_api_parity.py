@@ -103,10 +103,21 @@ def audit() -> dict:
                             executable_java(source(JAVA / "navigation/inspection/InspectionSetup.java"))))
     if inspection_fields != java_fields or setters != java_fields:
         failures.append("Inspection request, immutable config and builder fields differ")
+    query_features = re.findall(r"^\s+(\w+) = 1ULL << (\d+)U,",
+                               source(NATIVE / "planning/core/query_capabilities.h"), re.MULTILINE)
+    expected_features = {re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper(): int(bit)
+                         for name, bit in query_features}
+    c_features = {name: int(bit) for name, bit in re.findall(
+        r"BTS_QUERY_FEATURE_(\w+) = 1U << (\d+)U", source(NATIVE / "native_api.h"))}
+    java_features = {name: bit for bit, name in enumerate(re.findall(
+        r"^\s+([A-Z][A-Z_]+)\s*[,;]?\s*$", source(JAVA / "navigation/query/QueryFeature.java"), re.MULTILINE))}
+    if not expected_features or expected_features != c_features or expected_features != java_features:
+        failures.append("Query feature bit identities differ across C++/C/Java")
     return {"schema_version": 1, "passed": not failures, "c_dispatch_entries": len(entries),
+            "query_features": expected_features,
             "inspection": {"layers": native_layers, "fields": sorted(inspection_fields)},
             "java_helpers": len(methods), "configurations": configurations, "failures": failures,
-            "scope": "C dispatch, avoidance policies and inspection requests/layers; runtime semantics require the FFM suite; other C++ families remain under ARCH-001."}
+            "scope": "C dispatch, query feature identities, avoidance policies and inspection requests/layers; runtime semantics require the FFM suite; other C++ families remain under ARCH-001."}
 
 
 def main() -> int:

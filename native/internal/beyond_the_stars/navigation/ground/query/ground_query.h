@@ -47,11 +47,14 @@ class btsGroundQueryQueryFilter
 	btsGroundQueryCostCallback m_costCallback{};
 	const void* m_costContext{};
     bool m_uniformCost{};
+    unsigned int m_maximumExpandedNodes{~0U};
 	
 public:
 	btsGroundQueryQueryFilter();
     void setUniformCost(bool value) { m_uniformCost = value; }
     bool uniformCost() const { return m_uniformCost; }
+    void setMaximumExpandedNodes(unsigned int value) { m_maximumExpandedNodes = value; }
+    unsigned int maximumExpandedNodes() const { return m_maximumExpandedNodes; }
     void setCostCallback(btsGroundQueryCostCallback callback, const void* context) {
         m_costCallback = callback;
         m_costContext = context;

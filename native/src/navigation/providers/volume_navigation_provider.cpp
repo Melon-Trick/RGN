@@ -3,8 +3,10 @@
 #include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
+#include <beyond_the_stars/navigation/providers/volume_query_capabilities.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/navigation_planner.h>
+#include <beyond_the_stars/planning/core/query_capabilities.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 #include <beyond_the_stars/world/spatial/spatial_math.h>
@@ -17,6 +19,10 @@
 #include <utility>
 
 namespace beyond_the_stars {
+
+QueryCapabilities VolumeNavigationProvider::queryCapabilities() const noexcept {
+    return navigation_detail::volumeQueryCapabilities();
+}
 
 NavigationInspection VolumeNavigationProvider::inspect(const InspectionSettings& settings) const {
     NavigationInspection result;

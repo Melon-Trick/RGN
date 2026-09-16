@@ -4,10 +4,13 @@ import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
+import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionLayer;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionPrimitive;
 import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
+import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
+import fr.vriege.beyondthestar.navigation.query.QueryFeature;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import java.util.HashSet;
 import java.util.Set;
@@ -18,6 +21,13 @@ final class JavaInspectionTest {
 
     static void run() {
         var sdk = BeyondTheStars.loadDefault();
+        var volumeCapabilities = sdk.queryCapabilities(NavigationDomains.VOLUME);
+        require(
+                volumeCapabilities.support(SearchAlgorithm.KINEMATIC_A_STAR) == QueryCapabilities.Support.SUPPORTED,
+                "Volume kinematic capability lost across FFM");
+        require(
+                volumeCapabilities.support(QueryFeature.SCRATCH_ADMISSION) == QueryCapabilities.Support.ADAPTED,
+                "partial scratch coverage must not be advertised as complete admission");
         var bounds = new Bounds3(new Vec3(-4, -4, -2), new Vec3(4, 4, 4));
         var layers = new HashSet<>(Set.of(InspectionLayer.OCCUPIED_CELLS));
         var config = InspectionConfig.configure(c -> c.layers(layers).maximumPrimitives(1));
@@ -73,6 +83,13 @@ final class JavaInspectionTest {
         var plane = new TriangleMesh(new float[] {-3, -3, 0, 3, -3, 0, 3, 3, 0, -3, -3, 0, 3, 3, 0, -3, 3, 0});
         try (var engine = sdk.createNavigationEngine()) {
             var surface = engine.geometry().surface(plane, c -> {});
+            require(
+                    engine.queryCapabilities(surface).equals(sdk.queryCapabilities(NavigationDomains.SURFACE)),
+                    "Engine must return the registered Surface declaration");
+            require(
+                    engine.queryCapabilities(surface).support(QueryFeature.AGENT_RADIUS)
+                            == QueryCapabilities.Support.UNAVAILABLE,
+                    "Surface must not claim body clearance");
             var capture = engine.inspect(surface);
             require(
                     capture.domain() == NavigationDomains.SURFACE
@@ -98,6 +115,14 @@ final class JavaInspectionTest {
                                         .maximumGeneratedLinks(0)
                                         .maximumInspectionCells(1));
                 var raster = engine.inspect(ground, config);
+                var capabilities = engine.queryCapabilities(ground);
+                require(
+                        capabilities.equals(sdk.queryCapabilities(NavigationDomains.GROUND))
+                                && capabilities.support(SearchAlgorithm.LAZY_THETA_STAR)
+                                        == QueryCapabilities.Support.ADAPTED
+                                && capabilities.support(SearchAlgorithm.KINEMATIC_A_STAR)
+                                        == QueryCapabilities.Support.UNAVAILABLE,
+                        "Ground native/adapted/refused algorithms must cross FFM");
                 require(
                         raster.status() == NavigationInspection.Status.SUCCESS
                                 && raster.domain() == NavigationDomains.GROUND

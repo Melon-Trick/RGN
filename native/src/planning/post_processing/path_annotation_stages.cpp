@@ -67,33 +67,8 @@ void PathAnnotationStages::annotateTrajectory(Path& path,
         PathPoint& point = path.points[index];
         if (const auto coordinate = volume.worldToVoxel(point.position))
             point.voxel = *coordinate;
-        const auto [previous, next, incoming, outgoing, direction] =
-            path_detail::pointGeometry(path, index);
-        point.direction = direction;
         point.clearance = volume.clearanceAt(point.position, horizon);
-        point.curvature = 0.0F;
-        if (index > 0 && index + 1 < path.points.size()) {
-            const float averageLength =
-                0.5F * (distance(previous, point.position) + distance(point.position, next));
-            if (averageLength > comparisonEpsilon) {
-                const float cosine = std::clamp(dot(incoming, outgoing), -1.0F, 1.0F);
-                point.curvature = std::acos(cosine) / averageLength;
-            }
-        }
-
-        float speed = options.trajectory.maximumSpeed;
-        if (point.curvature > comparisonEpsilon) {
-            speed = std::min(
-                speed, std::sqrt(options.trajectory.maximumLateralAcceleration / point.curvature));
-        }
-        if (options.traversal.preferredClearance > options.traversal.agentRadius) {
-            const float desiredRoom =
-                options.traversal.preferredClearance - options.traversal.agentRadius;
-            const float availableRoom =
-                std::max(0.0F, point.clearance - options.traversal.agentRadius);
-            speed *= std::clamp(availableRoom / desiredRoom, 0.1F, 1.0F);
-        }
-        point.recommendedSpeed = speed;
+        path_detail::annotatePointMotion(path, index, options, comparisonEpsilon);
     }
 }
 
