@@ -88,7 +88,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(GroundBuildSettings,
                                                 maximumGeneratedLinks,
                                                 candidateLinkOversampling,
                                                 maximumCandidateLinks,
-                                                maximumRejectedLinkDiagnostics)
+                                                maximumRejectedLinkDiagnostics,
+                                                maximumInspectionCells)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationAgentProfile,
                                                 domains,
                                                 actions,

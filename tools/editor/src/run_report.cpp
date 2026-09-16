@@ -1,3 +1,5 @@
+#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
+
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
@@ -109,6 +111,31 @@ void saveRunReport(const Document& document,
         {"agents", nlohmann::json::array()}};
     const auto pointJson = [](Vec3 p) { return nlohmann::json::array({p.x, p.y, p.z}); };
     if (includeGeometry) {
+        data["inspections"] = nlohmann::json::array();
+        for (const auto* snapshot : runner.inspections()) {
+            nlohmann::json capture{{"status", snapshot->status},
+                                   {"domain", snapshot->domain.value()},
+                                   {"source", snapshot->source},
+                                   {"revision", snapshot->revision},
+                                   {"reference_frame", snapshot->referenceFrame},
+                                   {"frame_revision", snapshot->frameRevision},
+                                   {"supported_layers", snapshot->supported},
+                                   {"available_layers", snapshot->available},
+                                   {"truncated_layers", snapshot->truncated},
+                                   {"primitives", nlohmann::json::array()}};
+            for (const auto& primitive : snapshot->primitives) {
+                auto points = nlohmann::json::array();
+                for (std::size_t i = 0; i < inspectionPointCount(primitive.kind); ++i)
+                    points.push_back(pointJson(primitive.points[i]));
+                capture["primitives"].push_back({{"kind", primitive.kind},
+                                                 {"layer", primitive.layer},
+                                                 {"source", primitive.source},
+                                                 {"reference", primitive.reference},
+                                                 {"region", primitive.region},
+                                                 {"points", std::move(points)}});
+            }
+            data["inspections"].push_back(std::move(capture));
+        }
         data["source_geometry"] = nlohmann::json::array();
         for (const auto& triangle : document.triangles)
             data["source_geometry"].push_back(

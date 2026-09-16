@@ -40,6 +40,7 @@ Document::Document(InitialScene initial) {
     procedural.terrain.resolution = 33;
     procedural.terrain.amplitude = initial == InitialScene::empty ? 0.F : 1.5F;
     ground.maximumGeneratedLinks = 0;
+    ground.maximumInspectionCells = 100'000;
     if (initial == InitialScene::example)
         actors.push_back({});
     generate();

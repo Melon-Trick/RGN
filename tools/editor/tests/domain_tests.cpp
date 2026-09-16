@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <fstream>
@@ -10,6 +11,7 @@
 #include <string>
 
 #include <bts_editor/document.h>
+#include <bts_editor/inspection_view.h>
 #include <bts_editor/run_report.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/scene_json.h>
@@ -23,9 +25,37 @@ using namespace bts_editor;
 using namespace beyond_the_stars;
 using editor_tests::require;
 
+void inspectionBudget(const std::filesystem::path& output) {
+    Document document;
+    document.ground.maximumInspectionCells = 1;
+    Runner runner;
+    require(runner.rebuild(document) && layerTruncated(runner, document.view, Layer::voxels),
+            "limited Ground retention must be visible as a partial capture");
+    document.ground.maximumInspectionCells = 0;
+    ++document.revision;
+    require(runner.rebuild(document) && !layerAvailable(runner, document, Layer::voxels),
+            "disabled retention must not advertise Ground raster data");
+    const auto saved = output / "inspection-disabled.json";
+    saveDocument(document, saved);
+    require(loadDocument(saved).ground.maximumInspectionCells == 0,
+            "scene migration must preserve an explicit disabled capture");
+}
+
 void replay(Document& document, const std::filesystem::path& output) {
     Runner runner;
     require(runner.rebuild(document), "mixed world rebuild");
+    document.view.selectedActorOnly = true;
+    document.view.selectedActor = 0;
+    require(layerAvailable(runner, document, Layer::voxels)
+                && layerAvailable(runner, document, Layer::regions),
+            "Ground inspection must expose retained raster and native regions");
+    document.view.selectedActor = 1;
+    require(layerAvailable(runner, document, Layer::voxels)
+                && !layerAvailable(runner, document, Layer::regions),
+            "Flight must expose its own capabilities without borrowing Ground regions");
+    document.view.selectedActorOnly = false;
+    require(layerAvailable(runner, document, Layer::regions),
+            "mixed selection lost Ground evidence");
     require(runner.volume() && runner.actors()[0].groundProvider
                 && !runner.actors()[1].groundProvider,
             "agents must retain different navigation providers in the same world");
@@ -35,6 +65,19 @@ void replay(Document& document, const std::filesystem::path& output) {
             break;
     runner.finishReport();
     saveRunReport(document, runner, output, true);
+    {
+        std::ifstream input(output);
+        const auto exported = nlohmann::json::parse(input);
+        const auto captures = runner.inspections();
+        require(exported.at("inspections").size() == captures.size(),
+                "report omitted native sources");
+        for (std::size_t i = 0; i < captures.size(); ++i) {
+            const auto& capture = exported.at("inspections").at(i);
+            require(capture.at("available_layers") == captures[i]->available
+                        && capture.at("primitives").size() == captures[i]->primitives.size(),
+                    "report and viewport must consume identical inspection snapshots");
+        }
+    }
     require(!runner.report().failed() && runner.report().navigation() == RunVerdict::succeeded,
             "both ground and flight programs must arrive without body/support failures");
     for (const auto& pose : runner.actors()[0].trail)
@@ -92,6 +135,7 @@ int main(int argc, char** argv) {
     try {
         const std::filesystem::path output(argv[2]);
         std::filesystem::create_directories(output);
+        inspectionBudget(output);
         permissions(argv[1], output);
         for (int edited = 0; edited < 2; ++edited) {
             for (int reverse = 0; reverse < 2; ++reverse) {

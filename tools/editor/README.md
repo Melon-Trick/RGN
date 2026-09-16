@@ -1,5 +1,9 @@
 # Navigation Studio
 
+Les calques natifs et les rapports utilisent le [contrat commun d'inspection](../../docs/navigation_inspection.md).
+« Voxels » affiche aussi le raster Ground ; les capacités suivent l'agent sélectionné.
+Une capture limitée est signalée, et les données indisponibles désactivent leur option.
+
 Éditeur de bureau C++20, Dear ImGui docking, ImGuizmo et Sokol : Direct3D 11 sous Windows,
 OpenGL sous Linux et Metal sous macOS. Sources tierces épinglées, licences et SHA-256
 dans `vendor/manifest.json`, sans téléchargement pendant la compilation.

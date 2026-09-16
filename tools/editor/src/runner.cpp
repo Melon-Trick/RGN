@@ -1,6 +1,7 @@
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/world/volume/volume_builder.h>
 
 #include <algorithm>
@@ -49,7 +50,8 @@ bool Runner::rebuild(const Document& document) {
     agentGround_.clear();
     debug_ = {};
     regions_.clear();
-    voxels_.clear();
+    groundInspection_ = {};
+    volumeInspection_ = {};
     revision_ = std::numeric_limits<std::uint64_t>::max();
     const auto uses = [&](NavDomain domain) {
         return std::ranges::any_of(document.actors, [domain](const auto& actor) {
@@ -100,11 +102,13 @@ bool Runner::rebuild(const Document& document) {
             return false;
         }
         volume_ = result.volume;
-        voxels_ = volume_->occupiedVoxels();
+        volumeInspection_ = VolumeNavigationProvider(volume_).inspect();
     }
     const auto debugStarted = Clock::now();
-    if (ground_)
-        regions_ = captureRegions(*ground_);
+    if (ground_) {
+        groundInspection_ = ground_->inspect();
+        regions_ = captureRegions(groundInspection_);
+    }
     buildMetrics.debugMs = elapsedMilliseconds(debugStarted);
     const auto collisionStarted = Clock::now();
     try {

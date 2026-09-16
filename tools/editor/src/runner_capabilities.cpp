@@ -63,12 +63,33 @@ bool Runner::buildAgentGround(const Document& document,
                 return false;
             }
             ground->debug = ground->provider->debugSnapshot();
-            if (result)
-                ground->regions = captureRegions(*ground->provider);
+            if (result) {
+                ground->inspection = ground->provider->inspect();
+                ground->regions = captureRegions(ground->inspection);
+            }
         }
         agentGround_.push_back(ground);
     }
     return true;
+}
+const beyond_the_stars::NavigationInspection& Runner::inspection(int actor) const {
+    if (actor >= 0 && static_cast<std::size_t>(actor) < actors_.size()
+        && !actors_[static_cast<std::size_t>(actor)].groundProvider)
+        return volumeInspection_;
+    if (actor >= 0 && static_cast<std::size_t>(actor) < agentGround_.size()
+        && agentGround_[static_cast<std::size_t>(actor)])
+        return agentGround_[static_cast<std::size_t>(actor)]->inspection;
+    return ground_ ? groundInspection_ : volumeInspection_;
+}
+std::vector<const beyond_the_stars::NavigationInspection*> Runner::inspections() const {
+    std::vector<const beyond_the_stars::NavigationInspection*> result;
+    if (ground_) result.push_back(&groundInspection_);
+    if (volume_) result.push_back(&volumeInspection_);
+    for (const auto& ground : agentGround_) {
+        if (ground && std::ranges::find(result, &ground->inspection) == result.end())
+            result.push_back(&ground->inspection);
+    }
+    return result;
 }
 const beyond_the_stars::GroundDebugSnapshot& Runner::groundDebug(int actor) const {
     if (actor >= 0 && static_cast<std::size_t>(actor) < actors_.size()

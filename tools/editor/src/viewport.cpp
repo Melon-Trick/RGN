@@ -1,7 +1,11 @@
+#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
+
 #include <cstdint>
+#include <optional>
 
 #include <bts_editor/actor_body.h>
 #include <bts_editor/behavior.h>
+#include <bts_editor/inspection_view.h>
 #include <bts_editor/scene_object.h>
 #include <bts_editor/terrain_brush.h>
 #include <bts_editor/viewport_annotations.h>
@@ -144,15 +148,24 @@ void drawScene(Application& app, bool terrainEditor) {
         if (view.xray)
             sgl_load_pipeline(overlay[terrainEditor ? 1U : 0U]);
         sgl_begin_triangles();
-        for (const auto& triangle : app.runner.regions(app.document.view.selectedActor)) {
-            if (view.regionFilter >= 0
-                && triangle.region != static_cast<std::uint32_t>(view.regionFilter))
-                continue;
-            regionColor(triangle);
-            if (budget(3)) {
-                vertex(triangle.geometry.a + lift * .5F);
-                vertex(triangle.geometry.b + lift * .5F);
-                vertex(triangle.geometry.c + lift * .5F);
+        const auto snapshots = visibleInspections(app.runner, view);
+        for (const auto* snapshot : snapshots) {
+            for (const auto& primitive : snapshot->primitives) {
+                if (primitive.layer != beyond_the_stars::InspectionLayer::regions
+                    || primitive.kind != beyond_the_stars::InspectionPrimitiveKind::triangle)
+                    continue;
+                if (view.regionFilter >= 0
+                    && primitive.region != static_cast<std::uint32_t>(view.regionFilter))
+                    continue;
+                const RegionTriangle triangle{
+                    {primitive.points[0], primitive.points[1], primitive.points[2]},
+                    primitive.region};
+                regionColor(triangle);
+                if (budget(3)) {
+                    vertex(triangle.geometry.a + lift * .5F);
+                    vertex(triangle.geometry.b + lift * .5F);
+                    vertex(triangle.geometry.c + lift * .5F);
+                }
             }
         }
         sgl_end();
@@ -281,32 +294,64 @@ void drawScene(Application& app, bool terrainEditor) {
         }
     }
     if (app.runner.current(d)) {
-        const auto& debug = app.runner.groundDebug(app.document.view.selectedActor);
-        if (view.show(Layer::navmesh)) {
-            color(Layer::navmesh);
-            for (const auto& triangle : app.runner.regions(app.document.view.selectedActor))
-                if ((view.regionFilter < 0
-                     || triangle.region == static_cast<std::uint32_t>(view.regionFilter))
-                    && budget(6))
-                    triangleEdges(triangle.geometry, lift);
-        }
-        if (view.show(Layer::tiles)) {
-            color(Layer::tiles);
-            for (const auto& tile : debug.tiles)
-                if (budget(24))
-                    box(tile.bounds);
-        }
-        if (view.show(Layer::links)) {
-            color(Layer::links);
-            for (const auto& link : debug.links)
-                if (budget(2))
-                    line(link.start + lift, link.end + lift);
-        }
-        if (view.show(Layer::voxels) && app.runner.volume()) {
-            color(Layer::voxels);
-            for (const auto voxel : app.runner.voxels())
-                if (budget(24))
-                    box(app.runner.volume()->voxelBounds(voxel));
+        const auto snapshots = visibleInspections(app.runner, view);
+        for (const auto* snapshot : snapshots) {
+            for (const auto& primitive : snapshot->primitives) {
+                std::optional<Layer> layer;
+                using beyond_the_stars::InspectionLayer;
+                using beyond_the_stars::InspectionPrimitiveKind;
+                switch (primitive.layer) {
+                    case InspectionLayer::occupiedCells:
+                        layer = Layer::voxels;
+                        break;
+                    case InspectionLayer::surface:
+                        layer = Layer::navmesh;
+                        break;
+                    case InspectionLayer::partitions:
+                        layer = Layer::tiles;
+                        break;
+                    case InspectionLayer::links:
+                        layer = Layer::links;
+                        break;
+                    case InspectionLayer::regions:
+                        break;
+                }
+                if (!layer || !view.show(*layer))
+                    continue;
+                color(*layer);
+                switch (primitive.kind) {
+                    case InspectionPrimitiveKind::point:
+                        if (budget(6)) {
+                            const float radius = std::max(.01F, d.ground.cellSize * .05F);
+                            const auto p = primitive.points[0];
+                            line(p - Vec3{radius, 0, 0}, p + Vec3{radius, 0, 0});
+                            line(p - Vec3{0, radius, 0}, p + Vec3{0, radius, 0});
+                            line(p - Vec3{0, 0, radius}, p + Vec3{0, 0, radius});
+                        }
+                        break;
+                    case InspectionPrimitiveKind::line:
+                        if (budget(2))
+                            line(primitive.points[0] + lift, primitive.points[1] + lift);
+                        break;
+                    case InspectionPrimitiveKind::triangle:
+                        if ((view.regionFilter < 0
+                             || primitive.region == static_cast<std::uint32_t>(view.regionFilter))
+                            && budget(6))
+                            triangleEdges(
+                                {primitive.points[0], primitive.points[1], primitive.points[2]},
+                                lift);
+                        break;
+                    case InspectionPrimitiveKind::box:
+                        if (budget(24)) {
+                            for (std::size_t corner = 0; corner < 8; ++corner)
+                                for (std::size_t axis = 1; axis <= 4; axis <<= 1U)
+                                    if ((corner & axis) == 0)
+                                        line(primitive.points[corner],
+                                             primitive.points[corner | axis]);
+                        }
+                        break;
+                }
+            }
         }
         for (std::size_t i = 0; i < app.runner.actors().size(); ++i) {
             if (view.selectedActorOnly && static_cast<int>(i) != view.selectedActor)

@@ -72,9 +72,8 @@ public:
     [[nodiscard]] const std::shared_ptr<beyond_the_stars::Volume>& volume() const {
         return volume_;
     }
-    [[nodiscard]] const std::vector<beyond_the_stars::Int3>& voxels() const {
-        return voxels_;
-    }
+    [[nodiscard]] const beyond_the_stars::NavigationInspection& inspection(int actor = 0) const;
+    [[nodiscard]] std::vector<const beyond_the_stars::NavigationInspection*> inspections() const;
     double buildMs{}, stepMs{}, seconds{};
     BuildMetrics buildMetrics;
     float minimumSeparation{std::numeric_limits<float>::infinity()};
@@ -87,6 +86,7 @@ private:
             std::make_shared<beyond_the_stars::GroundNavigationProvider>();
         beyond_the_stars::GroundDebugSnapshot debug;
         std::vector<RegionTriangle> regions;
+        beyond_the_stars::NavigationInspection inspection;
     };
     std::vector<std::shared_ptr<AgentGround>> agentGround_;
     bool buildAgentGround(const Document& document,
@@ -117,7 +117,7 @@ private:
     std::shared_ptr<beyond_the_stars::Volume> volume_;
     beyond_the_stars::GroundDebugSnapshot debug_;
     std::vector<RegionTriangle> regions_;
-    std::vector<beyond_the_stars::Int3> voxels_;
+    beyond_the_stars::NavigationInspection groundInspection_, volumeInspection_;
     std::unique_ptr<beyond_the_stars::LocalAvoidanceSystem> avoidance_;
     std::vector<ActorState> actors_;
 };

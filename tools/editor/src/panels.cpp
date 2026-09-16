@@ -1,3 +1,5 @@
+#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -11,6 +13,7 @@
 
 #include <bts_editor/application.h>
 #include <bts_editor/file_dialog.h>
+#include <bts_editor/inspection_view.h>
 #include <bts_editor/run_report.h>
 #include <bts_editor/scene_edit.h>
 
@@ -197,6 +200,13 @@ void scenePanel(Application& app) {
         }
         ImGui::TreePop();
     }
+    int inspectionCells =
+        static_cast<int>(std::min<std::size_t>(d.ground.maximumInspectionCells, 1'000'000));
+    if (ImGui::InputInt("Cellules debug", &inspectionCells)) {
+        d.ground.maximumInspectionCells =
+            static_cast<std::size_t>(std::clamp(inspectionCells, 0, 1'000'000));
+        ++d.revision;
+    }
     if (ImGui::SliderFloat("Voxel 3D", &d.voxelSize, .25F, 4, "%.2f m"))
         app.changed();
     ImGui::PopItemWidth();
@@ -207,7 +217,8 @@ void scenePanel(Application& app) {
     drawActorList(app);
     ImGui::End();
 }
-void layerControls(ViewOptions& view, std::initializer_list<Layer> layers) {
+void layerControls(Application& app, std::initializer_list<Layer> layers) {
+    auto& view = app.document.view;
     if (!ImGui::BeginTable("##layers", 2, ImGuiTableFlags_SizingStretchProp))
         return;
     ImGui::TableSetupColumn("Calque", ImGuiTableColumnFlags_WidthStretch, 1);
@@ -220,11 +231,19 @@ void layerControls(ViewOptions& view, std::initializer_list<Layer> layers) {
         ImGui::PushID(static_cast<int>(i));
         ImGui::PushStyleColor(ImGuiCol_CheckMark,
                               {layer.color[0], layer.color[1], layer.color[2], 1});
+        const bool available = layerAvailable(app.runner, app.document, value);
+        ImGui::BeginDisabled(!available);
         ImGui::Checkbox(layer.name, &view.visible[i]);
+        ImGui::EndDisabled();
         ImGui::PopStyleColor();
         ImGui::TableNextColumn();
         ImGui::PushFont(nullptr, 13);
-        ImGui::TextWrapped("%s", layer.explanation);
+        ImGui::TextWrapped("%s",
+                           available                          ? layer.explanation
+                           : app.runner.current(app.document) ? "Indisponible pour cette selection"
+                                                              : "Reconstruire la navigation");
+        if (available && layerTruncated(app.runner, view, value))
+            ImGui::TextColored({1, .7F, .3F, 1}, "Capture partielle");
         ImGui::PopFont();
         ImGui::PopID();
     }
@@ -245,12 +264,12 @@ void layerPanel(Application& app) {
     ImGui::Checkbox("Voir a travers (debug)", &view.xray);
     ImGui::SeparatorText("Navigation");
     layerControls(
-        view,
+        app,
         {Layer::actors, Layer::curve, Layer::path, Layer::corridor, Layer::program, Layer::trails});
     ImGui::SeparatorText("Surface");
-    layerControls(view, {Layer::terrain, Layer::regions, Layer::navmesh});
+    layerControls(app, {Layer::terrain, Layer::regions, Layer::navmesh});
     if (ImGui::CollapsingHeader("Diagnostics detailles"))
-        layerControls(view,
+        layerControls(app,
                       {Layer::corridorDetails,
                        Layer::wireframe,
                        Layer::vertices,
@@ -263,9 +282,10 @@ void layerPanel(Application& app) {
     if (view.show(Layer::regions)) {
         std::set<std::uint32_t> regions;
         if (app.runner.current(app.document))
-            for (const auto& polygon :
-                 app.runner.groundDebug(app.document.view.selectedActor).polygons)
-                regions.insert(polygon.region);
+            for (const auto* snapshot : visibleInspections(app.runner, view))
+                for (const auto& primitive : snapshot->primitives)
+                    if (primitive.layer == beyond_the_stars::InspectionLayer::regions)
+                        regions.insert(primitive.region);
         ImGui::Text("%zu regions", regions.size());
         ImGui::SetNextItemWidth(120);
         ImGui::InputInt("ID (-1 = toutes)", &view.regionFilter);

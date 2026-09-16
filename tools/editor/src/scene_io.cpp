@@ -138,6 +138,8 @@ Document loadDocument(const std::filesystem::path& path) {
     result.ground.maximumGeneratedLinks = data.value("maximum_links", std::size_t{});
     if (data.contains("ground"))
         result.ground = data.at("ground").get<beyond_the_stars::GroundBuildSettings>();
+    if (!data.contains("ground") || !data.at("ground").contains("maximumInspectionCells"))
+        result.ground.maximumInspectionCells = 100'000;
     if (data.contains("bounds")) {
         result.importedBounds =
             Aabb{vector(data.at("bounds").at(0)), vector(data.at("bounds").at(1))};
