@@ -1,0 +1,45 @@
+[
+  {
+    "name": "before",
+    "navigation": "failed",
+    "failure": {
+      "code": "capability_denied",
+      "explanation": "Trajet refuse : capacite de marche/saut/chute interdite",
+      "penetration_m": 0.0,
+      "position": [
+        -3.0,
+        1.5,
+        0.20000003278255463
+      ],
+      "seconds": 0.0,
+      "step": 0
+    },
+    "maximum_route_segment_m": 4.16773318224747,
+    "completed_actions": 0,
+    "body_checks": 1
+  },
+  {
+    "name": "after-forward",
+    "navigation": "succeeded",
+    "failure": null,
+    "maximum_route_segment_m": 3.7107952249658926,
+    "completed_actions": 1,
+    "body_checks": 390
+  },
+  {
+    "name": "after-reverse",
+    "navigation": "succeeded",
+    "failure": null,
+    "maximum_route_segment_m": 3.7107952249658926,
+    "completed_actions": 1,
+    "body_checks": 390
+  },
+  {
+    "name": "hill-before",
+    "navigation": "succeeded",
+    "failure": null,
+    "maximum_route_segment_m": 0.3000011444091797,
+    "completed_actions": 0,
+    "body_checks": 553
+  }
+]

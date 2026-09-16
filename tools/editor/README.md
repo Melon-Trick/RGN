@@ -368,6 +368,9 @@ recalcule chaque étape depuis la position courante, sans téléportation ; `run
 appelle les providers, MotionPlan, MovementController et LocalAvoidanceSystem natifs.
 `action_session` raccorde NavigationService et `action_trajectory` l'exécution des
 franchissements par l'hôte ; les arcs/rails et leurs résultats restent inspectables.
+La portée de saut s'applique aux endpoints réellement projetés sur le navmesh,
+sans bonus lié à la résolution raster. Le moteur élimine les liens hors capacité
+avant de choisir le passage ; le runner vérifie ensuite l'exécution corporelle.
 `ground_motion` prépare le gabarit réel dans le corridor conservé, avec le budget
 de marche de l'agent et les sweeps du terrain source ; `actor_body` partage
 dimensions, géométrie et forme native d'avoidance ;

@@ -4203,3 +4203,13 @@ Ground conserve les colonnes raster uniquement sur demande. Les surfaces, régio
 et cellules volumiques gardent leur sémantique native : une option absente est signalée.
 Ce contrat ne remplace ni les corridors de requête ni la certification de mouvement.
 Voir [contrat](docs/navigation_inspection.md) et [preuves](test/benchmarks/reports/inspection-20260916/README.md).
+
+## Enveloppe des sauts projetés — 16 septembre 2026
+
+La projection raster n'augmente pas les capacités physiques. La sélection des
+liens Ground et l'extraction des actions partagent une enveloppe stricte sur
+les endpoints projetés : distance horizontale, montée et chute. Filtrer avant
+le regroupement laisse les alternatives valides concourir ; refuser seulement
+le résultat final aurait pu masquer un passage réalisable. Le runner conserve
+ses contrôles de capacité, d'arc et de corps. Les tests couvrent le départ décalé,
+les deux sens et trois échelles ; [preuves](test/benchmarks/reports/jump-range-20260916/README.md).

@@ -446,7 +446,9 @@ avec politiques complètes, formes, paires, obstacles, état, intents et builder
 distincts. Les buffers et la durée de vie Java sont partagés dans `AvoidanceSystem`.
 Le garde-fou CTest couvre 132 entrées C et cinq politiques, avec tests FFM réels.
 Le dernier lot Windows passe 132/133 tests ; les 24 variantes comfort et les
-24 variantes historiques de fluidité passent. Le saut historique reste refusé. [Preuves et limites](test/benchmarks/reports/navigation-modes-20260915/README.md).
+24 variantes historiques de fluidité passent. Ce lot conservait le refus du saut,
+corrigé ensuite sous Windows dans [le lot suivant](test/benchmarks/reports/jump-range-20260916/README.md).
+[Preuves et limites du lot initial](test/benchmarks/reports/navigation-modes-20260915/README.md).
 Les deux refus comfort sont corrigés : ORCA peut respecter le plan de vitesse
 propre à l'agent, les tangentes tiennent compte des longueurs voisines, et comfort
 compare des courbes certifiées avec les mêmes poids de confort. Le contrôle
@@ -1383,10 +1385,13 @@ Windows ; les permissions traversent Java/FFM sous Linux. La Chronologie
 regroupe commandes, bilan et mesures. Décollage/atterrissage automatique reste ouvert.
 [Preuves et limites de l'audit](test/benchmarks/reports/agent-flight-20260915/README.md).
 
-**Prochaines corrections :** l'ancien contrat d'indépendance du second agent de saut
-échoue encore ; le contrat boîte/capsule passe dans ce lot. Le saut
-expose un lien projeté d'environ 4,17 m pour une capacité de 4 m ; la marge d'une
-cellule appliquée à la génération ne doit pas servir à augmenter le droit de l'agent.
+**Saut corrigé le 16 septembre :** génération et extraction partagent la même
+enveloppe physique stricte. Le lien projeté de 4,17 m pour une capacité de 4 m
+est éliminé avant sélection ; une alternative de 3,71 m atteint l'arrivée dans
+les deux sens. Les capacités des agents restent indépendantes. Windows passe
+135/135, avec les anciens contrôles boîte/capsule et mur ; la reprise Linux
+reste bloquée par WSL. [Preuves](test/benchmarks/reports/jump-range-20260916/README.md).
+**Prochaines corrections :**
 Le coût du port vient majoritairement du maillage détaillé, construit deux fois ;
 le job évite le blocage de l'interface mais ne supprime pas ces calculs. Copie de
 gros documents, annulation, physique des contacts et confort global restent à traiter.

@@ -90,7 +90,7 @@ streaming contre 211 points monolithiques. Les reproductions natives et le corpu
 - [ ] Fermer la non-régression historique de ce lot : 89 contrats fonctionnels par version passent, mais streaming dépasse 320 ms et les routes strictes changent après réparation des arrondis. Conserver le refus et examiner les captures/mesures, sans modifier les seuils.
 - [x] Rejouer les 85 contrats natifs Windows/Linux, le corpus Recast, Java ABI/FFM, le lint Python, clang-tidy (18 unités modifiées) et la revue complète de duplication. Conserver les deux échecs éditeur historiques restants, sans relever leurs seuils.
 - [x] Rejouer le contrat historique boîte/capsule : il passe sur Windows/Linux dans le lot fluidité.
-- [ ] Fermer le refus historique du second agent de saut ; le lien projeté dépasse la limite de 4 m (environ 4,17 m).
+- [x] Corriger le refus historique du second agent de saut : filtrer les endpoints projetés avant sélection, sans marge de cellule sur les capacités. Saut de 3,71 m exécuté dans les deux sens pour une portée de 4 m, régression native à trois échelles et Windows 135/135. [Preuves](test/benchmarks/reports/jump-range-20260916/README.md). Reprise Linux encore bloquée par WSL.
 - [x] Vérifier les 112 entrées de la table C dans les downcalls Java et corriger la documentation Ground obsolète d'après le contrat FFM exécuté.
 - [x] Exposer les deux solveurs d'avoidance à Java avec leurs cinq politiques, shapes, paires, obstacles, cycle de simulation et intentions ; vérifier 16 campagnes natives FFM, les croisements et la durée de vie. Ajouter le garde-fou de parité sur les 132 entrées C et les builders ; [preuves du lot en cours](test/benchmarks/reports/navigation-modes-20260915/README.md).
 - [x] Corriger les refus comfort de patrouille et de vol ; 24/24 cartes et 24 variantes supplémentaires passent sous Windows et Linux avec les critères de fluidité inchangés. Contraindre ORCA au plan de vitesse propre à l'agent, borner les tangentes et sélectionner la courbe certifiée selon un objectif commun. [Preuves](test/benchmarks/reports/navigation-modes-20260915/README.md).
@@ -336,7 +336,8 @@ Recast externe et la génération CTest en 7,75 s (`build/visual-automation-nati
 
 - [x] Lancer depuis `tools/editor` sans CMake global ni CLion : découvrir les outils du dépôt, réutiliser le build éditeur de ce checkout et conserver les chemins de l’appelant. [Lancements natifs et reproduction](test/benchmarks/reports/editor-launcher-20260915/README.md).
 
-- [ ] Corriger les trois échecs ARM64 du lot précédent : séparation boîte/capsule, admission de deux agents aux sauts différents, commande native du mur au pas 1865. Les tests sont conservés ; le premier est également reproduit avec le test original de `4a2111a6`. [Rapports Windows/Linux](test/benchmarks/reports/minecraft-removal-20260915/README.md).
+- [x] Rejouer sous Windows ARM64 les anciens échecs boîte/capsule, second agent de saut et mur : tests conservés, 135/135 après correction du saut. [Échecs initiaux](test/benchmarks/reports/minecraft-removal-20260915/README.md), [validation actuelle](test/benchmarks/reports/jump-range-20260916/README.md).
+- [ ] Rejouer le correctif du saut et la campagne globale sous Linux après récupération WSL ; l'arrêt global du 16 septembre reste bloqué.
 
 - [x] Refuser l'exécution des départs dont les corps se chevauchent après projection, y compris immobiles et paires d'agents ; recontrôler au reset. [Régression rouge/verte, Windows/Linux et corpus](test/benchmarks/reports/editor-start-20260914/README.md). Pas de placement libre automatique ni de garantie physique globale.
 
