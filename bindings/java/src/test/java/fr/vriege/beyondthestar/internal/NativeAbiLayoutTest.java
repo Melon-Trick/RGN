@@ -4,8 +4,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /** Compares every Java-consumed ABI size and offset with the native compiler. */
 public final class NativeAbiLayoutTest {
@@ -41,11 +43,9 @@ public final class NativeAbiLayoutTest {
 
     private static Map<String, Long> execute(Path tool, String... arguments) {
         try {
-            Process process = new ProcessBuilder(java.util.stream.Stream.concat(
-                                    java.util.stream.Stream.of(
-                                            tool.toAbsolutePath().toString()),
-                                    java.util.Arrays.stream(arguments))
-                            .toList())
+            Process process = new ProcessBuilder(
+                            Stream.concat(Stream.of(tool.toAbsolutePath().toString()), Arrays.stream(arguments))
+                                    .toList())
                     .redirectErrorStream(true)
                     .start();
             String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);

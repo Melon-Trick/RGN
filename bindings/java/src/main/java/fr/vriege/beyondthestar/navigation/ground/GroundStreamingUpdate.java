@@ -1,5 +1,7 @@
 package fr.vriege.beyondthestar.navigation.ground;
 
+import java.io.Serializable;
+
 /**
  * Immutable telemetry for one authoritative Ground geometry synchronization.
  *
@@ -27,4 +29,4 @@ public record GroundStreamingUpdate(
         long coarseBuildNanoseconds,
         long publicationNanoseconds,
         long totalNanoseconds)
-        implements java.io.Serializable {}
+        implements Serializable {}

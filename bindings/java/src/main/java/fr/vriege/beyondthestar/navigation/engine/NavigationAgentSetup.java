@@ -3,9 +3,13 @@ package fr.vriege.beyondthestar.navigation.engine;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.trajectory.RoutePreferences;
+import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /** Callback-local configuration. The owning API validates and publishes after the callback returns. */
 public final class NavigationAgentSetup {
@@ -154,6 +158,49 @@ public final class NavigationAgentSetup {
     public NavigationAgentSetup movement(MovementControllerConfig value) {
         movement = Objects.requireNonNull(value, "value");
         return this;
+    }
+
+    /** Sets all smoothing preferences.
+     * @param value complete policy
+     * @return this configuration
+     */
+    public NavigationAgentSetup smoothing(SmoothingConfig value) {
+        movement = movement.withMotionPlan(movement.motionPlan().withSmoothing(value));
+        return this;
+    }
+    /** Configures smoothing without a terminal build call.
+     * @param configure synchronous configuration callback
+     * @return this configuration
+     */
+    public NavigationAgentSetup smoothing(Consumer<SmoothingSetup> configure) {
+        var setup = new SmoothingSetup(movement.motionPlan().smoothing());
+        Objects.requireNonNull(configure, "configure").accept(setup);
+        return smoothing(setup.snapshot());
+    }
+    /** Sets curve certification and sampling limits.
+     * @param value fitting policy
+     * @return this configuration
+     */
+    public NavigationAgentSetup trajectory(TrajectoryConfig value) {
+        movement = movement.withMotionPlan(movement.motionPlan().withFitting(value));
+        return this;
+    }
+    /** Sets soft route preferences.
+     * @param value complete preferences
+     * @return this configuration
+     */
+    public NavigationAgentSetup routing(RoutePreferences value) {
+        movement = movement.withMotionPlan(movement.motionPlan().withRouting(value));
+        return this;
+    }
+    /** Configures route preferences without a terminal build call.
+     * @param configure synchronous callback
+     * @return this configuration
+     */
+    public NavigationAgentSetup routing(Consumer<RoutePreferencesSetup> configure) {
+        var setup = new RoutePreferencesSetup(movement.motionPlan().routing());
+        Objects.requireNonNull(configure, "configure").accept(setup);
+        return routing(setup.snapshot());
     }
 
     MovementControllerConfig movement() {

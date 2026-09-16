@@ -1,6 +1,9 @@
 #pragma once
+#include <beyond_the_stars/engine/configuration/route_preferences_setup.h>
+#include <beyond_the_stars/engine/configuration/smoothing_setup.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 
+#include <functional>
 #include <utility>
 
 namespace beyond_the_stars {
@@ -60,6 +63,33 @@ public:
     NavigationAgentSetup& movement(MovementControllerSettings value) {
         value_.tracking = std::move(value);
         return *this;
+    }
+
+    NavigationAgentSetup& smoothing(SmoothingSettings value) {
+        value_.tracking.motionPlan.smoothing = value;
+        return *this;
+    }
+    template <class Configure>
+        requires std::invocable<Configure, SmoothingSetup&>
+    NavigationAgentSetup& smoothing(Configure&& configure) {
+        SmoothingSetup setup(value_.tracking.motionPlan.smoothing);
+        std::invoke(std::forward<Configure>(configure), setup);
+        return smoothing(setup.value_);
+    }
+    NavigationAgentSetup& trajectory(NavigationTrajectorySettings value) {
+        value_.tracking.motionPlan.fitting = value;
+        return *this;
+    }
+    NavigationAgentSetup& routing(RoutePreferences value) {
+        value_.tracking.motionPlan.routing = value;
+        return *this;
+    }
+    template <class Configure>
+        requires std::invocable<Configure, RoutePreferencesSetup&>
+    NavigationAgentSetup& routing(Configure&& configure) {
+        RoutePreferencesSetup setup(value_.tracking.motionPlan.routing);
+        std::invoke(std::forward<Configure>(configure), setup);
+        return routing(setup.value_);
     }
 
 private:

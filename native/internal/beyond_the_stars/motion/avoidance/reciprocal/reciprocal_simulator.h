@@ -351,6 +351,8 @@ class ReciprocalSimulator {
    * @param[in] timeHorizon The replacement time horizon with respect to other
    *                        agents. Must be positive.
    */
+  void setAgentVelocityPlane(std::size_t agentNo, const Vector3 &normal);
+
   void setAgentTimeHorizon(std::size_t agentNo, float timeHorizon);
 
   /**

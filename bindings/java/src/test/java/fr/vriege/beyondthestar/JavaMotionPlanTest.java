@@ -9,6 +9,7 @@ import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationLinkConstraint;
 import fr.vriege.beyondthestar.navigation.engine.NavigationTransitionMotion;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingConfig;
@@ -27,7 +28,7 @@ final class JavaMotionPlanTest {
 
     static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
-        streamedMotion(sdk);
+        if (JavaBindingTestSuite.groundAvailable(sdk)) streamedMotion(sdk);
         MotionPlanSegment retained = null;
         try {
             try (NavigationEngine engine = sdk.createNavigationEngine()) {
@@ -126,10 +127,7 @@ final class JavaMotionPlanTest {
                     }
                     require(retained.plan().segmentCount() == 1, "leaf must outlive parent capture");
                     engine.actions()
-                            .register(
-                                    NavigationActionTarget.ACTION,
-                                    actionId,
-                                    new fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy(1, 9));
+                            .register(NavigationActionTarget.ACTION, actionId, new NavigationActionPolicy(1, 9));
                     JavaActionTest.exercise(
                             engine, agent, NavigationActionTarget.TRANSITION, link, new Vec3(0.5F, 1.5F, 1.5F));
                     engine.actions().unregister(NavigationActionTarget.ACTION, actionId);
@@ -152,7 +150,7 @@ final class JavaMotionPlanTest {
                 retained.close();
             }
         }
-        selectedGroundLinks(sdk);
+        if (JavaBindingTestSuite.groundAvailable(sdk)) selectedGroundLinks(sdk);
     }
 
     private static void selectedGroundLinks(BeyondTheStars sdk) {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/motion/trajectory/smoothing_settings.h>
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
@@ -89,11 +90,15 @@ public:
     NavigationTrajectory& operator=(const NavigationTrajectory&) = delete;
 
     [[nodiscard]] static NavigationTrajectoryBuildResult
-    build(const Path& path, const Volume& volume, NavigationTrajectorySettings settings = {});
+    build(const Path& path,
+          const Volume& volume,
+          NavigationTrajectorySettings settings = {},
+          SmoothingSettings smoothing = {});
     [[nodiscard]] static NavigationTrajectoryBuildResult
     build(const Path& path,
           const TrajectoryConstraint& constraint,
-          NavigationTrajectorySettings settings = {});
+          NavigationTrajectorySettings settings = {},
+          SmoothingSettings smoothing = {});
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] bool validFor(const Volume& volume) const noexcept;

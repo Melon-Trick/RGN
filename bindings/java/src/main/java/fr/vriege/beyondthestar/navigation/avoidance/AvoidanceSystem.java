@@ -1,0 +1,160 @@
+package fr.vriege.beyondthestar.navigation.avoidance;
+
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+import fr.vriege.beyondthestar.geometry.NavigationShape;
+import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
+import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.navigation.steering.SteeringConfig;
+import fr.vriege.beyondthestar.navigation.steering.SteeringSetup;
+import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
+import fr.vriege.beyondthestar.runtime.NativeResource;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.util.Objects;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
+
+/** Shared native ownership and agent operations for ORCA and ContextSteering.
+ * Calls, including close, must be serialized by the host. Agent IDs belong to this system;
+ * removed IDs cannot be reused. Scratch buffers are reused across ticks. The host must
+ * still check its locomotion and support constraints; avoidance is not rigid-body physics.
+ */
+@SuppressWarnings("exports")
+public abstract sealed class AvoidanceSystem extends NativeResource permits OrcaAvoidance, ContextSteering {
+    private final Arena scratch;
+    private final MemorySegment vector;
+    private final MemorySegment state;
+    private final MemorySegment count;
+    private final MemorySegment intent;
+
+    AvoidanceSystem(NativeFunctions functions, MemorySegment handle) {
+        super(functions, handle);
+        scratch = Arena.ofShared();
+        try {
+            vector = scratch.allocate(NativeAbi.Size.VEC3, 4);
+            state = NativeMemory.structure(scratch, Math.toIntExact(NativeAbi.AvoidanceAgentState.SIZE));
+            count = scratch.allocate(JAVA_LONG);
+            intent = NativeMemory.structure(scratch, NativeAbi.SteeringIntent.SIZE);
+        } catch (RuntimeException | Error failure) {
+            scratch.close();
+            throw failure;
+        }
+    }
+
+    @FunctionalInterface
+    interface AgentAdder {
+        void add(MemorySegment system, MemorySegment position, MemorySegment config, MemorySegment output);
+    }
+
+    final <C> long addConfiguredAgent(
+            Vec3 position, C config, BiFunction<Arena, C, MemorySegment> writer, AgentAdder add) {
+        try (Arena arena = Arena.ofConfined()) {
+            var output = arena.allocate(JAVA_LONG);
+            var policy = config == null ? MemorySegment.NULL : writer.apply(arena, config);
+            add.add(handle(), requireOpenVector(position), policy, output);
+            return output.get(JAVA_LONG, 0);
+        }
+    }
+
+    /** Removes a native participant.
+     * @param agent participant to remove */
+    public final void removeAgent(long agent) {
+        nativeFunctions().avoidanceRemoveAgent(handle(), agent);
+    }
+
+    /** Counts native participants.
+     * @return number of active agents and obstacles */
+    public final long agentCount() {
+        nativeFunctions().avoidanceGetAgentCount(handle(), count);
+        return count.get(JAVA_LONG, 0);
+    }
+
+    /** Updates the observed native position.
+     * @param agent participant
+     * @param position new observed position
+     */
+    public final void setPosition(long agent, Vec3 position) {
+        requireOpenVector(position);
+        nativeFunctions().avoidanceSetPosition(handle(), agent, vector);
+    }
+
+    /** Updates the velocity requested before avoidance.
+     * @param agent participant
+     * @param velocity desired velocity before collision avoidance
+     */
+    public final void setPreferredVelocity(long agent, Vec3 velocity) {
+        requireOpenVector(velocity);
+        nativeFunctions().avoidanceSetPreferredVelocity(handle(), agent, vector);
+    }
+
+    /** Changes the native collision geometry.
+     * @param agent participant
+     * @param shape new native collision geometry
+     */
+    public final void setShape(long agent, NavigationShape shape) {
+        Objects.requireNonNull(shape);
+        try (Arena arena = Arena.ofConfined()) {
+            nativeFunctions()
+                    .avoidanceSetShape(handle(), agent, NativeAvoidanceMemory.writeNavigationShape(arena, shape));
+        }
+    }
+
+    /** Copies the current native participant state.
+     * @param agent participant
+     * @return native state snapshot
+     */
+    public final AvoidanceAgentState state(long agent) {
+        nativeFunctions().avoidanceGetAgentState(handle(), agent, state);
+        return NativeAvoidanceMemory.readState(state);
+    }
+
+    /** Computes and installs one native intent; call again when its target or observation changes.
+     * @param agent participant
+     * @param config intent policy
+     * @param forward host forward axis for coincident targets
+     */
+    public final void setIntent(long agent, SteeringConfig config, Vec3 forward) {
+        requireOpenVector(forward);
+        NativeMemory.writeSteering(intent, Objects.requireNonNull(config));
+        nativeFunctions().avoidanceSetIntent(handle(), agent, intent, vector);
+    }
+
+    /** Configures and installs a native movement intent.
+     * @param agent participant
+     * @param configure intent settings
+     */
+    public final void setIntent(long agent, Consumer<SteeringSetup> configure) {
+        setIntent(agent, SteeringSetup.configured(configure), Vec3.FORWARD);
+    }
+
+    /** Advances native avoidance constrained by a navigation volume.
+     * @param volume open volume from the same SDK, borrowed only during this call
+     */
+    public final void step(NavigationVolume volume) {
+        stepConstrained(volume, 0);
+    }
+
+    protected final void stepConstrained(NavigationVolume volume, float padding) {
+        nativeFunctions().avoidanceStep(handle(), handleOf(Objects.requireNonNull(volume)), padding);
+    }
+
+    protected final MemorySegment requireOpenVector(Vec3 value) {
+        handle();
+        NativeMemory.writeVec3(vector, 0, Objects.requireNonNull(value));
+        return vector;
+    }
+
+    @Override
+    protected final void destroy(MemorySegment current) {
+        nativeFunctions().avoidanceDestroy(current);
+    }
+
+    @Override
+    protected final void afterClose() {
+        scratch.close();
+    }
+}

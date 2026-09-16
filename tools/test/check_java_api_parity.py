@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Fail on unmapped C dispatch entries and avoidance configuration fields.
+
+This declaration guard complements native ABI-layout and FFM behavior tests. It does
+not infer that every C++ subsystem already has a C ABI, or prove algorithm correctness.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+JAVA = ROOT / "bindings/java/src/main/java/fr/vriege/beyondthestar"
+NATIVE = ROOT / "native/include/beyond_the_stars"
+SETTINGS = {
+    "AvoidanceSettings": ("OrcaConfig", "OrcaSetup", "OrcaSettings"),
+    "AvoidanceAgentSettings": ("OrcaAgentConfig", "OrcaAgentSetup", "OrcaAgentSettings"),
+    "ContextSteeringSettings": ("ContextConfig", "ContextSetup", "ContextSteeringSettings"),
+    "ContextSteeringAgentSettings": ("ContextAgentConfig", "ContextAgentSetup", "ContextAgentSettings"),
+    "ContextPairParameters": ("PairParameters", "PairSetup", "ContextPairParameters"),
+}
+
+
+def source(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def block(text: str, opening: str, closing: str) -> str:
+    start = text.index(opening) + len(opening)
+    return text[start:text.index(closing, start)]
+
+
+def executable_java(text: str) -> str:
+    # Preserve offsets; don't count imports, documentation or reflection strings as callers.
+    return re.sub(
+        r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|\b(?:package|import)\s+[^;]+;',
+        lambda match: " " * len(match[0]), text,
+    )
+
+
+def audit() -> dict:
+    failures: list[str] = []
+    header = source(NATIVE / "native_api.h")
+    functions = source(JAVA / "internal/NativeFunctions.java")
+    dispatch = block(header, "typedef struct BtsNativeApi {", "} BtsNativeApi;")
+    entries = set(re.findall(r"BTS_NATIVE_CALL\s*\*\s*(\w+)\)", dispatch))
+    bindings = set(re.findall(r"NativeAbi\.Api\.([A-Z_]+)", functions))
+    failures.extend(f"C dispatch has no Java binding: {name}" for name in sorted(entries)
+                    if name.upper() not in bindings)
+    production = "\n".join(executable_java(source(path)) for path in JAVA.rglob("*.java")
+                           if path.name != "NativeFunctions.java")
+    methods = set(re.findall(r"public\s+[\w<>]+\s+(\w+)\s*\(", functions))
+    failures.extend(f"NativeFunctions helper has no production caller: {name}"
+                    for name in sorted(methods) if not re.search(r"(?:\." + name + r"\s*\(|::" + name + r"\b)", production))
+    qualified = re.compile(r"(?<![\w.])(?:java|fr\.vriege\.beyondthestar)(?:\.[a-z]\w*)*\.[A-Z]\w*")
+    for path in JAVA.rglob("*.java"):
+        matches = sorted(set(qualified.findall(executable_java(source(path)))))
+        failures.extend(f"Use an import in {path.relative_to(JAVA)}: {name}" for name in matches)
+
+    settings = source(NATIVE / "motion/avoidance/avoidance_settings.h")
+    configurations = {}
+    for native, (record, setup, abi) in SETTINGS.items():
+        # Policy fields precede the validation methods; initializer wrapping is immaterial.
+        declarations = block(settings, f"struct {native} {{", "[[nodiscard]]")
+        fields = set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*(?:\{|;)", declarations, re.MULTILINE))
+        record_source = source(JAVA / f"navigation/avoidance/{record}.java")
+        components = block(record_source, f"public record {record}(", ")")
+        java_fields = set(re.findall(r"\b\w+\s+(\w+)\s*(?:,|$)", components))
+        # C++'s optional sphere shorthand is represented by the explicit shared shape value.
+        expected = {"shape" if field == "radius" else field for field in fields}
+        if expected != java_fields:
+            failures.append(f"{native}/{record} fields differ: {sorted(expected ^ java_fields)}")
+        setup_source = executable_java(source(JAVA / f"navigation/avoidance/{setup}.java"))
+        setters = set(re.findall(r"public\s+" + setup + r"\s+(\w+)\s*\(", setup_source))
+        if java_fields != setters:
+            failures.append(f"{setup} setters differ from {record}: {sorted(java_fields ^ setters)}")
+        c_fields = block(header, f"typedef struct Bts{abi} {{", f"}} Bts{abi};")
+        for field in java_fields:
+            snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
+            if not re.search(r"\b" + snake + r"\s*;", c_fields):
+                failures.append(f"{record}.{field} has no Bts{abi} field")
+        configurations[native] = {"java": record, "fields": sorted(fields), "sphere_alias": "radius -> shape.radius" if "radius" in fields else None}
+    return {"schema_version": 1, "passed": not failures, "c_dispatch_entries": len(entries),
+            "java_helpers": len(methods), "configurations": configurations, "failures": failures,
+            "scope": "C dispatch and avoidance policies; runtime semantics require the FFM suite; other C++ families remain under ARCH-001."}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    result = audit()
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    for failure in result["failures"]:
+        print(failure)
+    print(f"Java parity: {result['c_dispatch_entries']} C entries, {len(result['configurations'])} avoidance policies; "
+          + ("passed" if result["passed"] else "FAILED"))
+    return 0 if result["passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

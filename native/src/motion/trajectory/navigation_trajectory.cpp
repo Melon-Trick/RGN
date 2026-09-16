@@ -1,4 +1,5 @@
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/motion/trajectory/smoothing.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -15,6 +16,8 @@
 #include <optional>
 #include <utility>
 #include <vector>
+
+#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
 
 namespace beyond_the_stars {
 namespace {
@@ -118,8 +121,19 @@ std::vector<Vec3> baseTangents(const std::vector<Vec3>& points, float tangentSca
         return result;
     result.front() = (points[1] - points[0]) * tangentScale;
     result.back() = (points.back() - points[points.size() - 2]) * tangentScale;
-    for (std::size_t index = 1; index + 1 < points.size(); ++index)
-        result[index] = (points[index + 1] - points[index - 1]) * (0.5F * tangentScale);
+    for (std::size_t index = 1; index + 1 < points.size(); ++index) {
+        const auto incoming = points[index] - points[index - 1];
+        const auto outgoing = points[index + 1] - points[index];
+        const float shorter = std::min(incoming.length(), outgoing.length());
+        // A long neighbouring chord must not make a short segment loop backwards.
+        // Keep the existing interpolation unless its tangent exceeds twice the shorter
+        // chord; both sides share the same bound, preserving tangent continuity.
+        auto tangent = (incoming + outgoing) * (.5F * tangentScale);
+        const float maximumLength = 2 * shorter;
+        if (tangent.length() > maximumLength)
+            tangent = tangent.normalized(0) * maximumLength;
+        result[index] = tangent;
+    }
     return result;
 }
 
@@ -207,6 +221,7 @@ NavigationTrajectoryBuildStatus validateAndFlatten(const CurveSegment& segment,
 
 struct NavigationTrajectory::Implementation {
     NavigationTrajectorySettings settings;
+    SmoothingSettings smoothing;
     Path source;
     std::vector<CurveSegment> segments;
     std::vector<ArcSample> samples;
@@ -244,16 +259,22 @@ NavigationTrajectory::NavigationTrajectory(std::unique_ptr<Implementation> imple
 
 NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
                                                             const Volume& volume,
-                                                            NavigationTrajectorySettings settings) {
-    return build(path, VolumeTrajectoryConstraint(volume), settings);
+                                                            NavigationTrajectorySettings settings,
+                                                            SmoothingSettings smoothing) {
+    return build(path, VolumeTrajectoryConstraint(volume), settings, smoothing);
 }
 
 NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
                                                             const TrajectoryConstraint& constraint,
-                                                            NavigationTrajectorySettings settings) {
-    if (!settings.valid())
+                                                            NavigationTrajectorySettings settings,
+                                                            SmoothingSettings smoothing) {
+    if (!settings.valid() || !smoothing.valid())
         return {
             {}, NavigationTrajectoryBuildStatus::invalidSettings, "invalid trajectory settings"};
+    if (!path.discontinuities.empty() || !path.portalTraversals.empty())
+        return {{},
+                NavigationTrajectoryBuildStatus::invalidPath,
+                "split traversal actions before smoothing"};
     if (path.points.size() < 2)
         return {{},
                 NavigationTrajectoryBuildStatus::invalidPath,
@@ -268,28 +289,90 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
                     NavigationTrajectoryBuildStatus::invalidPath,
                     "path point lies outside the trajectory constraint"};
 
+    const auto expectedStamp = constraint.stamp();
+    const auto publish = [&](NavigationTrajectoryBuildResult candidate) {
+        if (constraint.stamp() != expectedStamp)
+            return NavigationTrajectoryBuildResult{
+                {},
+                NavigationTrajectoryBuildStatus::invalidPath,
+                "trajectory constraint changed during selection"};
+        return candidate;
+    };
+    const auto quality = [&](const NavigationTrajectory& curve) {
+        // One common objective evaluates the actual fitted curve, not only its knots.
+        // Fixed arc samples bound comparison work independently of tessellation density.
+        double bending = 0, roomPenalty = 0;
+        constexpr std::size_t checks = 128;
+        for (std::size_t i = 0; i <= checks; ++i) {
+            const auto sample = curve.sampleNormalized(static_cast<float>(i) / checks);
+            if (!sample)
+                return std::numeric_limits<double>::infinity();
+            bending +=
+                static_cast<double>(sample->curvature) * static_cast<double>(sample->curvature);
+            if (smoothing.clearanceWeight > 0 && smoothing.preferredClearance > 0) {
+                const float deficit = 1
+                                      - constraint.preferredRoom(sample->position,
+                                                                 settings.agentRadius,
+                                                                 smoothing.preferredClearance)
+                                            / smoothing.preferredClearance;
+                roomPenalty += static_cast<double>(deficit) * static_cast<double>(deficit);
+            }
+        }
+        const double scale = static_cast<double>(smoothing.maximumKnotOffset);
+        const double length = static_cast<double>(curve.length());
+        return length / scale
+               + static_cast<double>(smoothing.curvatureWeight) * scale * length * bending
+                     / (checks + 1)
+               + static_cast<double>(smoothing.clearanceWeight) * length / scale * roomPenalty
+                     / (checks + 1);
+    };
+    NavigationTrajectoryBuildResult baseline;
+    double baselineScore = std::numeric_limits<double>::infinity();
+    if (smoothing.mode == SmoothingMode::comfort) {
+        auto rounded = smoothing;
+        rounded.mode = SmoothingMode::rounded;
+        baseline = build(path, constraint, settings, rounded);
+        if (baseline) {
+            baseline.trajectory->implementation_->smoothing = smoothing;
+            baselineScore = quality(*baseline.trajectory);
+            const double lowerBound = static_cast<double>(distance(path.points.front().position,
+                                                                   path.points.back().position))
+                                      / static_cast<double>(smoothing.maximumKnotOffset);
+            if (baselineScore
+                <= lowerBound
+                       * (1 + 8 * static_cast<double>(std::numeric_limits<float>::epsilon())))
+                return publish(std::move(baseline));
+        }
+    }
     auto implementation = std::make_unique<Implementation>();
     implementation->settings = settings;
+    implementation->smoothing = smoothing;
     implementation->source = path;
     implementation->stamp = constraint.stamp();
     std::vector<Vec3> points;
     points.reserve(path.points.size());
     for (const auto& point : path.points)
         points.push_back(point.position);
+    trajectory_detail::smoothKnots(points, constraint, settings.agentRadius, smoothing);
+    Path fittingPath;
+    if (smoothing.mode == SmoothingMode::comfort)
+        for (const auto point : points)
+            fittingPath.points.push_back({point});
     std::vector<std::uint8_t> knotRepairAttempted(points.size(), 0);
-    std::vector<float> tangentFactors(path.points.size(), 1.0F);
+    std::vector<float> tangentFactors(points.size(), 1.0F);
     std::vector<std::pair<float, Vec3>> flattened;
     NavigationTrajectoryBuildStatus failure = NavigationTrajectoryBuildStatus::noCollisionFreeCurve;
 
     for (std::size_t repair = 0; repair <= settings.maximumRepairIterations; ++repair) {
-        const auto tangents = baseTangents(points, settings.tangentScale);
+        const auto tangents = baseTangents(
+            points, smoothing.mode == SmoothingMode::linear ? 0.F : settings.tangentScale);
         implementation->segments.clear();
         implementation->samples.clear();
         implementation->length = 0.0F;
-        std::vector<std::uint8_t> invalid(path.points.size(), 0);
+        std::vector<std::uint8_t> invalid(points.size(), 0);
         bool allValid = true;
         implementation->samples.push_back({path.points.front().position, 0.0F, 0.0F, 0});
-        for (std::size_t index = 0; index + 1 < path.points.size(); ++index) {
+        for (std::size_t index = 0; index + 1 < points.size(); ++index) {
             const CurveSegment segment = makeSegment(points, tangents, tangentFactors, index);
             const auto status = validateAndFlatten(segment, constraint, settings, flattened);
             if (status != NavigationTrajectoryBuildStatus::success) {
@@ -314,27 +397,39 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
                                                    index});
             }
         }
-        if (allValid && implementation->segments.size() + 1 == path.points.size()) {
+        if (allValid && implementation->segments.size() + 1 == points.size()) {
             if (constraint.stamp() != implementation->stamp)
                 return {{},
                         NavigationTrajectoryBuildStatus::invalidPath,
                         "trajectory constraint changed during validation"};
             NavigationTrajectory trajectory{std::move(implementation)};
-            return {std::optional<NavigationTrajectory>{std::move(trajectory)},
-                    NavigationTrajectoryBuildStatus::success,
-                    {}};
+            if (baseline && quality(trajectory) >= baselineScore)
+                return publish(std::move(baseline));
+            return publish({std::optional<NavigationTrajectory>{std::move(trajectory)},
+                            NavigationTrajectoryBuildStatus::success,
+                            {}});
         }
-        if (failure == NavigationTrajectoryBuildStatus::sampleBudgetExceeded)
+        if (failure == NavigationTrajectoryBuildStatus::sampleBudgetExceeded) {
+            if (baseline)
+                return publish(std::move(baseline));
             return {{}, failure, "trajectory sample budget exceeded"};
+        }
         if (repair == settings.maximumRepairIterations)
             break;
-        if (repairBoundaryKnots(
-                path, points, invalid, knotRepairAttempted, constraint, settings.agentRadius))
+        if (smoothing.mode != SmoothingMode::linear
+            && repairBoundaryKnots(smoothing.mode == SmoothingMode::comfort ? fittingPath : path,
+                                   points,
+                                   invalid,
+                                   knotRepairAttempted,
+                                   constraint,
+                                   settings.agentRadius))
             continue;
         for (std::size_t index = 0; index < tangentFactors.size(); ++index)
             if (invalid[index])
                 tangentFactors[index] *= 0.5F;
     }
+    if (baseline)
+        return publish(std::move(baseline));
     return {{}, failure, "no collision-free continuous curve was found"};
 }
 
@@ -440,7 +535,8 @@ NavigationTrajectory::retarget(const TrajectoryConstraint& constraint, Vec3 dest
         return NavigationTrajectoryBuildStatus::invalidPath;
     Path candidate = implementation_->source;
     candidate.points.back().position = destination;
-    auto rebuilt = build(candidate, constraint, implementation_->settings);
+    auto rebuilt =
+        build(candidate, constraint, implementation_->settings, implementation_->smoothing);
     if (!rebuilt)
         return rebuilt.status;
     *this = std::move(*rebuilt.trajectory);

@@ -339,9 +339,11 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
                 continue;
             }
 
-            const float candidate = current.pathCost + segment.cost
-                                    + distance(orientation.entry, orientation.exit)
-                                    + orientation.transition->traversalCost;
+            const float candidate =
+                current.pathCost + segment.cost + distance(orientation.entry, orientation.exit)
+                + orientation.transition->traversalCost
+                + (orientation.transition->action.valid() ? queryOptions.traversal.actionWeight
+                                                          : 0.F);
             SearchRecord& nextRecord = records[nextNode];
             if (nextRecord.closed || candidate + 1.0e-5F >= nextRecord.cost)
                 continue;

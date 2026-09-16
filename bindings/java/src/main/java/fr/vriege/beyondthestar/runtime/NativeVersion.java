@@ -57,6 +57,8 @@ public record NativeVersion(
         /** High-level provider, agent, routing and update facade. */
         ENGINE,
         /** Persistent tiled Ground worlds with dirty-region synchronization. */
-        GROUND_STREAMING
+        GROUND_STREAMING,
+        /** ORCA and ContextSteering native solvers. */
+        AVOIDANCE
     }
 }

@@ -29,7 +29,9 @@ enum class SearchAlgorithm {
     /// Any-angle Lazy Theta* with deferred line-of-sight validation.
     lazyThetaStar,
     /// Direction-state A* honoring KinematicLimits.
-    kinematicAStar
+    kinematicAStar,
+    /// Uniform-cost graph search; no heuristic or hierarchy restriction.
+    dijkstra
 };
 /// Built-in admissible distance estimate.
 enum class Heuristic {
@@ -72,6 +74,10 @@ struct TraversalPolicy {
     float clearanceWeight{configuration::defaults::pathfinding::traversal::clearanceWeight};
     /// Non-negative cost added to each accepted traversal step.
     float fixedTraversalCost{configuration::defaults::pathfinding::traversal::fixedTraversalCost};
+    /// Extra cost per vertical world unit (Z-up); zero preserves the existing metric.
+    float slopeWeight{};
+    /// Additional cost per explicit traversal action, including off-mesh Ground links.
+    float actionWeight{};
 
     /// Validates finite non-negative distances and costs.
     [[nodiscard]] bool valid() const noexcept;

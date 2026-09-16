@@ -234,6 +234,10 @@ void ReciprocalSimulator::setAgentShape(
   agent->shapeUp_ = normalize(up);
 }
 
+void ReciprocalSimulator::setAgentVelocityPlane(std::size_t agentNo, const Vector3 &normal) {
+  agents_[agentNo]->velocityPlaneNormal_ = normal;
+}
+
 void ReciprocalSimulator::setAgentTimeHorizon(std::size_t agentNo, float timeHorizon) {
   agents_[agentNo]->timeHorizon_ = timeHorizon;
 }

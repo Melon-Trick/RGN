@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <cstdlib>
 #include <limits>
 #include <optional>
 #include <queue>
@@ -110,16 +111,22 @@ PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
             SearchRecord& nextRecord = records[neighbour];
             if (!next.enabled || nextRecord.closed)
                 continue;
-            const float candidate = currentRecord.cost + distance(currentPatch.center, next.center)
-                                    + graph.settings.normalChangeCost
-                                          * surfaceNormalAngle(currentPatch.normal, next.normal)
-                                    + options.traversal.fixedTraversalCost;
+            const float candidate =
+                currentRecord.cost + distance(currentPatch.center, next.center)
+                + graph.settings.normalChangeCost
+                      * surfaceNormalAngle(currentPatch.normal, next.normal)
+                + options.traversal.fixedTraversalCost
+                + options.traversal.slopeWeight * std::abs(currentPatch.center.z - next.center.z);
             if (candidate + 1.0e-6F >= nextRecord.cost)
                 continue;
             nextRecord.cost = candidate;
             nextRecord.parent = current.patch;
             const float heuristic = distance(next.center, projectedGoal.point);
-            pending.push({candidate + options.search.heuristicWeight * heuristic, neighbour});
+            pending.push({candidate
+                              + (options.search.algorithm == SearchAlgorithm::dijkstra
+                                     ? 0.F
+                                     : options.search.heuristicWeight * heuristic),
+                          neighbour});
         }
     }
 
@@ -150,7 +157,10 @@ PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
         path.cost += graph.settings.normalChangeCost
                          * surfaceNormalAngle(graph.patches[chain[index - 1]].normal,
                                               graph.patches[chain[index]].normal)
-                     + options.traversal.fixedTraversalCost;
+                     + options.traversal.fixedTraversalCost
+                     + options.traversal.slopeWeight
+                           * std::abs(graph.patches[chain[index - 1]].center.z
+                                      - graph.patches[chain[index]].center.z);
     }
 
     return reconstructed;

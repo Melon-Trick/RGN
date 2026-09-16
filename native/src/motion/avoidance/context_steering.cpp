@@ -16,6 +16,8 @@
 #include <utility>
 #include <vector>
 
+#include "beyond_the_stars/motion/avoidance/avoidance_settings.h"
+
 namespace beyond_the_stars {
 
 bool ContextPairParameters::valid() const noexcept {
@@ -118,6 +120,15 @@ bool ContextSteeringSystem::removeAgent(AgentId id) {
         return entry.first.observer == id || entry.first.neighbour == id;
     });
     return true;
+}
+
+std::optional<Vec3> ContextSteeringSystem::position(AgentId id) const {
+    const auto selected = state(id);
+    return selected ? std::optional<Vec3>{selected->position} : std::nullopt;
+}
+std::optional<Vec3> ContextSteeringSystem::velocity(AgentId id) const {
+    const auto selected = state(id);
+    return selected ? std::optional<Vec3>{selected->velocity} : std::nullopt;
 }
 
 bool ContextSteeringSystem::setPosition(AgentId id, Vec3 position) {

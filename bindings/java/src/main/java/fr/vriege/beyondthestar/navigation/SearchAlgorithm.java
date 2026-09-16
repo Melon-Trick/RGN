@@ -15,5 +15,7 @@ public enum SearchAlgorithm {
     /** Lazy any-angle search that defers some visibility validation for lower average cost. */
     LAZY_THETA_STAR,
     /** State-lattice search honoring turn, pitch, direction and reverse constraints. */
-    KINEMATIC_A_STAR
+    KINEMATIC_A_STAR,
+    /** Uniform-cost graph search without a heuristic or hierarchy restriction. */
+    DIJKSTRA
 }

@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.navigation.movement;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
+import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.runtime.NativeException;
@@ -83,6 +84,16 @@ public final class MovementController extends NativeResource {
      * @throws NativeException if fitting or assignment fails
      */
     public void setTrajectory(NavigationPath path, NavigationVolume volume, TrajectoryConfig config) {
+        setTrajectory(path, volume, config, null);
+    }
+    /** Installs native fitting with optional comfort preferences.
+     * @param path source route
+     * @param volume collision volume
+     * @param config fitting policy
+     * @param smoothing preferences, or null for legacy rounded fitting
+     */
+    public void setTrajectory(
+            NavigationPath path, NavigationVolume volume, TrajectoryConfig config, SmoothingConfig smoothing) {
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(volume, "volume");
         Objects.requireNonNull(config, "config");
@@ -91,7 +102,15 @@ public final class MovementController extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_CONFIG_SIZE);
             NativeMemory.writeTrajectoryConfig(nativeConfig, config);
-            nativeFunctions().movementSetTrajectory(handle(), handleOf(path), handleOf(volume), nativeConfig);
+            if (smoothing == null) {
+                nativeFunctions().movementSetTrajectory(handle(), handleOf(path), handleOf(volume), nativeConfig);
+            } else {
+                MemorySegment nativeSmoothing = arena.allocate(24, 4);
+                NativeMemory.writeSmoothingConfig(nativeSmoothing, smoothing);
+                nativeFunctions()
+                        .movementSetTrajectory(
+                                handle(), handleOf(path), handleOf(volume), nativeConfig, nativeSmoothing);
+            }
             retainedPath = path;
             retainedVolume = volume;
             latestProgress = initialProgress();

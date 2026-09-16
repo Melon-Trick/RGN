@@ -25,6 +25,8 @@ namespace beyond_the_stars::pathfinding_detail {
     }
     if (!std::isfinite(result) || result < 0.0F)
         return std::numeric_limits<float>::infinity();
+    result += options.traversal.slopeWeight
+              * std::abs(volume.voxelCenter(to).z - volume.voxelCenter(from).z);
 
     if (options.policies.queryFilter) {
         const float multiplier = options.policies.queryFilter->costMultiplier(volume, from, to);

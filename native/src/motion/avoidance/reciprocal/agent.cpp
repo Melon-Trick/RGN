@@ -370,8 +370,19 @@ void Agent::computeNewVelocity() {
   /* Create agent ORCA planes. */
   for (const auto& agentNeighbor : agentNeighbors_) {
     const Agent *const other = agentNeighbor.second;
-    const Vector3 relativePosition = other->position_ - position_;
-    const Vector3 relativeVelocity = velocity_ - other->velocity_;
+    Vector3 relativePosition = other->position_ - position_;
+    Vector3 relativeVelocity = velocity_ - other->velocity_;
+    if (absSq(velocityPlaneNormal_) > 0.5F &&
+        std::abs(velocityPlaneNormal_ * other->velocityPlaneNormal_) > 0.9999F) {
+      // Coplanar locomotion cannot resolve a collision by passing above a neighbour.
+      // Construct its reciprocal plane in the same tangent space used by the solver.
+      const float height = relativePosition * velocityPlaneNormal_;
+      if (std::abs(height) >= supportRadius(velocityPlaneNormal_) +
+                                  other->supportRadius(-velocityPlaneNormal_))
+        continue;
+      relativePosition -= height * velocityPlaneNormal_;
+      relativeVelocity -= (relativeVelocity * velocityPlaneNormal_) * velocityPlaneNormal_;
+    }
     const float distSq = absSq(relativePosition);
     const float combinedRadius = supportRadius(relativePosition) +
                                  other->supportRadius(-relativePosition);
@@ -426,6 +437,20 @@ void Agent::computeNewVelocity() {
     orcaPlanes_.push_back(plane);
   }
 
+  if (absSq(velocityPlaneNormal_) > 0.5F) {
+    const float normalSpeed = std::clamp(prefVelocity_ * velocityPlaneNormal_, -maxSpeed_, maxSpeed_);
+    Plane motionPlane;
+    motionPlane.normal = velocityPlaneNormal_;
+    motionPlane.point = normalSpeed * velocityPlaneNormal_;
+    orcaPlanes_.push_back(motionPlane);
+    // Solve on the affine velocity plane itself; projecting a finished 3D solution
+    // could invalidate reciprocal constraints. On infeasibility keep the bounded
+    // partial planar solution, as the spatial solver also provides best effort.
+    static_cast<void>(linearProgram2(orcaPlanes_, orcaPlanes_.size() - 1, maxSpeed_,
+                                    prefVelocity_, false, newVelocity_));
+    orcaPlanes_.pop_back();
+    return;
+  }
   const std::size_t planeFail = linearProgram3(
       orcaPlanes_, maxSpeed_, prefVelocity_, false, newVelocity_);
 

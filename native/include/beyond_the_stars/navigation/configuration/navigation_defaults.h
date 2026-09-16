@@ -11,6 +11,59 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace avoidance::orca {
+inline constexpr float timeStep = BTS_CONFIG_AVOIDANCE_ORCA_TIME_STEP;
+inline constexpr float neighbourDistance = BTS_CONFIG_AVOIDANCE_ORCA_NEIGHBOUR_DISTANCE;
+inline constexpr std::uint64_t maximumNeighbours = BTS_CONFIG_AVOIDANCE_ORCA_MAXIMUM_NEIGHBOURS;
+inline constexpr float timeHorizon = BTS_CONFIG_AVOIDANCE_ORCA_TIME_HORIZON;
+inline constexpr float defaultRadius = BTS_CONFIG_AVOIDANCE_ORCA_DEFAULT_RADIUS;
+inline constexpr float defaultMaximumSpeed = BTS_CONFIG_AVOIDANCE_ORCA_DEFAULT_MAXIMUM_SPEED;
+} // namespace avoidance::orca
+
+namespace avoidance::orcaAgent {
+inline constexpr float neighbourDistance = BTS_CONFIG_AVOIDANCE_ORCA_AGENT_NEIGHBOUR_DISTANCE;
+inline constexpr std::uint64_t maximumNeighbours = BTS_CONFIG_AVOIDANCE_ORCA_AGENT_MAXIMUM_NEIGHBOURS;
+inline constexpr float timeHorizon = BTS_CONFIG_AVOIDANCE_ORCA_AGENT_TIME_HORIZON;
+inline constexpr float radius = BTS_CONFIG_AVOIDANCE_ORCA_AGENT_RADIUS;
+inline constexpr float maximumSpeed = BTS_CONFIG_AVOIDANCE_ORCA_AGENT_MAXIMUM_SPEED;
+} // namespace avoidance::orcaAgent
+
+namespace avoidance::context {
+inline constexpr float timeStep = BTS_CONFIG_AVOIDANCE_CONTEXT_TIME_STEP;
+inline constexpr float predictionTime = BTS_CONFIG_AVOIDANCE_CONTEXT_PREDICTION_TIME;
+inline constexpr float wallPadding = BTS_CONFIG_AVOIDANCE_CONTEXT_WALL_PADDING;
+inline constexpr float pathWeight = BTS_CONFIG_AVOIDANCE_CONTEXT_PATH_WEIGHT;
+inline constexpr float velocityContinuityWeight = BTS_CONFIG_AVOIDANCE_CONTEXT_VELOCITY_CONTINUITY_WEIGHT;
+inline constexpr float stuckSpeedThreshold = BTS_CONFIG_AVOIDANCE_CONTEXT_STUCK_SPEED_THRESHOLD;
+inline constexpr float stuckDuration = BTS_CONFIG_AVOIDANCE_CONTEXT_STUCK_DURATION;
+inline constexpr float recoveryDuration = BTS_CONFIG_AVOIDANCE_CONTEXT_RECOVERY_DURATION;
+inline constexpr std::uint64_t maximumNeighbours = BTS_CONFIG_AVOIDANCE_CONTEXT_MAXIMUM_NEIGHBOURS;
+} // namespace avoidance::context
+
+namespace avoidance::contextAgent {
+inline constexpr float radius = BTS_CONFIG_AVOIDANCE_CONTEXT_AGENT_RADIUS;
+inline constexpr float maximumSpeed = BTS_CONFIG_AVOIDANCE_CONTEXT_AGENT_MAXIMUM_SPEED;
+inline constexpr float maximumAcceleration = BTS_CONFIG_AVOIDANCE_CONTEXT_AGENT_MAXIMUM_ACCELERATION;
+inline constexpr float priority = BTS_CONFIG_AVOIDANCE_CONTEXT_AGENT_PRIORITY;
+} // namespace avoidance::contextAgent
+
+namespace avoidance::pair {
+inline constexpr float avoidanceWeight = BTS_CONFIG_AVOIDANCE_PAIR_AVOIDANCE_WEIGHT;
+inline constexpr float repulsionWeight = BTS_CONFIG_AVOIDANCE_PAIR_REPULSION_WEIGHT;
+inline constexpr float cohesionWeight = BTS_CONFIG_AVOIDANCE_PAIR_COHESION_WEIGHT;
+inline constexpr float repulsionDistance = BTS_CONFIG_AVOIDANCE_PAIR_REPULSION_DISTANCE;
+inline constexpr float cohesionDistance = BTS_CONFIG_AVOIDANCE_PAIR_COHESION_DISTANCE;
+} // namespace avoidance::pair
+
+namespace trajectory::smoothing {
+inline constexpr int mode = BTS_CONFIG_TRAJECTORY_SMOOTHING_MODE;
+inline constexpr float maximumKnotOffset = BTS_CONFIG_TRAJECTORY_SMOOTHING_MAXIMUM_KNOT_OFFSET;
+inline constexpr float preferredClearance = BTS_CONFIG_TRAJECTORY_SMOOTHING_PREFERRED_CLEARANCE;
+inline constexpr float curvatureWeight = BTS_CONFIG_TRAJECTORY_SMOOTHING_CURVATURE_WEIGHT;
+inline constexpr float clearanceWeight = BTS_CONFIG_TRAJECTORY_SMOOTHING_CLEARANCE_WEIGHT;
+inline constexpr std::uint64_t iterations = BTS_CONFIG_TRAJECTORY_SMOOTHING_ITERATIONS;
+} // namespace trajectory::smoothing
+
 namespace trajectory::ground {
 inline constexpr std::uint64_t maximumSteeringRefinements = BTS_CONFIG_TRAJECTORY_GROUND_MAXIMUM_STEERING_REFINEMENTS;
 inline constexpr float maximumSurfaceDeviation = BTS_CONFIG_TRAJECTORY_GROUND_MAXIMUM_SURFACE_DEVIATION;
@@ -240,5 +293,15 @@ inline constexpr float costPerUnit = BTS_CONFIG_RUNTIME_TRANSITION_COST_PER_UNIT
 inline constexpr std::uint64_t maximumProviderPairs = BTS_CONFIG_RUNTIME_TRANSITION_MAXIMUM_PROVIDER_PAIRS;
 inline constexpr std::uint64_t maximumGeneratedTransitions = BTS_CONFIG_RUNTIME_TRANSITION_MAXIMUM_GENERATED_TRANSITIONS;
 } // namespace runtime::transition
+
+namespace steering::intent {
+inline constexpr float maximumSpeed = BTS_CONFIG_STEERING_INTENT_MAXIMUM_SPEED;
+inline constexpr float stoppingDistance = BTS_CONFIG_STEERING_INTENT_STOPPING_DISTANCE;
+inline constexpr float slowingDistance = BTS_CONFIG_STEERING_INTENT_SLOWING_DISTANCE;
+inline constexpr float safeDistance = BTS_CONFIG_STEERING_INTENT_SAFE_DISTANCE;
+inline constexpr float predictionSeconds = BTS_CONFIG_STEERING_INTENT_PREDICTION_SECONDS;
+inline constexpr float orbitRadius = BTS_CONFIG_STEERING_INTENT_ORBIT_RADIUS;
+inline constexpr float responseSeconds = BTS_CONFIG_STEERING_INTENT_RESPONSE_SECONDS;
+} // namespace steering::intent
 
 } // namespace beyond_the_stars::configuration::defaults

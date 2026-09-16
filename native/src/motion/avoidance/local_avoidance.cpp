@@ -34,7 +34,11 @@ bool AvoidanceAgentSettings::valid() const noexcept {
     return std::isfinite(neighbourDistance) && neighbourDistance >= 0.0F && maximumNeighbours > 0
            && std::isfinite(timeHorizon) && timeHorizon > 0.0F && std::isfinite(radius)
            && radius >= 0.0F && (!shape || shape->valid()) && collisionShape().valid()
-           && std::isfinite(maximumSpeed) && maximumSpeed >= 0.0F && velocity.finite();
+           && std::isfinite(maximumSpeed) && maximumSpeed >= 0.0F && velocity.finite()
+           && velocityPlaneNormal.finite()
+           && (velocityPlaneNormal == Vec3{}
+               || (std::isfinite(velocityPlaneNormal.lengthSquared())
+                   && velocityPlaneNormal.normalized(0).lengthSquared() > .5F));
 }
 
 struct LocalAvoidanceSystem::Implementation {
@@ -104,6 +108,8 @@ std::optional<AgentId> LocalAvoidanceSystem::addAgent(Vec3 positionValue,
                                             convert(settings.velocity));
     if (index == avoidance_detail::invalidAgentIndex || index != implementation_->idByIndex.size())
         return std::nullopt;
+    implementation_->simulator.setAgentVelocityPlane(
+        index, convert(settings.velocityPlaneNormal.normalized(0)));
     const NavigationShape shape = settings.collisionShape();
     implementation_->simulator.setAgentShape(index,
                                              static_cast<int>(shape.type),

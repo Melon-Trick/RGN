@@ -48,7 +48,9 @@ PathResult executePathQuery(const Volume& volume,
 
         budgetFailure = "volume search scratch memory budget exceeded";
         HierarchyCorridor corridor =
-            buildHierarchyCorridor(volume, *startVoxel, *goalVoxel, options, scratch);
+            algorithm == SearchAlgorithm::dijkstra
+                ? HierarchyCorridor{}
+                : buildHierarchyCorridor(volume, *startVoxel, *goalVoxel, options, scratch);
         if (const auto stop = queryInterruption(options))
             return *stop;
 

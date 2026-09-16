@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgentState;
@@ -8,6 +9,7 @@ import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
 import fr.vriege.beyondthestar.navigation.engine.actions.PendingNavigationAction;
+import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.movement.MovementSupport;
 import fr.vriege.beyondthestar.runtime.NativeException;
@@ -51,8 +53,7 @@ final class JavaActionTest {
                 require(agent.pendingAction().orElseThrow().equals(action), "poll must not advance time");
                 try (var foreignEngine = BeyondTheStars.loadDefault().createNavigationEngine();
                         var foreignAgent = foreignEngine.createAgent(
-                                fr.vriege.beyondthestar.navigation.AgentProfile.defaults(),
-                                fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig.defaults())) {
+                                AgentProfile.defaults(), MovementControllerConfig.defaults())) {
                     try {
                         foreignAgent.completeAction(action, NavigationActionOutcome.SUCCEEDED);
                         throw new AssertionError("cross-engine action accepted");

@@ -5,6 +5,7 @@ import fr.vriege.beyondthestar.internal.NavigationDefaults;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
 import fr.vriege.beyondthestar.navigation.query.policy.PathPolicy;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Immutable path-search request with spatial, clearance, smoothing and kinematic constraints.
@@ -162,6 +163,16 @@ public record PathQuery(
                 PathPolicy.defaults());
     }
 
+    /** Returns a query with an explicit native strategy.
+     * @param start requested departure
+     * @param goal requested destination
+     * @param configure configuration callback
+     * @return configured immutable query
+     */
+    public static PathQuery between(Vec3 start, Vec3 goal, Consumer<QuerySetup> configure) {
+        return QuerySetup.configured(start, goal, configure);
+    }
+
     /**
      * Returns a copy with the hard collision radius required by the querying agent.
      *
@@ -178,6 +189,30 @@ public record PathQuery(
                 goal,
                 radius,
                 algorithm,
+                maximumExpandedNodes,
+                preferredClearance,
+                clearanceWeight,
+                maximumInterVolumeGap,
+                allowPartial,
+                smoothingSubdivisions,
+                initialDirection,
+                minimumTurningRadius,
+                maximumTurnRadiansPerStep,
+                maximumPitchRadians,
+                allowReverse,
+                policy);
+    }
+
+    /** Returns a copy using the selected native search strategy.
+     * @param value native algorithm
+     * @return modified immutable query
+     */
+    public PathQuery withAlgorithm(SearchAlgorithm value) {
+        return new PathQuery(
+                start,
+                goal,
+                agentRadius,
+                value,
                 maximumExpandedNodes,
                 preferredClearance,
                 clearanceWeight,

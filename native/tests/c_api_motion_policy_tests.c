@@ -67,5 +67,27 @@ int main(void) {
     settings.motion_plan.maximum_corridor_triangles = 1;
     settings.motion_plan.maximum_steering_refinements = 1;
     bts_test_accumulate(&ok, accepts(&settings, 1));
+    settings = defaults;
+    settings.motion_plan.smoothing.mode = BTS_SMOOTHING_COMFORT;
+    settings.motion_plan.routing.clearance_weight = 3;
+    bts_test_accumulate(&ok, accepts(&settings, 1));
+    settings.motion_plan.smoothing.mode = UINT32_MAX;
+    bts_test_accumulate(&ok, accepts(&settings, 0));
+    settings = defaults;
+    settings.motion_plan.smoothing.iterations = 65;
+    bts_test_accumulate(&ok, accepts(&settings, 0));
+    settings = defaults;
+    settings.motion_plan.routing.slope_weight = -1;
+    bts_test_accumulate(&ok, accepts(&settings, 0));
+    settings = defaults;
+    const size_t old_motion = offsetof(BtsMotionPlanSettings, smoothing);
+    const size_t old_controller = offsetof(BtsMovementControllerSettings, motion_plan) + old_motion;
+    settings.struct_size = (uint32_t)old_controller;
+    settings.motion_plan.struct_size = (uint32_t)old_motion;
+    legacy = bts_test_copy_prefix(&settings, sizeof(settings), old_controller);
+    if (!legacy)
+        return EXIT_FAILURE;
+    bts_test_accumulate(&ok, accepts(legacy, 1));
+    free(legacy);
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -120,7 +120,8 @@ PathResult buildSearchResult(const PreparedPathQuery& query, SearchContext&& con
     const bool hasTraversalPolicy = query.options.policies.queryFilter
                                     || query.options.policies.traversalCostCalculator
                                     || query.options.traversal.fixedTraversalCost > 0.0F
-                                    || query.options.traversal.clearanceWeight > 0.0F;
+                                    || query.options.traversal.clearanceWeight > 0.0F
+                                    || query.options.traversal.slopeWeight > 0.0F;
     if (!NavigationPathPostProcessor::process(path, query.volume, query.options))
         return {
             PathStatus::noPath, {}, "path post-processing could not preserve query constraints"};

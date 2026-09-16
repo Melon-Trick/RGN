@@ -1,0 +1,67 @@
+package fr.vriege.beyondthestar.navigation.query;
+
+import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
+import fr.vriege.beyondthestar.navigation.query.policy.PathPolicy;
+import java.util.Objects;
+import java.util.function.Consumer;
+
+/** Callback-local fluent query selection, with no terminal builder call. */
+public final class QuerySetup {
+    private PathQuery query;
+
+    private QuerySetup(Vec3 start, Vec3 goal) {
+        query = PathQuery.between(start, goal);
+    }
+
+    /** Sets complete policy to copy.
+     * @param value complete policy to copy
+     * @return this configuration
+     */
+    public QuerySetup settings(PathQuery value) {
+        query = Objects.requireNonNull(value);
+        return this;
+    }
+
+    /** Sets native search strategy.
+     * @param value native search strategy
+     * @return this configuration
+     */
+    public QuerySetup algorithm(SearchAlgorithm value) {
+        query = query.withAlgorithm(value);
+        return this;
+    }
+
+    /** Sets positive search expansion budget.
+     * @param value positive search expansion budget
+     * @return this configuration
+     */
+    public QuerySetup maximumExpandedNodes(long value) {
+        query = query.withMaximumExpandedNodes(value);
+        return this;
+    }
+
+    /** Sets nonnegative body clearance in world units.
+     * @param value nonnegative body clearance in world units
+     * @return this configuration
+     */
+    public QuerySetup radius(float value) {
+        query = query.withAgentRadius(value);
+        return this;
+    }
+
+    /** Sets search and post-processing policy.
+     * @param value search and post-processing policy
+     * @return this configuration
+     */
+    public QuerySetup policy(PathPolicy value) {
+        query = query.withPolicy(value);
+        return this;
+    }
+
+    static PathQuery configured(Vec3 start, Vec3 goal, Consumer<QuerySetup> configure) {
+        var setup = new QuerySetup(start, goal);
+        Objects.requireNonNull(configure).accept(setup);
+        return setup.query;
+    }
+}

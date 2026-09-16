@@ -18,6 +18,10 @@ if(PROJECT_IS_TOP_LEVEL)
 
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME beyond-the-stars.java-api-parity
+            COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/test/check_java_api_parity.py")
+        set_tests_properties(beyond-the-stars.java-api-parity PROPERTIES LABELS "architecture;bindings")
         add_test(NAME beyond-the-stars.configuration-contract
             COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tools/config/generate_navigation_config.py"

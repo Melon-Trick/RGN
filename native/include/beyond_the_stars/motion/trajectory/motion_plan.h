@@ -2,6 +2,7 @@
 
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <beyond_the_stars/planning/core/route_preferences.h>
 
 #include <cstddef>
 #include <functional>
@@ -22,6 +23,8 @@ struct MotionPlanSettings {
     /// Bounds selected input triangles; multi-snapshot preprocessing also caps pair checks at 3x.
     std::size_t maximumCorridorTriangles{
         configuration::defaults::trajectory::ground::maximumCorridorTriangles};
+    SmoothingSettings smoothing;
+    RoutePreferences routing;
     [[nodiscard]] bool valid() const noexcept;
 };
 
@@ -41,6 +44,8 @@ enum class MotionPlanStatus {
     certifiedProvider,
     /// Prepared storage could not be admitted; contains no executable path or segment.
     budgetExceeded,
+    /// Explicit linear mode uses the retained discrete route and per-step support checks.
+    discrete,
 };
 
 /// Immutable execution plan shared by Engine, controller and UI.

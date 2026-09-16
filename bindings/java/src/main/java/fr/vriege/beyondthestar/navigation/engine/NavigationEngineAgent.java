@@ -8,6 +8,7 @@ import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -141,7 +142,7 @@ public final class NavigationEngineAgent implements AutoCloseable {
      */
     public void completeAction(PendingNavigationAction action, NavigationActionOutcome outcome) {
         requireOpen();
-        if (java.util.Objects.requireNonNull(action, "action").agent() != this) {
+        if (Objects.requireNonNull(action, "action").agent() != this) {
             throw new IllegalArgumentException("action belongs to a different navigation agent");
         }
         engine.completeAction(index, generation, action, outcome);

@@ -50,7 +50,7 @@ final class JavaEngineCacheTest {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         sharedVolumeSearch(sdk);
         sharedVolumeProjection(sdk);
-        sharedGroundRetention(sdk);
+        if (JavaBindingTestSuite.groundAvailable(sdk)) sharedGroundRetention(sdk);
         AgentProfile profile = AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME));
         // Include construction and request preparation peaks, not just steady bytes.
         long lower = 0;

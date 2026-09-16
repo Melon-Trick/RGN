@@ -1,23 +1,35 @@
 package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.internal.NativeAbiLayoutTest;
+import fr.vriege.beyondthestar.runtime.NativeVersion;
 
 /** Runs the dependency-free Java contract, ABI and native integration tests. */
 public final class JavaBindingTestSuite {
     private JavaBindingTestSuite() {}
+
+    static boolean groundAvailable(BeyondTheStars sdk) {
+        return sdk.version().capabilities().contains(NativeVersion.Capability.GROUND_NAVIGATION);
+    }
 
     public static void main(String[] arguments) {
         JavaBindingContractTest.run();
         NativeAbiLayoutTest.run();
         JavaBindingSmokeTest.run();
         JavaEngineCacheTest.run();
-        JavaGroundStreamingStateTest.run();
-        JavaGroundLodTest.run();
+        if (groundAvailable(BeyondTheStars.loadDefault())) {
+            JavaGroundStreamingStateTest.run();
+            JavaGroundLodTest.run();
+            JavaCorridorTest.run();
+        } else {
+            System.out.println(
+                    "Ground disabled: Ground-only fixtures skipped; unsupported-module rejection remains checked by smoke tests");
+        }
         JavaGuidedLinkTest.run();
         JavaSetupTest.run();
+        JavaSteeringTest.run();
+        JavaAvoidanceTest.run();
         JavaEngineMemoryTest.run();
         JavaMotionPlanTest.run();
-        JavaCorridorTest.run();
         JavaSurfaceCorridorTest.run();
         System.out.println("BeyondTheStars Java binding test suite passed");
     }

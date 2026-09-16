@@ -33,6 +33,8 @@
 /// Defines polygon filtering and traversal costs for navigation mesh query operations.
 /// @ingroup bts_ground_query
 typedef bool (*btsGroundQueryAbortCallback)(const void* context);
+typedef float (*btsGroundQueryCostCallback)(const void* context, const float* from,
+    const float* to, btsGroundQueryPolyRef reference, const btsGroundQueryPoly* polygon, float cost);
 
 class btsGroundQueryQueryFilter
 {
@@ -42,9 +44,18 @@ class btsGroundQueryQueryFilter
 	unsigned short m_excludeFlags;		///< Flags for polygons that should not be visited. (Used by default implementation.)
 	btsGroundQueryAbortCallback m_abortCallback;
 	const void* m_abortContext;
+	btsGroundQueryCostCallback m_costCallback{};
+	const void* m_costContext{};
+    bool m_uniformCost{};
 	
 public:
 	btsGroundQueryQueryFilter();
+    void setUniformCost(bool value) { m_uniformCost = value; }
+    bool uniformCost() const { return m_uniformCost; }
+    void setCostCallback(btsGroundQueryCostCallback callback, const void* context) {
+        m_costCallback = callback;
+        m_costContext = context;
+    }
 	
 #ifdef BTS_GROUND_QUERY_VIRTUAL_QUERYFILTER
 	virtual ~btsGroundQueryQueryFilter() { }

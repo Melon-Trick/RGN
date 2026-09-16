@@ -21,6 +21,8 @@
 #include <utility>
 #include <vector>
 
+#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
+
 namespace beyond_the_stars {
 
 struct MotionPlan::Implementation {
@@ -40,7 +42,7 @@ struct MotionPlan::Implementation {
 };
 
 bool MotionPlanSettings::valid() const noexcept {
-    return fitting.valid() && maximumSteeringRefinements > 0
+    return fitting.valid() && smoothing.valid() && routing.valid() && maximumSteeringRefinements > 0
            && std::isfinite(maximumSurfaceDeviation) && maximumSurfaceDeviation >= 0.0F
            && maximumCorridorTriangles > 0;
 }
@@ -82,7 +84,12 @@ MotionPlan MotionPlan::buildConstrained(Path path,
     data->constraint = std::move(constraint);
     data->clearanceRadius = fitting.agentRadius;
     data->constraintStamp = stamp;
-    auto built = NavigationTrajectory::build(source, *data->constraint, fitting);
+    if (settings.smoothing.mode == SmoothingMode::linear) {
+        data->status = MotionPlanStatus::discrete;
+        return result;
+    }
+    auto built =
+        NavigationTrajectory::build(source, *data->constraint, fitting, settings.smoothing);
     data->fittingStatus = built.status;
     if (data->constraint->stamp() != stamp) {
         data->status = MotionPlanStatus::invalidCorridor;
@@ -173,7 +180,12 @@ MotionPlan MotionPlan::buildGround(Path path,
     // Fitting failure does not turn a host success into permission to resume on another floor.
     data->constraint = constraint;
     data->clearanceRadius = settings.fitting.agentRadius;
-    auto built = NavigationTrajectory::build(source, *constraint, settings.fitting);
+    if (settings.smoothing.mode == SmoothingMode::linear) {
+        data->status = MotionPlanStatus::discrete;
+        return result;
+    }
+    auto built =
+        NavigationTrajectory::build(source, *constraint, settings.fitting, settings.smoothing);
     data->fittingStatus = built.status;
     if (!built || !built.trajectory->valid()) {
         if (built.status == NavigationTrajectoryBuildStatus::success)

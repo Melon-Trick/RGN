@@ -24,6 +24,8 @@ import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.AsyncPathQuery;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.policy.PathHeuristic;
+import fr.vriege.beyondthestar.navigation.steering.SteeringConfig;
+import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
@@ -88,7 +90,7 @@ public final class NativeMemory {
         return result;
     }
 
-    private static void initializeHeader(MemorySegment target, int size) {
+    static void initializeHeader(MemorySegment target, int size) {
         target.set(JAVA_INT, NativeAbi.StructureHeader.SIZE, size);
         target.set(JAVA_INT, NativeAbi.StructureHeader.VERSION, STRUCT_VERSION);
     }
@@ -114,6 +116,7 @@ public final class NativeMemory {
                     case THETA_STAR -> 2;
                     case LAZY_THETA_STAR -> 3;
                     case KINEMATIC_A_STAR -> 4;
+                    case DIJKSTRA -> 5;
                 };
         target.set(JAVA_INT, offset + NativeAbi.PathQuery.ALGORITHM, algorithm);
         target.set(JAVA_LONG, offset + NativeAbi.PathQuery.MAXIMUM_EXPANDED_NODES, query.maximumExpandedNodes());
@@ -228,6 +231,15 @@ public final class NativeMemory {
         target.set(JAVA_LONG, NativeAbi.TrajectoryConfig.MAXIMUM_REPAIR_ITERATIONS, config.maximumRepairIterations());
     }
 
+    public static void writeSmoothingConfig(MemorySegment smoothing, SmoothingConfig policy) {
+        smoothing.set(JAVA_INT, NativeAbi.SmoothingConfig.MODE, policy.mode().nativeValue());
+        smoothing.set(JAVA_FLOAT, NativeAbi.SmoothingConfig.MAXIMUM_KNOT_OFFSET, policy.maximumKnotOffset());
+        smoothing.set(JAVA_FLOAT, NativeAbi.SmoothingConfig.PREFERRED_CLEARANCE, policy.preferredClearance());
+        smoothing.set(JAVA_FLOAT, NativeAbi.SmoothingConfig.CURVATURE_WEIGHT, policy.curvatureWeight());
+        smoothing.set(JAVA_FLOAT, NativeAbi.SmoothingConfig.CLEARANCE_WEIGHT, policy.clearanceWeight());
+        smoothing.set(JAVA_INT, NativeAbi.SmoothingConfig.ITERATIONS, policy.iterations());
+    }
+
     public static void writeControllerConfig(MemorySegment target, MovementControllerConfig config) {
         target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.WAYPOINT_TOLERANCE, config.waypointTolerance());
         target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.LOOK_AHEAD_DISTANCE, config.lookAheadDistance());
@@ -256,6 +268,15 @@ public final class NativeMemory {
                 JAVA_LONG,
                 NativeAbi.MotionPlanConfig.MAXIMUM_CORRIDOR_TRIANGLES,
                 config.motionPlan().maximumCorridorTriangles());
+        var routing = motion.asSlice(NativeAbi.MotionPlanConfig.ROUTING, 16);
+        var preferences = config.motionPlan().routing();
+        routing.set(JAVA_FLOAT, NativeAbi.RoutePreferences.EXTRA_CLEARANCE, preferences.extraClearance());
+        routing.set(JAVA_FLOAT, NativeAbi.RoutePreferences.CLEARANCE_WEIGHT, preferences.clearanceWeight());
+        routing.set(JAVA_FLOAT, NativeAbi.RoutePreferences.SLOPE_WEIGHT, preferences.slopeWeight());
+        routing.set(JAVA_FLOAT, NativeAbi.RoutePreferences.ACTION_WEIGHT, preferences.actionWeight());
+        var policy = config.motionPlan().smoothing();
+        var smoothing = motion.asSlice(NativeAbi.MotionPlanConfig.SMOOTHING, 24);
+        writeSmoothingConfig(smoothing, policy);
     }
 
     public static void writeMovementState(MemorySegment target, MovementState state) {
@@ -458,6 +479,21 @@ public final class NativeMemory {
     public static Bounds3 readBounds(MemorySegment source, long offset) {
         return new Bounds3(
                 readVec3(source, offset + NativeAbi.Aabb.MIN), readVec3(source, offset + NativeAbi.Aabb.MAX));
+    }
+
+    public static void writeSteering(MemorySegment target, SteeringConfig config) {
+        target.set(JAVA_INT, NativeAbi.SteeringIntent.MODE, config.mode().nativeValue());
+        writeVec3(target, NativeAbi.SteeringIntent.TARGET, config.target());
+        writeVec3(target, NativeAbi.SteeringIntent.TARGET_VELOCITY, config.targetVelocity());
+        writeVec3(target, NativeAbi.SteeringIntent.UP, config.up());
+        target.set(JAVA_FLOAT, NativeAbi.SteeringIntent.MAXIMUM_SPEED, config.maximumSpeed());
+        target.set(JAVA_FLOAT, NativeAbi.SteeringIntent.STOPPING_DISTANCE, config.stoppingDistance());
+        target.set(JAVA_FLOAT, NativeAbi.SteeringIntent.SLOWING_DISTANCE, config.slowingDistance());
+        target.set(JAVA_FLOAT, NativeAbi.SteeringIntent.SAFE_DISTANCE, config.safeDistance());
+        target.set(JAVA_FLOAT, NativeAbi.SteeringIntent.PREDICTION_SECONDS, config.predictionSeconds());
+        target.set(JAVA_FLOAT, NativeAbi.SteeringIntent.ORBIT_RADIUS, config.orbitRadius());
+        target.set(JAVA_FLOAT, NativeAbi.SteeringIntent.RESPONSE_SECONDS, config.responseSeconds());
+        target.set(JAVA_INT, NativeAbi.SteeringIntent.CLOCKWISE, config.clockwise() ? 1 : 0);
     }
 
     public static void writeVec3(MemorySegment target, long offset, Vec3 value) {

@@ -161,9 +161,7 @@ public final class JavaBindingSmokeTest {
                 try (var motion = engineAgent.motionPlan();
                         var source = motion.sourcePath()) {
                     require(
-                            motion.info().status()
-                                    == fr.vriege.beyondthestar.navigation.trajectory.MotionPlanStatus
-                                            .CERTIFIED_PROVIDER,
+                            motion.info().status() == MotionPlanStatus.CERTIFIED_PROVIDER,
                             "Volume motion must be certified by its provider, not labelled as Ground: "
                                     + motion.info().status());
                     require(source.pointCount() >= 2L, "a certified motion plan must retain its original route");
@@ -405,8 +403,7 @@ public final class JavaBindingSmokeTest {
                         expectFailure(IllegalArgumentException.class, () -> plan.sample(invalidDistance));
                     }
                     require(
-                            plan.info().status()
-                                    == fr.vriege.beyondthestar.navigation.trajectory.MotionPlanStatus.CERTIFIED_GROUND,
+                            plan.info().status() == MotionPlanStatus.CERTIFIED_GROUND,
                             "Java must expose the Engine's actual certified Ground curve");
                     require(Float.isFinite(plan.sample(0).position().z()), "certified plan must expose valid samples");
                     var diagnostics = plan.diagnostics();
@@ -416,7 +413,7 @@ public final class JavaBindingSmokeTest {
                                                     .constraintStamp()
                                                     .orElseThrow()
                                                     .domain()
-                                            == fr.vriege.beyondthestar.navigation.NavigationDomains.GROUND,
+                                            == NavigationDomains.GROUND,
                             "a certified Ground curve must expose its real domain-neutral constraint identity");
                     walking.cancel();
                     require(

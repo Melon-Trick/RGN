@@ -7,7 +7,9 @@
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
+#include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
@@ -19,11 +21,82 @@ bool require(bool condition, const char* message) {
         std::cerr << message << '\n';
     return condition;
 }
+bool sweptCorpus() {
+    using namespace beyond_the_stars;
+    bool ok = true;
+    // Independent dense samples against known voxel boxes. Axis permutations,
+    // translations, scales and both directions exercise the swept-box certificate.
+    for (float scale : {.015625F, 1.F, 128.F}) {
+        const Vec3 offset{13 * scale, -7 * scale, 29 * scale};
+        auto built = Volume::empty({offset, offset + Vec3{8, 8, 8} * scale}, {scale, 0, 512});
+        if (!require(static_cast<bool>(built), "scaled swept corpus must build"))
+            return false;
+        constexpr std::array obstacles{Int3{3, 2, 2}, Int3{5, 5, 4}, Int3{2, 5, 6}};
+        for (const auto cell : obstacles)
+            ok &= require(built.volume->setOccupied(cell, true), "corpus obstacle must apply");
+        const VolumeTrajectoryConstraint constraint(*built.volume);
+        std::uint32_t random = 17;
+        const auto coordinate = [&] {
+            random = random * 1664525U + 1013904223U;
+            return .5F + 7.F * static_cast<float>(random >> 8U) / 16777216.F;
+        };
+        for (int trial = 0; trial < 160; ++trial) {
+            const Vec3 start = offset + Vec3{coordinate(), coordinate(), coordinate()} * scale;
+            const Vec3 end = offset + Vec3{coordinate(), coordinate(), coordinate()} * scale;
+            const float radius = (.05F + .35F * static_cast<float>(trial % 7) / 6.F) * scale;
+            const bool forward = constraint.permitsSegment(start, end, radius);
+            const bool reverse = constraint.permitsSegment(end, start, radius);
+            if (!forward && !reverse)
+                continue;
+            for (int sample = 0; sample <= 256; ++sample) {
+                const auto point = lerp(start, end, static_cast<float>(sample) / 256.F);
+                for (const auto cell : obstacles) {
+                    const Vec3 minimum = offset
+                                         + Vec3{static_cast<float>(cell.x),
+                                                static_cast<float>(cell.y),
+                                                static_cast<float>(cell.z)}
+                                               * scale;
+                    const Aabb box{minimum, minimum + Vec3{scale, scale, scale}};
+                    ok &= require(
+                        distance(point, box.closestPoint(point)) > radius,
+                        "certified swept bodies must clear independently sampled obstacles");
+                }
+            }
+        }
+        // Known parallel clear/colliding paths, permuted through all three axes.
+        for (int axis = 0; axis < 3; ++axis) {
+            const auto permute = [axis](Vec3 value) {
+                return axis == 0   ? value
+                       : axis == 1 ? Vec3{value.y, value.z, value.x}
+                                   : Vec3{value.z, value.x, value.y};
+            };
+            auto single = Volume::empty({offset, offset + Vec3{8, 8, 8} * scale}, {scale, 0, 512});
+            if (!single)
+                return false;
+            const auto voxel = permute({3, 2, 2});
+            ok &= single.volume->setOccupied(Int3{static_cast<int>(voxel.x),
+                                                  static_cast<int>(voxel.y),
+                                                  static_cast<int>(voxel.z)},
+                                             true);
+            const VolumeTrajectoryConstraint check(*single.volume);
+            for (const float y : {1.5F, 1.9F}) {
+                const auto a = offset + permute({1.5F, y, 2.5F}) * scale;
+                const auto b = offset + permute({6.5F, y, 2.5F}) * scale;
+                const bool expected = y < 1.75F;
+                ok &= require(check.permitsSegment(a, b, .25F * scale) == expected
+                                  && check.permitsSegment(b, a, .25F * scale) == expected,
+                              "axis-permuted swept spheres must preserve strict wall clearance");
+            }
+        }
+    }
+    return ok;
+}
+
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
-    bool ok = true;
+    bool ok = sweptCorpus();
     auto built = Volume::empty({{0, 0, 0}, {8, 8, 8}}, {1.0F, 0.0F, 512});
     if (!require(static_cast<bool>(built), "Volume fixture must build"))
         return EXIT_FAILURE;
@@ -58,6 +131,12 @@ int main() {
             constraint->permitsSegment({1.5F, 1.5F, 2.5F}, {6.5F, 1.5F, 2.5F}, radius),
             "a genuinely clear straight corridor must remain traversable for every fitting radius");
     }
+    const float grazingY = std::nextafter(1.75F, 0.F);
+    ok &= require(
+        2.F - grazingY > .25F
+            && constraint->permitsSegment({1.5F, grazingY, 2.5F}, {6.5F, grazingY, 2.5F}, .25F)
+            && constraint->permitsSegment({6.5F, grazingY, 2.5F}, {1.5F, grazingY, 2.5F}, .25F),
+        "a strictly separated grazing sphere must not exhaust point advancement");
     MotionPlanSettings settings;
     settings.fitting.agentRadius = 0.02F;
     auto plan = MotionPlan::buildConstrained(queried.path, constraint, 0.3F, settings);

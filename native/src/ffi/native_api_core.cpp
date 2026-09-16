@@ -60,6 +60,8 @@ BtsPathPoint convert(const PathPoint& point) noexcept {
 
 std::optional<SearchAlgorithm> convertAlgorithm(BtsNavigationSearchAlgorithm algorithm) noexcept {
     switch (algorithm) {
+        case BTS_NAVIGATION_SEARCH_DIJKSTRA:
+            return SearchAlgorithm::dijkstra;
         case BTS_NAVIGATION_SEARCH_A_STAR:
             return SearchAlgorithm::aStar;
         case BTS_NAVIGATION_SEARCH_THETA_STAR:
@@ -305,6 +307,9 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_version(BtsNativeVersionInfo*
         | BTS_NATIVE_CAPABILITY_TRAJECTORIES | BTS_NATIVE_CAPABILITY_MOVEMENT
         | BTS_NATIVE_CAPABILITY_DIAGNOSTICS | BTS_NATIVE_CAPABILITY_VERSIONED_DISPATCH
         | BTS_NATIVE_CAPABILITY_ENGINE;
+#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+    versionInfo->capabilities |= BTS_NATIVE_CAPABILITY_AVOIDANCE;
+#endif
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     versionInfo->capabilities |= BtsNativeCapabilityFlags{BTS_NATIVE_CAPABILITY_GROUND_NAVIGATION}
                                  | BTS_NATIVE_CAPABILITY_GROUND_DEBUG

@@ -102,6 +102,7 @@ engine_detail::ServicePlanning::begin(NavigationService& service,
         // after the acceptance boundary is a non-allocating move, including its optional owner.
         query.agent = selected->profile;
         work.motionSettings = selected->motionSettings;
+        work.motionSettings.routing.apply(query.pathfinding, query.agent.radius);
         if (selected->planningCancellation)
             selected->planningCancellation->store(true, std::memory_order_relaxed);
         implementation_->resetRequest(*selected);

@@ -1,0 +1,37 @@
+#pragma once
+#include <beyond_the_stars/motion/trajectory/smoothing_settings.h>
+
+namespace beyond_the_stars {
+class SmoothingSetup final {
+public:
+    SmoothingSetup& mode(SmoothingMode value) {
+        value_.mode = value;
+        return *this;
+    }
+    SmoothingSetup& maximumKnotOffset(float value) {
+        value_.maximumKnotOffset = value;
+        return *this;
+    }
+    SmoothingSetup& preferredClearance(float value) {
+        value_.preferredClearance = value;
+        return *this;
+    }
+    SmoothingSetup& curvatureWeight(float value) {
+        value_.curvatureWeight = value;
+        return *this;
+    }
+    SmoothingSetup& clearanceWeight(float value) {
+        value_.clearanceWeight = value;
+        return *this;
+    }
+    SmoothingSetup& iterations(std::size_t value) {
+        value_.iterations = value;
+        return *this;
+    }
+
+private:
+    friend class NavigationAgentSetup;
+    explicit SmoothingSetup(SmoothingSettings value) : value_(value) {}
+    SmoothingSettings value_;
+};
+} // namespace beyond_the_stars

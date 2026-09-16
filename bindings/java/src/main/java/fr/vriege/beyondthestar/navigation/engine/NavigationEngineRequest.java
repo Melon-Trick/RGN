@@ -1,5 +1,8 @@
 package fr.vriege.beyondthestar.navigation.engine;
 
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
@@ -84,9 +87,8 @@ public final class NavigationEngineRequest extends NativeResource {
             MemorySegment result = NativeMemory.structure(arena, NativeMemory.ENGINE_START_INFO_SIZE);
             nativeFunctions().engineRequestResult(handle(), result);
             return new NavigationEngineStart(
-                    result.get(java.lang.foreign.ValueLayout.JAVA_LONG, NativeAbi.EngineStartInfo.REQUEST_ID),
-                    NativeStatus.fromNative(
-                            result.get(java.lang.foreign.ValueLayout.JAVA_INT, NativeAbi.EngineStartInfo.PATH_STATUS)));
+                    result.get(JAVA_LONG, NativeAbi.EngineStartInfo.REQUEST_ID),
+                    NativeStatus.fromNative(result.get(JAVA_INT, NativeAbi.EngineStartInfo.PATH_STATUS)));
         }
     }
 

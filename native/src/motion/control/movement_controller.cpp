@@ -18,6 +18,8 @@
 #include <limits>
 #include <utility>
 
+#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
+
 namespace beyond_the_stars {
 namespace {
 
@@ -214,6 +216,24 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
     if (target->position != endpoint->position && target->curvature > 1.0e-6F)
         maximumSpeed =
             std::min(maximumSpeed, std::sqrt(agent.maximumAcceleration / target->curvature));
+    if (settings.motionPlan.smoothing.mode == SmoothingMode::comfort) {
+        // Account for bends BEFORE the look-ahead target, with enough distance to brake.
+        // The sampling budget is fixed; safety remains enforced by the retained swept oracle.
+        const float horizon =
+            std::min(length,
+                     cursor + settings.lookAheadDistance
+                         + currentVelocity.lengthSquared() / (2 * agent.maximumDeceleration));
+        for (int i = 0; i <= 16; ++i) {
+            const float along = std::lerp(cursor, horizon, static_cast<float>(i) / 16);
+            const auto future = trajectory.sample(along);
+            if (!future || future->curvature <= 1.e-6F)
+                continue;
+            const float lateralLimitSquared = agent.maximumAcceleration / future->curvature;
+            maximumSpeed = std::min(
+                maximumSpeed,
+                std::sqrt(lateralLimitSquared + 2 * agent.maximumDeceleration * (along - cursor)));
+        }
+    }
     const Vec3 requestedVelocity = direction * (maximumSpeed * slowdown);
     result.speedLimit = maximumSpeed;
     Vec3 velocityDelta = requestedVelocity - currentVelocity;

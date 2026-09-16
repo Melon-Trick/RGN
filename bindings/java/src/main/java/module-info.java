@@ -7,6 +7,8 @@ module fr.vriege.beyondthestar {
     exports fr.vriege.beyondthestar.navigation.engine.actions;
     exports fr.vriege.beyondthestar.navigation.ground;
     exports fr.vriege.beyondthestar.navigation.movement;
+    exports fr.vriege.beyondthestar.navigation.steering;
+    exports fr.vriege.beyondthestar.navigation.avoidance;
     exports fr.vriege.beyondthestar.navigation.query;
     exports fr.vriege.beyondthestar.navigation.query.corridor;
     exports fr.vriege.beyondthestar.navigation.query.policy;

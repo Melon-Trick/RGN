@@ -21,6 +21,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /** Dependency-free unit contract checks for immutable Java-side API values. */
 public final class JavaBindingContractTest {
@@ -64,7 +65,8 @@ public final class JavaBindingContractTest {
             MotionPlanStatus.FITTING_FAILED,
             MotionPlanStatus.COMPOSITE,
             MotionPlanStatus.CERTIFIED_PROVIDER,
-            MotionPlanStatus.BUDGET_EXCEEDED
+            MotionPlanStatus.BUDGET_EXCEEDED,
+            MotionPlanStatus.DISCRETE
         };
         TrajectoryFittingStatus[] fittingStatuses = {
             TrajectoryFittingStatus.NOT_ATTEMPTED, TrajectoryFittingStatus.SUCCESS,
@@ -81,7 +83,7 @@ public final class JavaBindingContractTest {
                         && TrajectoryFittingStatus.fromNative(6) == TrajectoryFittingStatus.UNKNOWN
                         && TrajectoryFittingStatus.fromNative(Integer.MAX_VALUE) == TrajectoryFittingStatus.UNKNOWN,
                 "an unknown fitter result must never claim success");
-        expectThrows(NullPointerException.class, () -> new MotionPlanDiagnostics(null, java.util.Optional.empty()));
+        expectThrows(NullPointerException.class, () -> new MotionPlanDiagnostics(null, Optional.empty()));
         expectThrows(
                 NullPointerException.class,
                 () -> new MotionPlanDiagnostics(TrajectoryFittingStatus.NOT_ATTEMPTED, null));
@@ -92,7 +94,7 @@ public final class JavaBindingContractTest {
         }
         require(
                 MotionPlanStatus.fromNative(-1) == MotionPlanStatus.UNKNOWN
-                        && MotionPlanStatus.fromNative(10) == MotionPlanStatus.UNKNOWN
+                        && MotionPlanStatus.fromNative(11) == MotionPlanStatus.UNKNOWN
                         && MotionPlanStatus.fromNative(Integer.MAX_VALUE) == MotionPlanStatus.UNKNOWN,
                 "an unknown motion-plan status must never claim certification");
         expectThrows(IllegalArgumentException.class, () -> new Vec3(Float.NaN, 0.0F, 0.0F));

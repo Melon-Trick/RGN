@@ -1,12 +1,26 @@
 package fr.vriege.beyondthestar;
 
+import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
+import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeLibraryLoader;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceSystem;
+import fr.vriege.beyondthestar.navigation.avoidance.ContextConfig;
+import fr.vriege.beyondthestar.navigation.avoidance.ContextSetup;
+import fr.vriege.beyondthestar.navigation.avoidance.ContextSteering;
+import fr.vriege.beyondthestar.navigation.avoidance.OrcaAvoidance;
+import fr.vriege.beyondthestar.navigation.avoidance.OrcaConfig;
+import fr.vriege.beyondthestar.navigation.avoidance.OrcaSetup;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigation;
@@ -15,6 +29,9 @@ import fr.vriege.beyondthestar.navigation.movement.MovementController;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.scheduler.NavigationScheduler;
 import fr.vriege.beyondthestar.navigation.scheduler.SchedulerConfig;
+import fr.vriege.beyondthestar.navigation.steering.SteeringConfig;
+import fr.vriege.beyondthestar.navigation.steering.SteeringObservation;
+import fr.vriege.beyondthestar.navigation.steering.SteeringSetup;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.navigation.world.NavigationWorld;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
@@ -24,11 +41,14 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
 
 /**
  * Root of the Java SDK and capability boundary for one native library instance.
  *
- * <p>Loading resolves every required ABI 1.14 function, reads the native version structure and rejects an
+ * <p>Loading resolves every required ABI 1.32 function, reads the native version structure and rejects an
  * incompatible binary immediately. The object itself owns no closeable native handle and is
  * intended to live for the duration of the process. Native libraries loaded by the JVM cannot be
  * reliably unloaded while SDK objects may still exist.</p>
@@ -41,6 +61,71 @@ import java.util.Objects;
  * @see #loadDefault()
  */
 public final class BeyondTheStars {
+    /** Creates an owned native OrcaAvoidance simulation.
+     * @param config complete solver policy
+     * @return empty native simulation
+     */
+    public OrcaAvoidance createOrcaAvoidance(OrcaConfig config) {
+        return createAvoidance(
+                config, NativeAvoidanceMemory::writeOrcaConfig, nativeFunctions::orcaCreate, OrcaAvoidance::new);
+    }
+
+    /** Creates a native ORCA simulation.
+     * @param configure solver settings
+     * @return empty native simulation
+     */
+    public OrcaAvoidance createOrcaAvoidance(Consumer<OrcaSetup> configure) {
+        return createOrcaAvoidance(OrcaConfig.configured(configure));
+    }
+    /** Creates a native ORCA simulation.
+     * @return empty simulation with native defaults */
+    public OrcaAvoidance createOrcaAvoidance() {
+        return createOrcaAvoidance(OrcaConfig.defaults());
+    }
+    /** Creates an owned native ContextSteering simulation.
+     * @param config complete solver policy
+     * @return empty native simulation
+     */
+    public ContextSteering createContextSteering(ContextConfig config) {
+        return createAvoidance(
+                config,
+                NativeAvoidanceMemory::writeContextConfig,
+                nativeFunctions::contextSteeringCreate,
+                ContextSteering::new);
+    }
+
+    /** Creates a native ContextSteering simulation.
+     * @param configure solver settings
+     * @return empty native simulation
+     */
+    public ContextSteering createContextSteering(Consumer<ContextSetup> configure) {
+        return createContextSteering(ContextConfig.configured(configure));
+    }
+    /** Creates a native ContextSteering simulation.
+     * @return empty simulation with native defaults */
+    public ContextSteering createContextSteering() {
+        return createContextSteering(ContextConfig.defaults());
+    }
+
+    private <C, T extends AvoidanceSystem> T createAvoidance(
+            C config,
+            BiFunction<Arena, C, MemorySegment> write,
+            BiConsumer<MemorySegment, MemorySegment> create,
+            BiFunction<NativeFunctions, MemorySegment, T> wrap) {
+        Objects.requireNonNull(config);
+        try (Arena arena = Arena.ofConfined()) {
+            var output = arena.allocate(ADDRESS);
+            create.accept(write.apply(arena, config), output);
+            var handle = output.get(ADDRESS, 0);
+            try {
+                return wrap.apply(nativeFunctions, handle);
+            } catch (RuntimeException | Error failure) {
+                nativeFunctions.avoidanceDestroy(handle);
+                throw failure;
+            }
+        }
+    }
+
     private final NativeFunctions nativeFunctions;
     private final NativeVersion version;
 
@@ -113,51 +198,29 @@ public final class BeyondTheStars {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.ENGINE_CREATE_INFO_SIZE);
             nativeConfig.set(
-                    java.lang.foreign.ValueLayout.JAVA_LONG,
+                    JAVA_LONG,
                     NativeAbi.EngineCreateInfo.MAXIMUM_DIAGNOSTIC_RECORDS,
                     config.maximumDiagnosticRecords());
+            nativeConfig.set(JAVA_LONG, NativeAbi.EngineCreateInfo.WORKER_COUNT, config.workerCount());
+            nativeConfig.set(JAVA_LONG, NativeAbi.EngineCreateInfo.MAXIMUM_QUEUED_JOBS, config.maximumQueuedJobs());
+            nativeConfig.set(JAVA_LONG, NativeAbi.EngineCreateInfo.MAXIMUM_CACHED_PATHS, config.maximumCachedPaths());
             nativeConfig.set(
-                    java.lang.foreign.ValueLayout.JAVA_LONG,
-                    NativeAbi.EngineCreateInfo.WORKER_COUNT,
-                    config.workerCount());
+                    JAVA_LONG, NativeAbi.EngineCreateInfo.MAXIMUM_CACHED_PATH_BYTES, config.maximumCachedPathBytes());
             nativeConfig.set(
-                    java.lang.foreign.ValueLayout.JAVA_LONG,
-                    NativeAbi.EngineCreateInfo.MAXIMUM_QUEUED_JOBS,
-                    config.maximumQueuedJobs());
+                    JAVA_LONG, NativeAbi.EngineCreateInfo.MAXIMUM_RETAINED_BYTES, config.maximumRetainedBytes());
             nativeConfig.set(
-                    java.lang.foreign.ValueLayout.JAVA_LONG,
-                    NativeAbi.EngineCreateInfo.MAXIMUM_CACHED_PATHS,
-                    config.maximumCachedPaths());
+                    JAVA_INT, NativeAbi.EngineCreateInfo.LOCAL_REBUILD_PRIORITY, config.localRebuildPriority());
             nativeConfig.set(
-                    java.lang.foreign.ValueLayout.JAVA_LONG,
-                    NativeAbi.EngineCreateInfo.MAXIMUM_CACHED_PATH_BYTES,
-                    config.maximumCachedPathBytes());
+                    JAVA_INT, NativeAbi.EngineCreateInfo.NEAR_AGENT_PRIORITY_BOOST, config.nearAgentPriorityBoost());
+            nativeConfig.set(JAVA_FLOAT, NativeAbi.EngineCreateInfo.NEAR_AGENT_DISTANCE, config.nearAgentDistance());
             nativeConfig.set(
-                    java.lang.foreign.ValueLayout.JAVA_LONG,
-                    NativeAbi.EngineCreateInfo.MAXIMUM_RETAINED_BYTES,
-                    config.maximumRetainedBytes());
+                    JAVA_FLOAT, NativeAbi.EngineCreateInfo.STATIONARY_OBSTACLE_SPEED, config.stationaryObstacleSpeed());
             nativeConfig.set(
-                    java.lang.foreign.ValueLayout.JAVA_INT,
-                    NativeAbi.EngineCreateInfo.LOCAL_REBUILD_PRIORITY,
-                    config.localRebuildPriority());
-            nativeConfig.set(
-                    java.lang.foreign.ValueLayout.JAVA_INT,
-                    NativeAbi.EngineCreateInfo.NEAR_AGENT_PRIORITY_BOOST,
-                    config.nearAgentPriorityBoost());
-            nativeConfig.set(
-                    java.lang.foreign.ValueLayout.JAVA_FLOAT,
-                    NativeAbi.EngineCreateInfo.NEAR_AGENT_DISTANCE,
-                    config.nearAgentDistance());
-            nativeConfig.set(
-                    java.lang.foreign.ValueLayout.JAVA_FLOAT,
-                    NativeAbi.EngineCreateInfo.STATIONARY_OBSTACLE_SPEED,
-                    config.stationaryObstacleSpeed());
-            nativeConfig.set(
-                    java.lang.foreign.ValueLayout.JAVA_FLOAT,
+                    JAVA_FLOAT,
                     NativeAbi.EngineCreateInfo.STATIONARY_OBSTACLE_SECONDS,
                     config.stationaryObstacleSeconds());
             nativeConfig.set(
-                    java.lang.foreign.ValueLayout.JAVA_FLOAT,
+                    JAVA_FLOAT,
                     NativeAbi.EngineCreateInfo.TEMPORARY_OBSTACLE_PADDING,
                     config.temporaryObstaclePadding());
             return new NavigationEngine(nativeFunctions, nativeFunctions.engineCreate(nativeConfig, arena));
@@ -223,16 +286,40 @@ public final class BeyondTheStars {
         Objects.requireNonNull(config, "config");
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.SCHEDULER_CONFIG_SIZE);
+            nativeConfig.set(JAVA_INT, NativeAbi.SchedulerConfig.WORKER_COUNT, config.workerCount());
             nativeConfig.set(
-                    java.lang.foreign.ValueLayout.JAVA_INT,
-                    NativeAbi.SchedulerConfig.WORKER_COUNT,
-                    config.workerCount());
-            nativeConfig.set(
-                    java.lang.foreign.ValueLayout.JAVA_LONG,
-                    NativeAbi.SchedulerConfig.MAXIMUM_QUEUED_QUERIES,
-                    config.maximumQueuedQueries());
+                    JAVA_LONG, NativeAbi.SchedulerConfig.MAXIMUM_QUEUED_QUERIES, config.maximumQueuedQueries());
             return new NavigationScheduler(nativeFunctions, nativeFunctions.schedulerCreate(nativeConfig, arena));
         }
+    }
+
+    /** Evaluates native local intent; the caller feeds it to avoidance and world constraints.
+     * @param observation current host state
+     * @param config local intent policy
+     * @return native preferred velocity before collision avoidance
+     */
+    public Vec3 steer(SteeringObservation observation, SteeringConfig config) {
+        Objects.requireNonNull(observation);
+        Objects.requireNonNull(config);
+        try (Arena arena = Arena.ofConfined()) {
+            var input = NativeMemory.structure(arena, NativeAbi.SteeringObservation.SIZE);
+            var policy = NativeMemory.structure(arena, NativeAbi.SteeringIntent.SIZE);
+            var output = arena.allocate(NativeAbi.Size.VEC3, 4);
+            NativeMemory.writeVec3(input, NativeAbi.SteeringObservation.POSITION, observation.position());
+            NativeMemory.writeVec3(input, NativeAbi.SteeringObservation.VELOCITY, observation.velocity());
+            NativeMemory.writeVec3(input, NativeAbi.SteeringObservation.FORWARD, observation.forward());
+            NativeMemory.writeSteering(policy, config);
+            nativeFunctions.steeringEvaluate(input, policy, output);
+            return NativeMemory.readVec3(output, 0);
+        }
+    }
+    /** Configures and evaluates one intent without a terminal build call.
+     * @param observation current host state
+     * @param configure configuration callback
+     * @return native preferred velocity before collision avoidance
+     */
+    public Vec3 steer(SteeringObservation observation, Consumer<SteeringSetup> configure) {
+        return steer(observation, SteeringSetup.configured(configure));
     }
 
     /**

@@ -4,6 +4,41 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 
 | Key | Type | Default | Range | Unit | Class | Description |
 |---|---:|---:|---:|---|---|---|
+| `avoidance.orca.timeStep` | float | `0.1` | 1e-06 .. 1000000 | s | setting | orca native avoidance timeStep; copied by its Java configuration. |
+| `avoidance.orca.neighbourDistance` | float | `15.0` | 0 .. 1000000 | world | setting | orca native avoidance neighbourDistance; copied by its Java configuration. |
+| `avoidance.orca.maximumNeighbours` | uint64 | `16` | 1 .. 1000000 | count | setting | orca native avoidance maximumNeighbours; copied by its Java configuration. |
+| `avoidance.orca.timeHorizon` | float | `5.0` | 1e-06 .. 1000000 | s | setting | orca native avoidance timeHorizon; copied by its Java configuration. |
+| `avoidance.orca.defaultRadius` | float | `0.5` | 0 .. 1000000 | world | setting | orca native avoidance defaultRadius; copied by its Java configuration. |
+| `avoidance.orca.defaultMaximumSpeed` | float | `2.0` | 0 .. 1000000 | world/s | setting | orca native avoidance defaultMaximumSpeed; copied by its Java configuration. |
+| `avoidance.orcaAgent.neighbourDistance` | float | `15.0` | 0 .. 1000000 | world | setting | orcaAgent native avoidance neighbourDistance; copied by its Java configuration. |
+| `avoidance.orcaAgent.maximumNeighbours` | uint64 | `16` | 1 .. 1000000 | count | setting | orcaAgent native avoidance maximumNeighbours; copied by its Java configuration. |
+| `avoidance.orcaAgent.timeHorizon` | float | `5.0` | 1e-06 .. 1000000 | s | setting | orcaAgent native avoidance timeHorizon; copied by its Java configuration. |
+| `avoidance.orcaAgent.radius` | float | `0.5` | 0 .. 1000000 | world | setting | orcaAgent native avoidance radius; copied by its Java configuration. |
+| `avoidance.orcaAgent.maximumSpeed` | float | `2.0` | 0 .. 1000000 | world/s | setting | orcaAgent native avoidance maximumSpeed; copied by its Java configuration. |
+| `avoidance.context.timeStep` | float | `0.05` | 1e-06 .. 1000000 | s | setting | context native avoidance timeStep; copied by its Java configuration. |
+| `avoidance.context.predictionTime` | float | `1.5` | 1e-06 .. 1000000 | s | setting | context native avoidance predictionTime; copied by its Java configuration. |
+| `avoidance.context.wallPadding` | float | `0.1` | 0 .. 1000000 | world | setting | context native avoidance wallPadding; copied by its Java configuration. |
+| `avoidance.context.pathWeight` | float | `2.0` | 1e-06 .. 1000000 | ratio | setting | context native avoidance pathWeight; copied by its Java configuration. |
+| `avoidance.context.velocityContinuityWeight` | float | `0.15` | 0 .. 1000000 | ratio | setting | context native avoidance velocityContinuityWeight; copied by its Java configuration. |
+| `avoidance.context.stuckSpeedThreshold` | float | `0.05` | 0 .. 1000000 | world/s | setting | context native avoidance stuckSpeedThreshold; copied by its Java configuration. |
+| `avoidance.context.stuckDuration` | float | `0.75` | 1e-06 .. 1000000 | s | setting | context native avoidance stuckDuration; copied by its Java configuration. |
+| `avoidance.context.recoveryDuration` | float | `1.0` | 1e-06 .. 1000000 | s | setting | context native avoidance recoveryDuration; copied by its Java configuration. |
+| `avoidance.context.maximumNeighbours` | uint64 | `64` | 1 .. 1000000 | count | setting | context native avoidance maximumNeighbours; copied by its Java configuration. |
+| `avoidance.contextAgent.radius` | float | `0.5` | 0 .. 1000000 | world | setting | contextAgent native avoidance radius; copied by its Java configuration. |
+| `avoidance.contextAgent.maximumSpeed` | float | `2.0` | 0 .. 1000000 | world/s | setting | contextAgent native avoidance maximumSpeed; copied by its Java configuration. |
+| `avoidance.contextAgent.maximumAcceleration` | float | `8.0` | 1e-06 .. 1000000 | world/s2 | setting | contextAgent native avoidance maximumAcceleration; copied by its Java configuration. |
+| `avoidance.contextAgent.priority` | float | `1.0` | 1e-06 .. 1000000 | ratio | setting | contextAgent native avoidance priority; copied by its Java configuration. |
+| `avoidance.pair.avoidanceWeight` | float | `8.0` | 0 .. 1000000 | ratio | setting | pair native avoidance avoidanceWeight; copied by its Java configuration. |
+| `avoidance.pair.repulsionWeight` | float | `1.0` | 0 .. 1000000 | ratio | setting | pair native avoidance repulsionWeight; copied by its Java configuration. |
+| `avoidance.pair.cohesionWeight` | float | `0.0` | 0 .. 1000000 | ratio | setting | pair native avoidance cohesionWeight; copied by its Java configuration. |
+| `avoidance.pair.repulsionDistance` | float | `2.0` | 0 .. 1000000 | world | setting | pair native avoidance repulsionDistance; copied by its Java configuration. |
+| `avoidance.pair.cohesionDistance` | float | `6.0` | 0 .. 1000000 | world | setting | pair native avoidance cohesionDistance; copied by its Java configuration. |
+| `trajectory.smoothing.mode` | int32 | `1` | 0 .. 2 | enum | setting | Optional smoothing mode; physical collision constraints remain mandatory. |
+| `trajectory.smoothing.maximumKnotOffset` | float | `1.5` | 1e-06 .. 1000000 | world | setting | Optional smoothing maximumKnotOffset; physical collision constraints remain mandatory. |
+| `trajectory.smoothing.preferredClearance` | float | `0.5` | 0 .. 1000000 | world | setting | Optional smoothing preferredClearance; physical collision constraints remain mandatory. |
+| `trajectory.smoothing.curvatureWeight` | float | `2` | 0 .. 1000000 | ratio | setting | Optional smoothing curvatureWeight; physical collision constraints remain mandatory. |
+| `trajectory.smoothing.clearanceWeight` | float | `1` | 0 .. 1000000 | ratio | setting | Optional smoothing clearanceWeight; physical collision constraints remain mandatory. |
+| `trajectory.smoothing.iterations` | uint64 | `8` | 1 .. 64 | iterations | setting | Optional smoothing iterations; physical collision constraints remain mandatory. |
 | `trajectory.ground.maximumSteeringRefinements` | uint64 | `8` | 1 .. 1000000 | iterations | soft_limit | Maximum reductions of an unsafe direct look-ahead steering shortcut. |
 | `trajectory.ground.maximumSurfaceDeviation` | float | `0.1` | 0 .. 1000000 | world | setting | Maximum certified deviation from the detailed Ground support surface; not permission to bridge steps. |
 | `trajectory.ground.maximumCorridorTriangles` | uint64 | `65536` | 1 .. 1000000000 | triangles | soft_limit | Maximum selected detail triangles preprocessed by the Ground motion certificate. Cross-snapshot candidate pair checks are also bounded to three times this value; exhaustion preserves local execution spans. |
@@ -13,7 +48,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `trajectory.fitting.maximumCurveDeviation` | float | `0.025` | 1e-06 .. 1000000 | world | setting | Maximum certified curve-to-chord deviation. |
 | `trajectory.fitting.maximumSamples` | uint64 | `65536` | 2 .. 1000000000 | samples | soft_limit | Trajectory sample allocation budget. |
 | `trajectory.fitting.maximumRepairIterations` | uint64 | `12` | 1 .. 1000000 | iterations | soft_limit | Maximum local tangent repairs. |
-| `pathfinding.search.algorithm` | int32 | `3` | 1 .. 4 | enum | setting | Default global search algorithm (Lazy Theta*). |
+| `pathfinding.search.algorithm` | int32 | `3` | 1 .. 5 | enum | setting | Default global search algorithm (Lazy Theta*). |
 | `pathfinding.search.heuristic` | int32 | `1` | 1 .. 2 | enum | setting | Default built-in distance heuristic (Euclidean). |
 | `pathfinding.search.heuristicWeight` | float | `1.0` | 0.0 .. 64.0 | ratio | setting | Multiplier applied to the distance estimate. |
 | `pathfinding.search.connectivity` | int32 | `26` | 6 .. 26 | neighbors | setting | Default voxel neighborhood connectivity. |
@@ -138,3 +173,10 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `runtime.transition.costPerUnit` | float | `1.0` | 0.0 .. 1000000.0 | cost/world | setting | Distance-based transition cost. |
 | `runtime.transition.maximumProviderPairs` | uint64 | `4096` | 1 .. 1000000000 | pairs | soft_limit | Automatic transition pair budget. |
 | `runtime.transition.maximumGeneratedTransitions` | uint64 | `4096` | 1 .. 1000000000 | transitions | soft_limit | Automatic transition output budget. |
+| `steering.intent.maximumSpeed` | float | `2.0` | 0.0 .. 1000000.0 | world/s | setting | Default maximumSpeed for local steering intent. |
+| `steering.intent.stoppingDistance` | float | `0.1` | 0.0 .. 1000000.0 | world | setting | Default stoppingDistance for local steering intent. |
+| `steering.intent.slowingDistance` | float | `2.0` | 0.0 .. 1000000.0 | world | setting | Default slowingDistance for local steering intent. |
+| `steering.intent.safeDistance` | float | `8.0` | 0.0 .. 1000000.0 | world | setting | Default safeDistance for local steering intent. |
+| `steering.intent.predictionSeconds` | float | `1.0` | 0.0 .. 1000000.0 | s | setting | Default predictionSeconds for local steering intent. |
+| `steering.intent.orbitRadius` | float | `4.0` | 0.0 .. 1000000.0 | world | setting | Default orbitRadius for local steering intent. |
+| `steering.intent.responseSeconds` | float | `1.0` | 0.0 .. 1000000.0 | s | setting | Default responseSeconds for local steering intent. |

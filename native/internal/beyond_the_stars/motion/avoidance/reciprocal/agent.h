@@ -71,6 +71,7 @@ class Agent {
   Vector3 newVelocity_;
   Vector3 position_;
   Vector3 prefVelocity_;
+  Vector3 velocityPlaneNormal_;
   Vector3 velocity_;
   ReciprocalSimulator *sim_;
   std::size_t id_;

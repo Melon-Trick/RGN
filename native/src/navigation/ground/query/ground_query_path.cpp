@@ -79,7 +79,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 	btsGroundQueryVcopy(startNode->pos, startPos);
 	startNode->setParentIndex(0);
 	startNode->cost = 0.0F;
-	startNode->total = btsGroundQueryVdist(startPos, endPos) * heuristicScale;
+	startNode->total = filter->uniformCost() ? 0.F : btsGroundQueryVdist(startPos, endPos) * heuristicScale;
 	startNode->id = startRef;
 	startNode->setFlags(BTS_GROUND_QUERY_NODE_OPEN);
 	m_openList->push(startNode);
@@ -144,7 +144,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 			// deal explicitly with crossing tile boundaries
 			unsigned char crossSide = 0;
 			if (bestTile->links[i].side != 0xff)
-				crossSide = bestTile->links[i].side >> 1;
+				crossSide = static_cast<unsigned char>(static_cast<unsigned int>(bestTile->links[i].side) >> 1U);
 
 			// get the node
 			btsGroundQueryNode* neighbourNode = m_nodePool->getNode(neighbourRef, crossSide);
@@ -193,7 +193,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 				heuristic = btsGroundQueryVdist(neighbourNode->pos, endPos)*heuristicScale;
 			}
 
-			const float total = cost + heuristic;
+			const float total = cost + (filter->uniformCost() ? 0.F : heuristic);
 
 			// The node is already in open list and the new result is worse, skip.
 			if ((neighbourNode->flags & BTS_GROUND_QUERY_NODE_OPEN) && total >= neighbourNode->total)

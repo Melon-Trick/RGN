@@ -23,7 +23,9 @@ public enum MotionPlanStatus {
     /** Prepared storage was rejected by the retained-payload budget; never executable. */
     BUDGET_EXCEEDED,
     /** A newer native runtime returned a status this binding does not interpret. Never certifies a curve. */
-    UNKNOWN;
+    UNKNOWN,
+    /** Requested discrete following with retained support checks. */
+    DISCRETE;
 
     /**
      * Decodes the explicit ABI values without relying on Java enum order.
@@ -43,6 +45,7 @@ public enum MotionPlanStatus {
             case 7 -> COMPOSITE;
             case 8 -> CERTIFIED_PROVIDER;
             case 9 -> BUDGET_EXCEEDED;
+            case 10 -> DISCRETE;
             default -> UNKNOWN;
         };
     }

@@ -134,6 +134,26 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.engine_connect_guided_regions = &bts_navigation_engine_connect_guided_regions;
     api.engine_build_ground_lod = &bts_navigation_engine_build_ground_lod;
 
+    api.trajectory_create_configured = &bts_navigation_trajectory_create_configured;
+    api.movement_set_trajectory_configured = &bts_movement_controller_set_trajectory_configured;
+    api.steering_evaluate = &bts_steering_evaluate;
+    api.orca_create = &bts_orca_create;
+    api.context_steering_create = &bts_context_steering_create;
+    api.avoidance_destroy = &bts_avoidance_destroy;
+    api.orca_add_agent = &bts_orca_add_agent;
+    api.context_steering_add_agent = &bts_context_steering_add_agent;
+    api.context_steering_add_obstacle = &bts_context_steering_add_obstacle;
+    api.avoidance_remove_agent = &bts_avoidance_remove_agent;
+    api.avoidance_get_agent_count = &bts_avoidance_get_agent_count;
+    api.avoidance_set_position = &bts_avoidance_set_position;
+    api.avoidance_set_preferred_velocity = &bts_avoidance_set_preferred_velocity;
+    api.context_steering_set_velocity = &bts_context_steering_set_velocity;
+    api.avoidance_set_shape = &bts_avoidance_set_shape;
+    api.avoidance_get_agent_state = &bts_avoidance_get_agent_state;
+    api.avoidance_step = &bts_avoidance_step;
+    api.context_steering_set_pair = &bts_context_steering_set_pair;
+    api.context_steering_clear_pair = &bts_context_steering_clear_pair;
+    api.avoidance_set_intent = &bts_avoidance_set_intent;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

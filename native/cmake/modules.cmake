@@ -160,7 +160,7 @@ bts_add_native_module(bts_observability PRODUCT
     DEPENDS foundation world planning
     SOURCES ${BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES})
 bts_add_native_module(bts_motion PRODUCT
-    OWNS motion/trajectory motion/following motion/control motion/agent motion/actions motion/models
+    OWNS motion/trajectory motion/following motion/control motion/agent motion/actions motion/models motion/intent
     DEPENDS foundation world planning
     SOURCES ${BEYONDTHESTARS_NATIVE_MOTION_SOURCES})
 bts_add_native_module(bts_runtime PRODUCT
@@ -180,7 +180,7 @@ bts_add_native_module(bts_plugins PRODUCT
 bts_add_native_module(bts_avoidance PRODUCT
     FEATURE BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE
     OWNS motion/avoidance
-    DEPENDS foundation world
+    DEPENDS foundation world motion
     SOURCES ${BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES}
     SYSTEM_INCLUDES
         "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/motion/avoidance/reciprocal")
@@ -224,11 +224,15 @@ bts_add_native_module(bts_c_api
     BOUNDARY c_api
     OWNS ffi
     DEPENDS foundation world planning providers observability runtime registry engine motion
-    OPTIONAL_DEPENDS ground ground_streaming
+    OPTIONAL_DEPENDS ground ground_streaming avoidance
     SOURCES ${BEYONDTHESTARS_NATIVE_C_API_SOURCES})
 target_compile_definitions(bts_c_api PRIVATE
     BTS_NATIVE_BUILDING_LIBRARY=1
     BTS_NATIVE_SHARED=1)
+
+if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
+    target_compile_definitions(bts_c_api PRIVATE BEYONDTHESTARS_HAS_AVOIDANCE=1)
+endif()
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     target_compile_definitions(bts_c_api PRIVATE BEYONDTHESTARS_HAS_GROUND=1)

@@ -17,15 +17,16 @@
 // 3. This notice may not be removed or altered from any source distribution.
 //
 #include <cstddef>
+#include <new> // IWYU pragma: keep -- required for placement new.
 #include <float.h>
+#include <utility>
+
 #include "ground_query.h"
+#include "ground_query_allocation.h"
+#include "ground_query_common.h"
 #include "ground_query_mesh.h"
 #include "ground_query_node.h"
-#include "ground_query_common.h"
-#include "ground_query_allocation.h"
 #include "ground_query_status.h"
-#include <new>
-#include <utility>
 
 namespace
 {
@@ -106,10 +107,11 @@ bool btsGroundQueryQueryFilter::passFilter(const btsGroundQueryPolyRef /*ref*/,
 
 float btsGroundQueryQueryFilter::getCost(const float* pa, const float* pb,
 							 const btsGroundQueryPolyRef /*prevRef*/, const btsGroundQueryMeshTile* /*prevTile*/, const btsGroundQueryPoly* /*prevPoly*/,
-							 const btsGroundQueryPolyRef /*curRef*/, const btsGroundQueryMeshTile* /*curTile*/, const btsGroundQueryPoly* curPoly,
+							 const btsGroundQueryPolyRef curRef, const btsGroundQueryMeshTile* /*curTile*/, const btsGroundQueryPoly* curPoly,
 							 const btsGroundQueryPolyRef /*nextRef*/, const btsGroundQueryMeshTile* /*nextTile*/, const btsGroundQueryPoly* /*nextPoly*/) const
 {
-	return btsGroundQueryVdist(pa, pb) * m_areaCost[curPoly->getArea()];
+	const float base = btsGroundQueryVdist(pa, pb) * m_areaCost[curPoly->getArea()];
+    return m_costCallback ? m_costCallback(m_costContext, pa, pb, curRef, curPoly, base) : base;
 }
 
 
@@ -181,7 +183,7 @@ std::size_t btsGroundQueryNavMeshQuery::retainedBytes() const noexcept
 btsGroundQueryStatus btsGroundQueryNavMeshQuery::init(const btsGroundQueryNavMesh* nav, const int maxNodes)
 {
 	if (!nav || maxNodes <= 0 || maxNodes > BTS_GROUND_QUERY_NULL_IDX
-		|| maxNodes > (1 << BTS_GROUND_QUERY_NODE_PARENT_BITS) - 1)
+		|| static_cast<unsigned int>(maxNodes) > (1U << static_cast<unsigned int>(BTS_GROUND_QUERY_NODE_PARENT_BITS)) - 1U)
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 
 	btsGroundQueryNodePool* replacementNodePool = nullptr;

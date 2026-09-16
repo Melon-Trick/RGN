@@ -7,6 +7,21 @@ namespace beyond_the_stars::pathfinding_detail {
 
 PathResult executeSearch(const PreparedPathQuery& query, SearchAlgorithm algorithm) {
     switch (algorithm) {
+        case SearchAlgorithm::dijkstra: {
+            auto policy = query.options;
+            policy.search.algorithm = SearchAlgorithm::dijkstra;
+            policy.search.heuristicWeight = 0;
+            const PreparedPathQuery uniform{query.volume,
+                                            query.requestedStart,
+                                            query.requestedGoal,
+                                            policy,
+                                            query.start,
+                                            query.goal,
+                                            query.revision,
+                                            nullptr,
+                                            query.scratch};
+            return runAStar(uniform);
+        }
         case SearchAlgorithm::aStar:
             return runAStar(query);
         case SearchAlgorithm::thetaStar:

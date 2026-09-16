@@ -12,6 +12,7 @@
 #include "../../tools/scene/obj_mesh.h"
 #include "beyond_the_stars/engine/configuration/navigation_link_setup.h"
 #include "beyond_the_stars/engine/navigation_engine_settings.h"
+#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
 #include "beyond_the_stars/navigation/foundation/navigation_domain.h"
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
 #include "beyond_the_stars/planning/core/navigation_domain_route.h"
@@ -69,6 +70,21 @@ void factories() {
     check(agent.has_value(), "fluent agent must be created");
     check(static_cast<bool>(engine.navigate(*agent, {1, 1, 1}, {3, 3, 1})),
           "fluent volume route missing");
+    check(!engine.agent([](auto& a) { a.smoothing([](auto& s) { s.iterations(65); }); }),
+          "invalid smoothing callback must be rejected before publication");
+    const auto comfortable = engine.agent([](auto& a) {
+        a.radius(.2F)
+            .height(1)
+            .flight()
+            .smoothing([](auto& s) {
+                s.mode(SmoothingMode::comfort).maximumKnotOffset(.5F).curvatureWeight(4);
+            })
+            .routing([](auto& r) {
+                r.extraClearance(.1F).clearanceWeight(2).slopeWeight(1).actionWeight(3);
+            });
+    });
+    check(comfortable && engine.navigate(*comfortable, {1, 1, 1}, {3, 3, 1}),
+          "configured motion must reach the volume through Engine");
     const auto walker = engine.agent([](auto& a) { a.radius(.2F).height(1); });
     const auto revoked = engine.agent(
         [](auto& a) { a.radius(.2F).height(1).flight().domains({navigation_domains::ground}); });

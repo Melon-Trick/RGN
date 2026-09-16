@@ -8,6 +8,7 @@ import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.scheduler.NavigationScheduler;
 import fr.vriege.beyondthestar.navigation.trajectory.NavigationTrajectory;
+import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeResource;
@@ -122,15 +123,30 @@ public final class NavigationVolume extends NativeResource {
      * @throws NativeException if fitting or collision validation fails
      */
     public NavigationTrajectory createTrajectory(NavigationPath path, TrajectoryConfig config) {
+        return createTrajectory(path, config, null);
+    }
+    /** Builds with explicit smoothing using the native fitter.
+     * @param path source route
+     * @param config certification policy
+     * @param smoothing comfort preferences, or null for legacy rounded fitting
+     * @return owned native trajectory
+     */
+    public NavigationTrajectory createTrajectory(
+            NavigationPath path, TrajectoryConfig config, SmoothingConfig smoothing) {
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(config, "config");
         requireSameLibrary(path);
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_CONFIG_SIZE);
             NativeMemory.writeTrajectoryConfig(nativeConfig, config);
+            MemorySegment nativeSmoothing = arena.allocate(24, 4);
+            if (smoothing != null) NativeMemory.writeSmoothingConfig(nativeSmoothing, smoothing);
             return new NavigationTrajectory(
                     nativeFunctions(),
-                    nativeFunctions().trajectoryCreate(handleOf(path), handle(), nativeConfig, arena),
+                    smoothing == null
+                            ? nativeFunctions().trajectoryCreate(handleOf(path), handle(), nativeConfig, arena)
+                            : nativeFunctions()
+                                    .trajectoryCreate(handleOf(path), handle(), nativeConfig, nativeSmoothing, arena),
                     path,
                     this);
         }

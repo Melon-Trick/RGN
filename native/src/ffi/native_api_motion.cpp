@@ -34,16 +34,28 @@ bts_navigation_trajectory_create(const BtsNavigationPath* path,
                                  const BtsNavigationVolume* volume,
                                  const BtsNavigationTrajectorySettings* settings,
                                  BtsNavigationTrajectory** output_trajectory) {
+    const BtsSmoothingSettings smoothing = BTS_SMOOTHING_SETTINGS_INIT;
+    return bts_navigation_trajectory_create_configured(
+        path, volume, settings, &smoothing, output_trajectory);
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_trajectory_create_configured(const BtsNavigationPath* path,
+                                            const BtsNavigationVolume* volume,
+                                            const BtsNavigationTrajectorySettings* settings,
+                                            const BtsSmoothingSettings* smoothing,
+                                            BtsNavigationTrajectory** output_trajectory) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
     if (!output_trajectory)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "output trajectory is null");
     *output_trajectory = nullptr;
     const auto convertedSettings = convertTrajectorySettings(settings);
-    if (!path || !volume || !volume->value || !convertedSettings)
+    const auto preferences = convertSmoothingSettings(smoothing);
+    if (!path || !volume || !volume->value || !convertedSettings || !preferences)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid trajectory request");
     return protect([&]() -> BtsNavigationStatus {
-        auto built = NavigationTrajectory::build(path->value, *volume->value, *convertedSettings);
+        auto built = NavigationTrajectory::build(
+            path->value, *volume->value, *convertedSettings, *preferences);
         if (!built)
             return fail(BTS_NAVIGATION_BUILD_FAILED,
                         built.message.empty() ? "trajectory build failed" : built.message);
@@ -131,14 +143,26 @@ bts_movement_controller_set_trajectory(BtsMovementController* controller,
                                        const BtsNavigationPath* path,
                                        const BtsNavigationVolume* volume,
                                        const BtsNavigationTrajectorySettings* settings) {
+    const BtsSmoothingSettings smoothing = BTS_SMOOTHING_SETTINGS_INIT;
+    return bts_movement_controller_set_trajectory_configured(
+        controller, path, volume, settings, &smoothing);
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_movement_controller_set_trajectory_configured(BtsMovementController* controller,
+                                                  const BtsNavigationPath* path,
+                                                  const BtsNavigationVolume* volume,
+                                                  const BtsNavigationTrajectorySettings* settings,
+                                                  const BtsSmoothingSettings* smoothing) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
     const auto convertedSettings = convertTrajectorySettings(settings);
+    const auto preferences = convertSmoothingSettings(smoothing);
     if (!controller || !controller->value || !path || !volume || !volume->value
-        || !convertedSettings)
+        || !convertedSettings || !preferences)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid movement trajectory request");
     return protect([&]() -> BtsNavigationStatus {
-        auto built = NavigationTrajectory::build(path->value, *volume->value, *convertedSettings);
+        auto built = NavigationTrajectory::build(
+            path->value, *volume->value, *convertedSettings, *preferences);
         if (!built)
             return fail(BTS_NAVIGATION_BUILD_FAILED,
                         built.message.empty() ? "movement trajectory build failed" : built.message);

@@ -20,7 +20,8 @@ float estimateCost(Int3 from, Int3 to, Heuristic heuristic, float voxelSize) noe
 }
 
 float estimateCost(const PreparedPathQuery& query, Int3 from, Int3 to) noexcept {
-    if (query.options.policies.heuristicCalculator) {
+    if (query.options.search.algorithm != SearchAlgorithm::dijkstra
+        && query.options.policies.heuristicCalculator) {
         const float value = query.options.policies.heuristicCalculator->estimate(
             from, to, query.volume.voxelSize());
         return std::isfinite(value) && value >= 0.0F ? value

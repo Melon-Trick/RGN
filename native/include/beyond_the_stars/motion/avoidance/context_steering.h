@@ -1,61 +1,12 @@
 #pragma once
-
+#include <beyond_the_stars/motion/avoidance/avoidance_setup.h> // IWYU pragma: export
 #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 
 #include <memory>
 #include <optional>
 
 namespace beyond_the_stars {
-
-/// Application-defined group used to select pairwise steering policy.
-using SteeringGroupId = std::uint64_t;
-
-/// Pair-specific social/avoidance weights between two agents.
-struct ContextPairParameters {
-    float avoidanceWeight{8.0F};
-    float repulsionWeight{1.0F};
-    float cohesionWeight{};
-    float repulsionDistance{2.0F};
-    float cohesionDistance{6.0F};
-    bool ignore{};
-
-    [[nodiscard]] bool valid() const noexcept;
-};
-
-/// Global prediction, wall and stuck-recovery policy.
-struct ContextSteeringSettings {
-    float timeStep{0.05F};
-    float predictionTime{1.5F};
-    float wallPadding{0.1F};
-    float pathWeight{2.0F};
-    float velocityContinuityWeight{0.15F};
-    float stuckSpeedThreshold{0.05F};
-    float stuckDuration{0.75F};
-    float recoveryDuration{1.0F};
-    std::size_t maximumNeighbours{64};
-    ContextPairParameters defaultPair{};
-
-    [[nodiscard]] bool valid() const noexcept;
-};
-
-/// Per-agent shape, dynamics, priority and ownership policy.
-struct ContextSteeringAgentSettings {
-    float radius{0.5F};
-    std::optional<NavigationShape> shape;
-    float maximumSpeed{2.0F};
-    float maximumAcceleration{8.0F};
-    float priority{1.0F};
-    SteeringGroupId group{};
-    bool externallyControlled{};
-
-    [[nodiscard]] bool valid() const noexcept;
-    [[nodiscard]] NavigationShape collisionShape() const noexcept {
-        return shape.value_or(NavigationShape::sphere(radius));
-    }
-    [[nodiscard]] float wallClearance() const noexcept {
-        return collisionShape().boundingRadius();
-    }
-};
 
 /// Observable simulation state for one steering agent.
 struct ContextSteeringAgentState {
@@ -77,11 +28,27 @@ struct ContextSteeringAgentState {
 /// maximumNeighbours bounds local evaluation. Prediction/recovery horizons and all weights are
 /// policy values that must be centralized in configuration profiles before this strategy is marked
 /// debt-free.
-class ContextSteeringSystem final {
+class ContextSteeringSystem final : public ISteeringAgents {
 public:
     /// Constructs an empty system with owned settings.
     explicit ContextSteeringSystem(ContextSteeringSettings settings = {});
-    ~ContextSteeringSystem();
+    /// Configures the native solver without a terminal build operation.
+    template <class Configure>
+        requires std::invocable<Configure, ContextSetup&>
+    explicit ContextSteeringSystem(Configure&& configure)
+        : ContextSteeringSystem(
+              avoidance_detail::configureSettings<ContextSteeringSettings, ContextSetup>(
+                  std::forward<Configure>(configure))) {}
+    /// Registers an agent with a complete native policy callback.
+    template <class Configure>
+        requires std::invocable<Configure, ContextAgentSetup&>
+    [[nodiscard]] std::optional<AgentId> addAgent(Vec3 position, Configure&& configure) {
+        return addAgent(
+            position,
+            avoidance_detail::configureSettings<ContextSteeringAgentSettings, ContextAgentSetup>(
+                std::forward<Configure>(configure)));
+    }
+    ~ContextSteeringSystem() override;
     ContextSteeringSystem(ContextSteeringSystem&&) noexcept;
     ContextSteeringSystem& operator=(ContextSteeringSystem&&) noexcept;
     ContextSteeringSystem(const ContextSteeringSystem&) = delete;
@@ -94,10 +61,22 @@ public:
     addObstacle(Vec3 position, NavigationShape shape, Vec3 velocity = {});
     bool removeAgent(AgentId id);
     bool setPosition(AgentId id, Vec3 position);
-    bool setPreferredVelocity(AgentId id, Vec3 velocity);
+    bool setPreferredVelocity(AgentId id, Vec3 velocity) override;
+    [[nodiscard]] std::optional<Vec3> position(AgentId id) const override;
+    [[nodiscard]] std::optional<Vec3> velocity(AgentId id) const override;
     bool setVelocity(AgentId id, Vec3 velocity);
     bool setShape(AgentId id, NavigationShape shape);
     bool setPairParameters(AgentId observer, AgentId neighbour, ContextPairParameters parameters);
+    /// Configures a directed native pair override.
+    template <class Configure>
+        requires std::invocable<Configure, PairSetup&>
+    bool setPairParameters(AgentId observer, AgentId neighbour, Configure&& configure) {
+        return setPairParameters(
+            observer,
+            neighbour,
+            avoidance_detail::configureSettings<ContextPairParameters, PairSetup>(
+                std::forward<Configure>(configure)));
+    }
     bool clearPairParameters(AgentId observer, AgentId neighbour);
     [[nodiscard]] std::optional<ContextSteeringAgentState> state(AgentId id) const;
     [[nodiscard]] std::size_t agentCount() const noexcept;

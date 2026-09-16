@@ -6,10 +6,10 @@
 namespace beyond_the_stars {
 
 bool SearchPolicy::valid() const noexcept {
-    const bool knownAlgorithm = algorithm == SearchAlgorithm::aStar
-                                || algorithm == SearchAlgorithm::thetaStar
-                                || algorithm == SearchAlgorithm::lazyThetaStar
-                                || algorithm == SearchAlgorithm::kinematicAStar;
+    const bool knownAlgorithm =
+        algorithm == SearchAlgorithm::aStar || algorithm == SearchAlgorithm::thetaStar
+        || algorithm == SearchAlgorithm::lazyThetaStar
+        || algorithm == SearchAlgorithm::kinematicAStar || algorithm == SearchAlgorithm::dijkstra;
     const bool knownHeuristic =
         heuristic == Heuristic::euclidean || heuristic == Heuristic::manhattan;
     return knownAlgorithm && knownHeuristic && std::isfinite(heuristicWeight)
@@ -22,7 +22,8 @@ bool TraversalPolicy::valid() const noexcept {
     return std::isfinite(agentRadius) && agentRadius >= 0.0F && std::isfinite(preferredClearance)
            && preferredClearance >= 0.0F && std::isfinite(clearanceWeight)
            && clearanceWeight >= 0.0F && std::isfinite(fixedTraversalCost)
-           && fixedTraversalCost >= 0.0F;
+           && fixedTraversalCost >= 0.0F && std::isfinite(slopeWeight) && slopeWeight >= 0
+           && std::isfinite(actionWeight) && actionWeight >= 0;
 }
 
 bool PostProcessPolicy::valid() const noexcept {

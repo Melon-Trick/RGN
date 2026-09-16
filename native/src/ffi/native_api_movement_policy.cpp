@@ -10,7 +10,22 @@
 #include <optional>
 #include <utility>
 
+#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
+
 namespace beyond_the_stars::ffi_detail {
+
+std::optional<SmoothingSettings>
+convertSmoothingSettings(const BtsSmoothingSettings* policy) noexcept {
+    if (!policy)
+        return std::nullopt;
+    SmoothingSettings value{static_cast<SmoothingMode>(policy->mode),
+                            policy->maximum_knot_offset,
+                            policy->preferred_clearance,
+                            policy->curvature_weight,
+                            policy->clearance_weight,
+                            policy->iterations};
+    return value.valid() ? std::optional{value} : std::nullopt;
+}
 
 std::optional<NavigationTrajectorySettings>
 convertTrajectorySettings(const BtsNavigationTrajectorySettings* settings) noexcept {
@@ -84,10 +99,10 @@ convertMovementSettings(const BtsMovementControllerSettings* settings) noexcept 
     if (settings->struct_size > offsetof(BtsMovementControllerSettings, motion_plan)) {
         if (!hasField(settings,
                       offsetof(BtsMovementControllerSettings, motion_plan),
-                      sizeof(settings->motion_plan)))
+                      offsetof(BtsMotionPlanSettings, smoothing)))
             return std::nullopt;
         const auto& motion = settings->motion_plan;
-        if (!validStructure(&motion, sizeof(BtsMotionPlanSettings))
+        if (!validStructure(&motion, offsetof(BtsMotionPlanSettings, smoothing))
             || motion.maximum_steering_refinements > std::numeric_limits<std::size_t>::max()
             || motion.maximum_corridor_triangles > std::numeric_limits<std::size_t>::max())
             return std::nullopt;
@@ -100,6 +115,25 @@ convertMovementSettings(const BtsMovementControllerSettings* settings) noexcept 
         converted.motionPlan.maximumSurfaceDeviation = motion.maximum_surface_deviation;
         converted.motionPlan.maximumCorridorTriangles =
             static_cast<std::size_t>(motion.maximum_corridor_triangles);
+        if (motion.struct_size > offsetof(BtsMotionPlanSettings, smoothing)) {
+            if (!hasField(settings,
+                          offsetof(BtsMovementControllerSettings, motion_plan),
+                          sizeof(BtsMotionPlanSettings))
+                || !hasField(
+                    &motion, offsetof(BtsMotionPlanSettings, smoothing), sizeof(motion.smoothing)))
+                return std::nullopt;
+            if (!hasField(
+                    &motion, offsetof(BtsMotionPlanSettings, routing), sizeof(motion.routing)))
+                return std::nullopt;
+            const auto smoothing = convertSmoothingSettings(&motion.smoothing);
+            if (!smoothing)
+                return std::nullopt;
+            converted.motionPlan.smoothing = *smoothing;
+            converted.motionPlan.routing = {motion.routing.extra_clearance,
+                                            motion.routing.clearance_weight,
+                                            motion.routing.slope_weight,
+                                            motion.routing.action_weight};
+        }
     }
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }

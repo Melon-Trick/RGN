@@ -24,6 +24,8 @@ PathResult executeVolumePlanner(
 
 std::string defaultPlannerName(SearchAlgorithm algorithm) {
     switch (algorithm) {
+        case SearchAlgorithm::dijkstra:
+            return "dijkstra";
         case SearchAlgorithm::aStar:
             return "a-star";
         case SearchAlgorithm::thetaStar:

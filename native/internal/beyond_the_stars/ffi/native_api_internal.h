@@ -210,6 +210,8 @@ convertQuery(const BtsNavigationPathQuery* query) noexcept;
                                              BtsNavigationPath** outputPath) noexcept;
 [[nodiscard]] std::optional<NavigationTrajectorySettings>
 convertTrajectorySettings(const BtsNavigationTrajectorySettings* settings) noexcept;
+[[nodiscard]] std::optional<SmoothingSettings>
+convertSmoothingSettings(const BtsSmoothingSettings* policy) noexcept;
 [[nodiscard]] std::optional<NavigationAgentProfile>
 convertAgentProfile(const BtsNavigationAgentProfile* profile);
 [[nodiscard]] std::optional<MovementControllerSettings>

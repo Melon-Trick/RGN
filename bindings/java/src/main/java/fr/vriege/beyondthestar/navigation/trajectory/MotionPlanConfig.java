@@ -4,9 +4,11 @@ import fr.vriege.beyondthestar.internal.NavigationDefaults;
 import java.util.Objects;
 
 /**
- * Native policy for certifying and following an Engine's active Ground segment.
+ * Native policy for certifying and following an Engine segment in any supported domain.
  * No fitting or corridor inference is performed in Java.
  *
+ * @param routing soft route decisions
+ * @param smoothing geometric comfort preferences
  * @param fitting curve policy; its radius is EXTRA clearance beyond the agent dimensions baked into Ground
  * @param maximumSteeringRefinements maximum look-ahead reductions when the direct steering chord is unsafe
  * @param maximumSurfaceDeviation extra vertical allowance beyond the recorded raster resolution, in world units
@@ -17,10 +19,14 @@ public record MotionPlanConfig(
         TrajectoryConfig fitting,
         long maximumSteeringRefinements,
         float maximumSurfaceDeviation,
-        long maximumCorridorTriangles) {
+        long maximumCorridorTriangles,
+        SmoothingConfig smoothing,
+        RoutePreferences routing) {
     /** Validates the native policy and requires a non-null fitting configuration. */
     public MotionPlanConfig {
         Objects.requireNonNull(fitting, "fitting");
+        Objects.requireNonNull(smoothing, "smoothing");
+        Objects.requireNonNull(routing, "routing");
         if (maximumSteeringRefinements <= 0
                 || maximumCorridorTriangles <= 0
                 || !Float.isFinite(maximumSurfaceDeviation)
@@ -29,6 +35,46 @@ public record MotionPlanConfig(
         }
     }
 
+    /** Preserves the pre-smoothing constructor with rounded fitting.
+     * @param fitting fitting limits
+     * @param maximumSteeringRefinements steering budget
+     * @param maximumSurfaceDeviation vertical band
+     * @param maximumCorridorTriangles geometry budget
+     */
+    public MotionPlanConfig(
+            TrajectoryConfig fitting,
+            long maximumSteeringRefinements,
+            float maximumSurfaceDeviation,
+            long maximumCorridorTriangles) {
+        this(
+                fitting,
+                maximumSteeringRefinements,
+                maximumSurfaceDeviation,
+                maximumCorridorTriangles,
+                SmoothingConfig.defaults(),
+                RoutePreferences.defaults());
+    }
+    /** Replaces smoothing, retaining every other setting.
+     * @param value smoothing preferences
+     * @return modified configuration
+     */
+    public MotionPlanConfig withSmoothing(SmoothingConfig value) {
+        return new MotionPlanConfig(
+                fitting, maximumSteeringRefinements, maximumSurfaceDeviation, maximumCorridorTriangles, value, routing);
+    }
+    /** Replaces route preferences.
+     * @param value soft preferences
+     * @return modified configuration
+     */
+    public MotionPlanConfig withRouting(RoutePreferences value) {
+        return new MotionPlanConfig(
+                fitting,
+                maximumSteeringRefinements,
+                maximumSurfaceDeviation,
+                maximumCorridorTriangles,
+                smoothing,
+                value);
+    }
     /**
      * Returns the schema-generated native policy.
      * @return canonical motion-plan defaults
@@ -48,7 +94,12 @@ public record MotionPlanConfig(
      */
     public MotionPlanConfig withFitting(TrajectoryConfig value) {
         return new MotionPlanConfig(
-                value, maximumSteeringRefinements, maximumSurfaceDeviation, maximumCorridorTriangles);
+                value,
+                maximumSteeringRefinements,
+                maximumSurfaceDeviation,
+                maximumCorridorTriangles,
+                smoothing,
+                routing);
     }
 
     /**
@@ -57,7 +108,8 @@ public record MotionPlanConfig(
      * @return modified immutable configuration
      */
     public MotionPlanConfig withMaximumSteeringRefinements(long value) {
-        return new MotionPlanConfig(fitting, value, maximumSurfaceDeviation, maximumCorridorTriangles);
+        return new MotionPlanConfig(
+                fitting, value, maximumSurfaceDeviation, maximumCorridorTriangles, smoothing, routing);
     }
 
     /**
@@ -66,7 +118,8 @@ public record MotionPlanConfig(
      * @return modified immutable configuration
      */
     public MotionPlanConfig withMaximumSurfaceDeviation(float value) {
-        return new MotionPlanConfig(fitting, maximumSteeringRefinements, value, maximumCorridorTriangles);
+        return new MotionPlanConfig(
+                fitting, maximumSteeringRefinements, value, maximumCorridorTriangles, smoothing, routing);
     }
 
     /**
@@ -75,6 +128,7 @@ public record MotionPlanConfig(
      * @return modified immutable configuration
      */
     public MotionPlanConfig withMaximumCorridorTriangles(long value) {
-        return new MotionPlanConfig(fitting, maximumSteeringRefinements, maximumSurfaceDeviation, value);
+        return new MotionPlanConfig(
+                fitting, maximumSteeringRefinements, maximumSurfaceDeviation, value, smoothing, routing);
     }
 }

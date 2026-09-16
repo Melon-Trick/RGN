@@ -3,6 +3,7 @@
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_state.h>
 #include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
+#include <beyond_the_stars/navigation/ground/ground_route_cost.h>
 #include <beyond_the_stars/navigation/ground/ground_surface_rounding.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -117,9 +118,22 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
     const float extent[3]{
         horizontalProjectionExtent, verticalProjectionExtent, horizontalProjectionExtent};
     btsGroundQueryQueryFilter filter;
+    filter.setUniformCost(options.search.algorithm == SearchAlgorithm::dijkstra);
     filter.setIncludeFlags(1);
     filter.setExcludeFlags(0);
     filter.setAbortCallback(&groundQueryShouldAbort, &options);
+    std::unique_ptr<RouteCostContext> routeCost;
+    if (options.traversal.clearanceWeight > 0 || options.traversal.slopeWeight > 0
+        || options.traversal.actionWeight > 0) {
+        routeCost = std::make_unique<RouteCostContext>(options.traversal,
+                                                       implementation_->settings.agentRadius);
+        if (btsGroundQueryStatusFailed(routeCost->clearance.init(implementation_->mesh, 128)))
+            return {PathStatus::budgetExceeded, {}, "ground preference scratch unavailable"};
+        routeCost->wallFilter.setIncludeFlags(1);
+        routeCost->wallFilter.setExcludeFlags(0);
+        routeCost->wallFilter.setAbortCallback(&groundQueryShouldAbort, &options);
+        filter.setCostCallback(&RouteCostContext::cost, routeCost.get());
+    }
     btsGroundQueryPolyRef startReference{};
     btsGroundQueryPolyRef goalReference{};
     float nearestStart[3]{};
@@ -173,6 +187,19 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
         if (auto interruption = interruptedQuery(options))
             return *interruption;
         return {PathStatus::cancelled, {}, "ground query aborted"};
+    }
+    float preferredCost = 0;
+    if (routeCost && corridorCount > 0) {
+        btsGroundQueryNode* nodes[BTS_GROUND_QUERY_MAX_STATES_PER_NODE]{};
+        const auto count = implementation_->query->getNodePool()->findNodes(
+            corridor[static_cast<std::size_t>(corridorCount - 1)],
+            nodes,
+            BTS_GROUND_QUERY_MAX_STATES_PER_NODE);
+        preferredCost = std::numeric_limits<float>::infinity();
+        for (unsigned int i = 0; i < count; ++i)
+            preferredCost = std::min(preferredCost, nodes[i]->cost);
+        if (!std::isfinite(preferredCost))
+            preferredCost = 0;
     }
     const btsGroundQueryNodePool* exploredNodes = implementation_->query->getNodePool();
     if (collectQueryTrace && exploredNodes) {
@@ -273,7 +300,7 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
             }
         }
         estimate->endpoint = endpoint;
-        estimate->cost = length;
+        estimate->cost = routeCost && preferredCost > 0 ? preferredCost : length;
         return {partialCorridor ? PathStatus::partial : PathStatus::success,
                 {},
                 partialCorridor ? "partial ground path to the nearest reachable frontier" : ""};
@@ -429,7 +456,7 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
     }
 
     path.length = pathLength(path);
-    path.cost = path.length;
+    path.cost = routeCost && preferredCost > 0 ? preferredCost : path.length;
     if (!materialize) {
         estimate->endpoint = path.points.back().position;
         estimate->cost = path.cost;

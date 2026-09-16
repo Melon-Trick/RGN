@@ -28,6 +28,24 @@ Engine destruction. Volume-generation/publication scratch is not covered by this
 
 ## Stability tiers
 
+ABI 1.30 appends smoothing and route preferences to `BtsMotionPlanSettings` and
+the containing `BtsMovementControllerSettings`. The former 104-byte controller
+prefix remains accepted. Existing standalone trajectory functions retain their
+defaults; configured overloads are appended to the dispatch table.
+
+ABI 1.31 adds the stateless steering evaluator. ABI 1.32 appends 17 avoidance
+entry points and the `AVOIDANCE` capability bit. ORCA and ContextSteering share an
+owned opaque handle, while their configuration structures and creation functions
+remain typed separately. Wrong-backend operations report `NOT_SUPPORTED`.
+Disabled builds retain the exports and reject creation with `NOT_SUPPORTED`.
+New table entries do not change the historical ABI 1.7 layout fixture.
+
+The current Java SDK requires ABI 1.32 and checks its 1,088-byte dispatch table.
+Agent IDs are scoped to one avoidance system; stale IDs are rejected. A system
+must be accessed serially, and callers must destroy it through its originating
+library. Shape/settings pointers and optional navigation volumes are borrowed
+only for the duration of their synchronous call.
+
 ABI 1.27 appends `engine_connect_guided_regions` to the function table. Its borrowed
 `BtsTrajectoryConstraint` has three synchronous callbacks (stamp, contains, swept segment).
 Callbacks write their output and return `BTS_NAVIGATION_SUCCESS`; a callback error or invalid
@@ -40,7 +58,7 @@ valid only for that callback; native retains neither the pointers nor the callba
 They must not throw across C or destroy the executing engine. Geometry changes during validation
 must change the stamp; future changes still require explicit navigation invalidation.
 
-Java 25 requires ABI 1.27 and exposes `TrajectoryConstraint` with ordinary Java values. Callbacks
+The ABI 1.27 Java extension exposes `TrajectoryConstraint` with ordinary Java values. Callbacks
 run on the caller thread, within a confined FFM arena. Exceptions (including `Error`) are caught
 at the upcall boundary, abort native publication, and are rethrown after returning to Java.
 `NativeResource` prevents close while a callback-enabled call borrows its handle, including

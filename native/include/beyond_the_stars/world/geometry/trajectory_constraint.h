@@ -36,6 +36,9 @@ public:
     [[nodiscard]] virtual TrajectoryConstraintStamp stamp() const = 0;
     [[nodiscard]] virtual bool contains(Vec3 point) const = 0;
     [[nodiscard]] virtual bool permitsSegment(Vec3 start, Vec3 end, float radius) const = 0;
+    /// Soft clearance score only, never a collision certificate. Default probes extra spherical
+    /// room in five bounded steps. A surface/host may score lateral room independently of support.
+    [[nodiscard]] virtual float preferredRoom(Vec3 point, float radius, float horizon) const;
 };
 
 /// Volume oracle with optional snapshot ownership. The borrowed overload is for synchronous use;
@@ -54,6 +57,7 @@ public:
     [[nodiscard]] TrajectoryConstraintStamp stamp() const override;
     [[nodiscard]] bool contains(Vec3 point) const override;
     [[nodiscard]] bool permitsSegment(Vec3 start, Vec3 end, float radius) const override;
+    [[nodiscard]] float preferredRoom(Vec3 point, float radius, float horizon) const override;
 
 private:
     std::shared_ptr<const Volume> snapshot_;

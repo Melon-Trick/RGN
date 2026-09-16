@@ -1,5 +1,7 @@
 #pragma once
-
+#include <beyond_the_stars/motion/avoidance/avoidance_setup.h> // IWYU pragma: export
+#include <beyond_the_stars/motion/intent/steering_agents.h>
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
@@ -12,54 +14,23 @@ namespace beyond_the_stars {
 /// Stable identity assigned to an avoidance participant.
 using AgentId = std::uint64_t;
 
-/// Global simulation cadence and default neighbour policy.
-struct AvoidanceSettings {
-    float timeStep{0.1F};
-    float neighbourDistance{15.0F};
-    std::size_t maximumNeighbours{16};
-    float timeHorizon{5.0F};
-    float defaultRadius{0.5F};
-    float defaultMaximumSpeed{2.0F};
-
-    [[nodiscard]] bool valid() const noexcept;
-};
-
-/// Per-agent ORCA geometry, perception and speed settings.
-struct AvoidanceAgentSettings {
-    float neighbourDistance{15.0F};
-    std::size_t maximumNeighbours{16};
-    float timeHorizon{5.0F};
-    float radius{0.5F};
-    std::optional<NavigationShape> shape;
-    float maximumSpeed{2.0F};
-    Vec3 velocity{};
-
-    [[nodiscard]] bool valid() const noexcept;
-    [[nodiscard]] NavigationShape collisionShape() const noexcept {
-        return shape.value_or(NavigationShape::sphere(radius));
-    }
-};
-
 /// Mutable local collision-avoidance simulation extension point.
-class ILocalAvoidance {
+class ILocalAvoidance : public ISteeringAgents {
 public:
     ILocalAvoidance() = default;
     ILocalAvoidance(const ILocalAvoidance&) = default;
     ILocalAvoidance& operator=(const ILocalAvoidance&) = default;
     ILocalAvoidance(ILocalAvoidance&&) = default;
     ILocalAvoidance& operator=(ILocalAvoidance&&) = default;
-    virtual ~ILocalAvoidance() = default;
+    ~ILocalAvoidance() override = default;
     [[nodiscard]] virtual bool valid() const noexcept = 0;
     [[nodiscard]] virtual std::optional<AgentId> addAgent(Vec3 position) = 0;
     [[nodiscard]] virtual std::optional<AgentId>
     addAgent(Vec3 position, const AvoidanceAgentSettings& settings) = 0;
     virtual bool removeAgent(AgentId agent) = 0;
     [[nodiscard]] virtual std::size_t agentCount() const noexcept = 0;
-    virtual bool setPreferredVelocity(AgentId agent, Vec3 velocity) = 0;
     virtual bool setPosition(AgentId agent, Vec3 position) = 0;
     virtual bool setShape(AgentId agent, NavigationShape shape) = 0;
-    [[nodiscard]] virtual std::optional<Vec3> position(AgentId agent) const = 0;
-    [[nodiscard]] virtual std::optional<Vec3> velocity(AgentId agent) const = 0;
     virtual bool step() = 0;
 };
 
@@ -78,6 +49,20 @@ class LocalAvoidanceSystem final : public ILocalAvoidance {
 public:
     /// Constructs an empty simulation with @p settings.
     explicit LocalAvoidanceSystem(const AvoidanceSettings& settings = {});
+    /// Configures the native solver without a terminal build operation.
+    template <class Configure>
+        requires std::invocable<Configure, OrcaSetup&>
+    explicit LocalAvoidanceSystem(Configure&& configure)
+        : LocalAvoidanceSystem(avoidance_detail::configureSettings<AvoidanceSettings, OrcaSetup>(
+              std::forward<Configure>(configure))) {}
+    /// Registers an agent with a complete native policy callback.
+    template <class Configure>
+        requires std::invocable<Configure, OrcaAgentSetup&>
+    [[nodiscard]] std::optional<AgentId> addAgent(Vec3 position, Configure&& configure) {
+        return addAgent(position,
+                        avoidance_detail::configureSettings<AvoidanceAgentSettings, OrcaAgentSetup>(
+                            std::forward<Configure>(configure)));
+    }
     ~LocalAvoidanceSystem() override;
     LocalAvoidanceSystem(LocalAvoidanceSystem&&) noexcept;
     LocalAvoidanceSystem& operator=(LocalAvoidanceSystem&&) noexcept;

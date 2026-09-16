@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.29. */
+/** Canonical 64-bit memory contract for native ABI 1.32. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -51,7 +51,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 928;
+        public static final int NATIVE_API = 1088;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -79,8 +79,8 @@ public final class NativeAbi {
         public static final int TRAJECTORY_CONFIG = 40;
         public static final int TRAJECTORY_INFO = 40;
         public static final int TRAJECTORY_SAMPLE = 64;
-        public static final int MOTION_PLAN_CONFIG = 72;
-        public static final int CONTROLLER_CONFIG = 104;
+        public static final int MOTION_PLAN_CONFIG = 112;
+        public static final int CONTROLLER_CONFIG = 144;
         public static final int MOVEMENT_PROGRESS = 32;
         public static final int MOVEMENT_STATE = 72;
         public static final int MOVEMENT_COMMAND = 120;
@@ -142,6 +142,121 @@ public final class NativeAbi {
         public static final long C = 24;
 
         private Triangle() {}
+    }
+
+    public static final class AvoidanceShape {
+        public static final long SIZE = 56;
+        public static final long TYPE = 8;
+        public static final long RADIUS = 12;
+        public static final long HALF_HEIGHT = 16;
+        public static final long HALF_EXTENTS = 20;
+        public static final long FORWARD = 32;
+        public static final long UP = 44;
+
+        private AvoidanceShape() {}
+    }
+
+    public static final class OrcaSettings {
+        public static final long SIZE = 40;
+        public static final long TIME_STEP = 8;
+        public static final long NEIGHBOUR_DISTANCE = 12;
+        public static final long MAXIMUM_NEIGHBOURS = 16;
+        public static final long TIME_HORIZON = 24;
+        public static final long DEFAULT_RADIUS = 28;
+        public static final long DEFAULT_MAXIMUM_SPEED = 32;
+
+        private OrcaSettings() {}
+    }
+
+    public static final class OrcaAgentSettings {
+        public static final long SIZE = 112;
+        public static final long VELOCITY_PLANE_NORMAL = 96;
+        public static final long SHAPE = 8;
+        public static final long NEIGHBOUR_DISTANCE = 64;
+        public static final long TIME_HORIZON = 68;
+        public static final long MAXIMUM_SPEED = 72;
+        public static final long VELOCITY = 76;
+        public static final long MAXIMUM_NEIGHBOURS = 88;
+
+        private OrcaAgentSettings() {}
+    }
+
+    public static final class ContextPairParameters {
+        public static final long SIZE = 32;
+        public static final long AVOIDANCE_WEIGHT = 8;
+        public static final long REPULSION_WEIGHT = 12;
+        public static final long COHESION_WEIGHT = 16;
+        public static final long REPULSION_DISTANCE = 20;
+        public static final long COHESION_DISTANCE = 24;
+        public static final long IGNORE = 28;
+
+        private ContextPairParameters() {}
+    }
+
+    public static final class ContextSteeringSettings {
+        public static final long SIZE = 80;
+        public static final long TIME_STEP = 8;
+        public static final long PREDICTION_TIME = 12;
+        public static final long WALL_PADDING = 16;
+        public static final long PATH_WEIGHT = 20;
+        public static final long VELOCITY_CONTINUITY_WEIGHT = 24;
+        public static final long STUCK_SPEED_THRESHOLD = 28;
+        public static final long STUCK_DURATION = 32;
+        public static final long RECOVERY_DURATION = 36;
+        public static final long MAXIMUM_NEIGHBOURS = 40;
+        public static final long DEFAULT_PAIR = 48;
+
+        private ContextSteeringSettings() {}
+    }
+
+    public static final class ContextAgentSettings {
+        public static final long SIZE = 88;
+        public static final long SHAPE = 8;
+        public static final long MAXIMUM_SPEED = 64;
+        public static final long MAXIMUM_ACCELERATION = 68;
+        public static final long PRIORITY = 72;
+        public static final long EXTERNALLY_CONTROLLED = 76;
+        public static final long GROUP = 80;
+
+        private ContextAgentSettings() {}
+    }
+
+    public static final class AvoidanceAgentState {
+        public static final long SIZE = 52;
+        public static final long POSITION = 8;
+        public static final long VELOCITY = 20;
+        public static final long PREFERRED_VELOCITY = 32;
+        public static final long STUCK_TIME = 44;
+        public static final long RECOVERING = 48;
+
+        private AvoidanceAgentState() {}
+    }
+
+    public static final class SteeringIntent {
+        public static final int SIZE = 80;
+        public static final long MODE = 8;
+        public static final long TARGET = 12;
+        public static final long TARGET_VELOCITY = 24;
+        public static final long UP = 36;
+        public static final long MAXIMUM_SPEED = 48;
+        public static final long STOPPING_DISTANCE = 52;
+        public static final long SLOWING_DISTANCE = 56;
+        public static final long SAFE_DISTANCE = 60;
+        public static final long PREDICTION_SECONDS = 64;
+        public static final long ORBIT_RADIUS = 68;
+        public static final long RESPONSE_SECONDS = 72;
+        public static final long CLOCKWISE = 76;
+
+        private SteeringIntent() {}
+    }
+
+    public static final class SteeringObservation {
+        public static final int SIZE = 44;
+        public static final long POSITION = 8;
+        public static final long VELOCITY = 20;
+        public static final long FORWARD = 32;
+
+        private SteeringObservation() {}
     }
 
     public static final class Api {
@@ -259,6 +374,27 @@ public final class NativeAbi {
         public static final long ENGINE_GET_GROUND_STREAM_STATE = 904;
         public static final long ENGINE_CONNECT_GUIDED_REGIONS = 912;
         public static final long ENGINE_BUILD_GROUND_LOD = 920;
+        public static final long STEERING_EVALUATE = 944;
+        public static final long ORCA_CREATE = 952;
+        public static final long CONTEXT_STEERING_CREATE = 960;
+        public static final long AVOIDANCE_DESTROY = 968;
+        public static final long ORCA_ADD_AGENT = 976;
+        public static final long CONTEXT_STEERING_ADD_AGENT = 984;
+        public static final long CONTEXT_STEERING_ADD_OBSTACLE = 992;
+        public static final long AVOIDANCE_REMOVE_AGENT = 1000;
+        public static final long AVOIDANCE_GET_AGENT_COUNT = 1008;
+        public static final long AVOIDANCE_SET_POSITION = 1016;
+        public static final long AVOIDANCE_SET_PREFERRED_VELOCITY = 1024;
+        public static final long CONTEXT_STEERING_SET_VELOCITY = 1032;
+        public static final long AVOIDANCE_SET_SHAPE = 1040;
+        public static final long AVOIDANCE_GET_AGENT_STATE = 1048;
+        public static final long AVOIDANCE_STEP = 1056;
+        public static final long CONTEXT_STEERING_SET_PAIR = 1064;
+        public static final long CONTEXT_STEERING_CLEAR_PAIR = 1072;
+        public static final long AVOIDANCE_SET_INTENT = 1080;
+
+        public static final long TRAJECTORY_CREATE_CONFIGURED = 928;
+        public static final long MOVEMENT_SET_TRAJECTORY_CONFIGURED = 936;
 
         private Api() {}
     }
@@ -544,7 +680,29 @@ public final class NativeAbi {
         private TrajectorySample() {}
     }
 
+    public static final class RoutePreferences {
+        public static final long EXTRA_CLEARANCE = 0;
+        public static final long CLEARANCE_WEIGHT = 4;
+        public static final long SLOPE_WEIGHT = 8;
+        public static final long ACTION_WEIGHT = 12;
+
+        private RoutePreferences() {}
+    }
+
+    public static final class SmoothingConfig {
+        public static final long MODE = 0;
+        public static final long MAXIMUM_KNOT_OFFSET = 4;
+        public static final long PREFERRED_CLEARANCE = 8;
+        public static final long CURVATURE_WEIGHT = 12;
+        public static final long CLEARANCE_WEIGHT = 16;
+        public static final long ITERATIONS = 20;
+
+        private SmoothingConfig() {}
+    }
+
     public static final class MotionPlanConfig {
+        public static final long SMOOTHING = 72;
+        public static final long ROUTING = 96;
         public static final long FITTING = 8;
         public static final long MAXIMUM_STEERING_REFINEMENTS = 48;
         public static final long MAXIMUM_SURFACE_DEVIATION = 56;
@@ -867,6 +1025,80 @@ public final class NativeAbi {
     /** Returns every native layout value directly consumed by the Java binding. */
     public static Map<String, Long> contract() {
         return Map.ofEntries(
+                entry("BtsAvoidanceShape.size", AvoidanceShape.SIZE),
+                entry("BtsAvoidanceShape.type", AvoidanceShape.TYPE),
+                entry("BtsAvoidanceShape.radius", AvoidanceShape.RADIUS),
+                entry("BtsAvoidanceShape.half_height", AvoidanceShape.HALF_HEIGHT),
+                entry("BtsAvoidanceShape.half_extents", AvoidanceShape.HALF_EXTENTS),
+                entry("BtsAvoidanceShape.forward", AvoidanceShape.FORWARD),
+                entry("BtsAvoidanceShape.up", AvoidanceShape.UP),
+                entry("BtsOrcaSettings.size", OrcaSettings.SIZE),
+                entry("BtsOrcaSettings.time_step", OrcaSettings.TIME_STEP),
+                entry("BtsOrcaSettings.neighbour_distance", OrcaSettings.NEIGHBOUR_DISTANCE),
+                entry("BtsOrcaSettings.maximum_neighbours", OrcaSettings.MAXIMUM_NEIGHBOURS),
+                entry("BtsOrcaSettings.time_horizon", OrcaSettings.TIME_HORIZON),
+                entry("BtsOrcaSettings.default_radius", OrcaSettings.DEFAULT_RADIUS),
+                entry("BtsOrcaSettings.default_maximum_speed", OrcaSettings.DEFAULT_MAXIMUM_SPEED),
+                entry("BtsOrcaAgentSettings.size", OrcaAgentSettings.SIZE),
+                entry("BtsOrcaAgentSettings.shape", OrcaAgentSettings.SHAPE),
+                entry("BtsOrcaAgentSettings.neighbour_distance", OrcaAgentSettings.NEIGHBOUR_DISTANCE),
+                entry("BtsOrcaAgentSettings.time_horizon", OrcaAgentSettings.TIME_HORIZON),
+                entry("BtsOrcaAgentSettings.maximum_speed", OrcaAgentSettings.MAXIMUM_SPEED),
+                entry("BtsOrcaAgentSettings.velocity", OrcaAgentSettings.VELOCITY),
+                entry("BtsOrcaAgentSettings.maximum_neighbours", OrcaAgentSettings.MAXIMUM_NEIGHBOURS),
+                entry("BtsOrcaAgentSettings.velocity_plane_normal", OrcaAgentSettings.VELOCITY_PLANE_NORMAL),
+                entry("BtsContextPairParameters.size", ContextPairParameters.SIZE),
+                entry("BtsContextPairParameters.avoidance_weight", ContextPairParameters.AVOIDANCE_WEIGHT),
+                entry("BtsContextPairParameters.repulsion_weight", ContextPairParameters.REPULSION_WEIGHT),
+                entry("BtsContextPairParameters.cohesion_weight", ContextPairParameters.COHESION_WEIGHT),
+                entry("BtsContextPairParameters.repulsion_distance", ContextPairParameters.REPULSION_DISTANCE),
+                entry("BtsContextPairParameters.cohesion_distance", ContextPairParameters.COHESION_DISTANCE),
+                entry("BtsContextPairParameters.ignore", ContextPairParameters.IGNORE),
+                entry("BtsContextSteeringSettings.size", ContextSteeringSettings.SIZE),
+                entry("BtsContextSteeringSettings.time_step", ContextSteeringSettings.TIME_STEP),
+                entry("BtsContextSteeringSettings.prediction_time", ContextSteeringSettings.PREDICTION_TIME),
+                entry("BtsContextSteeringSettings.wall_padding", ContextSteeringSettings.WALL_PADDING),
+                entry("BtsContextSteeringSettings.path_weight", ContextSteeringSettings.PATH_WEIGHT),
+                entry(
+                        "BtsContextSteeringSettings.velocity_continuity_weight",
+                        ContextSteeringSettings.VELOCITY_CONTINUITY_WEIGHT),
+                entry(
+                        "BtsContextSteeringSettings.stuck_speed_threshold",
+                        ContextSteeringSettings.STUCK_SPEED_THRESHOLD),
+                entry("BtsContextSteeringSettings.stuck_duration", ContextSteeringSettings.STUCK_DURATION),
+                entry("BtsContextSteeringSettings.recovery_duration", ContextSteeringSettings.RECOVERY_DURATION),
+                entry("BtsContextSteeringSettings.maximum_neighbours", ContextSteeringSettings.MAXIMUM_NEIGHBOURS),
+                entry("BtsContextSteeringSettings.default_pair", ContextSteeringSettings.DEFAULT_PAIR),
+                entry("BtsContextAgentSettings.size", ContextAgentSettings.SIZE),
+                entry("BtsContextAgentSettings.shape", ContextAgentSettings.SHAPE),
+                entry("BtsContextAgentSettings.maximum_speed", ContextAgentSettings.MAXIMUM_SPEED),
+                entry("BtsContextAgentSettings.maximum_acceleration", ContextAgentSettings.MAXIMUM_ACCELERATION),
+                entry("BtsContextAgentSettings.priority", ContextAgentSettings.PRIORITY),
+                entry("BtsContextAgentSettings.externally_controlled", ContextAgentSettings.EXTERNALLY_CONTROLLED),
+                entry("BtsContextAgentSettings.group", ContextAgentSettings.GROUP),
+                entry("BtsAvoidanceAgentState.size", AvoidanceAgentState.SIZE),
+                entry("BtsAvoidanceAgentState.position", AvoidanceAgentState.POSITION),
+                entry("BtsAvoidanceAgentState.velocity", AvoidanceAgentState.VELOCITY),
+                entry("BtsAvoidanceAgentState.preferred_velocity", AvoidanceAgentState.PREFERRED_VELOCITY),
+                entry("BtsAvoidanceAgentState.stuck_time", AvoidanceAgentState.STUCK_TIME),
+                entry("BtsAvoidanceAgentState.recovering", AvoidanceAgentState.RECOVERING),
+                entry("BtsNativeApi.orca_create", Api.ORCA_CREATE),
+                entry("BtsNativeApi.context_steering_create", Api.CONTEXT_STEERING_CREATE),
+                entry("BtsNativeApi.avoidance_destroy", Api.AVOIDANCE_DESTROY),
+                entry("BtsNativeApi.orca_add_agent", Api.ORCA_ADD_AGENT),
+                entry("BtsNativeApi.context_steering_add_agent", Api.CONTEXT_STEERING_ADD_AGENT),
+                entry("BtsNativeApi.context_steering_add_obstacle", Api.CONTEXT_STEERING_ADD_OBSTACLE),
+                entry("BtsNativeApi.avoidance_remove_agent", Api.AVOIDANCE_REMOVE_AGENT),
+                entry("BtsNativeApi.avoidance_get_agent_count", Api.AVOIDANCE_GET_AGENT_COUNT),
+                entry("BtsNativeApi.avoidance_set_position", Api.AVOIDANCE_SET_POSITION),
+                entry("BtsNativeApi.avoidance_set_preferred_velocity", Api.AVOIDANCE_SET_PREFERRED_VELOCITY),
+                entry("BtsNativeApi.context_steering_set_velocity", Api.CONTEXT_STEERING_SET_VELOCITY),
+                entry("BtsNativeApi.avoidance_set_shape", Api.AVOIDANCE_SET_SHAPE),
+                entry("BtsNativeApi.avoidance_get_agent_state", Api.AVOIDANCE_GET_AGENT_STATE),
+                entry("BtsNativeApi.avoidance_step", Api.AVOIDANCE_STEP),
+                entry("BtsNativeApi.context_steering_set_pair", Api.CONTEXT_STEERING_SET_PAIR),
+                entry("BtsNativeApi.context_steering_clear_pair", Api.CONTEXT_STEERING_CLEAR_PAIR),
+                entry("BtsNativeApi.avoidance_set_intent", Api.AVOIDANCE_SET_INTENT),
                 entry("pointer.size", POINTER_SIZE),
                 entry("BtsStructureHeader.size", Size.STRUCTURE_HEADER),
                 entry("BtsStructureHeader.struct_size", StructureHeader.SIZE),
@@ -931,6 +1163,37 @@ public final class NativeAbi {
                 entry("BtsNavigationTrajectorySample.size", Size.TRAJECTORY_SAMPLE),
                 entry("BtsMovementControllerSettings.size", Size.CONTROLLER_CONFIG),
                 entry("BtsMotionPlanSettings.size", Size.MOTION_PLAN_CONFIG),
+                entry("BtsSteeringIntent.mode", SteeringIntent.MODE),
+                entry("BtsSteeringIntent.target", SteeringIntent.TARGET),
+                entry("BtsSteeringIntent.target_velocity", SteeringIntent.TARGET_VELOCITY),
+                entry("BtsSteeringIntent.up", SteeringIntent.UP),
+                entry("BtsSteeringIntent.maximum_speed", SteeringIntent.MAXIMUM_SPEED),
+                entry("BtsSteeringIntent.stopping_distance", SteeringIntent.STOPPING_DISTANCE),
+                entry("BtsSteeringIntent.slowing_distance", SteeringIntent.SLOWING_DISTANCE),
+                entry("BtsSteeringIntent.safe_distance", SteeringIntent.SAFE_DISTANCE),
+                entry("BtsSteeringIntent.prediction_seconds", SteeringIntent.PREDICTION_SECONDS),
+                entry("BtsSteeringIntent.orbit_radius", SteeringIntent.ORBIT_RADIUS),
+                entry("BtsSteeringIntent.response_seconds", SteeringIntent.RESPONSE_SECONDS),
+                entry("BtsSteeringIntent.clockwise", SteeringIntent.CLOCKWISE),
+                entry("BtsSteeringIntent.size", 80),
+                entry("BtsSteeringObservation.position", SteeringObservation.POSITION),
+                entry("BtsSteeringObservation.velocity", SteeringObservation.VELOCITY),
+                entry("BtsSteeringObservation.forward", SteeringObservation.FORWARD),
+                entry("BtsSteeringObservation.size", 44),
+                entry("BtsSmoothingSettings.size", 24),
+                entry("BtsRoutePreferences.size", 16),
+                entry("BtsMotionPlanSettings.routing", MotionPlanConfig.ROUTING),
+                entry("BtsRoutePreferences.extra_clearance", RoutePreferences.EXTRA_CLEARANCE),
+                entry("BtsRoutePreferences.clearance_weight", RoutePreferences.CLEARANCE_WEIGHT),
+                entry("BtsRoutePreferences.slope_weight", RoutePreferences.SLOPE_WEIGHT),
+                entry("BtsRoutePreferences.action_weight", RoutePreferences.ACTION_WEIGHT),
+                entry("BtsMotionPlanSettings.smoothing", MotionPlanConfig.SMOOTHING),
+                entry("BtsSmoothingSettings.mode", SmoothingConfig.MODE),
+                entry("BtsSmoothingSettings.maximum_knot_offset", SmoothingConfig.MAXIMUM_KNOT_OFFSET),
+                entry("BtsSmoothingSettings.preferred_clearance", SmoothingConfig.PREFERRED_CLEARANCE),
+                entry("BtsSmoothingSettings.curvature_weight", SmoothingConfig.CURVATURE_WEIGHT),
+                entry("BtsSmoothingSettings.clearance_weight", SmoothingConfig.CLEARANCE_WEIGHT),
+                entry("BtsSmoothingSettings.iterations", SmoothingConfig.ITERATIONS),
                 entry("BtsMotionPlanDiagnostics.size", Size.MOTION_PLAN_DIAGNOSTICS),
                 entry("BtsMotionPlanSegmentInfo.size", Size.MOTION_PLAN_SEGMENT_INFO),
                 entry("BtsMotionPlanSegmentInfo.provider", MotionPlanSegmentInfo.PROVIDER),
@@ -1168,6 +1431,9 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_get_ground_stream_state", Api.ENGINE_GET_GROUND_STREAM_STATE),
                 entry("BtsNativeApi.engine_connect_guided_regions", Api.ENGINE_CONNECT_GUIDED_REGIONS),
                 entry("BtsNativeApi.engine_build_ground_lod", Api.ENGINE_BUILD_GROUND_LOD),
+                entry("BtsNativeApi.steering_evaluate", Api.STEERING_EVALUATE),
+                entry("BtsNativeApi.trajectory_create_configured", Api.TRAJECTORY_CREATE_CONFIGURED),
+                entry("BtsNativeApi.movement_set_trajectory_configured", Api.MOVEMENT_SET_TRAJECTORY_CONFIGURED),
                 entry("BtsGroundLodLevelRequest.size", Size.GROUND_LOD_LEVEL_REQUEST),
                 entry("BtsGroundLodLevelRequest.ground", GroundLodLevelRequest.GROUND),
                 entry("BtsGroundLodLevelRequest.streaming", GroundLodLevelRequest.STREAMING),

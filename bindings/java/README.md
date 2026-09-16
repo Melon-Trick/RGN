@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.28. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.32. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -28,6 +28,61 @@ have no single walkable curve through their actions. Ground off-mesh actions wit
 are split into retained segments with exact source/link identities; `JavaMotionPlanTest`
 verifies that these identities and corridor captures survive the ABI.
 No blanket claim of complete C++ feature parity is made.
+
+## Native avoidance and local intent
+
+`createOrcaAvoidance` and `createContextSteering` create owned native simulations.
+Both accept complete immutable policies or configuration callbacks, and share
+`AvoidanceSystem` for participant removal, position, shape, preferred velocity,
+intent, state and constrained stepping. Java contains no avoidance solver.
+
+```java
+import fr.vriege.beyondthestar.geometry.NavigationShape;
+import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.steering.SteeringMode;
+
+try (var simulation = sdk.createContextSteering(s -> s.timeStep(0.05f).maximumNeighbours(32))) {
+    long actor = simulation.addAgent(start, a -> a
+            .shape(NavigationShape.capsule(0.4f, 0.5f, Vec3.UP))
+            .maximumSpeed(3).maximumAcceleration(8).priority(2).group(7));
+    // Repeat with the latest target at each simulation tick.
+    simulation.setIntent(actor, s -> s.mode(SteeringMode.FLEE).target(threat).maximumSpeed(3));
+    simulation.step(volume);
+    var observed = simulation.state(actor);
+}
+```
+
+The eight intent modes are stop, seek, arrive, flee, pursue, evade, orbit and
+velocity matching. `sdk.steer` evaluates the same native policy without a solver;
+that result is a preferred velocity, not a collision certificate. Intents are
+reevaluated explicitly after observations; they do not install hidden timers.
+
+| Configuration | Exposed native policy |
+| --- | --- |
+| `OrcaConfig` / `OrcaSetup` | Cadence, neighbour radius/count, horizon, default radius/speed |
+| `OrcaAgentConfig` / `OrcaAgentSetup` | Sphere/capsule/box, speed, initial velocity, neighbour radius/count, horizon |
+| `ContextConfig` / `ContextSetup` | Cadence, prediction, walls, path/continuity weights, stall/recovery thresholds, neighbours, default pair |
+| `ContextAgentConfig` / `ContextAgentSetup` | Shape, speed, acceleration, priority, group, external integration ownership |
+| `PairParameters` / `PairSetup` | Directed avoidance, separation and cohesion weights/distances, ignore flag |
+
+ContextSteering exposes observed velocity updates, external obstacles, pair
+overrides and recovery state. It requires a volume; its wall padding belongs to
+`ContextConfig`. ORCA additionally supports `step()` in free space and
+`step(volume, boundaryPadding)`. Context-only calls are absent from the ORCA Java
+type; the equivalent wrong-backend C calls return `NOT_SUPPORTED`.
+
+All calls on one simulation, including `close()`, must be serialized. Scratch
+buffers are reused across ticks; state observations are immutable copies. Volume
+handles are borrowed only during a step and must belong to the same SDK. Agents
+are local to their simulation. Host-controlled obstacles are not integrated by
+ContextSteering. Neither solver replaces the host's support/contact physics.
+
+Numeric defaults come from `config/navigation.schema.json` for both C++ and Java.
+CTest checks every C dispatch entry, production callers and all five avoidance
+policies against the Java records/builders. The native-layout test and real FFM
+simulation suite check the binary boundary and behavior. This declaration guard
+does not prove coverage of C++ features which do not yet have a C ABI.
+See [retained evidence](../../test/benchmarks/reports/navigation-modes-20260915/README.md).
 
 For new integrations, configure directly in the owning call:
 
@@ -197,3 +252,9 @@ Generated reference documentation is written below
 `bindings/java/build/docs/javadoc`. The verified Maven repository is written
 below `bindings/java/build/repository`. Gradle validates packaging and Javadoc;
 the repository runner remains the canonical real-native integration check.
+
+La politique ORCA par agent expose aussi `velocityPlaneNormal(Vec3)` : zéro garde
+l'évitement 3D ; une normale non nulle conserve la composante de la vitesse
+préférée sur cet axe et résout l'évitement dans le plan orthogonal. Par exemple,
+`agent -> agent.velocityPlaneNormal(Vec3.UP)` convient à un hôte dont le suivi du
+sol détermine déjà la vitesse verticale. Ce choix reste propre à chaque agent.

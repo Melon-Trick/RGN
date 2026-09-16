@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 29,
+    BTS_NATIVE_ABI_VERSION_MINOR = 32,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -106,7 +106,8 @@ enum {
     BTS_NATIVE_CAPABILITY_GROUND_NAVIGATION = UINT64_C(1) << 9U,
     BTS_NATIVE_CAPABILITY_GROUND_DEBUG = UINT64_C(1) << 10U,
     BTS_NATIVE_CAPABILITY_ENGINE = UINT64_C(1) << 11U,
-    BTS_NATIVE_CAPABILITY_GROUND_STREAMING = UINT64_C(1) << 12U
+    BTS_NATIVE_CAPABILITY_GROUND_STREAMING = UINT64_C(1) << 12U,
+    BTS_NATIVE_CAPABILITY_AVOIDANCE = UINT64_C(1) << 13U
 };
 
 typedef struct BtsStructureHeader {
@@ -119,6 +120,196 @@ typedef struct BtsVec3 {
     float y;
     float z;
 } BtsVec3;
+
+/** ABI 1.31: collision-independent local intent, composed with a host's avoidance solver. */
+enum {
+    BTS_STEERING_STOP = 0,
+    BTS_STEERING_SEEK = 1,
+    BTS_STEERING_ARRIVE = 2,
+    BTS_STEERING_FLEE = 3,
+    BTS_STEERING_PURSUE = 4,
+    BTS_STEERING_EVADE = 5,
+    BTS_STEERING_ORBIT = 6,
+    BTS_STEERING_MATCH_VELOCITY = 7
+};
+/** ABI 1.32: native avoidance. Calls on a system must be serialized by its owner.
+ * ORCA accepts a null volume for free-space stepping. ContextSteering requires a volume;
+ * its wall padding belongs to its settings, so per-step boundary_padding must be zero.
+ * Context-only calls reject ORCA handles with NOT_SUPPORTED. Disabled modules retain
+ * all entry points and return NOT_SUPPORTED. Agent identifiers are local to their system.
+ * Shape types: sphere=0, capsule=1, oriented box=2. Capsule half_height excludes endcaps.
+ * Null creation/add-agent settings select the corresponding native defaults.
+ */
+typedef struct BtsAvoidanceSystem BtsAvoidanceSystem;
+enum {
+    BTS_AVOIDANCE_SPHERE = 0,
+    BTS_AVOIDANCE_CAPSULE = 1,
+    BTS_AVOIDANCE_ORIENTED_BOX = 2
+};
+typedef struct BtsAvoidanceShape {
+    uint32_t struct_size, struct_version;
+    uint32_t type;
+    float radius;
+    float half_height;
+    BtsVec3 half_extents;
+    BtsVec3 forward;
+    BtsVec3 up;
+} BtsAvoidanceShape;
+#define BTS_AVOIDANCE_SHAPE_INIT                                                                   \
+    {sizeof(BtsAvoidanceShape),                                                                    \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_AVOIDANCE_SPHERE,                                                                         \
+     BTS_CONFIG_AVOIDANCE_ORCA_AGENT_RADIUS,                                                       \
+     0.0F,                                                                                         \
+     {0.0F, 0.0F, 0.0F},                                                                           \
+     {1.0F, 0.0F, 0.0F},                                                                           \
+     {0.0F, 0.0F, 1.0F}}
+typedef struct BtsOrcaSettings {
+    uint32_t struct_size, struct_version;
+    float time_step;
+    float neighbour_distance;
+    uint64_t maximum_neighbours;
+    float time_horizon;
+    float default_radius;
+    float default_maximum_speed;
+} BtsOrcaSettings;
+#define BTS_ORCA_SETTINGS_INIT                                                                     \
+    {sizeof(BtsOrcaSettings),                                                                      \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_CONFIG_AVOIDANCE_ORCA_TIME_STEP,                                                          \
+     BTS_CONFIG_AVOIDANCE_ORCA_NEIGHBOUR_DISTANCE,                                                 \
+     BTS_CONFIG_AVOIDANCE_ORCA_MAXIMUM_NEIGHBOURS,                                                 \
+     BTS_CONFIG_AVOIDANCE_ORCA_TIME_HORIZON,                                                       \
+     BTS_CONFIG_AVOIDANCE_ORCA_DEFAULT_RADIUS,                                                     \
+     BTS_CONFIG_AVOIDANCE_ORCA_DEFAULT_MAXIMUM_SPEED}
+typedef struct BtsOrcaAgentSettings {
+    uint32_t struct_size, struct_version;
+    BtsAvoidanceShape shape;
+    float neighbour_distance;
+    float time_horizon;
+    float maximum_speed;
+    BtsVec3 velocity;
+    uint64_t maximum_neighbours;
+    /** Zero allows 3D avoidance. Otherwise retain the preferred velocity along this normal. */
+    BtsVec3 velocity_plane_normal;
+} BtsOrcaAgentSettings;
+#define BTS_ORCA_AGENT_SETTINGS_INIT                                                               \
+    {sizeof(BtsOrcaAgentSettings),                                                                 \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_AVOIDANCE_SHAPE_INIT,                                                                     \
+     BTS_CONFIG_AVOIDANCE_ORCA_AGENT_NEIGHBOUR_DISTANCE,                                           \
+     BTS_CONFIG_AVOIDANCE_ORCA_AGENT_TIME_HORIZON,                                                 \
+     BTS_CONFIG_AVOIDANCE_ORCA_AGENT_MAXIMUM_SPEED,                                                \
+     {0.0F, 0.0F, 0.0F},                                                                           \
+     BTS_CONFIG_AVOIDANCE_ORCA_AGENT_MAXIMUM_NEIGHBOURS,                                           \
+     {0.0F, 0.0F, 0.0F}}
+typedef struct BtsContextPairParameters {
+    uint32_t struct_size, struct_version;
+    float avoidance_weight;
+    float repulsion_weight;
+    float cohesion_weight;
+    float repulsion_distance;
+    float cohesion_distance;
+    uint32_t ignore;
+} BtsContextPairParameters;
+#define BTS_CONTEXT_PAIR_PARAMETERS_INIT                                                           \
+    {sizeof(BtsContextPairParameters),                                                             \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_CONFIG_AVOIDANCE_PAIR_AVOIDANCE_WEIGHT,                                                   \
+     BTS_CONFIG_AVOIDANCE_PAIR_REPULSION_WEIGHT,                                                   \
+     BTS_CONFIG_AVOIDANCE_PAIR_COHESION_WEIGHT,                                                    \
+     BTS_CONFIG_AVOIDANCE_PAIR_REPULSION_DISTANCE,                                                 \
+     BTS_CONFIG_AVOIDANCE_PAIR_COHESION_DISTANCE,                                                  \
+     0}
+typedef struct BtsContextSteeringSettings {
+    uint32_t struct_size, struct_version;
+    float time_step;
+    float prediction_time;
+    float wall_padding;
+    float path_weight;
+    float velocity_continuity_weight;
+    float stuck_speed_threshold;
+    float stuck_duration;
+    float recovery_duration;
+    uint64_t maximum_neighbours;
+    BtsContextPairParameters default_pair;
+} BtsContextSteeringSettings;
+#define BTS_CONTEXT_STEERING_SETTINGS_INIT                                                         \
+    {sizeof(BtsContextSteeringSettings),                                                           \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_CONFIG_AVOIDANCE_CONTEXT_TIME_STEP,                                                       \
+     BTS_CONFIG_AVOIDANCE_CONTEXT_PREDICTION_TIME,                                                 \
+     BTS_CONFIG_AVOIDANCE_CONTEXT_WALL_PADDING,                                                    \
+     BTS_CONFIG_AVOIDANCE_CONTEXT_PATH_WEIGHT,                                                     \
+     BTS_CONFIG_AVOIDANCE_CONTEXT_VELOCITY_CONTINUITY_WEIGHT,                                      \
+     BTS_CONFIG_AVOIDANCE_CONTEXT_STUCK_SPEED_THRESHOLD,                                           \
+     BTS_CONFIG_AVOIDANCE_CONTEXT_STUCK_DURATION,                                                  \
+     BTS_CONFIG_AVOIDANCE_CONTEXT_RECOVERY_DURATION,                                               \
+     BTS_CONFIG_AVOIDANCE_CONTEXT_MAXIMUM_NEIGHBOURS,                                              \
+     BTS_CONTEXT_PAIR_PARAMETERS_INIT}
+typedef struct BtsContextAgentSettings {
+    uint32_t struct_size, struct_version;
+    BtsAvoidanceShape shape;
+    float maximum_speed;
+    float maximum_acceleration;
+    float priority;
+    uint32_t externally_controlled;
+    uint64_t group;
+} BtsContextAgentSettings;
+#define BTS_CONTEXT_AGENT_SETTINGS_INIT                                                            \
+    {sizeof(BtsContextAgentSettings),                                                              \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_AVOIDANCE_SHAPE_INIT,                                                                     \
+     BTS_CONFIG_AVOIDANCE_CONTEXT_AGENT_MAXIMUM_SPEED,                                             \
+     BTS_CONFIG_AVOIDANCE_CONTEXT_AGENT_MAXIMUM_ACCELERATION,                                      \
+     BTS_CONFIG_AVOIDANCE_CONTEXT_AGENT_PRIORITY,                                                  \
+     0,                                                                                            \
+     0}
+typedef struct BtsAvoidanceAgentState {
+    uint32_t struct_size, struct_version;
+    BtsVec3 position;
+    BtsVec3 velocity;
+    BtsVec3 preferred_velocity;
+    float stuck_time;
+    uint32_t recovering;
+} BtsAvoidanceAgentState;
+#define BTS_AVOIDANCE_AGENT_STATE_INIT                                                             \
+    {sizeof(BtsAvoidanceAgentState),                                                               \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     {0.0F, 0.0F, 0.0F},                                                                           \
+     {0.0F, 0.0F, 0.0F},                                                                           \
+     {0.0F, 0.0F, 0.0F},                                                                           \
+     0.0F,                                                                                         \
+     0}
+
+typedef struct BtsSteeringIntent {
+    uint32_t struct_size, struct_version, mode;
+    BtsVec3 target, target_velocity, up;
+    float maximum_speed, stopping_distance, slowing_distance, safe_distance;
+    float prediction_seconds, orbit_radius, response_seconds;
+    uint32_t clockwise;
+} BtsSteeringIntent;
+typedef struct BtsSteeringObservation {
+    uint32_t struct_size, struct_version;
+    BtsVec3 position, velocity, forward;
+} BtsSteeringObservation;
+#define BTS_STEERING_INTENT_INIT                                                                   \
+    {sizeof(BtsSteeringIntent),                                                                    \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_STEERING_ARRIVE,                                                                          \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 1},                                                                                    \
+     BTS_CONFIG_STEERING_INTENT_MAXIMUM_SPEED,                                                     \
+     BTS_CONFIG_STEERING_INTENT_STOPPING_DISTANCE,                                                 \
+     BTS_CONFIG_STEERING_INTENT_SLOWING_DISTANCE,                                                  \
+     BTS_CONFIG_STEERING_INTENT_SAFE_DISTANCE,                                                     \
+     BTS_CONFIG_STEERING_INTENT_PREDICTION_SECONDS,                                                \
+     BTS_CONFIG_STEERING_INTENT_ORBIT_RADIUS,                                                      \
+     BTS_CONFIG_STEERING_INTENT_RESPONSE_SECONDS,                                                  \
+     0}
+#define BTS_STEERING_OBSERVATION_INIT                                                              \
+    {sizeof(BtsSteeringObservation), BTS_NATIVE_STRUCT_VERSION_1, {0, 0, 0}, {0, 0, 0}, {1, 0, 0}}
 
 typedef struct BtsInt3 {
     int32_t x;
@@ -179,7 +370,8 @@ enum {
     BTS_NAVIGATION_SEARCH_A_STAR = 1,
     BTS_NAVIGATION_SEARCH_THETA_STAR = 2,
     BTS_NAVIGATION_SEARCH_LAZY_THETA_STAR = 3,
-    BTS_NAVIGATION_SEARCH_KINEMATIC_A_STAR = 4
+    BTS_NAVIGATION_SEARCH_KINEMATIC_A_STAR = 4,
+    BTS_NAVIGATION_SEARCH_DIJKSTRA = 5
 };
 
 typedef uint32_t BtsNavigationHeuristic;
@@ -349,6 +541,29 @@ typedef struct BtsNavigationTrajectorySample {
 
 /** Policy for an Engine's active Ground motion plan. Fitting radius is additional baked clearance.
  */
+enum BtsSmoothingMode {
+    BTS_SMOOTHING_LINEAR = 0,
+    BTS_SMOOTHING_ROUNDED = 1,
+    BTS_SMOOTHING_COMFORT = 2
+};
+
+/** Soft preferences for collision-certified motion, independent of the provider domain. */
+typedef struct BtsSmoothingSettings {
+    uint32_t mode;
+    float maximum_knot_offset;
+    float preferred_clearance;
+    float curvature_weight;
+    float clearance_weight;
+    uint32_t iterations;
+} BtsSmoothingSettings;
+
+typedef struct BtsRoutePreferences {
+    float extra_clearance;
+    float clearance_weight;
+    float slope_weight;
+    float action_weight;
+} BtsRoutePreferences;
+
 typedef struct BtsMotionPlanSettings {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -358,6 +573,9 @@ typedef struct BtsMotionPlanSettings {
     float maximum_surface_deviation;
     /** Selected triangle cap; cross-snapshot pair checks are bounded to three times this value. */
     uint64_t maximum_corridor_triangles;
+    /** ABI 1.30 tail; old policies keep rounded fitting. */
+    BtsSmoothingSettings smoothing;
+    BtsRoutePreferences routing;
 } BtsMotionPlanSettings;
 
 typedef struct BtsMovementControllerSettings {
@@ -993,13 +1211,22 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      0,                                                                                            \
      0,                                                                                            \
      0}
+#define BTS_SMOOTHING_SETTINGS_INIT                                                                \
+    {BTS_CONFIG_TRAJECTORY_SMOOTHING_MODE,                                                         \
+     BTS_CONFIG_TRAJECTORY_SMOOTHING_MAXIMUM_KNOT_OFFSET,                                          \
+     BTS_CONFIG_TRAJECTORY_SMOOTHING_PREFERRED_CLEARANCE,                                          \
+     BTS_CONFIG_TRAJECTORY_SMOOTHING_CURVATURE_WEIGHT,                                             \
+     BTS_CONFIG_TRAJECTORY_SMOOTHING_CLEARANCE_WEIGHT,                                             \
+     BTS_CONFIG_TRAJECTORY_SMOOTHING_ITERATIONS}
 #define BTS_MOTION_PLAN_SETTINGS_INIT                                                              \
     {sizeof(BtsMotionPlanSettings),                                                                \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
      BTS_NAVIGATION_TRAJECTORY_SETTINGS_INIT,                                                      \
      BTS_CONFIG_TRAJECTORY_GROUND_MAXIMUM_STEERING_REFINEMENTS,                                    \
      BTS_CONFIG_TRAJECTORY_GROUND_MAXIMUM_SURFACE_DEVIATION,                                       \
-     BTS_CONFIG_TRAJECTORY_GROUND_MAXIMUM_CORRIDOR_TRIANGLES}
+     BTS_CONFIG_TRAJECTORY_GROUND_MAXIMUM_CORRIDOR_TRIANGLES,                                      \
+     BTS_SMOOTHING_SETTINGS_INIT,                                                                  \
+     {0, 0, 0, 0}}
 #define BTS_MOVEMENT_CONTROLLER_SETTINGS_INIT                                                      \
     {sizeof(BtsMovementControllerSettings),                                                        \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -1610,7 +1837,9 @@ enum {
     /** Curve certified against a retained provider snapshot; inspect its domain/revision. */
     BTS_MOTION_PLAN_CERTIFIED_PROVIDER = 8,
     /** Prepared storage failed admission; no executable path or segment. */
-    BTS_MOTION_PLAN_BUDGET_EXCEEDED = 9
+    BTS_MOTION_PLAN_BUDGET_EXCEEDED = 9,
+    /** Requested discrete following; no smooth curve is claimed. */
+    BTS_MOTION_PLAN_DISCRETE = 10
 };
 
 /** Stable fitter outcomes, independent of C++ enumeration ordinals. */
@@ -2238,6 +2467,76 @@ typedef struct BtsNativeApi {
         const BtsGroundLodLevelRequest* const*,
         uint64_t,
         BtsGroundLodResultInfo*);
+    /** ABI 1.30 tail: configured standalone smoothing. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* trajectory_create_configured)(
+        const BtsNavigationPath*,
+        const BtsNavigationVolume*,
+        const BtsNavigationTrajectorySettings*,
+        const BtsSmoothingSettings*,
+        BtsNavigationTrajectory**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* movement_set_trajectory_configured)(
+        BtsMovementController*,
+        const BtsNavigationPath*,
+        const BtsNavigationVolume*,
+        const BtsNavigationTrajectorySettings*,
+        const BtsSmoothingSettings*);
+    /** ABI 1.31 tail. Output is cleared on invalid input. No collision/physics claim. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* steering_evaluate)(const BtsSteeringObservation*,
+                                                            const BtsSteeringIntent*,
+                                                            BtsVec3*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* orca_create)(const BtsOrcaSettings* settings,
+                                                      BtsAvoidanceSystem** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* context_steering_create)(
+        const BtsContextSteeringSettings* settings, BtsAvoidanceSystem** output);
+    void(BTS_NATIVE_CALL* avoidance_destroy)(BtsAvoidanceSystem* system);
+    BtsNavigationStatus(BTS_NATIVE_CALL* orca_add_agent)(BtsAvoidanceSystem* system,
+                                                         const BtsVec3* position,
+                                                         const BtsOrcaAgentSettings* settings,
+                                                         uint64_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* context_steering_add_agent)(
+        BtsAvoidanceSystem* system,
+        const BtsVec3* position,
+        const BtsContextAgentSettings* settings,
+        uint64_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* context_steering_add_obstacle)(
+        BtsAvoidanceSystem* system,
+        const BtsVec3* position,
+        const BtsAvoidanceShape* shape,
+        const BtsVec3* velocity,
+        uint64_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_remove_agent)(BtsAvoidanceSystem* system,
+                                                                 uint64_t agent);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_get_agent_count)(BtsAvoidanceSystem* system,
+                                                                    uint64_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_set_position)(BtsAvoidanceSystem* system,
+                                                                 uint64_t agent,
+                                                                 const BtsVec3* position);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_set_preferred_velocity)(
+        BtsAvoidanceSystem* system, uint64_t agent, const BtsVec3* velocity);
+    BtsNavigationStatus(BTS_NATIVE_CALL* context_steering_set_velocity)(BtsAvoidanceSystem* system,
+                                                                        uint64_t agent,
+                                                                        const BtsVec3* velocity);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_set_shape)(BtsAvoidanceSystem* system,
+                                                              uint64_t agent,
+                                                              const BtsAvoidanceShape* shape);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_get_agent_state)(BtsAvoidanceSystem* system,
+                                                                    uint64_t agent,
+                                                                    BtsAvoidanceAgentState* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_step)(BtsAvoidanceSystem* system,
+                                                         const BtsNavigationVolume* volume,
+                                                         float boundary_padding);
+    BtsNavigationStatus(BTS_NATIVE_CALL* context_steering_set_pair)(
+        BtsAvoidanceSystem* system,
+        uint64_t observer,
+        uint64_t neighbour,
+        const BtsContextPairParameters* parameters);
+    BtsNavigationStatus(BTS_NATIVE_CALL* context_steering_clear_pair)(BtsAvoidanceSystem* system,
+                                                                      uint64_t observer,
+                                                                      uint64_t neighbour);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_set_intent)(BtsAvoidanceSystem* system,
+                                                               uint64_t agent,
+                                                               const BtsSteeringIntent* intent,
+                                                               const BtsVec3* forward);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */
@@ -2257,8 +2556,73 @@ bts_native_api_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
 #define BTS_NATIVE_API_INIT bts_native_api_init()
 
 /** Resolves the function table for @p requested_abi_major into initialized @p output_api. */
+/** ABI 1.30: standalone fitting with the same smoothing policy as Engine agents. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_trajectory_create_configured(const BtsNavigationPath*,
+                                            const BtsNavigationVolume*,
+                                            const BtsNavigationTrajectorySettings*,
+                                            const BtsSmoothingSettings*,
+                                            BtsNavigationTrajectory**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_movement_controller_set_trajectory_configured(BtsMovementController*,
+                                                  const BtsNavigationPath*,
+                                                  const BtsNavigationVolume*,
+                                                  const BtsNavigationTrajectorySettings*,
+                                                  const BtsSmoothingSettings*);
+
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_major,
                                                                       BtsNativeApi* output_api);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_steering_evaluate(const BtsSteeringObservation*, const BtsSteeringIntent*, BtsVec3*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_orca_create(const BtsOrcaSettings* settings,
+                                                                   BtsAvoidanceSystem** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_context_steering_create(
+    const BtsContextSteeringSettings* settings, BtsAvoidanceSystem** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_avoidance_destroy(BtsAvoidanceSystem* system);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_orca_add_agent(BtsAvoidanceSystem* system,
+                   const BtsVec3* position,
+                   const BtsOrcaAgentSettings* settings,
+                   uint64_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_context_steering_add_agent(BtsAvoidanceSystem* system,
+                               const BtsVec3* position,
+                               const BtsContextAgentSettings* settings,
+                               uint64_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_context_steering_add_obstacle(BtsAvoidanceSystem* system,
+                                  const BtsVec3* position,
+                                  const BtsAvoidanceShape* shape,
+                                  const BtsVec3* velocity,
+                                  uint64_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_avoidance_remove_agent(BtsAvoidanceSystem* system, uint64_t agent);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_avoidance_get_agent_count(BtsAvoidanceSystem* system, uint64_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_avoidance_set_position(BtsAvoidanceSystem* system, uint64_t agent, const BtsVec3* position);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_set_preferred_velocity(
+    BtsAvoidanceSystem* system, uint64_t agent, const BtsVec3* velocity);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_context_steering_set_velocity(
+    BtsAvoidanceSystem* system, uint64_t agent, const BtsVec3* velocity);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_avoidance_set_shape(BtsAvoidanceSystem* system, uint64_t agent, const BtsAvoidanceShape* shape);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_get_agent_state(
+    BtsAvoidanceSystem* system, uint64_t agent, BtsAvoidanceAgentState* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_step(
+    BtsAvoidanceSystem* system, const BtsNavigationVolume* volume, float boundary_padding);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_context_steering_set_pair(BtsAvoidanceSystem* system,
+                              uint64_t observer,
+                              uint64_t neighbour,
+                              const BtsContextPairParameters* parameters);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_context_steering_clear_pair(BtsAvoidanceSystem* system, uint64_t observer, uint64_t neighbour);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_avoidance_set_intent(BtsAvoidanceSystem* system,
+                         uint64_t agent,
+                         const BtsSteeringIntent* intent,
+                         const BtsVec3* forward);
 
 /** @} */
 

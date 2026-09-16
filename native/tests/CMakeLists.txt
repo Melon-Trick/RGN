@@ -131,6 +131,9 @@ beyond_the_stars_native_test(
 beyond_the_stars_native_test(
     beyond-the-stars.trajectory-shape trajectory_shape_tests.cpp)
 set_tests_properties(beyond-the-stars.trajectory-shape PROPERTIES TIMEOUT 30)
+beyond_the_stars_native_test(beyond-the-stars.smoothing smoothing_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.steering-intent steering_intent_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.dijkstra dijkstra_tests.cpp)
 beyond_the_stars_native_test(
     beyond-the-stars.ground-trajectory ground_trajectory_tests.cpp)
 beyond_the_stars_native_test(
@@ -184,6 +187,8 @@ endfunction()
 
 beyond_the_stars_c_api_test(beyond-the-stars.c-api c_api_tests.c)
 beyond_the_stars_c_api_test(beyond-the-stars.c-api-motion-policy c_api_motion_policy_tests.c)
+beyond_the_stars_c_api_test(beyond-the-stars.c-api-steering c_api_steering_tests.c)
+beyond_the_stars_c_api_test(beyond-the-stars.c-api-avoidance c_api_avoidance_tests.c)
 beyond_the_stars_c_api_test(beyond-the-stars.c-api-corridor c_api_corridor_tests.c)
 beyond_the_stars_c_api_test(beyond-the-stars.c-api-guided-links c_api_guided_links_tests.c)
 beyond_the_stars_c_api_test(beyond-the-stars.c-api-engine-memory c_api_engine_memory_tests.c)

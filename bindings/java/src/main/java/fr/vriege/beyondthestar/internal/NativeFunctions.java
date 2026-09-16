@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.29. */
+/** Strongly typed downcalls for ABI 1.32. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 29;
+    private static final int REQUIRED_ABI_MINOR = 32;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -59,6 +59,26 @@ public final class NativeFunctions {
     private final MethodHandle queryWait;
     private final MethodHandle queryGetResult;
     private final MethodHandle trajectoryCreate;
+    private final MethodHandle orcaCreate;
+    private final MethodHandle contextSteeringCreate;
+    private final MethodHandle avoidanceDestroy;
+    private final MethodHandle orcaAddAgent;
+    private final MethodHandle contextSteeringAddAgent;
+    private final MethodHandle contextSteeringAddObstacle;
+    private final MethodHandle avoidanceRemoveAgent;
+    private final MethodHandle avoidanceGetAgentCount;
+    private final MethodHandle avoidanceSetPosition;
+    private final MethodHandle avoidanceSetPreferredVelocity;
+    private final MethodHandle contextSteeringSetVelocity;
+    private final MethodHandle avoidanceSetShape;
+    private final MethodHandle avoidanceGetAgentState;
+    private final MethodHandle avoidanceStep;
+    private final MethodHandle contextSteeringSetPair;
+    private final MethodHandle contextSteeringClearPair;
+    private final MethodHandle avoidanceSetIntent;
+    private final MethodHandle steeringEvaluate;
+    private final MethodHandle trajectoryCreateConfigured;
+    private final MethodHandle movementSetTrajectoryConfigured;
     private final MethodHandle trajectoryDestroy;
     private final MethodHandle trajectoryGetInfo;
     private final MethodHandle trajectorySample;
@@ -247,6 +267,51 @@ public final class NativeFunctions {
         queryCancel = bind(linker, dispatch, NativeAbi.Api.QUERY_CANCEL, ofInt(ADDRESS));
         queryWait = bind(linker, dispatch, NativeAbi.Api.QUERY_WAIT, ofInt(ADDRESS, JAVA_LONG));
         queryGetResult = bind(linker, dispatch, NativeAbi.Api.QUERY_GET_RESULT, ofInt(ADDRESS, ADDRESS));
+        orcaCreate = bind(linker, dispatch, NativeAbi.Api.ORCA_CREATE, ofInt(ADDRESS, ADDRESS));
+        contextSteeringCreate = bind(linker, dispatch, NativeAbi.Api.CONTEXT_STEERING_CREATE, ofInt(ADDRESS, ADDRESS));
+        avoidanceDestroy = bind(linker, dispatch, NativeAbi.Api.AVOIDANCE_DESTROY, ofVoid(ADDRESS));
+        orcaAddAgent = bind(linker, dispatch, NativeAbi.Api.ORCA_ADD_AGENT, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        contextSteeringAddAgent = bind(
+                linker, dispatch, NativeAbi.Api.CONTEXT_STEERING_ADD_AGENT, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        contextSteeringAddObstacle = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.CONTEXT_STEERING_ADD_OBSTACLE,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        avoidanceRemoveAgent = bind(linker, dispatch, NativeAbi.Api.AVOIDANCE_REMOVE_AGENT, ofInt(ADDRESS, JAVA_LONG));
+        avoidanceGetAgentCount =
+                bind(linker, dispatch, NativeAbi.Api.AVOIDANCE_GET_AGENT_COUNT, ofInt(ADDRESS, ADDRESS));
+        avoidanceSetPosition =
+                bind(linker, dispatch, NativeAbi.Api.AVOIDANCE_SET_POSITION, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        avoidanceSetPreferredVelocity = bind(
+                linker, dispatch, NativeAbi.Api.AVOIDANCE_SET_PREFERRED_VELOCITY, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        contextSteeringSetVelocity =
+                bind(linker, dispatch, NativeAbi.Api.CONTEXT_STEERING_SET_VELOCITY, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        avoidanceSetShape =
+                bind(linker, dispatch, NativeAbi.Api.AVOIDANCE_SET_SHAPE, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        avoidanceGetAgentState =
+                bind(linker, dispatch, NativeAbi.Api.AVOIDANCE_GET_AGENT_STATE, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        avoidanceStep = bind(linker, dispatch, NativeAbi.Api.AVOIDANCE_STEP, ofInt(ADDRESS, ADDRESS, JAVA_FLOAT));
+        contextSteeringSetPair = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.CONTEXT_STEERING_SET_PAIR,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
+        contextSteeringClearPair =
+                bind(linker, dispatch, NativeAbi.Api.CONTEXT_STEERING_CLEAR_PAIR, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG));
+        avoidanceSetIntent =
+                bind(linker, dispatch, NativeAbi.Api.AVOIDANCE_SET_INTENT, ofInt(ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        steeringEvaluate = bind(linker, dispatch, NativeAbi.Api.STEERING_EVALUATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        trajectoryCreateConfigured = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.TRAJECTORY_CREATE_CONFIGURED,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        movementSetTrajectoryConfigured = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MOVEMENT_SET_TRAJECTORY_CONFIGURED,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
         trajectoryCreate =
                 bind(linker, dispatch, NativeAbi.Api.TRAJECTORY_CREATE, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
         trajectoryDestroy = bind(linker, dispatch, NativeAbi.Api.TRAJECTORY_DESTROY, ofVoid(ADDRESS));
@@ -539,6 +604,99 @@ public final class NativeFunctions {
 
     public MemorySegment queryResult(MemorySegment query, Arena arena) {
         return outputHandle(queryGetResult, "path", arena, query);
+    }
+
+    public void orcaCreate(MemorySegment settings, MemorySegment output) {
+        check(intCall(orcaCreate, settings, output));
+    }
+
+    public void contextSteeringCreate(MemorySegment settings, MemorySegment output) {
+        check(intCall(contextSteeringCreate, settings, output));
+    }
+
+    public void avoidanceDestroy(MemorySegment system) {
+        voidCall(avoidanceDestroy, system);
+    }
+
+    public void orcaAddAgent(
+            MemorySegment system, MemorySegment position, MemorySegment settings, MemorySegment output) {
+        check(intCall(orcaAddAgent, system, position, settings, output));
+    }
+
+    public void contextSteeringAddAgent(
+            MemorySegment system, MemorySegment position, MemorySegment settings, MemorySegment output) {
+        check(intCall(contextSteeringAddAgent, system, position, settings, output));
+    }
+
+    public void contextSteeringAddObstacle(
+            MemorySegment system,
+            MemorySegment position,
+            MemorySegment shape,
+            MemorySegment velocity,
+            MemorySegment output) {
+        check(intCall(contextSteeringAddObstacle, system, position, shape, velocity, output));
+    }
+
+    public void avoidanceRemoveAgent(MemorySegment system, long agent) {
+        check(intCall(avoidanceRemoveAgent, system, agent));
+    }
+
+    public void avoidanceGetAgentCount(MemorySegment system, MemorySegment output) {
+        check(intCall(avoidanceGetAgentCount, system, output));
+    }
+
+    public void avoidanceSetPosition(MemorySegment system, long agent, MemorySegment position) {
+        check(intCall(avoidanceSetPosition, system, agent, position));
+    }
+
+    public void avoidanceSetPreferredVelocity(MemorySegment system, long agent, MemorySegment velocity) {
+        check(intCall(avoidanceSetPreferredVelocity, system, agent, velocity));
+    }
+
+    public void contextSteeringSetVelocity(MemorySegment system, long agent, MemorySegment velocity) {
+        check(intCall(contextSteeringSetVelocity, system, agent, velocity));
+    }
+
+    public void avoidanceSetShape(MemorySegment system, long agent, MemorySegment shape) {
+        check(intCall(avoidanceSetShape, system, agent, shape));
+    }
+
+    public void avoidanceGetAgentState(MemorySegment system, long agent, MemorySegment output) {
+        check(intCall(avoidanceGetAgentState, system, agent, output));
+    }
+
+    public void avoidanceStep(MemorySegment system, MemorySegment volume, float boundaryPadding) {
+        check(intCall(avoidanceStep, system, volume, boundaryPadding));
+    }
+
+    public void contextSteeringSetPair(MemorySegment system, long observer, long neighbour, MemorySegment parameters) {
+        check(intCall(contextSteeringSetPair, system, observer, neighbour, parameters));
+    }
+
+    public void contextSteeringClearPair(MemorySegment system, long observer, long neighbour) {
+        check(intCall(contextSteeringClearPair, system, observer, neighbour));
+    }
+
+    public void avoidanceSetIntent(MemorySegment system, long agent, MemorySegment intent, MemorySegment forward) {
+        check(intCall(avoidanceSetIntent, system, agent, intent, forward));
+    }
+
+    public void steeringEvaluate(MemorySegment observation, MemorySegment config, MemorySegment output) {
+        check(intCall(steeringEvaluate, observation, config, output));
+    }
+
+    public MemorySegment trajectoryCreate(
+            MemorySegment path, MemorySegment volume, MemorySegment config, MemorySegment smoothing, Arena arena) {
+        return outputHandle(trajectoryCreateConfigured, "trajectory", arena, path, volume, config, smoothing);
+    }
+
+    public void movementSetTrajectory(
+            MemorySegment controller,
+            MemorySegment path,
+            MemorySegment volume,
+            MemorySegment config,
+            MemorySegment smoothing) {
+        check(intCall(movementSetTrajectoryConfigured, controller, path, volume, config, smoothing));
     }
 
     public MemorySegment trajectoryCreate(MemorySegment path, MemorySegment volume, MemorySegment config, Arena arena) {
@@ -1077,6 +1235,7 @@ public final class NativeFunctions {
             case GROUND_DEBUG -> 1L << 10;
             case ENGINE -> 1L << 11;
             case GROUND_STREAMING -> 1L << 12;
+            case AVOIDANCE -> 1L << 13;
         };
     }
 }
