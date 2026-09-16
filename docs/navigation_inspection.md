@@ -73,6 +73,7 @@ masques et primitives identiques au rendu. Les kinds `point/line/triangle/box`
 valent `0/1/2/3` ; les calques utilisent les bits `1/2/4/8/16` dans l'ordre
 du tableau. Les exports ordinaires évitent ce payload.
 
-Les corridors restent le contrat de résultat de requête `NavigationCorridorSnapshot`.
-Ce lot n'invente pas de corridor volumique. La suite de l'unification reste dans
-[l'inventaire transversal](extensibility_audit.md).
+Les corridors utilisent le contrat de résultat `NavigationCorridorSnapshot`,
+désormais alimenté aussi par Volume, avec type de géométrie, génération et repère.
+Voir [configuration et ABI 1.34](navigation_corridors.md). Les régions Volume/Surface
+et les autres écarts restent dans [l'inventaire transversal](extensibility_audit.md).

@@ -424,13 +424,25 @@ certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 ## ARCH-001 — Finir la séparation sémantique Navigation / Planning
 
-Lot inspection du 16 septembre : contrat `NavigationInspection` commun aux trois
+Lot corridors du 16 septembre : captures Ground/Surface/Volume communes et typées,
+provenance de source et de repère, capture volumique bornée, transformations/recalage
+transactionnels des sommets. ABI 1.34 (138 entrées), Java, éditeur et rapports
+raccordés ; `QueryableNavigation` et marshalling Java partagés. Windows 137/137,
+minimal 77/77, Java complet/minimal et 19 unités clang-tidy propres. Comparatif
+20/21 : `ground_corridor_bytes` passe de 9 832 à 9 856 (+24 octets de provenance).
+Le refus est conservé, sans modifier les seuils ni revendiquer un gain de temps.
+CLion indisponible ; WSL non validé pour ce lot. [Preuves](test/benchmarks/reports/corridors-20260916/README.md).
+Prochaine action : matrice des options réellement honorées/refusées, puis régions
+natives Volume/Surface et budget de travail/scratch. Les candidats de duplication
+globaux restent à revoir ; aucun zéro sémantique global n'est annoncé.
+
+Lot inspection précédent du 16 septembre : contrat `NavigationInspection` commun aux trois
 providers, au streaming, à l'Engine et aux repères mobiles ; ABI 1.33, Java,
 rendu et rapports raccordés. Ground conserve son raster sur demande. Windows :
 134/135 tests (échec historique `editor-reports`), minimal 75/75, Java complet et
 minimal, format/Javadoc et lint du lot passent. La campagne Linux globale reste
 à confirmer après les attentes WSL bloquées. [Contrat](docs/navigation_inspection.md).
-Restent les corridors volumiques, les régions natives Volume/Surface, le budget
+Restent les régions natives Volume/Surface, le budget
 de travail/scratch d'inspection et l'inventaire exhaustif des autres familles.
 
 Périmètre précisé le 15 septembre : contrat commun et stratégies spécialisées pour

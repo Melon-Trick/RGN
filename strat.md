@@ -4213,3 +4213,26 @@ le regroupement laisse les alternatives valides concourir ; refuser seulement
 le résultat final aurait pu masquer un passage réalisable. Le runner conserve
 ses contrôles de capacité, d'arc et de corps. Les tests couvrent le départ décalé,
 les deux sens et trois échelles ; [preuves](test/benchmarks/reports/jump-range-20260916/README.md).
+
+
+### Corridors communs et requêtes Java — 16 septembre 2026
+
+Ground/Surface/Volume conservent leurs données spécialisées et publient le même
+snapshot de cellules/sommets/faces. Le type surface/volume empêche de prendre
+une face de voxel pour un support Ground. Les identités source/révision et
+repère/révision restent disponibles en C++/C/Java ; les transformations copient
+une fois chaque snapshot partagé et le recalage publie uniquement après succès.
+La capture Volume suit le trajet existant, avec limite de cellules par provider ;
+zéro conserve le comportement historique. L'éditeur l'active à 4096 par agent.
+Cette limite n'est pas un ledger global de mémoire ou de travail.
+
+Java partage le contrat QueryableNavigation et le marshalling NativeQueries ;
+les adaptateurs choisissent l'entrée native propre à leur source. Engine garde
+son opération de démarrage d'exécution. ABI 1.34 conserve 138 entrées et distingue
+explicitement les layouts async v1/v2, sans heuristique fondée sur la seule taille.
+
+Windows complet 137/137, minimal 77/77, Java complet/minimal, corpus et images
+passent. Le comparatif conserve son refus 20/21 : +24 octets par snapshot pour
+les trois identités 64 bits ; aucun seuil n'est relâché. Les régions natives
+Volume/Surface, la matrice des options, les budgets transversaux et la revue
+globale restent ouverts. [Preuves](test/benchmarks/reports/corridors-20260916/README.md).
