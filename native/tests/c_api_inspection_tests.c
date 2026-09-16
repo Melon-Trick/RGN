@@ -37,6 +37,26 @@ int main(void) {
           && primitive.points[7].z - primitive.points[0].z == 1);
     CHECK(api.inspection_get_primitive(snapshot, UINT64_MAX, &primitive)
           == BTS_NAVIGATION_INVALID_ARGUMENT);
+    BtsNavigationInspection* bounded = NULL;
+    settings.layers = BTS_INSPECTION_REGIONS;
+    settings.maximum_primitives = 1000;
+    settings.maximum_work_items = 0;
+    CHECK(api.volume_inspect(volume, &settings, &bounded) == BTS_NAVIGATION_SUCCESS);
+    BtsInspectionInfo work = BTS_INSPECTION_INFO_INIT;
+    CHECK(api.inspection_get_info(bounded, &work) == BTS_NAVIGATION_SUCCESS);
+    CHECK(work.status == BTS_INSPECTION_BUDGET_EXCEEDED && work.work_items == 0
+          && work.primitive_count == 0 && work.truncated_layers == BTS_INSPECTION_REGIONS);
+    api.inspection_destroy(bounded);
+    /* An old prefix gets generated work/scratch defaults, even with zeroed inaccessible tails. */
+    settings.struct_size = 24;
+    CHECK(api.volume_inspect(volume, &settings, &bounded) == BTS_NAVIGATION_SUCCESS);
+    CHECK(api.inspection_get_info(bounded, &work) == BTS_NAVIGATION_SUCCESS);
+    CHECK(work.status == BTS_INSPECTION_SUCCESS && work.primitive_count > 0 && work.work_items > 0);
+    work.struct_size = 72;
+    work.work_items = UINT64_C(0x12345678);
+    CHECK(api.inspection_get_info(bounded, &work) == BTS_NAVIGATION_SUCCESS
+          && work.work_items == UINT64_C(0x12345678));
+    api.inspection_destroy(bounded);
     api.volume_destroy(volume);
     CHECK(api.inspection_get_primitive(snapshot, 0, &primitive) == BTS_NAVIGATION_SUCCESS);
     BtsNavigationInspection* retained = snapshot;

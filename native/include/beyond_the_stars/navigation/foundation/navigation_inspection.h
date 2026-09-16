@@ -60,6 +60,11 @@ struct InspectionPrimitive {
 struct InspectionSettings {
     InspectionLayers layers{allInspectionLayers};
     std::size_t maximumPrimitives{configuration::defaults::inspection::capture::maximumPrimitives};
+    /// Bounds native items visited, including items that emit no primitive. Zero admits no work.
+    std::size_t maximumWorkItems{configuration::defaults::inspection::capture::maximumWorkItems};
+    /// Temporary dynamic storage only; output is bounded separately by maximumPrimitives.
+    std::size_t maximumScratchBytes{
+        configuration::defaults::inspection::capture::maximumScratchBytes};
     [[nodiscard]] bool valid() const noexcept {
         return (layers & ~allInspectionLayers) == 0;
     }
@@ -71,12 +76,21 @@ struct InspectionSettings {
         maximumPrimitives = value;
         return *this;
     }
+    InspectionSettings& work(std::size_t value) noexcept {
+        maximumWorkItems = value;
+        return *this;
+    }
+    InspectionSettings& scratch(std::size_t value) noexcept {
+        maximumScratchBytes = value;
+        return *this;
+    }
 };
 
 enum class InspectionStatus : std::uint32_t {
     success,
     invalidRequest,
-    unavailable
+    unavailable,
+    budgetExceeded
 };
 
 /// Owned rendering evidence. No callbacks or pointers into live provider storage.
@@ -93,6 +107,7 @@ struct NavigationInspection {
     InspectionLayers available{};
     InspectionLayers truncated{};
     std::vector<InspectionPrimitive> primitives;
+    std::size_t workItems{};
 };
 
 } // namespace beyond_the_stars

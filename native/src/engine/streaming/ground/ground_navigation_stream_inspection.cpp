@@ -1,12 +1,11 @@
-#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
-#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream_partition.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <cstddef>
 #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
+#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream_partition.h>
 #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream_state.h>
-#include <beyond_the_stars/navigation/foundation/inspection_writer.h>
+#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
+#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <memory>
 #include <mutex>
 #include <utility>
@@ -29,6 +28,13 @@ NavigationInspection GroundNavigationStream::inspect(const InspectionSettings& s
     {
         std::scoped_lock lock(implementation_->mutationMutex);
         result.revision = implementation_->publishedRevision.load();
+        const auto count = implementation_->tiles.size();
+        if (count > settings.maximumWorkItems
+            || count > settings.maximumScratchBytes / sizeof(decltype(tiles)::value_type)) {
+            result.status = InspectionStatus::budgetExceeded;
+            result.truncated = settings.layers;
+            return result;
+        }
         tiles.reserve(implementation_->tiles.size());
         for (const auto& [coordinate, record] : implementation_->tiles)
             tiles.emplace_back(coordinate, record.provider);
@@ -40,20 +46,26 @@ NavigationInspection GroundNavigationStream::inspect(const InspectionSettings& s
                || (first.first.x == second.first.x && first.first.y < second.first.y);
     });
     result.status = InspectionStatus::success;
-    inspection_detail::Writer writer(result, settings);
+    result.workItems = tiles.size();
     for (const auto& [coordinate, provider] : tiles) {
         if (!provider)
             continue;
         auto request = settings;
-        request.maximumPrimitives =
-            settings.maximumPrimitives == 0
-                ? 0
-                : std::max(std::size_t{1}, settings.maximumPrimitives - result.primitives.size());
+        request.maximumWorkItems = settings.maximumWorkItems - result.workItems;
+        request.maximumPrimitives = settings.maximumPrimitives == 0
+                                        ? 0
+                                        : settings.maximumPrimitives - result.primitives.size();
         auto part = provider->inspect(request);
         result.available |= part.available;
         result.truncated |= part.truncated;
-        for (auto primitive : part.primitives)
-            writer.append(primitive);
+        result.workItems += part.workItems;
+        if (part.status == InspectionStatus::budgetExceeded)
+            result.status = part.status;
+        // Geometry was admitted by the child with this aggregate's remaining output/work quota.
+        result.primitives.insert(
+            result.primitives.end(), part.primitives.begin(), part.primitives.end());
+        if (settings.maximumPrimitives != 0 && request.maximumPrimitives == 0)
+            result.truncated |= settings.layers & part.available;
     }
     return result;
 }

@@ -40,6 +40,21 @@ final class JavaInspectionTest {
                     Math.abs(box.points().get(1).x() - box.points().getFirst().x() - 0.5F) < 0.0001F,
                     "voxel scale must cross FFM");
             var region = engine.addVolume(volume);
+            var denied = volume.inspect(
+                    c -> c.layers(Set.of(InspectionLayer.REGIONS)).maximumWorkItems(0));
+            require(
+                    denied.status() == NavigationInspection.Status.BUDGET_EXCEEDED
+                            && denied.workItems() == 0
+                            && denied.primitives().isEmpty(),
+                    "work admission must cross the builder and FFM");
+            var regions = volume.inspect(
+                    c -> c.layers(Set.of(InspectionLayer.REGIONS)).maximumScratchBytes(0));
+            require(
+                    regions.status() == NavigationInspection.Status.SUCCESS
+                            && !regions.primitives().isEmpty()
+                            && regions.workItems() > 0
+                            && regions.primitives().stream().allMatch(p -> p.region() != 0),
+                    "native free regions and work telemetry must cross FFM");
             require(engine.inspect(region, config).equals(retained), "Engine adapter changed native evidence");
             var metadata = engine.inspect(region, c -> c.maximumPrimitives(0));
             require(
@@ -61,8 +76,16 @@ final class JavaInspectionTest {
             var capture = engine.inspect(surface);
             require(
                     capture.domain() == NavigationDomains.SURFACE
-                            && capture.primitives().size() == 3,
+                            && capture.primitives().size() == 5
+                            && capture.available().contains(InspectionLayer.REGIONS),
                     "Surface graph and triangles must use common inspection");
+            var denied = engine.inspect(
+                    surface, c -> c.layers(Set.of(InspectionLayer.REGIONS)).maximumScratchBytes(0));
+            require(
+                    denied.status() == NavigationInspection.Status.BUDGET_EXCEEDED
+                            && denied.primitives().isEmpty()
+                            && denied.truncated().contains(InspectionLayer.REGIONS),
+                    "Surface scratch admission must cross FFM without partial component labels");
             require(
                     !capture.supported().contains(InspectionLayer.OCCUPIED_CELLS),
                     "Surface must not fabricate occupied voxels");

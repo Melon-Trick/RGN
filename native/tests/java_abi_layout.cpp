@@ -419,10 +419,13 @@ int main(int argumentCount, char** arguments) {
     }
 
     if (!abi17) {
+        BTS_EMIT_OFFSET(BtsInspectionSettings, maximum_work_items);
+        BTS_EMIT_OFFSET(BtsInspectionSettings, maximum_scratch_bytes);
         BTS_EMIT_SIZE(BtsInspectionSettings);
         BTS_EMIT_OFFSET(BtsInspectionSettings, layers);
         BTS_EMIT_OFFSET(BtsInspectionSettings, reserved);
         BTS_EMIT_OFFSET(BtsInspectionSettings, maximum_primitives);
+        BTS_EMIT_OFFSET(BtsInspectionInfo, work_items);
         BTS_EMIT_SIZE(BtsInspectionInfo);
         BTS_EMIT_OFFSET(BtsInspectionInfo, status);
         BTS_EMIT_OFFSET(BtsInspectionInfo, supported_layers);

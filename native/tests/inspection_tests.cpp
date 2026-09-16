@@ -14,9 +14,11 @@
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #endif
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <set>
 #include <vector>
 
 namespace {
@@ -32,6 +34,14 @@ bool sharedContract(const INavigationProvider& provider) {
     ok &= require(metadata.status == InspectionStatus::success && metadata.primitives.empty(),
                   "metadata-only inspection must not materialize geometry");
     ok &= require((metadata.available & ~metadata.supported) == 0, "availability exceeds support");
+    for (std::size_t work : {0U, 1U, 7U}) {
+        const auto limited = provider.inspect(InspectionSettings{}.work(work));
+        ok &= require(limited.workItems <= work, "inspection work admission exceeded");
+        if (work == 0)
+            ok &= require(limited.primitives.empty()
+                              && limited.status == InspectionStatus::budgetExceeded,
+                          "zero work must refuse geometry before traversal");
+    }
     const auto invalid = provider.inspect(InspectionSettings{}.include(1U << 31U));
     ok &= require(invalid.status == InspectionStatus::invalidRequest && invalid.primitives.empty(),
                   "unknown layer silently ignored");
@@ -80,6 +90,32 @@ bool domains() {
             volume->setOccupied(Int3{x, 2, 3}, true);
         VolumeNavigationProvider flight(volume);
         ok &= sharedContract(flight);
+        const auto regions = flight.inspect(
+            InspectionSettings{}.include(inspectionLayer(InspectionLayer::regions)).scratch(0));
+        ok &= require(regions.status == InspectionStatus::success && !regions.primitives.empty(),
+                      "native free volume regions missing");
+        double freeCells{};
+        std::set<std::uint64_t> references;
+        for (const auto& cell : regions.primitives) {
+            const auto size = (cell.points[7] - cell.points[0]) / scale;
+            freeCells += static_cast<double>(size.x) * static_cast<double>(size.y)
+                         * static_cast<double>(size.z);
+            ok &= require(cell.region != 0 && references.insert(cell.reference).second,
+                          "native region identities collide");
+            for (int x : {1, 3, 5}) {
+                const auto center = volume->voxelCenter({x, 2, 3});
+                ok &= require(center.x <= cell.points[0].x || center.x >= cell.points[7].x
+                                  || center.y <= cell.points[0].y || center.y >= cell.points[7].y
+                                  || center.z <= cell.points[0].z || center.z >= cell.points[7].z,
+                              "free region contains occupied voxel");
+            }
+        }
+        const auto dimensions = volume->dimensions();
+        ok &= require(
+            std::abs(freeCells
+                     - (static_cast<double>(dimensions.x) * dimensions.y * dimensions.z - 3))
+                < .001,
+            "free region partition does not cover the volume exactly");
         const auto captured = flight.inspect(
             InspectionSettings{}.include(inspectionLayer(InspectionLayer::occupiedCells)));
         ok &= require(captured.primitives.size() == 3, "occupied flight cell count");
@@ -96,8 +132,8 @@ bool domains() {
         SurfaceNavigationProvider surface;
         ok &= require(static_cast<bool>(surface.build(floor(scale))), "surface fixture");
         ok &= sharedContract(surface);
-        ok &=
-            require(surface.inspect().primitives.size() == 3, "surface triangles and graph bounds");
+        ok &= require(surface.inspect().primitives.size() == 5,
+                      "surface triangles, regions and graph bounds");
 #if defined(BEYONDTHESTARS_HAS_GROUND)
         GroundNavigationProvider ground;
         GroundBuildSettings settings;
@@ -157,6 +193,13 @@ bool adapters() {
     auto framed = std::make_shared<NavigationReferenceFrameProvider>(19, provider, transform);
     ok &= sharedContract(*framed);
     const auto world = framed->inspect();
+    const auto single = framed->inspect(
+        InspectionSettings{}.include(inspectionLayer(InspectionLayer::partitions)).capacity(1));
+    ok &= require(single.status == InspectionStatus::success && single.primitives.size() == 1
+                      && single.workItems == 9
+                      && single.primitives[0].points[0]
+                             == transform.transformPoint(local.primitives[0].points[0]),
+                  "a full output buffer must still transform its retained primitive");
     ok &= require(world.referenceFrame == 19 && world.source == local.source
                       && world.primitives.size() == local.primitives.size(),
                   "frame lost source metadata");
@@ -179,6 +222,66 @@ bool adapters() {
     ok &= require(framed->update(transform) && framed->inspect().frameRevision != revision
                       && world.frameRevision == revision,
                   "frame mutation changed retained snapshot");
+    return ok;
+}
+bool surfaceRegions() {
+    SurfaceNavigationProvider provider;
+    TriangleSoup geometry({{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}},
+                           {{1, 0, 0}, {1, 1, 0}, {0, 1, 0}},
+                           {{1, 0, 0}, {2, 0, 0}, {1, 1, 0}}});
+    if (!require(static_cast<bool>(provider.build(geometry)), "surface component fixture"))
+        return false;
+    const auto settings = InspectionSettings{}.include(inspectionLayer(InspectionLayer::regions));
+    const auto joined = provider.inspect(settings);
+    bool ok = require(joined.primitives.size() == 3 && joined.primitives[0].region != 0
+                          && joined.primitives[0].region == joined.primitives[2].region,
+                      "surface connected patches must share a region");
+    if (joined.primitives.size() != 3)
+        return false;
+    ok &=
+        require(provider.setPatchEnabled(joined.primitives[1].reference, false), "disable bridge");
+    const auto split = provider.inspect(settings);
+    ok &= require(split.primitives.size() == 2
+                      && split.primitives[0].region != split.primitives[1].region
+                      && split.revision != joined.revision && joined.primitives.size() == 3,
+                  "edited components or retained snapshot are incorrect");
+    const auto denied = provider.inspect(InspectionSettings(settings).scratch(0));
+    ok &= require(denied.status == InspectionStatus::budgetExceeded && denied.primitives.empty()
+                      && denied.truncated == inspectionLayer(InspectionLayer::regions),
+                  "scratch refusal must not publish partially labelled regions");
+    return ok;
+}
+bool sparseRegions() {
+    VolumeBuildSettings settings;
+    settings.voxelSize = 1;
+    // The native sparse hierarchy spans a power-of-two cube, including empty cells.
+    settings.maximumVoxelCount = 1ULL << 42U;
+    const auto built = Volume::empty(Aabb{{0, 0, 0}, {16384, 16384, 16384}}, settings);
+    if (!require(static_cast<bool>(built), "large sparse region fixture"))
+        return false;
+    VolumeNavigationProvider provider(built.volume);
+    const auto request = InspectionSettings{}
+                             .include(inspectionLayer(InspectionLayer::regions))
+                             .capacity(4096)
+                             .work(4096)
+                             .scratch(0);
+    const auto empty = provider.inspect(request);
+    bool ok = require(empty.status == InspectionStatus::success && empty.workItems == 2
+                          && empty.primitives.size() == 1,
+                      "empty sparse space must not enumerate its dense voxel grid");
+    built.volume->setOccupied(Int3{8191, 8191, 0}, true);
+    const auto edited = provider.inspect(request);
+    ok &= require(edited.status == InspectionStatus::success && edited.workItems < 4096
+                      && edited.primitives.size() > 1 && edited.revision != empty.revision,
+                  "sparse region inspection must follow only materialized hierarchy branches");
+    double freeVolume{};
+    for (const auto& region : edited.primitives) {
+        const auto size = region.points[7] - region.points[0];
+        freeVolume +=
+            static_cast<double>(size.x) * static_cast<double>(size.y) * static_cast<double>(size.z);
+    }
+    ok &= require(freeVolume == 16384.0 * 16384.0 * 16384.0 - 1.0,
+                  "edited sparse regions lost or duplicated free volume");
     return ok;
 }
 #if defined(BEYONDTHESTARS_HAS_GROUND)
@@ -217,7 +320,7 @@ bool streaming() {
 #endif
 } // namespace
 int main() {
-    bool ok = domains() && adapters();
+    bool ok = domains() && adapters() && surfaceRegions() && sparseRegions();
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     ok &= streaming();
 #endif

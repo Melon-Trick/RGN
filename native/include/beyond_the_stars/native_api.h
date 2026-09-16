@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 34,
+    BTS_NATIVE_ABI_VERSION_MINOR = 35,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -2194,17 +2194,19 @@ enum {
     BTS_INSPECTION_BOX = 3,
     BTS_INSPECTION_SUCCESS = 0,
     BTS_INSPECTION_INVALID_REQUEST = 1,
-    BTS_INSPECTION_UNAVAILABLE = 2
+    BTS_INSPECTION_UNAVAILABLE = 2, BTS_INSPECTION_BUDGET_EXCEEDED = 3
 };
 typedef struct BtsInspectionSettings {
     uint32_t struct_size, struct_version;
     uint32_t layers, reserved;
     uint64_t maximum_primitives;
+    uint64_t maximum_work_items, maximum_scratch_bytes;
 } BtsInspectionSettings;
 typedef struct BtsInspectionInfo {
     uint32_t struct_size, struct_version;
     uint32_t status, supported_layers, available_layers, truncated_layers;
     uint64_t domain, source, revision, reference_frame, frame_revision, primitive_count;
+    uint64_t work_items;
 } BtsInspectionInfo;
 typedef struct BtsInspectionPrimitive {
     uint32_t struct_size, struct_version;
@@ -2213,8 +2215,8 @@ typedef struct BtsInspectionPrimitive {
     uint32_t region, reserved;
     BtsVec3 points[8];
 } BtsInspectionPrimitive;
-#define BTS_INSPECTION_SETTINGS_INIT {sizeof(BtsInspectionSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_INSPECTION_ALL_LAYERS, 0, BTS_CONFIG_INSPECTION_CAPTURE_MAXIMUM_PRIMITIVES}
-#define BTS_INSPECTION_INFO_INIT {sizeof(BtsInspectionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+#define BTS_INSPECTION_SETTINGS_INIT {sizeof(BtsInspectionSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_INSPECTION_ALL_LAYERS, 0, BTS_CONFIG_INSPECTION_CAPTURE_MAXIMUM_PRIMITIVES, BTS_CONFIG_INSPECTION_CAPTURE_MAXIMUM_WORK_ITEMS, BTS_CONFIG_INSPECTION_CAPTURE_MAXIMUM_SCRATCH_BYTES}
+#define BTS_INSPECTION_INFO_INIT {sizeof(BtsInspectionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
 #define BTS_INSPECTION_PRIMITIVE_INIT {sizeof(BtsInspectionPrimitive), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, {{0, 0, 0}}}
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_inspect(
     const BtsNavigationVolume*, const BtsInspectionSettings*, BtsNavigationInspection**);

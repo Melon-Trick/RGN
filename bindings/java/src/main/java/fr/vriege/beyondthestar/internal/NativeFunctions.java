@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.34. */
+/** Strongly typed downcalls for ABI 1.35. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 34;
+    private static final int REQUIRED_ABI_MINOR = 35;
 
     private final Path library;
     private final MethodHandle volumeInspect;

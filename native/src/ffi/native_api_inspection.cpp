@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 
 #include <limits>
@@ -22,11 +22,26 @@ BtsNavigationStatus captureInspection(const BtsInspectionSettings* settings,
     if (!output)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "inspection output is null");
     *output = nullptr;
-    if (!validStructure(settings, sizeof(BtsInspectionSettings)) || settings->reserved != 0
+    if (!validStructure(settings, offsetof(BtsInspectionSettings, maximum_work_items))
+        || settings->reserved != 0
         || settings->maximum_primitives > std::numeric_limits<std::size_t>::max())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid inspection settings");
-    const InspectionSettings request{settings->layers,
-                                     static_cast<std::size_t>(settings->maximum_primitives)};
+    InspectionSettings request{settings->layers,
+                               static_cast<std::size_t>(settings->maximum_primitives)};
+    if (hasField(settings,
+                 offsetof(BtsInspectionSettings, maximum_work_items),
+                 sizeof(settings->maximum_work_items))) {
+        if (settings->maximum_work_items > std::numeric_limits<std::size_t>::max())
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "inspection work limit overflow");
+        request.maximumWorkItems = static_cast<std::size_t>(settings->maximum_work_items);
+    }
+    if (hasField(settings,
+                 offsetof(BtsInspectionSettings, maximum_scratch_bytes),
+                 sizeof(settings->maximum_scratch_bytes))) {
+        if (settings->maximum_scratch_bytes > std::numeric_limits<std::size_t>::max())
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "inspection scratch limit overflow");
+        request.maximumScratchBytes = static_cast<std::size_t>(settings->maximum_scratch_bytes);
+    }
     if (!request.valid())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "unknown inspection layers");
     return protect([&]() -> BtsNavigationStatus {
@@ -99,7 +114,7 @@ void BTS_NATIVE_CALL bts_navigation_inspection_destroy(BtsNavigationInspection* 
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_inspection_get_info(
     const BtsNavigationInspection* snapshot, BtsInspectionInfo* output) {
     using namespace beyond_the_stars::ffi_detail;
-    if (!snapshot || !validStructure(output, sizeof(BtsInspectionInfo)))
+    if (!snapshot || !validStructure(output, offsetof(BtsInspectionInfo, work_items)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid inspection info request");
     const auto& value = snapshot->value;
     output->status = static_cast<std::uint32_t>(value.status);
@@ -112,6 +127,8 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_inspection_get_info(
     output->reference_frame = value.referenceFrame;
     output->frame_revision = value.frameRevision;
     output->primitive_count = value.primitives.size();
+    if (hasField(output, offsetof(BtsInspectionInfo, work_items), sizeof(output->work_items)))
+        output->work_items = value.workItems;
     return BTS_NAVIGATION_SUCCESS;
 }
 

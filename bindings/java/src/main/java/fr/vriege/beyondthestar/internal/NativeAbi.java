@@ -260,16 +260,19 @@ public final class NativeAbi {
     }
 
     public static final class InspectionSettings {
-        public static final int SIZE = 24;
+        public static final int SIZE = 40;
         public static final int LAYERS = 8;
         public static final int RESERVED = 12;
         public static final int MAXIMUM_PRIMITIVES = 16;
+
+        public static final int MAXIMUM_WORK_ITEMS = 24;
+        public static final int MAXIMUM_SCRATCH_BYTES = 32;
 
         private InspectionSettings() {}
     }
 
     public static final class InspectionInfo {
-        public static final int SIZE = 72;
+        public static final int SIZE = 80;
         public static final int STATUS = 8;
         public static final int SUPPORTED_LAYERS = 12;
         public static final int AVAILABLE_LAYERS = 16;
@@ -280,6 +283,8 @@ public final class NativeAbi {
         public static final int REFERENCE_FRAME = 48;
         public static final int FRAME_REVISION = 56;
         public static final int PRIMITIVE_COUNT = 64;
+
+        public static final int WORK_ITEMS = 72;
 
         private InspectionInfo() {}
     }
@@ -1370,10 +1375,13 @@ public final class NativeAbi {
                         "BtsNavigationTemporaryObstacleObservation.delta_seconds",
                         TemporaryObstacleObservation.DELTA_SECONDS),
                 entry("BtsNavigationTemporaryObstacleObservation.enabled", TemporaryObstacleObservation.ENABLED),
+                entry("BtsInspectionSettings.maximum_work_items", InspectionSettings.MAXIMUM_WORK_ITEMS),
+                entry("BtsInspectionSettings.maximum_scratch_bytes", InspectionSettings.MAXIMUM_SCRATCH_BYTES),
                 entry("BtsInspectionSettings.size", InspectionSettings.SIZE),
                 entry("BtsInspectionSettings.layers", InspectionSettings.LAYERS),
                 entry("BtsInspectionSettings.reserved", InspectionSettings.RESERVED),
                 entry("BtsInspectionSettings.maximum_primitives", InspectionSettings.MAXIMUM_PRIMITIVES),
+                entry("BtsInspectionInfo.work_items", InspectionInfo.WORK_ITEMS),
                 entry("BtsInspectionInfo.size", InspectionInfo.SIZE),
                 entry("BtsInspectionInfo.status", InspectionInfo.STATUS),
                 entry("BtsInspectionInfo.supported_layers", InspectionInfo.SUPPORTED_LAYERS),

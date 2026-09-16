@@ -1,8 +1,9 @@
-#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
+#include <beyond_the_stars/navigation/foundation/inspection_writer.h>
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/foundation/inspection_writer.h>
 #include <beyond_the_stars/navigation/surface/surface_geometry.h>
 #include <beyond_the_stars/navigation/surface/surface_graph.h>
 #include <beyond_the_stars/navigation/surface/surface_graph_builder.h>
@@ -46,7 +47,8 @@ NavigationInspection SurfaceNavigationProvider::inspect(const InspectionSettings
     NavigationInspection result;
     result.domain = domain();
     result.supported = inspectionLayer(InspectionLayer::surface)
-                       | inspectionLayer(InspectionLayer::partitions);
+                       | inspectionLayer(InspectionLayer::partitions)
+                       | inspectionLayer(InspectionLayer::regions);
     if (!settings.valid()) {
         result.status = InspectionStatus::invalidRequest;
         return result;
@@ -69,11 +71,63 @@ NavigationInspection SurfaceNavigationProvider::inspect(const InspectionSettings
         writer.box(InspectionLayer::partitions, graph->bounds, result.source);
     if (writer.wants(InspectionLayer::surface)) {
         for (const auto& patch : graph->patches) {
-            if (patch.enabled
-                && !writer.append({InspectionPrimitiveKind::triangle, InspectionLayer::surface,
-                                   {patch.triangle.a, patch.triangle.b, patch.triangle.c},
-                                   patch.id, 0}))
+            if (!writer.work(inspectionLayer(InspectionLayer::surface)))
                 break;
+            if (patch.enabled
+                && !writer.append({InspectionPrimitiveKind::triangle,
+                                   InspectionLayer::surface,
+                                   {patch.triangle.a, patch.triangle.b, patch.triangle.c},
+                                   patch.id,
+                                   0}))
+                break;
+        }
+    }
+    if (writer.wants(InspectionLayer::regions)) {
+        try {
+            // The same admission resource used by search bounds temporary labels/frontier.
+            RetainedMemoryBudget budget(settings.maximumScratchBytes);
+            foundation_detail::BudgetMemoryResource scratch(budget);
+            if (!writer.work(inspectionLayer(InspectionLayer::regions), graph->patches.size()))
+                return result;
+            foundation_detail::BudgetVector<std::uint32_t> labels(graph->patches.size(), &scratch);
+            foundation_detail::BudgetVector<std::size_t> pending(&scratch);
+            std::uint32_t region{};
+            for (std::size_t seed = 0; seed < graph->patches.size(); ++seed) {
+                if (!writer.work(inspectionLayer(InspectionLayer::regions)))
+                    return result;
+                if (!graph->patches[seed].enabled || labels[seed] != 0)
+                    continue;
+                labels[seed] = ++region;
+                pending.push_back(seed);
+                while (!pending.empty()) {
+                    const auto current = pending.back();
+                    pending.pop_back();
+                    for (const auto& edge : graph->patches[current].neighbours) {
+                        if (!writer.work(inspectionLayer(InspectionLayer::regions)))
+                            return result;
+                        if (graph->patches[edge.patch].enabled && labels[edge.patch] == 0) {
+                            labels[edge.patch] = region;
+                            pending.push_back(edge.patch);
+                        }
+                    }
+                }
+            }
+            // No partially labelled component is published on exhaustion.
+            for (std::size_t index = 0; index < graph->patches.size(); ++index) {
+                if (!writer.work(inspectionLayer(InspectionLayer::regions)))
+                    return result;
+                const auto& patch = graph->patches[index];
+                if (patch.enabled
+                    && !writer.append({InspectionPrimitiveKind::triangle,
+                                       InspectionLayer::regions,
+                                       {patch.triangle.a, patch.triangle.b, patch.triangle.c},
+                                       patch.id,
+                                       labels[index]}))
+                    break;
+            }
+        } catch (const foundation_detail::MemoryBudgetExceeded&) {
+            result.status = InspectionStatus::budgetExceeded;
+            result.truncated |= inspectionLayer(InspectionLayer::regions);
         }
     }
     return result;

@@ -11,6 +11,8 @@ public final class NavigationDefaults {
 
         public static final class Capture {
             public static final long MAXIMUM_PRIMITIVES = 100_000L;
+            public static final long MAXIMUM_WORK_ITEMS = 1_000_000L;
+            public static final long MAXIMUM_SCRATCH_BYTES = 67_108_864L;
 
             private Capture() {}
         }

@@ -32,6 +32,8 @@ public final class NativeInspection {
             int mask = config.layers().stream().mapToInt(InspectionLayer::mask).reduce(0, (a, b) -> a | b);
             request.set(JAVA_INT, NativeAbi.InspectionSettings.LAYERS, mask);
             request.set(JAVA_LONG, NativeAbi.InspectionSettings.MAXIMUM_PRIMITIVES, config.maximumPrimitives());
+            request.set(JAVA_LONG, NativeAbi.InspectionSettings.MAXIMUM_WORK_ITEMS, config.maximumWorkItems());
+            request.set(JAVA_LONG, NativeAbi.InspectionSettings.MAXIMUM_SCRATCH_BYTES, config.maximumScratchBytes());
             MemorySegment snapshot = capture.apply(request, arena);
             try {
                 return read(functions, snapshot, arena, config.maximumPrimitives());
@@ -76,7 +78,8 @@ public final class NativeInspection {
                 layers(info.get(JAVA_INT, NativeAbi.InspectionInfo.SUPPORTED_LAYERS)),
                 layers(info.get(JAVA_INT, NativeAbi.InspectionInfo.AVAILABLE_LAYERS)),
                 layers(info.get(JAVA_INT, NativeAbi.InspectionInfo.TRUNCATED_LAYERS)),
-                primitives);
+                primitives,
+                info.get(JAVA_LONG, NativeAbi.InspectionInfo.WORK_ITEMS));
     }
 
     private static Set<InspectionLayer> layers(int mask) {

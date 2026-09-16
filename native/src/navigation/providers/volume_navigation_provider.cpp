@@ -1,16 +1,18 @@
-#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
-#include <cstdint>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/inspection_writer.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/navigation_planner.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <beyond_the_stars/world/spatial/spatial_math.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
+#include <bit>
+#include <cstdint>
 #include <memory>
 #include <utility>
 
@@ -20,7 +22,8 @@ NavigationInspection VolumeNavigationProvider::inspect(const InspectionSettings&
     NavigationInspection result;
     result.domain = domain();
     result.supported = inspectionLayer(InspectionLayer::occupiedCells)
-                       | inspectionLayer(InspectionLayer::partitions);
+                       | inspectionLayer(InspectionLayer::partitions)
+                       | inspectionLayer(InspectionLayer::regions);
     if (!settings.valid()) {
         result.status = InspectionStatus::invalidRequest;
         return result;
@@ -37,17 +40,64 @@ NavigationInspection VolumeNavigationProvider::inspect(const InspectionSettings&
         const auto area = snapshot->volumeBounds();
         writer.box(InspectionLayer::partitions, area, result.source);
     }
-    if (writer.wants(InspectionLayer::occupiedCells)) {
-        const auto count = settings.maximumPrimitives - result.primitives.size();
-        const auto voxels = snapshot->occupiedVoxels(count);
-        if (snapshot->stats().occupiedVoxelCount > voxels.size())
-            result.truncated |= inspectionLayer(InspectionLayer::occupiedCells);
-        std::uint64_t reference{};
-        for (const auto voxel : voxels) {
-            const auto area = snapshot->voxelBounds(voxel);
-            if (!writer.box(InspectionLayer::occupiedCells, area, ++reference))
-                break;
-        }
+    // Traverse the native hierarchy in deterministic octant order. Empty nodes are
+    // maximal free regions; occupied branches descend to fine occupied cells only.
+    const bool regions = writer.wants(InspectionLayer::regions);
+    const bool occupied = writer.wants(InspectionLayer::occupiedCells);
+    if (regions || occupied) {
+        const auto dimensions = snapshot->dimensions();
+        const auto extent =
+            static_cast<unsigned>(std::max({dimensions.x, dimensions.y, dimensions.z}));
+        const auto level = static_cast<unsigned>(std::bit_width(extent - 1U));
+        std::uint32_t region{};
+        const auto visit =
+            [&](auto&& self, Int3 minimum, unsigned depth, std::uint64_t reference) -> bool {
+            if (!snapshot->contains(minimum))
+                return true;
+            if (!writer.work(settings.layers))
+                return false;
+            const auto scale = static_cast<std::int32_t>(1U << depth);
+            const auto mask =
+                depth == 0
+                    ? static_cast<unsigned>(snapshot->occupied(minimum))
+                    : snapshot->occupiedChildrenMask(
+                          static_cast<LayerIndex>(depth - 1U),
+                          spatialEncode({minimum.x / scale, minimum.y / scale, minimum.z / scale}));
+            if (mask == 0) {
+                if (!regions)
+                    return true;
+                const Int3 last{std::min(minimum.x + scale, dimensions.x) - 1,
+                                std::min(minimum.y + scale, dimensions.y) - 1,
+                                std::min(minimum.z + scale, dimensions.z) - 1};
+                return writer.box(
+                    InspectionLayer::regions,
+                    {snapshot->voxelBounds(minimum).min, snapshot->voxelBounds(last).max},
+                    reference,
+                    ++region);
+            }
+            if (depth == 0)
+                return !occupied
+                       || writer.box(InspectionLayer::occupiedCells,
+                                     snapshot->voxelBounds(minimum),
+                                     reference);
+            const auto half = scale / 2;
+            for (unsigned child = 0; child < 8; ++child) {
+                if (!regions && (mask & (1U << child)) == 0)
+                    continue;
+                if (!self(self,
+                          {minimum.x + ((child & 1U) ? half : 0),
+                           minimum.y + ((child & 2U) ? half : 0),
+                           minimum.z + ((child & 4U) ? half : 0)},
+                          depth - 1U,
+                          reference * 8U + child))
+                    return false;
+            }
+            return true;
+        };
+        if (!visit(visit, {}, level, 1))
+            result.truncated |= settings.layers & result.available
+                                & (inspectionLayer(InspectionLayer::regions)
+                                   | inspectionLayer(InspectionLayer::occupiedCells));
     }
     return result;
 }

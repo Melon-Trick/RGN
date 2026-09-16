@@ -1,4 +1,5 @@
 #include <beyond_the_stars/engine/world/navigation_reference_frame_system.h>
+#include <beyond_the_stars/navigation/foundation/inspection_writer.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
@@ -137,8 +138,14 @@ NavigationReferenceFrameProvider::inspect(const InspectionSettings& settings) co
     auto result = implementation_->localProvider->inspect(settings);
     result.referenceFrame = frame.id;
     result.frameRevision = frame.revision;
-    for (auto& primitive : result.primitives) {
+    inspection_detail::Writer writer(result, settings);
+    for (std::size_t index = 0; index < result.primitives.size(); ++index) {
+        auto& primitive = result.primitives[index];
         const std::size_t count = inspectionPointCount(primitive.kind);
+        if (!writer.work(settings.layers, count)) {
+            result.primitives.resize(index);
+            break;
+        }
         for (std::size_t i = 0; i < count; ++i)
             primitive.points[i] = frame.transform.transformPoint(primitive.points[i]);
     }

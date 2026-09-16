@@ -13,6 +13,8 @@ inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
 namespace inspection::capture {
 inline constexpr std::uint64_t maximumPrimitives = BTS_CONFIG_INSPECTION_CAPTURE_MAXIMUM_PRIMITIVES;
+inline constexpr std::uint64_t maximumWorkItems = BTS_CONFIG_INSPECTION_CAPTURE_MAXIMUM_WORK_ITEMS;
+inline constexpr std::uint64_t maximumScratchBytes = BTS_CONFIG_INSPECTION_CAPTURE_MAXIMUM_SCRATCH_BYTES;
 } // namespace inspection::capture
 
 namespace avoidance::orca {

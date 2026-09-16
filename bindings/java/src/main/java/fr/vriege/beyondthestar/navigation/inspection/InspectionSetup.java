@@ -6,6 +6,8 @@ import java.util.Set;
 public final class InspectionSetup {
     private Set<InspectionLayer> layers = InspectionConfig.defaults().layers();
     private int maximumPrimitives = InspectionConfig.defaults().maximumPrimitives();
+    private long maximumWorkItems = InspectionConfig.defaults().maximumWorkItems();
+    private long maximumScratchBytes = InspectionConfig.defaults().maximumScratchBytes();
     /** Creates the native default request. */
     public InspectionSetup() {}
     /**
@@ -27,7 +29,24 @@ public final class InspectionSetup {
         return this;
     }
 
+    /** Limits native items visited.
+     * @param value work limit
+     * @return this configuration
+     */
+    public InspectionSetup maximumWorkItems(long value) {
+        maximumWorkItems = value;
+        return this;
+    }
+    /** Limits temporary dynamic storage.
+     * @param value byte limit
+     * @return this configuration
+     */
+    public InspectionSetup maximumScratchBytes(long value) {
+        maximumScratchBytes = value;
+        return this;
+    }
+
     InspectionConfig snapshot() {
-        return new InspectionConfig(layers, maximumPrimitives);
+        return new InspectionConfig(layers, maximumPrimitives, maximumWorkItems, maximumScratchBytes);
     }
 }

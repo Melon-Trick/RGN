@@ -9,12 +9,27 @@ import java.util.function.Consumer;
  * Inspection selection and output budget. Zero capacity reads availability only.
  * @param layers requested semantic layers
  * @param maximumPrimitives maximum copied primitives
+ * @param maximumWorkItems native work admission
+ * @param maximumScratchBytes temporary dynamic storage admission
  */
-public record InspectionConfig(Set<InspectionLayer> layers, int maximumPrimitives) {
+public record InspectionConfig(
+        Set<InspectionLayer> layers, int maximumPrimitives, long maximumWorkItems, long maximumScratchBytes) {
+    /** Preserves the legacy constructor with generated work/scratch defaults.
+     * @param layers requested layers
+     * @param maximumPrimitives output limit
+     */
+    public InspectionConfig(Set<InspectionLayer> layers, int maximumPrimitives) {
+        this(
+                layers,
+                maximumPrimitives,
+                NavigationDefaults.Inspection.Capture.MAXIMUM_WORK_ITEMS,
+                NavigationDefaults.Inspection.Capture.MAXIMUM_SCRATCH_BYTES);
+    }
     /** Validates the output budget and copies the layer selection. */
     public InspectionConfig {
         layers = Set.copyOf(layers);
-        if (maximumPrimitives < 0) throw new IllegalArgumentException("negative primitive budget");
+        if (maximumPrimitives < 0 || maximumWorkItems < 0 || maximumScratchBytes < 0)
+            throw new IllegalArgumentException("negative primitive budget");
     }
     /** Returns the shared native defaults.
      * @return all known layers with the native default output budget
