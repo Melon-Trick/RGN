@@ -8,6 +8,8 @@
 #include <span>
 #include <vector>
 
+#include <bts_editor/motion_preview.h>
+
 namespace bts_editor {
 struct ActorState;
 struct TimelineBudget {
@@ -17,10 +19,12 @@ struct TimelineRoute {
     beyond_the_stars::PathResult result;
     std::vector<std::vector<beyond_the_stars::Vec3>> guides;
     std::shared_ptr<TimelineBudget> budget;
+    std::shared_ptr<const MotionPreview> preview;
     std::size_t bytes{};
     TimelineRoute(const beyond_the_stars::PathResult& route,
                   std::shared_ptr<TimelineBudget> storage,
-                  const std::vector<std::vector<beyond_the_stars::Vec3>>& actionGuides = {});
+                  const std::vector<std::vector<beyond_the_stars::Vec3>>& actionGuides = {},
+                  std::shared_ptr<const MotionPreview> motion = {});
     ~TimelineRoute();
     TimelineRoute(const TimelineRoute&) = delete;
     TimelineRoute& operator=(const TimelineRoute&) = delete;

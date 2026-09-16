@@ -36,6 +36,16 @@ def main():
 
     successful = work / "arrival"
     run("arrival", [str(source), "--output", str(successful)], 0)
+    configured = work / "comfort"
+    run("comfort-override", [str(source), "--smoothing", "comfort", "--output", str(configured)], 0)
+    configured_input = configured / "scenes" / source.name
+    configured_document = json.loads(configured_input.read_text(encoding="utf-8"))
+    original_document = json.loads(source.read_text(encoding="utf-8"))
+    for actor in original_document["actors"]:
+        actor.setdefault("controller", {}).setdefault("motionPlan", {}).setdefault("smoothing", {})["mode"] = 2
+    assert configured_document == original_document
+    configured_summary = json.loads((configured / "summary.json").read_text(encoding="utf-8"))
+    assert configured_summary["cases"][0]["configured_scene_sha256"] == hashlib.sha256(configured_input.read_bytes()).hexdigest()
     summary = successful / "summary.json"
     digest = hashlib.sha256(summary.read_bytes()).hexdigest()
     run("preserve-existing", [str(source), "--output", str(successful)], 2)

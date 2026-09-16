@@ -38,6 +38,9 @@ public:
     [[nodiscard]] std::size_t completedActions() const {
         return completedActions_;
     }
+    [[nodiscard]] const beyond_the_stars::MotionPlan* motionPlan() const {
+        return plan_ ? &*plan_ : nullptr;
+    }
 
 private:
     beyond_the_stars::NavigationService service_;

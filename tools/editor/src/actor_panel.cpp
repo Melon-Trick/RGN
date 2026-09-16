@@ -13,6 +13,8 @@
 #include <bts_editor/document.h>
 #include <bts_editor/scene_edit.h>
 
+#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
+
 namespace bts_editor {
 namespace {
 void chooseBehavior(Application& app, ActorDefinition& actor, BehaviorKind kind) {
@@ -136,7 +138,8 @@ void drawActorInspector(Application& app) {
     drawAgentCapabilities(app, *actor);
     if (ImGui::CollapsingHeader("Recherche et suivi")) {
         int algorithm = static_cast<int>(actor->query.search.algorithm);
-        if (ImGui::Combo("Algorithme", &algorithm, "A*\0Theta*\0Lazy Theta*\0A* cinematique\0")) {
+        if (ImGui::Combo(
+                "Algorithme", &algorithm, "A*\0Theta*\0Lazy Theta*\0A* cinematique\0Dijkstra\0")) {
             actor->query.search.algorithm =
                 static_cast<beyond_the_stars::SearchAlgorithm>(algorithm);
             app.changed();
@@ -152,6 +155,59 @@ void drawActorInspector(Application& app) {
         if (ImGui::SliderFloat(
                 "Distance de freinage", &actor->controller.slowdownDistance, .25F, 8.F, "%.2f m"))
             app.changed();
+    }
+    if (ImGui::CollapsingHeader("Choix du trajet")) {
+        auto& routing = actor->controller.motionPlan.routing;
+        if (ImGui::DragFloat(
+                "Degagement souhaite", &routing.extraClearance, .05F, 0, 100, "%.2f m"))
+            app.changed();
+        if (ImGui::SliderFloat("Passages larges", &routing.clearanceWeight, 0, 20))
+            app.changed();
+        if (ImGui::SliderFloat("Eviter les pentes", &routing.slopeWeight, 0, 20))
+            app.changed();
+        if (ImGui::SliderFloat("Eviter les actions", &routing.actionWeight, 0, 20))
+            app.changed();
+    }
+    if (ImGui::CollapsingHeader("Lissage")) {
+        auto& smoothing = actor->controller.motionPlan.smoothing;
+        int mode = static_cast<int>(smoothing.mode);
+        if (ImGui::Combo("Mode de courbe", &mode, "Lineaire\0Arrondi\0Confort\0")) {
+            smoothing.mode = static_cast<beyond_the_stars::SmoothingMode>(mode);
+            app.changed();
+        }
+        if (mode == 2) {
+            if (ImGui::DragFloat(
+                    "Amplitude", &smoothing.maximumKnotOffset, .05F, .01F, 100, "%.2f m"))
+                app.changed();
+            if (ImGui::DragFloat(
+                    "Marge souhaitee", &smoothing.preferredClearance, .05F, 0, 100, "%.2f m"))
+                app.changed();
+            if (ImGui::SliderFloat("Virages progressifs", &smoothing.curvatureWeight, 0, 20))
+                app.changed();
+            if (ImGui::SliderFloat("Centrage", &smoothing.clearanceWeight, 0, 20))
+                app.changed();
+            int iterations = static_cast<int>(smoothing.iterations);
+            if (ImGui::SliderInt("Iterations", &iterations, 1, 64)) {
+                smoothing.iterations = static_cast<std::size_t>(iterations);
+                app.changed();
+            }
+        }
+        auto& fitting = actor->controller.motionPlan.fitting;
+        if (ImGui::SliderFloat("Tangentes", &fitting.tangentScale, 0, 2))
+            app.changed();
+        if (ImGui::TreeNode("Precision et budgets")) {
+            if (ImGui::DragFloat(
+                    "Longueur des cordes", &fitting.maximumChordLength, .01F, .001F, 100, "%.3f m"))
+                app.changed();
+            if (ImGui::DragFloat("Erreur de courbe",
+                                 &fitting.maximumCurveDeviation,
+                                 .001F,
+                                 .00001F,
+                                 1,
+                                 "%.5f m"))
+                app.changed();
+            ImGui::TreePop();
+        }
     }
     ImGui::SeparatorText("Programme");
     if (ImGui::BeginCombo("Mode",

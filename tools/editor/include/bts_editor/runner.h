@@ -12,6 +12,7 @@
 #include <bts_editor/action_session.h>
 #include <bts_editor/body_audit.h>
 #include <bts_editor/document.h>
+#include <bts_editor/motion_preview.h>
 #include <bts_editor/region_mesh.h>
 #include <bts_editor/run_report.h>
 #include <bts_editor/run_timeline.h>
@@ -30,6 +31,7 @@ struct ActorState {
     std::string planningFailure;
     beyond_the_stars::AgentId avoidanceId{};
     beyond_the_stars::PathResult route;
+    std::shared_ptr<const MotionPreview> preview;
     beyond_the_stars::MovementController controller;
     Vec3 position{}, velocity{}, acceleration{}, preferred{};
     Vec3 avoidanceOffset{};

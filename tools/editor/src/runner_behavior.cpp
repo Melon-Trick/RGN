@@ -21,7 +21,9 @@
 #include <bts_editor/runner.h>
 #include <bts_editor/timing.h>
 
+#include "beyond_the_stars/motion/avoidance/avoidance_settings.h"
 #include "bts_editor/action_session.h"
+#include "bts_editor/motion_preview.h"
 
 namespace bts_editor {
 using namespace beyond_the_stars;
@@ -31,6 +33,7 @@ bool Runner::planLeg(ActorState& state,
                      bool initial) {
     ++state.routeRevision;
     state.planningFailure.clear();
+    state.preview.reset();
     if (state.actions)
         state.previousActions += state.actions->completedActions();
     state.actions.reset();
@@ -54,6 +57,7 @@ bool Runner::planLeg(ActorState& state,
         definition.body, profile.radius, profile.height, static_cast<bool>(state.groundProvider));
     QueryOptions options = definition.query;
     options.traversal.agentRadius = profile.radius;
+    definition.controller.motionPlan.routing.apply(options, profile.radius);
     options.trajectory.maximumSpeed = profile.maximumSpeed;
     options.trajectory.maximumLateralAcceleration = profile.maximumAcceleration;
     const auto started = std::chrono::steady_clock::now();
@@ -111,7 +115,8 @@ bool Runner::planLeg(ActorState& state,
                     : MotionPlan::buildConstrained(state.route.path,
                                                    std::make_shared<VolumeTrajectoryConstraint>(
                                                        volume_->immutableSnapshot()),
-                                                   profile.radius);
+                                                   profile.radius,
+                                                   definition.controller.motionPlan);
             state.runnable = state.controller.setMotionPlan(plan);
         }
     }
@@ -132,6 +137,9 @@ bool Runner::planLeg(ActorState& state,
             return false;
         }
     }
+    if (state.runnable)
+        state.preview = captureMotionPreview(state.actions ? state.actions->motionPlan()
+                                                           : state.controller.motionPlan());
     state.status = state.runnable
                        ? "Pret"
                        : (state.route ? "Plan non executable : inspecter les liens/supports"
@@ -176,6 +184,8 @@ bool Runner::registerAvoidance(ActorState& state, const ActorDefinition& definit
     settings.shape =
         actorCollisionShape(definition.body, definition.profile.radius, definition.profile.height);
     settings.maximumSpeed = moving ? definition.profile.maximumSpeed : 0.F;
+    if (state.groundProvider)
+        settings.velocityPlaneNormal = {0, 0, 1};
     state.avoidanceOffset = {0, 0, definition.profile.height * .5F};
     const auto id = avoidance_->addAgent(state.position + state.avoidanceOffset, settings);
     if (!id)

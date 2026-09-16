@@ -56,6 +56,8 @@ def main():
     parser.add_argument("--steps", type=int, default=18000)
     parser.add_argument("--timeout", type=float, default=180)
     parser.add_argument("--quality-policy", type=Path)
+    parser.add_argument("--smoothing", choices=("linear", "rounded", "comfort"),
+                        help="Override every actor's smoothing mode and retain the editable input")
     args = parser.parse_args()
     if bool(args.scene) == args.all:
         parser.error("Choose one scene or --all")
@@ -100,6 +102,7 @@ def main():
         "passed": False,
         "cases": [],
         "quality_policy": policy,
+        "smoothing_override": args.smoothing,
     }
     summary_path = args.output / "summary.json"
 
@@ -128,6 +131,17 @@ def main():
             str(case["maximum_steps"]),
             "--debug",
         ]
+        if args.smoothing is not None:
+            document = json.loads(source.read_text(encoding="utf-8"))
+            mode = ("linear", "rounded", "comfort").index(args.smoothing)
+            for actor in document["actors"]:
+                actor.setdefault("controller", {}).setdefault("motionPlan", {}).setdefault("smoothing", {})["mode"] = mode
+            inputs = args.output / "scenes"
+            inputs.mkdir(exist_ok=True)
+            configured = inputs / (case["id"] + ".json")
+            configured.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+            command[1] = str(configured.resolve())
+            row["configured_scene_sha256"] = hashlib.sha256(configured.read_bytes()).hexdigest()
         row["command"] = command
         started = time.perf_counter()
         try:

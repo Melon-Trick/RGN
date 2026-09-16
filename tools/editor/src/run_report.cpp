@@ -153,6 +153,21 @@ void saveRunReport(const Document& document,
         for (const auto& point : state.route.path.points)
             item["route"].push_back({point.position.x, point.position.y, point.position.z});
         item["action_guides"] = nlohmann::json::array();
+        if (state.preview) {
+            item["curve_length_m"] = state.preview->length;
+            item["curve_maximum_curvature_m_inv"] = state.preview->maximumCurvature;
+            item["curve_bending_energy_m_inv"] = state.preview->bendingEnergy;
+            item["curve_preview_truncated"] = state.preview->truncated;
+            if (includeGeometry) {
+                item["curves"] = nlohmann::json::array();
+                for (const auto& span : state.preview->spans) {
+                    auto points = nlohmann::json::array();
+                    for (const auto point : span)
+                        points.push_back(pointJson(point));
+                    item["curves"].push_back(std::move(points));
+                }
+            }
+        }
         if (includeGeometry) {
             item["corridor"] = nlohmann::json::array();
             for (const auto& span : state.route.path.topology)

@@ -100,14 +100,48 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationAgentProfile,
                                                 maximumJerk,
                                                 maximumTurnRateRadians,
                                                 moveOnlyInFacingDirection)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(SmoothingSettings,
+                                                mode,
+                                                maximumKnotOffset,
+                                                preferredClearance,
+                                                curvatureWeight,
+                                                clearanceWeight,
+                                                iterations)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationTrajectorySettings,
+                                                agentRadius,
+                                                tangentScale,
+                                                maximumChordLength,
+                                                maximumCurveDeviation,
+                                                maximumSamples,
+                                                maximumRepairIterations)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
+    RoutePreferences, extraClearance, clearanceWeight, slopeWeight, actionWeight)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(MotionPlanSettings,
+                                                fitting,
+                                                maximumSteeringRefinements,
+                                                maximumSurfaceDeviation,
+                                                maximumCorridorTriangles,
+                                                smoothing,
+                                                routing)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationProgressMonitorSettings,
+                                                minimumProgressDistance,
+                                                stallTimeoutSeconds,
+                                                maximumSampleSeconds)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(MovementControllerSettings,
                                                 waypointTolerance,
                                                 lookAheadDistance,
-                                                slowdownDistance)
+                                                slowdownDistance,
+                                                progress,
+                                                motionPlan)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     SearchPolicy, algorithm, connectivity, maximumExpandedNodes, allowPartial)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
-    TraversalPolicy, agentRadius, preferredClearance, clearanceWeight, fixedTraversalCost)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TraversalPolicy,
+                                                agentRadius,
+                                                preferredClearance,
+                                                clearanceWeight,
+                                                fixedTraversalCost,
+                                                slopeWeight,
+                                                actionWeight)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PostProcessPolicy,
                                                 shortcutPath,
                                                 smoothingSubdivisions,

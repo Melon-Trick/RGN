@@ -427,3 +427,22 @@ explicitement sauvegardée. Aucun interrupteur global de déplacement n'est cons
 **Lecture / Pause**, **Pas**, **Reset**, cadence et export du rapport sont réunis
 au-dessus des onglets **Timeline**, **Bilan** et **Mesures**. Les calques ne
 contiennent plus les commandes de simulation.
+
+### Rejouer un mode de lissage
+
+```sh
+python tools/editor/headless.py --all --smoothing comfort --output build/comfort-check
+```
+
+`linear`, `rounded` et `comfort` utilisent le même runner que l'éditeur. L'option
+remplace uniquement le mode de chaque agent, conserve ses autres paramètres et
+sauvegarde les scènes réellement exécutées sous `scenes/`. Les empreintes de la
+source et de cette copie figurent dans le rapport. Les seuils de fluidité du
+catalogue restent actifs ; un dépassement fait échouer la campagne.
+
+Le mode `comfort` compare une courbe arrondie certifiée à une courbe dont les
+sommets ont été optimisés en 3D. Il sélectionne leur meilleur score de longueur,
+courbure et dégagement selon les poids de l'agent. Chaque candidat respecte les
+mêmes budgets de fitting et le même support ; le score de confort n'est pas une
+preuve de collision. Les acteurs Ground bornent l'évitement au plan horizontal
+en conservant la vitesse verticale demandée par leur suivi du terrain.

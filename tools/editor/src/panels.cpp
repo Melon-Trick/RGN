@@ -244,8 +244,9 @@ void layerPanel(Application& app) {
     ImGui::Checkbox("Trajet de l'agent selectionne", &view.selectedActorOnly);
     ImGui::Checkbox("Voir a travers (debug)", &view.xray);
     ImGui::SeparatorText("Navigation");
-    layerControls(view,
-                  {Layer::actors, Layer::path, Layer::corridor, Layer::program, Layer::trails});
+    layerControls(
+        view,
+        {Layer::actors, Layer::curve, Layer::path, Layer::corridor, Layer::program, Layer::trails});
     ImGui::SeparatorText("Surface");
     layerControls(view, {Layer::terrain, Layer::regions, Layer::navmesh});
     if (ImGui::CollapsingHeader("Diagnostics detailles"))

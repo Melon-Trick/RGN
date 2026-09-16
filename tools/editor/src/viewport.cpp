@@ -320,7 +320,11 @@ void drawScene(Application& app, bool terrainEditor) {
                                  : a.actions         ? a.actions->guides()
                                                      : emptyGuides;
             actorColor(i);
-            if (view.show(Layer::path)) {
+            const auto& preview =
+                app.timelineFrame() ? app.timelineFrame()->actors[i].route->preview : a.preview;
+            const bool discretePreview =
+                view.show(Layer::curve) && preview && preview->spans.empty();
+            if (view.show(Layer::path) || discretePreview) {
                 color(Layer::path);
                 for (std::size_t j = 1; j < route.path.points.size(); ++j)
                     if (!std::any_of(
@@ -338,12 +342,20 @@ void drawScene(Application& app, bool terrainEditor) {
                         line(route.path.points[j - 1].position + lift * 2,
                              route.path.points[j].position + lift * 2);
             }
-            if (view.show(Layer::links) || view.show(Layer::path)) {
+            if (view.show(Layer::links) || view.show(Layer::path) || view.show(Layer::curve)) {
                 color(Layer::links);
                 for (const auto& guide : guides)
                     for (std::size_t j = 1; j < guide.size(); ++j)
                         if (budget(2))
                             line(guide[j - 1] + lift * 2, guide[j] + lift * 2);
+            }
+            if (view.show(Layer::curve)) {
+                actorColor(i);
+                if (preview)
+                    for (const auto& span : preview->spans)
+                        for (std::size_t j = 1; j < span.size(); ++j)
+                            if (budget(2))
+                                line(span[j - 1], span[j]);
             }
             if (view.show(Layer::trails)) {
                 color(Layer::trails);

@@ -28,7 +28,7 @@ void ViewOptions::applyPreset(ViewPreset preset) {
     for (const auto layer : {Layer::terrain, Layer::actors})
         visible[static_cast<std::size_t>(layer)] = true;
     if (preset == ViewPreset::navigation) {
-        visible[static_cast<std::size_t>(Layer::path)] = true;
+        visible[static_cast<std::size_t>(Layer::curve)] = true;
         visible[static_cast<std::size_t>(Layer::corridor)] = true;
     } else
         visible[static_cast<std::size_t>(preset == ViewPreset::regions ? Layer::regions

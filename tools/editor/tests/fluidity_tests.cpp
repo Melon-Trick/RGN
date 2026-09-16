@@ -1,3 +1,5 @@
+#include <beyond_the_stars/motion/trajectory/smoothing_settings.h>
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -57,7 +59,7 @@ void replay(Document& document, const std::filesystem::path& output) {
 }
 } // namespace
 int main(int argc, char** argv) {
-    if (argc != 3)
+    if (argc < 3 || argc > 5 || (argc >= 4 && std::string(argv[3]) != "comfort"))
         return 2;
     const std::filesystem::path scenes(argv[1]), output(argv[2]);
     std::filesystem::create_directories(output);
@@ -74,13 +76,23 @@ int main(int argc, char** argv) {
                                "flight-swarm",
                                "flight-reactor-spiral",
                                "city-blocks"};
+    if (argc == 5 && std::none_of(names.begin(), names.end(), [&](const auto* name) {
+            return std::string(argv[4]) == name;
+        }))
+        return 2;
     for (const auto* name : names) {
+        if (argc == 5 && std::string(argv[4]) != name)
+            continue;
         for (int edited = 0; edited < 2; ++edited) {
             for (int reverse = 0; reverse < 2; ++reverse) {
                 const auto label = std::string(name) + "-" + std::to_string(edited) + "-"
                                    + std::to_string(reverse);
                 try {
                     auto document = loadDocument(scenes / (std::string(name) + ".json"));
+                    if (argc >= 4)
+                        for (auto& actor : document.actors)
+                            actor.controller.motionPlan.smoothing.mode =
+                                beyond_the_stars::SmoothingMode::comfort;
                     if (edited)
                         document.addBox({-18, 18, 2}, {1, 1, 4});
                     if (reverse) {

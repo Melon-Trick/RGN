@@ -51,6 +51,11 @@ public:
     const TrajectoryConstraint& navigation() const {
         return *support_.constraint();
     }
+    float preferredRoom(Vec3 point, float radius, float horizon) const override {
+        // The baked walkable footprint scores lateral room. Expanding the physical capsule
+        // downward into its supporting floor would assign zero comfort everywhere.
+        return navigation().preferredRoom(point, radius, horizon);
+    }
 
 private:
     MotionPlan support_;
