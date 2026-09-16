@@ -3,6 +3,9 @@
 Les calques natifs et les rapports utilisent le [contrat commun d'inspection](../../docs/navigation_inspection.md).
 « Voxels » affiche aussi le raster Ground ; les capacités suivent l'agent sélectionné.
 Une capture limitée est signalée, et les données indisponibles désactivent leur option.
+Les [corridors Ground, Surface et Flight](../../docs/navigation_corridors.md) partagent
+la géométrie possédée par la requête. « Cellules du corridor » règle la limite par
+agent ; l'export conserve les générations et le repère, comme le rendu.
 
 Éditeur de bureau C++20, Dear ImGui docking, ImGuizmo et Sokol : Direct3D 11 sous Windows,
 OpenGL sous Linux et Metal sous macOS. Sources tierces épinglées, licences et SHA-256

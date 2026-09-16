@@ -24,11 +24,16 @@ def draw(ax, report, compact=False):
     for actor in report["agents"]:
         corridor = np.asarray(actor.get("corridor", []))
         if corridor.size:
+            volume = any(span.get("geometry") == "volume"
+                         for span in actor.get("corridor_spans", []))
             ax.add_collection3d(
                 Poly3DCollection(
-                    corridor, facecolor="#18bca4", edgecolor="none", alpha=0.16
+                    corridor, facecolor="#18bca4",
+                    edgecolor="#159b8b" if volume else "none",
+                    linewidth=0.15 if volume else 0, alpha=0.09 if volume else 0.16
                 )
             )
+            points.append(corridor.reshape(-1, 3))
         for key, color, width in [("route", "#108ac2", 1), ("trail", "#ea9028", 1.8)]:
             route = np.asarray(actor[key])
             if route.size:
@@ -81,10 +86,10 @@ def main():
     handles = [
         Line2D([], [], color=c, label=t, lw=3)
         for c, t in [
-            ("#718496", "Terrain source"),
-            ("#18bca4", "Corridor navigable"),
-            ("#108ac2", "Trajet calcule"),
-            ("#ea9028", "Trajet execute"),
+            ("#718496", "Terrain : triangles"),
+            ("#18bca4", "Corridor : cellules retenues"),
+            ("#108ac2", "Trajet : calcul"),
+            ("#ea9028", "Trace : mouvement execute"),
         ]
     ]
     for name, report in reports:

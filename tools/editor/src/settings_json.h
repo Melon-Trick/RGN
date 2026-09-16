@@ -147,6 +147,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PostProcessPolicy,
                                                 shortcutPath,
                                                 smoothingSubdivisions,
                                                 postProcessCostTolerance,
-                                                corridorSampleSpacing)
+                                                corridorSampleSpacing,
+                                                maximumCorridorCells)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(QueryOptions, search, traversal, postProcessing)
 } // namespace beyond_the_stars

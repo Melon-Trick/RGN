@@ -105,6 +105,7 @@ struct ActorDefinition {
     beyond_the_stars::MovementControllerSettings controller;
     beyond_the_stars::QueryOptions query;
     ActorDefinition() {
+        query.postProcessing.corridor(4096);
         profile.radius = .4F;
         profile.maximumSpeed = 3;
     }

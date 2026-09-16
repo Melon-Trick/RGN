@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/planning/core/navigation_corridor.h>
 
 #include <algorithm>
 #include <cmath>
@@ -64,6 +65,18 @@ void replay(Document& document, const std::filesystem::path& output) {
         if (!runner.step(document))
             break;
     runner.finishReport();
+    for (std::size_t actor = 0; actor < runner.actors().size(); ++actor) {
+        const auto& topology = runner.actors()[actor].route.path.topology;
+        require(!topology.empty(), "Ground and Flight must both expose their selected corridor");
+        for (const auto& span : topology)
+            require(
+                span.geometry.valid()
+                    && span.geometry.snapshot->geometry
+                           == (document.actors[actor].navigationDomain == navigation_domains::volume
+                                   ? NavigationCorridorGeometry::volume
+                                   : NavigationCorridorGeometry::surface),
+                "corridor geometry does not match the actor domain");
+    }
     saveRunReport(document, runner, output, true);
     {
         std::ifstream input(output);
@@ -76,6 +89,16 @@ void replay(Document& document, const std::filesystem::path& output) {
             require(capture.at("available_layers") == captures[i]->available
                         && capture.at("primitives").size() == captures[i]->primitives.size(),
                     "report and viewport must consume identical inspection snapshots");
+        }
+        for (std::size_t i = 0; i < runner.actors().size(); ++i) {
+            const auto& spans = exported.at("agents").at(i).at("corridor_spans");
+            const auto& topology = runner.actors()[i].route.path.topology;
+            require(spans.size() == topology.size(), "report omitted corridor provenance");
+            for (std::size_t span = 0; span < topology.size(); ++span)
+                require(spans[span].at("cell_count") == topology[span].geometry.cells().size()
+                            && spans[span].at("revision")
+                                   == topology[span].geometry.snapshot->revision,
+                        "report and renderer diverged from the captured corridor");
         }
     }
     require(!runner.report().failed() && runner.report().navigation() == RunVerdict::succeeded,
@@ -99,6 +122,12 @@ void permissions(const std::filesystem::path& scenes, const std::filesystem::pat
     static_cast<void>(legacy.actors.front().profile.domains.allow(custom));
     saveDocument(legacy, path);
     auto restored = loadDocument(path);
+    require(restored.actors.front().query.postProcessing.maximumCorridorCells == 4096,
+            "legacy scenes must enable editor corridor capture");
+    restored.actors.front().query.postProcessing.corridor(0);
+    saveDocument(restored, path);
+    require(loadDocument(path).actors.front().query.postProcessing.maximumCorridorCells == 0,
+            "explicit disabled capture must survive persistence");
     require(restored.actors.front().profile.supports(custom)
                 && restored.actors.front().profile.supports(navigation_domains::volume)
                 && restored.actors.front().navigationDomain == navigation_domains::volume,

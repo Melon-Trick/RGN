@@ -197,8 +197,15 @@ Document loadDocument(const std::filesystem::path& path) {
         if (a.contains("controller"))
             actor.controller =
                 a.at("controller").get<beyond_the_stars::MovementControllerSettings>();
-        if (a.contains("query"))
-            actor.query = a.at("query").get<beyond_the_stars::QueryOptions>();
+        if (a.contains("query")) {
+            auto query = a.at("query");
+            if (!query.contains("postProcessing"))
+                query["postProcessing"] = Json::object();
+            if (!query.at("postProcessing").contains("maximumCorridorCells"))
+                query["postProcessing"]["maximumCorridorCells"] =
+                    actor.query.postProcessing.maximumCorridorCells;
+            actor.query = query.get<beyond_the_stars::QueryOptions>();
+        }
         if (!actor.profile.valid() || !actor.controller.valid() || !actor.query.valid())
             throw std::runtime_error("Politique acteur invalide");
         if (!std::isfinite(actor.profile.radius) || actor.profile.radius <= 0

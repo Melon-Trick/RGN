@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
+#include <beyond_the_stars/planning/core/navigation_corridor.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -197,13 +198,33 @@ void saveRunReport(const Document& document,
         }
         if (includeGeometry) {
             item["corridor"] = nlohmann::json::array();
-            for (const auto& span : state.route.path.topology)
+            item["corridor_spans"] = nlohmann::json::array();
+            for (const auto& span : state.route.path.topology) {
+                if (!span.geometry.snapshot)
+                    continue;
+                const auto& snapshot = *span.geometry.snapshot;
+                item["corridor_spans"].push_back(
+                    {{"domain", snapshot.domain.value()},
+                     {"source", snapshot.source},
+                     {"revision", snapshot.revision},
+                     {"reference_frame", snapshot.referenceFrame},
+                     {"frame_revision", snapshot.frameRevision},
+                     {"geometry",
+                      snapshot.geometry == beyond_the_stars::NavigationCorridorGeometry::volume
+                          ? "volume"
+                          : "surface"},
+                     {"first_path_point", span.firstPathPoint},
+                     {"last_path_point", span.lastPathPoint},
+                     {"first_triangle", item["corridor"].size()},
+                     {"triangle_count", span.geometry.triangles().size()},
+                     {"cell_count", span.geometry.cells().size()}});
                 for (const auto& triangle : span.geometry.triangles()) {
                     const auto& vertices = span.geometry.snapshot->vertices;
                     item["corridor"].push_back({pointJson(vertices[triangle[0]]),
                                                 pointJson(vertices[triangle[1]]),
                                                 pointJson(vertices[triangle[2]])});
                 }
+            }
         }
         if (state.actions)
             for (const auto& guide : state.actions->guides()) {

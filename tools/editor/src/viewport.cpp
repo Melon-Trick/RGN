@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
+#include <beyond_the_stars/planning/core/navigation_corridor.h>
 
 #include <cstdint>
 #include <optional>
@@ -183,10 +184,13 @@ void drawScene(Application& app, bool terrainEditor) {
                 if (!span.geometry.snapshot)
                     continue;
                 const auto& vertices = span.geometry.snapshot->vertices;
+                const bool volume = span.geometry.snapshot->geometry
+                                    == beyond_the_stars::NavigationCorridorGeometry::volume;
+                sgl_c4f(c[0], c[1], c[2], volume ? .09F : .5F);
                 for (const auto& triangle : span.geometry.triangles())
                     if (budget(3))
                         for (const auto index : triangle)
-                            vertex(vertices[index] + lift);
+                            vertex(vertices[index] + (volume ? Vec3{} : lift));
             }
         }
         sgl_end();
@@ -427,11 +431,16 @@ void drawScene(Application& app, bool terrainEditor) {
                     if (!span.geometry.snapshot)
                         continue;
                     const auto& vertices = span.geometry.snapshot->vertices;
+                    const auto offset =
+                        span.geometry.snapshot->geometry
+                                == beyond_the_stars::NavigationCorridorGeometry::volume
+                            ? Vec3{}
+                            : lift;
                     for (const auto& triangle : span.geometry.triangles())
                         if (budget(6))
                             for (std::size_t j = 0; j < 3; ++j)
-                                line(vertices[triangle[j]] + lift,
-                                     vertices[triangle[(j + 1) % 3]] + lift);
+                                line(vertices[triangle[j]] + offset,
+                                     vertices[triangle[(j + 1) % 3]] + offset);
                 }
             }
         }

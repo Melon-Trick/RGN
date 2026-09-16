@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <imgui.h>
 #include <string>
 
@@ -146,6 +147,12 @@ void drawActorInspector(Application& app) {
         }
         if (ImGui::Checkbox("Raccourcir le trajet", &actor->query.postProcessing.shortcutPath))
             app.changed();
+        auto corridorCells =
+            static_cast<std::uint64_t>(actor->query.postProcessing.maximumCorridorCells);
+        if (ImGui::InputScalar("Cellules du corridor", ImGuiDataType_U64, &corridorCells)) {
+            actor->query.postProcessing.corridor(static_cast<std::size_t>(corridorCells));
+            app.changed();
+        }
         if (ImGui::SliderFloat("Anticipation",
                                &actor->controller.lookAheadDistance,
                                std::max(.25F, actor->controller.waypointTolerance),
