@@ -33,7 +33,7 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 | Régions | `engine/navigation_engine_runtime.h`, registre de providers | Politique Engine commune de sélection/cache. Une région Engine n'est pas une partition Recast ou une cellule SVO ; inspection visuelle encore différente. |
 | Corridors | `planning/core/navigation_corridor.h` | Snapshot partagé en cellules/sommets/triangles, avec paramètres de bake Ground. Ce n'est pas encore un corridor volumique complet ni un certificat corporel. |
 | Recherche, coût, heuristique | `planning/core/query_options.h`, `planning/search/` | Politiques regroupées, mais callbacks de coût liés à `Volume`/`Int3`. Vérifier applicabilité par domaine et parité C/Java. |
-| Lissage et certification | `motion/trajectory/navigation_trajectory.h`, `world/geometry/trajectory_constraint.h` | Fitter et oracle partagés. Nouveaux modes en chantier : dispatch, budgets et bindings restent à valider. Le helper interne `smoothKnots` n'est pas un registre public de plugins. |
+| Lissage et certification | `motion/trajectory/navigation_trajectory.h`, `world/geometry/trajectory_constraint.h` | Fitter et oracle partagés ; modes linear/rounded/comfort, budgets et bindings validés dans le lot du 16 septembre. Comfort compare deux courbes certifiées avec le même objectif. Le helper interne `smoothKnots` n'est pas un registre public de plugins. |
 | Suivi et contrôle | `motion/following/`, `motion/control/`, `motion/trajectory/motion_plan.h` | Observation commune ; vérifier progression, refus et dynamique de chaque mode. Une courbe valide ne garantit pas son exécution. |
 | Actions et modèles physiques | `motion/actions/navigation_action_system.h`, `motion/models/navigation_motion_model.h` | Interfaces `INavigationActionHandler` et `INavigationMotionModel`. Auditer enregistrement, durée de vie, annulation, support d'arrivée et callbacks C/Java. |
 | Avoidance | `motion/intent/steering_agents.h`, `motion/avoidance/avoidance_settings.h`, solveurs ORCA/Context | Port d'intention C++ commun, handle C et propriétaire Java partagés ; politiques typées et paramètres transmis. Tests FFM et contrôle de parité ajoutés. L'intégration libre ORCA et l'intégration sur Volume de Context restent différentes ; ORCA expose un plan de vitesse par agent, utilisé par le suivi Ground et testé en Java ; la physique de contact complète reste distincte. |
@@ -42,12 +42,16 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 
 ## Suite et validation
 
-1. Reprendre le rejeu comparatif global après récupération WSL ; les cartes et variantes comfort, les appels Java et la revue de duplication du lot sont validés avec les échecs conservés.
-2. Compléter la matrice des modes, paramètres et capacités C++/C/Java pour chaque
+Le [lot du 16 septembre](../test/benchmarks/reports/navigation-modes-20260915/README.md)
+passe le rejeu comparatif global après récupération WSL, en plus des cartes et
+variantes comfort, des appels Java et de la revue de duplication. Les échecs
+antérieurs restent conservés ; cette validation ne termine pas l'inventaire.
+
+1. Compléter la matrice des modes, paramètres et capacités C++/C/Java pour chaque
    famille ; vérifier que les options influencent effectivement le bon composant.
-3. Traiter topologie/corridors et inspection, puis les écarts de recherche,
+2. Traiter topologie/corridors et inspection, puis les écarts de recherche,
    avoidance et lifecycle identifiés ici.
-4. Migrer un périmètre à la fois avec ses consommateurs. Retirer les chemins
+3. Migrer un périmètre à la fois avec ses consommateurs. Retirer les chemins
    remplacés après découverte de leurs appels, CMake, CI, scripts et tests.
 
 Chaque migration conserve modes historiques, contraintes et budgets. Couvrir

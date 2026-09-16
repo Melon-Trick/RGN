@@ -1,0 +1,16 @@
+{
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-aarch64-with-glibc2.39",
+  "checks": [
+    0.02587559900000258,
+    0.04220529700000242,
+    0.025853499000000113,
+    0.02594519899999881,
+    0.0260014979999994
+  ],
+  "passed": true,
+  "reference_engine": {
+    "exit_code": 0,
+    "seconds": 0.07243159600000126,
+    "output": ""
+  }
+}

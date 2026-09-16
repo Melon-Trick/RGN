@@ -4183,3 +4183,12 @@ validation ; les endpoints et la route source restent conservés. Une candidate
 moins bonne ou non certifiable ne remplace pas la référence valide. Les plans
 de vitesse ORCA sont individuels : le suivi Ground conserve la composante
 verticale demandée, tandis qu'un agent volant garde les trois degrés de liberté.
+
+Le rejeu global du 16 septembre après redémarrage d'Ubuntu valide ce lot contre
+`4f1eb070` : 95 tests candidat, 21 benchmarks, 29 variantes streaming et les
+20 scénarios des catalogues. Le contrôle géométrique supplémentaire reste
+différé après quatre pas conservatifs pour préserver le coût des segments courts.
+Les seuils et workloads historiques sont conservés ; le refus temporel initial
+et le blocage de référence restent dans les preuves. REG-002 reste distinct de
+cette comparaison acceptée. La suite porte sur la matrice exhaustive des
+capacités C++/C/Java et l'inspection des topologies et corridors.

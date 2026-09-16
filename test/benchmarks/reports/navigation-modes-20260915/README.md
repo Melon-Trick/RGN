@@ -3,7 +3,8 @@
 Lot des 15–16 septembre 2026, Windows et WSL Ubuntu ARM64, Release.
 Référence native : `4f1eb070a81bd4375facf446e6aa34843a4a7a60`.
 API/native/Java : `7fae2d35` ; éditeur : `a444ed13`. Les sources exécutées ont
-été validées avant ces commits. ARCH-001 reste ouvert.
+été validées avant ces commits ; le rejeu global final porte sur `fd6c0c39`.
+ARCH-001 reste ouvert.
 
 ## Changements
 
@@ -65,8 +66,32 @@ tests inchangés de la référence : attentes natives/Python bloquées, avant le
 mesures. Les [piles natives](reference-stall-native-gdb.log) sont conservées.
 La [mesure ciblée après correction](trajectory-after-lazy.log) donne 776,8 ms
 pour 100 constructions, avec les mêmes métriques ; elle ne remplace pas le
-rejeu global. Reprendre ce dernier après récupération de WSL. Aucun résultat
-comparatif global final n'est déclaré réussi.
+rejeu global.
+
+Après redémarrage d'Ubuntu, le [rejeu global final](regression-recovered.json)
+**passe** sur `fd6c0c39`, avec la même référence et les seuils inchangés :
+
+- 89 tests de référence et 95 tests candidat, corpus Recast compris ;
+- 21 contrats de benchmark et 21 comparatifs acceptés, avec huit mesures par
+  version et huit contrôles de référence pour chaque benchmark ;
+- 29 variantes streaming avec des routes identiques ; les huit mesures du
+  candidat restent sous 320 ms (médiane 283,804 ms, maximum 316,774 ms) ;
+- les deux catalogues d'avoidance, soit 20 scénarios, passent leurs contrats
+  fonctionnels et comparatifs temporels. Ces contrats ne demandent pas une
+  arrivée de tous les agents dans chaque scénario de pression ou de blocage.
+
+Trajectory donne 833,7 / 850,4 ms (référence/candidat), contrôle 873,6 ms,
+limite 917,1 ms ; les six métriques vérifiées sont conservées. Le surcoût de
+14,5 % n'apparaît plus dans cette comparaison complète (écart médian de 2,0 %).
+Les deux campagnes négatives restent conservées.
+
+La [sonde de récupération](ubuntu-recovery-health.json) mesure cinq attentes
+Python de 10 ms suivies du lancement d'un sous-processus (26–42 ms au total),
+puis le test de référence `navigation-engine` auparavant bloqué (72 ms, code 0).
+Elle établit la reprise de ces opérations, sans attribuer la cause à Docker.
+REG-002 reste ouverte : cette campagne ne résout pas la divergence d'horloge
+WSL/Windows, et une mesure streaming de référence dépasse encore 320 ms.
+
 La [campagne antérieure aux correctifs comfort](regression-before-comfort.json)
 reste conservée et ne remplace pas ce dernier contrôle.
 
@@ -97,6 +122,12 @@ ctest --test-dir build/Windows/native-dev --output-on-failure
 BEYOND_THE_STARS_NATIVE_LIBRARY=build/port-regression-candidate-build/native/libbeyond_the_stars_c.so \
 BEYOND_THE_STARS_NATIVE_ABI_LAYOUT_TOOL=build/port-regression-candidate-build/native/tests/beyond-the-stars.java-abi-layout \
 bash bindings/java/run_tests.sh
+# Rapports vivants sur Linux, copie dans le dépôt après terminaison :
+python3 tools/test/run_native_regression.py \
+  --policy tools/test/regression/profiles/native-all.json \
+  --reference-build build/steering-reference-build \
+  --candidate-build build/port-regression-candidate-build \
+  --output /tmp/bts-navigation-recovered-regression --jobs 2
 ```
 
 La parité exhaustive C++/C/Java, les corridors volumiques dans toutes les vues,

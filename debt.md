@@ -427,11 +427,11 @@ certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 Périmètre précisé le 15 septembre : contrat commun et stratégies spécialisées pour
 toutes les fonctionnalités et leurs consommateurs C++/C/Java. L'[inventaire initial](docs/extensibility_audit.md)
 identifie notamment les corridors triangulaires, les callbacks liés au Volume,
-les APIs d'avoidance distinctes et les vues Ground. Prochaine action : valider
-le lot de lissage en cours, puis compléter la matrice de capacités et migrer les
+les APIs d'avoidance distinctes et les vues Ground. Prochaine action : compléter
+la matrice de capacités après validation du lot de lissage, puis migrer les
 écarts avec leurs contrats. Cette revue ne ferme pas la parité des bindings.
 
-Lot avoidance/Java en cours : ORCA et ContextSteering sont exposés par ABI 1.32,
+Lot avoidance/Java validé dans son périmètre : ORCA et ContextSteering sont exposés par ABI 1.32,
 avec politiques complètes, formes, paires, obstacles, état, intents et builders.
 `ISteeringAgents` partage l'intention C++ ; les simulations gardent leurs contrats
 distincts. Les buffers et la durée de vie Java sont partagés dans `AvoidanceSystem`.
@@ -444,9 +444,13 @@ compare des courbes certifiées avec les mêmes poids de confort. Le contrôle
 Volume rejette tôt les collisions et reste sur le segment initial pour éviter
 la dérive numérique. La physique de contact complète et l'inventaire de toutes
 les APIs C++ restent ouverts. La revue des 1 090 groupes de duplication et
-48 unités clang-tidy est consignée. Reprendre la comparaison globale après
-récupération WSL : le surcoût trajectory détecté a été corrigé et vérifié
-isolément, mais la référence du rejeu final est bloquée avant les mesures.
+48 unités clang-tidy est consignée. Après redémarrage d'Ubuntu, la campagne
+globale du 16 septembre sur `fd6c0c39` contre `4f1eb070` passe : 89/95 tests,
+21 contrats et comparatifs, 29 variantes streaming identiques et 20 scénarios
+d'avoidance. Trajectory mesure 833,7 / 850,4 ms (référence/candidat), contrôle
+873,6 ms, limite 917,1 ms ; les six métriques restent conformes. Les seuils
+sont inchangés et les deux campagnes négatives conservées. La récupération
+des attentes bloquées ne détermine pas leur cause ni ne clôture REG-002.
 
 Statut : ouvert. Les cinq racines publiques et d'implémentation existent, mais cela ne prouve
 pas à lui seul que chaque responsabilité a migré.
