@@ -432,8 +432,14 @@ minimal 77/77, Java complet/minimal et 19 unités clang-tidy propres. Comparatif
 20/21 : `ground_corridor_bytes` passe de 9 832 à 9 856 (+24 octets de provenance).
 Le refus est conservé, sans modifier les seuils ni revendiquer un gain de temps.
 CLion indisponible ; WSL non validé pour ce lot. [Preuves](test/benchmarks/reports/corridors-20260916/README.md).
-Prochaine action : matrice des options réellement honorées/refusées, puis régions
-natives Volume/Surface et budget de travail/scratch. Les candidats de duplication
+Lot régions du 16 septembre : cellules libres de la hiérarchie Volume, composantes
+Surface et régions Recast partagent primitives, identités, admission de travail et
+scratch. ABI 1.35, Java, éditeur et rapports raccordés ; cache Ground supprimé.
+Les contrats complets/minimaux et Java passent. Un cube creux de 16 384³ cellules
+est inspecté sans parcours dense ; les modifications et quotas n'altèrent pas les
+captures historiques. [Preuves](test/benchmarks/reports/regions-20260916/README.md).
+Ce budget local ne ferme pas l'admission globale PUB-001.
+Prochaine action : matrice des options réellement honorées/refusées. Les candidats de duplication
 globaux restent à revoir ; aucun zéro sémantique global n'est annoncé.
 
 Lot inspection précédent du 16 septembre : contrat `NavigationInspection` commun aux trois
@@ -442,8 +448,8 @@ rendu et rapports raccordés. Ground conserve son raster sur demande. Windows :
 134/135 tests (échec historique `editor-reports`), minimal 75/75, Java complet et
 minimal, format/Javadoc et lint du lot passent. La campagne Linux globale reste
 à confirmer après les attentes WSL bloquées. [Contrat](docs/navigation_inspection.md).
-Restent les régions natives Volume/Surface, le budget
-de travail/scratch d'inspection et l'inventaire exhaustif des autres familles.
+L'inventaire exhaustif des autres familles reste ouvert ; les régions natives et
+les quotas locaux d'inspection sont couverts par le lot suivant ci-dessus.
 
 Périmètre précisé le 15 septembre : contrat commun et stratégies spécialisées pour
 toutes les fonctionnalités et leurs consommateurs C++/C/Java. L'[inventaire initial](docs/extensibility_audit.md)

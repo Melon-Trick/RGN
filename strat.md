@@ -4236,3 +4236,19 @@ passent. Le comparatif conserve son refus 20/21 : +24 octets par snapshot pour
 les trois identités 64 bits ; aucun seuil n'est relâché. Les régions natives
 Volume/Surface, la matrice des options, les budgets transversaux et la revue
 globale restent ouverts. [Preuves](test/benchmarks/reports/corridors-20260916/README.md).
+
+### Régions et admission d'inspection — 16 septembre 2026
+
+L'inspection conserve les topologies natives : régions Recast, composantes Surface
+et cellules libres maximales de la hiérarchie Volume. Elle partage les primitives,
+identités, statuts et quotas ; aucune connectivité ou sûreté corporelle commune
+n'est inventée. Le parcours Volume reste proportionnel aux nœuds visités ; Ground
+lit directement ses tuiles ; Surface admet son classement temporaire avant allocation.
+Les repères mobiles consomment le même quota pour transformer les points retenus,
+y compris quand le tampon est exactement plein. Le streaming partage le travail
+restant entre ses enfants. Sortie et scratch sont des limites distinctes.
+
+L'ABI 1.35 conserve les préfixes C historiques et les constructeurs Java existants.
+Le cache de régions Ground dans l'éditeur est supprimé ; rendu, export, headless et
+copie de scène utilisent les mêmes données/configurations. La comptabilité globale
+de publication reste PUB-001. [Preuves](test/benchmarks/reports/regions-20260916/README.md).
