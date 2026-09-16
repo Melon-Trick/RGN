@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <bts_editor/actor_body.h>
+#include <bts_editor/behavior.h>
 #include <bts_editor/body_audit.h>
 #include <bts_editor/document.h>
 #include <bts_editor/run_report.h>
@@ -140,25 +141,37 @@ void runnerContracts(const std::filesystem::path& output) {
               << " failure=" << runner.report().failed() << '\n';
     saveRunReport(document, runner, output / "hill-report.json");
     saveDocument(document, output / "hill.json");
-    require(runner.report().agents.front().failure
-                && runner.report().agents.front().failure->code == "terrain_collision",
-            "accepted hill route must reveal the body collision");
-    const auto firstFailure = runner.report().agents.front().failure->step;
-    require(runner.step(document) && runner.report().agents.front().failure->step == firstFailure,
-            "continuing debug playback must preserve the first failure");
+    require(runner.report().navigation() == RunVerdict::succeeded && !runner.report().failed(),
+            "sculpted hill route must complete without body collision");
     std::swap(actor.start, actor.goal);
     ++document.revision;
     require(runner.rebuild(document), "reverse hill build");
     finish(runner, document);
-    require(runner.report().agents.front().failure
-                && runner.report().agents.front().failure->code == "terrain_collision",
-            "reverse accepted hill route must also reveal the body collision");
+    require(runner.report().navigation() == RunVerdict::succeeded && !runner.report().failed(),
+            "reverse sculpted hill route must complete without body collision");
     saveRunReport(document, runner, output / "hill-reverse-report.json");
     // An oversized body on the same route clips the hill independently of the foot corridor.
     ActorDefinition probe = actor;
     probe.profile.radius = 2;
+    probe.profile.height = 4;
     BodyAudit audit(document.triangles);
     require(audit.terrain(probe, {0, 0, 1}, {0, 0, 1}).has_value(), "hill body penetration");
+    auto embedded = document;
+    probe.start = {0, 0, 1};
+    probe.behavior.kind = BehaviorKind::idle;
+    embedded.actors = {probe};
+    Runner embeddedRunner;
+    require(embeddedRunner.rebuild(embedded) && embeddedRunner.report().agents.front().failure
+                && embeddedRunner.report().agents.front().failure->code == "terrain_collision",
+            "embedded hill body must produce a terrain collision report");
+    const auto firstFailure = embeddedRunner.report().agents.front().failure->step;
+    require(!embeddedRunner.step(embedded)
+                && embeddedRunner.report().agents.front().failure->step == firstFailure,
+            "refused playback must preserve the first collision failure");
+    saveRunReport(embedded, embeddedRunner, output / "hill-embedded-report.json");
+    require(embedded.undo() && embeddedRunner.rebuild(embedded)
+                && !embeddedRunner.report().failed(),
+            "removing the hill clears the actual retained collision");
     require(document.undo(), "undo sculpture");
     require(runner.rebuild(document) && !runner.report().failed(),
             "rebuild clears retained failures");
