@@ -369,12 +369,60 @@ void appendHorizontalQuad(std::vector<beyond_the_stars::Triangle>& triangles,
     triangles.push_back(first);
     triangles.push_back(second);
 }
+bool respectsProjectedJumpRange() {
+    using namespace beyond_the_stars;
+    GroundNavigationProvider provider;
+    for (const float scale : {1.0F, 0.5F, 2.0F}) {
+        std::vector<Triangle> geometry;
+        appendHorizontalQuad(geometry, -6 * scale, -3 * scale, -scale, 3 * scale, 0);
+        appendHorizontalQuad(geometry, scale, -3 * scale, 6 * scale, 3 * scale, 0);
+        GroundBuildSettings settings;
+        settings.cellSize = .3F * scale;
+        settings.cellHeight = .2F * scale;
+        settings.agentHeight = 2 * scale;
+        settings.agentRadius = .5F * scale;
+        settings.maximumClimb = .5F * scale;
+        settings.maximumJumpDistance = 4 * scale;
+        settings.maximumJumpRise = 2 * scale;
+        settings.maximumFallDistance = 4 * scale;
+        settings.maximumGeneratedLinks = 256;
+        if (!provider.build(
+                TriangleSoup(geometry),
+                {{-6 * scale, -3 * scale, -2 * scale}, {6 * scale, 3 * scale, 10 * scale}},
+                settings))
+            return false;
+        for (const float offset : {0.0F, 1.5F, -1.5F}) {
+            const Vec3 start{-3 * scale, offset * scale, 0};
+            const Vec3 goal{3 * scale, 0, 0};
+            for (const bool reverse : {false, true}) {
+                const auto result =
+                    provider.findPath(reverse ? goal : start, reverse ? start : goal);
+                if (!result || result.path.discontinuities.empty()
+                    || !validPathDiscontinuities(result.path))
+                    return false;
+                for (const auto& link : result.path.discontinuities) {
+                    const auto delta = result.path.points[link.exitPathPoint].position
+                                       - result.path.points[link.entryPathPoint].position;
+                    if (std::hypot(delta.x, delta.y) > settings.maximumJumpDistance
+                        || delta.z > settings.maximumJumpRise
+                        || -delta.z > settings.maximumFallDistance)
+                        return false;
+                }
+            }
+        }
+    }
+    return true;
+}
 } // namespace
 
 int main(int argc, char** argv) {
     if (argc == 3 && std::string_view(argv[1]) == "--random-capture")
         return randomPolygonContract(argv[2]) ? EXIT_SUCCESS : EXIT_FAILURE;
     using namespace beyond_the_stars;
+    if (!require(
+            respectsProjectedJumpRange(),
+            "projected jumps must stay within physical limits in both directions after rebuild"))
+        return EXIT_FAILURE;
     bool ok = require(randomPolygonContract(),
                       "random polygon samples preserve bounds, centroid and RNG consumption");
     ok &= require(layeredTileLookupContract(),

@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <beyond_the_stars/navigation/ground/traversal/ground_traversal_envelope.h>
 #include <beyond_the_stars/navigation/ground/traversal/ground_traversal_link_builder.h>
 
 #include <algorithm>
@@ -281,14 +282,7 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
         if (projectedStart->polygon == projectedEnd->polygon)
             continue;
 
-        const float deltaX = projectedEnd->position[0] - projectedStart->position[0];
-        const float deltaZ = projectedEnd->position[2] - projectedStart->position[2];
-        const float horizontalDistance = std::sqrt(deltaX * deltaX + deltaZ * deltaZ);
-        const float heightChange = projectedEnd->position[1] - projectedStart->position[1];
-        const float maximumVerticalDistance =
-            heightChange < 0.0F ? settings.maximumFallDistance : settings.maximumJumpRise;
-        if (horizontalDistance > settings.maximumJumpDistance + sourceParameters.cs
-            || std::abs(heightChange) > maximumVerticalDistance + sourceParameters.ch) {
+        if (!withinTraversalEnvelope(projectedStart->position, projectedEnd->position, settings)) {
             recordRejected(index, start, end, true, true);
             continue;
         }

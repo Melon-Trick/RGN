@@ -5,6 +5,7 @@
 #include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
 #include <beyond_the_stars/navigation/ground/ground_route_cost.h>
 #include <beyond_the_stars/navigation/ground/ground_surface_rounding.h>
+#include <beyond_the_stars/navigation/ground/traversal/ground_traversal_envelope.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/path_point_geometry.h>
@@ -348,20 +349,8 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
                                       PathStatus::noPath,
                                       "ground off-mesh connection endpoint extraction failed");
 
-            const float horizontalX = landingPosition[0] - takeoffPosition[0];
-            const float horizontalZ = landingPosition[2] - takeoffPosition[2];
-            const float horizontalDistance =
-                std::sqrt(horizontalX * horizontalX + horizontalZ * horizontalZ);
-            const float heightChange = landingPosition[1] - takeoffPosition[1];
-            const float verticalDistance = std::abs(heightChange);
-            const float maximumHorizontalDistance = std::max(
-                implementation_->settings.maximumJumpDistance, implementation_->settings.cellSize);
-            const float maximumVerticalDistance =
-                heightChange < 0.0F ? implementation_->settings.maximumFallDistance
-                                    : implementation_->settings.maximumJumpRise;
-            if (horizontalDistance > maximumHorizontalDistance + implementation_->settings.cellSize
-                || verticalDistance
-                       > maximumVerticalDistance + implementation_->settings.cellHeight)
+            if (!ground::withinTraversalEnvelope(
+                    takeoffPosition, landingPosition, implementation_->settings))
                 return failExtraction(
                     GroundPathExtractionFailure::traversalEnvelope,
                     PathStatus::noPath,

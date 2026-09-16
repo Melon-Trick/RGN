@@ -204,5 +204,21 @@ inline void actionContracts(const std::filesystem::path& output) {
     require(runner.rebuild(gap) && !runner.actors().front().runnable
                 && runner.actors().back().runnable,
             "one agent's denied jump must not change another agent's capabilities");
+    // Execute the offset route independently: the denied actor intentionally stops playback.
+    gap.actors.erase(gap.actors.begin());
+    for (int direction = 0; direction < 2; ++direction) {
+        ++gap.revision;
+        require(runner.rebuild(gap) && runner.actors().front().runnable,
+                "offset jump remains executable in both directions");
+        for (int step = 0; step < 1200 && !runner.actors().front().arrived; ++step)
+            require(runner.step(gap) && !runner.report().failed(),
+                    "offset jump must clear terrain throughout execution");
+        require(runner.actors().front().arrived && runner.actors().front().actions
+                    && runner.actors().front().actions->completedActions() == 1,
+                "offset jump must complete exactly one action and reach its goal");
+        saveRunReport(
+            gap, runner, output / ("offset-jump-" + std::to_string(direction) + ".json"), true);
+        std::swap(gap.actors.front().start, gap.actors.front().goal);
+    }
 }
 } // namespace editor_tests
