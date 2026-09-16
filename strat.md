@@ -1,5 +1,28 @@
 # StratÃ©gie BeyondTheStars
 
+## Capacités effectives et revue transversale — 16 septembre 2026
+
+Chaque backend possède sa déclaration `QueryCapabilities`. L'Engine compose les
+profils intégrés ; les adaptateurs transmettent ceux du provider réel. Ne jamais
+inférer une capacité d'un simple nom de domaine personnalisé. L'ABI 1.36 et Java
+exposent 25 groupes et les algorithmes natifs/adaptés ; l'éditeur et les rapports
+consomment ce contrat, sans maintenir leur propre table de support.
+
+La validation des options actives indisponibles est partagée Ground/Surface.
+Les différences natives restent explicites : rayon Ground lié au bake,
+heuristique euclidienne polygonale, Theta adapté vers A*, cinématique refusée.
+Le calcul de direction/courbure/vitesse est commun aux trois providers.
+Les budgets Ground bornent le travail de recherche, pas seulement son résultat ;
+chaque requête remet ses traces à zéro, y compris les trajets dans un seul polygone.
+
+La [matrice](docs/query_capabilities.md) et la [revue](docs/extensibility_audit.md)
+distinguent contrats intégrés et extensions hôtes. Généraliser ensuite le contexte
+des politiques personnalisées, puis les ports providers/planners/modèles/loaders
+C/Java. Conserver l'admission globale dans PUB-001, les identités dans SEM-001
+et le contrat corporel Surface dans SURF-001. Ne pas déclarer une parité globale
+sur la seule base des 140 fonctions C couvertes par Java.
+
+
 ## ExtensibilitÃ© de toutes les fonctionnalitÃ©s â€” 15 septembre 2026
 
 Appliquer des contrats communs, des stratÃ©gies spÃ©cialisÃ©es et une configuration
@@ -204,15 +227,15 @@ Cet inventaire est fondÃ© sur le code prÃ©sent dans le dÃ©pÃ´t, pas sur 
 
 | Brique existante | Preuve | Verdict |
 |---|---|---|
-| politiques de recherche typÃ©es, validÃ©es et comparables par valeur | [`query_options.h`](native/include/beyond_the_stars/navigation/pathfinding/core/query_options.h) regroupe A*, Theta*, Lazy Theta*, A* cinÃ©matique, clearance, post-process, hiÃ©rarchie, annulation et deadline | **conserver** : c'est une bonne base de contrat et de cache |
+| politiques de recherche typÃ©es, validÃ©es et comparables par valeur | [`query_options.h`](native/include/beyond_the_stars/planning/core/query_options.h) regroupe A*, Theta*, Lazy Theta*, A* cinÃ©matique, clearance, post-process, hiÃ©rarchie, annulation et deadline | **conserver** : c'est une bonne base de contrat et de cache |
 | configuration centralisÃ©e | [`navigation_defaults.h`](native/include/beyond_the_stars/navigation/configuration/navigation_defaults.h) alimente dÃ©jÃ  une grande partie des budgets et presets | **renforcer** : finir la migration des tunables encore locaux |
 | hiÃ©rarchie Volume sparse et mises Ã  jour incrÃ©mentales | [`volume_hierarchy.cpp`](native/src/world/hierarchy/volume_hierarchy.cpp) stocke masks de feuilles/enfants et rÃ©pare les ancÃªtres modifiÃ©s | **conserver l'incrÃ©mental**, **refaire le full build** pour Ã©viter les `unordered_set` rÃ©pÃ©tÃ©s par niveau |
 | snapshots immuables, rÃ©visions et clearance mise en cache | [`volume.h`](native/include/beyond_the_stars/world/volume/volume.h) expose snapshot stable, rÃ©vision, archive, hiÃ©rarchie et statistiques | **conserver** : fondation saine pour jobs asynchrones |
-| Ground persistant, tuilÃ© et synchronisable | [`navigation_engine.h`](native/include/beyond_the_stars/navigation/engine/navigation_engine.h) expose stream, LOD, synchronisation et remplacement stable | **renforcer** : l'assemblage aux coutures doit devenir identique au build monolithique |
-| Engine asynchrone, prioritaire, annulable et cachÃ© | [`navigation_engine_scheduler.cpp`](native/src/navigation/engine/navigation_engine_scheduler.cpp) et [`managed_navigation_provider.cpp`](native/src/navigation/engine/managed_navigation_provider.cpp) | **conserver** : bonne couche d'orchestration, Ã  couvrir par tests de charge |
-| invalidation locale, repath, obstacles temporaires et multi-waypoints | [`navigation_engine_world_updates.cpp`](native/src/navigation/engine/navigation_engine_world_updates.cpp) et [`navigation_engine.h`](native/include/beyond_the_stars/navigation/engine/navigation_engine.h) | **conserver le contrat**, **durcir les invariants** et les replays |
+| Ground persistant, tuilÃ© et synchronisable | [`navigation_engine.h`](native/include/beyond_the_stars/engine/navigation_engine.h) expose stream, LOD, synchronisation et remplacement stable | **renforcer** : l'assemblage aux coutures doit devenir identique au build monolithique |
+| Engine asynchrone, prioritaire, annulable et cachÃ© | [`navigation_engine_scheduler.cpp`](native/src/engine/navigation_engine_scheduler.cpp) et [`managed_navigation_provider.cpp`](native/src/engine/managed_navigation_provider.cpp) | **conserver** : bonne couche d'orchestration, Ã  couvrir par tests de charge |
+| invalidation locale, repath, obstacles temporaires et multi-waypoints | [`navigation_engine_world_updates.cpp`](native/src/engine/navigation_engine_world_updates.cpp) et [`navigation_engine.h`](native/include/beyond_the_stars/engine/navigation_engine.h) | **conserver le contrat**, **durcir les invariants** et les replays |
 | trajectoire Hermite adaptative, collision-checkÃ©e, longueur d'arc et courbure | [`navigation_trajectory.cpp`](native/src/motion/trajectory/navigation_trajectory.cpp) | **gÃ©nÃ©raliser** : les mathÃ©matiques sont bonnes, la dÃ©pendance exclusive Ã  `Volume` ne l'est pas |
-| rÃ©paration locale bornÃ©e avec fallback global | [`navigation_dynamic_replanner.cpp`](native/src/navigation/pathfinding/dynamic/navigation_dynamic_replanner.cpp) | **remplacer l'algorithme interne** par une vraie recherche incrÃ©mentale si les benchmarks D* Lite/LPA* gagnent ; garder le contrat d'escalade |
+| rÃ©paration locale bornÃ©e avec fallback global | [`navigation_dynamic_replanner.cpp`](native/src/planning/dynamic/navigation_dynamic_replanner.cpp) | **remplacer l'algorithme interne** par une vraie recherche incrÃ©mentale si les benchmarks D* Lite/LPA* gagnent ; garder le contrat d'escalade |
 | ORCA et context steering | [`local_avoidance.cpp`](native/src/motion/avoidance/local_avoidance.cpp) et [`context_steering.cpp`](native/src/motion/avoidance/context_steering.cpp) | **conserver**, puis composer avec `MotionPlan` au lieu de corriger le corridor global |
 | suite de benchmarks multi-domain | [`native/benchmarks`](native/benchmarks) couvre Ground, Volume, trajectoire, streaming, Engine, avoidance et scalabilitÃ© | **refaire les scÃ¨nes et seuils**, pas l'infrastructure : ajouter corpus rÃ©el, cold/warm/dirty et contrÃ´les de rÃ©sultat |
 

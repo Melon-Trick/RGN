@@ -424,6 +424,23 @@ certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 ## ARCH-001 — Finir la séparation sémantique Navigation / Planning
 
+Lot capacités du 16 septembre : les trois backends déclarent 25 groupes d'options
+et leurs algorithmes dans le même contrat C++/C/Java (ABI 1.36, 140 entrées).
+Les repères/Engine transmettent les déclarations réelles ; les profils intégrés
+restent possédés par chaque module. Refus actifs Ground/Surface partagés,
+annotation direction/courbure/vitesse consolidée. Ground facture son coût fixe,
+borne ses expansions et ne réutilise plus les traces d'une requête antérieure.
+Windows 137/137, minimal 77/77, Java FFM et 22 unités clang-tidy passent.
+[Matrice complète des options](docs/query_capabilities.md),
+[preuves et comparatif](test/benchmarks/reports/capabilities-20260916/README.md).
+
+La [revue des cinq propriétaires](docs/extensibility_audit.md) identifie la suite
+concrète : callbacks de recherche encore liés à Volume/Int3 ; ports C/Java
+absents pour extensions providers/planners/modèles et loaders/archives ; aucun
+registre public de stratégie de lissage remplaçable. Ces lacunes empêchent la
+clôture globale. PUB-001, SEM-001 et SURF-001 gardent leurs périmètres propres.
+La couverture des fonctions C existantes n'est pas une parité exhaustive C++.
+
 Lot corridors du 16 septembre : captures Ground/Surface/Volume communes et typées,
 provenance de source et de repère, capture volumique bornée, transformations/recalage
 transactionnels des sommets. ABI 1.34 (138 entrées), Java, éditeur et rapports
@@ -439,8 +456,8 @@ Les contrats complets/minimaux et Java passent. Un cube creux de 16 384³ cellul
 est inspecté sans parcours dense ; les modifications et quotas n'altèrent pas les
 captures historiques. [Preuves](test/benchmarks/reports/regions-20260916/README.md).
 Ce budget local ne ferme pas l'admission globale PUB-001.
-Prochaine action : matrice des options réellement honorées/refusées. Les candidats de duplication
-globaux restent à revoir ; aucun zéro sémantique global n'est annoncé.
+La matrice d'options est désormais couverte par le lot capacités ci-dessus. Les candidats
+de duplication globaux restent à revoir ; aucun zéro sémantique global n'est annoncé.
 
 Lot inspection précédent du 16 septembre : contrat `NavigationInspection` commun aux trois
 providers, au streaming, à l'Engine et aux repères mobiles ; ABI 1.33, Java,

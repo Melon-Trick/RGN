@@ -5,6 +5,18 @@ Product `0.2.x` may continue to improve its C++ source API, while the exported
 C ABI has its own append-only `1.x` contract. Java, JavaScript, Rust, C#, Python
 and other bindings should target the C ABI, not the compiler-specific C++ ABI.
 
+## C ABI 1.36: effective query capabilities
+
+Two appended entries expose built-in domain profiles and actual Engine-region
+provider declarations. `BtsQueryCapabilities` is 40 bytes; the 140-entry dispatch
+table is 1,152 bytes on 64-bit platforms. Algorithm and feature masks distinguish
+native, adapted, unavailable and unknown support. Existing entry offsets and
+structure prefixes are unchanged. See [query capabilities](query_capabilities.md).
+
+ABI 1.34 extended shared corridor provenance; ABI 1.35 added local inspection
+work/scratch limits. The current Java SDK requires ABI 1.36. Historical fixtures
+remain checked independently of the SDK's minimum required version.
+
 ## C ABI 1.33: shared inspection
 
 Six appended dispatch entries expose owned inspection snapshots for Volume,
@@ -48,7 +60,7 @@ remain typed separately. Wrong-backend operations report `NOT_SUPPORTED`.
 Disabled builds retain the exports and reject creation with `NOT_SUPPORTED`.
 New table entries do not change the historical ABI 1.7 layout fixture.
 
-The current Java SDK requires ABI 1.32 and checks its 1,088-byte dispatch table.
+The ABI 1.32 Java SDK checked its 1,088-byte dispatch table.
 Agent IDs are scoped to one avoidance system; stale IDs are rejected. A system
 must be accessed serially, and callers must destroy it through its originating
 library. Shape/settings pointers and optional navigation volumes are borrowed

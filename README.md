@@ -4,6 +4,8 @@ Native inspection shares one [provider contract](docs/navigation_inspection.md)
 across Ground, Volume and Surface, with C/Java bindings and editor/report consumers.
 Query-selected [corridors](docs/navigation_corridors.md) share owned surface/volume
 geometry, bounded capture and moving-frame provenance across the same domains.
+Their [query capabilities](docs/query_capabilities.md) also share one C++/C/Java
+contract: 25 option groups, native/adapted algorithms and explicit refusals.
 
 BeyondTheStars is an engine-agnostic navigation stack. The repository contains
 its C++20 implementation as the `native` package, a Java 25+ SDK under
