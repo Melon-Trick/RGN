@@ -1,0 +1,83 @@
+[New LWP 25964]
+[New LWP 25963]
+[New LWP 25962]
+[New LWP 25961]
+[New LWP 25960]
+[New LWP 25959]
+[New LWP 25958]
+[New LWP 25957]
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.ubuntu.com>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
+0x0000f06ed4861d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0xfffff154ba78, op=137, expected=0, futex_word=0xb28d6fd25198) at ./nptl/futex-internal.c:57
+
+warning: 57	./nptl/futex-internal.c: No such file or directory
+
+Thread 9 (Thread 0xf06ed47df140 (LWP 25957) "beyond-the-star"):
+#0  0x0000f06ed4861d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xb28d6fd76e90) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xb28d6fd76e90) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb28d6fd76e90, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f06ed48649f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xb28d6fd240a0, cond=0xb28d6fd76e68) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0xb28d6fd76e68, mutex=0xb28d6fd240a0) at ./nptl/pthread_cond_wait.c:627
+
+Thread 8 (Thread 0xf06ed3fcf140 (LWP 25958) "beyond-the-star"):
+#0  0x0000f06ed4861d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xb28d6fd76e90) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xb28d6fd76e90) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb28d6fd76e90, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f06ed48649f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xb28d6fd240a0, cond=0xb28d6fd76e68) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0xb28d6fd76e68, mutex=0xb28d6fd240a0) at ./nptl/pthread_cond_wait.c:627
+
+Thread 7 (Thread 0xf06ed2faf140 (LWP 25959) "beyond-the-star"):
+#0  0x0000f06ed4861d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xb28d6fdc8104) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xb28d6fdc8104) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb28d6fdc8104, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f06ed48649f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xb28d6fd76030, cond=0xb28d6fdc80d8) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0xb28d6fdc80d8, mutex=0xb28d6fd76030) at ./nptl/pthread_cond_wait.c:627
+
+Thread 6 (Thread 0xf06ed37bf140 (LWP 25960) "beyond-the-star"):
+#0  0x0000f06ed4861d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xb28d6fdc8104) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xb28d6fdc8104) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb28d6fdc8104, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f06ed48649f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xb28d6fd76030, cond=0xb28d6fdc80d8) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0xb28d6fdc80d8, mutex=0xb28d6fd76030) at ./nptl/pthread_cond_wait.c:627
+
+Thread 5 (Thread 0xf06ed279f140 (LWP 25961) "beyond-the-star"):
+#0  0x0000f06ed4861d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xb28d6fd25ab4) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xb28d6fd25ab4) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb28d6fd25ab4, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f06ed48649f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xb28d6fdc8bd0, cond=0xb28d6fd25a88) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0xb28d6fd25a88, mutex=0xb28d6fdc8bd0) at ./nptl/pthread_cond_wait.c:627
+
+Thread 4 (Thread 0xf06ed1f8f140 (LWP 25962) "beyond-the-star"):
+#0  0x0000f06ed4861d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xb28d6fd25ab4) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xb28d6fd25ab4) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb28d6fd25ab4, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f06ed48649f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xb28d6fdc8bd0, cond=0xb28d6fd25a88) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0xb28d6fd25a88, mutex=0xb28d6fdc8bd0) at ./nptl/pthread_cond_wait.c:627
+
+Thread 3 (Thread 0xf06ed177f140 (LWP 25963) "beyond-the-star"):
+#0  0x0000f06ed4861d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xb28d6fd27994) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xb28d6fd27994) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb28d6fd27994, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f06ed48649f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xb28d6fd28180, cond=0xb28d6fd27968) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0xb28d6fd27968, mutex=0xb28d6fd28180) at ./nptl/pthread_cond_wait.c:627
+
+Thread 2 (Thread 0xf06ed0f6f140 (LWP 25964) "beyond-the-star"):
+#0  0x0000f06ed489bd94 in __GI___clock_nanosleep (clock_id=<optimized out>, clock_id@entry=0, flags=flags@entry=0, req=0xf06ed0f6b530, rem=0xf06ed0f6b530) at ../sysdeps/unix/sysv/linux/clock_nanosleep.c:78
+#1  0x0000f06ed48a60bc in __GI___nanosleep (req=<optimized out>, rem=<optimized out>) at ../sysdeps/unix/sysv/linux/nanosleep.c:25
+#2  0x0000b28d6fb6e0c0 in (anonymous namespace)::CancellableProvider::findPath(beyond_the_stars::Vec3, beyond_the_stars::Vec3, beyond_the_stars::QueryOptions const&) const ()
+#3  0x0000b28d6fbcca14 in beyond_the_stars::engine_detail::ManagedNavigationProvider::findPath(beyond_the_stars::Vec3, beyond_the_stars::Vec3, beyond_the_stars::QueryOptions const&) const ()
+#4  0x0000b28d6fbcd190 in beyond_the_stars::engine_detail::ManagedNavigationProvider::estimatePath(beyond_the_stars::Vec3, beyond_the_stars::Vec3, beyond_the_stars::QueryOptions const&) const ()
+
+Thread 1 (Thread 0xf06ed4d53020 (LWP 25694) "beyond-the-star"):
+#0  0x0000f06ed4861d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0xfffff154ba78, op=137, expected=0, futex_word=0xb28d6fd25198) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0xfffff154ba78, clockid=1876054424, expected=0, futex_word=0xb28d6fd25198) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xb28d6fd25198, expected=expected@entry=0, clockid=clockid@entry=1, abstime=abstime@entry=0xfffff154ba78, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f06ed4865010 in __pthread_cond_wait_common (abstime=0xfffff154ba78, clockid=1, mutex=0xb28d6fd25140, cond=0xb28d6fd25170) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_clockwait64 (abstime=0xfffff154ba78, clockid=1, mutex=0xb28d6fd25140, cond=0xb28d6fd25170) at ./nptl/pthread_cond_wait.c:691
+[Inferior 1 (process 25694) detached]

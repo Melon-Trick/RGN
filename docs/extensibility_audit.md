@@ -38,7 +38,7 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 | Actions et modèles physiques | `motion/actions/navigation_action_system.h`, `motion/models/navigation_motion_model.h` | Interfaces `INavigationActionHandler` et `INavigationMotionModel`. Auditer enregistrement, durée de vie, annulation, support d'arrivée et callbacks C/Java. |
 | Avoidance | `motion/intent/steering_agents.h`, `motion/avoidance/avoidance_settings.h`, solveurs ORCA/Context | Port d'intention C++ commun, handle C et propriétaire Java partagés ; politiques typées et paramètres transmis. Tests FFM et contrôle de parité ajoutés. L'intégration libre ORCA et l'intégration sur Volume de Context restent différentes ; ORCA expose un plan de vitesse par agent, utilisé par le suivi Ground et testé en Java ; la physique de contact complète reste distincte. |
 | Streaming et publication | `engine/streaming/`, `engine/world/` | Runtimes spécialisés. Auditer génération, échec, annulation, invalidation, cache et mémoire sans fusionner leurs stockages. |
-| Debug, rapports, éditeur | `tools/editor/src/viewport.cpp`, `tools/editor/src/run_report.cpp` | Vues encore liées au debug Ground. Définir des capacités communes et conserver les détails spécialisés typés, sans fabriquer des surfaces pour représenter le vide navigable. |
+| Debug, rapports, éditeur | `navigation/foundation/navigation_inspection.h`, `INavigationProvider::inspect` | Snapshots, capacités, limites, primitives et adaptateurs communs Ground/Volume/Surface, Engine, streaming et repères mobiles ; ABI 1.33 et Java ; rendu et rapports partagés. [Contrat et limites](navigation_inspection.md). Corridors volumiques et régions Volume/Surface restent absents, explicitement signalés. |
 
 ## Suite et validation
 

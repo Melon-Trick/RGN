@@ -1,0 +1,13 @@
+Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev
+    Start 126: beyond-the-stars.editor-domains
+1/1 Test #126: beyond-the-stars.editor-domains ...   Passed    1.76 sec
+
+100% tests passed out of 1
+
+Label Time Summary:
+collision     =   1.76 sec*proc (1 test)
+editor        =   1.76 sec*proc (1 test)
+navigation    =   1.76 sec*proc (1 test)
+regression    =   1.76 sec*proc (1 test)
+
+Total Test time (real) =   1.78 sec

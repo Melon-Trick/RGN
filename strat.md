@@ -4192,3 +4192,14 @@ Les seuils et workloads historiques sont conservés ; le refus temporel initial
 et le blocage de référence restent dans les preuves. REG-002 reste distinct de
 cette comparaison acceptée. La suite porte sur la matrice exhaustive des
 capacités C++/C/Java et l'inspection des topologies et corridors.
+
+## Inspection commune — 16 septembre 2026
+
+Les providers adaptent leurs données vers `NavigationInspection` : géométrie possédée,
+capacités disponibles, sources/révisions et limites explicites. Engine, streaming et
+repères mobiles conservent ce contrat ; le rendu et les rapports ne génèrent pas de
+géométrie de substitution. C et Java partagent ses structures et ses paramètres.
+Ground conserve les colonnes raster uniquement sur demande. Les surfaces, régions
+et cellules volumiques gardent leur sémantique native : une option absente est signalée.
+Ce contrat ne remplace ni les corridors de requête ni la certification de mouvement.
+Voir [contrat](docs/navigation_inspection.md) et [preuves](test/benchmarks/reports/inspection-20260916/README.md).

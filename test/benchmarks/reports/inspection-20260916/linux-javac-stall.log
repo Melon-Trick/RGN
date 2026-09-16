@@ -1,0 +1,158 @@
+[New LWP 18678]
+[New LWP 18677]
+[New LWP 18676]
+[New LWP 18675]
+[New LWP 18674]
+[New LWP 18673]
+[New LWP 18672]
+[New LWP 18671]
+[New LWP 18670]
+[New LWP 18669]
+[New LWP 18668]
+[New LWP 18667]
+[New LWP 18666]
+[New LWP 18665]
+[New LWP 18661]
+[New LWP 18660]
+[New LWP 18659]
+[New LWP 18658]
+[New LWP 18657]
+[New LWP 18656]
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.ubuntu.com>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
+0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=128, cancel=true, abstime=0x0, op=265, expected=18656, futex_word=0xf4984752f270) at ./nptl/futex-internal.c:57
+
+warning: 57	./nptl/futex-internal.c: No such file or directory
+
+Thread 21 (Thread 0xf4984752f1a0 (LWP 18656) "javac"):
+#0  0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xf49848f28644 <mutex_init()::VMOperation_lock_storage+100>) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xf49848f28644 <mutex_init()::VMOperation_lock_storage+100>) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xf49848f28644 <mutex_init()::VMOperation_lock_storage+100>, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f498490249f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xf49848f285e8 <mutex_init()::VMOperation_lock_storage+8>, cond=0xf49848f28618 <mutex_init()::VMOperation_lock_storage+56>) at ./nptl/pthread_cond_wait.c:503
+
+Thread 20 (Thread 0xf498285fd1a0 (LWP 18657) "GC Thread#0"):
+#0  0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=<optimized out>, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xf49840076c48) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=<optimized out>, abstime=0x0, clockid=0, expected=0, futex_word=0xf49840076c48) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xf49840076c48, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=<optimized out>) at ./nptl/futex-internal.c:139
+#3  0x0000f4984902e100 in do_futex_wait (sem=sem@entry=0xf49840076c48, abstime=0x0, clockid=0) at ./nptl/sem_waitcommon.c:111
+
+Thread 19 (Thread 0xf498283ef1a0 (LWP 18658) "G1 Main Marker"):
+#0  0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xf49848f25894 <mutex_init()::CGC_lock_storage+100>) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xf49848f25894 <mutex_init()::CGC_lock_storage+100>) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xf49848f25894 <mutex_init()::CGC_lock_storage+100>, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f498490249f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xf49848f25838 <mutex_init()::CGC_lock_storage+8>, cond=0xf49848f25868 <mutex_init()::CGC_lock_storage+56>) at ./nptl/pthread_cond_wait.c:503
+
+Thread 18 (Thread 0xf49823fff1a0 (LWP 18659) "G1 Conc#0"):
+#0  0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=<optimized out>, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xf49840090208) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=<optimized out>, abstime=0x0, clockid=0, expected=0, futex_word=0xf49840090208) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xf49840090208, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=<optimized out>) at ./nptl/futex-internal.c:139
+#3  0x0000f4984902e100 in do_futex_wait (sem=sem@entry=0xf49840090208, abstime=0x0, clockid=0) at ./nptl/sem_waitcommon.c:111
+
+Thread 17 (Thread 0xf498216ea1a0 (LWP 18660) "G1 Refine#0"):
+#0  0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xf498400c52f0) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xf498400c52f0) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xf498400c52f0, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f498490249f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xf498400c5298, cond=0xf498400c52c8) at ./nptl/pthread_cond_wait.c:503
+
+Thread 16 (Thread 0xf498214dc1a0 (LWP 18661) "G1 Service"):
+#0  0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0xf498214db780, op=137, expected=0, futex_word=0xf498400c6504) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0xf498214db780, clockid=5, expected=0, futex_word=0xf498400c6504) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xf498400c6504, expected=expected@entry=0, clockid=clockid@entry=1, abstime=abstime@entry=0xf498214db780, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f49849024d20 in __pthread_cond_wait_common (abstime=0xf498214db780, clockid=1, mutex=0xf498400c64a8, cond=0xf498400c64d8) at ./nptl/pthread_cond_wait.c:503
+
+Thread 15 (Thread 0xf498212ce1a0 (LWP 18665) "VM Periodic Tas"):
+#0  0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0xf498212cd760, op=137, expected=0, futex_word=0xf49848f27188 <mutex_init()::PeriodicTask_lock_storage+96>) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0xf498212cd760, clockid=556587008, expected=0, futex_word=0xf49848f27188 <mutex_init()::PeriodicTask_lock_storage+96>) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xf49848f27188 <mutex_init()::PeriodicTask_lock_storage+96>, expected=expected@entry=0, clockid=clockid@entry=1, abstime=abstime@entry=0xf498212cd760, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f49849024d20 in __pthread_cond_wait_common (abstime=0xf498212cd760, clockid=1, mutex=0xf49848f27130 <mutex_init()::PeriodicTask_lock_storage+8>, cond=0xf49848f27160 <mutex_init()::PeriodicTask_lock_storage+56>) at ./nptl/pthread_cond_wait.c:503
+
+Thread 14 (Thread 0xf498210c01a0 (LWP 18666) "VM Thread"):
+#0  0x0000f4984905bd90 in __GI___clock_nanosleep (clock_id=<optimized out>, clock_id@entry=0, flags=flags@entry=0, req=0xf498210bf240, rem=0x0) at ../sysdeps/unix/sysv/linux/clock_nanosleep.c:78
+#1  0x0000f498490660bc in __GI___nanosleep (req=<optimized out>, rem=<optimized out>) at ../sysdeps/unix/sysv/linux/nanosleep.c:25
+#2  0x0000f498485bce70 in os::naked_short_nanosleep(long) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+#3  0x0000f49848668e6c [PAC] in SafepointSynchronize::synchronize_threads(long, int, int*) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+
+Thread 13 (Thread 0xf49820eb21a0 (LWP 18667) "Reference Handl"):
+#0  0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xf49848f284ac <mutex_init()::Heap_lock_storage+100>) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xf49848f284ac <mutex_init()::Heap_lock_storage+100>) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xf49848f284ac <mutex_init()::Heap_lock_storage+100>, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f498490249f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xf49848f28450 <mutex_init()::Heap_lock_storage+8>, cond=0xf49848f28480 <mutex_init()::Heap_lock_storage+56>) at ./nptl/pthread_cond_wait.c:503
+
+Thread 12 (Thread 0xf49820ca41a0 (LWP 18668) "Finalizer"):
+#0  0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xf498400f4180) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xf498400f4180) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xf498400f4180, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f498490249f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xf498400f4128, cond=0xf498400f4158) at ./nptl/pthread_cond_wait.c:503
+
+Thread 11 (Thread 0xf49820aa61a0 (LWP 18669) "Signal Dispatch"):
+#0  0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=<optimized out>, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xf49840009540) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=<optimized out>, abstime=0x0, clockid=0, expected=0, futex_word=0xf49840009540) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xf49840009540, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=<optimized out>) at ./nptl/futex-internal.c:139
+#3  0x0000f4984902e100 in do_futex_wait (sem=sem@entry=0xf49840009540, abstime=0x0, clockid=0) at ./nptl/sem_waitcommon.c:111
+
+Thread 10 (Thread 0xf498208a81a0 (LWP 18670) "Service Thread"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/aarch64/syscall.S:38
+#1  0x0000f49848963a18 in LinuxWaitBarrier::wait(int) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+#2  0x0000f4984866821c [PAC] in SafepointSynchronize::block(JavaThread*) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+#3  0x0000f4984866cd28 [PAC] in SafepointMechanism::process(JavaThread*, bool, bool) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+
+Thread 9 (Thread 0xf498206aa1a0 (LWP 18671) "Monitor Deflati"):
+#0  0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0xf498206a9650, op=137, expected=0, futex_word=0xf49848f26000 <mutex_init()::MonitorDeflation_lock_storage+96>) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0xf498206a9650, clockid=543856080, expected=0, futex_word=0xf49848f26000 <mutex_init()::MonitorDeflation_lock_storage+96>) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xf49848f26000 <mutex_init()::MonitorDeflation_lock_storage+96>, expected=expected@entry=0, clockid=clockid@entry=1, abstime=abstime@entry=0xf498206a9650, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f49849024d20 in __pthread_cond_wait_common (abstime=0xf498206a9650, clockid=1, mutex=0xf49848f25fa8 <mutex_init()::MonitorDeflation_lock_storage+8>, cond=0xf49848f25fd8 <mutex_init()::MonitorDeflation_lock_storage+56>) at ./nptl/pthread_cond_wait.c:503
+
+Thread 8 (Thread 0xf498204ac1a0 (LWP 18672) "C2 CompilerThre"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/aarch64/syscall.S:38
+#1  0x0000f49848963a18 in LinuxWaitBarrier::wait(int) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+#2  0x0000f4984866821c [PAC] in SafepointSynchronize::block(JavaThread*) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+#3  0x0000f4984866cd28 [PAC] in SafepointMechanism::process(JavaThread*, bool, bool) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+
+Thread 7 (Thread 0xf498202ae1a0 (LWP 18673) "C1 CompilerThre"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/aarch64/syscall.S:38
+#1  0x0000f49848963a18 in LinuxWaitBarrier::wait(int) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+#2  0x0000f4984866821c [PAC] in SafepointSynchronize::block(JavaThread*) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+#3  0x0000f4984866cd28 [PAC] in SafepointMechanism::process(JavaThread*, bool, bool) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+
+Thread 6 (Thread 0xf497ebfff1a0 (LWP 18674) "Notification Th"):
+#0  0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xf49848f26110 <mutex_init()::Notification_lock_storage+96>) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xf49848f26110 <mutex_init()::Notification_lock_storage+96>) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xf49848f26110 <mutex_init()::Notification_lock_storage+96>, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f498490249f0 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xf49848f260b8 <mutex_init()::Notification_lock_storage+8>, cond=0xf49848f260e8 <mutex_init()::Notification_lock_storage+56>) at ./nptl/pthread_cond_wait.c:503
+
+Thread 5 (Thread 0xf497ebe011a0 (LWP 18675) "Common-Cleaner"):
+#0  0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0xf497ebdffdd0, op=137, expected=0, futex_word=0xf49840157480) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0xf497ebdffdd0, clockid=-337642144, expected=0, futex_word=0xf49840157480) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xf49840157480, expected=expected@entry=0, clockid=clockid@entry=1, abstime=abstime@entry=0xf497ebdffdd0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000f49849024d20 in __pthread_cond_wait_common (abstime=0xf497ebdffdd0, clockid=1, mutex=0xf49840157428, cond=0xf49840157458) at ./nptl/pthread_cond_wait.c:503
+
+Thread 4 (Thread 0xf497ebc031a0 (LWP 18676) "GC Thread#1"):
+#0  0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=<optimized out>, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xf49840076c48) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=<optimized out>, abstime=0x0, clockid=0, expected=0, futex_word=0xf49840076c48) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xf49840076c48, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=<optimized out>) at ./nptl/futex-internal.c:139
+#3  0x0000f4984902e100 in do_futex_wait (sem=sem@entry=0xf49840076c48, abstime=0x0, clockid=0) at ./nptl/sem_waitcommon.c:111
+
+Thread 3 (Thread 0xf497eb8061a0 (LWP 18677) "C2 CompilerThre"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/aarch64/syscall.S:38
+#1  0x0000f49848963a18 in LinuxWaitBarrier::wait(int) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+#2  0x0000f4984866821c [PAC] in SafepointSynchronize::block(JavaThread*) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+#3  0x0000f4984866cd28 [PAC] in SafepointMechanism::process(JavaThread*, bool, bool) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+
+Thread 2 (Thread 0xf497eb6081a0 (LWP 18678) "C2 CompilerThre"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/aarch64/syscall.S:38
+#1  0x0000f49848963a18 in LinuxWaitBarrier::wait(int) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+#2  0x0000f4984866821c [PAC] in SafepointSynchronize::block(JavaThread*) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+#3  0x0000f4984866cd28 [PAC] in SafepointMechanism::process(JavaThread*, bool, bool) () from /usr/lib/jvm/java-25-openjdk-arm64/lib/server/libjvm.so
+
+Thread 1 (Thread 0xf498491b1020 (LWP 18655) "javac"):
+#0  0x0000f49849021d6c in __futex_abstimed_wait_common64 (private=128, cancel=true, abstime=0x0, op=265, expected=18656, futex_word=0xf4984752f270) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=128, abstime=0x0, clockid=0, expected=18656, futex_word=0xf4984752f270) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xf4984752f270, expected=18656, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=128) at ./nptl/futex-internal.c:139
+#3  0x0000f49849027218 in __pthread_clockjoin_ex (threadid=268934868824480, thread_return=0xfffffca886e0, clockid=0, abstime=0x0, block=<optimized out>) at ./nptl/pthread_join_common.c:102
+[Inferior 1 (process 18655) detached]

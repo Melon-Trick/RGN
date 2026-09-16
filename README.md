@@ -1,5 +1,8 @@
 # BeyondTheStars
 
+Native inspection shares one [provider contract](docs/navigation_inspection.md)
+across Ground, Volume and Surface, with C/Java bindings and editor/report consumers.
+
 BeyondTheStars is an engine-agnostic navigation stack. The repository contains
 its C++20 implementation as the `native` package, a Java 25+ SDK under
 `bindings/java`, and engine/game adapters under `platforms`. The Java package

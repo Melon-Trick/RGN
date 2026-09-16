@@ -1,0 +1,3344 @@
+{
+  "summary": {
+    "files": 894,
+    "methods": 4990,
+    "files_with_parse_errors": 100,
+    "groups": {
+      "exact": {
+        "production/cpp/empty": 1,
+        "production/cpp/short": 83,
+        "production/java/empty": 1,
+        "production/java/short": 17,
+        "support/cpp/empty": 1,
+        "support/cpp/short": 3,
+        "verification/cpp/empty": 1,
+        "verification/cpp/short": 19,
+        "verification/cpp/substantial": 2,
+        "verification/java/empty": 1,
+        "verification/java/short": 2
+      },
+      "normalized": {
+        "production/cpp/empty": 1,
+        "production/cpp/short": 136,
+        "production/cpp/substantial": 37,
+        "production/java/empty": 1,
+        "production/java/short": 48,
+        "production/java/substantial": 23,
+        "support/cpp/empty": 1,
+        "support/cpp/short": 7,
+        "support/cpp/substantial": 2,
+        "verification/cpp/empty": 1,
+        "verification/cpp/short": 16,
+        "verification/cpp/substantial": 4,
+        "verification/java/empty": 1,
+        "verification/java/short": 3
+      }
+    }
+  },
+  "limitations": [
+    "Bodies exclude signatures, comments and whitespace; matching bodies can implement distinct contracts.",
+    "Normalized identifiers/literals are lossy candidates, not semantic equivalence.",
+    "Preprocessor branches and macros are not compiler-expanded; parse errors are reported, not silently accepted.",
+    "C and C++ use the C++ grammar; only listed source roots/extensions are covered."
+  ],
+  "versions": {
+    "tree-sitter": "0.25.2",
+    "tree-sitter-cpp": "0.23.4",
+    "tree-sitter-java": "0.23.5"
+  },
+  "parse_errors": [
+    {
+      "file": "native/include/beyond_the_stars/engine/agents/navigation_navigator.h",
+      "errors": [
+        {
+          "line": 87,
+          "end_line": 87,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 88,
+          "end_line": 88,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 98,
+          "end_line": 98,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 102,
+          "end_line": 102,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 104,
+          "end_line": 104,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/diagnostics/navigation_diagnostics.h",
+      "errors": [
+        {
+          "line": 110,
+          "end_line": 110,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 122,
+          "end_line": 122,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/navigation_engine.h",
+      "errors": [
+        {
+          "line": 54,
+          "end_line": 54,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 55,
+          "end_line": 55,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 67,
+          "end_line": 67,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 71,
+          "end_line": 71,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 74,
+          "end_line": 74,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 79,
+          "end_line": 79,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 83,
+          "end_line": 83,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 84,
+          "end_line": 84,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 101,
+          "end_line": 101,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 103,
+          "end_line": 103,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 107,
+          "end_line": 107,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 120,
+          "end_line": 120,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 121,
+          "end_line": 121,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 149,
+          "end_line": 149,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 150,
+          "end_line": 150,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 186,
+          "end_line": 186,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 205,
+          "end_line": 205,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 211,
+          "end_line": 211,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 216,
+          "end_line": 216,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/persistence/navigation_world_archive.h",
+      "errors": [
+        {
+          "line": 61,
+          "end_line": 61,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 65,
+          "end_line": 65,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 80,
+          "end_line": 80,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/registry/navigation_planner_registry.h",
+      "errors": [
+        {
+          "line": 43,
+          "end_line": 43,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 51,
+          "end_line": 51,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/registry/navigation_policy_registries.h",
+      "errors": [
+        {
+          "line": 20,
+          "end_line": 20,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 44,
+          "end_line": 44,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 68,
+          "end_line": 68,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/registry/navigation_provider_registry.h",
+      "errors": [
+        {
+          "line": 21,
+          "end_line": 21,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/routing/navigation_kinematic_link_generator.h",
+      "errors": [
+        {
+          "line": 40,
+          "end_line": 40,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/scheduling/navigation_query_scheduler.h",
+      "errors": [
+        {
+          "line": 98,
+          "end_line": 98,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 99,
+          "end_line": 99,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/session/navigation_service.h",
+      "errors": [
+        {
+          "line": 87,
+          "end_line": 87,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 88,
+          "end_line": 88,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 111,
+          "end_line": 111,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 129,
+          "end_line": 129,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h",
+      "errors": [
+        {
+          "line": 88,
+          "end_line": 88,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 91,
+          "end_line": 91,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 101,
+          "end_line": 101,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 102,
+          "end_line": 102,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 120,
+          "end_line": 120,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/streaming/navigation_resolution_system.h",
+      "errors": [
+        {
+          "line": 65,
+          "end_line": 65,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 67,
+          "end_line": 67,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/streaming/navigation_streaming_system.h",
+      "errors": [
+        {
+          "line": 77,
+          "end_line": 77,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 78,
+          "end_line": 78,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 105,
+          "end_line": 105,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/streaming/surface_navigation_runtime.h",
+      "errors": [
+        {
+          "line": 51,
+          "end_line": 51,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 69,
+          "end_line": 69,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/world/navigation_dynamic_occlusion.h",
+      "errors": [
+        {
+          "line": 54,
+          "end_line": 54,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/world/navigation_modifier_system.h",
+      "errors": [
+        {
+          "line": 83,
+          "end_line": 83,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/world/navigation_reference_frame_system.h",
+      "errors": [
+        {
+          "line": 32,
+          "end_line": 32,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 33,
+          "end_line": 33,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 43,
+          "end_line": 43,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 45,
+          "end_line": 45,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 50,
+          "end_line": 50,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 50,
+          "end_line": 50,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 69,
+          "end_line": 69,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 70,
+          "end_line": 70,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 71,
+          "end_line": 71,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 74,
+          "end_line": 74,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 75,
+          "end_line": 75,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/world/navigation_snapshot.h",
+      "errors": [
+        {
+          "line": 42,
+          "end_line": 42,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/world/volume_registry.h",
+      "errors": [
+        {
+          "line": 46,
+          "end_line": 46,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/actions/navigation_action_system.h",
+      "errors": [
+        {
+          "line": 146,
+          "end_line": 146,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/avoidance/context_steering.h",
+      "errors": [
+        {
+          "line": 34,
+          "end_line": 34,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 59,
+          "end_line": 59,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 61,
+          "end_line": 61,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/avoidance/local_avoidance.h",
+      "errors": [
+        {
+          "line": 51,
+          "end_line": 51,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/control/movement_controller.h",
+      "errors": [
+        {
+          "line": 60,
+          "end_line": 60,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 61,
+          "end_line": 61,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/following/navigation_path_follower.h",
+      "errors": [
+        {
+          "line": 45,
+          "end_line": 45,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/following/navigation_progress_monitor.h",
+      "errors": [
+        {
+          "line": 42,
+          "end_line": 42,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/intent/steering_agents.h",
+      "errors": [
+        {
+          "line": 23,
+          "end_line": 23,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/models/navigation_motion_model.h",
+      "errors": [
+        {
+          "line": 113,
+          "end_line": 113,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 145,
+          "end_line": 145,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/trajectory/motion_plan.h",
+      "errors": [
+        {
+          "line": 68,
+          "end_line": 68,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 72,
+          "end_line": 72,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 87,
+          "end_line": 87,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 88,
+          "end_line": 88,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 89,
+          "end_line": 89,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 90,
+          "end_line": 90,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/trajectory/navigation_trajectory.h",
+      "errors": [
+        {
+          "line": 95,
+          "end_line": 95,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 96,
+          "end_line": 96,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 100,
+          "end_line": 100,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 101,
+          "end_line": 101,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h",
+      "errors": [
+        {
+          "line": 31,
+          "end_line": 31,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/native_api.h",
+      "errors": [
+        {
+          "line": 1484,
+          "end_line": 1484,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1485,
+          "end_line": 1485,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1487,
+          "end_line": 1487,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1492,
+          "end_line": 1492,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1494,
+          "end_line": 1494,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1496,
+          "end_line": 1496,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1497,
+          "end_line": 1497,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1498,
+          "end_line": 1498,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1500,
+          "end_line": 1500,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1510,
+          "end_line": 1510,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1516,
+          "end_line": 1516,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1520,
+          "end_line": 1520,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1521,
+          "end_line": 1521,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1523,
+          "end_line": 1523,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1525,
+          "end_line": 1525,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1527,
+          "end_line": 1527,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1529,
+          "end_line": 1529,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1535,
+          "end_line": 1535,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1537,
+          "end_line": 1537,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1538,
+          "end_line": 1538,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1540,
+          "end_line": 1540,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1542,
+          "end_line": 1542,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1545,
+          "end_line": 1545,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1547,
+          "end_line": 1547,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1549,
+          "end_line": 1549,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1557,
+          "end_line": 1557,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1559,
+          "end_line": 1559,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1561,
+          "end_line": 1561,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1563,
+          "end_line": 1563,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1569,
+          "end_line": 1569,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1570,
+          "end_line": 1570,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1571,
+          "end_line": 1571,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1573,
+          "end_line": 1573,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1575,
+          "end_line": 1575,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1577,
+          "end_line": 1577,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1583,
+          "end_line": 1583,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1588,
+          "end_line": 1588,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1590,
+          "end_line": 1590,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1592,
+          "end_line": 1592,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1600,
+          "end_line": 1600,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1604,
+          "end_line": 1604,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1606,
+          "end_line": 1606,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1608,
+          "end_line": 1608,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1613,
+          "end_line": 1613,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1618,
+          "end_line": 1618,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1620,
+          "end_line": 1620,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1626,
+          "end_line": 1626,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1632,
+          "end_line": 1632,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1633,
+          "end_line": 1633,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1635,
+          "end_line": 1635,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1639,
+          "end_line": 1639,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1641,
+          "end_line": 1641,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1643,
+          "end_line": 1643,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1645,
+          "end_line": 1645,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1647,
+          "end_line": 1647,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1649,
+          "end_line": 1649,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1658,
+          "end_line": 1658,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1660,
+          "end_line": 1660,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1661,
+          "end_line": 1661,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1666,
+          "end_line": 1666,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1672,
+          "end_line": 1672,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1678,
+          "end_line": 1678,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1685,
+          "end_line": 1685,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1696,
+          "end_line": 1696,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1701,
+          "end_line": 1701,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1716,
+          "end_line": 1716,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1728,
+          "end_line": 1728,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1730,
+          "end_line": 1730,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1737,
+          "end_line": 1737,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1743,
+          "end_line": 1743,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1748,
+          "end_line": 1748,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1750,
+          "end_line": 1750,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1757,
+          "end_line": 1757,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1759,
+          "end_line": 1759,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1765,
+          "end_line": 1765,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1769,
+          "end_line": 1769,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1773,
+          "end_line": 1773,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1777,
+          "end_line": 1777,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1781,
+          "end_line": 1781,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1786,
+          "end_line": 1786,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1792,
+          "end_line": 1792,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1799,
+          "end_line": 1799,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1803,
+          "end_line": 1803,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1805,
+          "end_line": 1805,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1807,
+          "end_line": 1807,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1809,
+          "end_line": 1809,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1811,
+          "end_line": 1811,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1813,
+          "end_line": 1813,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1815,
+          "end_line": 1815,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1817,
+          "end_line": 1817,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1819,
+          "end_line": 1819,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1823,
+          "end_line": 1823,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1881,
+          "end_line": 1881,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1886,
+          "end_line": 1886,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1888,
+          "end_line": 1888,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1891,
+          "end_line": 1891,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1894,
+          "end_line": 1894,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1967,
+          "end_line": 1967,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1970,
+          "end_line": 1970,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1977,
+          "end_line": 1977,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1980,
+          "end_line": 1980,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1984,
+          "end_line": 1984,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2043,
+          "end_line": 2043,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2048,
+          "end_line": 2048,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2051,
+          "end_line": 2051,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2054,
+          "end_line": 2054,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2060,
+          "end_line": 2060,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2063,
+          "end_line": 2063,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2070,
+          "end_line": 2070,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2125,
+          "end_line": 2125,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2130,
+          "end_line": 2130,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2134,
+          "end_line": 2134,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2138,
+          "end_line": 2138,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2140,
+          "end_line": 2140,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2146,
+          "end_line": 2146,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2151,
+          "end_line": 2151,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2192,
+          "end_line": 2192,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2194,
+          "end_line": 2194,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2196,
+          "end_line": 2196,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2198,
+          "end_line": 2198,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2199,
+          "end_line": 2199,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2201,
+          "end_line": 2201,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2212,
+          "end_line": 2212,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2217,
+          "end_line": 2217,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2218,
+          "end_line": 2218,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2224,
+          "end_line": 2224,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2233,
+          "end_line": 2233,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2239,
+          "end_line": 2239,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2247,
+          "end_line": 2247,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2254,
+          "end_line": 2254,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2255,
+          "end_line": 2255,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2265,
+          "end_line": 2265,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2274,
+          "end_line": 2274,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2286,
+          "end_line": 2286,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2294,
+          "end_line": 2294,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2302,
+          "end_line": 2302,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2316,
+          "end_line": 2316,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2407,
+          "end_line": 2407,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2408,
+          "end_line": 2408,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2429,
+          "end_line": 2429,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2459,
+          "end_line": 2459,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2484,
+          "end_line": 2484,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2537,
+          "end_line": 2537,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2590,
+          "end_line": 2590,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2613,
+          "end_line": 2613,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2619,
+          "end_line": 2619,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2626,
+          "end_line": 2626,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2628,
+          "end_line": 2628,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2630,
+          "end_line": 2630,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2632,
+          "end_line": 2632,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2634,
+          "end_line": 2634,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2635,
+          "end_line": 2635,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2640,
+          "end_line": 2640,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2645,
+          "end_line": 2645,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2651,
+          "end_line": 2651,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2653,
+          "end_line": 2653,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2655,
+          "end_line": 2655,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2657,
+          "end_line": 2657,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2659,
+          "end_line": 2659,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2661,
+          "end_line": 2661,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2663,
+          "end_line": 2663,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2665,
+          "end_line": 2665,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2667,
+          "end_line": 2667,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2672,
+          "end_line": 2672,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2674,
+          "end_line": 2674,
+          "kind": "ERROR"
+        },
+        {
+          "line": 2682,
+          "end_line": 2682,
+          "kind": "#endif"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/navigation/foundation/navigation_shape.h",
+      "errors": [
+        {
+          "line": 40,
+          "end_line": 40,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 43,
+          "end_line": 43,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 44,
+          "end_line": 44,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/navigation/ground/ground_navigation_provider.h",
+      "errors": [
+        {
+          "line": 216,
+          "end_line": 216,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 223,
+          "end_line": 223,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 227,
+          "end_line": 227,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 235,
+          "end_line": 235,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 248,
+          "end_line": 248,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 250,
+          "end_line": 250,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/navigation/providers/navigation_kinematic_link_builder.h",
+      "errors": [
+        {
+          "line": 78,
+          "end_line": 78,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/navigation/providers/volume_navigation_provider.h",
+      "errors": [
+        {
+          "line": 22,
+          "end_line": 22,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 24,
+          "end_line": 24,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/navigation/surface/surface_navigation_provider.h",
+      "errors": [
+        {
+          "line": 110,
+          "end_line": 110,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 117,
+          "end_line": 117,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 119,
+          "end_line": 119,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/core/i_navigation_provider.h",
+      "errors": [
+        {
+          "line": 34,
+          "end_line": 34,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 45,
+          "end_line": 45,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 49,
+          "end_line": 49,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/core/navigation_planner.h",
+      "errors": [
+        {
+          "line": 29,
+          "end_line": 29,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 48,
+          "end_line": 48,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 54,
+          "end_line": 54,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 62,
+          "end_line": 62,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 69,
+          "end_line": 69,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/dynamic/navigation_dynamic_replanner.h",
+      "errors": [
+        {
+          "line": 64,
+          "end_line": 64,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 65,
+          "end_line": 65,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/multi_domain/multi_domain_planner.h",
+      "errors": [
+        {
+          "line": 90,
+          "end_line": 90,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 116,
+          "end_line": 116,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 131,
+          "end_line": 131,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 132,
+          "end_line": 132,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/multi_domain/navigation_transition_generator.h",
+      "errors": [
+        {
+          "line": 61,
+          "end_line": 61,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 62,
+          "end_line": 62,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 68,
+          "end_line": 68,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 69,
+          "end_line": 69,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 75,
+          "end_line": 75,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 76,
+          "end_line": 76,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/queries/navigation_reachability_query.h",
+      "errors": [
+        {
+          "line": 29,
+          "end_line": 29,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 30,
+          "end_line": 30,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 32,
+          "end_line": 32,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 37,
+          "end_line": 37,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/semantic/navigation_semantic.h",
+      "errors": [
+        {
+          "line": 95,
+          "end_line": 95,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/tactical/navigation_tactical_data_converter.h",
+      "errors": [
+        {
+          "line": 60,
+          "end_line": 60,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/tactical/navigation_tactical_reasoning.h",
+      "errors": [
+        {
+          "line": 38,
+          "end_line": 38,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/plugin_api.h",
+      "errors": [
+        {
+          "line": 113,
+          "end_line": 113,
+          "kind": "ERROR"
+        },
+        {
+          "line": 114,
+          "end_line": 114,
+          "kind": "ERROR"
+        },
+        {
+          "line": 115,
+          "end_line": 115,
+          "kind": "ERROR"
+        },
+        {
+          "line": 134,
+          "end_line": 134,
+          "kind": "ERROR"
+        },
+        {
+          "line": 142,
+          "end_line": 142,
+          "kind": "ERROR"
+        },
+        {
+          "line": 158,
+          "end_line": 158,
+          "kind": "ERROR"
+        },
+        {
+          "line": 169,
+          "end_line": 169,
+          "kind": "ERROR"
+        },
+        {
+          "line": 182,
+          "end_line": 182,
+          "kind": "ERROR"
+        },
+        {
+          "line": 184,
+          "end_line": 184,
+          "kind": "ERROR"
+        },
+        {
+          "line": 196,
+          "end_line": 196,
+          "kind": "ERROR"
+        },
+        {
+          "line": 219,
+          "end_line": 219,
+          "kind": "ERROR"
+        },
+        {
+          "line": 221,
+          "end_line": 221,
+          "kind": "ERROR"
+        },
+        {
+          "line": 255,
+          "end_line": 255,
+          "kind": "ERROR"
+        },
+        {
+          "line": 256,
+          "end_line": 256,
+          "kind": "ERROR"
+        },
+        {
+          "line": 257,
+          "end_line": 257,
+          "kind": "ERROR"
+        },
+        {
+          "line": 259,
+          "end_line": 259,
+          "kind": "ERROR"
+        },
+        {
+          "line": 261,
+          "end_line": 261,
+          "kind": "ERROR"
+        },
+        {
+          "line": 328,
+          "end_line": 328,
+          "kind": "ERROR"
+        },
+        {
+          "line": 373,
+          "end_line": 373,
+          "kind": "ERROR"
+        },
+        {
+          "line": 375,
+          "end_line": 375,
+          "kind": "ERROR"
+        },
+        {
+          "line": 394,
+          "end_line": 394,
+          "kind": "ERROR"
+        },
+        {
+          "line": 459,
+          "end_line": 459,
+          "kind": "#endif"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/world/query/navigation_spatial_query.h",
+      "errors": [
+        {
+          "line": 48,
+          "end_line": 48,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 52,
+          "end_line": 52,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 59,
+          "end_line": 59,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/world/streaming/navigation_chunk.h",
+      "errors": [
+        {
+          "line": 93,
+          "end_line": 93,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/world/streaming/navigation_chunk_builder.h",
+      "errors": [
+        {
+          "line": 79,
+          "end_line": 79,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 86,
+          "end_line": 86,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/world/volume/volume.h",
+      "errors": [
+        {
+          "line": 166,
+          "end_line": 166,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 168,
+          "end_line": 168,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 208,
+          "end_line": 208,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/world/volume/volume_build_region.h",
+      "errors": [
+        {
+          "line": 20,
+          "end_line": 20,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 21,
+          "end_line": 21,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/include/beyond_the_stars/world/volume/volume_builder.h",
+      "errors": [
+        {
+          "line": 72,
+          "end_line": 72,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 74,
+          "end_line": 74,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 79,
+          "end_line": 79,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 89,
+          "end_line": 89,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/internal/beyond_the_stars/engine/agents/navigator_state_machine.h",
+      "errors": [
+        {
+          "line": 55,
+          "end_line": 55,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 57,
+          "end_line": 57,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/internal/beyond_the_stars/engine/managed_navigation_provider.h",
+      "errors": [
+        {
+          "line": 25,
+          "end_line": 25,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 58,
+          "end_line": 58,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 80,
+          "end_line": 80,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 82,
+          "end_line": 82,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/internal/beyond_the_stars/engine/navigation_engine_scheduler.h",
+      "errors": [
+        {
+          "line": 26,
+          "end_line": 26,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/internal/beyond_the_stars/engine/region_publication.h",
+      "errors": [
+        {
+          "line": 28,
+          "end_line": 28,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/internal/beyond_the_stars/engine/scheduling/priority_work_queue.h",
+      "errors": [
+        {
+          "line": 40,
+          "end_line": 40,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/internal/beyond_the_stars/engine/session/navigation_service_state.h",
+      "errors": [
+        {
+          "line": 173,
+          "end_line": 173,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/internal/beyond_the_stars/engine/streaming/ground/ground_navigation_stream_build.h",
+      "errors": [
+        {
+          "line": 64,
+          "end_line": 64,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 70,
+          "end_line": 70,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/internal/beyond_the_stars/motion/following/steering_visibility.h",
+      "errors": [
+        {
+          "line": 35,
+          "end_line": 35,
+          "kind": "ERROR"
+        },
+        {
+          "line": 38,
+          "end_line": 38,
+          "kind": "ERROR"
+        }
+      ]
+    },
+    {
+      "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder.h",
+      "errors": [
+        {
+          "line": 19,
+          "end_line": 1361,
+          "kind": "ERROR"
+        },
+        {
+          "line": 158,
+          "end_line": 158,
+          "kind": "ERROR"
+        },
+        {
+          "line": 212,
+          "end_line": 212,
+          "kind": "ERROR"
+        }
+      ]
+    },
+    {
+      "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder_assertions.h",
+      "errors": []
+    },
+    {
+      "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_assertions.h",
+      "errors": []
+    },
+    {
+      "file": "native/internal/beyond_the_stars/planning/multi_domain/multi_domain_graph.h",
+      "errors": [
+        {
+          "line": 43,
+          "end_line": 43,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 44,
+          "end_line": 44,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 45,
+          "end_line": 45,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/internal/beyond_the_stars/planning/multi_domain/multi_domain_store.h",
+      "errors": [
+        {
+          "line": 16,
+          "end_line": 16,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/src/engine/plugins/navigation_plugin_host.cpp",
+      "errors": [
+        {
+          "line": 49,
+          "end_line": 1263,
+          "kind": "ERROR"
+        },
+        {
+          "line": 154,
+          "end_line": 154,
+          "kind": "identifier"
+        },
+        {
+          "line": 156,
+          "end_line": 156,
+          "kind": "identifier"
+        },
+        {
+          "line": 181,
+          "end_line": 181,
+          "kind": ";"
+        },
+        {
+          "line": 812,
+          "end_line": 812,
+          "kind": "ERROR"
+        },
+        {
+          "line": 824,
+          "end_line": 824,
+          "kind": "field_identifier"
+        },
+        {
+          "line": 1081,
+          "end_line": 1081,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1083,
+          "end_line": 1083,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1083,
+          "end_line": 1083,
+          "kind": ";"
+        },
+        {
+          "line": 1083,
+          "end_line": 1083,
+          "kind": "field_identifier"
+        },
+        {
+          "line": 1087,
+          "end_line": 1087,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1087,
+          "end_line": 1087,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1204,
+          "end_line": 1204,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1204,
+          "end_line": 1204,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1238,
+          "end_line": 1238,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1238,
+          "end_line": 1238,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1248,
+          "end_line": 1248,
+          "kind": "ERROR"
+        },
+        {
+          "line": 1261,
+          "end_line": 1261,
+          "kind": "#endif"
+        }
+      ]
+    },
+    {
+      "file": "native/src/ffi/native_api_actions.cpp",
+      "errors": [
+        {
+          "line": 16,
+          "end_line": 16,
+          "kind": "::"
+        },
+        {
+          "line": 62,
+          "end_line": 62,
+          "kind": "::"
+        },
+        {
+          "line": 90,
+          "end_line": 90,
+          "kind": "::"
+        },
+        {
+          "line": 111,
+          "end_line": 111,
+          "kind": "::"
+        },
+        {
+          "line": 115,
+          "end_line": 115,
+          "kind": "::"
+        },
+        {
+          "line": 137,
+          "end_line": 137,
+          "kind": "::"
+        },
+        {
+          "line": 150,
+          "end_line": 150,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/src/ffi/native_api_avoidance.cpp",
+      "errors": [
+        {
+          "line": 114,
+          "end_line": 114,
+          "kind": "::"
+        },
+        {
+          "line": 138,
+          "end_line": 138,
+          "kind": "::"
+        },
+        {
+          "line": 169,
+          "end_line": 169,
+          "kind": "::"
+        },
+        {
+          "line": 173,
+          "end_line": 173,
+          "kind": "::"
+        },
+        {
+          "line": 207,
+          "end_line": 207,
+          "kind": "::"
+        },
+        {
+          "line": 241,
+          "end_line": 241,
+          "kind": "::"
+        },
+        {
+          "line": 266,
+          "end_line": 266,
+          "kind": "::"
+        },
+        {
+          "line": 270,
+          "end_line": 270,
+          "kind": "::"
+        },
+        {
+          "line": 280,
+          "end_line": 280,
+          "kind": "::"
+        },
+        {
+          "line": 289,
+          "end_line": 289,
+          "kind": "::"
+        },
+        {
+          "line": 298,
+          "end_line": 298,
+          "kind": "::"
+        },
+        {
+          "line": 312,
+          "end_line": 312,
+          "kind": "::"
+        },
+        {
+          "line": 327,
+          "end_line": 327,
+          "kind": "::"
+        },
+        {
+          "line": 363,
+          "end_line": 363,
+          "kind": "::"
+        },
+        {
+          "line": 379,
+          "end_line": 379,
+          "kind": "::"
+        },
+        {
+          "line": 398,
+          "end_line": 398,
+          "kind": "::"
+        },
+        {
+          "line": 411,
+          "end_line": 411,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/src/ffi/native_api_core.cpp",
+      "errors": [
+        {
+          "line": 292,
+          "end_line": 292,
+          "kind": "::"
+        },
+        {
+          "line": 296,
+          "end_line": 296,
+          "kind": "::"
+        },
+        {
+          "line": 333,
+          "end_line": 333,
+          "kind": "::"
+        },
+        {
+          "line": 337,
+          "end_line": 337,
+          "kind": "::"
+        },
+        {
+          "line": 370,
+          "end_line": 370,
+          "kind": "::"
+        },
+        {
+          "line": 379,
+          "end_line": 379,
+          "kind": "::"
+        },
+        {
+          "line": 383,
+          "end_line": 383,
+          "kind": "::"
+        },
+        {
+          "line": 387,
+          "end_line": 387,
+          "kind": "::"
+        },
+        {
+          "line": 402,
+          "end_line": 402,
+          "kind": "::"
+        },
+        {
+          "line": 447,
+          "end_line": 447,
+          "kind": "::"
+        },
+        {
+          "line": 459,
+          "end_line": 459,
+          "kind": "::"
+        },
+        {
+          "line": 477,
+          "end_line": 477,
+          "kind": "::"
+        },
+        {
+          "line": 481,
+          "end_line": 481,
+          "kind": "::"
+        },
+        {
+          "line": 485,
+          "end_line": 485,
+          "kind": "::"
+        },
+        {
+          "line": 494,
+          "end_line": 494,
+          "kind": "::"
+        },
+        {
+          "line": 507,
+          "end_line": 507,
+          "kind": "::"
+        },
+        {
+          "line": 520,
+          "end_line": 520,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/src/ffi/native_api_corridor.cpp",
+      "errors": [
+        {
+          "line": 33,
+          "end_line": 33,
+          "kind": "::"
+        },
+        {
+          "line": 42,
+          "end_line": 42,
+          "kind": "::"
+        },
+        {
+          "line": 62,
+          "end_line": 62,
+          "kind": "::"
+        },
+        {
+          "line": 66,
+          "end_line": 66,
+          "kind": "::"
+        },
+        {
+          "line": 88,
+          "end_line": 88,
+          "kind": "::"
+        },
+        {
+          "line": 99,
+          "end_line": 99,
+          "kind": "::"
+        },
+        {
+          "line": 116,
+          "end_line": 116,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/src/ffi/native_api_dispatch.cpp",
+      "errors": [
+        {
+          "line": 8,
+          "end_line": 8,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/src/ffi/native_api_engine.cpp",
+      "errors": [
+        {
+          "line": 13,
+          "end_line": 13,
+          "kind": "::"
+        },
+        {
+          "line": 76,
+          "end_line": 76,
+          "kind": "::"
+        },
+        {
+          "line": 80,
+          "end_line": 80,
+          "kind": "::"
+        },
+        {
+          "line": 105,
+          "end_line": 105,
+          "kind": "::"
+        },
+        {
+          "line": 115,
+          "end_line": 115,
+          "kind": "::"
+        },
+        {
+          "line": 138,
+          "end_line": 138,
+          "kind": "::"
+        },
+        {
+          "line": 148,
+          "end_line": 148,
+          "kind": "::"
+        },
+        {
+          "line": 175,
+          "end_line": 175,
+          "kind": "::"
+        },
+        {
+          "line": 194,
+          "end_line": 194,
+          "kind": "::"
+        },
+        {
+          "line": 215,
+          "end_line": 215,
+          "kind": "::"
+        },
+        {
+          "line": 242,
+          "end_line": 242,
+          "kind": "::"
+        },
+        {
+          "line": 264,
+          "end_line": 264,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/src/ffi/native_api_engine_links.cpp",
+      "errors": [
+        {
+          "line": 109,
+          "end_line": 109,
+          "kind": "::"
+        },
+        {
+          "line": 130,
+          "end_line": 130,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/src/ffi/native_api_engine_regions.cpp",
+      "errors": [
+        {
+          "line": 168,
+          "end_line": 168,
+          "kind": "::"
+        },
+        {
+          "line": 180,
+          "end_line": 180,
+          "kind": "::"
+        },
+        {
+          "line": 208,
+          "end_line": 208,
+          "kind": "::"
+        },
+        {
+          "line": 229,
+          "end_line": 229,
+          "kind": "::"
+        },
+        {
+          "line": 264,
+          "end_line": 264,
+          "kind": "::"
+        },
+        {
+          "line": 320,
+          "end_line": 320,
+          "kind": "::"
+        },
+        {
+          "line": 376,
+          "end_line": 376,
+          "kind": "::"
+        },
+        {
+          "line": 404,
+          "end_line": 404,
+          "kind": "::"
+        },
+        {
+          "line": 495,
+          "end_line": 495,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/src/ffi/native_api_engine_runtime.cpp",
+      "errors": [
+        {
+          "line": 49,
+          "end_line": 49,
+          "kind": "::"
+        },
+        {
+          "line": 77,
+          "end_line": 77,
+          "kind": "::"
+        },
+        {
+          "line": 107,
+          "end_line": 107,
+          "kind": "::"
+        },
+        {
+          "line": 121,
+          "end_line": 121,
+          "kind": "::"
+        },
+        {
+          "line": 125,
+          "end_line": 125,
+          "kind": "::"
+        },
+        {
+          "line": 130,
+          "end_line": 130,
+          "kind": "::"
+        },
+        {
+          "line": 136,
+          "end_line": 136,
+          "kind": "::"
+        },
+        {
+          "line": 146,
+          "end_line": 146,
+          "kind": "::"
+        },
+        {
+          "line": 159,
+          "end_line": 159,
+          "kind": "::"
+        },
+        {
+          "line": 180,
+          "end_line": 180,
+          "kind": "::"
+        },
+        {
+          "line": 195,
+          "end_line": 195,
+          "kind": "::"
+        },
+        {
+          "line": 224,
+          "end_line": 224,
+          "kind": "::"
+        },
+        {
+          "line": 248,
+          "end_line": 248,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/src/ffi/native_api_ground.cpp",
+      "errors": [
+        {
+          "line": 221,
+          "end_line": 221,
+          "kind": "::"
+        },
+        {
+          "line": 275,
+          "end_line": 275,
+          "kind": "::"
+        },
+        {
+          "line": 279,
+          "end_line": 279,
+          "kind": "::"
+        },
+        {
+          "line": 294,
+          "end_line": 294,
+          "kind": "::"
+        },
+        {
+          "line": 318,
+          "end_line": 318,
+          "kind": "::"
+        },
+        {
+          "line": 339,
+          "end_line": 339,
+          "kind": "::"
+        },
+        {
+          "line": 343,
+          "end_line": 343,
+          "kind": "::"
+        },
+        {
+          "line": 370,
+          "end_line": 370,
+          "kind": "::"
+        },
+        {
+          "line": 393,
+          "end_line": 393,
+          "kind": "::"
+        },
+        {
+          "line": 421,
+          "end_line": 421,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/src/ffi/native_api_inspection.cpp",
+      "errors": [
+        {
+          "line": 48,
+          "end_line": 48,
+          "kind": "::"
+        },
+        {
+          "line": 61,
+          "end_line": 61,
+          "kind": "::"
+        },
+        {
+          "line": 81,
+          "end_line": 81,
+          "kind": "::"
+        },
+        {
+          "line": 95,
+          "end_line": 95,
+          "kind": "::"
+        },
+        {
+          "line": 99,
+          "end_line": 99,
+          "kind": "::"
+        },
+        {
+          "line": 118,
+          "end_line": 118,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/src/ffi/native_api_motion.cpp",
+      "errors": [
+        {
+          "line": 32,
+          "end_line": 32,
+          "kind": "::"
+        },
+        {
+          "line": 41,
+          "end_line": 41,
+          "kind": "::"
+        },
+        {
+          "line": 69,
+          "end_line": 69,
+          "kind": "::"
+        },
+        {
+          "line": 73,
+          "end_line": 73,
+          "kind": "::"
+        },
+        {
+          "line": 86,
+          "end_line": 86,
+          "kind": "::"
+        },
+        {
+          "line": 101,
+          "end_line": 101,
+          "kind": "::"
+        },
+        {
+          "line": 125,
+          "end_line": 125,
+          "kind": "::"
+        },
+        {
+          "line": 129,
+          "end_line": 129,
+          "kind": "::"
+        },
+        {
+          "line": 141,
+          "end_line": 141,
+          "kind": "::"
+        },
+        {
+          "line": 150,
+          "end_line": 150,
+          "kind": "::"
+        },
+        {
+          "line": 175,
+          "end_line": 175,
+          "kind": "::"
+        },
+        {
+          "line": 208,
+          "end_line": 208,
+          "kind": "::"
+        },
+        {
+          "line": 213,
+          "end_line": 213,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/src/ffi/native_api_motion_plan.cpp",
+      "errors": [
+        {
+          "line": 31,
+          "end_line": 31,
+          "kind": "::"
+        },
+        {
+          "line": 45,
+          "end_line": 45,
+          "kind": "::"
+        },
+        {
+          "line": 66,
+          "end_line": 66,
+          "kind": "::"
+        },
+        {
+          "line": 70,
+          "end_line": 70,
+          "kind": "::"
+        },
+        {
+          "line": 85,
+          "end_line": 85,
+          "kind": "::"
+        },
+        {
+          "line": 102,
+          "end_line": 102,
+          "kind": "::"
+        },
+        {
+          "line": 118,
+          "end_line": 118,
+          "kind": "::"
+        },
+        {
+          "line": 127,
+          "end_line": 127,
+          "kind": "::"
+        },
+        {
+          "line": 156,
+          "end_line": 156,
+          "kind": "::"
+        },
+        {
+          "line": 176,
+          "end_line": 176,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/src/ffi/native_api_runtime.cpp",
+      "errors": [
+        {
+          "line": 16,
+          "end_line": 16,
+          "kind": "::"
+        },
+        {
+          "line": 30,
+          "end_line": 30,
+          "kind": "::"
+        },
+        {
+          "line": 34,
+          "end_line": 34,
+          "kind": "::"
+        },
+        {
+          "line": 46,
+          "end_line": 46,
+          "kind": "::"
+        },
+        {
+          "line": 58,
+          "end_line": 58,
+          "kind": "::"
+        },
+        {
+          "line": 76,
+          "end_line": 76,
+          "kind": "::"
+        },
+        {
+          "line": 80,
+          "end_line": 80,
+          "kind": "::"
+        },
+        {
+          "line": 90,
+          "end_line": 90,
+          "kind": "::"
+        },
+        {
+          "line": 109,
+          "end_line": 109,
+          "kind": "::"
+        },
+        {
+          "line": 133,
+          "end_line": 133,
+          "kind": "::"
+        },
+        {
+          "line": 137,
+          "end_line": 137,
+          "kind": "::"
+        },
+        {
+          "line": 156,
+          "end_line": 156,
+          "kind": "::"
+        },
+        {
+          "line": 195,
+          "end_line": 195,
+          "kind": "::"
+        },
+        {
+          "line": 199,
+          "end_line": 199,
+          "kind": "::"
+        },
+        {
+          "line": 203,
+          "end_line": 203,
+          "kind": "::"
+        },
+        {
+          "line": 209,
+          "end_line": 209,
+          "kind": "::"
+        },
+        {
+          "line": 217,
+          "end_line": 217,
+          "kind": "::"
+        },
+        {
+          "line": 227,
+          "end_line": 227,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/src/ffi/native_api_steering.cpp",
+      "errors": [
+        {
+          "line": 4,
+          "end_line": 4,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/src/navigation/ground/query/ground_query_mesh_lifecycle.cpp",
+      "errors": [
+        {
+          "line": 103,
+          "end_line": 103,
+          "kind": "ERROR"
+        },
+        {
+          "line": 107,
+          "end_line": 107,
+          "kind": "ERROR"
+        }
+      ]
+    },
+    {
+      "file": "native/tests/action_lifecycle_tests.cpp",
+      "errors": [
+        {
+          "line": 299,
+          "end_line": 299,
+          "kind": "ERROR"
+        },
+        {
+          "line": 312,
+          "end_line": 312,
+          "kind": "ERROR"
+        },
+        {
+          "line": 315,
+          "end_line": 315,
+          "kind": "ERROR"
+        }
+      ]
+    },
+    {
+      "file": "native/tests/c_api_guided_links_tests.c",
+      "errors": [
+        {
+          "line": 16,
+          "end_line": 16,
+          "kind": "::"
+        },
+        {
+          "line": 28,
+          "end_line": 28,
+          "kind": "::"
+        },
+        {
+          "line": 38,
+          "end_line": 38,
+          "kind": "::"
+        }
+      ]
+    },
+    {
+      "file": "native/tests/compat/v1/beyond_the_stars/native_api.h",
+      "errors": [
+        {
+          "line": 120,
+          "end_line": 120,
+          "kind": "#endif"
+        }
+      ]
+    },
+    {
+      "file": "native/tests/consumer/plugin.c",
+      "errors": [
+        {
+          "line": 36,
+          "end_line": 36,
+          "kind": "ERROR"
+        }
+      ]
+    },
+    {
+      "file": "native/tests/engine_region_publication_tests.cpp",
+      "errors": [
+        {
+          "line": 437,
+          "end_line": 437,
+          "kind": "ERROR"
+        }
+      ]
+    },
+    {
+      "file": "native/tests/ground_path_evidence.h",
+      "errors": [
+        {
+          "line": 69,
+          "end_line": 69,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/tests/include/beyond_the_stars/test/navigation_path_test.h",
+      "errors": [
+        {
+          "line": 18,
+          "end_line": 18,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/tests/include/beyond_the_stars/test/navigation_test_volume.h",
+      "errors": [
+        {
+          "line": 60,
+          "end_line": 60,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 72,
+          "end_line": 72,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/tests/plugin_fixture.c",
+      "errors": [
+        {
+          "line": 233,
+          "end_line": 233,
+          "kind": "ERROR"
+        },
+        {
+          "line": 245,
+          "end_line": 245,
+          "kind": "ERROR"
+        }
+      ]
+    },
+    {
+      "file": "native/tests/route_publication_tests.cpp",
+      "errors": [
+        {
+          "line": 51,
+          "end_line": 51,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "native/tests/spatial_runtime_tests.cpp",
+      "errors": [
+        {
+          "line": 66,
+          "end_line": 66,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "tools/editor/include/bts_editor/document.h",
+      "errors": [
+        {
+          "line": 141,
+          "end_line": 141,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "tools/editor/include/bts_editor/run_timeline.h",
+      "errors": [
+        {
+          "line": 26,
+          "end_line": 26,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 27,
+          "end_line": 27,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "tools/editor/src/run_timeline.cpp",
+      "errors": [
+        {
+          "line": 22,
+          "end_line": 22,
+          "kind": "type_identifier"
+        },
+        {
+          "line": 23,
+          "end_line": 23,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "tools/editor/src/settings_json.h",
+      "errors": [
+        {
+          "line": 29,
+          "end_line": 29,
+          "kind": ";"
+        },
+        {
+          "line": 92,
+          "end_line": 92,
+          "kind": ";"
+        },
+        {
+          "line": 103,
+          "end_line": 103,
+          "kind": ";"
+        },
+        {
+          "line": 110,
+          "end_line": 110,
+          "kind": ";"
+        },
+        {
+          "line": 117,
+          "end_line": 117,
+          "kind": ";"
+        },
+        {
+          "line": 119,
+          "end_line": 119,
+          "kind": ";"
+        },
+        {
+          "line": 126,
+          "end_line": 126,
+          "kind": ";"
+        },
+        {
+          "line": 130,
+          "end_line": 130,
+          "kind": ";"
+        },
+        {
+          "line": 136,
+          "end_line": 136,
+          "kind": ";"
+        },
+        {
+          "line": 138,
+          "end_line": 138,
+          "kind": ";"
+        },
+        {
+          "line": 145,
+          "end_line": 145,
+          "kind": ";"
+        },
+        {
+          "line": 150,
+          "end_line": 150,
+          "kind": ";"
+        },
+        {
+          "line": 151,
+          "end_line": 151,
+          "kind": ";"
+        }
+      ]
+    },
+    {
+      "file": "tools/editor/tests/behavior_contracts.h",
+      "errors": [
+        {
+          "line": 14,
+          "end_line": 14,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "tools/editor/tests/object_contracts.h",
+      "errors": [
+        {
+          "line": 15,
+          "end_line": 15,
+          "kind": "type_identifier"
+        }
+      ]
+    },
+    {
+      "file": "tools/editor/tests/region_surface_contracts.h",
+      "errors": [
+        {
+          "line": 21,
+          "end_line": 21,
+          "kind": "type_identifier"
+        }
+      ]
+    }
+  ]
+}

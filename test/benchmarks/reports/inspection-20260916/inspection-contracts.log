@@ -1,0 +1,26 @@
+Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev
+    Start   2: beyond-the-stars.java-api-parity
+1/6 Test   #2: beyond-the-stars.java-api-parity ............   Passed    0.44 sec
+    Start   4: beyond-the-stars.numeric-default-baseline
+2/6 Test   #4: beyond-the-stars.numeric-default-baseline ...   Passed    0.14 sec
+    Start   6: beyond-the-stars.inspection
+3/6 Test   #6: beyond-the-stars.inspection .................   Passed    0.04 sec
+    Start  63: beyond-the-stars.c-api-inspection
+4/6 Test  #63: beyond-the-stars.c-api-inspection ...........   Passed    0.02 sec
+    Start  75: beyond-the-stars.c-api-exports
+5/6 Test  #75: beyond-the-stars.c-api-exports ..............   Passed    0.08 sec
+    Start 126: beyond-the-stars.editor-domains
+6/6 Test #126: beyond-the-stars.editor-domains .............   Passed    1.71 sec
+
+100% tests passed out of 6
+
+Label Time Summary:
+architecture     =   0.58 sec*proc (2 tests)
+bindings         =   0.44 sec*proc (1 test)
+collision        =   1.71 sec*proc (1 test)
+configuration    =   0.14 sec*proc (1 test)
+editor           =   1.71 sec*proc (1 test)
+navigation       =   1.71 sec*proc (1 test)
+regression       =   1.71 sec*proc (1 test)
+
+Total Test time (real) =   2.46 sec

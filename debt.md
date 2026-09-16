@@ -424,6 +424,15 @@ certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 ## ARCH-001 — Finir la séparation sémantique Navigation / Planning
 
+Lot inspection du 16 septembre : contrat `NavigationInspection` commun aux trois
+providers, au streaming, à l'Engine et aux repères mobiles ; ABI 1.33, Java,
+rendu et rapports raccordés. Ground conserve son raster sur demande. Windows :
+134/135 tests (échec historique `editor-reports`), minimal 75/75, Java complet et
+minimal, format/Javadoc et lint du lot passent. La campagne Linux globale reste
+à confirmer après les attentes WSL bloquées. [Contrat](docs/navigation_inspection.md).
+Restent les corridors volumiques, les régions natives Volume/Surface, le budget
+de travail/scratch d'inspection et l'inventaire exhaustif des autres familles.
+
 Périmètre précisé le 15 septembre : contrat commun et stratégies spécialisées pour
 toutes les fonctionnalités et leurs consommateurs C++/C/Java. L'[inventaire initial](docs/extensibility_audit.md)
 identifie notamment les corridors triangulaires, les callbacks liés au Volume,
