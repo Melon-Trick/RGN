@@ -34,7 +34,7 @@ extern "C" {
 
 enum {
     BTS_PLUGIN_API_VERSION_MAJOR = 1,
-    BTS_PLUGIN_API_VERSION_MINOR = 1,
+    BTS_PLUGIN_API_VERSION_MINOR = 2,
     BTS_PLUGIN_API_VERSION_PATCH = 0,
     BTS_PLUGIN_STRUCT_VERSION_1 = 1
 };
@@ -143,6 +143,25 @@ typedef struct BtsPluginQueryControl {
     uint64_t remaining_time_nanoseconds;
 } BtsPluginQueryControl;
 
+/** API 1.2: complete value policy plus attached execution/policy feature identities.
+ * All
+ * pointers are borrowed for the enclosing call. path.custom_policy is always null: native
+ * policy
+ * owners cannot be forged as C handles. attached_features identifies those owners;
+ * plugins must
+ * reject features they cannot execute. Cancellation/deadline use request.control.
+ *
+ * maximum_inter_volume_gap is zero: inter-provider orchestration is outside a local query.
+ */
+typedef struct BtsPluginQueryConfiguration {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsNavigationPathQuery path;
+    float slope_weight;
+    float action_weight;
+    uint64_t attached_features;
+} BtsPluginQueryConfiguration;
+
 /** Complete borrowed context for one plugin path-planning invocation. */
 typedef struct BtsPluginPathRequest {
     uint32_t struct_size;
@@ -153,6 +172,8 @@ typedef struct BtsPluginPathRequest {
     BtsPluginQueryControl control;
     const BtsPluginVolumeView* volume;
     BtsPluginPathWriter writer;
+    /** API 1.2 tail. Check struct_size before reading when supporting older hosts. */
+    const BtsPluginQueryConfiguration* configuration;
 } BtsPluginPathRequest;
 
 typedef BtsPluginPathStatus(BTS_PLUGIN_CALL* BtsPluginPlanPathFunction)(
@@ -214,6 +235,10 @@ typedef struct BtsPluginProviderDescriptor {
     BtsAabb bounds;
     void* user_data;
     BtsPluginPlanPathFunction plan;
+    /** API 1.2 tail. Zero header preserves unknown legacy capabilities. Values are copied. */
+    BtsQueryCapabilities query_capabilities;
+    /** Optional monotonically changing snapshot revision; zero means unknown. Must not throw. */
+    uint64_t(BTS_PLUGIN_CALL* revision)(void* user_data);
 } BtsPluginProviderDescriptor;
 
 typedef BtsPluginStatus(BTS_PLUGIN_CALL* BtsPluginTriangleVisitor)(
@@ -375,6 +400,8 @@ typedef BtsPluginStatus(BTS_PLUGIN_CALL* BtsPluginGetDescriptorFunction)(
      0,                                                                                            \
      {{0, 0, 0}, {0, 0, 0}},                                                                       \
      NULL,                                                                                         \
+     NULL,                                                                                         \
+     BTS_QUERY_CAPABILITIES_INIT,                                                                  \
      NULL}
 #define BTS_PLUGIN_GEOMETRY_DESCRIPTOR_INIT                                                        \
     {sizeof(BtsPluginGeometryDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, NULL, NULL}

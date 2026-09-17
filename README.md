@@ -422,6 +422,8 @@ target_link_libraries(your_plugin PRIVATE BeyondTheStars::PluginSDK)
 
 The complete ABI and lifetime contract is documented in
 [`docs/plugin_sdk.md`](docs/plugin_sdk.md).
+Query configuration, provider revisions and explicit unsupported-policy results are described in
+[`docs/plugin_query_contract.md`](docs/plugin_query_contract.md).
 
 ## Installed-package integration
 

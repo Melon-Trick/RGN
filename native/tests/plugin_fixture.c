@@ -8,6 +8,14 @@
 
 #define STRING_VIEW(value) {value, sizeof(value) - 1}
 
+#if !defined(BTS_TEST_PLUGIN_FAILING) && !defined(BTS_TEST_PLUGIN_LEGACY)
+static uint64_t fixture_revision = 7;
+static uint64_t provider_revision(void* user_data) {
+    (void)user_data;
+    return fixture_revision;
+}
+#endif
+
 static BtsPluginPathStatus direct_path(void* user_data, const BtsPluginPathRequest* request) {
     (void)user_data;
     if (request == NULL // NOLINT(misc-include-cleaner): C NULL macro.
@@ -26,6 +34,42 @@ static BtsPluginPathStatus direct_path(void* user_data, const BtsPluginPathReque
             || request->volume->occupied(request->volume->context, goal_voxel))
             return BTS_PLUGIN_PATH_NO_PATH;
     }
+    if (request->start.x == -1.0F)
+        (void)request->writer.append(request->writer.context,
+                                     NULL); // Deliberately ignored rejection.
+#if !defined(BTS_TEST_PLUGIN_FAILING) && !defined(BTS_TEST_PLUGIN_LEGACY)
+    if (request->start.x == -3.0F)
+        ++fixture_revision;
+#endif
+#if !defined(BTS_TEST_PLUGIN_LEGACY)
+    if (request->configuration == NULL
+        || request->configuration->struct_size != sizeof(BtsPluginQueryConfiguration)
+        || request->configuration->path.custom_policy != NULL)
+        return BTS_PLUGIN_PATH_INVALID_REQUEST;
+    if (request->start.x == 1.25F) {
+        const BtsNavigationPathQuery* q = &request->configuration->path;
+        if (q->algorithm != BTS_NAVIGATION_SEARCH_KINEMATIC_A_STAR
+            || q->heuristic != BTS_NAVIGATION_HEURISTIC_MANHATTAN || q->agent_radius != 0.125F
+            || q->maximum_expanded_nodes != 1234 || q->preferred_clearance != 0.25F
+            || q->clearance_weight != 3.0F || q->allow_partial != 1
+            || q->smoothing_subdivisions != 2 || q->initial_direction.y != 1.0F
+            || q->initial_direction.x != 0.0F || q->minimum_turning_radius != 0.75F
+            || q->maximum_turn_radians_per_step != 0.5F || q->maximum_pitch_radians != 0.25F
+            || q->allow_reverse != 1 || q->connectivity != 18 || q->heuristic_weight != 1.5F
+            || q->fixed_traversal_cost != 2.0F || q->shortcut_path != 0
+            || q->post_process_cost_tolerance != 0.125F || q->corridor_sample_spacing != 0.5F
+            || q->trajectory_maximum_speed != 3.0F
+            || q->trajectory_maximum_lateral_acceleration != 4.0F || q->hierarchy_enabled != 1
+            || q->hierarchy_minimum_distance_voxels != 5
+            || q->hierarchy_maximum_expanded_nodes != 321
+            || q->vertical_movement_cost_multiplier != 2.0F || q->reverse_cost_multiplier != 3.0F
+            || q->require_goal_direction != 1 || q->goal_direction.x != -1.0F
+            || q->goal_direction_tolerance_radians != 0.25F || q->maximum_corridor_cells != 123
+            || request->configuration->slope_weight != 0.5F
+            || request->configuration->action_weight != 0.75F)
+            return BTS_PLUGIN_PATH_INVALID_REQUEST;
+    }
+#endif
     const BtsVec3 direction = {request->goal.x - request->start.x,
                                request->goal.y - request->start.y,
                                request->goal.z - request->start.z};
@@ -34,6 +78,8 @@ static BtsPluginPathStatus direct_path(void* user_data, const BtsPluginPathReque
     if (request->writer.append(request->writer.context, &start) != BTS_PLUGIN_SUCCESS
         || request->writer.append(request->writer.context, &goal) != BTS_PLUGIN_SUCCESS)
         return BTS_PLUGIN_PATH_INVALID_REQUEST;
+    if (request->start.x == -4.0F)
+        return BTS_PLUGIN_PATH_SUCCESS; // No summary: exercise host-computed overflow.
     const float dx = direction.x;
     const float dy = direction.y;
     const float dz = direction.z;
@@ -161,7 +207,23 @@ static BtsPluginStatus plugin_load(const BtsPluginHostApi* host, void* plugin_da
         return BTS_PLUGIN_REGISTRATION_FAILED;
 
 #if defined(BTS_TEST_PLUGIN_LEGACY)
-    return BTS_PLUGIN_SUCCESS;
+    // Actual pre-1.2 memory layout, not a large new descriptor with a smaller size field.
+    struct LegacyProvider {
+        uint32_t struct_size, struct_version;
+        BtsPluginStringView name;
+        uint64_t domain;
+        BtsAabb bounds;
+        void* user_data;
+        BtsPluginPlanPathFunction plan;
+    } legacy = {sizeof(struct LegacyProvider),
+                BTS_PLUGIN_STRUCT_VERSION_1,
+                STRING_VIEW("fixture.legacy-provider"),
+                UINT64_C(0xC001),
+                {{0, 0, 0}, {8, 8, 8}},
+                NULL,
+                direct_path};
+    return host->register_provider(
+        host->context, (const BtsPluginProviderDescriptor*)&legacy, &extension);
 #elif defined(BTS_TEST_PLUGIN_FAILING)
     return BTS_PLUGIN_INITIALIZATION_FAILED;
 #else
@@ -187,7 +249,16 @@ static BtsPluginStatus plugin_load(const BtsPluginHostApi* host, void* plugin_da
                                             UINT64_C(0xC001),
                                             {{0.0F, 0.0F, 0.0F}, {8.0F, 8.0F, 8.0F}},
                                             NULL,
-                                            direct_path};
+                                            direct_path,
+                                            BTS_QUERY_CAPABILITIES_INIT,
+                                            provider_revision};
+    provider.query_capabilities.native_algorithms = 31;
+    provider.query_capabilities.supported_features =
+        (uint64_t)BTS_QUERY_FEATURE_CANCELLATION | (uint64_t)BTS_QUERY_FEATURE_DEADLINE;
+    provider.query_capabilities.unavailable_features = BTS_QUERY_FEATURE_GENERIC_POLICY;
+    #if defined(BTS_TEST_PLUGIN_INVALID_CAPABILITIES)
+    provider.query_capabilities.supported_features |= (uint64_t)BTS_QUERY_FEATURE_GENERIC_POLICY;
+    #endif
     BtsPluginGeometryDescriptor geometry_descriptor = {sizeof(BtsPluginGeometryDescriptor),
                                                        BTS_PLUGIN_STRUCT_VERSION_1,
                                                        STRING_VIEW("fixture.geometry"),
@@ -259,7 +330,8 @@ bts_plugin_get_descriptor(BtsPluginDescriptor* descriptor) {
 #elif defined(BTS_TEST_PLUGIN_LEGACY)
         descriptor->id = (BtsPluginStringView)STRING_VIEW("test.fixture-legacy");
     descriptor->name = (BtsPluginStringView)STRING_VIEW("Legacy-compatible fixture");
-    descriptor->capabilities = BTS_PLUGIN_CAPABILITY_PLANNER;
+    descriptor->capabilities =
+        (uint64_t)BTS_PLUGIN_CAPABILITY_PLANNER | (uint64_t)BTS_PLUGIN_CAPABILITY_PROVIDER;
 #else
         descriptor->id = (BtsPluginStringView)STRING_VIEW("test.fixture");
     descriptor->name = (BtsPluginStringView)STRING_VIEW("Reference fixture");

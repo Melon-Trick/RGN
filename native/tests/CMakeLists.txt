@@ -176,6 +176,9 @@ target_compile_definitions(beyond-the-stars.failing-plugin
 beyond_the_stars_test_plugin(beyond-the-stars.legacy-plugin)
 target_compile_definitions(beyond-the-stars.legacy-plugin
     PRIVATE BTS_TEST_PLUGIN_LEGACY=1)
+beyond_the_stars_test_plugin(beyond-the-stars.invalid-capabilities-plugin)
+target_compile_definitions(beyond-the-stars.invalid-capabilities-plugin
+    PRIVATE BTS_TEST_PLUGIN_INVALID_CAPABILITIES=1)
 
 add_executable(beyond-the-stars.plugin-host plugin_host_tests.cpp)
 target_link_libraries(beyond-the-stars.plugin-host PRIVATE
@@ -192,6 +195,17 @@ add_test(NAME beyond-the-stars.plugin-host
         $<TARGET_FILE:beyond-the-stars.incompatible-plugin>
         $<TARGET_FILE:beyond-the-stars.failing-plugin>
         $<TARGET_FILE:beyond-the-stars.legacy-plugin>)
+
+add_executable(beyond-the-stars.plugin-query-contract plugin_query_contract_tests.cpp)
+target_link_libraries(beyond-the-stars.plugin-query-contract PRIVATE BeyondTheStars::Native)
+target_include_directories(beyond-the-stars.plugin-query-contract PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_compile_features(beyond-the-stars.plugin-query-contract PRIVATE cxx_std_20)
+add_dependencies(beyond-the-stars.plugin-query-contract beyond-the-stars.legacy-plugin beyond-the-stars.reference-plugin beyond-the-stars.invalid-capabilities-plugin)
+add_test(NAME beyond-the-stars.plugin-query-contract
+    COMMAND beyond-the-stars.plugin-query-contract
+        $<TARGET_FILE:beyond-the-stars.legacy-plugin>
+        $<TARGET_FILE:beyond-the-stars.reference-plugin>
+        $<TARGET_FILE:beyond-the-stars.invalid-capabilities-plugin>)
 
 function(beyond_the_stars_c_api_test name source)
     add_executable(${name} ${source})

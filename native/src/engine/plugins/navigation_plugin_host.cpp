@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/plugins/navigation_plugin_host.h>
 #include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
+#include <beyond_the_stars/engine/plugins/plugin_query_configuration.h>
 #include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
@@ -9,6 +10,8 @@
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_capabilities.h>
+#include <beyond_the_stars/planning/core/query_capability_validation.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>
 #include <beyond_the_stars/planning/search/navigation_path_traversal_cost_calculator.h>
@@ -289,8 +292,12 @@ struct PluginPathWriteState {
 
 BtsPluginStatus appendPluginPathPoint(void* context, const BtsPathPoint* point) {
     auto* state = static_cast<PluginPathWriteState*>(context);
-    if (!state || !point || state->path.points.size() >= maximumPluginPathPoints)
+    if (!state)
         return BTS_PLUGIN_INVALID_ARGUMENT;
+    if (!point || state->invalid || state->path.points.size() >= maximumPluginPathPoints) {
+        state->invalid = true;
+        return BTS_PLUGIN_INVALID_ARGUMENT;
+    }
     const Vec3 position = convert(point->position);
     const Vec3 direction = convert(point->direction);
     const Vec3 facing = convert(point->facing_direction);
@@ -365,12 +372,33 @@ PathResult invokePlanner(const BtsPluginPlannerDescriptor& descriptor,
                          Vec3 start,
                          Vec3 goal,
                          const QueryOptions& options) {
-    if (!descriptor.plan || !start.finite() || !goal.finite())
+    if (!descriptor.plan || !start.finite() || !goal.finite() || !options.valid())
         return {PathStatus::invalidRequest, {}, "invalid plugin path request"};
+    if (options.execution.cancellationRequested())
+        return {PathStatus::cancelled, {}, "plugin query cancelled"};
+    if (remainingTime(options) == 0)
+        return {PathStatus::timedOut, {}, "plugin query deadline expired"};
+    // The plugin ABI does not yet provide invocation ports for native policy/observer owners.
+    // Refuse those requests instead of pretending that copying their flags executes them.
+    if (options.policies.heuristicCalculator || options.policies.traversalCostCalculator
+        || options.policies.queryFilter || options.policies.generic || options.execution.observer)
+        return {PathStatus::invalidRequest,
+                {},
+                "plugin query cannot invoke attached policies or observer"};
     PluginPathWriteState state;
     state.volume = volume;
     const std::optional<BtsPluginVolumeView> volumeView =
         volume ? std::optional<BtsPluginVolumeView>{makeVolumeView(*volume)} : std::nullopt;
+    const std::uint64_t attachedFeatures =
+        options.execution.memoryBudget ? static_cast<std::uint64_t>(QueryFeature::scratchAdmission)
+                                       : 0;
+    const BtsPluginQueryConfiguration configuration{
+        sizeof(BtsPluginQueryConfiguration),
+        BTS_PLUGIN_STRUCT_VERSION_1,
+        abi_detail::writePathPolicy(options, start, goal),
+        options.traversal.slopeWeight,
+        options.traversal.actionWeight,
+        attachedFeatures};
     BtsPluginPathRequest request{sizeof(BtsPluginPathRequest),
                                  BTS_PLUGIN_STRUCT_VERSION_1,
                                  convert(start),
@@ -386,20 +414,29 @@ PathResult invokePlanner(const BtsPluginPlannerDescriptor& descriptor,
                                   BTS_PLUGIN_STRUCT_VERSION_1,
                                   &state,
                                   &appendPluginPathPoint,
-                                  &setPluginPathSummary}};
+                                  &setPluginPathSummary},
+                                 &configuration};
     BtsPluginPathStatus pluginStatus = BTS_PLUGIN_PATH_INVALID_REQUEST;
     try {
         pluginStatus = descriptor.plan(descriptor.user_data, &request);
     } catch (...) {
         return {PathStatus::invalidRequest, {}, "plugin planner threw an exception"};
     }
+    if (options.execution.cancellationRequested())
+        return {PathStatus::cancelled, {}, "plugin query cancelled"};
+    if (remainingTime(options) == 0)
+        return {PathStatus::timedOut, {}, "plugin query deadline expired"};
     const PathStatus status = convertPathStatus(pluginStatus);
     if (state.invalid
         || ((status == PathStatus::success || status == PathStatus::partial)
             && state.path.points.empty()))
         return {PathStatus::invalidRequest, {}, "plugin planner produced an invalid path"};
+    if (status != PathStatus::success && status != PathStatus::partial)
+        return {status, {}, "plugin planner did not produce a route"};
     if (!state.path.points.empty()) {
         state.path.length = pathLength(state.path);
+        if (!std::isfinite(state.path.length))
+            return {PathStatus::invalidRequest, {}, "plugin path length overflowed"};
         if (!state.hasSummary) {
             state.path.cost = state.path.length;
             state.path.minimumClearance =
@@ -509,6 +546,40 @@ private:
     std::shared_ptr<PluginLifetime> lifetime_;
 };
 
+QueryCapabilities providerCapabilities(const BtsPluginProviderDescriptor& descriptor) noexcept {
+    const auto& value = descriptor.query_capabilities;
+    return {value.native_algorithms,
+            value.adapted_algorithms,
+            value.supported_features,
+            value.adapted_features,
+            value.unavailable_features};
+}
+
+// Copy only complete fields declared by the sender. In particular, an API 1.0/1.1 descriptor is
+// smaller than our C type and cannot be copied by dereferencing the enlarged structure.
+std::optional<BtsPluginProviderDescriptor>
+copyProviderDescriptor(const BtsPluginProviderDescriptor& source) {
+    BtsPluginProviderDescriptor result = BTS_PLUGIN_PROVIDER_DESCRIPTOR_INIT;
+    result.name = source.name;
+    result.domain = source.domain;
+    result.bounds = source.bounds;
+    result.user_data = source.user_data;
+    result.plan = source.plan;
+    if (source.struct_size >= offsetof(BtsPluginProviderDescriptor, query_capabilities)
+                                  + sizeof(source.query_capabilities)) {
+        const auto& capabilities = source.query_capabilities;
+        if (capabilities.struct_size != 0 && !validStructure(&capabilities, sizeof(capabilities)))
+            return std::nullopt;
+        result.query_capabilities = capabilities;
+        if (!providerCapabilities(result).valid())
+            return std::nullopt;
+    }
+    if (source.struct_size
+        >= offsetof(BtsPluginProviderDescriptor, revision) + sizeof(source.revision))
+        result.revision = source.revision;
+    return result;
+}
+
 class PluginProvider final : public INavigationProvider {
 public:
     PluginProvider(BtsPluginProviderDescriptor descriptor, std::shared_ptr<PluginLifetime> lifetime)
@@ -524,16 +595,47 @@ public:
     Aabb bounds() const noexcept override {
         return bounds_;
     }
+    QueryCapabilities queryCapabilities() const noexcept override {
+        return providerCapabilities(descriptor_);
+    }
+    std::uint64_t revision() const noexcept override {
+        return readRevision().value_or(0);
+    }
     PathResult findPath(Vec3 start, Vec3 goal, const QueryOptions& options) const override {
+        const auto capabilities = queryCapabilities();
+        if (capabilities.support(options.search.algorithm) == QueryFeatureSupport::unavailable
+            || query_detail::unsupportedRequestedFeatures(capabilities, options) != 0
+            || (options.policies.generic
+                && capabilities.support(QueryFeature::genericPolicy)
+                       == QueryFeatureSupport::unavailable))
+            return {PathStatus::invalidRequest,
+                    {},
+                    "plugin provider does not support requested options"};
+        const auto before = readRevision();
+        if (!before)
+            return {PathStatus::invalidRequest, {}, "plugin provider revision failed"};
         BtsPluginPlannerDescriptor planner{sizeof(BtsPluginPlannerDescriptor),
                                            BTS_PLUGIN_STRUCT_VERSION_1,
                                            descriptor_.name,
                                            descriptor_.user_data,
                                            descriptor_.plan};
-        return invokePlanner(planner, nullptr, start, goal, options);
+        auto result = invokePlanner(planner, nullptr, start, goal, options);
+        const auto after = readRevision();
+        if (!after)
+            return {PathStatus::invalidRequest, {}, "plugin provider revision failed"};
+        if (before != after)
+            return {PathStatus::staleVolume, {}, "plugin provider changed during the query"};
+        return result;
     }
 
 private:
+    std::optional<std::uint64_t> readRevision() const noexcept {
+        try {
+            return descriptor_.revision ? descriptor_.revision(descriptor_.user_data) : 0;
+        } catch (...) {
+            return std::nullopt;
+        }
+    }
     BtsPluginProviderDescriptor descriptor_{};
     Aabb bounds_{};
     NavDomain domain_;
@@ -824,7 +926,10 @@ BtsPluginStatus registerProvider(void* raw,
         || descriptor->domain == 0 || !convert(descriptor->bounds).valid()
         || !copyString(descriptor->name))
         return failRegistration(context, "invalid provider descriptor");
-    auto adapter = std::make_shared<PluginProvider>(*descriptor, context->plugin->lifetime);
+    const auto copied = copyProviderDescriptor(*descriptor);
+    if (!copied)
+        return failRegistration(context, "invalid provider query capabilities");
+    auto adapter = std::make_shared<PluginProvider>(*copied, context->plugin->lifetime);
     const auto handle = context->services.providers->registerProvider(adapter);
     if (!handle)
         return failRegistration(context, "provider registration failed");

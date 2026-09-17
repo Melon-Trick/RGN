@@ -76,6 +76,16 @@ struct QueryCapabilities {
     QueryFeatures unavailable{};
     bool operator==(const QueryCapabilities&) const noexcept = default;
 
+    [[nodiscard]] constexpr bool valid() const noexcept {
+        constexpr auto algorithms =
+            (1U << (static_cast<unsigned>(SearchAlgorithm::dijkstra) + 1U)) - 1U;
+        return ((nativeAlgorithms | adaptedAlgorithms) & ~algorithms) == 0
+               && (nativeAlgorithms & adaptedAlgorithms) == 0
+               && ((supported | adapted | unavailable) & ~allQueryFeatures) == 0
+               && (supported & adapted) == 0 && (supported & unavailable) == 0
+               && (adapted & unavailable) == 0;
+    }
+
     [[nodiscard]] constexpr QueryFeatureSupport support(QueryFeature feature) const noexcept {
         const auto bit = static_cast<QueryFeatures>(feature);
         if ((supported & bit) != 0)

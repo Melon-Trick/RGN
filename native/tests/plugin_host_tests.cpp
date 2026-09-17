@@ -136,6 +136,17 @@ int main(int argc, char** argv) {
                   "custom plugin planners must not impersonate a built-in algorithm");
     if (!pipeline)
         return EXIT_FAILURE;
+    const auto unsupportedPolicies =
+        pipeline.pipeline->execute(*volume.volume, {0.5F, 0.5F, 0.5F}, {7.5F, 7.5F, 7.5F});
+    ok &= require(unsupportedPolicies.status == PathStatus::invalidRequest
+                      && unsupportedPolicies.path.empty(),
+                  "plugin planners must not silently discard the compiled policy owners");
+    request.cost = {};
+    request.constraint = {};
+    request.heuristic = {};
+    pipeline = compiler.compile(request);
+    if (!pipeline)
+        return EXIT_FAILURE;
     const auto path =
         pipeline.pipeline->execute(*volume.volume, {0.5F, 0.5F, 0.5F}, {7.5F, 7.5F, 7.5F});
     ok &= require(path && path.path.points.size() == 2 && path.path.expandedNodes == 2,

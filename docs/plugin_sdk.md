@@ -83,6 +83,11 @@ occupancy, clearance and voxel-center queries. They append value-based path
 points through a host-owned writer. No internal `Volume`, `Path`, container or
 allocator crosses the ABI.
 
+Plugin API 1.2 appends the complete value policy to path requests and adds copied query
+capabilities plus a revision callback to provider descriptors. The host rejects attached
+native policies/observers until invocation ports exist; selecting plugin policies for built-in
+planners remains supported. See the [query contract and remaining ports](plugin_query_contract.md).
+
 Query callbacks also receive cooperative cancellation and their remaining
 deadline budget. A plugin used by the asynchronous scheduler must check those
 controls during long searches.
@@ -161,8 +166,8 @@ contracts and outputs, but it is not a security sandbox. Applications must load
 only trusted libraries from controlled locations and should verify their own
 signatures or hashes before calling `NavigationPluginHost::load`.
 
-The integration tests build three real shared libraries: a complete reference
-plugin, an incompatible plugin and a plugin that fails after a partial
-registration. They cover ABI rejection, rollback, every extension adapter,
+The integration tests build five real shared libraries: a complete reference
+plugin, incompatible and partially failing plugins, an actual legacy provider descriptor,
+and a provider with conflicting capability declarations. They cover ABI rejection, rollback, every extension adapter,
 cancellation, deadlines, active-action unload refusal and deferred library
-release.
+release, all numeric query fields, snapshot changes and invalid writer output.

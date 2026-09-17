@@ -1,3 +1,4 @@
+#include <beyond_the_stars/engine/plugins/plugin_query_configuration.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -75,162 +76,19 @@ std::optional<SearchAlgorithm> convertAlgorithm(BtsNavigationSearchAlgorithm alg
     }
 }
 
-namespace {
-std::optional<Heuristic> convertHeuristic(BtsNavigationHeuristic heuristic) noexcept {
-    switch (heuristic) {
-        case BTS_NAVIGATION_HEURISTIC_EUCLIDEAN:
-            return Heuristic::euclidean;
-        case BTS_NAVIGATION_HEURISTIC_MANHATTAN:
-            return Heuristic::manhattan;
-        default:
-            return std::nullopt;
-    }
-}
-
-} // namespace
-
 std::optional<QueryOptions> convertQuery(const BtsNavigationPathQuery* query) noexcept {
-    if (!validStructure(query, legacyPathQuerySize) || query->maximum_expanded_nodes == 0
-        || query->maximum_expanded_nodes
-               > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max()))
+    if (!validStructure(query, legacyPathQuerySize) || !convert(query->start).finite()
+        || !convert(query->goal).finite())
         return std::nullopt;
-    const Vec3 start = convert(query->start);
-    const Vec3 goal = convert(query->goal);
-    const auto algorithm = convertAlgorithm(query->algorithm);
-    if (!start.finite() || !goal.finite() || !std::isfinite(query->agent_radius)
-        || query->agent_radius < 0.0F || !algorithm)
-        return std::nullopt;
-
     QueryOptions options;
-    options.traversal.agentRadius = query->agent_radius;
-    options.search.algorithm = *algorithm;
-    options.search.maximumExpandedNodes = static_cast<std::size_t>(query->maximum_expanded_nodes);
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, preferred_clearance),
-                 sizeof(query->preferred_clearance)))
-        options.traversal.preferredClearance = query->preferred_clearance;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, clearance_weight),
-                 sizeof(query->clearance_weight)))
-        options.traversal.clearanceWeight = query->clearance_weight;
-    if (hasField(
-            query, offsetof(BtsNavigationPathQuery, allow_partial), sizeof(query->allow_partial)))
-        options.search.allowPartial = query->allow_partial != 0;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, smoothing_subdivisions),
-                 sizeof(query->smoothing_subdivisions)))
-        options.postProcessing.smoothingSubdivisions = query->smoothing_subdivisions;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, initial_direction),
-                 sizeof(query->initial_direction)))
-        options.kinematic.initialDirection = convert(query->initial_direction);
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, minimum_turning_radius),
-                 sizeof(query->minimum_turning_radius)))
-        options.kinematic.minimumTurningRadius = query->minimum_turning_radius;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, maximum_turn_radians_per_step),
-                 sizeof(query->maximum_turn_radians_per_step)))
-        options.kinematic.maximumTurnRadiansPerStep = query->maximum_turn_radians_per_step;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, maximum_pitch_radians),
-                 sizeof(query->maximum_pitch_radians)))
-        options.kinematic.maximumPitchRadians = query->maximum_pitch_radians;
-    if (hasField(
-            query, offsetof(BtsNavigationPathQuery, allow_reverse), sizeof(query->allow_reverse)))
-        options.kinematic.allowReverse = query->allow_reverse != 0;
-    if (hasField(query, offsetof(BtsNavigationPathQuery, heuristic), sizeof(query->heuristic))) {
-        const auto heuristic = convertHeuristic(query->heuristic);
-        if (!heuristic)
-            return std::nullopt;
-        options.search.heuristic = *heuristic;
-    }
-    if (hasField(
-            query, offsetof(BtsNavigationPathQuery, connectivity), sizeof(query->connectivity)))
-        options.search.connectivity = query->connectivity;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, heuristic_weight),
-                 sizeof(query->heuristic_weight)))
-        options.search.heuristicWeight = query->heuristic_weight;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, fixed_traversal_cost),
-                 sizeof(query->fixed_traversal_cost)))
-        options.traversal.fixedTraversalCost = query->fixed_traversal_cost;
-    if (hasField(
-            query, offsetof(BtsNavigationPathQuery, shortcut_path), sizeof(query->shortcut_path)))
-        options.postProcessing.shortcutPath = query->shortcut_path != 0;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, post_process_cost_tolerance),
-                 sizeof(query->post_process_cost_tolerance)))
-        options.postProcessing.postProcessCostTolerance = query->post_process_cost_tolerance;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, corridor_sample_spacing),
-                 sizeof(query->corridor_sample_spacing)))
-        options.postProcessing.corridorSampleSpacing = query->corridor_sample_spacing;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, trajectory_maximum_speed),
-                 sizeof(query->trajectory_maximum_speed)))
-        options.trajectory.maximumSpeed = query->trajectory_maximum_speed;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, trajectory_maximum_lateral_acceleration),
-                 sizeof(query->trajectory_maximum_lateral_acceleration)))
-        options.trajectory.maximumLateralAcceleration =
-            query->trajectory_maximum_lateral_acceleration;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, hierarchy_enabled),
-                 sizeof(query->hierarchy_enabled)))
-        options.hierarchy.enabled = query->hierarchy_enabled != 0;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, hierarchy_minimum_distance_voxels),
-                 sizeof(query->hierarchy_minimum_distance_voxels))) {
-        if (query->hierarchy_minimum_distance_voxels
-            > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max()))
-            return std::nullopt;
-        options.hierarchy.minimumDistanceVoxels =
-            static_cast<std::size_t>(query->hierarchy_minimum_distance_voxels);
-    }
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, hierarchy_maximum_expanded_nodes),
-                 sizeof(query->hierarchy_maximum_expanded_nodes))) {
-        if (query->hierarchy_maximum_expanded_nodes
-            > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max()))
-            return std::nullopt;
-        options.hierarchy.maximumExpandedNodes =
-            static_cast<std::size_t>(query->hierarchy_maximum_expanded_nodes);
-    }
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, vertical_movement_cost_multiplier),
-                 sizeof(query->vertical_movement_cost_multiplier)))
-        options.kinematic.verticalMovementCostMultiplier = query->vertical_movement_cost_multiplier;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, reverse_cost_multiplier),
-                 sizeof(query->reverse_cost_multiplier)))
-        options.kinematic.reverseCostMultiplier = query->reverse_cost_multiplier;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, require_goal_direction),
-                 sizeof(query->require_goal_direction)))
-        options.kinematic.requireGoalDirection = query->require_goal_direction != 0;
-    if (hasField(
-            query, offsetof(BtsNavigationPathQuery, goal_direction), sizeof(query->goal_direction)))
-        options.kinematic.goalDirection = convert(query->goal_direction);
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, goal_direction_tolerance_radians),
-                 sizeof(query->goal_direction_tolerance_radians)))
-        options.kinematic.goalDirectionToleranceRadians = query->goal_direction_tolerance_radians;
-    if (hasField(query,
-                 offsetof(BtsNavigationPathQuery, maximum_corridor_cells),
-                 sizeof(query->maximum_corridor_cells))) {
-        if (query->maximum_corridor_cells > std::numeric_limits<std::size_t>::max())
-            return std::nullopt;
-        options.postProcessing.maximumCorridorCells =
-            static_cast<std::size_t>(query->maximum_corridor_cells);
-    }
+    if (!abi_detail::readPathPolicy(*query, options))
+        return std::nullopt;
     if (hasField(query,
                  offsetof(BtsNavigationPathQuery, custom_policy),
                  sizeof(const BtsNavigationQueryPolicy*))
         && query->custom_policy)
         options.policies.generic = query->custom_policy->value;
-    return options.valid() ? std::optional<QueryOptions>{std::move(options)} : std::nullopt;
+    return options;
 }
 
 float maximumInterVolumeGap(const BtsNavigationPathQuery* query) noexcept {
