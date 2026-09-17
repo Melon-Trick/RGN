@@ -424,6 +424,17 @@ certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 ## ARCH-001 — Finir la séparation sémantique Navigation / Planning
 
+Lot modèles physiques du 17 septembre : véhicule, 6-DoF, callbacks et registres
+retenus partagent leur contrat C++/C/Java (ABI 1.39, 159 fonctions). Configuration
+complète et 38 valeurs par défaut générées ; validation des requêtes/résultats et
+adaptateur de plugin communs. Les échecs de callbacks ne renvoient plus un faux
+état valide. Windows complet 142/142 et minimal 82/82 passent, ainsi que Java
+complet/minimal et neuf unités clang-tidy. Les 21/21 comparatifs passent après
+correction du coût de validation. Le premier rejeu conserve son dépassement
+temporel Ground streaming ; aucune clôture de REG-002 ni intégration physique
+éditeur implicite.
+[Contrat](docs/motion_models.md), [preuves](test/benchmarks/reports/motion-models-20260917/README.md).
+
 Lot lissage hôte du 17 septembre : propositions de points privées avec les mêmes
 contrôles, fitter et oracle. C++/C/Java et builders (ABI 1.38, 146 entrées),
 endpoints, enveloppe, exceptions, retarget et ownership retenu vérifiés. Les scènes
@@ -454,8 +465,9 @@ et Ground confirmé séparément après un contrôle référence/référence ind
 conservé. Aucun seuil changé ; [preuves du lot](test/benchmarks/reports/query-policy-20260916/README.md).
 
 La [revue des cinq propriétaires](docs/extensibility_audit.md) identifie la suite
-concrète : ports C/Java absents pour extensions providers/planners/modèles et
-loaders/archives. Les stratégies hôtes de points sont maintenant exposées.
+concrète : ports C/Java absents pour extensions providers/planners et
+loaders/archives. Les stratégies hôtes de points et modèles sont maintenant exposés ;
+le runner éditeur doit encore consommer les modèles physiques.
 Les autres ports manquants empêchent la
 clôture globale. PUB-001, SEM-001 et SURF-001 gardent leurs périmètres propres.
 La couverture des fonctions C existantes n'est pas une parité exhaustive C++.

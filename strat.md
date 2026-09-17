@@ -1,5 +1,22 @@
 # StratÃ©gie BeyondTheStars
 
+## Modèles de mouvement partagés — 17 septembre 2026
+
+Réutiliser l'adaptateur des plugins pour les callbacks hôtes, avec le même état,
+les mêmes contrôles et résultats. Centraliser validation, rétention et valeurs
+par défaut ; conserver les deux intégrateurs spécialisés. C++/C/Java exposent
+les configurations complètes et registres possédés, sans terminal de builder.
+Le runner éditeur reste un consommateur à raccorder avec de vrais contrats de
+contact ; ce port ne fait pas apparaître implicitement un simulateur de véhicule.
+[Contrat](docs/motion_models.md), [preuves](test/benchmarks/reports/motion-models-20260917/README.md).
+
+Validation finale : Windows 142/142, minimal 82/82, Java complet/minimal et 21/21
+comparatifs après correction de la validation répétée des paramètres.
+
+Suite : providers/planners hôtes avec options et capacités complètes, puis loaders
+Volume/Surface et archives. Conserver le refus temporel Ground et l'enquête REG-002.
+
+
 ## Stratégies de points de lissage — 17 septembre 2026
 
 Injecter une fonction partagée, sans registre global ni nouvel oracle par algorithme.
@@ -10,7 +27,7 @@ traversent pas l'ABI. Les scènes restent des données ; refuser leur sauvegarde
 elle perdrait une fonction hôte. [Contrat](docs/smoothing_strategies.md),
 [preuves](test/benchmarks/reports/smoothing-strategy-20260917/README.md).
 
-Poursuivre les ports providers/planners/modèles/loaders/archives. La proposition
+Poursuivre les ports providers/planners/loaders/archives. La proposition
 borne les points, pas le temps d'exécution arbitraire du callback ni sa mémoire.
 
 
@@ -23,7 +40,7 @@ Le C ABI 1.37 et Java retiennent les callbacks pendant les travaux en file.
 L'état d'erreur/interruption appartient à la requête ; les raccourcis contrôlent
 les segments réels, sans relancer une recherche pour masquer un échec de lissage.
 
-Continuer avec les ports hôtes providers/planners/modèles/loaders/archives ; le
+Continuer avec les ports hôtes providers/planners/loaders/archives ; le
 port de points de lissage est livré le 17 septembre. Cela ne clôt pas ARCH-001 ni les tickets
 corporels ou mémoire. [Contrat](docs/query_policies.md),
 [preuves](test/benchmarks/reports/query-policy-20260916/README.md).
@@ -47,7 +64,7 @@ chaque requête remet ses traces à zéro, y compris les trajets dans un seul po
 La [matrice](docs/query_capabilities.md) et la [revue](docs/extensibility_audit.md)
 distinguent contrats intégrés et extensions hôtes. Le contexte des politiques
 personnalisées est maintenant partagé ; poursuivre les ports providers/planners/
-modèles/loaders C/Java. Conserver l'admission globale dans PUB-001, les identités dans SEM-001
+loaders C/Java. Conserver l'admission globale dans PUB-001, les identités dans SEM-001
 et le contrat corporel Surface dans SURF-001. Ne pas déclarer une parité globale
 sur la seule base des 140 fonctions C couvertes par Java.
 

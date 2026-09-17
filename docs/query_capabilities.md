@@ -118,7 +118,7 @@ seconde configuration de capacités n'est nécessaire. Le runner expose le profi
 effectif par agent dans `query_capabilities` des rapports JSON. Le profil affiché
 pendant l'édition est celui du domaine choisi, même avant reconstruction.
 
-La parité des 146 fonctions C et de ces 26 groupes est contrôlée automatiquement,
+La parité des 159 fonctions C et de ces 26 groupes est contrôlée automatiquement,
 avec layouts natifs et appels FFM complets/minimaux. Elle ne signifie pas que
 toutes les interfaces virtuelles C++ ont un callback Java. Les [politiques
 personnalisées](query_policies.md) partagent maintenant un contexte spatial et

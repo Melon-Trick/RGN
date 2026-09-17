@@ -12,6 +12,10 @@ heuristics across all three domains, including C/Java builders and queued owners
 [Host smoothing strategies](docs/smoothing_strategies.md) also share bounded knot
 proposals and native certification, with retained C/Java callbacks (ABI 1.38).
 
+Motion models now share their host extension contract across C++, C and Java:
+vehicle/6-DoF configuration, custom callbacks and retained registries (ABI 1.39).
+[Examples and integration scope](docs/motion_models.md).
+
 BeyondTheStars is an engine-agnostic navigation stack. The repository contains
 its C++20 implementation as the `native` package, a Java 25+ SDK under
 `bindings/java`, and engine/game adapters under `platforms`. The Java package

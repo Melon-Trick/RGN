@@ -5,6 +5,14 @@ Product `0.2.x` may continue to improve its C++ source API, while the exported
 C ABI has its own append-only `1.x` contract. Java, JavaScript, Rust, C#, Python
 and other bindings should target the C ABI, not the compiler-specific C++ ABI.
 
+## ABI 1.39 — modèles de mouvement
+
+Treize entrées sont ajoutées à la table : 159 fonctions, 1 304 octets sur 64 bits.
+Les modèles véhicule/6-DoF, callbacks hôtes, appels de simulation et registres
+possédés partagent le contrat des plugins existants. Les anciens tags et layouts
+`BtsPluginMotion*` restent disponibles via les alias `BtsMotion*` ; le préfixe 1.7
+est inchangé. Le SDK Java requiert 1.39. [Contrat et erreurs](motion_models.md).
+
 ## ABI 1.38 — stratégies de lissage
 
 La table ajoute quatre fonctions (146 entrées, 1 200 octets sur 64 bits).
@@ -16,7 +24,7 @@ ne changent pas. Un appendice tronqué est refusé. Le statut de fitting 6 dési
 une proposition hôte refusée ; les anciennes valeurs ne changent pas.
 
 Les handles peuvent être détruits après soumission : trajectoires et agents
-retiennent le callback. Le SDK Java requiert 1.38 et partage la gestion de rétention
+retiennent le callback. Le SDK Java de ce lot requérait 1.38 et partage la gestion de rétention
 avec les politiques de recherche. [Contrat](smoothing_strategies.md),
 [preuves](../test/benchmarks/reports/smoothing-strategy-20260917/README.md).
 

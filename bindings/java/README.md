@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.38. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.39. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -281,3 +281,11 @@ Host smoothing is available through `SmoothingSetup.strategy` and
 `SmoothingConfig.withStrategy`; see [the shared contract](../../docs/smoothing_strategies.md).
 On Windows, `run_tests.ps1 -OutputRoot` requires a dedicated directory containing
 only its `main`/`test` class outputs; a native build or source directory is refused.
+
+## Motion models
+
+`sdk.motionModels()` creates ground-vehicle, six-degree-of-freedom and custom
+models, plus retained registries. Configure built-ins with a setup callback;
+all settings share generated native/Java defaults. A model integrates a state,
+controls and environment for one time step. It does not install a physics runner
+inside Engine. See [ownership, examples and errors](../../docs/motion_models.md).
