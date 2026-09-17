@@ -142,10 +142,22 @@ New-Item -ItemType Directory -Force -Path $mainOutput, $testOutput | Out-Null
 $mainSources = @(Get-ChildItem -LiteralPath (Join-Path $bindingRoot 'src\main\java') -Filter '*.java' -File -Recurse | ForEach-Object FullName)
 $testSources = @(Get-ChildItem -LiteralPath (Join-Path $bindingRoot 'src\test\java') -Filter '*.java' -File -Recurse | ForEach-Object FullName)
 
-& javac --release 25 -Xlint:all -Werror -d $mainOutput $mainSources
-if ($LASTEXITCODE -ne 0) { throw 'Java binding compilation failed.' }
-& javac --release 25 -Xlint:all -Werror -cp $mainOutput -d $testOutput $testSources
-if ($LASTEXITCODE -ne 0) { throw 'Java binding test compilation failed.' }
+# Keep CreateProcess below Windows' command-line limit as the source inventory grows.
+# javac parses quoted UTF-8 response-file entries; forward slashes avoid backslash escapes.
+function Invoke-JavaCompilation([string[]]$CompilerArguments) {
+    $responsePath = [IO.Path]::GetTempFileName()
+    try {
+        $quotedArguments = @($CompilerArguments | ForEach-Object { '"' + $_.Replace('\', '/') + '"' })
+        [IO.File]::WriteAllLines($responsePath, $quotedArguments, [Text.UTF8Encoding]::new($false))
+        & javac ("@" + $responsePath)
+        if ($LASTEXITCODE -ne 0) { throw 'Java binding compilation failed.' }
+    } finally {
+        Remove-Item -LiteralPath $responsePath -Force
+    }
+}
+
+Invoke-JavaCompilation (@('--release', '25', '-Xlint:all', '-Werror', '-d', $mainOutput) + $mainSources)
+Invoke-JavaCompilation (@('--release', '25', '-Xlint:all', '-Werror', '-cp', $mainOutput, '-d', $testOutput) + $testSources)
 
 $classPath = "$mainOutput$([IO.Path]::PathSeparator)$testOutput"
 & java --enable-native-access=ALL-UNNAMED "-Dbeyondthestars.native.library=$NativeLibrary" `
