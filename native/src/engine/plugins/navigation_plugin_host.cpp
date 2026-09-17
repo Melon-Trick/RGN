@@ -1,17 +1,16 @@
 #include <beyond_the_stars/engine/plugins/navigation_plugin_host.h>
+#include <beyond_the_stars/engine/plugins/plugin_descriptor.h>
 #include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
+#include <beyond_the_stars/engine/plugins/plugin_navigation_provider.h>
 #include <beyond_the_stars/engine/plugins/plugin_query_configuration.h>
 #include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_capabilities.h>
-#include <beyond_the_stars/planning/core/query_capability_validation.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>
 #include <beyond_the_stars/planning/search/navigation_path_traversal_cost_calculator.h>
@@ -52,7 +51,6 @@
 namespace beyond_the_stars {
 namespace {
 
-constexpr std::size_t maximumPluginStringSize = 1'024;
 constexpr std::size_t maximumPluginPathPoints = 1'000'000;
 constexpr std::size_t plannerDescriptorV1Size =
     offsetof(BtsPluginPlannerDescriptor, plan) + sizeof(BtsPluginPlanPathFunction);
@@ -74,18 +72,8 @@ constexpr std::size_t motionModelDescriptorV1Size =
 constexpr std::size_t pluginDescriptorV1Size =
     offsetof(BtsPluginDescriptor, unload) + sizeof(BtsPluginUnloadFunction);
 
-template <typename Structure>
-bool validStructure(const Structure* value, std::size_t minimumSize) noexcept {
-    return value && value->struct_size >= minimumSize
-           && value->struct_version == BTS_PLUGIN_STRUCT_VERSION_1;
-}
-
-std::optional<std::string> copyString(BtsPluginStringView value,
-                                      std::size_t maximumSize = maximumPluginStringSize) {
-    if (!value.data || value.size == 0 || value.size > maximumSize)
-        return std::nullopt;
-    return std::string(value.data, value.size);
-}
+using plugin_detail::copyString;
+using plugin_detail::validStructure;
 
 bool validPluginId(std::string_view id) noexcept {
     if (id.empty() || id.size() > 128)
@@ -546,102 +534,6 @@ private:
     std::shared_ptr<PluginLifetime> lifetime_;
 };
 
-QueryCapabilities providerCapabilities(const BtsPluginProviderDescriptor& descriptor) noexcept {
-    const auto& value = descriptor.query_capabilities;
-    return {value.native_algorithms,
-            value.adapted_algorithms,
-            value.supported_features,
-            value.adapted_features,
-            value.unavailable_features};
-}
-
-// Copy only complete fields declared by the sender. In particular, an API 1.0/1.1 descriptor is
-// smaller than our C type and cannot be copied by dereferencing the enlarged structure.
-std::optional<BtsPluginProviderDescriptor>
-copyProviderDescriptor(const BtsPluginProviderDescriptor& source) {
-    BtsPluginProviderDescriptor result = BTS_PLUGIN_PROVIDER_DESCRIPTOR_INIT;
-    result.name = source.name;
-    result.domain = source.domain;
-    result.bounds = source.bounds;
-    result.user_data = source.user_data;
-    result.plan = source.plan;
-    if (source.struct_size >= offsetof(BtsPluginProviderDescriptor, query_capabilities)
-                                  + sizeof(source.query_capabilities)) {
-        const auto& capabilities = source.query_capabilities;
-        if (capabilities.struct_size != 0 && !validStructure(&capabilities, sizeof(capabilities)))
-            return std::nullopt;
-        result.query_capabilities = capabilities;
-        if (!providerCapabilities(result).valid())
-            return std::nullopt;
-    }
-    if (source.struct_size
-        >= offsetof(BtsPluginProviderDescriptor, revision) + sizeof(source.revision))
-        result.revision = source.revision;
-    return result;
-}
-
-class PluginProvider final : public INavigationProvider {
-public:
-    PluginProvider(BtsPluginProviderDescriptor descriptor, std::shared_ptr<PluginLifetime> lifetime)
-        : descriptor_(descriptor), bounds_(convert(descriptor.bounds)),
-          domain_(NavDomain::fromValue(descriptor.domain)), lifetime_(std::move(lifetime)) {}
-
-    NavDomain domain() const noexcept override {
-        return domain_;
-    }
-    bool valid() const noexcept override {
-        return descriptor_.plan && domain_.valid() && bounds_.valid();
-    }
-    Aabb bounds() const noexcept override {
-        return bounds_;
-    }
-    QueryCapabilities queryCapabilities() const noexcept override {
-        return providerCapabilities(descriptor_);
-    }
-    std::uint64_t revision() const noexcept override {
-        return readRevision().value_or(0);
-    }
-    PathResult findPath(Vec3 start, Vec3 goal, const QueryOptions& options) const override {
-        const auto capabilities = queryCapabilities();
-        if (capabilities.support(options.search.algorithm) == QueryFeatureSupport::unavailable
-            || query_detail::unsupportedRequestedFeatures(capabilities, options) != 0
-            || (options.policies.generic
-                && capabilities.support(QueryFeature::genericPolicy)
-                       == QueryFeatureSupport::unavailable))
-            return {PathStatus::invalidRequest,
-                    {},
-                    "plugin provider does not support requested options"};
-        const auto before = readRevision();
-        if (!before)
-            return {PathStatus::invalidRequest, {}, "plugin provider revision failed"};
-        BtsPluginPlannerDescriptor planner{sizeof(BtsPluginPlannerDescriptor),
-                                           BTS_PLUGIN_STRUCT_VERSION_1,
-                                           descriptor_.name,
-                                           descriptor_.user_data,
-                                           descriptor_.plan};
-        auto result = invokePlanner(planner, nullptr, start, goal, options);
-        const auto after = readRevision();
-        if (!after)
-            return {PathStatus::invalidRequest, {}, "plugin provider revision failed"};
-        if (before != after)
-            return {PathStatus::staleVolume, {}, "plugin provider changed during the query"};
-        return result;
-    }
-
-private:
-    std::optional<std::uint64_t> readRevision() const noexcept {
-        try {
-            return descriptor_.revision ? descriptor_.revision(descriptor_.user_data) : 0;
-        } catch (...) {
-            return std::nullopt;
-        }
-    }
-    BtsPluginProviderDescriptor descriptor_{};
-    Aabb bounds_{};
-    NavDomain domain_;
-    std::shared_ptr<PluginLifetime> lifetime_;
-};
-
 class PluginGeometry final : public GeometryProvider {
 public:
     PluginGeometry(BtsPluginGeometryDescriptor descriptor, std::shared_ptr<PluginLifetime> lifetime)
@@ -806,6 +698,13 @@ struct LoadingContext;
 
 } // namespace
 
+PathResult plugin_detail::invokeProviderPlanner(const BtsPluginPlannerDescriptor& descriptor,
+                                                Vec3 start,
+                                                Vec3 goal,
+                                                const QueryOptions& options) {
+    return invokePlanner(descriptor, nullptr, start, goal, options);
+}
+
 struct NavigationPluginHost::Impl {
     explicit Impl(NavigationPluginServices selectedServices) : services(selectedServices) {}
 
@@ -926,10 +825,9 @@ BtsPluginStatus registerProvider(void* raw,
         || descriptor->domain == 0 || !convert(descriptor->bounds).valid()
         || !copyString(descriptor->name))
         return failRegistration(context, "invalid provider descriptor");
-    const auto copied = copyProviderDescriptor(*descriptor);
-    if (!copied)
+    auto adapter = plugin_detail::makeProvider(*descriptor, context->plugin->lifetime);
+    if (!adapter)
         return failRegistration(context, "invalid provider query capabilities");
-    auto adapter = std::make_shared<PluginProvider>(*copied, context->plugin->lifetime);
     const auto handle = context->services.providers->registerProvider(adapter);
     if (!handle)
         return failRegistration(context, "provider registration failed");

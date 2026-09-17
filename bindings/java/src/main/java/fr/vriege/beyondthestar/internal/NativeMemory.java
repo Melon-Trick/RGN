@@ -8,6 +8,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
 import fr.vriege.beyondthestar.navigation.engine.GroundLodPolicy;
 import fr.vriege.beyondthestar.navigation.engine.NavigationLink;
 import fr.vriege.beyondthestar.navigation.engine.NavigationLinkConstraint;
@@ -23,7 +24,14 @@ import fr.vriege.beyondthestar.navigation.movement.MovementProgressStatus;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.AsyncPathQuery;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.query.policy.HierarchyPolicy;
+import fr.vriege.beyondthestar.navigation.query.policy.KinematicPolicy;
 import fr.vriege.beyondthestar.navigation.query.policy.PathHeuristic;
+import fr.vriege.beyondthestar.navigation.query.policy.PathPolicy;
+import fr.vriege.beyondthestar.navigation.query.policy.PostProcessPolicy;
+import fr.vriege.beyondthestar.navigation.query.policy.SearchPolicy;
+import fr.vriege.beyondthestar.navigation.query.policy.TrajectoryPolicy;
+import fr.vriege.beyondthestar.navigation.query.policy.TraversalPolicy;
 import fr.vriege.beyondthestar.navigation.steering.SteeringConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
@@ -102,6 +110,53 @@ public final class NativeMemory {
         target.set(
                 JAVA_LONG, NativeAbi.VolumeConfig.MAXIMUM_DISTANCE_FIELD_VOXELS, config.maximumDistanceFieldVoxels());
         target.set(JAVA_FLOAT, NativeAbi.VolumeConfig.MAXIMUM_PROPAGATED_DISTANCE, config.maximumPropagatedDistance());
+    }
+
+    /** Reads a complete value policy; callback owners are separate from this snapshot. */
+    public static PathQuery readPathQuery(MemorySegment source, long offset) {
+        var policy = new PathPolicy(
+                new SearchPolicy(
+                        source.get(JAVA_INT, offset + NativeAbi.PathQuery.HEURISTIC) == 1
+                                ? PathHeuristic.EUCLIDEAN
+                                : PathHeuristic.MANHATTAN,
+                        source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.HEURISTIC_WEIGHT),
+                        source.get(JAVA_INT, offset + NativeAbi.PathQuery.CONNECTIVITY)),
+                new TraversalPolicy(source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.FIXED_TRAVERSAL_COST)),
+                new PostProcessPolicy(
+                        source.get(JAVA_INT, offset + NativeAbi.PathQuery.SHORTCUT_PATH) != 0,
+                        source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.POST_PROCESS_COST_TOLERANCE),
+                        source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.CORRIDOR_SAMPLE_SPACING),
+                        source.get(JAVA_LONG, offset + NativeAbi.PathQuery.MAXIMUM_CORRIDOR_CELLS)),
+                new TrajectoryPolicy(
+                        source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.TRAJECTORY_MAXIMUM_SPEED),
+                        source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.TRAJECTORY_MAXIMUM_LATERAL_ACCELERATION)),
+                new HierarchyPolicy(
+                        source.get(JAVA_INT, offset + NativeAbi.PathQuery.HIERARCHY_ENABLED) != 0,
+                        source.get(JAVA_LONG, offset + NativeAbi.PathQuery.HIERARCHY_MINIMUM_DISTANCE_VOXELS),
+                        source.get(JAVA_LONG, offset + NativeAbi.PathQuery.HIERARCHY_MAXIMUM_EXPANDED_NODES)),
+                new KinematicPolicy(
+                        source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.VERTICAL_MOVEMENT_COST_MULTIPLIER),
+                        source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.REVERSE_COST_MULTIPLIER),
+                        source.get(JAVA_INT, offset + NativeAbi.PathQuery.REQUIRE_GOAL_DIRECTION) != 0,
+                        readVec3(source, offset + NativeAbi.PathQuery.GOAL_DIRECTION),
+                        source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.GOAL_DIRECTION_TOLERANCE_RADIANS)));
+        return new PathQuery(
+                readVec3(source, offset + NativeAbi.PathQuery.START),
+                readVec3(source, offset + NativeAbi.PathQuery.GOAL),
+                source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.AGENT_RADIUS),
+                SearchAlgorithm.values()[source.get(JAVA_INT, offset + NativeAbi.PathQuery.ALGORITHM) - 1],
+                source.get(JAVA_LONG, offset + NativeAbi.PathQuery.MAXIMUM_EXPANDED_NODES),
+                source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.PREFERRED_CLEARANCE),
+                source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.CLEARANCE_WEIGHT),
+                source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.MAXIMUM_INTER_VOLUME_GAP),
+                source.get(JAVA_INT, offset + NativeAbi.PathQuery.ALLOW_PARTIAL) != 0,
+                source.get(JAVA_INT, offset + NativeAbi.PathQuery.SMOOTHING_SUBDIVISIONS),
+                readVec3(source, offset + NativeAbi.PathQuery.INITIAL_DIRECTION),
+                source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.MINIMUM_TURNING_RADIUS),
+                source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.MAXIMUM_TURN_PER_STEP),
+                source.get(JAVA_FLOAT, offset + NativeAbi.PathQuery.MAXIMUM_PITCH),
+                source.get(JAVA_INT, offset + NativeAbi.PathQuery.ALLOW_REVERSE) != 0,
+                policy);
     }
 
     public static void writePathQuery(MemorySegment target, long offset, PathQuery query) {

@@ -2,8 +2,67 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.39. */
+/** Canonical 64-bit memory contract for native ABI 1.40. */
 public final class NativeAbi {
+    public static final class ProviderSettings {
+        public static final int SIZE = 40;
+        public static final long DESCRIPTOR = 8;
+        public static final long USER_DATA = 16;
+        public static final long RETAIN = 24;
+        public static final long RELEASE = 32;
+    }
+
+    public static final class PluginProviderDescriptor {
+        public static final long CHECKED_REVISION = 120;
+        public static final int SIZE = 128;
+        public static final long NAME = 8;
+        public static final long DOMAIN = 24;
+        public static final long BOUNDS = 32;
+        public static final long USER_DATA = 56;
+        public static final long PLAN = 64;
+        public static final long QUERY_CAPABILITIES = 72;
+        public static final long REVISION = 112;
+    }
+
+    public static final class PluginPathRequest {
+        public static final int SIZE = 152;
+        public static final long START = 8;
+        public static final long GOAL = 20;
+        public static final long CONTROL = 72;
+        public static final long WRITER = 112;
+        public static final long CONFIGURATION = 144;
+    }
+
+    public static final class PluginQueryConfiguration {
+        public static final int SIZE = 224;
+        public static final long PATH = 8;
+        public static final long SLOPE_WEIGHT = 208;
+        public static final long ACTION_WEIGHT = 212;
+        public static final long ATTACHED_FEATURES = 216;
+    }
+
+    public static final class PluginQueryControl {
+        public static final int SIZE = 32;
+        public static final long CONTEXT = 8;
+        public static final long CANCELLED = 16;
+        public static final long REMAINING_TIME_NANOSECONDS = 24;
+    }
+
+    public static final class PluginPathWriter {
+        public static final int SIZE = 32;
+        public static final long CONTEXT = 8;
+        public static final long APPEND = 16;
+        public static final long SET_SUMMARY = 24;
+    }
+
+    public static final class PluginPathSummary {
+        public static final int SIZE = 32;
+        public static final long COST = 0;
+        public static final long EXPANDED_NODES = 8;
+        public static final long LINE_OF_SIGHT_CHECKS = 16;
+        public static final long MINIMUM_CLEARANCE = 24;
+    }
+
     public static final int POINTER_SIZE = 8;
 
     private NativeAbi() {}
@@ -147,7 +206,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1304;
+        public static final int NATIVE_API = 1336;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -439,6 +498,10 @@ public final class NativeAbi {
     }
 
     public static final class Api {
+        public static final long ENGINE_ADD_PROVIDER = 1328;
+        public static final long PROVIDER_FIND_PATH = 1320;
+        public static final long PROVIDER_DESTROY = 1312;
+        public static final long PROVIDER_CREATE = 1304;
         public static final long ABI_MAJOR = 8;
         public static final long ABI_MINOR = 12;
         public static final long API_VERSION = 32;
@@ -1257,6 +1320,50 @@ public final class NativeAbi {
     /** Returns every native layout value directly consumed by the Java binding. */
     public static Map<String, Long> contract() {
         return Map.ofEntries(
+                entry("BtsNavigationProviderSettings.size", ProviderSettings.SIZE),
+                entry("BtsNavigationProviderSettings.descriptor", ProviderSettings.DESCRIPTOR),
+                entry("BtsNavigationProviderSettings.user_data", ProviderSettings.USER_DATA),
+                entry("BtsNavigationProviderSettings.retain", ProviderSettings.RETAIN),
+                entry("BtsNavigationProviderSettings.release", ProviderSettings.RELEASE),
+                entry("BtsPluginProviderDescriptor.size", PluginProviderDescriptor.SIZE),
+                entry("BtsPluginProviderDescriptor.name", PluginProviderDescriptor.NAME),
+                entry("BtsPluginProviderDescriptor.domain", PluginProviderDescriptor.DOMAIN),
+                entry("BtsPluginProviderDescriptor.bounds", PluginProviderDescriptor.BOUNDS),
+                entry("BtsPluginProviderDescriptor.user_data", PluginProviderDescriptor.USER_DATA),
+                entry("BtsPluginProviderDescriptor.plan", PluginProviderDescriptor.PLAN),
+                entry("BtsPluginProviderDescriptor.query_capabilities", PluginProviderDescriptor.QUERY_CAPABILITIES),
+                entry("BtsPluginProviderDescriptor.revision", PluginProviderDescriptor.REVISION),
+                entry("BtsPluginProviderDescriptor.checked_revision", PluginProviderDescriptor.CHECKED_REVISION),
+                entry("BtsPluginPathRequest.size", PluginPathRequest.SIZE),
+                entry("BtsPluginPathRequest.start", PluginPathRequest.START),
+                entry("BtsPluginPathRequest.goal", PluginPathRequest.GOAL),
+                entry("BtsPluginPathRequest.control", PluginPathRequest.CONTROL),
+                entry("BtsPluginPathRequest.writer", PluginPathRequest.WRITER),
+                entry("BtsPluginPathRequest.configuration", PluginPathRequest.CONFIGURATION),
+                entry("BtsPluginQueryConfiguration.size", PluginQueryConfiguration.SIZE),
+                entry("BtsPluginQueryConfiguration.path", PluginQueryConfiguration.PATH),
+                entry("BtsPluginQueryConfiguration.slope_weight", PluginQueryConfiguration.SLOPE_WEIGHT),
+                entry("BtsPluginQueryConfiguration.action_weight", PluginQueryConfiguration.ACTION_WEIGHT),
+                entry("BtsPluginQueryConfiguration.attached_features", PluginQueryConfiguration.ATTACHED_FEATURES),
+                entry("BtsPluginQueryControl.size", PluginQueryControl.SIZE),
+                entry("BtsPluginQueryControl.context", PluginQueryControl.CONTEXT),
+                entry("BtsPluginQueryControl.cancelled", PluginQueryControl.CANCELLED),
+                entry(
+                        "BtsPluginQueryControl.remaining_time_nanoseconds",
+                        PluginQueryControl.REMAINING_TIME_NANOSECONDS),
+                entry("BtsPluginPathWriter.size", PluginPathWriter.SIZE),
+                entry("BtsPluginPathWriter.context", PluginPathWriter.CONTEXT),
+                entry("BtsPluginPathWriter.append", PluginPathWriter.APPEND),
+                entry("BtsPluginPathWriter.set_summary", PluginPathWriter.SET_SUMMARY),
+                entry("BtsPluginPathSummary.size", PluginPathSummary.SIZE),
+                entry("BtsPluginPathSummary.cost", PluginPathSummary.COST),
+                entry("BtsPluginPathSummary.expanded_nodes", PluginPathSummary.EXPANDED_NODES),
+                entry("BtsPluginPathSummary.line_of_sight_checks", PluginPathSummary.LINE_OF_SIGHT_CHECKS),
+                entry("BtsPluginPathSummary.minimum_clearance", PluginPathSummary.MINIMUM_CLEARANCE),
+                entry("BtsNativeApi.provider_create", Api.PROVIDER_CREATE),
+                entry("BtsNativeApi.provider_destroy", Api.PROVIDER_DESTROY),
+                entry("BtsNativeApi.provider_find_path", Api.PROVIDER_FIND_PATH),
+                entry("BtsNativeApi.engine_add_provider", Api.ENGINE_ADD_PROVIDER),
                 entry("BtsAvoidanceShape.size", AvoidanceShape.SIZE),
                 entry("BtsAvoidanceShape.type", AvoidanceShape.TYPE),
                 entry("BtsAvoidanceShape.radius", AvoidanceShape.RADIUS),

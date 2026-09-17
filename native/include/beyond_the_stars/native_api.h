@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 39,
+    BTS_NATIVE_ABI_VERSION_MINOR = 40,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -2454,6 +2454,30 @@ bts_navigation_inspection_get_info(const BtsNavigationInspection*, BtsInspection
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_inspection_get_primitive(
     const BtsNavigationInspection*, uint64_t, BtsInspectionPrimitive*);
 
+/** Retained host provider using the shared plugin query contract. The descriptor is copied.
+ * user_data owns all pointers used by descriptor; retain/release must be paired and nonthrowing.
+ * Callbacks must be thread-safe. Native policies without plugin invocation ports are refused.
+ */
+typedef struct BtsNavigationProvider BtsNavigationProvider;
+struct BtsPluginProviderDescriptor;
+typedef struct BtsNavigationProviderSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    const struct BtsPluginProviderDescriptor* descriptor;
+    void* user_data;
+    void(BTS_NATIVE_CALL* retain)(void*);
+    void(BTS_NATIVE_CALL* release)(void*);
+} BtsNavigationProviderSettings;
+#define BTS_NAVIGATION_PROVIDER_SETTINGS_INIT                                                      \
+    {sizeof(BtsNavigationProviderSettings), BTS_NATIVE_STRUCT_VERSION_1, NULL, NULL, NULL, NULL}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_provider_create(const BtsNavigationProviderSettings*, BtsNavigationProvider**);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_provider_destroy(BtsNavigationProvider*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_find_path(
+    const BtsNavigationProvider*, const BtsNavigationPathQuery*, BtsNavigationPath**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_add_provider(
+    BtsNavigationEngine*, const BtsNavigationProvider*, BtsNavigationEngineRegionInfo*);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -2877,6 +2901,16 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_registry_copy_ids)(const BtsMotionModelRegistry*, uint64_t*, size_t, size_t*);
     BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_registry_clear)(BtsMotionModelRegistry*);
     BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_copy_name)(const BtsMotionModel*, char*, size_t, size_t*);
+    /** ABI 1.40: retained host providers. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_create)(const BtsNavigationProviderSettings*,
+                                                          BtsNavigationProvider**);
+    void(BTS_NATIVE_CALL* provider_destroy)(BtsNavigationProvider*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_find_path)(const BtsNavigationProvider*,
+                                                             const BtsNavigationPathQuery*,
+                                                             BtsNavigationPath**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_add_provider)(BtsNavigationEngine*,
+                                                              const BtsNavigationProvider*,
+                                                              BtsNavigationEngineRegionInfo*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

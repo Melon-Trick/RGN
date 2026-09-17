@@ -34,6 +34,7 @@ import fr.vriege.beyondthestar.navigation.inspection.InspectionSetup;
 import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
+import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
@@ -220,6 +221,21 @@ public final class NavigationEngine extends NativeResource {
             MemorySegment result = NativeMemory.structure(arena, NativeMemory.ENGINE_REGION_INFO_SIZE);
             nativeFunctions().engineAddVolume(handle(), handleOf(volume), result);
             return readRegion(result);
+        }
+    }
+
+    /** Registers a host provider and retains its callbacks independently of its Java handle.
+     * @param provider owner from this SDK instance
+     * @return engine region
+     */
+    public NavigationRegion addProvider(NavigationProvider provider) {
+        Objects.requireNonNull(provider);
+        try (Arena arena = Arena.ofConfined()) {
+            var result = NativeMemory.structure(arena, NativeMemory.ENGINE_REGION_INFO_SIZE);
+            return withBorrowedHandle(owner -> {
+                nativeFunctions().engineAddProvider(owner, handleOf(provider), result);
+                return readRegion(result);
+            });
         }
     }
 

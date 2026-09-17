@@ -251,7 +251,8 @@ static BtsPluginStatus plugin_load(const BtsPluginHostApi* host, void* plugin_da
                                             NULL,
                                             direct_path,
                                             BTS_QUERY_CAPABILITIES_INIT,
-                                            provider_revision};
+                                            provider_revision,
+                                            NULL};
     provider.query_capabilities.native_algorithms = 31;
     provider.query_capabilities.supported_features =
         (uint64_t)BTS_QUERY_FEATURE_CANCELLATION | (uint64_t)BTS_QUERY_FEATURE_DEADLINE;

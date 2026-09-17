@@ -181,6 +181,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.motion_model_registry_copy_ids = &bts_motion_model_registry_copy_ids;
     api.motion_model_registry_clear = &bts_motion_model_registry_clear;
     api.motion_model_copy_name = &bts_motion_model_copy_name;
+    api.provider_create = &bts_navigation_provider_create;
+    api.provider_destroy = &bts_navigation_provider_destroy;
+    api.provider_find_path = &bts_navigation_provider_find_path;
+    api.engine_add_provider = &bts_navigation_engine_add_provider;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

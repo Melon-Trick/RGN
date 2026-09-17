@@ -34,7 +34,7 @@ extern "C" {
 
 enum {
     BTS_PLUGIN_API_VERSION_MAJOR = 1,
-    BTS_PLUGIN_API_VERSION_MINOR = 2,
+    BTS_PLUGIN_API_VERSION_MINOR = 3,
     BTS_PLUGIN_API_VERSION_PATCH = 0,
     BTS_PLUGIN_STRUCT_VERSION_1 = 1
 };
@@ -239,6 +239,8 @@ typedef struct BtsPluginProviderDescriptor {
     BtsQueryCapabilities query_capabilities;
     /** Optional monotonically changing snapshot revision; zero means unknown. Must not throw. */
     uint64_t(BTS_PLUGIN_CALL* revision)(void* user_data);
+    /** API 1.3: checked revision, preferred to revision when present. */
+    BtsPluginStatus(BTS_PLUGIN_CALL* checked_revision)(void* user_data, uint64_t* revision);
 } BtsPluginProviderDescriptor;
 
 typedef BtsPluginStatus(BTS_PLUGIN_CALL* BtsPluginTriangleVisitor)(
@@ -402,6 +404,7 @@ typedef BtsPluginStatus(BTS_PLUGIN_CALL* BtsPluginGetDescriptorFunction)(
      NULL,                                                                                         \
      NULL,                                                                                         \
      BTS_QUERY_CAPABILITIES_INIT,                                                                  \
+     NULL,                                                                                         \
      NULL}
 #define BTS_PLUGIN_GEOMETRY_DESCRIPTOR_INIT                                                        \
     {sizeof(BtsPluginGeometryDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, NULL, NULL}

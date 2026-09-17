@@ -13,6 +13,7 @@ import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeLibraryLoader;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeProvider;
 import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
 import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
@@ -30,6 +31,8 @@ import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.models.MotionModels;
 import fr.vriege.beyondthestar.navigation.movement.MovementController;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
+import fr.vriege.beyondthestar.navigation.providers.ProviderSetup;
 import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
 import fr.vriege.beyondthestar.navigation.scheduler.NavigationScheduler;
 import fr.vriege.beyondthestar.navigation.scheduler.SchedulerConfig;
@@ -65,6 +68,22 @@ import java.util.function.Consumer;
  * @see #loadDefault()
  */
 public final class BeyondTheStars {
+    /** Configures and retains a host provider.
+     * @param configure synchronous setup callback
+     * @return owned provider
+     */
+    public NavigationProvider provider(Consumer<ProviderSetup> configure) {
+        var setup = new ProviderSetup();
+        Objects.requireNonNull(configure).accept(setup);
+        var handle = NativeProvider.create(nativeFunctions, setup);
+        try {
+            return new NavigationProvider(nativeFunctions, handle);
+        } catch (RuntimeException | Error failure) {
+            nativeFunctions.providerDestroy(handle);
+            throw failure;
+        }
+    }
+
     /** Creates an owned native OrcaAvoidance simulation.
      * @param config complete solver policy
      * @return empty native simulation

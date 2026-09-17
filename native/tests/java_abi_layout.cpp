@@ -1,4 +1,5 @@
 #include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/plugin_api.h>
 #include <beyond_the_stars/test/navigation_retention_test.h>
 
 #include <cstddef>
@@ -25,6 +26,49 @@ int main(int argumentCount, char** arguments) {
     emit("pointer.size", sizeof(void*));
 
     if (!abi17) {
+        BTS_EMIT_SIZE(BtsNavigationProviderSettings);
+        BTS_EMIT_OFFSET(BtsNavigationProviderSettings, descriptor);
+        BTS_EMIT_OFFSET(BtsNavigationProviderSettings, user_data);
+        BTS_EMIT_OFFSET(BtsNavigationProviderSettings, retain);
+        BTS_EMIT_OFFSET(BtsNavigationProviderSettings, release);
+        BTS_EMIT_SIZE(BtsPluginProviderDescriptor);
+        BTS_EMIT_OFFSET(BtsPluginProviderDescriptor, name);
+        BTS_EMIT_OFFSET(BtsPluginProviderDescriptor, domain);
+        BTS_EMIT_OFFSET(BtsPluginProviderDescriptor, bounds);
+        BTS_EMIT_OFFSET(BtsPluginProviderDescriptor, user_data);
+        BTS_EMIT_OFFSET(BtsPluginProviderDescriptor, plan);
+        BTS_EMIT_OFFSET(BtsPluginProviderDescriptor, query_capabilities);
+        BTS_EMIT_OFFSET(BtsPluginProviderDescriptor, revision);
+        BTS_EMIT_OFFSET(BtsPluginProviderDescriptor, checked_revision);
+        BTS_EMIT_SIZE(BtsPluginPathRequest);
+        BTS_EMIT_OFFSET(BtsPluginPathRequest, start);
+        BTS_EMIT_OFFSET(BtsPluginPathRequest, goal);
+        BTS_EMIT_OFFSET(BtsPluginPathRequest, control);
+        BTS_EMIT_OFFSET(BtsPluginPathRequest, writer);
+        BTS_EMIT_OFFSET(BtsPluginPathRequest, configuration);
+        BTS_EMIT_SIZE(BtsPluginQueryConfiguration);
+        BTS_EMIT_OFFSET(BtsPluginQueryConfiguration, path);
+        BTS_EMIT_OFFSET(BtsPluginQueryConfiguration, slope_weight);
+        BTS_EMIT_OFFSET(BtsPluginQueryConfiguration, action_weight);
+        BTS_EMIT_OFFSET(BtsPluginQueryConfiguration, attached_features);
+        BTS_EMIT_SIZE(BtsPluginQueryControl);
+        BTS_EMIT_OFFSET(BtsPluginQueryControl, context);
+        BTS_EMIT_OFFSET(BtsPluginQueryControl, cancelled);
+        BTS_EMIT_OFFSET(BtsPluginQueryControl, remaining_time_nanoseconds);
+        BTS_EMIT_SIZE(BtsPluginPathWriter);
+        BTS_EMIT_OFFSET(BtsPluginPathWriter, context);
+        BTS_EMIT_OFFSET(BtsPluginPathWriter, append);
+        BTS_EMIT_OFFSET(BtsPluginPathWriter, set_summary);
+        BTS_EMIT_SIZE(BtsPluginPathSummary);
+        BTS_EMIT_OFFSET(BtsPluginPathSummary, cost);
+        BTS_EMIT_OFFSET(BtsPluginPathSummary, expanded_nodes);
+        BTS_EMIT_OFFSET(BtsPluginPathSummary, line_of_sight_checks);
+        BTS_EMIT_OFFSET(BtsPluginPathSummary, minimum_clearance);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_find_path);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_add_provider);
+
         BTS_EMIT_SIZE(BtsMotionState);
         BTS_EMIT_OFFSET(BtsMotionState, transform);
         BTS_EMIT_OFFSET(BtsMotionState, linear_velocity);

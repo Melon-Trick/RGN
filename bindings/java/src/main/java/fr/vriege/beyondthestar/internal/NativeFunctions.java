@@ -25,8 +25,9 @@ import java.util.Objects;
 /** Strongly typed downcalls for ABI 1.37. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 39;
+    private static final int REQUIRED_ABI_MINOR = 40;
 
+    private final MethodHandle providerCreate, providerDestroy, providerFindPath, engineAddProvider;
     private final Path library;
     private final MethodHandle motionModelCopyName;
     private final MethodHandle motionModelGroundVehicle;
@@ -360,6 +361,10 @@ public final class NativeFunctions {
         groundDestroy = bind(linker, dispatch, NativeAbi.Api.GROUND_DESTROY, ofVoid(ADDRESS));
         groundGetInfo = bind(linker, dispatch, NativeAbi.Api.GROUND_GET_INFO, ofInt(ADDRESS, ADDRESS));
         groundFindPath = bind(linker, dispatch, NativeAbi.Api.GROUND_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        providerCreate = bind(linker, dispatch, NativeAbi.Api.PROVIDER_CREATE, ofInt(ADDRESS, ADDRESS));
+        providerDestroy = bind(linker, dispatch, NativeAbi.Api.PROVIDER_DESTROY, ofVoid(ADDRESS));
+        providerFindPath = bind(linker, dispatch, NativeAbi.Api.PROVIDER_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineAddProvider = bind(linker, dispatch, NativeAbi.Api.ENGINE_ADD_PROVIDER, ofInt(ADDRESS, ADDRESS, ADDRESS));
         motionModelCopyName = bind(
                 linker, dispatch, NativeAbi.Api.MOTION_MODEL_COPY_NAME, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
         motionModelGroundVehicle =
@@ -849,6 +854,25 @@ public final class NativeFunctions {
 
     public MemorySegment motionModelSixDof(MemorySegment a0, Arena arena) {
         return outputHandle(motionModelSixDof, "motion model", arena, a0);
+    }
+
+    public MemorySegment providerCreate(MemorySegment settings, Arena arena) {
+        return outputHandle(providerCreate, "provider", arena, settings);
+    }
+
+    public void providerDestroy(MemorySegment handle) {
+        voidCall(providerDestroy, handle);
+    }
+
+    public MemorySegment providerFindPath(MemorySegment handle, MemorySegment query, Arena arena) {
+        return NativeCallbackOwner.invoke(() -> outputHandle(providerFindPath, "path", arena, handle, query));
+    }
+
+    public void engineAddProvider(MemorySegment engine, MemorySegment provider, MemorySegment output) {
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(engineAddProvider, engine, provider, output));
+            return null;
+        });
     }
 
     public MemorySegment motionModelCustom(MemorySegment a0, Arena arena) {
