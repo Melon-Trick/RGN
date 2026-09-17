@@ -44,6 +44,7 @@ public final class JavaBindingTestSuite {
         JavaQueryObserverTest.run();
         JavaQueryPipelineTest.run();
         JavaEventsTest.run();
+        JavaTraversalCostsTest.run();
         System.out.println("BeyondTheStars Java binding test suite passed");
     }
 }

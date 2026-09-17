@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.navigation.providers;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryServices;
+import fr.vriege.beyondthestar.navigation.query.policy.TraversalPolicy;
 import fr.vriege.beyondthestar.navigation.world.VolumeQueryView;
 import java.util.List;
 import java.util.Objects;
@@ -16,7 +17,6 @@ public final class ProviderRequest implements AutoCloseable {
     private final PathQuery query;
     private final Optional<VolumeQueryView> volume;
     private final Optional<QueryServices> services;
-    private final float slopeWeight, actionWeight;
     private final long attachedFeatures, budget, started = System.nanoTime();
     private final BooleanSupplier cancelled;
     private final Thread thread = Thread.currentThread();
@@ -90,9 +90,9 @@ public final class ProviderRequest implements AutoCloseable {
             Function<Runnable, Optional<QueryServices>> serviceFactory) {
         this.services = Objects.requireNonNull(serviceFactory.apply(this::requireActive));
         this.volume = Objects.requireNonNull(volumeFactory.apply(this::requireActive));
-        this.query = Objects.requireNonNull(query);
-        this.slopeWeight = slopeWeight;
-        this.actionWeight = actionWeight;
+        this.query = Objects.requireNonNull(query)
+                .withTraversal(new TraversalPolicy(
+                        query.policy().traversal().fixedTraversalCost(), slopeWeight, actionWeight));
         this.attachedFeatures = attachedFeatures;
         this.budget = budget;
         this.cancelled = Objects.requireNonNull(cancelled);
@@ -107,13 +107,13 @@ public final class ProviderRequest implements AutoCloseable {
      * @return additional cost per vertical world unit
      */
     public float slopeWeight() {
-        return slopeWeight;
+        return query.policy().traversal().slopeWeight();
     }
     /** Returns additional cost per explicit action.
      * @return additional cost per explicit action
      */
     public float actionWeight() {
-        return actionWeight;
+        return query.policy().traversal().actionWeight();
     }
     /** Returns attached native owner identities; unsupported invocation is rejected by the host.
      * @return attached native owner identities; unsupported invocation is rejected by the host

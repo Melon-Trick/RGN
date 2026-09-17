@@ -226,10 +226,14 @@ bts_navigation_scheduler_submit(BtsNavigationScheduler* scheduler,
                >= offsetof(BtsNavigationAsyncQuery, observer) + sizeof(const BtsNavigationQueryObserver*)
         && query->observer)
         options->execution.observer = query->observer->value;
+    if (options && currentLayout
+        && hasField(
+            query, offsetof(BtsNavigationAsyncQuery, costs), sizeof(BtsNavigationTraversalCosts)))
+        applyTraversalCosts(*options, query->costs);
     const float gap = maximumInterVolumeGap(&path);
     const auto queueWait = milliseconds(queueWaitMilliseconds);
     const auto runtime = milliseconds(runtimeMilliseconds);
-    if (!options || gap < 0.0F || !queueWait || !runtime)
+    if (!options || !options->valid() || gap < 0.0F || !queueWait || !runtime)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid asynchronous query settings");
     return protect([&]() -> BtsNavigationStatus {
         AsyncNavigationQuery request;

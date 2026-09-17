@@ -137,6 +137,11 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsQueryObserverSettings, retain);
         BTS_EMIT_OFFSET(BtsQueryObserverSettings, release);
         BTS_EMIT_SIZE(BtsNavigationObservedPathQuery);
+        BTS_EMIT_OFFSET(BtsNavigationObservedPathQuery, costs);
+        BTS_EMIT_OFFSET(BtsNavigationAsyncQuery, costs);
+        BTS_EMIT_SIZE(BtsNavigationTraversalCosts);
+        BTS_EMIT_OFFSET(BtsNavigationTraversalCosts, slope_weight);
+        BTS_EMIT_OFFSET(BtsNavigationTraversalCosts, action_weight);
         BTS_EMIT_OFFSET(BtsNavigationObservedPathQuery, observer);
         BTS_EMIT_OFFSET(BtsNavigationAsyncQuery, observer);
         BTS_EMIT_OFFSET(BtsNativeApi, provider_create);

@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 46,
+    BTS_NATIVE_ABI_VERSION_MINOR = 47,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -604,12 +604,19 @@ typedef struct BtsNavigationPathQuery {
     const BtsNavigationQueryPolicy* custom_policy;
 } BtsNavigationPathQuery;
 
+/** ABI 1.47 optional traversal costs, shared by direct and queued requests. */
+typedef struct BtsNavigationTraversalCosts {
+    float slope_weight, action_weight;
+} BtsNavigationTraversalCosts;
+
 /** ABI 1.44: optional standalone query extension. Set path.struct_size to sizeof this
  * structure and pass &path. Embedded queries keep their fixed prefix; asynchronous
  * requests use their own observer tail. The observer is retained on query admission. */
 typedef struct BtsNavigationObservedPathQuery {
     BtsNavigationPathQuery path;
     const BtsNavigationQueryObserver* observer;
+    /** ABI 1.47 optional tail. */
+    BtsNavigationTraversalCosts costs;
 } BtsNavigationObservedPathQuery;
 
 typedef struct BtsNavigationPathPointInfo {
@@ -674,6 +681,8 @@ typedef struct BtsNavigationAsyncQuery {
     uint64_t maximum_runtime_milliseconds;
     /** ABI 1.44 optional tail, independently retained by queued queries. */
     const BtsNavigationQueryObserver* observer;
+    /** ABI 1.47 optional tail. */
+    BtsNavigationTraversalCosts costs;
 } BtsNavigationAsyncQuery;
 /** ABI 1.34 uses struct version 2 for the enlarged embedded path. Version 1 callers
  * retain the
@@ -1401,7 +1410,8 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      0,                                                                                            \
      0,                                                                                            \
      0,                                                                                            \
-     NULL}
+     NULL,                                                                                         \
+     {0, 0}}
 #define BTS_NAVIGATION_TRAJECTORY_SETTINGS_INIT                                                    \
     {sizeof(BtsNavigationTrajectorySettings),                                                      \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \

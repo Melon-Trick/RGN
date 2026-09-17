@@ -40,6 +40,8 @@ public final class NativeQueries {
             policy.attach(request, 0);
             request.set(JAVA_INT, 0, NativeAbi.ObservedPathQuery.SIZE);
             request.set(ADDRESS, NativeAbi.ObservedPathQuery.OBSERVER, observer);
+            NativeMemory.writeTraversalCosts(
+                    request, NativeAbi.ObservedPathQuery.COSTS, query.policy().traversal());
             try {
                 T result = operation.apply(request, arena);
                 policy.rethrowFailure();

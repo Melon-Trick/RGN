@@ -97,6 +97,13 @@ std::optional<QueryOptions> convertQuery(const BtsNavigationPathQuery* query) no
         if (extended->observer)
             options.execution.observer = extended->observer->value;
     }
+    if (hasField(query,
+                 offsetof(BtsNavigationObservedPathQuery, costs),
+                 sizeof(BtsNavigationTraversalCosts)))
+        applyTraversalCosts(options,
+                            reinterpret_cast<const BtsNavigationObservedPathQuery*>(query)->costs);
+    if (!options.valid())
+        return std::nullopt;
     return options;
 }
 

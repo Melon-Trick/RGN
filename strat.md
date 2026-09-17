@@ -1,3 +1,9 @@
+## Coûts de traversée communs — 17 septembre 2026
+
+La politique complète traverse les requêtes directes, compilées et asynchrones,
+ainsi que les captures hôtes. Des suffixes autonomes préservent les layouts
+embarqués des plugins. [Contrat](docs/traversal_costs.md).
+
 ## Événements runtime communs — 17 septembre 2026
 
 C/Java consomment le buffer borné C++ directement. Les producteurs gardent leur

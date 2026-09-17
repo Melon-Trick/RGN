@@ -274,9 +274,16 @@ public final class NativeMemory {
         target.set(JAVA_INT, NativeAbi.AgentProfile.MOVE_ONLY_FORWARD, profile.moveOnlyInFacingDirection() ? 1 : 0);
     }
 
+    public static void writeTraversalCosts(MemorySegment target, long offset, TraversalPolicy costs) {
+        target.set(JAVA_FLOAT, offset + NativeAbi.TraversalCosts.SLOPE_WEIGHT, costs.slopeWeight());
+        target.set(JAVA_FLOAT, offset + NativeAbi.TraversalCosts.ACTION_WEIGHT, costs.actionWeight());
+    }
+
     public static void writeAsyncQuery(MemorySegment target, AsyncPathQuery query) {
         writePathQuery(target, NativeAbi.AsyncQuery.PATH, query.path());
         target.set(JAVA_INT, NativeAbi.StructureHeader.VERSION, 3);
+        writeTraversalCosts(
+                target, NativeAbi.AsyncQuery.COSTS, query.path().policy().traversal());
         target.set(JAVA_INT, NativeAbi.AsyncQuery.PRIORITY, query.priority());
         target.set(JAVA_LONG, NativeAbi.AsyncQuery.MAXIMUM_QUEUE_WAIT, milliseconds(query.maximumQueueWait()));
         target.set(JAVA_LONG, NativeAbi.AsyncQuery.MAXIMUM_RUNTIME, milliseconds(query.maximumRuntime()));

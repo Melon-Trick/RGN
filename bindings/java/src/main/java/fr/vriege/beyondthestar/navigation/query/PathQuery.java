@@ -4,6 +4,7 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NavigationDefaults;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
 import fr.vriege.beyondthestar.navigation.query.policy.PathPolicy;
+import fr.vriege.beyondthestar.navigation.query.policy.TraversalPolicy;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -510,6 +511,18 @@ public record PathQuery(
                 policy,
                 value,
                 observer);
+    }
+    /** Replaces the complete native traversal cost policy.
+     * @param value immutable step/slope/action costs
+     * @return modified query */
+    public PathQuery withTraversal(TraversalPolicy value) {
+        return withPolicy(new PathPolicy(
+                policy.search(),
+                Objects.requireNonNull(value),
+                policy.postProcessing(),
+                policy.trajectory(),
+                policy.hierarchy(),
+                policy.kinematic()));
     }
     /** Replaces optional observation.
      * @param value observer or null

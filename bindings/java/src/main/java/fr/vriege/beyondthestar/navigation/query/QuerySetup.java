@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.navigation.query;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
 import fr.vriege.beyondthestar.navigation.query.policy.PathPolicy;
+import fr.vriege.beyondthestar.navigation.query.policy.TraversalPolicy;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -91,6 +92,13 @@ public final class QuerySetup {
         return customPolicy(QueryPolicySetup.configured(configure));
     }
 
+    /** Selects all native step, slope and action costs.
+     * @param value immutable traversal costs
+     * @return this configuration */
+    public QuerySetup traversal(TraversalPolicy value) {
+        query = query.withTraversal(value);
+        return this;
+    }
     /** Attaches optional expansion telemetry.
      * @param value observer, null to disable
      * @return this configuration

@@ -271,7 +271,7 @@ public final class NativeAbi {
         public static final int SNAPSHOT_INFO = 24;
         public static final int SCHEDULER_CONFIG = 32;
         public static final int SCHEDULER_STATS = 88;
-        public static final int ASYNC_QUERY = 240;
+        public static final int ASYNC_QUERY = 248;
         public static final int TRAJECTORY_CONFIG = 40;
         public static final int TRAJECTORY_INFO = 40;
         public static final int TRAJECTORY_SAMPLE = 64;
@@ -908,13 +908,22 @@ public final class NativeAbi {
     }
 
     public static final class ObservedPathQuery {
-        public static final int SIZE = 208;
+        public static final int SIZE = 216;
         public static final long OBSERVER = 200;
+        public static final long COSTS = 208;
 
         private ObservedPathQuery() {}
     }
 
+    public static final class TraversalCosts {
+        public static final int SIZE = 8;
+        public static final long SLOPE_WEIGHT = 0, ACTION_WEIGHT = 4;
+
+        private TraversalCosts() {}
+    }
+
     public static final class AsyncQuery {
+        public static final long COSTS = 240;
         public static final long OBSERVER = 232;
         public static final long PATH = 8;
         public static final long PRIORITY = 208;
@@ -1536,6 +1545,11 @@ public final class NativeAbi {
                 entry("BtsQueryObserverSettings.release", QueryObserverSettings.RELEASE),
                 entry("BtsNavigationObservedPathQuery.size", ObservedPathQuery.SIZE),
                 entry("BtsNavigationObservedPathQuery.observer", ObservedPathQuery.OBSERVER),
+                entry("BtsNavigationObservedPathQuery.costs", ObservedPathQuery.COSTS),
+                entry("BtsNavigationAsyncQuery.costs", AsyncQuery.COSTS),
+                entry("BtsNavigationTraversalCosts.size", TraversalCosts.SIZE),
+                entry("BtsNavigationTraversalCosts.slope_weight", TraversalCosts.SLOPE_WEIGHT),
+                entry("BtsNavigationTraversalCosts.action_weight", TraversalCosts.ACTION_WEIGHT),
                 entry("BtsNavigationAsyncQuery.observer", AsyncQuery.OBSERVER),
                 entry("BtsNativeApi.provider_create", Api.PROVIDER_CREATE),
                 entry("BtsNativeApi.provider_destroy", Api.PROVIDER_DESTROY),
