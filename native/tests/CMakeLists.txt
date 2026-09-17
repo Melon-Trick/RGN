@@ -392,3 +392,8 @@ beyond_the_stars_native_test(beyond-the-stars.provider-host-api provider_host_ap
 target_link_libraries(beyond-the-stars.provider-host-api PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.provider-host-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
+beyond_the_stars_native_test(beyond-the-stars.planner-host-api planner_host_api_tests.cpp)
+target_link_libraries(beyond-the-stars.planner-host-api PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.planner-host-api PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")

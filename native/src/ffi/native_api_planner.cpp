@@ -1,0 +1,178 @@
+#include <beyond_the_stars/engine/plugins/plugin_navigation_planner.h>
+#include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
+#include <beyond_the_stars/engine/registry/navigation_registry_handles.h>
+#include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/native_registry_helpers.h>
+#include <beyond_the_stars/ffi/retained_host_callback.h>
+#include <beyond_the_stars/plugin_api.h>
+
+struct BtsNavigationPlanner {
+    beyond_the_stars::NavigationPlannerDescriptor value;
+};
+struct BtsNavigationPlannerRegistry {
+    beyond_the_stars::NavigationPlannerRegistry value;
+};
+namespace {
+using namespace beyond_the_stars;
+using namespace beyond_the_stars::ffi_detail;
+NavigationPlannerHandle decode(uint64_t value) {
+    return {static_cast<uint32_t>(value), static_cast<uint32_t>(value >> 32U)};
+}
+} // namespace
+using namespace beyond_the_stars;
+using namespace beyond_the_stars::ffi_detail;
+extern "C" {
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_builtin(
+    BtsNavigationSearchAlgorithm algorithm, BtsNavigationPlanner** output) {
+    if (!output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null planner output");
+    *output = nullptr;
+    auto selected = convertAlgorithm(algorithm);
+    if (!selected)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid planner algorithm");
+    return protect([&]() -> BtsNavigationStatus {
+        *output = new BtsNavigationPlanner{makeVolumePlannerDescriptor(*selected)};
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_create(
+    const BtsNavigationPlannerSettings* settings, BtsNavigationPlanner** output) {
+    if (!output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null planner output");
+    *output = nullptr;
+    if (!validStructure(settings, sizeof(*settings)) || !settings->descriptor
+        || !validCallbackOwnership(*settings)
+        || !validStructure(settings->descriptor,
+                           offsetof(BtsPluginPlannerDescriptor, plan)
+                               + sizeof(settings->descriptor->plan))
+        || (settings->descriptor->user_data && !settings->retain))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid planner settings or ownership");
+    return protect([&]() -> BtsNavigationStatus {
+        auto lifetime =
+            std::make_shared<RetainedHostCallback<BtsNavigationPlannerSettings>>(*settings);
+        auto value = plugin_detail::makePlanner(*settings->descriptor, std::move(lifetime));
+        if (!value)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid planner descriptor");
+        *output = new BtsNavigationPlanner{std::move(*value)};
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+void BTS_NATIVE_CALL bts_navigation_planner_destroy(BtsNavigationPlanner* planner) {
+    delete planner;
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_planner_find_path(const BtsNavigationPlanner* planner,
+                                 const BtsNavigationVolume* volume,
+                                 const BtsNavigationPathQuery* query,
+                                 BtsNavigationPath** output) {
+    if (!output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null path output");
+    *output = nullptr;
+    if (!planner || !volume || !volume->value)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid planner or volume");
+    return protect([&]() -> BtsNavigationStatus {
+        auto options = convertQuery(query);
+        if (!options)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid planner query");
+        // Host callbacks may close the originating handles. Retain both inputs first.
+        const auto owner = planner->value;
+        const auto world = volume->value;
+        if (owner.builtInAlgorithm)
+            options->search.algorithm = *owner.builtInAlgorithm;
+        return createPath(
+            owner.execute(
+                owner.context, *world, convert(query->start), convert(query->goal), *options),
+            output);
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_get_algorithm(
+    const BtsNavigationPlanner* planner, BtsNavigationSearchAlgorithm* algorithm) {
+    if (!planner || !algorithm)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid algorithm output");
+    *algorithm =
+        planner->value.builtInAlgorithm
+            ? static_cast<BtsNavigationSearchAlgorithm>(*planner->value.builtInAlgorithm) + 1
+            : 0;
+    return BTS_NAVIGATION_SUCCESS;
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_copy_name(
+    const BtsNavigationPlanner* planner, char* output, size_t capacity, size_t* count) {
+    if (!planner || !count || (!output && capacity))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid planner name output");
+    const auto& name = planner->value.name;
+    *count = name.size();
+    if (!output && capacity == 0)
+        return BTS_NAVIGATION_SUCCESS;
+    if (capacity < name.size())
+        return BTS_NAVIGATION_BUDGET_EXCEEDED;
+    std::copy(name.begin(), name.end(), output);
+    return BTS_NAVIGATION_SUCCESS;
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_planner_registry_create(BtsNavigationPlannerRegistry** output) {
+    return createRegistry(output);
+}
+void BTS_NATIVE_CALL
+bts_navigation_planner_registry_destroy(BtsNavigationPlannerRegistry* registry) {
+    delete registry;
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_registry_register(
+    BtsNavigationPlannerRegistry* registry, const BtsNavigationPlanner* planner, uint64_t* handle) {
+    if (!registry || !planner || !handle)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid planner registration");
+    *handle = 0;
+    return protect([&]() -> BtsNavigationStatus {
+        auto result = registry->value.registerPlanner(planner->value);
+        if (!result)
+            return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "planner registry exhausted");
+        *handle = (static_cast<uint64_t>(result->generation()) << 32U) | result->index();
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_registry_unregister(
+    BtsNavigationPlannerRegistry* registry, uint64_t handle) {
+    if (!registry)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null planner registry");
+    return protect([&]() -> BtsNavigationStatus {
+        return registry->value.unregisterPlanner(decode(handle)) ? BTS_NAVIGATION_SUCCESS
+                                                                 : BTS_NAVIGATION_NOT_READY;
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_registry_resolve(
+    const BtsNavigationPlannerRegistry* registry, uint64_t handle, BtsNavigationPlanner** output) {
+    if (!output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null planner output");
+    *output = nullptr;
+    if (!registry)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null planner registry");
+    return protect([&]() -> BtsNavigationStatus {
+        auto result = registry->value.resolve(decode(handle));
+        if (!result)
+            return BTS_NAVIGATION_NOT_READY;
+        *output = new BtsNavigationPlanner{std::move(*result)};
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_registry_contains(
+    const BtsNavigationPlannerRegistry* registry, uint64_t handle, uint32_t* found) {
+    if (!registry || !found)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid registry lookup");
+    return protect([&]() -> BtsNavigationStatus {
+        *found = registry->value.contains(decode(handle)) ? 1 : 0;
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_registry_get_count(
+    const BtsNavigationPlannerRegistry* registry, uint64_t* count) {
+    if (!registry || !count)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid registry count");
+    return protect([&]() -> BtsNavigationStatus {
+        *count = registry->value.size();
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_planner_registry_clear(BtsNavigationPlannerRegistry* registry) {
+    return clearRegistry(registry);
+}
+}

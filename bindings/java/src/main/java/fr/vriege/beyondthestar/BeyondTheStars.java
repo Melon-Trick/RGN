@@ -31,6 +31,7 @@ import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.models.MotionModels;
 import fr.vriege.beyondthestar.navigation.movement.MovementController;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.planners.NavigationPlanners;
 import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
 import fr.vriege.beyondthestar.navigation.providers.ProviderSetup;
 import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
@@ -55,7 +56,7 @@ import java.util.function.Consumer;
 /**
  * Root of the Java SDK and capability boundary for one native library instance.
  *
- * <p>Loading resolves every required ABI 1.32 function, reads the native version structure and rejects an
+ * <p>Loading resolves every required ABI 1.41 function, reads the native version structure and rejects an
  * incompatible binary immediately. The object itself owns no closeable native handle and is
  * intended to live for the duration of the process. Native libraries loaded by the JVM cannot be
  * reliably unloaded while SDK objects may still exist.</p>
@@ -68,6 +69,12 @@ import java.util.function.Consumer;
  * @see #loadDefault()
  */
 public final class BeyondTheStars {
+    /** Returns planner factories for this runtime.
+     * @return planner factories */
+    public NavigationPlanners planners() {
+        return new NavigationPlanners(nativeFunctions);
+    }
+
     /** Configures and retains a host provider.
      * @param configure synchronous setup callback
      * @return owned provider

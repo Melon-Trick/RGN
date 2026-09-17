@@ -2,6 +2,7 @@ package fr.vriege.beyondthestar.navigation.models;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeMotionMemory;
 import fr.vriege.beyondthestar.internal.NativeMotionStrategy;
@@ -22,12 +23,7 @@ public final class MotionModels {
     }
 
     static MotionModel wrap(NativeFunctions functions, MemorySegment handle) {
-        try {
-            return new MotionModel(functions, handle);
-        } catch (RuntimeException | Error failure) {
-            functions.motionModelDestroy(handle);
-            throw failure;
-        }
+        return NativeHandles.adopt(handle, value -> new MotionModel(functions, value), functions::motionModelDestroy);
     }
     /** Creates native default wheeled dynamics.
      * @return owned model */
@@ -89,14 +85,9 @@ public final class MotionModels {
     /** Creates an empty model registry.
      * @return owned registry */
     public MotionModelRegistry registry() {
-        try (Arena arena = Arena.ofConfined()) {
-            var handle = functions.motionModelRegistryCreate(arena);
-            try {
-                return new MotionModelRegistry(functions, handle);
-            } catch (RuntimeException | Error failure) {
-                functions.motionModelRegistryDestroy(handle);
-                throw failure;
-            }
-        }
+        return NativeHandles.create(
+                functions::motionModelRegistryCreate,
+                value -> new MotionModelRegistry(functions, value),
+                functions::motionModelRegistryDestroy);
     }
 }

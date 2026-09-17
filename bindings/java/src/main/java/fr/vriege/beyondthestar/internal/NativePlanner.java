@@ -1,0 +1,35 @@
+package fr.vriege.beyondthestar.internal;
+
+import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+import fr.vriege.beyondthestar.navigation.planners.PlannerSetup;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.nio.charset.StandardCharsets;
+
+/** Retained host planner using the shared plugin query bridge. */
+public final class NativePlanner {
+    private NativePlanner() {}
+
+    public static MemorySegment create(NativeFunctions functions, PlannerSetup setup) {
+        byte[] name = setup.name().getBytes(StandardCharsets.UTF_8);
+        if (name.length == 0 || name.length > 1024) throw new IllegalArgumentException("invalid planner name");
+        try (var owner = new NativeCallbackOwner(new NativePathCallback.PlannerCallbacks(setup.strategy()));
+                Arena arena = Arena.ofConfined()) {
+            var descriptor = NativeMemory.structure(arena, NativeAbi.PluginPlannerDescriptor.SIZE);
+            var text = arena.allocate(name.length);
+            text.copyFrom(MemorySegment.ofArray(name));
+            descriptor.set(ADDRESS, NativeAbi.PluginPlannerDescriptor.NAME, text);
+            descriptor.set(JAVA_LONG, NativeAbi.PluginPlannerDescriptor.NAME + 8, name.length);
+            descriptor.set(ADDRESS, NativeAbi.PluginPlannerDescriptor.USER_DATA, owner.token());
+            descriptor.set(ADDRESS, NativeAbi.PluginPlannerDescriptor.PLAN, NativePathCallback.PLAN);
+            var settings = NativeMemory.structure(arena, NativeAbi.PlannerSettings.SIZE);
+            settings.set(ADDRESS, NativeAbi.PlannerSettings.DESCRIPTOR, descriptor);
+            settings.set(ADDRESS, NativeAbi.PlannerSettings.USER_DATA, owner.token());
+            settings.set(ADDRESS, NativeAbi.PlannerSettings.RETAIN, NativeCallbackOwner.RETAIN);
+            settings.set(ADDRESS, NativeAbi.PlannerSettings.RELEASE, NativeCallbackOwner.RELEASE);
+            return functions.plannerCreate(settings, arena);
+        }
+    }
+}

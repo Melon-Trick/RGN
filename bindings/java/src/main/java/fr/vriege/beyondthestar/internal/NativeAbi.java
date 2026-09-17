@@ -2,8 +2,36 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.40. */
+/** Canonical 64-bit memory contract for native ABI 1.41. */
 public final class NativeAbi {
+    public static final class PlannerSettings {
+        public static final int SIZE = 40;
+        public static final long DESCRIPTOR = 8;
+        public static final long USER_DATA = 16;
+        public static final long RETAIN = 24;
+        public static final long RELEASE = 32;
+    }
+
+    public static final class PluginPlannerDescriptor {
+        public static final int SIZE = 40;
+        public static final long NAME = 8;
+        public static final long USER_DATA = 24;
+        public static final long PLAN = 32;
+    }
+
+    public static final class PluginVolumeView {
+        public static final int SIZE = 96;
+        public static final long CONTEXT = 8;
+        public static final long BOUNDS = 16;
+        public static final long DIMENSIONS = 40;
+        public static final long VOXEL_SIZE = 52;
+        public static final long REVISION = 56;
+        public static final long CONTAINS = 64;
+        public static final long OCCUPIED = 72;
+        public static final long CLEARANCE = 80;
+        public static final long VOXEL_CENTER = 88;
+    }
+
     public static final class ProviderSettings {
         public static final int SIZE = 40;
         public static final long DESCRIPTOR = 8;
@@ -25,6 +53,7 @@ public final class NativeAbi {
     }
 
     public static final class PluginPathRequest {
+        public static final long VOLUME = 104;
         public static final int SIZE = 152;
         public static final long START = 8;
         public static final long GOAL = 20;
@@ -206,7 +235,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1336;
+        public static final int NATIVE_API = 1448;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -498,6 +527,21 @@ public final class NativeAbi {
     }
 
     public static final class Api {
+        public static final long PLANNER_BUILTIN = 1336;
+        public static final long PLANNER_CREATE = 1344;
+        public static final long PLANNER_DESTROY = 1352;
+        public static final long PLANNER_FIND_PATH = 1360;
+        public static final long PLANNER_GET_ALGORITHM = 1368;
+        public static final long PLANNER_COPY_NAME = 1376;
+        public static final long PLANNER_REGISTRY_CREATE = 1384;
+        public static final long PLANNER_REGISTRY_DESTROY = 1392;
+        public static final long PLANNER_REGISTRY_REGISTER = 1400;
+        public static final long PLANNER_REGISTRY_UNREGISTER = 1408;
+        public static final long PLANNER_REGISTRY_RESOLVE = 1416;
+        public static final long PLANNER_REGISTRY_CONTAINS = 1424;
+        public static final long PLANNER_REGISTRY_GET_COUNT = 1432;
+        public static final long PLANNER_REGISTRY_CLEAR = 1440;
+
         public static final long ENGINE_ADD_PROVIDER = 1328;
         public static final long PROVIDER_FIND_PATH = 1320;
         public static final long PROVIDER_DESTROY = 1312;
@@ -1320,6 +1364,26 @@ public final class NativeAbi {
     /** Returns every native layout value directly consumed by the Java binding. */
     public static Map<String, Long> contract() {
         return Map.ofEntries(
+                entry("BtsNavigationPlannerSettings.size", PlannerSettings.SIZE),
+                entry("BtsNavigationPlannerSettings.descriptor", PlannerSettings.DESCRIPTOR),
+                entry("BtsNavigationPlannerSettings.user_data", PlannerSettings.USER_DATA),
+                entry("BtsNavigationPlannerSettings.retain", PlannerSettings.RETAIN),
+                entry("BtsNavigationPlannerSettings.release", PlannerSettings.RELEASE),
+                entry("BtsPluginPlannerDescriptor.size", PluginPlannerDescriptor.SIZE),
+                entry("BtsPluginPlannerDescriptor.name", PluginPlannerDescriptor.NAME),
+                entry("BtsPluginPlannerDescriptor.user_data", PluginPlannerDescriptor.USER_DATA),
+                entry("BtsPluginPlannerDescriptor.plan", PluginPlannerDescriptor.PLAN),
+                entry("BtsPluginVolumeView.size", PluginVolumeView.SIZE),
+                entry("BtsPluginVolumeView.context", PluginVolumeView.CONTEXT),
+                entry("BtsPluginVolumeView.bounds", PluginVolumeView.BOUNDS),
+                entry("BtsPluginVolumeView.dimensions", PluginVolumeView.DIMENSIONS),
+                entry("BtsPluginVolumeView.voxel_size", PluginVolumeView.VOXEL_SIZE),
+                entry("BtsPluginVolumeView.revision", PluginVolumeView.REVISION),
+                entry("BtsPluginVolumeView.contains", PluginVolumeView.CONTAINS),
+                entry("BtsPluginVolumeView.occupied", PluginVolumeView.OCCUPIED),
+                entry("BtsPluginVolumeView.clearance", PluginVolumeView.CLEARANCE),
+                entry("BtsPluginVolumeView.voxel_center", PluginVolumeView.VOXEL_CENTER),
+                entry("BtsPluginPathRequest.volume", PluginPathRequest.VOLUME),
                 entry("BtsNavigationProviderSettings.size", ProviderSettings.SIZE),
                 entry("BtsNavigationProviderSettings.descriptor", ProviderSettings.DESCRIPTOR),
                 entry("BtsNavigationProviderSettings.user_data", ProviderSettings.USER_DATA),
@@ -1360,6 +1424,20 @@ public final class NativeAbi {
                 entry("BtsPluginPathSummary.expanded_nodes", PluginPathSummary.EXPANDED_NODES),
                 entry("BtsPluginPathSummary.line_of_sight_checks", PluginPathSummary.LINE_OF_SIGHT_CHECKS),
                 entry("BtsPluginPathSummary.minimum_clearance", PluginPathSummary.MINIMUM_CLEARANCE),
+                entry("BtsNativeApi.planner_builtin", Api.PLANNER_BUILTIN),
+                entry("BtsNativeApi.planner_create", Api.PLANNER_CREATE),
+                entry("BtsNativeApi.planner_destroy", Api.PLANNER_DESTROY),
+                entry("BtsNativeApi.planner_find_path", Api.PLANNER_FIND_PATH),
+                entry("BtsNativeApi.planner_get_algorithm", Api.PLANNER_GET_ALGORITHM),
+                entry("BtsNativeApi.planner_copy_name", Api.PLANNER_COPY_NAME),
+                entry("BtsNativeApi.planner_registry_create", Api.PLANNER_REGISTRY_CREATE),
+                entry("BtsNativeApi.planner_registry_destroy", Api.PLANNER_REGISTRY_DESTROY),
+                entry("BtsNativeApi.planner_registry_register", Api.PLANNER_REGISTRY_REGISTER),
+                entry("BtsNativeApi.planner_registry_unregister", Api.PLANNER_REGISTRY_UNREGISTER),
+                entry("BtsNativeApi.planner_registry_resolve", Api.PLANNER_REGISTRY_RESOLVE),
+                entry("BtsNativeApi.planner_registry_contains", Api.PLANNER_REGISTRY_CONTAINS),
+                entry("BtsNativeApi.planner_registry_get_count", Api.PLANNER_REGISTRY_GET_COUNT),
+                entry("BtsNativeApi.planner_registry_clear", Api.PLANNER_REGISTRY_CLEAR),
                 entry("BtsNativeApi.provider_create", Api.PROVIDER_CREATE),
                 entry("BtsNativeApi.provider_destroy", Api.PROVIDER_DESTROY),
                 entry("BtsNativeApi.provider_find_path", Api.PROVIDER_FIND_PATH),

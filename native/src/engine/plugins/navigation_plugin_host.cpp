@@ -1,7 +1,9 @@
 #include <beyond_the_stars/engine/plugins/navigation_plugin_host.h>
 #include <beyond_the_stars/engine/plugins/plugin_descriptor.h>
 #include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
+#include <beyond_the_stars/engine/plugins/plugin_navigation_planner.h>
 #include <beyond_the_stars/engine/plugins/plugin_navigation_provider.h>
+#include <beyond_the_stars/engine/plugins/plugin_path_query.h>
 #include <beyond_the_stars/engine/plugins/plugin_query_configuration.h>
 #include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
@@ -355,11 +357,11 @@ PathStatus convertPathStatus(BtsPluginPathStatus status) noexcept {
     }
 }
 
-PathResult invokePlanner(const BtsPluginPlannerDescriptor& descriptor,
-                         const Volume* volume,
-                         Vec3 start,
-                         Vec3 goal,
-                         const QueryOptions& options) {
+PathResult runPluginPlanner(const BtsPluginPlannerDescriptor& descriptor,
+                            const Volume* volume,
+                            Vec3 start,
+                            Vec3 goal,
+                            const QueryOptions& options) {
     if (!descriptor.plan || !start.finite() || !goal.finite() || !options.valid())
         return {PathStatus::invalidRequest, {}, "invalid plugin path request"};
     if (options.execution.cancellationRequested())
@@ -441,19 +443,6 @@ PathResult invokePlanner(const BtsPluginPlannerDescriptor& descriptor,
         }
     }
     return {status, std::move(state.path), {}};
-}
-
-struct PluginPlannerContext {
-    BtsPluginPlannerDescriptor descriptor{};
-    std::shared_ptr<PluginLifetime> lifetime;
-};
-
-PathResult executePluginPlanner(
-    const void* context, const Volume& volume, Vec3 start, Vec3 goal, const QueryOptions& options) {
-    const auto* planner = static_cast<const PluginPlannerContext*>(context);
-    return planner ? invokePlanner(planner->descriptor, &volume, start, goal, options)
-                   : PathResult{
-                         PathStatus::invalidRequest, {}, "plugin planner context is unavailable"};
 }
 
 class PluginTraversalCost final : public NavigationPathTraversalCostCalculator {
@@ -698,11 +687,13 @@ struct LoadingContext;
 
 } // namespace
 
-PathResult plugin_detail::invokeProviderPlanner(const BtsPluginPlannerDescriptor& descriptor,
-                                                Vec3 start,
-                                                Vec3 goal,
-                                                const QueryOptions& options) {
-    return invokePlanner(descriptor, nullptr, start, goal, options);
+PathResult plugin_detail::invokePlanner(const BtsPluginPlannerDescriptor& descriptor,
+                                        const Volume* volume,
+                                        Vec3 start,
+                                        Vec3 goal,
+                                        const QueryOptions& options) {
+    const auto snapshot = volume ? volume->immutableSnapshot() : nullptr;
+    return runPluginPlanner(descriptor, snapshot.get(), start, goal, options);
 }
 
 struct NavigationPluginHost::Impl {
@@ -746,14 +737,10 @@ registerPlanner(void* raw, const BtsPluginPlannerDescriptor* descriptor, std::ui
         || !validStructure(descriptor, plannerDescriptorV1Size) || !descriptor->plan
         || !copyString(descriptor->name))
         return failRegistration(context, "invalid planner descriptor");
-    auto adapter = std::make_shared<PluginPlannerContext>(
-        PluginPlannerContext{*descriptor, context->plugin->lifetime});
-    NavigationPlannerDescriptor registration;
-    registration.name = *copyString(descriptor->name);
-    registration.execute = &executePluginPlanner;
-    registration.context = adapter.get();
-    registration.lifetime = adapter;
-    const auto handle = context->services.planners->registerPlanner(std::move(registration));
+    auto registration = plugin_detail::makePlanner(*descriptor, context->plugin->lifetime);
+    if (!registration)
+        return failRegistration(context, "invalid planner descriptor");
+    const auto handle = context->services.planners->registerPlanner(std::move(*registration));
     if (!handle)
         return failRegistration(context, "planner registration failed");
     context->plugin->extensions.planners.push_back(*handle);

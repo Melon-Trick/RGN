@@ -26,6 +26,26 @@ int main(int argumentCount, char** arguments) {
     emit("pointer.size", sizeof(void*));
 
     if (!abi17) {
+        BTS_EMIT_SIZE(BtsNavigationPlannerSettings);
+        BTS_EMIT_OFFSET(BtsNavigationPlannerSettings, descriptor);
+        BTS_EMIT_OFFSET(BtsNavigationPlannerSettings, user_data);
+        BTS_EMIT_OFFSET(BtsNavigationPlannerSettings, retain);
+        BTS_EMIT_OFFSET(BtsNavigationPlannerSettings, release);
+        BTS_EMIT_SIZE(BtsPluginPlannerDescriptor);
+        BTS_EMIT_OFFSET(BtsPluginPlannerDescriptor, name);
+        BTS_EMIT_OFFSET(BtsPluginPlannerDescriptor, user_data);
+        BTS_EMIT_OFFSET(BtsPluginPlannerDescriptor, plan);
+        BTS_EMIT_SIZE(BtsPluginVolumeView);
+        BTS_EMIT_OFFSET(BtsPluginVolumeView, context);
+        BTS_EMIT_OFFSET(BtsPluginVolumeView, bounds);
+        BTS_EMIT_OFFSET(BtsPluginVolumeView, dimensions);
+        BTS_EMIT_OFFSET(BtsPluginVolumeView, voxel_size);
+        BTS_EMIT_OFFSET(BtsPluginVolumeView, revision);
+        BTS_EMIT_OFFSET(BtsPluginVolumeView, contains);
+        BTS_EMIT_OFFSET(BtsPluginVolumeView, occupied);
+        BTS_EMIT_OFFSET(BtsPluginVolumeView, clearance);
+        BTS_EMIT_OFFSET(BtsPluginVolumeView, voxel_center);
+        BTS_EMIT_OFFSET(BtsPluginPathRequest, volume);
         BTS_EMIT_SIZE(BtsNavigationProviderSettings);
         BTS_EMIT_OFFSET(BtsNavigationProviderSettings, descriptor);
         BTS_EMIT_OFFSET(BtsNavigationProviderSettings, user_data);
@@ -64,6 +84,20 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsPluginPathSummary, expanded_nodes);
         BTS_EMIT_OFFSET(BtsPluginPathSummary, line_of_sight_checks);
         BTS_EMIT_OFFSET(BtsPluginPathSummary, minimum_clearance);
+        BTS_EMIT_OFFSET(BtsNativeApi, planner_builtin);
+        BTS_EMIT_OFFSET(BtsNativeApi, planner_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, planner_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, planner_find_path);
+        BTS_EMIT_OFFSET(BtsNativeApi, planner_get_algorithm);
+        BTS_EMIT_OFFSET(BtsNativeApi, planner_copy_name);
+        BTS_EMIT_OFFSET(BtsNativeApi, planner_registry_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, planner_registry_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, planner_registry_register);
+        BTS_EMIT_OFFSET(BtsNativeApi, planner_registry_unregister);
+        BTS_EMIT_OFFSET(BtsNativeApi, planner_registry_resolve);
+        BTS_EMIT_OFFSET(BtsNativeApi, planner_registry_contains);
+        BTS_EMIT_OFFSET(BtsNativeApi, planner_registry_get_count);
+        BTS_EMIT_OFFSET(BtsNativeApi, planner_registry_clear);
         BTS_EMIT_OFFSET(BtsNativeApi, provider_create);
         BTS_EMIT_OFFSET(BtsNativeApi, provider_destroy);
         BTS_EMIT_OFFSET(BtsNativeApi, provider_find_path);

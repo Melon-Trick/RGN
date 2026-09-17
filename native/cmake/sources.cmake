@@ -22,6 +22,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_smoothing_strategy.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_motion_model.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_provider.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_planner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_motion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_steering.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_avoidance.cpp"
@@ -205,6 +206,7 @@ set(BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES
 set(BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/plugins/plugin_motion_model.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/plugins/plugin_navigation_provider.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/plugins/plugin_navigation_planner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/plugins/navigation_plugin_host.cpp")
 
 set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES

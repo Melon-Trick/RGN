@@ -1,16 +1,13 @@
 package fr.vriege.beyondthestar.navigation.models;
 
-import static java.lang.foreign.ValueLayout.JAVA_BYTE;
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
-
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeMotionMemory;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import java.nio.charset.StandardCharsets;
 
 /** Retained stateless dynamics. Host code still owns collision/contact and applies the returned state.
  * Do not race destruction against another operation. Independent retained handles may step concurrently. */
@@ -52,14 +49,7 @@ public final class MotionModel extends NativeResource {
      * @return model name
      */
     public String name() {
-        try (Arena arena = Arena.ofConfined()) {
-            var count = arena.allocate(JAVA_LONG);
-            nativeFunctions().motionModelCopyName(handle(), MemorySegment.NULL, 0, count);
-            long size = count.get(JAVA_LONG, 0);
-            var data = arena.allocate(Math.max(1, size));
-            nativeFunctions().motionModelCopyName(handle(), data, size, count);
-            return new String(data.asSlice(0, size).toArray(JAVA_BYTE), StandardCharsets.UTF_8);
-        }
+        return NativeHandles.name(handle(), nativeFunctions()::motionModelCopyName);
     }
 
     @Override

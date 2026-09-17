@@ -1,12 +1,16 @@
 package fr.vriege.beyondthestar.navigation.providers;
 
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.world.VolumeQueryView;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 
 /** Value policy with execution control scoped to the callback's thread and lifetime. */
 public final class ProviderRequest implements AutoCloseable {
     private final PathQuery query;
+    private final Optional<VolumeQueryView> volume;
     private final float slopeWeight, actionWeight;
     private final long attachedFeatures, budget, started = System.nanoTime();
     private final BooleanSupplier cancelled;
@@ -28,6 +32,26 @@ public final class ProviderRequest implements AutoCloseable {
             long attachedFeatures,
             long budget,
             BooleanSupplier cancelled) {
+        this(query, slopeWeight, actionWeight, attachedFeatures, budget, cancelled, guard -> Optional.empty());
+    }
+    /** Creates a callback-scoped query with an optional volume adapter.
+     * @param query value policy
+     * @param slopeWeight vertical cost
+     * @param actionWeight action cost
+     * @param attachedFeatures owner mask
+     * @param budget remaining time
+     * @param cancelled cancellation probe
+     * @param volumeFactory borrowed view factory
+     * @hidden */
+    public ProviderRequest(
+            PathQuery query,
+            float slopeWeight,
+            float actionWeight,
+            long attachedFeatures,
+            long budget,
+            BooleanSupplier cancelled,
+            Function<Runnable, Optional<VolumeQueryView>> volumeFactory) {
+        this.volume = Objects.requireNonNull(volumeFactory.apply(this::requireActive));
         this.query = Objects.requireNonNull(query);
         this.slopeWeight = slopeWeight;
         this.actionWeight = actionWeight;
@@ -58,6 +82,13 @@ public final class ProviderRequest implements AutoCloseable {
      */
     public long attachedFeatures() {
         return attachedFeatures;
+    }
+
+    /** Returns the read-only volume for a planner callback; providers have no volume.
+     * @return view usable only on this callback thread, before callback return */
+    public Optional<VolumeQueryView> volume() {
+        requireActive();
+        return volume;
     }
 
     private void requireActive() {

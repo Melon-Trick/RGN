@@ -25,8 +25,22 @@ import java.util.Objects;
 /** Strongly typed downcalls for ABI 1.37. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 40;
+    private static final int REQUIRED_ABI_MINOR = 41;
 
+    private final MethodHandle plannerBuiltin,
+            plannerCreate,
+            plannerDestroy,
+            plannerFindPath,
+            plannerGetAlgorithm,
+            plannerCopyName,
+            plannerRegistryCreate,
+            plannerRegistryDestroy,
+            plannerRegistryRegister,
+            plannerRegistryUnregister,
+            plannerRegistryResolve,
+            plannerRegistryContains,
+            plannerRegistryGetCount,
+            plannerRegistryClear;
     private final MethodHandle providerCreate, providerDestroy, providerFindPath, engineAddProvider;
     private final Path library;
     private final MethodHandle motionModelCopyName;
@@ -361,6 +375,27 @@ public final class NativeFunctions {
         groundDestroy = bind(linker, dispatch, NativeAbi.Api.GROUND_DESTROY, ofVoid(ADDRESS));
         groundGetInfo = bind(linker, dispatch, NativeAbi.Api.GROUND_GET_INFO, ofInt(ADDRESS, ADDRESS));
         groundFindPath = bind(linker, dispatch, NativeAbi.Api.GROUND_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        plannerBuiltin = bind(linker, dispatch, NativeAbi.Api.PLANNER_BUILTIN, ofInt(JAVA_INT, ADDRESS));
+        plannerCreate = bind(linker, dispatch, NativeAbi.Api.PLANNER_CREATE, ofInt(ADDRESS, ADDRESS));
+        plannerDestroy = bind(linker, dispatch, NativeAbi.Api.PLANNER_DESTROY, ofVoid(ADDRESS));
+        plannerFindPath =
+                bind(linker, dispatch, NativeAbi.Api.PLANNER_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        plannerGetAlgorithm = bind(linker, dispatch, NativeAbi.Api.PLANNER_GET_ALGORITHM, ofInt(ADDRESS, ADDRESS));
+        plannerCopyName =
+                bind(linker, dispatch, NativeAbi.Api.PLANNER_COPY_NAME, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        plannerRegistryCreate = bind(linker, dispatch, NativeAbi.Api.PLANNER_REGISTRY_CREATE, ofInt(ADDRESS));
+        plannerRegistryDestroy = bind(linker, dispatch, NativeAbi.Api.PLANNER_REGISTRY_DESTROY, ofVoid(ADDRESS));
+        plannerRegistryRegister =
+                bind(linker, dispatch, NativeAbi.Api.PLANNER_REGISTRY_REGISTER, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        plannerRegistryUnregister =
+                bind(linker, dispatch, NativeAbi.Api.PLANNER_REGISTRY_UNREGISTER, ofInt(ADDRESS, JAVA_LONG));
+        plannerRegistryResolve =
+                bind(linker, dispatch, NativeAbi.Api.PLANNER_REGISTRY_RESOLVE, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        plannerRegistryContains =
+                bind(linker, dispatch, NativeAbi.Api.PLANNER_REGISTRY_CONTAINS, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        plannerRegistryGetCount =
+                bind(linker, dispatch, NativeAbi.Api.PLANNER_REGISTRY_GET_COUNT, ofInt(ADDRESS, ADDRESS));
+        plannerRegistryClear = bind(linker, dispatch, NativeAbi.Api.PLANNER_REGISTRY_CLEAR, ofInt(ADDRESS));
         providerCreate = bind(linker, dispatch, NativeAbi.Api.PROVIDER_CREATE, ofInt(ADDRESS, ADDRESS));
         providerDestroy = bind(linker, dispatch, NativeAbi.Api.PROVIDER_DESTROY, ofVoid(ADDRESS));
         providerFindPath = bind(linker, dispatch, NativeAbi.Api.PROVIDER_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS));
@@ -854,6 +889,63 @@ public final class NativeFunctions {
 
     public MemorySegment motionModelSixDof(MemorySegment a0, Arena arena) {
         return outputHandle(motionModelSixDof, "motion model", arena, a0);
+    }
+
+    public MemorySegment plannerBuiltin(int algorithm, Arena arena) {
+        return outputHandle(plannerBuiltin, "planner", arena, algorithm);
+    }
+
+    public MemorySegment plannerCreate(MemorySegment settings, Arena arena) {
+        return outputHandle(plannerCreate, "planner", arena, settings);
+    }
+
+    public void plannerDestroy(MemorySegment handle) {
+        voidCall(plannerDestroy, handle);
+    }
+
+    public MemorySegment plannerFindPath(
+            MemorySegment planner, MemorySegment volume, MemorySegment query, Arena arena) {
+        return NativeCallbackOwner.invoke(() -> outputHandle(plannerFindPath, "path", arena, planner, volume, query));
+    }
+
+    public void plannerGetAlgorithm(MemorySegment planner, MemorySegment output) {
+        check(intCall(plannerGetAlgorithm, planner, output));
+    }
+
+    public void plannerCopyName(MemorySegment planner, MemorySegment output, long capacity, MemorySegment count) {
+        check(intCall(plannerCopyName, planner, output, capacity, count));
+    }
+
+    public MemorySegment plannerRegistryCreate(Arena arena) {
+        return outputHandle(plannerRegistryCreate, "planner registry", arena);
+    }
+
+    public void plannerRegistryDestroy(MemorySegment handle) {
+        voidCall(plannerRegistryDestroy, handle);
+    }
+
+    public void plannerRegistryRegister(MemorySegment registry, MemorySegment planner, MemorySegment output) {
+        check(intCall(plannerRegistryRegister, registry, planner, output));
+    }
+
+    public int plannerRegistryUnregister(MemorySegment registry, long id) {
+        return intCall(plannerRegistryUnregister, registry, id);
+    }
+
+    public int plannerRegistryResolve(MemorySegment registry, long id, MemorySegment output) {
+        return intCall(plannerRegistryResolve, registry, id, output);
+    }
+
+    public void plannerRegistryContains(MemorySegment registry, long id, MemorySegment output) {
+        check(intCall(plannerRegistryContains, registry, id, output));
+    }
+
+    public void plannerRegistryGetCount(MemorySegment registry, MemorySegment output) {
+        check(intCall(plannerRegistryGetCount, registry, output));
+    }
+
+    public void plannerRegistryClear(MemorySegment registry) {
+        check(intCall(plannerRegistryClear, registry));
     }
 
     public MemorySegment providerCreate(MemorySegment settings, Arena arena) {

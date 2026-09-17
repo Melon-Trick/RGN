@@ -1,6 +1,7 @@
 #include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
 #include <beyond_the_stars/engine/registry/navigation_motion_model_registry.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/native_registry_helpers.h>
 #include <beyond_the_stars/ffi/retained_host_callback.h>
 #include <beyond_the_stars/motion/models/motion_model_validation.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
@@ -152,13 +153,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_step(const BtsMotionModel* 
 }
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_motion_model_registry_create(BtsMotionModelRegistry** output) {
-    if (!output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null registry output");
-    *output = nullptr;
-    return protect([&]() -> BtsNavigationStatus {
-        *output = new BtsMotionModelRegistry();
-        return BTS_NAVIGATION_SUCCESS;
-    });
+    return createRegistry(output);
 }
 void BTS_NATIVE_CALL bts_motion_model_registry_destroy(BtsMotionModelRegistry* registry) {
     delete registry;
@@ -216,11 +211,6 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_registry_copy_ids(
 }
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_motion_model_registry_clear(BtsMotionModelRegistry* registry) {
-    if (!registry)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null model registry");
-    return protect([&]() -> BtsNavigationStatus {
-        registry->value.clear();
-        return BTS_NAVIGATION_SUCCESS;
-    });
+    return clearRegistry(registry);
 }
 }

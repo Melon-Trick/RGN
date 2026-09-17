@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 40,
+    BTS_NATIVE_ABI_VERSION_MINOR = 41,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -2478,6 +2478,56 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_find_
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_add_provider(
     BtsNavigationEngine*, const BtsNavigationProvider*, BtsNavigationEngineRegionInfo*);
 
+/** ABI 1.41: retained Volume planner extensions using the common plugin request/writer. */
+typedef struct BtsNavigationPlanner BtsNavigationPlanner;
+typedef struct BtsNavigationPlannerRegistry BtsNavigationPlannerRegistry;
+struct BtsPluginPlannerDescriptor;
+typedef struct BtsNavigationPlannerSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    const struct BtsPluginPlannerDescriptor* descriptor;
+    void* user_data;
+    void(BTS_NATIVE_CALL* retain)(void*);
+    void(BTS_NATIVE_CALL* release)(void*);
+} BtsNavigationPlannerSettings;
+#define BTS_NAVIGATION_PLANNER_SETTINGS_INIT                                                       \
+    {sizeof(BtsNavigationPlannerSettings), BTS_NATIVE_STRUCT_VERSION_1, NULL, NULL, NULL, NULL}
+/** Selects one built-in search; its algorithm takes precedence over the query selection. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_builtin(
+    BtsNavigationSearchAlgorithm algorithm, BtsNavigationPlanner** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_create(
+    const BtsNavigationPlannerSettings* settings, BtsNavigationPlanner** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_planner_destroy(BtsNavigationPlanner* planner);
+/** Host planners read an immutable Volume snapshot and retain callback owners through return. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_planner_find_path(const BtsNavigationPlanner* planner,
+                                 const BtsNavigationVolume* volume,
+                                 const BtsNavigationPathQuery* query,
+                                 BtsNavigationPath** output);
+/** Returns a BTS_SEARCH_* value, or zero for a host implementation. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_get_algorithm(
+    const BtsNavigationPlanner* planner, BtsNavigationSearchAlgorithm* algorithm);
+/** Copies UTF-8 bytes without a terminator; null output/capacity zero queries the byte count. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_copy_name(
+    const BtsNavigationPlanner* planner, char* output, size_t capacity, size_t* count);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_planner_registry_create(BtsNavigationPlannerRegistry** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_navigation_planner_registry_destroy(BtsNavigationPlannerRegistry* registry);
+/** Handles encode index/generation and are meaningful only in their issuing registry. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_registry_register(
+    BtsNavigationPlannerRegistry* registry, const BtsNavigationPlanner* planner, uint64_t* handle);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_planner_registry_unregister(BtsNavigationPlannerRegistry* registry, uint64_t handle);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_registry_resolve(
+    const BtsNavigationPlannerRegistry* registry, uint64_t handle, BtsNavigationPlanner** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_registry_contains(
+    const BtsNavigationPlannerRegistry* registry, uint64_t handle, uint32_t* found);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_registry_get_count(
+    const BtsNavigationPlannerRegistry* registry, uint64_t* count);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_planner_registry_clear(BtsNavigationPlannerRegistry* registry);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -2911,6 +2961,41 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_add_provider)(BtsNavigationEngine*,
                                                               const BtsNavigationProvider*,
                                                               BtsNavigationEngineRegionInfo*);
+    /** ABI 1.41 tail: retained planners and generational registries. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* planner_builtin)(BtsNavigationSearchAlgorithm algorithm,
+                                                          BtsNavigationPlanner** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* planner_create)(
+        const BtsNavigationPlannerSettings* settings, BtsNavigationPlanner** output);
+    void(BTS_NATIVE_CALL* planner_destroy)(BtsNavigationPlanner* planner);
+    BtsNavigationStatus(BTS_NATIVE_CALL* planner_find_path)(const BtsNavigationPlanner* planner,
+                                                            const BtsNavigationVolume* volume,
+                                                            const BtsNavigationPathQuery* query,
+                                                            BtsNavigationPath** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* planner_get_algorithm)(
+        const BtsNavigationPlanner* planner, BtsNavigationSearchAlgorithm* algorithm);
+    BtsNavigationStatus(BTS_NATIVE_CALL* planner_copy_name)(const BtsNavigationPlanner* planner,
+                                                            char* output,
+                                                            size_t capacity,
+                                                            size_t* count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* planner_registry_create)(
+        BtsNavigationPlannerRegistry** output);
+    void(BTS_NATIVE_CALL* planner_registry_destroy)(BtsNavigationPlannerRegistry* registry);
+    BtsNavigationStatus(BTS_NATIVE_CALL* planner_registry_register)(
+        BtsNavigationPlannerRegistry* registry,
+        const BtsNavigationPlanner* planner,
+        uint64_t* handle);
+    BtsNavigationStatus(BTS_NATIVE_CALL* planner_registry_unregister)(
+        BtsNavigationPlannerRegistry* registry, uint64_t handle);
+    BtsNavigationStatus(BTS_NATIVE_CALL* planner_registry_resolve)(
+        const BtsNavigationPlannerRegistry* registry,
+        uint64_t handle,
+        BtsNavigationPlanner** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* planner_registry_contains)(
+        const BtsNavigationPlannerRegistry* registry, uint64_t handle, uint32_t* found);
+    BtsNavigationStatus(BTS_NATIVE_CALL* planner_registry_get_count)(
+        const BtsNavigationPlannerRegistry* registry, uint64_t* count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* planner_registry_clear)(
+        BtsNavigationPlannerRegistry* registry);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

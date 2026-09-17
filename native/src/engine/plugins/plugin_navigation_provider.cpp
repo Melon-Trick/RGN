@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/plugins/plugin_descriptor.h>
 #include <beyond_the_stars/engine/plugins/plugin_navigation_provider.h>
+#include <beyond_the_stars/engine/plugins/plugin_path_query.h>
 #include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -106,7 +107,7 @@ public:
                                            descriptor_.name,
                                            descriptor_.user_data,
                                            descriptor_.plan};
-        auto result = plugin_detail::invokeProviderPlanner(planner, start, goal, options);
+        auto result = plugin_detail::invokePlanner(planner, nullptr, start, goal, options);
         const auto after = readRevision();
         if (!after)
             return {PathStatus::invalidRequest, {}, "plugin provider revision failed"};
