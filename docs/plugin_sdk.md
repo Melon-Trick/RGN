@@ -83,6 +83,11 @@ occupancy, clearance and voxel-center queries. They append value-based path
 points through a host-owned writer. No internal `Volume`, `Path`, container or
 allocator crosses the ABI.
 
+Plugin API 1.3 appends a checked revision callback. An error cannot be accepted
+as revision zero by the shared caches and route publication guards. Native ABI
+1.40 exposes retained host providers in C and Java through the same adapter;
+see [host providers and limits](host_navigation_providers.md).
+
 Plugin API 1.2 appends the complete value policy to path requests and adds copied query
 capabilities plus a revision callback to provider descriptors. The host rejects attached
 native policies/observers until invocation ports exist; selecting plugin policies for built-in

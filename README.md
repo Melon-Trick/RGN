@@ -16,6 +16,11 @@ Motion models now share their host extension contract across C++, C and Java:
 vehicle/6-DoF configuration, custom callbacks and retained registries (ABI 1.39).
 [Examples and integration scope](docs/motion_models.md).
 
+[Host navigation providers](docs/host_navigation_providers.md) can be supplied
+from Java or C, queried directly and retained by the Engine (ABI 1.40).
+Plugin and host adapters share validation, capabilities and checked revisions.
+
+
 BeyondTheStars is an engine-agnostic navigation stack. The repository contains
 its C++20 implementation as the `native` package, a Java 25+ SDK under
 `bindings/java`, and engine/game adapters under `platforms`. The Java package

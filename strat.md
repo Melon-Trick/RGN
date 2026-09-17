@@ -1,5 +1,21 @@
 # StratÃ©gie BeyondTheStars
 
+## Providers hôtes et révisions vérifiées — 17 septembre 2026
+
+Réutiliser l'adaptateur de plugins pour la création C/Java et conserver ses
+propriétaires dans l'Engine. Une erreur de révision traverse désormais le contrat
+commun ; elle ne devient ni un cache hit ni une publication valide. Les repères
+mobiles combinent leurs changements de pose et de source dans une génération
+monotone de requête. Deux invalidations manquantes sont reproduites avant/après.
+[Contrat](docs/host_navigation_providers.md).
+
+Prochaine migration ARCH-001 : writer complet et invocation des politiques,
+ports hôtes de planners, puis loaders/archives et consommateur éditeur. La
+création de providers est disponible ; les migrations restantes gardent des
+critères propres. Le rejeu actuel passe les 21 comparatifs historiques ; conserver néanmoins
+les résultats antérieurs indéterminés sous REG-002.
+
+
 ## Contrat des plugins — 17 septembre 2026
 
 La politique de valeur circule maintenant dans les deux sens avec une table de
@@ -12,9 +28,9 @@ Le comparatif reste à 20/21 : contrôle référence/référence multi-domain
 indéterminé. Conserver les distributions et l'enquête REG-002 ; ne pas confondre
 candidat sous la limite et campagne de performance acceptée.
 
-Prochaine action ARCH-001 : exposer des ports hôtes C/Java retenus pour providers
-et planners, leurs services de callbacks et le résultat complet ; poursuivre les
-loaders/archives puis le consommateur éditeur. Ne pas confondre la capture des
+Ce lot préparait les ports hôtes C/Java. La création de providers est maintenant
+exposée ; leurs services de callbacks, le résultat complet et les planners restent
+à compléter, puis les loaders/archives et le consommateur éditeur. Ne pas confondre la capture des
 options avec l'exécution des politiques ni annoncer l'unification terminée.
 
 ## Modèles de mouvement partagés — 17 septembre 2026

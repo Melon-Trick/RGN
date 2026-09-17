@@ -5,13 +5,24 @@ Product `0.2.x` may continue to improve its C++ source API, while the exported
 C ABI has its own append-only `1.x` contract. Java, JavaScript, Rust, C#, Python
 and other bindings should target the C ABI, not the compiler-specific C++ ABI.
 
+## ABI 1.40 — providers hôtes
+
+Quatre entrées s'ajoutent à la fin du dispatch : création, destruction, recherche
+et inscription Engine d'un provider retenu. Table 64 bits : 1 336 octets,
+163 fonctions. Les préfixes précédents et les requêtes embarquées sont inchangés.
+Le SDK Java requiert désormais 1.40. L'API plugins 1.3 conserve séparément sa
+compatibilité de descripteurs et ajoute un callback de révision avec statut.
+Les extensions C++ doivent être recompilées pour le nouveau virtual
+`queryRevision()` ; la stabilité binaire garantie est celle du contrat C.
+[Contrat et limites](host_navigation_providers.md).
+
 ## ABI 1.39 — modèles de mouvement
 
 Treize entrées sont ajoutées à la table : 159 fonctions, 1 304 octets sur 64 bits.
 Les modèles véhicule/6-DoF, callbacks hôtes, appels de simulation et registres
 possédés partagent le contrat des plugins existants. Les anciens tags et layouts
 `BtsPluginMotion*` restent disponibles via les alias `BtsMotion*` ; le préfixe 1.7
-est inchangé. Le SDK Java requiert 1.39. [Contrat et erreurs](motion_models.md).
+est inchangé. Le SDK Java de ce lot requiert 1.39. [Contrat et erreurs](motion_models.md).
 
 ## ABI 1.38 — stratégies de lissage
 

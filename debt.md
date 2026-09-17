@@ -424,6 +424,19 @@ certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 ## ARCH-001 — Finir la séparation sémantique Navigation / Planning
 
+Lot providers hôtes du 17 septembre : création et inscription C/Java retenues,
+writer de points partagé avec les plugins, requêtes de valeur complètes et
+révisions vérifiées. Le cache, les lectures multi-domaines et les publications
+ne confondent plus révision indisponible et zéro. Les repères invalident leurs
+entrées lorsque leur pose ou leur source change ; deux défauts reproduits avec
+`f442e073`. Windows 144/144, minimal 84/84 et Java passent ; onze unités clang-tidy
+sans diagnostic. Les 21 comparatifs historiques passent, avec contrôles
+référence/référence et seuils inchangés. L’ancien écart REG-002 reste conservé.
+Windows 740 sur `engine-setup` corrigé par manifeste asInvoker.
+[Contrat](docs/host_navigation_providers.md), [preuves](test/benchmarks/reports/provider-host-20260917/README.md).
+Le writer complet, les services d'invocation, planners, loaders/archives et le
+consommateur éditeur restent ouverts ; l'ABI n'expose pas encore tous les ports.
+
 Lot contrat des plugins du 17 septembre : table commune des paramètres C,
 politiques de valeur complètes dans les callbacks, capacités/révisions et anciens
 descripteurs plus courts. Quatre défauts reproduits contre `f442e073` : erreur du
@@ -437,8 +450,8 @@ Le candidat est à 33,59 ms ; le temps natif des requêtes reste voisin de 16 ms
 La cause du surplus autour du processus n'est pas établie. Pas de relance ni de
 seuil modifié ; aucun gain de performance revendiqué (REG-002).
 [Contrat](docs/plugin_query_contract.md), [preuves](test/benchmarks/reports/plugin-query-20260917/README.md).
-Création hôte C/Java, invocations de callbacks, writer complet, loaders/archives
-et consommation par l'éditeur restent ouverts sous ce ticket.
+La création de providers hôtes est traitée dans le lot suivant. Les autres
+ports et le writer complet restent ouverts sous ce ticket.
 
 Lot modèles physiques du 17 septembre : véhicule, 6-DoF, callbacks et registres
 retenus partagent leur contrat C++/C/Java (ABI 1.39, 159 fonctions). Configuration
