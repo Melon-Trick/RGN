@@ -1,5 +1,22 @@
 # StratÃ©gie BeyondTheStars
 
+## Contrat des plugins — 17 septembre 2026
+
+La politique de valeur circule maintenant dans les deux sens avec une table de
+conversion commune. L'adaptateur valide les résultats et garde la révision du
+provider ; il refuse les propriétaires de politiques qu'il ne peut pas invoquer.
+L'API de plugins 1.2 reste distincte de l'ABI hôte 1.39. Les quatre régressions
+échouent contre la bibliothèque conservée et passent avec le correctif.
+[Contrat](docs/plugin_query_contract.md).
+Le comparatif reste à 20/21 : contrôle référence/référence multi-domain
+indéterminé. Conserver les distributions et l'enquête REG-002 ; ne pas confondre
+candidat sous la limite et campagne de performance acceptée.
+
+Prochaine action ARCH-001 : exposer des ports hôtes C/Java retenus pour providers
+et planners, leurs services de callbacks et le résultat complet ; poursuivre les
+loaders/archives puis le consommateur éditeur. Ne pas confondre la capture des
+options avec l'exécution des politiques ni annoncer l'unification terminée.
+
 ## Modèles de mouvement partagés — 17 septembre 2026
 
 Réutiliser l'adaptateur des plugins pour les callbacks hôtes, avec le même état,

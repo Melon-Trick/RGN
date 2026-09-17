@@ -66,6 +66,13 @@ une abstraction supplémentaire. Aucune garantie de zéro code mort global.
 
 ### Prochaines migrations identifiées
 
+Le contrat des plugins 1.2 transmet les 32 valeurs de la politique native (30
+champs C communs, pente/action séparés), plus les métadonnées de providers.
+Quatre refus sont corrigés, avec preuves avant/après. Ce lot ne crée aucun port
+Java de provider/planner et n'expose pas encore tout `Path` au writer ; les
+propriétaires de politiques sans service d'invocation sont refusés.
+[Contrat](plugin_query_contract.md), [preuves](../test/benchmarks/reports/plugin-query-20260917/README.md).
+
 Contexte spatial de recherche migré : [politiques communes](query_policies.md),
 filtres/coûts/heuristiques Ground/Surface/Volume, C/Java et ownership en file.
 Contrats, lissage, repères, coûts nuls et interruptions vérifiés dans le

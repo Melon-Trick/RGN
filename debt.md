@@ -424,6 +424,22 @@ certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 ## ARCH-001 — Finir la séparation sémantique Navigation / Planning
 
+Lot contrat des plugins du 17 septembre : table commune des paramètres C,
+politiques de valeur complètes dans les callbacks, capacités/révisions et anciens
+descripteurs plus courts. Quatre défauts reproduits contre `f442e073` : erreur du
+writer ignorée, longueur infinie, options invalides et politiques natives ignorées.
+Les demandes sans port d'invocation sont refusées. Windows 143/143, minimal 83/83,
+Java complet/minimal et cinq unités clang-tidy passent ; le premier échec du
+nouveau test de rollback est conservé (mauvais code d'erreur attendu).
+Comparatif : 20/21 concluants ; `multi-domain` indéterminé, car deux séries du
+même binaire de référence donnent 33,98 et 39,63 ms (limite 38,98 ms).
+Le candidat est à 33,59 ms ; le temps natif des requêtes reste voisin de 16 ms.
+La cause du surplus autour du processus n'est pas établie. Pas de relance ni de
+seuil modifié ; aucun gain de performance revendiqué (REG-002).
+[Contrat](docs/plugin_query_contract.md), [preuves](test/benchmarks/reports/plugin-query-20260917/README.md).
+Création hôte C/Java, invocations de callbacks, writer complet, loaders/archives
+et consommation par l'éditeur restent ouverts sous ce ticket.
+
 Lot modèles physiques du 17 septembre : véhicule, 6-DoF, callbacks et registres
 retenus partagent leur contrat C++/C/Java (ABI 1.39, 159 fonctions). Configuration
 complète et 38 valeurs par défaut générées ; validation des requêtes/résultats et
