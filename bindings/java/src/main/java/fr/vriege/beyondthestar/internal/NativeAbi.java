@@ -2,8 +2,54 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.48. */
+/** Canonical 64-bit memory contract for native ABI 1.49. */
 public final class NativeAbi {
+    public static final class StreamingSettings {
+        public static final int SIZE = 40;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_LOADED_CHUNKS = 8;
+        public static final long MEMORY_BUDGET_BYTES = 16;
+        public static final long MAXIMUM_CONNECTION_GAP = 24;
+        public static final long RESERVED = 28;
+        public static final long EVENTS = 32;
+    }
+
+    public static final class ChunkLoaderSettings {
+        public static final int SIZE = 80;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long ID = 8;
+        public static final long BOUNDS = 16;
+        public static final long ESTIMATED_BYTES = 40;
+        public static final long USER_DATA = 48;
+        public static final long LOAD = 56;
+        public static final long RETAIN = 64;
+        public static final long RELEASE = 72;
+    }
+
+    public static final class StreamingInvoker {
+        public static final int SIZE = 32;
+        public static final long ID = 0;
+        public static final long POSITION = 8;
+        public static final long LOAD_RADIUS = 20;
+        public static final long UNLOAD_RADIUS = 24;
+        public static final long RESERVED = 28;
+    }
+
+    public static final class StreamingStats {
+        public static final int SIZE = 64;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long REGISTERED_CHUNKS = 8;
+        public static final long LOADED_CHUNKS = 16;
+        public static final long LOADED_VOLUMES = 24;
+        public static final long ESTIMATED_LOADED_BYTES = 32;
+        public static final long LOAD_COUNT = 40;
+        public static final long UNLOAD_COUNT = 48;
+        public static final long FAILED_LOAD_COUNT = 56;
+    }
+
     public static final class PathDataPoint {
         public static final int SIZE = 80;
         public static final long POSITION = 0;
@@ -378,7 +424,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1560;
+        public static final int NATIVE_API = 1680;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -670,6 +716,22 @@ public final class NativeAbi {
     }
 
     public static final class Api {
+        public static final long CHUNK_CREATE = 1560;
+        public static final long CHUNK_DESTROY = 1568;
+        public static final long CHUNK_LOAD_COMPLETE = 1576;
+        public static final long STREAMING_CREATE = 1584;
+        public static final long STREAMING_DESTROY = 1592;
+        public static final long STREAMING_REGISTER_CHUNK = 1600;
+        public static final long STREAMING_UNREGISTER_CHUNK = 1608;
+        public static final long STREAMING_ADD_INVOKER = 1616;
+        public static final long STREAMING_UPDATE_INVOKER = 1624;
+        public static final long STREAMING_REMOVE_INVOKER = 1632;
+        public static final long STREAMING_UPDATE = 1640;
+        public static final long STREAMING_CLEAR = 1648;
+        public static final long STREAMING_GET_STATS = 1656;
+        public static final long STREAMING_LOADED_CHUNKS = 1664;
+        public static final long STREAMING_CAPTURE_SNAPSHOT = 1672;
+
         public static final long PATH_CREATE_DATA = 1536, PATH_CAPTURE_DATA = 1544, PATH_DATA_DESTROY = 1552;
         public static final long PLANNER_BUILTIN = 1336;
         public static final long PLANNER_CREATE = 1344;
@@ -1564,6 +1626,57 @@ public final class NativeAbi {
     /** Returns every native layout value directly consumed by the Java binding. */
     public static Map<String, Long> contract() {
         return Map.ofEntries(
+                entry("BtsNativeApi.chunk_create", Api.CHUNK_CREATE),
+                entry("BtsNativeApi.chunk_destroy", Api.CHUNK_DESTROY),
+                entry("BtsNativeApi.chunk_load_complete", Api.CHUNK_LOAD_COMPLETE),
+                entry("BtsNativeApi.streaming_create", Api.STREAMING_CREATE),
+                entry("BtsNativeApi.streaming_destroy", Api.STREAMING_DESTROY),
+                entry("BtsNativeApi.streaming_register_chunk", Api.STREAMING_REGISTER_CHUNK),
+                entry("BtsNativeApi.streaming_unregister_chunk", Api.STREAMING_UNREGISTER_CHUNK),
+                entry("BtsNativeApi.streaming_add_invoker", Api.STREAMING_ADD_INVOKER),
+                entry("BtsNativeApi.streaming_update_invoker", Api.STREAMING_UPDATE_INVOKER),
+                entry("BtsNativeApi.streaming_remove_invoker", Api.STREAMING_REMOVE_INVOKER),
+                entry("BtsNativeApi.streaming_update", Api.STREAMING_UPDATE),
+                entry("BtsNativeApi.streaming_clear", Api.STREAMING_CLEAR),
+                entry("BtsNativeApi.streaming_get_stats", Api.STREAMING_GET_STATS),
+                entry("BtsNativeApi.streaming_loaded_chunks", Api.STREAMING_LOADED_CHUNKS),
+                entry("BtsNativeApi.streaming_capture_snapshot", Api.STREAMING_CAPTURE_SNAPSHOT),
+                entry("BtsNavigationStreamingSettings.size", StreamingSettings.SIZE),
+                entry("BtsNavigationStreamingSettings.struct_size", StreamingSettings.STRUCT_SIZE),
+                entry("BtsNavigationStreamingSettings.struct_version", StreamingSettings.STRUCT_VERSION),
+                entry("BtsNavigationStreamingSettings.maximum_loaded_chunks", StreamingSettings.MAXIMUM_LOADED_CHUNKS),
+                entry("BtsNavigationStreamingSettings.memory_budget_bytes", StreamingSettings.MEMORY_BUDGET_BYTES),
+                entry(
+                        "BtsNavigationStreamingSettings.maximum_connection_gap",
+                        StreamingSettings.MAXIMUM_CONNECTION_GAP),
+                entry("BtsNavigationStreamingSettings.reserved", StreamingSettings.RESERVED),
+                entry("BtsNavigationStreamingSettings.events", StreamingSettings.EVENTS),
+                entry("BtsNavigationChunkLoaderSettings.size", ChunkLoaderSettings.SIZE),
+                entry("BtsNavigationChunkLoaderSettings.struct_size", ChunkLoaderSettings.STRUCT_SIZE),
+                entry("BtsNavigationChunkLoaderSettings.struct_version", ChunkLoaderSettings.STRUCT_VERSION),
+                entry("BtsNavigationChunkLoaderSettings.id", ChunkLoaderSettings.ID),
+                entry("BtsNavigationChunkLoaderSettings.bounds", ChunkLoaderSettings.BOUNDS),
+                entry("BtsNavigationChunkLoaderSettings.estimated_bytes", ChunkLoaderSettings.ESTIMATED_BYTES),
+                entry("BtsNavigationChunkLoaderSettings.user_data", ChunkLoaderSettings.USER_DATA),
+                entry("BtsNavigationChunkLoaderSettings.load", ChunkLoaderSettings.LOAD),
+                entry("BtsNavigationChunkLoaderSettings.retain", ChunkLoaderSettings.RETAIN),
+                entry("BtsNavigationChunkLoaderSettings.release", ChunkLoaderSettings.RELEASE),
+                entry("BtsNavigationStreamingInvoker.size", StreamingInvoker.SIZE),
+                entry("BtsNavigationStreamingInvoker.id", StreamingInvoker.ID),
+                entry("BtsNavigationStreamingInvoker.position", StreamingInvoker.POSITION),
+                entry("BtsNavigationStreamingInvoker.load_radius", StreamingInvoker.LOAD_RADIUS),
+                entry("BtsNavigationStreamingInvoker.unload_radius", StreamingInvoker.UNLOAD_RADIUS),
+                entry("BtsNavigationStreamingInvoker.reserved", StreamingInvoker.RESERVED),
+                entry("BtsNavigationStreamingStats.size", StreamingStats.SIZE),
+                entry("BtsNavigationStreamingStats.struct_size", StreamingStats.STRUCT_SIZE),
+                entry("BtsNavigationStreamingStats.struct_version", StreamingStats.STRUCT_VERSION),
+                entry("BtsNavigationStreamingStats.registered_chunks", StreamingStats.REGISTERED_CHUNKS),
+                entry("BtsNavigationStreamingStats.loaded_chunks", StreamingStats.LOADED_CHUNKS),
+                entry("BtsNavigationStreamingStats.loaded_volumes", StreamingStats.LOADED_VOLUMES),
+                entry("BtsNavigationStreamingStats.estimated_loaded_bytes", StreamingStats.ESTIMATED_LOADED_BYTES),
+                entry("BtsNavigationStreamingStats.load_count", StreamingStats.LOAD_COUNT),
+                entry("BtsNavigationStreamingStats.unload_count", StreamingStats.UNLOAD_COUNT),
+                entry("BtsNavigationStreamingStats.failed_load_count", StreamingStats.FAILED_LOAD_COUNT),
                 entry("BtsNativeApi.path_data_destroy", Api.PATH_DATA_DESTROY),
                 entry("BtsNativeApi.path_capture_data", Api.PATH_CAPTURE_DATA),
                 entry("BtsNativeApi.path_create_data", Api.PATH_CREATE_DATA),

@@ -67,11 +67,24 @@ final class NativeCallbackOwner implements AutoCloseable {
     // Synchronous invocation scope also works for handles resolved from a native registry.
     // Restore an enclosing scope when a callback invokes another independent native model.
     static <T> T invoke(Supplier<T> operation) {
+        return invoke(operation, false);
+    }
+
+    // Streaming accounts for individual loader failures and still returns native success.
+    // Report the current call's host exception without poisoning a later retry.
+    static <T> T invokeChecked(Supplier<T> operation) {
+        return invoke(operation, true);
+    }
+
+    private static <T> T invoke(Supplier<T> operation, boolean checkSuccessfulCall) {
         var previous = CALL_FAILURE.get();
         var current = new AtomicReference<Throwable>();
         CALL_FAILURE.set(current);
         try {
-            return operation.get();
+            T result = operation.get();
+            if (checkSuccessfulCall && current.get() != null)
+                throw new IllegalStateException("native host callback failed", current.get());
+            return result;
         } catch (RuntimeException | Error failure) {
             if (current.get() != null) throw new IllegalStateException("native host callback failed", current.get());
             throw failure;

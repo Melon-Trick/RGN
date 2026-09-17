@@ -428,3 +428,8 @@ target_include_directories(beyond-the-stars.path-data PRIVATE "${PROJECT_SOURCE_
 target_link_libraries(beyond-the-stars.path-data PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.path-data PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
+beyond_the_stars_native_test(beyond-the-stars.streaming-api streaming_api_tests.cpp)
+target_link_libraries(beyond-the-stars.streaming-api PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.streaming-api PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")

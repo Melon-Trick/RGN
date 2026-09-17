@@ -2,6 +2,7 @@
 
 #include <beyond_the_stars/engine/events/navigation_event_stream.h>
 #include <beyond_the_stars/engine/world/volume_registry.h>
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/world/streaming/navigation_chunk.h>
 #include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
 
@@ -46,9 +47,11 @@ struct NavigationInvoker {
 
 /// Hard residency and memory budgets for streaming.
 struct NavigationStreamingSettings {
-    std::size_t maximumLoadedChunks{256};
-    std::size_t memoryBudgetBytes{std::size_t{512} * 1024U * 1024U};
-    float maximumConnectionGap{};
+    std::size_t maximumLoadedChunks{
+        static_cast<std::size_t>(configuration::defaults::volume::streaming::maximumLoadedChunks)};
+    std::size_t memoryBudgetBytes{
+        static_cast<std::size_t>(configuration::defaults::volume::streaming::memoryBudgetBytes)};
+    float maximumConnectionGap{configuration::defaults::volume::streaming::maximumConnectionGap};
 
     [[nodiscard]] bool valid() const noexcept {
         return maximumLoadedChunks > 0 && memoryBudgetBytes > 0

@@ -1,3 +1,11 @@
+## Loaders Volume communs - 17 septembre 2026
+
+Le port hôte appelle le streaming natif et sa publication existante. Les
+callbacks sont retenus, les requêtes empruntées et les mutations réentrantes
+refusées. Les snapshots survivent aux déchargements. Les exceptions Java
+sont limitées à leur invocation pour permettre la reprise.
+[Contrat](docs/volume_streaming.md).
+
 ## Données Path complètes - 17 septembre 2026
 
 Le port C/Java copie toutes les valeurs et conserve le partage des snapshots.

@@ -348,6 +348,14 @@ public final class NavigationDefaults {
 
             private Query() {}
         }
+
+        public static final class Streaming {
+            public static final long MAXIMUM_LOADED_CHUNKS = 256L;
+            public static final long MEMORY_BUDGET_BYTES = 536_870_912L;
+            public static final float MAXIMUM_CONNECTION_GAP = 0.0F;
+
+            private Streaming() {}
+        }
     }
 
     public static final class Observability {

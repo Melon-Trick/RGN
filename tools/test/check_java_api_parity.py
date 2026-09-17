@@ -65,6 +65,9 @@ def audit() -> dict:
             "GroundVehicleMotionSettings": ("GroundVehicleMotionConfig", "GroundVehicleMotionSetup", "GroundVehicleMotionSettings"),
             "SixDofMotionSettings": ("SixDofMotionConfig", "SixDofMotionSetup", "SixDofMotionSettings"),
         }, {}),
+        ("engine/streaming/navigation_streaming_system.h", "world", {
+            "NavigationStreamingSettings": ("StreamingConfig", "StreamingSetup", "NavigationStreamingSettings"),
+        }, {}),
     )
     configurations = {}
     for settings_header, package, definitions, aliases in families:
@@ -82,6 +85,9 @@ def audit() -> dict:
                 failures.append(f"{native}/{record} fields differ: {sorted(expected ^ java_fields)}")
             setup_source = executable_java(source(JAVA / f"navigation/{package}/{setup}.java"))
             setters = set(re.findall(r"public\s+" + setup + r"\s+(\w+)\s*\(", setup_source))
+            if setup == "StreamingSetup":
+                # Full-policy replacement and the retained event sink are creation orchestration.
+                setters -= {"config", "events"}
             if java_fields != setters:
                 failures.append(f"{setup} setters differ from {record}: {sorted(java_fields ^ setters)}")
             if package == "models":

@@ -48,23 +48,29 @@ import fr.vriege.beyondthestar.navigation.scheduler.SchedulerConfig;
 import fr.vriege.beyondthestar.navigation.steering.SteeringConfig;
 import fr.vriege.beyondthestar.navigation.steering.SteeringObservation;
 import fr.vriege.beyondthestar.navigation.steering.SteeringSetup;
+import fr.vriege.beyondthestar.navigation.world.NavigationChunk;
+import fr.vriege.beyondthestar.navigation.world.NavigationStreaming;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.navigation.world.NavigationWorld;
+import fr.vriege.beyondthestar.navigation.world.StreamingConfig;
+import fr.vriege.beyondthestar.navigation.world.StreamingSetup;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeVersion;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Root of the Java SDK and capability boundary for one native library instance.
  *
- * <p>Loading resolves every required ABI 1.48 function, reads the native version structure and rejects an
+ * <p>Loading resolves every required ABI 1.49 function, reads the native version structure and rejects an
  * incompatible binary immediately. The object itself owns no closeable native handle and is
  * intended to live for the duration of the process. Native libraries loaded by the JVM cannot be
  * reliably unloaded while SDK objects may still exist.</p>
@@ -77,6 +83,66 @@ import java.util.function.Consumer;
  * @see #loadDefault()
  */
 public final class BeyondTheStars {
+    /** Retains volumes as a streamable native chunk.
+     * @param volumes unique open volumes belonging to this runtime
+     * @return owned chunk */
+    public NavigationChunk chunk(List<NavigationVolume> volumes) {
+        var selected = List.copyOf(volumes);
+        if (selected.isEmpty()) throw new IllegalArgumentException("chunk requires volumes");
+        return NativeHandles.create(
+                arena -> {
+                    var handles = arena.allocate(
+                            Math.multiplyExact((long) selected.size(), ADDRESS.byteSize()), ADDRESS.byteAlignment());
+                    for (int i = 0; i < selected.size(); i++) {
+                        long offset = (long) i * ADDRESS.byteSize();
+                        selected.get(i).borrow(nativeFunctions, value -> {
+                            handles.set(ADDRESS, offset, value);
+                            return null;
+                        });
+                    }
+                    return nativeFunctions.chunkCreate(handles, selected.size(), arena);
+                },
+                handle -> new NavigationChunk(nativeFunctions, handle),
+                nativeFunctions::chunkDestroy);
+    }
+    /** Configures native Volume streaming without a terminal builder call.
+     * @param configure synchronous setup
+     * @return owned system */
+    public NavigationStreaming streaming(Consumer<StreamingSetup> configure) {
+        var setup = new StreamingSetup();
+        Objects.requireNonNull(configure).accept(setup);
+        return createStreaming(setup.config(), setup.events());
+    }
+    /** Creates native Volume streaming without event capture.
+     * @param config residency policy
+     * @return owned system */
+    public NavigationStreaming createStreaming(StreamingConfig config) {
+        return createStreaming(config, null);
+    }
+    /** Creates native streaming with an optional retained event stream.
+     * @param config residency policy
+     * @param events event sink, or null
+     * @return owned system */
+    public NavigationStreaming createStreaming(StreamingConfig config, NavigationEvents events) {
+        Objects.requireNonNull(config);
+        Function<MemorySegment, NavigationStreaming> create = eventHandle -> NativeHandles.create(
+                arena -> {
+                    var settings = NativeMemory.structure(arena, NativeAbi.StreamingSettings.SIZE);
+                    settings.set(
+                            JAVA_LONG, NativeAbi.StreamingSettings.MAXIMUM_LOADED_CHUNKS, config.maximumLoadedChunks());
+                    settings.set(
+                            JAVA_LONG, NativeAbi.StreamingSettings.MEMORY_BUDGET_BYTES, config.memoryBudgetBytes());
+                    settings.set(
+                            JAVA_FLOAT,
+                            NativeAbi.StreamingSettings.MAXIMUM_CONNECTION_GAP,
+                            config.maximumConnectionGap());
+                    settings.set(ADDRESS, NativeAbi.StreamingSettings.EVENTS, eventHandle);
+                    return nativeFunctions.streamingCreate(settings, arena);
+                },
+                handle -> new NavigationStreaming(nativeFunctions, handle),
+                nativeFunctions::streamingDestroy);
+        return events == null ? create.apply(MemorySegment.NULL) : events.borrow(nativeFunctions, create);
+    }
     /** Copies complete host-authored path data into native ownership. No collision certification.
      * @param data complete immutable value
      * @return owned path */

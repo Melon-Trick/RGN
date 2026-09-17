@@ -25,8 +25,23 @@ import java.util.Objects;
 /** Strongly typed downcalls for ABI 1.37. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
+    private final MethodHandle chunkCreate,
+            chunkDestroy,
+            chunkLoadComplete,
+            streamingCreate,
+            streamingDestroy,
+            streamingRegisterChunk,
+            streamingUnregisterChunk,
+            streamingAddInvoker,
+            streamingUpdateInvoker,
+            streamingRemoveInvoker,
+            streamingUpdate,
+            streamingClear,
+            streamingGetStats,
+            streamingLoadedChunks,
+            streamingCaptureSnapshot;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 48;
+    private static final int REQUIRED_ABI_MINOR = 49;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -417,6 +432,28 @@ public final class NativeFunctions {
         eventsGetStats = bind(linker, dispatch, NativeAbi.Api.EVENTS_GET_STATS, ofInt(ADDRESS, ADDRESS));
         plannerRegistryCreateWithEvents =
                 bind(linker, dispatch, NativeAbi.Api.PLANNER_REGISTRY_CREATE_WITH_EVENTS, ofInt(ADDRESS, ADDRESS));
+        chunkCreate = bind(linker, dispatch, NativeAbi.Api.CHUNK_CREATE, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        chunkDestroy = bind(linker, dispatch, NativeAbi.Api.CHUNK_DESTROY, ofVoid(ADDRESS));
+        chunkLoadComplete = bind(linker, dispatch, NativeAbi.Api.CHUNK_LOAD_COMPLETE, ofInt(ADDRESS, ADDRESS));
+        streamingCreate = bind(linker, dispatch, NativeAbi.Api.STREAMING_CREATE, ofInt(ADDRESS, ADDRESS));
+        streamingDestroy = bind(linker, dispatch, NativeAbi.Api.STREAMING_DESTROY, ofVoid(ADDRESS));
+        streamingRegisterChunk =
+                bind(linker, dispatch, NativeAbi.Api.STREAMING_REGISTER_CHUNK, ofInt(ADDRESS, ADDRESS));
+        streamingUnregisterChunk =
+                bind(linker, dispatch, NativeAbi.Api.STREAMING_UNREGISTER_CHUNK, ofInt(ADDRESS, JAVA_LONG));
+        streamingAddInvoker =
+                bind(linker, dispatch, NativeAbi.Api.STREAMING_ADD_INVOKER, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        streamingUpdateInvoker =
+                bind(linker, dispatch, NativeAbi.Api.STREAMING_UPDATE_INVOKER, ofInt(ADDRESS, ADDRESS));
+        streamingRemoveInvoker =
+                bind(linker, dispatch, NativeAbi.Api.STREAMING_REMOVE_INVOKER, ofInt(ADDRESS, JAVA_LONG));
+        streamingUpdate = bind(linker, dispatch, NativeAbi.Api.STREAMING_UPDATE, ofInt(ADDRESS));
+        streamingClear = bind(linker, dispatch, NativeAbi.Api.STREAMING_CLEAR, ofInt(ADDRESS));
+        streamingGetStats = bind(linker, dispatch, NativeAbi.Api.STREAMING_GET_STATS, ofInt(ADDRESS, ADDRESS));
+        streamingLoadedChunks = bind(
+                linker, dispatch, NativeAbi.Api.STREAMING_LOADED_CHUNKS, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        streamingCaptureSnapshot =
+                bind(linker, dispatch, NativeAbi.Api.STREAMING_CAPTURE_SNAPSHOT, ofInt(ADDRESS, ADDRESS));
         pathCreateData = bind(linker, dispatch, NativeAbi.Api.PATH_CREATE_DATA, ofInt(ADDRESS, ADDRESS));
         pathCaptureData = bind(linker, dispatch, NativeAbi.Api.PATH_CAPTURE_DATA, ofInt(ADDRESS, ADDRESS, ADDRESS));
         pathDataDestroy = bind(linker, dispatch, NativeAbi.Api.PATH_DATA_DESTROY, ofVoid(ADDRESS));
@@ -1009,6 +1046,71 @@ public final class NativeFunctions {
 
     public MemorySegment plannerRegistryCreateWithEvents(MemorySegment events, Arena arena) {
         return outputHandle(plannerRegistryCreateWithEvents, "planner registry", arena, events);
+    }
+
+    public MemorySegment chunkCreate(MemorySegment volumes, long count, Arena arena) {
+        return outputHandle(chunkCreate, "chunk", arena, volumes, count);
+    }
+
+    public void chunkDestroy(MemorySegment chunk) {
+        voidCall(chunkDestroy, chunk);
+    }
+
+    public void chunkLoadComplete(MemorySegment request, MemorySegment chunk) {
+        check(intCall(chunkLoadComplete, request, chunk));
+    }
+
+    public MemorySegment streamingCreate(MemorySegment settings, Arena arena) {
+        return outputHandle(streamingCreate, "streaming", arena, settings);
+    }
+
+    public void streamingDestroy(MemorySegment stream) {
+        voidCall(streamingDestroy, stream);
+    }
+
+    public void streamingRegisterChunk(MemorySegment stream, MemorySegment settings) {
+        check(intCall(streamingRegisterChunk, stream, settings));
+    }
+
+    public void streamingUnregisterChunk(MemorySegment stream, long id) {
+        check(intCall(streamingUnregisterChunk, stream, id));
+    }
+
+    public long streamingAddInvoker(MemorySegment stream, MemorySegment invoker, Arena arena) {
+        var id = arena.allocate(JAVA_LONG);
+        check(intCall(streamingAddInvoker, stream, invoker, id));
+        return id.get(JAVA_LONG, 0);
+    }
+
+    public void streamingUpdateInvoker(MemorySegment stream, MemorySegment invoker) {
+        check(intCall(streamingUpdateInvoker, stream, invoker));
+    }
+
+    public void streamingRemoveInvoker(MemorySegment stream, long id) {
+        check(intCall(streamingRemoveInvoker, stream, id));
+    }
+
+    public void streamingUpdate(MemorySegment stream) {
+        NativeCallbackOwner.invokeChecked(() -> {
+            check(intCall(streamingUpdate, stream));
+            return null;
+        });
+    }
+
+    public void streamingClear(MemorySegment stream) {
+        check(intCall(streamingClear, stream));
+    }
+
+    public void streamingGetStats(MemorySegment stream, MemorySegment output) {
+        check(intCall(streamingGetStats, stream, output));
+    }
+
+    public void streamingLoadedChunks(MemorySegment stream, MemorySegment output, long capacity, MemorySegment count) {
+        check(intCall(streamingLoadedChunks, stream, output, capacity, count));
+    }
+
+    public MemorySegment streamingCaptureSnapshot(MemorySegment stream, Arena arena) {
+        return outputHandle(streamingCaptureSnapshot, "streaming snapshot", arena, stream);
     }
 
     public MemorySegment pathCreateData(MemorySegment data, Arena arena) {

@@ -358,4 +358,10 @@ inline constexpr float orbitRadius = BTS_CONFIG_STEERING_INTENT_ORBIT_RADIUS;
 inline constexpr float responseSeconds = BTS_CONFIG_STEERING_INTENT_RESPONSE_SECONDS;
 } // namespace steering::intent
 
+namespace volume::streaming {
+inline constexpr std::uint64_t maximumLoadedChunks = BTS_CONFIG_VOLUME_STREAMING_MAXIMUM_LOADED_CHUNKS;
+inline constexpr std::uint64_t memoryBudgetBytes = BTS_CONFIG_VOLUME_STREAMING_MEMORY_BUDGET_BYTES;
+inline constexpr float maximumConnectionGap = BTS_CONFIG_VOLUME_STREAMING_MAXIMUM_CONNECTION_GAP;
+} // namespace volume::streaming
+
 } // namespace beyond_the_stars::configuration::defaults

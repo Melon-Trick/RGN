@@ -222,3 +222,6 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `steering.intent.predictionSeconds` | float | `1.0` | 0.0 .. 1000000.0 | s | setting | Default predictionSeconds for local steering intent. |
 | `steering.intent.orbitRadius` | float | `4.0` | 0.0 .. 1000000.0 | world | setting | Default orbitRadius for local steering intent. |
 | `steering.intent.responseSeconds` | float | `1.0` | 0.0 .. 1000000.0 | s | setting | Default responseSeconds for local steering intent. |
+| `volume.streaming.maximumLoadedChunks` | uint64 | `256` | - | chunks | setting | Native Volume streaming maximumLoadedChunks; shared host default. |
+| `volume.streaming.memoryBudgetBytes` | uint64 | `536870912` | - | bytes | setting | Native Volume streaming memoryBudgetBytes; shared host default. |
+| `volume.streaming.maximumConnectionGap` | float | `0.0` | - | world | setting | Native Volume streaming maximumConnectionGap; shared host default. |

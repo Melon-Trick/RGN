@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 48,
+    BTS_NATIVE_ABI_VERSION_MINOR = 49,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -2690,6 +2690,84 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_path_capture_d
 /** Releases all captured buffers. Null permitted; no concurrent readers while destroying. */
 BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_path_data_destroy(BtsNavigationPathDataOwner*);
 
+typedef struct BtsNavigationChunk BtsNavigationChunk;
+typedef struct BtsNavigationStreaming BtsNavigationStreaming;
+typedef struct BtsNavigationChunkLoadRequest BtsNavigationChunkLoadRequest;
+
+typedef struct BtsNavigationStreamingSettings {
+    uint32_t struct_size, struct_version;
+    uint64_t maximum_loaded_chunks;
+    uint64_t memory_budget_bytes;
+    float maximum_connection_gap;
+    uint32_t reserved;
+    const BtsNavigationEventStream* events;
+} BtsNavigationStreamingSettings;
+
+/** Retained synchronous loader. Complete the borrowed request once during load().
+ * Hooks must not throw. Mutating the same streaming system from a callback is rejected.
+ * Descriptor bounds and byte estimates describe the payload supplied by the host. */
+typedef struct BtsNavigationChunkLoaderSettings {
+    uint32_t struct_size, struct_version;
+    uint64_t id;
+    BtsAabb bounds;
+    uint64_t estimated_bytes;
+    void* user_data;
+    BtsNavigationStatus(BTS_NATIVE_CALL* load)(void*, BtsNavigationChunkLoadRequest*);
+    void(BTS_NATIVE_CALL* retain)(void*);
+    void(BTS_NATIVE_CALL* release)(void*);
+} BtsNavigationChunkLoaderSettings;
+
+typedef struct BtsNavigationStreamingInvoker {
+    uint64_t id;
+    BtsVec3 position;
+    float load_radius, unload_radius;
+    uint32_t reserved;
+} BtsNavigationStreamingInvoker;
+
+typedef struct BtsNavigationStreamingStats {
+    uint32_t struct_size, struct_version;
+    uint64_t registered_chunks, loaded_chunks, loaded_volumes, estimated_loaded_bytes;
+    uint64_t load_count, unload_count, failed_load_count;
+} BtsNavigationStreamingStats;
+
+/** Creates a chunk retaining the supplied Volume owners. No generated boundary data yet. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_chunk_create(
+    const BtsNavigationVolume* const*, uint64_t count, BtsNavigationChunk**);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_chunk_destroy(BtsNavigationChunk*);
+/** Retains a payload immediately; caller may destroy its chunk handle before callback return.
+ * Duplicate/invalid completion poisons this invocation; requests cannot escape the callback. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_chunk_load_complete(BtsNavigationChunkLoadRequest*, const BtsNavigationChunk*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_streaming_create(const BtsNavigationStreamingSettings*, BtsNavigationStreaming**);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_streaming_destroy(BtsNavigationStreaming*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_register_chunk(
+    BtsNavigationStreaming*, const BtsNavigationChunkLoaderSettings*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_streaming_unregister_chunk(BtsNavigationStreaming*, uint64_t id);
+/** id must be zero on addition; returned identity is native-owned. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_add_invoker(
+    BtsNavigationStreaming*, const BtsNavigationStreamingInvoker*, uint64_t* output_id);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_update_invoker(
+    BtsNavigationStreaming*, const BtsNavigationStreamingInvoker*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_streaming_remove_invoker(BtsNavigationStreaming*, uint64_t id);
+/** Native residency transaction. Individual loader failures are counters/events, not a failed
+ * update; inability to publish required unloads returns BUILD_FAILED. Calls are serialized by
+ * admission: overlapping or reentrant operations return NOT_READY instead of blocking. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_streaming_update(BtsNavigationStreaming*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_streaming_clear(BtsNavigationStreaming*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_streaming_get_stats(const BtsNavigationStreaming*, BtsNavigationStreamingStats*);
+/** Null buffer/capacity zero queries count. Short buffers are rejected before writing. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_loaded_chunks(
+    const BtsNavigationStreaming*, uint64_t* output, uint64_t capacity, uint64_t* count);
+/** Captures the same immutable registry generation consumed by existing query/scheduler APIs. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_streaming_capture_snapshot(const BtsNavigationStreaming*, BtsNavigationSnapshot**);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -3188,6 +3266,35 @@ typedef struct BtsNativeApi {
                                                             BtsNavigationPathData*,
                                                             BtsNavigationPathDataOwner**);
     void(BTS_NATIVE_CALL* path_data_destroy)(BtsNavigationPathDataOwner*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* chunk_create)(const BtsNavigationVolume* const*,
+                                                       uint64_t count,
+                                                       BtsNavigationChunk**);
+    void(BTS_NATIVE_CALL* chunk_destroy)(BtsNavigationChunk*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* chunk_load_complete)(BtsNavigationChunkLoadRequest*,
+                                                              const BtsNavigationChunk*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* streaming_create)(const BtsNavigationStreamingSettings*,
+                                                           BtsNavigationStreaming**);
+    void(BTS_NATIVE_CALL* streaming_destroy)(BtsNavigationStreaming*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* streaming_register_chunk)(
+        BtsNavigationStreaming*, const BtsNavigationChunkLoaderSettings*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* streaming_unregister_chunk)(BtsNavigationStreaming*,
+                                                                     uint64_t id);
+    BtsNavigationStatus(BTS_NATIVE_CALL* streaming_add_invoker)(
+        BtsNavigationStreaming*, const BtsNavigationStreamingInvoker*, uint64_t* output_id);
+    BtsNavigationStatus(BTS_NATIVE_CALL* streaming_update_invoker)(
+        BtsNavigationStreaming*, const BtsNavigationStreamingInvoker*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* streaming_remove_invoker)(BtsNavigationStreaming*,
+                                                                   uint64_t id);
+    BtsNavigationStatus(BTS_NATIVE_CALL* streaming_update)(BtsNavigationStreaming*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* streaming_clear)(BtsNavigationStreaming*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* streaming_get_stats)(const BtsNavigationStreaming*,
+                                                              BtsNavigationStreamingStats*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* streaming_loaded_chunks)(const BtsNavigationStreaming*,
+                                                                  uint64_t* output,
+                                                                  uint64_t capacity,
+                                                                  uint64_t* count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* streaming_capture_snapshot)(const BtsNavigationStreaming*,
+                                                                     BtsNavigationSnapshot**);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

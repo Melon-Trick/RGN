@@ -1,3 +1,12 @@
+## Loaders Volume, ABI 1.49
+
+Les loaders C/Java consomment le streaming natif et le même sink d’événements.
+206 fonctions C et huit configurations contrôlées. Restent les archives,
+les données de frontières, le routage grossier et le runner. Un chunk natif
+contient des Volumes ; le loader Surface mentionné dans l’inventaire initial
+ne correspondait à aucun contrat natif existant.
+[Contrat](volume_streaming.md).
+
 ## Ports hôtes au 17 septembre 2026, ABI 1.48
 
 Observation retenue, pipelines compilés Volume, flux scheduler/registre,

@@ -431,7 +431,8 @@ Flux et événements scheduler/registre livrés en 1.46 : [contrat](docs/runtime
 Coûts pente/action C/Java livrés en 1.47 : [contrat](docs/traversal_costs.md),
 [preuves](test/benchmarks/reports/traversal-costs-20260917/README.md).
 Path complet C/Java livré en 1.48 : [contrat](docs/path_data.md), [preuves](test/benchmarks/reports/path-data-20260917/README.md).
-Archives/streaming et runner restent ouverts.
+Loaders Volume et publication d’événements C/Java livrés en 1.49 : [contrat](docs/volume_streaming.md).
+Archives/frontières, routage grossier des chunks et runner restent ouverts.
 
 
 Lot résultats natifs du 17 septembre : l'ABI 1.43 ajoute le transfert d'un Path
