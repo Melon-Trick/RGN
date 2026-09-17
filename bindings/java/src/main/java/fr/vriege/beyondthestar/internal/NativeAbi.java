@@ -247,7 +247,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1448;
+        public static final int NATIVE_API = 1456;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -553,6 +553,7 @@ public final class NativeAbi {
         public static final long PLANNER_REGISTRY_CONTAINS = 1424;
         public static final long PLANNER_REGISTRY_GET_COUNT = 1432;
         public static final long PLANNER_REGISTRY_CLEAR = 1440;
+        public static final long PATH_WRITE_RESULT = 1448;
 
         public static final long ENGINE_ADD_PROVIDER = 1328;
         public static final long PROVIDER_FIND_PATH = 1320;
@@ -1459,6 +1460,7 @@ public final class NativeAbi {
                 entry("BtsNativeApi.planner_registry_contains", Api.PLANNER_REGISTRY_CONTAINS),
                 entry("BtsNativeApi.planner_registry_get_count", Api.PLANNER_REGISTRY_GET_COUNT),
                 entry("BtsNativeApi.planner_registry_clear", Api.PLANNER_REGISTRY_CLEAR),
+                entry("BtsNativeApi.path_write_result", Api.PATH_WRITE_RESULT),
                 entry("BtsNativeApi.provider_create", Api.PROVIDER_CREATE),
                 entry("BtsNativeApi.provider_destroy", Api.PROVIDER_DESTROY),
                 entry("BtsNativeApi.provider_find_path", Api.PROVIDER_FIND_PATH),

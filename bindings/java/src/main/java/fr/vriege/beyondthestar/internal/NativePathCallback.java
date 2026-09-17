@@ -19,9 +19,11 @@ import java.util.Objects;
 public final class NativePathCallback {
     public interface Callbacks {
         ProviderStrategy strategy();
+
+        NativeFunctions functions();
     }
 
-    public record PlannerCallbacks(ProviderStrategy strategy) implements Callbacks {}
+    public record PlannerCallbacks(ProviderStrategy strategy, NativeFunctions functions) implements Callbacks {}
 
     public static final MemorySegment PLAN = NativeCallbackOwner.stub(
             MethodHandles.lookup(),
@@ -67,11 +69,10 @@ public final class NativePathCallback {
                     guard -> NativeVolumeView.optional(call.get(ADDRESS, NativeAbi.PluginPathRequest.VOLUME), guard),
                     guard -> NativeQueryServices.optional(
                             call.get(ADDRESS, NativeAbi.PluginPathRequest.SERVICES), guard))) {
-                var result = Objects.requireNonNull(
-                        NativeCallbackOwner.callback(token, Callbacks.class)
-                                .strategy()
-                                .findPath(request),
-                        "provider result");
+                var callbacks = NativeCallbackOwner.callback(token, Callbacks.class);
+                request.attachResultWriter(path -> path.writeHostResult(callbacks.functions(), input));
+                var result = Objects.requireNonNull(callbacks.strategy().findPath(request), "provider result");
+                if (request.isCompleteResult(result)) return result.status().ordinal();
                 if (result.status().ordinal() > 1) return result.status().ordinal();
                 var writer = call.asSlice(NativeAbi.PluginPathRequest.WRITER, NativeAbi.PluginPathWriter.SIZE);
                 var writerContext = writer.get(ADDRESS, NativeAbi.PluginPathWriter.CONTEXT);

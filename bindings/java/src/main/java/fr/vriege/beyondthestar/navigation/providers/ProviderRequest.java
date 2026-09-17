@@ -1,11 +1,14 @@
 package fr.vriege.beyondthestar.navigation.providers;
 
+import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryServices;
 import fr.vriege.beyondthestar.navigation.world.VolumeQueryView;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /** Value policy with execution control scoped to the callback's thread and lifetime. */
@@ -18,6 +21,9 @@ public final class ProviderRequest implements AutoCloseable {
     private final BooleanSupplier cancelled;
     private final Thread thread = Thread.currentThread();
     private boolean closed;
+    private Consumer<NavigationPath> transfer;
+    private ProviderResult transferred;
+    private boolean transferFailed;
     /** Infrastructure constructor.
      * @param query value policy
      * @param slopeWeight cost per vertical unit
@@ -128,6 +134,49 @@ public final class ProviderRequest implements AutoCloseable {
     public Optional<QueryServices> services() {
         requireActive();
         return services;
+    }
+
+    /** Installs the native complete-result writer before invoking host code.
+     * @param writer scoped transfer operation
+     * @hidden */
+    public void attachResultWriter(Consumer<NavigationPath> writer) {
+        requireActive();
+        if (transfer != null) throw new IllegalStateException("result writer already attached");
+        transfer = Objects.requireNonNull(writer);
+    }
+
+    /** Copies a complete native route into this query, retaining its immutable topology.
+     * The source path may be closed immediately after this call. Return this exact result
+     * from the callback; do not mix it with a point result. This preserves metadata, but
+     * does not certify the path against a different world or agent configuration.
+     * @param path existing native path from the same SDK
+     * @param status success or partial, matching the source query outcome
+     * @return callback result to return without modification */
+    public ProviderResult complete(NavigationPath path, ProviderStatus status) {
+        requireActive();
+        try {
+            if (status != ProviderStatus.SUCCESS && status != ProviderStatus.PARTIAL)
+                throw new IllegalArgumentException("complete path requires success or partial status");
+            if (transfer == null || transferred != null)
+                throw new IllegalStateException("complete result writer unavailable or already used");
+            transfer.accept(Objects.requireNonNull(path));
+            transferred = new ProviderResult(status, List.of(), 0, 0, 0, 0);
+            return transferred;
+        } catch (RuntimeException failure) {
+            transferFailed = true;
+            throw failure;
+        }
+    }
+
+    /** Checks whether the exact complete result was returned by the callback.
+     * @param result callback result
+     * @return whether the native writer already owns the route
+     * @hidden */
+    public boolean isCompleteResult(ProviderResult result) {
+        requireActive();
+        if (transferFailed || (transferred != null && transferred != result))
+            throw new IllegalStateException("complete path mixed with another callback result");
+        return transferred != null;
     }
 
     private void requireActive() {

@@ -38,6 +38,18 @@ public final class NavigationPath extends NativeResource {
         super(nativeFunctions, handle);
     }
 
+    /** Infrastructure bridge for a callback-scoped complete result transfer.
+     * @param runtime callback runtime
+     * @param request borrowed native request
+     * @hidden */
+    public void writeHostResult(NativeFunctions runtime, MemorySegment request) {
+        if (runtime != nativeFunctions()) throw new IllegalArgumentException("path belongs to another native runtime");
+        withBorrowedHandle(value -> {
+            runtime.pathWriteResult(value, request);
+            return null;
+        });
+    }
+
     /**
      * Returns the number of spatial samples in this path without materializing them.
      *

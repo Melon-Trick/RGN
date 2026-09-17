@@ -15,7 +15,7 @@ import java.util.function.LongSupplier;
 
 /** Host provider bridge sharing descriptor validation and the retained callback protocol. */
 public final class NativeProvider {
-    private record Callbacks(ProviderStrategy strategy, LongSupplier revision)
+    private record Callbacks(ProviderStrategy strategy, LongSupplier revision, NativeFunctions functions)
             implements NativePathCallback.Callbacks {}
 
     private static final MemorySegment REVISION = NativeCallbackOwner.stub(
@@ -29,7 +29,7 @@ public final class NativeProvider {
     private NativeProvider() {}
 
     public static MemorySegment create(NativeFunctions functions, ProviderSetup setup) {
-        var callbacks = new Callbacks(setup.strategy(), setup.revision());
+        var callbacks = new Callbacks(setup.strategy(), setup.revision(), functions);
         byte[] name = setup.name().getBytes(StandardCharsets.UTF_8);
         if (name.length == 0 || name.length > 1024 || setup.domain() == 0)
             throw new IllegalArgumentException("provider requires a name and nonzero domain");

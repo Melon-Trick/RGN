@@ -400,3 +400,9 @@ set_tests_properties(beyond-the-stars.planner-host-api PROPERTIES ENVIRONMENT_MO
 
 beyond_the_stars_native_test(beyond-the-stars.query-services query_services_tests.cpp)
 target_include_directories(beyond-the-stars.query-services PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+
+beyond_the_stars_native_test(beyond-the-stars.path-transfer path_transfer_tests.cpp)
+target_include_directories(beyond-the-stars.path-transfer PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_link_libraries(beyond-the-stars.path-transfer PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.path-transfer PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")

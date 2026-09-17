@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 42,
+    BTS_NATIVE_ABI_VERSION_MINOR = 43,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -2458,6 +2458,16 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_inspection_get
  * user_data owns all pointers used by descriptor; retain/release must be paired and nonthrowing.
  * Callbacks must be thread-safe. Native policies without plugin invocation ports are refused.
  */
+/** ABI 1.43: forward a complete existing native path into an active host callback.
+ * Copies owned metadata and retains immutable topology. The source may be destroyed after return.
+ * Must be called once, on the callback thread, before using the point/summary writer.
+ * Mixing writers, invalid input or a repeated transfer invalidates the whole result.
+ * Both arguments must belong to this native runtime; the request is borrowed during the callback.
+ */
+struct BtsPluginPathRequest;
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_path_write_result(
+    const BtsNavigationPath* path, const struct BtsPluginPathRequest* request);
+
 typedef struct BtsNavigationProvider BtsNavigationProvider;
 struct BtsPluginProviderDescriptor;
 typedef struct BtsNavigationProviderSettings {
@@ -2996,6 +3006,8 @@ typedef struct BtsNativeApi {
         const BtsNavigationPlannerRegistry* registry, uint64_t* count);
     BtsNavigationStatus(BTS_NATIVE_CALL* planner_registry_clear)(
         BtsNavigationPlannerRegistry* registry);
+    BtsNavigationStatus(BTS_NATIVE_CALL* path_write_result)(const BtsNavigationPath*,
+                                                            const struct BtsPluginPathRequest*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

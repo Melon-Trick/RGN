@@ -279,13 +279,15 @@ struct PluginPathWriteState {
     const Volume* volume{};
     bool invalid{};
     bool hasSummary{};
+    bool complete{};
 };
 
 BtsPluginStatus appendPluginPathPoint(void* context, const BtsPathPoint* point) {
     auto* state = static_cast<PluginPathWriteState*>(context);
     if (!state)
         return BTS_PLUGIN_INVALID_ARGUMENT;
-    if (!point || state->invalid || state->path.points.size() >= maximumPluginPathPoints) {
+    if (!point || state->invalid || state->complete
+        || state->path.points.size() >= maximumPluginPathPoints) {
         state->invalid = true;
         return BTS_PLUGIN_INVALID_ARGUMENT;
     }
@@ -324,8 +326,9 @@ BtsPluginStatus appendPluginPathPoint(void* context, const BtsPathPoint* point) 
 
 void setPluginPathSummary(void* context, const BtsPluginPathSummary* summary) {
     auto* state = static_cast<PluginPathWriteState*>(context);
-    if (!state || !summary || !std::isfinite(summary->cost) || summary->cost < 0.0F
-        || !std::isfinite(summary->minimum_clearance) || summary->minimum_clearance < 0.0F
+    if (!state || !summary || state->complete || !std::isfinite(summary->cost)
+        || summary->cost < 0.0F || !std::isfinite(summary->minimum_clearance)
+        || summary->minimum_clearance < 0.0F
         || summary->expanded_nodes > std::numeric_limits<std::size_t>::max()
         || summary->line_of_sight_checks > std::numeric_limits<std::size_t>::max()) {
         if (state)
@@ -445,7 +448,7 @@ PathResult runPluginPlanner(const BtsPluginPlannerDescriptor& descriptor,
                                  })
                     ->clearance;
         }
-        if (volume) {
+        if (volume && !state.complete) {
             state.path.volumeRevision = volume->revision();
             state.path.volumeRevisions.push_back({volume->id(), volume->revision()});
         }
@@ -694,6 +697,42 @@ std::uint64_t encodeHandle(std::uint32_t index, std::uint32_t generation) noexce
 struct LoadingContext;
 
 } // namespace
+
+BtsPluginStatus plugin_detail::writePathResult(const BtsPluginPathRequest* request,
+                                               const Path* path) {
+    if (!request || request->struct_size < offsetof(BtsPluginPathRequest, configuration)
+        || request->struct_version != BTS_PLUGIN_STRUCT_VERSION_1
+        || request->writer.append != &appendPluginPathPoint
+        || request->writer.set_summary != &setPluginPathSummary || !request->writer.context)
+        return BTS_PLUGIN_INVALID_ARGUMENT;
+    auto& state = *static_cast<PluginPathWriteState*>(request->writer.context);
+    if (state.invalid || state.complete || state.hasSummary || !state.path.empty() || !path
+        || path->empty() || path->points.size() > maximumPluginPathPoints) {
+        state.invalid = true;
+        return BTS_PLUGIN_INVALID_ARGUMENT;
+    }
+    // A Volume planner cannot silently relabel a route from a different generation.
+    if (state.volume
+        && std::none_of(path->volumeRevisions.begin(),
+                        path->volumeRevisions.end(),
+                        [&](const PathVolumeRevision& revision) {
+                            return revision.volume == state.volume->id()
+                                   && revision.revision == state.volume->revision();
+                        })) {
+        state.invalid = true;
+        return BTS_PLUGIN_INVALID_ARGUMENT;
+    }
+    try {
+        Path copy = *path;
+        state.path = std::move(copy);
+        state.complete = true;
+        state.hasSummary = true;
+        return BTS_PLUGIN_SUCCESS;
+    } catch (...) {
+        state.invalid = true;
+        return BTS_PLUGIN_INTERNAL_ERROR;
+    }
+}
 
 PathResult plugin_detail::invokePlanner(const BtsPluginPlannerDescriptor& descriptor,
                                         const Volume* volume,

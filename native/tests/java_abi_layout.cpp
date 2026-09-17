@@ -107,6 +107,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, planner_registry_contains);
         BTS_EMIT_OFFSET(BtsNativeApi, planner_registry_get_count);
         BTS_EMIT_OFFSET(BtsNativeApi, planner_registry_clear);
+        BTS_EMIT_OFFSET(BtsNativeApi, path_write_result);
         BTS_EMIT_OFFSET(BtsNativeApi, provider_create);
         BTS_EMIT_OFFSET(BtsNativeApi, provider_destroy);
         BTS_EMIT_OFFSET(BtsNativeApi, provider_find_path);

@@ -15,7 +15,7 @@ public final class NativePlanner {
     public static MemorySegment create(NativeFunctions functions, PlannerSetup setup) {
         byte[] name = setup.name().getBytes(StandardCharsets.UTF_8);
         if (name.length == 0 || name.length > 1024) throw new IllegalArgumentException("invalid planner name");
-        try (var owner = new NativeCallbackOwner(new NativePathCallback.PlannerCallbacks(setup.strategy()));
+        try (var owner = new NativeCallbackOwner(new NativePathCallback.PlannerCallbacks(setup.strategy(), functions));
                 Arena arena = Arena.ofConfined()) {
             var descriptor = NativeMemory.structure(arena, NativeAbi.PluginPlannerDescriptor.SIZE);
             var text = arena.allocate(name.length);

@@ -1,8 +1,10 @@
+#include <beyond_the_stars/engine/plugins/plugin_path_query.h>
 #include <beyond_the_stars/engine/plugins/plugin_query_configuration.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/plugin_api.h>
 #include <beyond_the_stars/world/volume/volume_build_settings.h>
 
 #include <algorithm>
@@ -343,6 +345,18 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_path_find(const BtsNavigation
                 *volume->value, convert(query->start), convert(query->goal), *options),
             outputPath);
     });
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_path_write_result(
+    const BtsNavigationPath* path, const BtsPluginPathRequest* request) {
+    using namespace beyond_the_stars;
+    using namespace beyond_the_stars::ffi_detail;
+    const auto status = plugin_detail::writePathResult(request, path ? &path->value : nullptr);
+    if (status == BTS_PLUGIN_SUCCESS)
+        return BTS_NAVIGATION_SUCCESS;
+    return fail(status == BTS_PLUGIN_INTERNAL_ERROR ? BTS_NAVIGATION_INTERNAL_ERROR
+                                                    : BTS_NAVIGATION_INVALID_ARGUMENT,
+                "invalid complete path transfer");
 }
 
 void BTS_NATIVE_CALL bts_navigation_path_destroy(BtsNavigationPath* path) {

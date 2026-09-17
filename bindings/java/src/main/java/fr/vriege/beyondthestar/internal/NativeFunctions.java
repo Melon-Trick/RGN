@@ -25,7 +25,7 @@ import java.util.Objects;
 /** Strongly typed downcalls for ABI 1.37. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 42;
+    private static final int REQUIRED_ABI_MINOR = 43;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -41,6 +41,7 @@ public final class NativeFunctions {
             plannerRegistryContains,
             plannerRegistryGetCount,
             plannerRegistryClear;
+    private final MethodHandle pathWriteResult;
     private final MethodHandle providerCreate, providerDestroy, providerFindPath, engineAddProvider;
     private final Path library;
     private final MethodHandle motionModelCopyName;
@@ -396,6 +397,7 @@ public final class NativeFunctions {
         plannerRegistryGetCount =
                 bind(linker, dispatch, NativeAbi.Api.PLANNER_REGISTRY_GET_COUNT, ofInt(ADDRESS, ADDRESS));
         plannerRegistryClear = bind(linker, dispatch, NativeAbi.Api.PLANNER_REGISTRY_CLEAR, ofInt(ADDRESS));
+        pathWriteResult = bind(linker, dispatch, NativeAbi.Api.PATH_WRITE_RESULT, ofInt(ADDRESS, ADDRESS));
         providerCreate = bind(linker, dispatch, NativeAbi.Api.PROVIDER_CREATE, ofInt(ADDRESS, ADDRESS));
         providerDestroy = bind(linker, dispatch, NativeAbi.Api.PROVIDER_DESTROY, ofVoid(ADDRESS));
         providerFindPath = bind(linker, dispatch, NativeAbi.Api.PROVIDER_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS));
@@ -942,6 +944,10 @@ public final class NativeFunctions {
 
     public void plannerRegistryGetCount(MemorySegment registry, MemorySegment output) {
         check(intCall(plannerRegistryGetCount, registry, output));
+    }
+
+    public void pathWriteResult(MemorySegment path, MemorySegment request) {
+        check(intCall(pathWriteResult, path, request));
     }
 
     public void plannerRegistryClear(MemorySegment registry) {
