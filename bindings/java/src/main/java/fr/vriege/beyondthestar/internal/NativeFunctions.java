@@ -25,9 +25,11 @@ import java.util.Objects;
 /** Strongly typed downcalls for ABI 1.37. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 37;
+    private static final int REQUIRED_ABI_MINOR = 38;
 
     private final Path library;
+    private final MethodHandle smoothingStrategyCreate, smoothingStrategyDestroy;
+    private final MethodHandle trajectoryCreateCustom, movementSetTrajectoryCustom;
     private final MethodHandle queryPolicyCreate;
     private final MethodHandle queryPolicyDestroy;
     private final MethodHandle queryCapabilities;
@@ -345,6 +347,19 @@ public final class NativeFunctions {
         groundDestroy = bind(linker, dispatch, NativeAbi.Api.GROUND_DESTROY, ofVoid(ADDRESS));
         groundGetInfo = bind(linker, dispatch, NativeAbi.Api.GROUND_GET_INFO, ofInt(ADDRESS, ADDRESS));
         groundFindPath = bind(linker, dispatch, NativeAbi.Api.GROUND_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        smoothingStrategyCreate =
+                bind(linker, dispatch, NativeAbi.Api.SMOOTHING_STRATEGY_CREATE, ofInt(ADDRESS, ADDRESS));
+        smoothingStrategyDestroy = bind(linker, dispatch, NativeAbi.Api.SMOOTHING_STRATEGY_DESTROY, ofVoid(ADDRESS));
+        trajectoryCreateCustom = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.TRAJECTORY_CREATE_CUSTOM,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        movementSetTrajectoryCustom = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MOVEMENT_SET_TRAJECTORY_CUSTOM,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
         queryPolicyCreate = bind(linker, dispatch, NativeAbi.Api.QUERY_POLICY_CREATE, ofInt(ADDRESS, ADDRESS));
         queryPolicyDestroy = bind(linker, dispatch, NativeAbi.Api.QUERY_POLICY_DESTROY, ofVoid(ADDRESS));
         queryCapabilities = bind(linker, dispatch, NativeAbi.Api.QUERY_CAPABILITIES, ofInt(JAVA_LONG, ADDRESS));
@@ -782,6 +797,35 @@ public final class NativeFunctions {
 
     public MemorySegment groundFindPath(MemorySegment ground, MemorySegment query, Arena arena) {
         return outputHandle(groundFindPath, "path", arena, ground, query);
+    }
+
+    public MemorySegment smoothingStrategyCreate(MemorySegment settings, Arena arena) {
+        return outputHandle(smoothingStrategyCreate, "smoothing strategy", arena, settings);
+    }
+
+    public void smoothingStrategyDestroy(MemorySegment strategy) {
+        voidCall(smoothingStrategyDestroy, strategy);
+    }
+
+    public MemorySegment trajectoryCreateCustom(
+            MemorySegment path,
+            MemorySegment volume,
+            MemorySegment fitting,
+            MemorySegment smoothing,
+            MemorySegment strategy,
+            Arena arena) {
+        return outputHandle(
+                trajectoryCreateCustom, "custom trajectory", arena, path, volume, fitting, smoothing, strategy);
+    }
+
+    public void movementSetTrajectoryCustom(
+            MemorySegment controller,
+            MemorySegment path,
+            MemorySegment volume,
+            MemorySegment fitting,
+            MemorySegment smoothing,
+            MemorySegment strategy) {
+        check(intCall(movementSetTrajectoryCustom, controller, path, volume, fitting, smoothing, strategy));
     }
 
     public MemorySegment queryPolicyCreate(MemorySegment settings, Arena arena) {

@@ -9,6 +9,7 @@ import java.util.Objects;
  * @param preferredClearance desired extra clearance, not a hard passage exclusion
  * @param curvatureWeight weight of turning energy
  * @param clearanceWeight weight of clearance deficit
+ * @param strategy optional host knot proposal; null selects the built-in optimizer
  * @param iterations bounded optimization sweeps, from 1 to 64
  */
 public record SmoothingConfig(
@@ -17,7 +18,34 @@ public record SmoothingConfig(
         float preferredClearance,
         float curvatureWeight,
         float clearanceWeight,
-        int iterations) {
+        int iterations,
+        SmoothingStrategy strategy) {
+    /** Preserves the built-in policy constructor.
+     * @param mode fitting mode
+     * @param maximumKnotOffset displacement bound
+     * @param preferredClearance soft clearance
+     * @param curvatureWeight bend weight
+     * @param clearanceWeight room weight
+     * @param iterations optimization budget
+     */
+    public SmoothingConfig(
+            SmoothingMode mode,
+            float maximumKnotOffset,
+            float preferredClearance,
+            float curvatureWeight,
+            float clearanceWeight,
+            int iterations) {
+        this(mode, maximumKnotOffset, preferredClearance, curvatureWeight, clearanceWeight, iterations, null);
+    }
+    /** Replaces the host strategy without changing geometric preferences.
+     * @param value strategy, or null for built-in optimization
+     * @return immutable configuration
+     */
+    public SmoothingConfig withStrategy(SmoothingStrategy value) {
+        return new SmoothingConfig(
+                mode, maximumKnotOffset, preferredClearance, curvatureWeight, clearanceWeight, iterations, value);
+    }
+
     /** Validates all preferences before they cross the ABI. */
     public SmoothingConfig {
         Objects.requireNonNull(mode, "mode");

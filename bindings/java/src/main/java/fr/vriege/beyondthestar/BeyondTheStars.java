@@ -14,6 +14,7 @@ import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeLibraryLoader;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
+import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceSystem;
 import fr.vriege.beyondthestar.navigation.avoidance.ContextConfig;
@@ -349,11 +350,14 @@ public final class BeyondTheStars {
     public MovementController createMovementController(AgentProfile agent, MovementControllerConfig config) {
         Objects.requireNonNull(agent, "agent");
         Objects.requireNonNull(config, "config");
-        try (Arena arena = Arena.ofConfined()) {
+        try (NativeSmoothingStrategy strategy = new NativeSmoothingStrategy(
+                        nativeFunctions, config.motionPlan().smoothing());
+                Arena arena = Arena.ofConfined()) {
             MemorySegment nativeAgent = NativeMemory.structure(arena, NativeMemory.AGENT_PROFILE_SIZE);
             MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.CONTROLLER_CONFIG_SIZE);
             NativeMemory.writeAgentProfile(arena, nativeAgent, agent);
             NativeMemory.writeControllerConfig(nativeConfig, config);
+            strategy.attachController(nativeConfig);
             return new MovementController(
                     nativeFunctions, nativeFunctions.movementCreate(nativeAgent, nativeConfig, arena));
         }

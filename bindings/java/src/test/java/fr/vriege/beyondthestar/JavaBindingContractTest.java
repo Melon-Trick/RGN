@@ -71,7 +71,8 @@ public final class JavaBindingContractTest {
         TrajectoryFittingStatus[] fittingStatuses = {
             TrajectoryFittingStatus.NOT_ATTEMPTED, TrajectoryFittingStatus.SUCCESS,
             TrajectoryFittingStatus.INVALID_SETTINGS, TrajectoryFittingStatus.INVALID_PATH,
-            TrajectoryFittingStatus.NO_COLLISION_FREE_CURVE, TrajectoryFittingStatus.SAMPLE_BUDGET_EXCEEDED
+            TrajectoryFittingStatus.NO_COLLISION_FREE_CURVE, TrajectoryFittingStatus.SAMPLE_BUDGET_EXCEEDED,
+            TrajectoryFittingStatus.CUSTOM_SMOOTHING_FAILED
         };
         for (int value = 0; value < fittingStatuses.length; value++) {
             require(
@@ -80,7 +81,7 @@ public final class JavaBindingContractTest {
         }
         require(
                 TrajectoryFittingStatus.fromNative(-1) == TrajectoryFittingStatus.UNKNOWN
-                        && TrajectoryFittingStatus.fromNative(6) == TrajectoryFittingStatus.UNKNOWN
+                        && TrajectoryFittingStatus.fromNative(7) == TrajectoryFittingStatus.UNKNOWN
                         && TrajectoryFittingStatus.fromNative(Integer.MAX_VALUE) == TrajectoryFittingStatus.UNKNOWN,
                 "an unknown fitter result must never claim success");
         expectThrows(NullPointerException.class, () -> new MotionPlanDiagnostics(null, Optional.empty()));

@@ -14,6 +14,8 @@ public enum TrajectoryFittingStatus {
     NO_COLLISION_FREE_CURVE,
     /** Adaptive sampling exhausted its configured budget. */
     SAMPLE_BUDGET_EXCEEDED,
+    /** Host proposal failed, exceeded its envelope or violated the shared contract. */
+    CUSTOM_SMOOTHING_FAILED,
     /** Unrecognized future native value; never implies success. */
     UNKNOWN;
 
@@ -30,6 +32,7 @@ public enum TrajectoryFittingStatus {
             case 3 -> INVALID_PATH;
             case 4 -> NO_COLLISION_FREE_CURVE;
             case 5 -> SAMPLE_BUDGET_EXCEEDED;
+            case 6 -> CUSTOM_SMOOTHING_FAILED;
             default -> UNKNOWN;
         };
     }

@@ -2,6 +2,7 @@ package fr.vriege.beyondthestar.navigation.engine;
 
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingMode;
+import fr.vriege.beyondthestar.navigation.trajectory.SmoothingStrategy;
 
 /** Callback-local smoothing preferences, validated by the owning agent call. */
 public final class SmoothingSetup {
@@ -11,6 +12,7 @@ public final class SmoothingSetup {
     private float curvatureWeight;
     private float clearanceWeight;
     private int iterations;
+    private SmoothingStrategy strategy;
 
     SmoothingSetup(SmoothingConfig value) {
         mode = value.mode();
@@ -19,6 +21,7 @@ public final class SmoothingSetup {
         curvatureWeight = value.curvatureWeight();
         clearanceWeight = value.clearanceWeight();
         iterations = value.iterations();
+        strategy = value.strategy();
     }
     /** Sets mode.
      * @param value preference
@@ -69,8 +72,17 @@ public final class SmoothingSetup {
         return this;
     }
 
+    /** Sets the optional host optimizer; the native fitter still certifies the curve.
+     * @param value strategy, or null to restore built-in optimization
+     * @return this configuration
+     */
+    public SmoothingSetup strategy(SmoothingStrategy value) {
+        strategy = value;
+        return this;
+    }
+
     SmoothingConfig snapshot() {
         return new SmoothingConfig(
-                mode, maximumKnotOffset, preferredClearance, curvatureWeight, clearanceWeight, iterations);
+                mode, maximumKnotOffset, preferredClearance, curvatureWeight, clearanceWeight, iterations, strategy);
     }
 }

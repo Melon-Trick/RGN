@@ -2,6 +2,7 @@ package fr.vriege.beyondthestar.navigation.movement;
 
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
@@ -99,7 +100,8 @@ public final class MovementController extends NativeResource {
         Objects.requireNonNull(config, "config");
         requireSameLibrary(path);
         requireSameLibrary(volume);
-        try (Arena arena = Arena.ofConfined()) {
+        try (NativeSmoothingStrategy strategy = new NativeSmoothingStrategy(nativeFunctions(), smoothing);
+                Arena arena = Arena.ofConfined()) {
             MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_CONFIG_SIZE);
             NativeMemory.writeTrajectoryConfig(nativeConfig, config);
             if (smoothing == null) {
@@ -107,9 +109,22 @@ public final class MovementController extends NativeResource {
             } else {
                 MemorySegment nativeSmoothing = arena.allocate(24, 4);
                 NativeMemory.writeSmoothingConfig(nativeSmoothing, smoothing);
-                nativeFunctions()
-                        .movementSetTrajectory(
-                                handle(), handleOf(path), handleOf(volume), nativeConfig, nativeSmoothing);
+                strategy.invoke(() -> {
+                    if (smoothing.strategy() == null)
+                        nativeFunctions()
+                                .movementSetTrajectory(
+                                        handle(), handleOf(path), handleOf(volume), nativeConfig, nativeSmoothing);
+                    else
+                        nativeFunctions()
+                                .movementSetTrajectoryCustom(
+                                        handle(),
+                                        handleOf(path),
+                                        handleOf(volume),
+                                        nativeConfig,
+                                        nativeSmoothing,
+                                        strategy.handle());
+                    return null;
+                });
             }
             retainedPath = path;
             retainedVolume = volume;

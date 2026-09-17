@@ -6,6 +6,7 @@ import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
+import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.navigation.inspection.InspectableNavigation;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
 import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
@@ -147,19 +148,26 @@ public final class NavigationVolume extends NativeResource implements Inspectabl
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(config, "config");
         requireSameLibrary(path);
-        try (Arena arena = Arena.ofConfined()) {
+        try (NativeSmoothingStrategy strategy = new NativeSmoothingStrategy(nativeFunctions(), smoothing);
+                Arena arena = Arena.ofConfined()) {
             MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_CONFIG_SIZE);
             NativeMemory.writeTrajectoryConfig(nativeConfig, config);
             MemorySegment nativeSmoothing = arena.allocate(24, 4);
             if (smoothing != null) NativeMemory.writeSmoothingConfig(nativeSmoothing, smoothing);
-            return new NavigationTrajectory(
-                    nativeFunctions(),
-                    smoothing == null
-                            ? nativeFunctions().trajectoryCreate(handleOf(path), handle(), nativeConfig, arena)
+            MemorySegment trajectory = strategy.invoke(() -> smoothing == null
+                    ? nativeFunctions().trajectoryCreate(handleOf(path), handle(), nativeConfig, arena)
+                    : smoothing.strategy() == null
+                            ? nativeFunctions()
+                                    .trajectoryCreate(handleOf(path), handle(), nativeConfig, nativeSmoothing, arena)
                             : nativeFunctions()
-                                    .trajectoryCreate(handleOf(path), handle(), nativeConfig, nativeSmoothing, arena),
-                    path,
-                    this);
+                                    .trajectoryCreateCustom(
+                                            handleOf(path),
+                                            handle(),
+                                            nativeConfig,
+                                            nativeSmoothing,
+                                            strategy.handle(),
+                                            arena));
+            return new NavigationTrajectory(nativeFunctions(), trajectory, path, this);
         }
     }
 

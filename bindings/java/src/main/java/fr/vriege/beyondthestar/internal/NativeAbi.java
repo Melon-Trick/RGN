@@ -51,7 +51,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1168;
+        public static final int NATIVE_API = 1200;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -80,7 +80,7 @@ public final class NativeAbi {
         public static final int TRAJECTORY_INFO = 40;
         public static final int TRAJECTORY_SAMPLE = 64;
         public static final int MOTION_PLAN_CONFIG = 112;
-        public static final int CONTROLLER_CONFIG = 144;
+        public static final int CONTROLLER_CONFIG = 152;
         public static final int MOVEMENT_PROGRESS = 32;
         public static final int MOVEMENT_STATE = 72;
         public static final int MOVEMENT_COMMAND = 120;
@@ -489,6 +489,10 @@ public final class NativeAbi {
         public static final long ENGINE_QUERY_CAPABILITIES = 1144;
         public static final long QUERY_POLICY_CREATE = 1152;
         public static final long QUERY_POLICY_DESTROY = 1160;
+        public static final long SMOOTHING_STRATEGY_CREATE = 1168;
+        public static final long SMOOTHING_STRATEGY_DESTROY = 1176;
+        public static final long TRAJECTORY_CREATE_CUSTOM = 1184;
+        public static final long MOVEMENT_SET_TRAJECTORY_CUSTOM = 1192;
 
         private Api() {}
     }
@@ -812,7 +816,23 @@ public final class NativeAbi {
         private MotionPlanConfig() {}
     }
 
+    public static final class SmoothingContext {
+        public static final int SIZE = 80;
+        public static final long DOMAIN = 8, SOURCE = 16, REVISION = 24, AGENT_RADIUS = 32;
+        public static final long SETTINGS = 36, SOURCE_KNOTS = 64, KNOT_COUNT = 72;
+
+        private SmoothingContext() {}
+    }
+
+    public static final class SmoothingStrategySettings {
+        public static final int SIZE = 40;
+        public static final long USER_DATA = 8, PROPOSE = 16, RETAIN = 24, RELEASE = 32;
+
+        private SmoothingStrategySettings() {}
+    }
+
     public static final class ControllerConfig {
+        public static final long CUSTOM_SMOOTHING = 144;
         public static final long WAYPOINT_TOLERANCE = 8;
         public static final long LOOK_AHEAD_DISTANCE = 12;
         public static final long SLOWDOWN_DISTANCE = 16;
@@ -1433,6 +1453,24 @@ public final class NativeAbi {
                 entry("BtsQueryCapabilities.supported_features", QueryCapabilities.SUPPORTED_FEATURES),
                 entry("BtsQueryCapabilities.adapted_features", QueryCapabilities.ADAPTED_FEATURES),
                 entry("BtsQueryCapabilities.unavailable_features", QueryCapabilities.UNAVAILABLE_FEATURES),
+                entry("BtsSmoothingContext.size", SmoothingContext.SIZE),
+                entry("BtsSmoothingContext.domain", SmoothingContext.DOMAIN),
+                entry("BtsSmoothingContext.source", SmoothingContext.SOURCE),
+                entry("BtsSmoothingContext.revision", SmoothingContext.REVISION),
+                entry("BtsSmoothingContext.agent_radius", SmoothingContext.AGENT_RADIUS),
+                entry("BtsSmoothingContext.settings", SmoothingContext.SETTINGS),
+                entry("BtsSmoothingContext.source_knots", SmoothingContext.SOURCE_KNOTS),
+                entry("BtsSmoothingContext.knot_count", SmoothingContext.KNOT_COUNT),
+                entry("BtsSmoothingStrategySettings.size", SmoothingStrategySettings.SIZE),
+                entry("BtsSmoothingStrategySettings.user_data", SmoothingStrategySettings.USER_DATA),
+                entry("BtsSmoothingStrategySettings.propose", SmoothingStrategySettings.PROPOSE),
+                entry("BtsSmoothingStrategySettings.retain", SmoothingStrategySettings.RETAIN),
+                entry("BtsSmoothingStrategySettings.release", SmoothingStrategySettings.RELEASE),
+                entry("BtsMovementControllerSettings.custom_smoothing", ControllerConfig.CUSTOM_SMOOTHING),
+                entry("BtsNativeApi.smoothing_strategy_create", Api.SMOOTHING_STRATEGY_CREATE),
+                entry("BtsNativeApi.smoothing_strategy_destroy", Api.SMOOTHING_STRATEGY_DESTROY),
+                entry("BtsNativeApi.trajectory_create_custom", Api.TRAJECTORY_CREATE_CUSTOM),
+                entry("BtsNativeApi.movement_set_trajectory_custom", Api.MOVEMENT_SET_TRAJECTORY_CUSTOM),
                 entry("BtsQueryPolicyContext.size", QueryPolicyContext.SIZE),
                 entry("BtsQueryPolicyContext.domain", QueryPolicyContext.DOMAIN),
                 entry("BtsQueryPolicyContext.source", QueryPolicyContext.SOURCE),

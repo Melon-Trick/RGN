@@ -16,6 +16,7 @@ import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
+import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
@@ -479,12 +480,15 @@ public final class NavigationEngine extends NativeResource {
     public NavigationEngineAgent createAgent(AgentProfile agent, MovementControllerConfig movement) {
         Objects.requireNonNull(agent, "agent");
         Objects.requireNonNull(movement, "movement");
-        try (Arena arena = Arena.ofConfined()) {
+        try (NativeSmoothingStrategy strategy = new NativeSmoothingStrategy(
+                        nativeFunctions(), movement.motionPlan().smoothing());
+                Arena arena = Arena.ofConfined()) {
             MemorySegment nativeAgent = NativeMemory.structure(arena, NativeMemory.AGENT_PROFILE_SIZE);
             MemorySegment nativeMovement = NativeMemory.structure(arena, NativeMemory.CONTROLLER_CONFIG_SIZE);
             MemorySegment output = arena.allocate(NativeMemory.ENGINE_HANDLE_SIZE, Integer.BYTES);
             NativeMemory.writeAgentProfile(arena, nativeAgent, agent);
             NativeMemory.writeControllerConfig(nativeMovement, movement);
+            strategy.attachController(nativeMovement);
             nativeFunctions().engineAgentCreate(handle(), nativeAgent, nativeMovement, output);
             return new NavigationEngineAgent(
                     this,

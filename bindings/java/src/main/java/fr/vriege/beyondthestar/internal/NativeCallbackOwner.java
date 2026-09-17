@@ -1,0 +1,103 @@
+package fr.vriege.beyondthestar.internal;
+
+import static java.lang.foreign.ValueLayout.ADDRESS;
+
+import java.lang.foreign.Arena;
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
+import java.lang.foreign.MemorySegment;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+
+/** Shared retained state for native callbacks; process-lifetime stubs never borrow a closing arena. */
+final class NativeCallbackOwner implements AutoCloseable {
+    private static final ConcurrentHashMap<Long, State> OWNERS = new ConcurrentHashMap<>();
+    private static final AtomicLong NEXT_ID = new AtomicLong(1);
+    static final MemorySegment RETAIN =
+            stub(MethodHandles.lookup(), "retain", void.class, FunctionDescriptor.ofVoid(ADDRESS), MemorySegment.class);
+    static final MemorySegment RELEASE = stub(
+            MethodHandles.lookup(), "release", void.class, FunctionDescriptor.ofVoid(ADDRESS), MemorySegment.class);
+    private final long id;
+    private final State state;
+    private boolean closed;
+
+    private static final class State {
+        final Object callback;
+        final AtomicInteger references = new AtomicInteger(1);
+        final AtomicReference<Throwable> failure = new AtomicReference<>();
+
+        State(Object callback) {
+            this.callback = callback;
+        }
+    }
+
+    NativeCallbackOwner(Object callback) {
+        state = callback == null ? null : new State(callback);
+        id = state == null ? 0 : NEXT_ID.getAndIncrement();
+        if (state != null) {
+            if (id <= 0) throw new IllegalStateException("native callback identity exhausted");
+            OWNERS.put(id, state);
+        }
+    }
+
+    MemorySegment token() {
+        return MemorySegment.ofAddress(id);
+    }
+
+    static <T> T callback(MemorySegment token, Class<T> type) {
+        State state = OWNERS.get(token.address());
+        if (state == null) throw new IllegalStateException("native callback owner released");
+        return type.cast(state.callback);
+    }
+
+    static int failed(MemorySegment token, Throwable failure) {
+        State state = OWNERS.get(token.address());
+        if (state != null) state.failure.compareAndSet(null, failure);
+        return 5;
+    }
+
+    void rethrowFailure(String message) {
+        Throwable failure = state == null ? null : state.failure.get();
+        if (failure != null) throw new IllegalStateException(message, failure);
+    }
+
+    @Override
+    public void close() {
+        if (!closed) {
+            closed = true;
+            release(token());
+        }
+    }
+
+    private static void retain(MemorySegment token) {
+        State state = OWNERS.get(token.address());
+        if (state != null) state.references.incrementAndGet();
+    }
+
+    private static void release(MemorySegment token) {
+        State state = OWNERS.get(token.address());
+        if (state != null && state.references.decrementAndGet() == 0) OWNERS.remove(token.address(), state);
+    }
+    // Stubs use Arena.global; their native retain/release protocol owns only the registry entry.
+    @SuppressWarnings("restricted")
+    static MemorySegment stub(
+            MethodHandles.Lookup lookup,
+            String name,
+            Class<?> result,
+            FunctionDescriptor descriptor,
+            Class<?>... args) {
+        try {
+            return Linker.nativeLinker()
+                    .upcallStub(
+                            lookup.findStatic(lookup.lookupClass(), name, MethodType.methodType(result, args)),
+                            descriptor,
+                            Arena.global());
+        } catch (ReflectiveOperationException failure) {
+            throw new ExceptionInInitializerError(failure);
+        }
+    }
+}

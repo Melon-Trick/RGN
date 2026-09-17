@@ -35,6 +35,7 @@ public final class JavaBindingTestSuite {
         JavaVolumeCorridorTest.run();
         JavaQuerySourceTest.run();
         JavaQueryPolicyTest.run();
+        JavaSmoothingStrategyTest.run();
         System.out.println("BeyondTheStars Java binding test suite passed");
     }
 }
