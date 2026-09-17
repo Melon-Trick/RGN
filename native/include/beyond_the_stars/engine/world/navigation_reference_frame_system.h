@@ -41,6 +41,8 @@ public:
     [[nodiscard]] NavDomain domain() const noexcept override;
     [[nodiscard]] bool valid() const noexcept override;
     [[nodiscard]] Aabb bounds() const noexcept override;
+    [[nodiscard]] std::uint64_t revision() const noexcept override;
+    [[nodiscard]] std::optional<std::uint64_t> queryRevision() const noexcept override;
     [[nodiscard]] NavigationInspection
     inspect(const InspectionSettings& settings = {}) const override;
     [[nodiscard]] PathResult

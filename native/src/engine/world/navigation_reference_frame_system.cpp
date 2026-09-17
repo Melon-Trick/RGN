@@ -121,6 +121,9 @@ struct NavigationReferenceFrameProvider::Implementation {
     Vec3 linearVelocity{};
     Vec3 angularVelocity{};
     std::uint64_t revision{1};
+    std::uint64_t queryGeneration{1};
+    std::uint64_t observedFrameRevision{};
+    std::optional<std::uint64_t> observedLocalRevision;
 };
 
 NavigationReferenceFrameProvider::NavigationReferenceFrameProvider(
@@ -156,6 +159,29 @@ bool NavigationReferenceFrameProvider::valid() const noexcept {
     std::shared_lock lock(implementation_->mutex);
     return implementation_->id != 0 && implementation_->transform.valid()
            && implementation_->linearVelocity.finite() && implementation_->angularVelocity.finite();
+}
+
+std::uint64_t NavigationReferenceFrameProvider::revision() const noexcept {
+    return queryRevision().value_or(0);
+}
+
+std::optional<std::uint64_t> NavigationReferenceFrameProvider::queryRevision() const noexcept {
+    if (!implementation_ || !implementation_->localProvider)
+        return std::nullopt;
+    // Host callbacks can update the frame: never invoke them under its publication lock.
+    const auto local = implementation_->localProvider->queryRevision();
+    if (!local)
+        return std::nullopt;
+    std::unique_lock lock(implementation_->mutex);
+    auto& state = *implementation_;
+    if (state.observedLocalRevision != local || state.observedFrameRevision != state.revision) {
+        if (state.queryGeneration == std::numeric_limits<std::uint64_t>::max())
+            return std::nullopt;
+        ++state.queryGeneration;
+        state.observedLocalRevision = local;
+        state.observedFrameRevision = state.revision;
+    }
+    return state.queryGeneration;
 }
 
 QueryCapabilities NavigationReferenceFrameProvider::queryCapabilities() const noexcept {

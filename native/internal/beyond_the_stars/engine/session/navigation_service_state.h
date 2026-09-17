@@ -130,7 +130,8 @@ struct NavigationService::Implementation {
                 continue;
             const auto source = segment.providerSnapshot.lock();
             const auto current = planner.provider(segment.provider);
-            if (!source || source != current || current->revision() != segment.providerRevision)
+            if (!source || source != current
+                || current->queryRevision() != segment.providerRevision)
                 return false;
         }
         return true;

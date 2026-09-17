@@ -92,16 +92,18 @@ std::optional<NavTransitionId> publishGuided(MultiDomainPlanner& planner,
     const auto toProvider = planner.provider(to);
     if (!fromProvider || !toProvider)
         return std::nullopt;
-    const auto fromRevision = fromProvider->revision();
-    const auto toRevision = toProvider->revision();
+    const auto fromRevision = fromProvider->queryRevision();
+    const auto toRevision = toProvider->queryRevision();
+    if (!fromRevision || !toRevision)
+        return std::nullopt;
     const auto collisionStamp = collision.stamp();
     auto candidate = std::forward<Build>(build)();
     if (!candidate)
         return std::nullopt;
     auto transaction = planner.beginGraphTransaction();
     if (collision.stamp() != collisionStamp || planner.provider(from) != fromProvider
-        || planner.provider(to) != toProvider || fromProvider->revision() != fromRevision
-        || toProvider->revision() != toRevision)
+        || planner.provider(to) != toProvider || fromProvider->queryRevision() != fromRevision
+        || toProvider->queryRevision() != toRevision)
         return std::nullopt;
     const auto result = planner.addTransition(std::move(*candidate));
     if (result)

@@ -1,7 +1,9 @@
 #include <beyond_the_stars/engine/managed_navigation_provider.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
+#include <beyond_the_stars/engine/world/navigation_reference_frame_system.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
@@ -19,6 +21,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -47,6 +50,10 @@ public:
     std::uint64_t revision() const noexcept override {
         return publishedRevision.load(std::memory_order_acquire);
     }
+    std::optional<std::uint64_t> queryRevision() const noexcept override {
+        return revisionAvailable ? std::optional{revision()} : std::nullopt;
+    }
+    std::atomic_bool revisionAvailable{true};
     PathResult findPath(Vec3 start, Vec3 goal, const QueryOptions&) const override {
         ++calls;
         if (onQuery)
@@ -69,6 +76,28 @@ public:
     std::shared_ptr<const NavigationCorridorSnapshot> snapshot;
 };
 
+bool framedPublicationInvalidatesCache() {
+    auto provider = std::make_shared<CountingProvider>();
+    auto frame =
+        std::make_shared<NavigationReferenceFrameProvider>(1, provider, NavigationTransform{});
+    ManagedNavigationProvider cache(frame, {}, 8, 1'000'000);
+    const Vec3 start{0, 0, 0}, goal{5, 0, 0};
+    bool ok =
+        require(cache.findPath(start, goal) && cache.findPath(start, goal) && provider->calls == 1,
+                "framed warm cache");
+    NavigationTransform moved;
+    moved.translation = {3, 0, 0};
+    ok &= require(frame->update(moved) && cache.findPath(start, goal) && provider->calls == 2,
+                  "frame publication must invalidate cached world-space paths");
+    ++provider->publishedRevision;
+    ok &= require(cache.findPath(start, goal) && provider->calls == 3,
+                  "local publication must invalidate the framed cache");
+    provider->revisionAvailable = false;
+    ok &= require(!cache.findPath(start, goal) && !frame->queryRevision(),
+                  "frame must propagate a failed local revision");
+    return ok;
+}
+
 bool publicationInvalidatesCache() {
     auto provider = std::make_shared<CountingProvider>();
     ManagedNavigationProvider cache(provider, {}, 8, 1'000'000);
@@ -77,6 +106,10 @@ bool publicationInvalidatesCache() {
     bool ok =
         require(cache.findPath(start, goal) && cache.findPath(start, goal) && provider->calls == 1,
                 "unchanged provider revisions must retain warm cache hits");
+    provider->revisionAvailable = false;
+    ok &= require(!cache.findPath(start, goal) && provider->calls == 1,
+                  "failed revision zero must not reuse a warm cache entry");
+    provider->revisionAvailable = true;
     provider->publishedRevision = 1;
     ok &= require(cache.revision() == 1 && cache.findPath(start, goal) && provider->calls == 2
                       && cache.cacheStats().invalidations == 1 && cache.cacheStats().entries == 1,
@@ -141,6 +174,7 @@ bool reservationOwnership() {
     ok &= require(survivor.resize(4), "storage leases must outlive the creating budget facade");
     std::atomic_bool concurrentOk{true};
     std::vector<std::thread> threads;
+    threads.reserve(8);
     for (int worker = 0; worker < 8; ++worker)
         threads.emplace_back([&] {
             for (int iteration = 0; iteration < 200; ++iteration) {
@@ -167,6 +201,7 @@ bool sharedPayloadOwnership() {
     constexpr std::size_t workerCount = 8;
     std::vector<std::shared_ptr<const int>> aliases(workerCount);
     std::vector<std::thread> workers;
+    workers.reserve(workerCount);
     std::barrier rendezvous(static_cast<std::ptrdiff_t>(workerCount + 1));
     for (std::size_t index = 0; index < workerCount; ++index)
         workers.emplace_back([&, index] {
@@ -369,6 +404,7 @@ int main() {
     const auto bytes = cache.cacheStats().retainedBytes;
     ok &= reservationOwnership();
     ok &= publicationInvalidatesCache();
+    ok &= framedPublicationInvalidatesCache();
     ok &= sharedPayloadOwnership();
     ok &= sharedCorridorCaching();
     ok &= sharedBudgets(bytes);

@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 
 namespace beyond_the_stars {
 
@@ -46,6 +47,11 @@ public:
     /// locks because implementations may synchronize publication internally.
     [[nodiscard]] virtual std::uint64_t revision() const noexcept {
         return 0;
+    }
+    /// Checked publication identity. An unavailable revision must never become a cache hit or
+    /// a valid retained-route stamp. Legacy providers inherit their ordinary revision value.
+    [[nodiscard]] virtual std::optional<std::uint64_t> queryRevision() const noexcept {
+        return revision();
     }
     [[nodiscard]] virtual PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const = 0;

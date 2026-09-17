@@ -150,6 +150,10 @@ std::uint64_t ManagedNavigationProvider::revision() const noexcept {
     return provider_ ? provider_->revision() : 0;
 }
 
+std::optional<std::uint64_t> ManagedNavigationProvider::queryRevision() const noexcept {
+    return provider_ ? provider_->queryRevision() : std::nullopt;
+}
+
 void ManagedNavigationProvider::observeRevision(std::uint64_t revision) const noexcept {
     if (revision <= observedRevision_)
         return;
@@ -184,9 +188,9 @@ bool ManagedNavigationProvider::cacheable(const QueryOptions& options) const noe
            && !options.policies.queryFilter && !options.policies.generic;
 }
 
-ManagedNavigationProvider::CacheKey
-ManagedNavigationProvider::key(Vec3 start, Vec3 goal, const QueryOptions& options) const noexcept {
-    return {start, goal, options.pathPolicy(), revision()};
+ManagedNavigationProvider::CacheKey ManagedNavigationProvider::key(
+    Vec3 start, Vec3 goal, const QueryOptions& options, std::uint64_t revision) const noexcept {
+    return {start, goal, options.pathPolicy(), revision};
 }
 
 void ManagedNavigationProvider::applySelectionCost(PathResult& result) const noexcept {
@@ -212,7 +216,10 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
             return {PathStatus::budgetExceeded, {}, "corridor retained-payload budget exceeded"};
         return result;
     }
-    const CacheKey requested = key(start, goal, options);
+    const auto requestedRevision = queryRevision();
+    if (!requestedRevision)
+        return {PathStatus::invalidRequest, {}, "provider revision is unavailable"};
+    const CacheKey requested = key(start, goal, options, *requestedRevision);
     std::uint64_t queryEpoch{};
     {
         std::scoped_lock lock(budget_->mutex);
@@ -244,9 +251,11 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
         // Never hold the retention lock while entering a provider's publication lock. A build
         // may reclaim cached payload while publishing. The revision is also part of every key:
         // publication after this sample cannot make an old entry match a newer query.
-        const auto completedRevision = revision();
+        const auto completedRevision = queryRevision();
+        if (!completedRevision)
+            return {PathStatus::invalidRequest, {}, "provider revision is unavailable"};
         std::scoped_lock lock(budget_->mutex);
-        observeRevision(completedRevision);
+        observeRevision(*completedRevision);
         if (queryEpoch != epoch_ || requested.revision != completedRevision
             || requested.revision != observedRevision_)
             return result;

@@ -55,7 +55,8 @@ makeNavigationRetentionState(std::size_t maximumCacheBytes, std::size_t maximumR
 /// Tests: managed-cache.
 class ManagedNavigationProvider final : public INavigationProvider {
 public:
-    [[nodiscard]] NavigationInspection inspect(const InspectionSettings& settings = {}) const override {
+    [[nodiscard]] NavigationInspection
+    inspect(const InspectionSettings& settings = {}) const override {
         return provider_ ? provider_->inspect(settings) : INavigationProvider::inspect(settings);
     }
     ManagedNavigationProvider(std::shared_ptr<const INavigationProvider> provider,
@@ -76,6 +77,7 @@ public:
     [[nodiscard]] bool valid() const noexcept override;
     [[nodiscard]] Aabb bounds() const noexcept override;
     [[nodiscard]] std::uint64_t revision() const noexcept override;
+    [[nodiscard]] std::optional<std::uint64_t> queryRevision() const noexcept override;
     [[nodiscard]] PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
     [[nodiscard]] PathEstimate
@@ -109,7 +111,8 @@ private:
 
     [[nodiscard]] bool compatible(const QueryOptions& options) const noexcept;
     [[nodiscard]] bool cacheable(const QueryOptions& options) const noexcept;
-    [[nodiscard]] CacheKey key(Vec3 start, Vec3 goal, const QueryOptions& options) const noexcept;
+    [[nodiscard]] CacheKey
+    key(Vec3 start, Vec3 goal, const QueryOptions& options, std::uint64_t revision) const noexcept;
     void applySelectionCost(PathResult& result) const noexcept;
     // These helpers require budget_->mutex. A nonempty cache owns one recentProviders node.
     void touchCache() const noexcept;

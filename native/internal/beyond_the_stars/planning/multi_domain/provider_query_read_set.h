@@ -41,7 +41,7 @@ public:
             return false;
         for (const auto& [id, entry] : entries_) {
             static_cast<void>(id);
-            if (entry.provider->revision() != entry.revision)
+            if (entry.provider->queryRevision() != entry.revision)
                 return false;
         }
         return true;
@@ -72,13 +72,15 @@ private:
         };
         if (!provider || stale_)
             return fail();
-        const auto revision = provider->revision();
-        const auto [position, inserted] = entries_.try_emplace(id, Entry{provider, revision});
+        const auto revision = provider->queryRevision();
+        if (!revision)
+            return fail();
+        const auto [position, inserted] = entries_.try_emplace(id, Entry{provider, *revision});
         if (!inserted
             && (position->second.provider != provider || position->second.revision != revision))
             return fail();
         auto result = execute();
-        if (provider->revision() != revision)
+        if (provider->queryRevision() != revision)
             return fail();
         return result;
     }
