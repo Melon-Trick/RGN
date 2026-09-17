@@ -61,3 +61,7 @@ modèles physiques dans l'éditeur restent suivis sous ARCH-001.
 Les scènes de l'éditeur et le runner continuent d'utiliser leurs orchestrations
 existantes. Cette extension ne change pas automatiquement l'algorithme sélectionné
 par ces consommateurs.
+
+Depuis l'ABI 1.43, le [transfert de résultat complet](host_path_results.md)
+permet aussi de retourner un trajet natif sans le réduire à ses points. La
+construction arbitraire des métadonnées reste un périmètre distinct.

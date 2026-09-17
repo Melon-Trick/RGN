@@ -5,11 +5,18 @@ Product `0.2.x` may continue to improve its C++ source API, while the exported
 C ABI has its own append-only `1.x` contract. Java, JavaScript, Rust, C#, Python
 and other bindings should target the C ABI, not the compiler-specific C++ ABI.
 
+## ABI 1.43 — transfert des résultats complets
+
+`path_write_result` est ajouté en fin de table : 178 entrées, 1 456 octets sur
+64 bits. Aucun layout de requête ou de descripteur de plugin n'est agrandi.
+Java requiert 1.43 ; les résultats natifs transmis conservent tous les champs de
+Path et leurs captures immuables. [Contrat et limites](host_path_results.md).
+
 ## ABI 1.42 — services des requêtes hôtes
 
 La table conserve 177 entrées et 1 448 octets sur 64 bits. L'API plugins 1.4
 ajoute les services empruntés et une déclaration optionnelle en fin descripteur.
-Les anciens préfixes et `BtsNavigationPathQuery` restent inchangés ; Java requiert
+Les anciens préfixes et `BtsNavigationPathQuery` restent inchangés ; le SDK Java de ce lot requiert
 1.42. Les déclarations absentes refusent les propriétaires attachés et tout échec
 de service invalide la requête. [Contrat](query_services.md).
 

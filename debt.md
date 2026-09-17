@@ -424,6 +424,18 @@ certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 ## ARCH-001 — Finir la séparation sémantique Navigation / Planning
 
+Lot résultats natifs du 17 septembre : l'ABI 1.43 ajoute le transfert d'un Path
+entier vers le writer commun C/Java. Les vecteurs sont copiés et les snapshots
+immuables retenus ; fermeture de la source pendant le callback, révisions,
+métadonnées, écritures mélangées et générations périmées testées. Windows
+147/147, minimal 87/87, Java sur les deux profils et 21/21 comparatifs passent. Cinq unités clang-tidy
+contrôlées, zéro clone jscpd et aucun nouveau groupe AST substantiel de production.
+[Contrat](docs/host_path_results.md),
+[preuves](test/benchmarks/reports/path-transfer-20260917/README.md).
+La construction/lecture arbitraire de tous les champs Path reste ouverte, ainsi
+que les loaders/archives, ports Engine et consommateur du runner. Path ne contient
+pas d'oracle physique ; ne pas lui inventer cette responsabilité.
+
 Lot services du 17 septembre : ABI 1.42 / plugins 1.4, invocations partagées
 C++/C/Java des politiques spatiales et historiques Volume, observation sur
 snapshot. Déclarations absentes, bits inconnus, appels invalides, exceptions,

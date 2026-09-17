@@ -24,6 +24,8 @@ read immutable Volume views and support retained generational registries in C/Ja
 [Query services](docs/query_services.md) share attached policy and observer
 invocation across host providers/planners and plugins, with scoped C/Java views
 and transactional failure handling (ABI 1.42).
+[Complete native results](docs/host_path_results.md) can be forwarded by host
+callbacks without losing topology or provenance (ABI 1.43).
 Plugin and host adapters share validation, capabilities and checked revisions.
 
 

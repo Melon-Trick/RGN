@@ -94,6 +94,16 @@ Volume. Le port Java expose les invocations, pas encore la création d'un
 observer attachable. [Contrat](query_services.md),
 [preuves](../test/benchmarks/reports/query-services-20260917/README.md).
 
+### Conservation des résultats natifs
+
+L'ABI 1.43 fournit un transfert complet d'un Path natif vers le writer partagé
+providers/planners. Le résultat copie ses données et retient les captures de
+topologie après fermeture de la source ; les générations Volume périmées et les
+écritures mélangées sont refusées. Ce port ne crée pas un constructeur arbitraire
+de toutes les métadonnées C/Java. Les oracles physiques ne sont pas des champs
+Path ; ils appartiennent aux plans et à leurs contraintes.
+[Contrat et limites](host_path_results.md).
+
 ### Prochaines migrations identifiées
 
 Le contrat des plugins 1.2 transmet les 32 valeurs de la politique native (30

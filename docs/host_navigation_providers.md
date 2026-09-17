@@ -78,3 +78,7 @@ consommateur des modèles physiques dans l'éditeur. Les callbacks ne sont pas
 sérialisés dans une scène JSON. Ces migrations restent suivies sous ARCH-001.
 
 [Validation et preuves](../test/benchmarks/reports/provider-host-20260917/README.md).
+
+Depuis l'ABI 1.43, le [transfert de résultat complet](host_path_results.md)
+permet aussi de retourner un trajet natif sans le réduire à ses points. La
+construction arbitraire des métadonnées reste un périmètre distinct.

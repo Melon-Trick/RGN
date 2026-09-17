@@ -1,5 +1,15 @@
 # Stratégie BeyondTheStars
 
+## Résultats hôtes sans perte — 17 septembre 2026
+
+Transférer le Path natif entier à travers le writer commun plutôt que reconstituer
+ses seuls points. Copier ses vecteurs de métadonnées et partager les captures
+immuables. Garder le writer de points pour les producteurs simples, avec
+exclusivité transactionnelle des deux modes et contrôle des générations Volume.
+La construction manuelle de topologie/provenance et les lecteurs C/Java restent
+à compléter ; les contraintes physiques gardent leur propriétaire existant.
+[Contrat](docs/host_path_results.md).
+
 ## Services des requêtes hôtes — 17 septembre 2026
 
 Réutiliser les politiques natives à travers un port emprunté commun aux plugins,
