@@ -41,6 +41,7 @@ public final class JavaBindingTestSuite {
         JavaPlannerTest.run();
         JavaQueryServicesTest.run();
         JavaPathTransferTest.run();
+        JavaQueryObserverTest.run();
         System.out.println("BeyondTheStars Java binding test suite passed");
     }
 }

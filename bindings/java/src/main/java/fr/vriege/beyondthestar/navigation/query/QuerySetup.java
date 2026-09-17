@@ -91,6 +91,15 @@ public final class QuerySetup {
         return customPolicy(QueryPolicySetup.configured(configure));
     }
 
+    /** Attaches optional expansion telemetry.
+     * @param value observer, null to disable
+     * @return this configuration
+     */
+    public QuerySetup observer(QueryObserver value) {
+        query = query.withObserver(value);
+        return this;
+    }
+
     static PathQuery configured(Vec3 start, Vec3 goal, Consumer<QuerySetup> configure) {
         var setup = new QuerySetup(start, goal);
         Objects.requireNonNull(configure).accept(setup);

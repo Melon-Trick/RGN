@@ -200,6 +200,8 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.planner_registry_get_count = &bts_navigation_planner_registry_get_count;
     api.planner_registry_clear = &bts_navigation_planner_registry_clear;
     api.path_write_result = &bts_navigation_path_write_result;
+    api.query_observer_create = &bts_navigation_query_observer_create;
+    api.query_observer_destroy = &bts_navigation_query_observer_destroy;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

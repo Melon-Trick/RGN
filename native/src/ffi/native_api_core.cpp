@@ -90,6 +90,13 @@ std::optional<QueryOptions> convertQuery(const BtsNavigationPathQuery* query) no
                  sizeof(const BtsNavigationQueryPolicy*))
         && query->custom_policy)
         options.policies.generic = query->custom_policy->value;
+    if (hasField(query,
+                 offsetof(BtsNavigationObservedPathQuery, observer),
+                 sizeof(const BtsNavigationQueryObserver*))) {
+        const auto* extended = reinterpret_cast<const BtsNavigationObservedPathQuery*>(query);
+        if (extended->observer)
+            options.execution.observer = extended->observer->value;
+    }
     return options;
 }
 

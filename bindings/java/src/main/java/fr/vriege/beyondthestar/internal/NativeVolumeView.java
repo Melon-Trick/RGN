@@ -21,6 +21,10 @@ import java.util.Optional;
 
 /** Scoped bridge for the shared plugin volume view. */
 public final class NativeVolumeView implements VolumeQueryView {
+    static VoxelCoordinate coordinate(MemorySegment value) {
+        return new VoxelCoordinate(value.get(JAVA_INT, 0), value.get(JAVA_INT, 4), value.get(JAVA_INT, 8));
+    }
+
     static final StructLayout INT3 = MemoryLayout.structLayout(JAVA_INT, JAVA_INT, JAVA_INT);
     private static final StructLayout VEC3 = MemoryLayout.structLayout(JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT);
     private final MemorySegment view, context;
@@ -58,8 +62,7 @@ public final class NativeVolumeView implements VolumeQueryView {
     public VoxelCoordinate dimensions() {
         guard.run();
         long offset = NativeAbi.PluginVolumeView.DIMENSIONS;
-        return new VoxelCoordinate(
-                view.get(JAVA_INT, offset), view.get(JAVA_INT, offset + 4), view.get(JAVA_INT, offset + 8));
+        return coordinate(view.asSlice(offset, INT3.byteSize()));
     }
 
     @Override

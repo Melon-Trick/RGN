@@ -193,6 +193,8 @@ bts_navigation_scheduler_submit(BtsNavigationScheduler* scheduler,
     std::uint64_t queueWaitMilliseconds{}, runtimeMilliseconds{};
     if (currentLayout) {
         path = query->path;
+        // Never interpret priority/budgets following an embedded query as an extension.
+        path.struct_size = std::min(path.struct_size, static_cast<std::uint32_t>(sizeof(path)));
         priority = query->priority;
         queueWaitMilliseconds = query->maximum_queue_wait_milliseconds;
         runtimeMilliseconds = query->maximum_runtime_milliseconds;
@@ -212,7 +214,12 @@ bts_navigation_scheduler_submit(BtsNavigationScheduler* scheduler,
         else
             readLegacy.operator()<184>();
     }
-    const auto options = convertQuery(&path);
+    auto options = convertQuery(&path);
+    if (options && currentLayout
+        && query->struct_size
+               >= offsetof(BtsNavigationAsyncQuery, observer) + sizeof(query->observer)
+        && query->observer)
+        options->execution.observer = query->observer->value;
     const float gap = maximumInterVolumeGap(&path);
     const auto queueWait = milliseconds(queueWaitMilliseconds);
     const auto runtime = milliseconds(runtimeMilliseconds);

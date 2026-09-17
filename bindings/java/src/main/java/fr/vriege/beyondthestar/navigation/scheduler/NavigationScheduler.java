@@ -1,10 +1,12 @@
 package fr.vriege.beyondthestar.navigation.scheduler;
 
+import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeQueryPolicy;
 import fr.vriege.beyondthestar.navigation.query.AsyncPathQuery;
 import fr.vriege.beyondthestar.navigation.query.NavigationQuery;
@@ -55,12 +57,18 @@ public final class NavigationScheduler extends NativeResource {
         Objects.requireNonNull(snapshot, "snapshot");
         Objects.requireNonNull(query, "query");
         requireSameLibrary(snapshot);
+        return NativeQueries.withObserver(
+                nativeFunctions(), query.path().observer(), observer -> submitBorrowed(snapshot, query, observer));
+    }
+
+    private NavigationQuery submitBorrowed(NavigationSnapshot snapshot, AsyncPathQuery query, MemorySegment observer) {
         try (NativeQueryPolicy policy =
                         new NativeQueryPolicy(nativeFunctions(), query.path().customPolicy());
                 Arena arena = Arena.ofConfined()) {
             MemorySegment nativeQuery = NativeMemory.structure(arena, NativeMemory.ASYNC_QUERY_SIZE);
             NativeMemory.writeAsyncQuery(nativeQuery, query);
             policy.attach(nativeQuery, NativeAbi.AsyncQuery.PATH);
+            nativeQuery.set(ADDRESS, NativeAbi.AsyncQuery.OBSERVER, observer);
             MemorySegment result = nativeFunctions().schedulerSubmit(handle(), handleOf(snapshot), nativeQuery, arena);
             return new NavigationQuery(nativeFunctions(), result, snapshot);
         }

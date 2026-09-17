@@ -15,6 +15,7 @@ import fr.vriege.beyondthestar.internal.NativeLibraryLoader;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeProvider;
 import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
+import fr.vriege.beyondthestar.internal.NativeQueryObserver;
 import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceSystem;
@@ -35,6 +36,8 @@ import fr.vriege.beyondthestar.navigation.planners.NavigationPlanners;
 import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
 import fr.vriege.beyondthestar.navigation.providers.ProviderSetup;
 import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
+import fr.vriege.beyondthestar.navigation.query.QueryExpansionListener;
+import fr.vriege.beyondthestar.navigation.query.QueryObserver;
 import fr.vriege.beyondthestar.navigation.scheduler.NavigationScheduler;
 import fr.vriege.beyondthestar.navigation.scheduler.SchedulerConfig;
 import fr.vriege.beyondthestar.navigation.steering.SteeringConfig;
@@ -56,7 +59,7 @@ import java.util.function.Consumer;
 /**
  * Root of the Java SDK and capability boundary for one native library instance.
  *
- * <p>Loading resolves every required ABI 1.43 function, reads the native version structure and rejects an
+ * <p>Loading resolves every required ABI 1.44 function, reads the native version structure and rejects an
  * incompatible binary immediately. The object itself owns no closeable native handle and is
  * intended to live for the duration of the process. Native libraries loaded by the JVM cannot be
  * reliably unloaded while SDK objects may still exist.</p>
@@ -69,6 +72,14 @@ import java.util.function.Consumer;
  * @see #loadDefault()
  */
 public final class BeyondTheStars {
+    /** Retains a thread-safe search expansion listener.
+     * @param listener callback, invoked on the query thread
+     * @return owned observer
+     */
+    public QueryObserver observer(QueryExpansionListener listener) {
+        return NativeQueryObserver.create(nativeFunctions, listener);
+    }
+
     /** Returns planner factories for this runtime.
      * @return planner factories */
     public NavigationPlanners planners() {

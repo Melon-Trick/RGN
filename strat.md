@@ -1,3 +1,11 @@
+## Observation retenue — 17 septembre 2026
+
+Un seul contrat Planning reçoit les expansions. L'ABI 1.44 ajoute un propriétaire
+C/Java et un suffixe autonome de requête, sans agrandir les préfixes embarqués.
+Les requêtes en file retiennent l'observateur ; la télémétrie ne change pas la
+politique de chemin. Les pipelines, archives et le runner restent à raccorder.
+[Contrat](docs/query_observers.md).
+
 # Stratégie BeyondTheStars
 
 ## Résultats hôtes sans perte — 17 septembre 2026

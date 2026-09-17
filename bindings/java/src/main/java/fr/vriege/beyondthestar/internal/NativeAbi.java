@@ -247,7 +247,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1456;
+        public static final int NATIVE_API = 1472;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -271,7 +271,7 @@ public final class NativeAbi {
         public static final int SNAPSHOT_INFO = 24;
         public static final int SCHEDULER_CONFIG = 24;
         public static final int SCHEDULER_STATS = 88;
-        public static final int ASYNC_QUERY = 232;
+        public static final int ASYNC_QUERY = 240;
         public static final int TRAJECTORY_CONFIG = 40;
         public static final int TRAJECTORY_INFO = 40;
         public static final int TRAJECTORY_SAMPLE = 64;
@@ -554,6 +554,8 @@ public final class NativeAbi {
         public static final long PLANNER_REGISTRY_GET_COUNT = 1432;
         public static final long PLANNER_REGISTRY_CLEAR = 1440;
         public static final long PATH_WRITE_RESULT = 1448;
+        public static final long QUERY_OBSERVER_CREATE = 1456;
+        public static final long QUERY_OBSERVER_DESTROY = 1464;
 
         public static final long ENGINE_ADD_PROVIDER = 1328;
         public static final long PROVIDER_FIND_PATH = 1320;
@@ -869,7 +871,22 @@ public final class NativeAbi {
         private SchedulerStats() {}
     }
 
+    public static final class QueryObserverSettings {
+        public static final int SIZE = 40;
+        public static final long USER_DATA = 8, EXPANDED = 16, RETAIN = 24, RELEASE = 32;
+
+        private QueryObserverSettings() {}
+    }
+
+    public static final class ObservedPathQuery {
+        public static final int SIZE = 208;
+        public static final long OBSERVER = 200;
+
+        private ObservedPathQuery() {}
+    }
+
     public static final class AsyncQuery {
+        public static final long OBSERVER = 232;
         public static final long PATH = 8;
         public static final long PRIORITY = 208;
         public static final long MAXIMUM_QUEUE_WAIT = 216;
@@ -1461,6 +1478,16 @@ public final class NativeAbi {
                 entry("BtsNativeApi.planner_registry_get_count", Api.PLANNER_REGISTRY_GET_COUNT),
                 entry("BtsNativeApi.planner_registry_clear", Api.PLANNER_REGISTRY_CLEAR),
                 entry("BtsNativeApi.path_write_result", Api.PATH_WRITE_RESULT),
+                entry("BtsNativeApi.query_observer_create", Api.QUERY_OBSERVER_CREATE),
+                entry("BtsNativeApi.query_observer_destroy", Api.QUERY_OBSERVER_DESTROY),
+                entry("BtsQueryObserverSettings.size", QueryObserverSettings.SIZE),
+                entry("BtsQueryObserverSettings.user_data", QueryObserverSettings.USER_DATA),
+                entry("BtsQueryObserverSettings.expanded", QueryObserverSettings.EXPANDED),
+                entry("BtsQueryObserverSettings.retain", QueryObserverSettings.RETAIN),
+                entry("BtsQueryObserverSettings.release", QueryObserverSettings.RELEASE),
+                entry("BtsNavigationObservedPathQuery.size", ObservedPathQuery.SIZE),
+                entry("BtsNavigationObservedPathQuery.observer", ObservedPathQuery.OBSERVER),
+                entry("BtsNavigationAsyncQuery.observer", AsyncQuery.OBSERVER),
                 entry("BtsNativeApi.provider_create", Api.PROVIDER_CREATE),
                 entry("BtsNativeApi.provider_destroy", Api.PROVIDER_DESTROY),
                 entry("BtsNativeApi.provider_find_path", Api.PROVIDER_FIND_PATH),

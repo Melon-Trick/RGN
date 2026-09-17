@@ -5,6 +5,15 @@ Product `0.2.x` may continue to improve its C++ source API, while the exported
 C ABI has its own append-only `1.x` contract. Java, JavaScript, Rust, C#, Python
 and other bindings should target the C ABI, not the compiler-specific C++ ABI.
 
+## ABI 1.44 — observateurs retenus
+
+Deux fonctions sont ajoutées en fin de table : 180 entrées, 1 472 octets.
+Le préfixe de requête de 200 octets et le layout plugin 1.4 restent inchangés.
+Le suffixe autonome d'observation fait 208 octets ; la requête asynchrone reçoit
+un champ terminal, portant sa taille à 240 octets. Les anciens buffers de 232
+octets conservent leurs offsets. Java requiert désormais 1.44.
+[Contrat](query_observers.md).
+
 ## ABI 1.43 — transfert des résultats complets
 
 `path_write_result` est ajouté en fin de table : 178 entrées, 1 456 octets sur

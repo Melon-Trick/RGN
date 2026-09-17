@@ -108,6 +108,16 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, planner_registry_get_count);
         BTS_EMIT_OFFSET(BtsNativeApi, planner_registry_clear);
         BTS_EMIT_OFFSET(BtsNativeApi, path_write_result);
+        BTS_EMIT_OFFSET(BtsNativeApi, query_observer_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, query_observer_destroy);
+        BTS_EMIT_SIZE(BtsQueryObserverSettings);
+        BTS_EMIT_OFFSET(BtsQueryObserverSettings, user_data);
+        BTS_EMIT_OFFSET(BtsQueryObserverSettings, expanded);
+        BTS_EMIT_OFFSET(BtsQueryObserverSettings, retain);
+        BTS_EMIT_OFFSET(BtsQueryObserverSettings, release);
+        BTS_EMIT_SIZE(BtsNavigationObservedPathQuery);
+        BTS_EMIT_OFFSET(BtsNavigationObservedPathQuery, observer);
+        BTS_EMIT_OFFSET(BtsNavigationAsyncQuery, observer);
         BTS_EMIT_OFFSET(BtsNativeApi, provider_create);
         BTS_EMIT_OFFSET(BtsNativeApi, provider_destroy);
         BTS_EMIT_OFFSET(BtsNativeApi, provider_find_path);

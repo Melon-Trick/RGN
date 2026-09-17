@@ -273,6 +273,12 @@ struct QueryOptions {
     /// Optional application/plugin policies.
     QueryPolicySet policies;
 
+    /// Retains optional expansion telemetry independently of path policy/cache identity.
+    QueryOptions& observe(std::shared_ptr<NavigationQueryObserver> value) noexcept {
+        execution.observer = std::move(value);
+        return *this;
+    }
+
     QueryOptions& customPolicy(std::shared_ptr<const NavigationQueryPolicy> value) noexcept {
         policies.generic = std::move(value);
         return *this;

@@ -33,6 +33,10 @@ struct BtsSmoothingStrategy {
     std::shared_ptr<const beyond_the_stars::SmoothingStrategy> value;
 };
 
+struct BtsNavigationQueryObserver {
+    std::shared_ptr<beyond_the_stars::NavigationQueryObserver> value;
+};
+
 struct BtsNavigationQueryPolicy {
     std::shared_ptr<const beyond_the_stars::NavigationQueryPolicy> value;
 };

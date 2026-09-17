@@ -32,6 +32,7 @@ import java.util.function.Consumer;
  * @param allowReverse whether kinematic search may generate reverse motion
  * @param policy complete heuristic, traversal, post-processing, trajectory, hierarchy and
  *     kinematic policy
+ * @param observer retained optional expansion observer; null disables telemetry
  * @param customPolicy optional shared spatial callbacks, null for backend defaults
  */
 public record PathQuery(
@@ -51,7 +52,65 @@ public record PathQuery(
         float maximumPitchRadians,
         boolean allowReverse,
         PathPolicy policy,
-        QueryPolicy customPolicy) {
+        QueryPolicy customPolicy,
+        QueryObserver observer) {
+    /** Compatibility constructor without observation.
+     * @param start existing query setting
+     * @param goal existing query setting
+     * @param agentRadius existing query setting
+     * @param algorithm existing query setting
+     * @param maximumExpandedNodes existing query setting
+     * @param preferredClearance existing query setting
+     * @param clearanceWeight existing query setting
+     * @param maximumInterVolumeGap existing query setting
+     * @param allowPartial existing query setting
+     * @param smoothingSubdivisions existing query setting
+     * @param initialDirection existing query setting
+     * @param minimumTurningRadius existing query setting
+     * @param maximumTurnRadiansPerStep existing query setting
+     * @param maximumPitchRadians existing query setting
+     * @param allowReverse existing query setting
+     * @param customPolicy existing callbacks
+     * @param policy existing query setting
+     */
+    public PathQuery(
+            Vec3 start,
+            Vec3 goal,
+            float agentRadius,
+            SearchAlgorithm algorithm,
+            long maximumExpandedNodes,
+            float preferredClearance,
+            float clearanceWeight,
+            float maximumInterVolumeGap,
+            boolean allowPartial,
+            int smoothingSubdivisions,
+            Vec3 initialDirection,
+            float minimumTurningRadius,
+            float maximumTurnRadiansPerStep,
+            float maximumPitchRadians,
+            boolean allowReverse,
+            PathPolicy policy,
+            QueryPolicy customPolicy) {
+        this(
+                start,
+                goal,
+                agentRadius,
+                algorithm,
+                maximumExpandedNodes,
+                preferredClearance,
+                clearanceWeight,
+                maximumInterVolumeGap,
+                allowPartial,
+                smoothingSubdivisions,
+                initialDirection,
+                minimumTurningRadius,
+                maximumTurnRadiansPerStep,
+                maximumPitchRadians,
+                allowReverse,
+                policy,
+                customPolicy,
+                null);
+    }
     /** Compatibility constructor without custom callbacks.
      * @param start existing query setting
      * @param goal existing query setting
@@ -257,7 +316,8 @@ public record PathQuery(
                 maximumPitchRadians,
                 allowReverse,
                 policy,
-                customPolicy);
+                customPolicy,
+                observer);
     }
 
     /** Returns a copy using the selected native search strategy.
@@ -282,7 +342,8 @@ public record PathQuery(
                 maximumPitchRadians,
                 allowReverse,
                 policy,
-                customPolicy);
+                customPolicy,
+                observer);
     }
 
     /**
@@ -310,7 +371,8 @@ public record PathQuery(
                 maximumPitchRadians,
                 allowReverse,
                 policy,
-                customPolicy);
+                customPolicy,
+                observer);
     }
 
     /**
@@ -337,7 +399,8 @@ public record PathQuery(
                 maximumPitchRadians,
                 allowReverse,
                 policy,
-                customPolicy);
+                customPolicy,
+                observer);
     }
 
     /**
@@ -364,7 +427,8 @@ public record PathQuery(
                 maximumPitchRadians,
                 allowReverse,
                 value,
-                customPolicy);
+                customPolicy,
+                observer);
     }
 
     /**
@@ -391,7 +455,8 @@ public record PathQuery(
                 maximumPitchRadians,
                 allowReverse,
                 policy,
-                customPolicy);
+                customPolicy,
+                observer);
     }
 
     /**
@@ -418,7 +483,8 @@ public record PathQuery(
                 maximumPitchRadians,
                 allowReverse,
                 policy,
-                customPolicy);
+                customPolicy,
+                observer);
     }
     /** Replaces custom callbacks; null restores backend defaults.
      * @param value immutable thread-safe policy, or null
@@ -442,6 +508,32 @@ public record PathQuery(
                 maximumPitchRadians,
                 allowReverse,
                 policy,
+                value,
+                observer);
+    }
+    /** Replaces optional observation.
+     * @param value observer or null
+     * @return modified query
+     */
+    public PathQuery withObserver(QueryObserver value) {
+        return new PathQuery(
+                start,
+                goal,
+                agentRadius,
+                algorithm,
+                maximumExpandedNodes,
+                preferredClearance,
+                clearanceWeight,
+                maximumInterVolumeGap,
+                allowPartial,
+                smoothingSubdivisions,
+                initialDirection,
+                minimumTurningRadius,
+                maximumTurnRadiansPerStep,
+                maximumPitchRadians,
+                allowReverse,
+                policy,
+                customPolicy,
                 value);
     }
 }

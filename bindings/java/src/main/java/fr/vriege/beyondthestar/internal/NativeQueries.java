@@ -1,11 +1,16 @@
 package fr.vriege.beyondthestar.internal;
 
+import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.query.QueryObserver;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /** Shared query marshalling and temporary lifetime for direct queries and Engine execution. */
 public final class NativeQueries {
@@ -14,11 +19,27 @@ public final class NativeQueries {
     public static <T> T execute(
             NativeFunctions functions, PathQuery query, BiFunction<MemorySegment, Arena, T> operation) {
         Objects.requireNonNull(query, "query");
+        return withObserver(
+                functions, query.observer(), observer -> executeBorrowed(functions, query, observer, operation));
+    }
+
+    public static <T> T withObserver(
+            NativeFunctions functions, QueryObserver observer, Function<MemorySegment, T> operation) {
+        return observer == null ? operation.apply(MemorySegment.NULL) : observer.borrow(functions, operation);
+    }
+
+    private static <T> T executeBorrowed(
+            NativeFunctions functions,
+            PathQuery query,
+            MemorySegment observer,
+            BiFunction<MemorySegment, Arena, T> operation) {
         try (NativeQueryPolicy policy = new NativeQueryPolicy(functions, query.customPolicy());
                 Arena arena = Arena.ofConfined()) {
-            MemorySegment request = NativeMemory.structure(arena, NativeMemory.PATH_QUERY_SIZE);
+            MemorySegment request = NativeMemory.structure(arena, NativeAbi.ObservedPathQuery.SIZE);
             NativeMemory.writePathQuery(request, 0, query);
             policy.attach(request, 0);
+            request.set(JAVA_INT, 0, NativeAbi.ObservedPathQuery.SIZE);
+            request.set(ADDRESS, NativeAbi.ObservedPathQuery.OBSERVER, observer);
             try {
                 T result = operation.apply(request, arena);
                 policy.rethrowFailure();

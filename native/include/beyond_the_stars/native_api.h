@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 43,
+    BTS_NATIVE_ABI_VERSION_MINOR = 44,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -542,6 +542,23 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_query_policy_create(const BtsQueryPolicySettings* settings, BtsNavigationQueryPolicy** output);
 BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_query_policy_destroy(BtsNavigationQueryPolicy* policy);
 
+/** Retained, thread-safe observation. Callbacks must not throw or mutate the queried world.
+ * Telemetry does not affect path validity; callback failures are the host's responsibility. */
+typedef struct BtsNavigationQueryObserver BtsNavigationQueryObserver;
+typedef struct BtsQueryObserverSettings {
+    uint32_t struct_size, struct_version;
+    void* user_data;
+    void(BTS_NATIVE_CALL* expanded)(void*, uint64_t volume, BtsInt3 coordinate, float cost);
+    void(BTS_NATIVE_CALL* retain)(void*);
+    void(BTS_NATIVE_CALL* release)(void*);
+} BtsQueryObserverSettings;
+#define BTS_QUERY_OBSERVER_SETTINGS_INIT                                                           \
+    {sizeof(BtsQueryObserverSettings), BTS_NATIVE_STRUCT_VERSION_1, NULL, NULL, NULL, NULL}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_query_observer_create(const BtsQueryObserverSettings*, BtsNavigationQueryObserver**);
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_navigation_query_observer_destroy(BtsNavigationQueryObserver*);
+
 typedef struct BtsNavigationPathQuery {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -582,6 +599,14 @@ typedef struct BtsNavigationPathQuery {
     uint64_t maximum_corridor_cells;
     const BtsNavigationQueryPolicy* custom_policy;
 } BtsNavigationPathQuery;
+
+/** ABI 1.44: optional standalone query extension. Set path.struct_size to sizeof this
+ * structure and pass &path. Embedded queries keep their fixed prefix; asynchronous
+ * requests use their own observer tail. The observer is retained on query admission. */
+typedef struct BtsNavigationObservedPathQuery {
+    BtsNavigationPathQuery path;
+    const BtsNavigationQueryObserver* observer;
+} BtsNavigationObservedPathQuery;
 
 typedef struct BtsNavigationPathPointInfo {
     uint32_t struct_size;
@@ -641,6 +666,8 @@ typedef struct BtsNavigationAsyncQuery {
     int32_t priority;
     uint64_t maximum_queue_wait_milliseconds;
     uint64_t maximum_runtime_milliseconds;
+    /** ABI 1.44 optional tail, independently retained by queued queries. */
+    const BtsNavigationQueryObserver* observer;
 } BtsNavigationAsyncQuery;
 /** ABI 1.34 uses struct version 2 for the enlarged embedded path. Version 1 callers
  * retain the
@@ -1366,7 +1393,8 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      BTS_NAVIGATION_PATH_QUERY_INIT,                                                               \
      0,                                                                                            \
      0,                                                                                            \
-     0}
+     0,                                                                                            \
+     NULL}
 #define BTS_NAVIGATION_TRAJECTORY_SETTINGS_INIT                                                    \
     {sizeof(BtsNavigationTrajectorySettings),                                                      \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -3008,6 +3036,9 @@ typedef struct BtsNativeApi {
         BtsNavigationPlannerRegistry* registry);
     BtsNavigationStatus(BTS_NATIVE_CALL* path_write_result)(const BtsNavigationPath*,
                                                             const struct BtsPluginPathRequest*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* query_observer_create)(const BtsQueryObserverSettings*,
+                                                                BtsNavigationQueryObserver**);
+    void(BTS_NATIVE_CALL* query_observer_destroy)(BtsNavigationQueryObserver*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */
