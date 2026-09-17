@@ -12,6 +12,32 @@ $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $bindingRoot '..\..')).P
 if (-not $OutputRoot) {
     $OutputRoot = Join-Path $bindingRoot 'build\manual'
 }
+$outputRoot = [IO.Path]::GetFullPath($OutputRoot)
+# This runner owns only javac's main/test directories, never a native build or source tree.
+# Validate the complete existing output before removing anything, including both child trees.
+if (Test-Path -LiteralPath $outputRoot) {
+    $rootItem = Get-Item -LiteralPath $outputRoot
+    if (-not $rootItem.PSIsContainer -or ($rootItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Java OutputRoot must be a normal directory dedicated to this runner.'
+    }
+    foreach ($item in Get-ChildItem -LiteralPath $outputRoot -Force) {
+        if (-not $item.PSIsContainer -or $item.Name -notin @('main', 'test')) {
+            throw 'Java OutputRoot contains unrelated files; use a dedicated Java test directory.'
+        }
+        $resolved = [IO.Path]::GetFullPath($item.FullName)
+        if (-not $resolved.StartsWith($outputRoot.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar,
+                [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'Java output directory escapes OutputRoot.'
+        }
+        $entries = @($item) + @(Get-ChildItem -LiteralPath $item.FullName -Recurse -Force)
+        foreach ($entry in $entries) {
+            if (($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+                (-not $entry.PSIsContainer -and $entry.Extension -ne '.class')) {
+                throw 'Java OutputRoot contains non-javac content; refusing to clean it.'
+            }
+        }
+    }
+}
 $mainOutput = Join-Path $outputRoot 'main'
 $testOutput = Join-Path $outputRoot 'test'
 $mingwRuntime = 'C:\Program Files\JetBrains\CLion 2025.3\bin\mingw\bin'
@@ -107,8 +133,10 @@ if ([int]$javaVersion -lt $minimumJava) {
     throw "JDK $minimumJava or newer is required; detected Java $javaVersion."
 }
 
-if (Test-Path -LiteralPath $outputRoot) {
-    Remove-Item -LiteralPath $outputRoot -Recurse -Force
+foreach ($directory in @($mainOutput, $testOutput)) {
+    if (Test-Path -LiteralPath $directory) {
+        Remove-Item -LiteralPath $directory -Recurse -Force
+    }
 }
 New-Item -ItemType Directory -Force -Path $mainOutput, $testOutput | Out-Null
 $mainSources = @(Get-ChildItem -LiteralPath (Join-Path $bindingRoot 'src\main\java') -Filter '*.java' -File -Recurse | ForEach-Object FullName)

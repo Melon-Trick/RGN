@@ -13,11 +13,18 @@ if(PROJECT_IS_TOP_LEVEL)
         COMMAND "${CMAKE_COMMAND}"
             "-DBTS_SOURCE_ROOT=${CMAKE_CURRENT_SOURCE_DIR}"
             "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/package_ownership_tests"
+            "-DTEST_GENERATOR=${CMAKE_GENERATOR}"
+            "-DTEST_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/native/tests/cmake/package_ownership_test.cmake")
     set_tests_properties(beyond-the-stars.package-ownership PROPERTIES LABELS architecture)
 
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
+        if(WIN32)
+            add_test(NAME beyond-the-stars.java-output-safety
+                COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test/test_java_runner_output.py")
+            set_tests_properties(beyond-the-stars.java-output-safety PROPERTIES LABELS "bindings;regression" TIMEOUT 60)
+        endif()
         add_test(NAME beyond-the-stars.java-api-parity
             COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tools/test/check_java_api_parity.py")
