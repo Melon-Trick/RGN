@@ -25,7 +25,7 @@ import java.util.Objects;
 /** Strongly typed downcalls for ABI 1.37. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 44;
+    private static final int REQUIRED_ABI_MINOR = 45;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -41,6 +41,7 @@ public final class NativeFunctions {
             plannerRegistryContains,
             plannerRegistryGetCount,
             plannerRegistryClear;
+    private final MethodHandle pipelineCreate, pipelineDestroy, pipelineFindPath;
     private final MethodHandle pathWriteResult;
     private final MethodHandle queryObserverCreate, queryObserverDestroy;
     private final MethodHandle providerCreate, providerDestroy, providerFindPath, engineAddProvider;
@@ -400,6 +401,10 @@ public final class NativeFunctions {
         plannerRegistryClear = bind(linker, dispatch, NativeAbi.Api.PLANNER_REGISTRY_CLEAR, ofInt(ADDRESS));
         queryObserverCreate = bind(linker, dispatch, NativeAbi.Api.QUERY_OBSERVER_CREATE, ofInt(ADDRESS, ADDRESS));
         queryObserverDestroy = bind(linker, dispatch, NativeAbi.Api.QUERY_OBSERVER_DESTROY, ofVoid(ADDRESS));
+        pipelineCreate = bind(linker, dispatch, NativeAbi.Api.PIPELINE_CREATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        pipelineDestroy = bind(linker, dispatch, NativeAbi.Api.PIPELINE_DESTROY, ofVoid(ADDRESS));
+        pipelineFindPath = bind(
+                linker, dispatch, NativeAbi.Api.PIPELINE_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
         pathWriteResult = bind(linker, dispatch, NativeAbi.Api.PATH_WRITE_RESULT, ofInt(ADDRESS, ADDRESS));
         providerCreate = bind(linker, dispatch, NativeAbi.Api.PROVIDER_CREATE, ofInt(ADDRESS, ADDRESS));
         providerDestroy = bind(linker, dispatch, NativeAbi.Api.PROVIDER_DESTROY, ofVoid(ADDRESS));
@@ -955,6 +960,20 @@ public final class NativeFunctions {
 
     public void queryObserverDestroy(MemorySegment handle) {
         voidCall(queryObserverDestroy, handle);
+    }
+
+    public MemorySegment pipelineCreate(MemorySegment planner, MemorySegment query, Arena arena) {
+        return outputHandle(pipelineCreate, "compiled pipeline", arena, planner, query);
+    }
+
+    public void pipelineDestroy(MemorySegment handle) {
+        voidCall(pipelineDestroy, handle);
+    }
+
+    public MemorySegment pipelineFindPath(
+            MemorySegment pipeline, MemorySegment volume, MemorySegment start, MemorySegment goal, Arena arena) {
+        return NativeCallbackOwner.invoke(
+                () -> outputHandle(pipelineFindPath, "pipeline path", arena, pipeline, volume, start, goal));
     }
 
     public void pathWriteResult(MemorySegment path, MemorySegment request) {

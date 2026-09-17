@@ -411,3 +411,8 @@ beyond_the_stars_native_test(beyond-the-stars.query-observer query_observer_test
 target_link_libraries(beyond-the-stars.query-observer PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.query-observer PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
+beyond_the_stars_native_test(beyond-the-stars.query-pipeline-api query_pipeline_api_tests.cpp)
+target_link_libraries(beyond-the-stars.query-pipeline-api PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.query-pipeline-api PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")

@@ -1,3 +1,10 @@
+## Compilation de requêtes retenues — 17 septembre 2026
+
+Les registres et le port C/Java passent par une même compilation native. Les
+callbacks et options sont retenus ; le monde est choisi à chaque exécution.
+Les algorithmes et la sémantique multi-domaines restent distincts du compilateur
+Volume. [Contrat](docs/compiled_query_pipelines.md).
+
 ## Observation retenue — 17 septembre 2026
 
 Un seul contrat Planning reçoit les expansions. L'ABI 1.44 ajoute un propriétaire

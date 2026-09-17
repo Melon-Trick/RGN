@@ -110,6 +110,9 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, path_write_result);
         BTS_EMIT_OFFSET(BtsNativeApi, query_observer_create);
         BTS_EMIT_OFFSET(BtsNativeApi, query_observer_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, pipeline_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, pipeline_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, pipeline_find_path);
         BTS_EMIT_SIZE(BtsQueryObserverSettings);
         BTS_EMIT_OFFSET(BtsQueryObserverSettings, user_data);
         BTS_EMIT_OFFSET(BtsQueryObserverSettings, expanded);

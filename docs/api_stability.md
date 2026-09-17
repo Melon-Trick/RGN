@@ -5,6 +5,11 @@ Product `0.2.x` may continue to improve its C++ source API, while the exported
 C ABI has its own append-only `1.x` contract. Java, JavaScript, Rust, C#, Python
 and other bindings should target the C ABI, not the compiler-specific C++ ABI.
 
+## ABI 1.45 — pipelines compilés
+
+Trois fonctions ajoutées en fin de table : 183 entrées, 1 496 octets.
+Java requiert 1.45. [Contrat](compiled_query_pipelines.md).
+
 ## ABI 1.44 — observateurs retenus
 
 Deux fonctions sont ajoutées en fin de table : 180 entrées, 1 472 octets.

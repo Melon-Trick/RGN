@@ -1,4 +1,5 @@
 #include <beyond_the_stars/engine/plugins/plugin_navigation_planner.h>
+#include <beyond_the_stars/engine/registry/compiled_query_pipeline.h>
 #include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
 #include <beyond_the_stars/engine/registry/navigation_registry_handles.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
@@ -6,6 +7,9 @@
 #include <beyond_the_stars/ffi/retained_host_callback.h>
 #include <beyond_the_stars/plugin_api.h>
 
+struct BtsNavigationQueryPipeline {
+    std::shared_ptr<const beyond_the_stars::CompiledQueryPipeline> value;
+};
 struct BtsNavigationPlanner {
     beyond_the_stars::NavigationPlannerDescriptor value;
 };
@@ -22,6 +26,50 @@ NavigationPlannerHandle decode(uint64_t value) {
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
 extern "C" {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_pipeline_create(const BtsNavigationPlanner* planner,
+                               const BtsNavigationPathQuery* query,
+                               BtsNavigationQueryPipeline** output) {
+    if (!output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null pipeline output");
+    *output = nullptr;
+    if (!planner)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null pipeline planner");
+    return protect([&]() -> BtsNavigationStatus {
+        auto options = convertQuery(query);
+        if (!options)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid pipeline query");
+        auto compiled = NavigationQueryCompiler::compile(planner->value, std::move(*options));
+        if (!compiled)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, compiled.message);
+        auto outputOwner = std::make_unique<BtsNavigationQueryPipeline>();
+        outputOwner->value = std::make_shared<CompiledQueryPipeline>(std::move(*compiled.pipeline));
+        *output = outputOwner.release();
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+void BTS_NATIVE_CALL bts_navigation_pipeline_destroy(BtsNavigationQueryPipeline* pipeline) {
+    delete pipeline;
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_pipeline_find_path(const BtsNavigationQueryPipeline* pipeline,
+                                  const BtsNavigationVolume* volume,
+                                  const BtsVec3* start,
+                                  const BtsVec3* goal,
+                                  BtsNavigationPath** output) {
+    if (!output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null pipeline path output");
+    *output = nullptr;
+    if (!pipeline || !pipeline->value || !volume || !volume->value || !start || !goal
+        || !convert(*start).finite() || !convert(*goal).finite())
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid pipeline execution");
+    return protect([&]() -> BtsNavigationStatus {
+        const auto owner = pipeline->value;
+        const auto world = volume->value;
+        return createPath(owner->execute(*world, convert(*start), convert(*goal)), output);
+    });
+}
+
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_builtin(
     BtsNavigationSearchAlgorithm algorithm, BtsNavigationPlanner** output) {
     if (!output)

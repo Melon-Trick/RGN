@@ -247,7 +247,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1472;
+        public static final int NATIVE_API = 1496;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -556,6 +556,7 @@ public final class NativeAbi {
         public static final long PATH_WRITE_RESULT = 1448;
         public static final long QUERY_OBSERVER_CREATE = 1456;
         public static final long QUERY_OBSERVER_DESTROY = 1464;
+        public static final long PIPELINE_CREATE = 1472, PIPELINE_DESTROY = 1480, PIPELINE_FIND_PATH = 1488;
 
         public static final long ENGINE_ADD_PROVIDER = 1328;
         public static final long PROVIDER_FIND_PATH = 1320;
@@ -1480,6 +1481,9 @@ public final class NativeAbi {
                 entry("BtsNativeApi.path_write_result", Api.PATH_WRITE_RESULT),
                 entry("BtsNativeApi.query_observer_create", Api.QUERY_OBSERVER_CREATE),
                 entry("BtsNativeApi.query_observer_destroy", Api.QUERY_OBSERVER_DESTROY),
+                entry("BtsNativeApi.pipeline_create", Api.PIPELINE_CREATE),
+                entry("BtsNativeApi.pipeline_destroy", Api.PIPELINE_DESTROY),
+                entry("BtsNativeApi.pipeline_find_path", Api.PIPELINE_FIND_PATH),
                 entry("BtsQueryObserverSettings.size", QueryObserverSettings.SIZE),
                 entry("BtsQueryObserverSettings.user_data", QueryObserverSettings.USER_DATA),
                 entry("BtsQueryObserverSettings.expanded", QueryObserverSettings.EXPANDED),

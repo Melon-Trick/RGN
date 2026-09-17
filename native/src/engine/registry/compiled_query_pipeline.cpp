@@ -61,11 +61,25 @@ NavigationQueryCompiler::compile(const NavigationPipelineRequest& request) const
                     "navigation heuristic handle is stale or unknown"};
     }
 
-    return {CompiledQueryPipeline{planner->name,
-                                  planner->execute,
-                                  planner->context,
-                                  planner->builtInAlgorithm,
-                                  planner->lifetime,
+    return compile(*planner, std::move(options));
+}
+
+NavigationPipelineCompileResult
+NavigationQueryCompiler::compile(NavigationPlannerDescriptor planner, QueryOptions options) {
+    if (!planner.valid())
+        return {{},
+                NavigationPipelineCompileError::plannerNotFound,
+                "invalid navigation planner descriptor"};
+    if (planner.builtInAlgorithm)
+        options.search.algorithm = *planner.builtInAlgorithm;
+    if (!options.valid())
+        return {
+            {}, NavigationPipelineCompileError::invalidOptions, "invalid compiled query options"};
+    return {CompiledQueryPipeline{std::move(planner.name),
+                                  planner.execute,
+                                  planner.context,
+                                  planner.builtInAlgorithm,
+                                  planner.lifetime,
                                   std::move(options)},
             NavigationPipelineCompileError::none,
             {}};

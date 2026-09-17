@@ -426,7 +426,8 @@ certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 Port d'observation ABI 1.44 livré : contrats ciblés Windows ARM64 C/Java,
 préfixes stables et rétention asynchrone. [Contrat](docs/query_observers.md).
-Les pipelines/événements, archives, Path arbitraire et runner restent ouverts.
+Pipelines compilés C/Java livrés en 1.45 : [contrat](docs/compiled_query_pipelines.md).
+Événements, archives, Path arbitraire et runner restent ouverts.
 
 
 Lot résultats natifs du 17 septembre : l'ABI 1.43 ajoute le transfert d'un Path

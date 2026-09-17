@@ -25,6 +25,7 @@ enum class NavigationPipelineCompileError {
     costNotFound,
     constraintNotFound,
     heuristicNotFound,
+    invalidOptions,
 };
 
 /// Immutable, allocation-free query hot path resolved from plugin registries.
@@ -86,6 +87,11 @@ public:
 
     [[nodiscard]] NavigationPipelineCompileResult
     compile(const NavigationPipelineRequest& request) const;
+
+    /// Binds an already resolved descriptor and retained query options without a registry.
+    /// The same final compilation step is used by registry and host ABI callers.
+    [[nodiscard]] static NavigationPipelineCompileResult
+    compile(NavigationPlannerDescriptor planner, QueryOptions options);
 
 private:
     const NavigationPlannerRegistry* planners_{};

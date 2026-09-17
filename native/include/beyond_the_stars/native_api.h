@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 44,
+    BTS_NATIVE_ABI_VERSION_MINOR = 45,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -545,6 +545,7 @@ BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_query_policy_destroy(BtsNavig
 /** Retained, thread-safe observation. Callbacks must not throw or mutate the queried world.
  * Telemetry does not affect path validity; callback failures are the host's responsibility. */
 typedef struct BtsNavigationQueryObserver BtsNavigationQueryObserver;
+typedef struct BtsNavigationQueryPipeline BtsNavigationQueryPipeline;
 typedef struct BtsQueryObserverSettings {
     uint32_t struct_size, struct_version;
     void* user_data;
@@ -3039,7 +3040,29 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* query_observer_create)(const BtsQueryObserverSettings*,
                                                                 BtsNavigationQueryObserver**);
     void(BTS_NATIVE_CALL* query_observer_destroy)(BtsNavigationQueryObserver*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* pipeline_create)(const BtsNavigationPlanner*,
+                                                          const BtsNavigationPathQuery*,
+                                                          BtsNavigationQueryPipeline**);
+    void(BTS_NATIVE_CALL* pipeline_destroy)(BtsNavigationQueryPipeline*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* pipeline_find_path)(const BtsNavigationQueryPipeline*,
+                                                             const BtsNavigationVolume*,
+                                                             const BtsVec3*,
+                                                             const BtsVec3*,
+                                                             BtsNavigationPath**);
 } BtsNativeApi;
+
+/** ABI 1.45: compile once and retain the planner, policy and observer owners.
+ * start/goal in settings are ignored after validation; execution supplies new endpoints.
+ * Compilation does not snapshot a world. Each execution queries its supplied Volume. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_pipeline_create(
+    const BtsNavigationPlanner*, const BtsNavigationPathQuery*, BtsNavigationQueryPipeline**);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_pipeline_destroy(BtsNavigationQueryPipeline*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_pipeline_find_path(const BtsNavigationQueryPipeline*,
+                                  const BtsNavigationVolume*,
+                                  const BtsVec3* start,
+                                  const BtsVec3* goal,
+                                  BtsNavigationPath**);
 
 /** Returns a zeroed, correctly sized function table request. */
 static inline BtsNativeApi
