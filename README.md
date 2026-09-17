@@ -9,6 +9,8 @@ contract: 26 option groups, native/adapted algorithms and explicit refusals.
 [Spatial query policies](docs/query_policies.md) share host filters, costs and
 heuristics across all three domains, including C/Java builders and queued ownership
 (ABI 1.37).
+[Host smoothing strategies](docs/smoothing_strategies.md) also share bounded knot
+proposals and native certification, with retained C/Java callbacks (ABI 1.38).
 
 BeyondTheStars is an engine-agnostic navigation stack. The repository contains
 its C++20 implementation as the `native` package, a Java 25+ SDK under

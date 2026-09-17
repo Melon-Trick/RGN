@@ -1,5 +1,19 @@
 # StratÃ©gie BeyondTheStars
 
+## Stratégies de points de lissage — 17 septembre 2026
+
+Injecter une fonction partagée, sans registre global ni nouvel oracle par algorithme.
+La proposition conserve nombre de points, endpoints et enveloppe. Le fitter conserve
+la certification, les budgets et la publication transactionnelle ; le retarget garde
+la stratégie. Les callbacks C/Java partagent la rétention hôte et les erreurs ne
+traversent pas l'ABI. Les scènes restent des données ; refuser leur sauvegarde si
+elle perdrait une fonction hôte. [Contrat](docs/smoothing_strategies.md),
+[preuves](test/benchmarks/reports/smoothing-strategy-20260917/README.md).
+
+Poursuivre les ports providers/planners/modèles/loaders/archives. La proposition
+borne les points, pas le temps d'exécution arbitraire du callback ni sa mémoire.
+
+
 ## Politiques spatiales partagées — 16 septembre 2026
 
 Le port `NavigationQueryPolicy` partage filtre, coût et heuristique entre les
@@ -9,8 +23,8 @@ Le C ABI 1.37 et Java retiennent les callbacks pendant les travaux en file.
 L'état d'erreur/interruption appartient à la requête ; les raccourcis contrôlent
 les segments réels, sans relancer une recherche pour masquer un échec de lissage.
 
-Continuer avec les ports hôtes providers/planners/modèles/loaders/archives et le
-smoother remplaçable ; cette migration ne clôt pas ARCH-001 ni les tickets
+Continuer avec les ports hôtes providers/planners/modèles/loaders/archives ; le
+port de points de lissage est livré le 17 septembre. Cela ne clôt pas ARCH-001 ni les tickets
 corporels ou mémoire. [Contrat](docs/query_policies.md),
 [preuves](test/benchmarks/reports/query-policy-20260916/README.md).
 

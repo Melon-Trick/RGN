@@ -424,6 +424,17 @@ certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 ## ARCH-001 — Finir la séparation sémantique Navigation / Planning
 
+Lot lissage hôte du 17 septembre : propositions de points privées avec les mêmes
+contrôles, fitter et oracle. C++/C/Java et builders (ABI 1.38, 146 entrées),
+endpoints, enveloppe, exceptions, retarget et ownership retenu vérifiés. Les scènes
+refusent les callbacks non sérialisables. Ce port conserve le nombre de points et
+ne remplace pas la certification. [Contrat](docs/smoothing_strategies.md),
+[preuves](test/benchmarks/reports/smoothing-strategy-20260917/README.md).
+Windows 140/140, minimal 80/80 et Java FFM complet/minimal passent. Vingt
+comparatifs sont concluants dans la campagne ; le contrôle référence/référence
+du cas multi-domain est indéterminé, conservé puis confirmé par un rejeu isolé
+des mêmes binaires et seuils. Douze unités clang-tidy vérifiées sont propres.
+
 Lot capacités du 16 septembre : les trois backends déclarent 25 groupes d'options
 et leurs algorithmes dans le même contrat C++/C/Java (ABI 1.36, 140 entrées).
 Les repères/Engine transmettent les déclarations réelles ; les profils intégrés
@@ -444,8 +455,8 @@ conservé. Aucun seuil changé ; [preuves du lot](test/benchmarks/reports/query-
 
 La [revue des cinq propriétaires](docs/extensibility_audit.md) identifie la suite
 concrète : ports C/Java absents pour extensions providers/planners/modèles et
-loaders/archives ; aucun
-registre public de stratégie de lissage remplaçable. Ces lacunes empêchent la
+loaders/archives. Les stratégies hôtes de points sont maintenant exposées.
+Les autres ports manquants empêchent la
 clôture globale. PUB-001, SEM-001 et SURF-001 gardent leurs périmètres propres.
 La couverture des fonctions C existantes n'est pas une parité exhaustive C++.
 
@@ -479,9 +490,9 @@ les quotas locaux d'inspection sont couverts par le lot suivant ci-dessus.
 Périmètre précisé le 15 septembre : contrat commun et stratégies spécialisées pour
 toutes les fonctionnalités et leurs consommateurs C++/C/Java. L'[inventaire initial](docs/extensibility_audit.md)
 identifie notamment les corridors triangulaires, les callbacks liés au Volume,
-les APIs d'avoidance distinctes et les vues Ground. Prochaine action : compléter
-la matrice de capacités après validation du lot de lissage, puis migrer les
-écarts avec leurs contrats. Cette revue ne ferme pas la parité des bindings.
+les APIs d'avoidance distinctes et les vues Ground. La matrice de capacités et
+les ports de lissage sont maintenant couverts par les lots ci-dessus ; restent
+les extensions hôtes listées dans la revue. La parité des bindings reste partielle.
 
 Lot avoidance/Java validé dans son périmètre : ORCA et ContextSteering sont exposés par ABI 1.32,
 avec politiques complètes, formes, paires, obstacles, état, intents et builders.

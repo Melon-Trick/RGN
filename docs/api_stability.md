@@ -5,13 +5,28 @@ Product `0.2.x` may continue to improve its C++ source API, while the exported
 C ABI has its own append-only `1.x` contract. Java, JavaScript, Rust, C#, Python
 and other bindings should target the C ABI, not the compiler-specific C++ ABI.
 
+## ABI 1.38 — stratégies de lissage
+
+La table ajoute quatre fonctions (146 entrées, 1 200 octets sur 64 bits).
+Les contextes/protocoles hôtes restent distincts des paramètres sérialisables :
+`BtsSmoothingStrategySettings` fait 40 octets et `BtsSmoothingContext` 80.
+`BtsMovementControllerSettings` ajoute un handle optionnel à l'offset 144,
+soit 152 octets ; son préfixe de 144 reste compatible. Les structures imbriquées
+ne changent pas. Un appendice tronqué est refusé. Le statut de fitting 6 désigne
+une proposition hôte refusée ; les anciennes valeurs ne changent pas.
+
+Les handles peuvent être détruits après soumission : trajectoires et agents
+retiennent le callback. Le SDK Java requiert 1.38 et partage la gestion de rétention
+avec les politiques de recherche. [Contrat](smoothing_strategies.md),
+[preuves](../test/benchmarks/reports/smoothing-strategy-20260917/README.md).
+
 ## C ABI 1.37: shared host query policies
 
 Ground, Surface and Volume share spatial filter, edge-cost and heuristic callbacks.
 The two appended create/destroy functions use retained callback ownership, including
 queued requests. The dispatch table has 142 entries (1,168 bytes on 64-bit hosts).
 Path queries append an optional handle at byte 192; async v3 preserves explicit
-decoders for frozen v1/v2 layouts. The Java SDK requires 1.37. See
+decoders for frozen v1/v2 layouts. This query-policy addition required ABI 1.37. See
 [query policies](query_policies.md) for callbacks, errors, threads, cancellation,
 backend adaptations and compatibility.
 

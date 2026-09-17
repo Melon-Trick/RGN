@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.37. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.38. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -276,3 +276,8 @@ sol détermine déjà la vitesse verticale. Ce choix reste propre à chaque agen
 
 Shared [spatial query callbacks](../../docs/query_policies.md) cover Ground, Surface and Volume,
 including builders, queued ownership and failure propagation.
+
+Host smoothing is available through `SmoothingSetup.strategy` and
+`SmoothingConfig.withStrategy`; see [the shared contract](../../docs/smoothing_strategies.md).
+On Windows, `run_tests.ps1 -OutputRoot` requires a dedicated directory containing
+only its `main`/`test` class outputs; a native build or source directory is refused.
