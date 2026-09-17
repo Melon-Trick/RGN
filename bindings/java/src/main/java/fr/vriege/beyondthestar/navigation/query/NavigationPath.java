@@ -6,6 +6,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativePathData;
 import fr.vriege.beyondthestar.navigation.query.corridor.NavigationCorridor;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeResource;
@@ -27,6 +28,13 @@ import java.util.List;
  */
 @SuppressWarnings("exports")
 public final class NavigationPath extends NativeResource {
+    /** Copies every Path field, including shared snapshots and full provenance.
+     * The immutable value survives this handle's destruction.
+     * @return complete independent value */
+    public PathData data() {
+        return withBorrowedHandle(path -> NativePathData.capture(nativeFunctions(), path));
+    }
+
     /**
      * Infrastructure constructor used by navigation providers.
      *

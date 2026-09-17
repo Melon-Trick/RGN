@@ -1,3 +1,9 @@
+## Données Path complètes - 17 septembre 2026
+
+Le port C/Java copie toutes les valeurs et conserve le partage des snapshots.
+Les vues gardent leurs indices globaux ; la validation reste structurelle,
+sans certificat physique implicite. [Contrat](docs/path_data.md).
+
 ## Coûts de traversée communs — 17 septembre 2026
 
 La politique complète traverse les requêtes directes, compilées et asynchrones,

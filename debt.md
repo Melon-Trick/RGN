@@ -430,7 +430,8 @@ Pipelines compilés C/Java livrés en 1.45 : [contrat](docs/compiled_query_pipel
 Flux et événements scheduler/registre livrés en 1.46 : [contrat](docs/runtime_events.md).
 Coûts pente/action C/Java livrés en 1.47 : [contrat](docs/traversal_costs.md),
 [preuves](test/benchmarks/reports/traversal-costs-20260917/README.md).
-Archives/streaming, Path arbitraire et runner restent ouverts.
+Path complet C/Java livré en 1.48 : [contrat](docs/path_data.md), [preuves](test/benchmarks/reports/path-data-20260917/README.md).
+Archives/streaming et runner restent ouverts.
 
 
 Lot résultats natifs du 17 septembre : l'ABI 1.43 ajoute le transfert d'un Path

@@ -1,3 +1,12 @@
+## Ports hôtes au 17 septembre 2026, ABI 1.48
+
+Observation retenue, pipelines compilés Volume, flux scheduler/registre,
+coûts pente/action et construction/capture complètes de Path sont exposés
+en C/Java. Parité : 191 fonctions C. Les lots datés ci-dessous gardent leur
+périmètre historique ; les ports encore ouverts sont les loaders/archives
+et le consommateur de modèles physiques du runner.
+[Path complet](path_data.md), [coûts](traversal_costs.md).
+
 # Extensibilité transversale — ARCH-001
 
 Revue actualisée le 17 septembre 2026. La demande concerne toutes les

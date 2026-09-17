@@ -2,8 +2,139 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.42. */
+/** Canonical 64-bit memory contract for native ABI 1.48. */
 public final class NativeAbi {
+    public static final class PathDataPoint {
+        public static final int SIZE = 80;
+        public static final long POSITION = 0;
+        public static final long VOXEL = 12;
+        public static final long VOLUME = 24;
+        public static final long DIRECTION = 32;
+        public static final long FACING_DIRECTION = 44;
+        public static final long CLEARANCE = 56;
+        public static final long CURVATURE = 60;
+        public static final long RECOMMENDED_SPEED = 64;
+        public static final long RESERVED = 68;
+        public static final long REFERENCE_FRAME = 72;
+    }
+
+    public static final class PathDataSample {
+        public static final int SIZE = 48;
+        public static final long CENTER = 0;
+        public static final long VOXEL = 12;
+        public static final long AVAILABLE_RADIUS = 24;
+        public static final long RESERVED = 28;
+        public static final long VOLUME = 32;
+        public static final long REFERENCE_FRAME = 40;
+    }
+
+    public static final class PathDataRevision {
+        public static final int SIZE = 16;
+        public static final long VOLUME = 0;
+        public static final long REVISION = 8;
+    }
+
+    public static final class PathDataFrame {
+        public static final int SIZE = 56;
+        public static final long FRAME = 0;
+        public static final long REVISION = 8;
+        public static final long TRANSLATION = 16;
+        public static final long FORWARD = 28;
+        public static final long UP = 40;
+        public static final long RESERVED = 52;
+    }
+
+    public static final class PathDataPortal {
+        public static final int SIZE = 64;
+        public static final long FROM = 0;
+        public static final long TO = 8;
+        public static final long EXIT = 16;
+        public static final long ENTRY = 28;
+        public static final long TRAVERSAL_COST = 40;
+        public static final long RESERVED = 44;
+        public static final long USER_DATA = 48;
+        public static final long PATH_POINT = 56;
+    }
+
+    public static final class PathDataDiscontinuity {
+        public static final int SIZE = 32;
+        public static final long SOURCE = 0;
+        public static final long REFERENCE = 8;
+        public static final long ENTRY_PATH_POINT = 16;
+        public static final long EXIT_PATH_POINT = 24;
+    }
+
+    public static final class PathDataSummary {
+        public static final int SIZE = 120;
+        public static final long COST = 0;
+        public static final long LENGTH = 4;
+        public static final long MINIMUM_CLEARANCE = 8;
+        public static final long HIERARCHY_LAYER = 12;
+        public static final long EXPANDED_NODES = 16;
+        public static final long LINE_OF_SIGHT_CHECKS = 24;
+        public static final long VOLUME_REVISION = 32;
+        public static final long HIERARCHY_EXPANDED_NODES = 40;
+        public static final long HIERARCHY_FALLBACK = 48;
+        public static final long RESERVED = 52;
+        public static final long RAW_POINT_COUNT = 56;
+        public static final long FINAL_POINT_COUNT = 64;
+        public static final long SHORTCUT_ATTEMPTS = 72;
+        public static final long ACCEPTED_SHORTCUTS = 80;
+        public static final long SMOOTHING_ATTEMPTS = 88;
+        public static final long ACCEPTED_SMOOTH_SEGMENTS = 96;
+        public static final long VALIDATION_SAMPLES = 104;
+        public static final long REVERTED_TO_RAW_PATH = 112;
+    }
+
+    public static final class PathDataSnapshot {
+        public static final int SIZE = 104;
+        public static final long DOMAIN = 0;
+        public static final long SOURCE = 8;
+        public static final long REVISION = 16;
+        public static final long REFERENCE_FRAME = 24;
+        public static final long FRAME_REVISION = 32;
+        public static final long BAKED_AGENT_RADIUS = 40;
+        public static final long BAKED_AGENT_HEIGHT = 44;
+        public static final long BAKED_VERTICAL_RESOLUTION = 48;
+        public static final long GEOMETRY = 52;
+        public static final long VERTEX_COUNT = 56;
+        public static final long VERTICES = 64;
+        public static final long TRIANGLE_COUNT = 72;
+        public static final long TRIANGLES = 80;
+        public static final long CELL_COUNT = 88;
+        public static final long CELLS = 96;
+    }
+
+    public static final class PathDataSpan {
+        public static final int SIZE = 40;
+        public static final long SNAPSHOT = 0;
+        public static final long FIRST_CELL = 8;
+        public static final long CELL_COUNT = 16;
+        public static final long FIRST_PATH_POINT = 24;
+        public static final long LAST_PATH_POINT = 32;
+    }
+
+    public static final class PathData {
+        public static final int SIZE = 240;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long SUMMARY = 8;
+        public static final long POINT_COUNT = 128;
+        public static final long POINTS = 136;
+        public static final long SAMPLE_COUNT = 144;
+        public static final long SAMPLES = 152;
+        public static final long VOLUME_REVISION_COUNT = 160;
+        public static final long VOLUME_REVISIONS = 168;
+        public static final long FRAME_REVISION_COUNT = 176;
+        public static final long FRAME_REVISIONS = 184;
+        public static final long PORTAL_COUNT = 192;
+        public static final long PORTALS = 200;
+        public static final long SPAN_COUNT = 208;
+        public static final long SPANS = 216;
+        public static final long DISCONTINUITY_COUNT = 224;
+        public static final long DISCONTINUITIES = 232;
+    }
+
     public static final class PluginQueryServices {
         public static final int SIZE = 48;
         public static final long CONTEXT = 8;
@@ -247,7 +378,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1536;
+        public static final int NATIVE_API = 1560;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -539,6 +670,7 @@ public final class NativeAbi {
     }
 
     public static final class Api {
+        public static final long PATH_CREATE_DATA = 1536, PATH_CAPTURE_DATA = 1544, PATH_DATA_DESTROY = 1552;
         public static final long PLANNER_BUILTIN = 1336;
         public static final long PLANNER_CREATE = 1344;
         public static final long PLANNER_DESTROY = 1352;
@@ -1432,6 +1564,110 @@ public final class NativeAbi {
     /** Returns every native layout value directly consumed by the Java binding. */
     public static Map<String, Long> contract() {
         return Map.ofEntries(
+                entry("BtsNativeApi.path_data_destroy", Api.PATH_DATA_DESTROY),
+                entry("BtsNativeApi.path_capture_data", Api.PATH_CAPTURE_DATA),
+                entry("BtsNativeApi.path_create_data", Api.PATH_CREATE_DATA),
+                entry("BtsPathDataPoint.size", PathDataPoint.SIZE),
+                entry("BtsPathDataPoint.position", PathDataPoint.POSITION),
+                entry("BtsPathDataPoint.voxel", PathDataPoint.VOXEL),
+                entry("BtsPathDataPoint.volume", PathDataPoint.VOLUME),
+                entry("BtsPathDataPoint.direction", PathDataPoint.DIRECTION),
+                entry("BtsPathDataPoint.facing_direction", PathDataPoint.FACING_DIRECTION),
+                entry("BtsPathDataPoint.clearance", PathDataPoint.CLEARANCE),
+                entry("BtsPathDataPoint.curvature", PathDataPoint.CURVATURE),
+                entry("BtsPathDataPoint.recommended_speed", PathDataPoint.RECOMMENDED_SPEED),
+                entry("BtsPathDataPoint.reserved", PathDataPoint.RESERVED),
+                entry("BtsPathDataPoint.reference_frame", PathDataPoint.REFERENCE_FRAME),
+                entry("BtsPathDataSample.size", PathDataSample.SIZE),
+                entry("BtsPathDataSample.center", PathDataSample.CENTER),
+                entry("BtsPathDataSample.voxel", PathDataSample.VOXEL),
+                entry("BtsPathDataSample.available_radius", PathDataSample.AVAILABLE_RADIUS),
+                entry("BtsPathDataSample.reserved", PathDataSample.RESERVED),
+                entry("BtsPathDataSample.volume", PathDataSample.VOLUME),
+                entry("BtsPathDataSample.reference_frame", PathDataSample.REFERENCE_FRAME),
+                entry("BtsPathDataRevision.size", PathDataRevision.SIZE),
+                entry("BtsPathDataRevision.volume", PathDataRevision.VOLUME),
+                entry("BtsPathDataRevision.revision", PathDataRevision.REVISION),
+                entry("BtsPathDataFrame.size", PathDataFrame.SIZE),
+                entry("BtsPathDataFrame.frame", PathDataFrame.FRAME),
+                entry("BtsPathDataFrame.revision", PathDataFrame.REVISION),
+                entry("BtsPathDataFrame.translation", PathDataFrame.TRANSLATION),
+                entry("BtsPathDataFrame.forward", PathDataFrame.FORWARD),
+                entry("BtsPathDataFrame.up", PathDataFrame.UP),
+                entry("BtsPathDataFrame.reserved", PathDataFrame.RESERVED),
+                entry("BtsPathDataPortal.size", PathDataPortal.SIZE),
+                entry("BtsPathDataPortal.from", PathDataPortal.FROM),
+                entry("BtsPathDataPortal.to", PathDataPortal.TO),
+                entry("BtsPathDataPortal.exit", PathDataPortal.EXIT),
+                entry("BtsPathDataPortal.entry", PathDataPortal.ENTRY),
+                entry("BtsPathDataPortal.traversal_cost", PathDataPortal.TRAVERSAL_COST),
+                entry("BtsPathDataPortal.reserved", PathDataPortal.RESERVED),
+                entry("BtsPathDataPortal.user_data", PathDataPortal.USER_DATA),
+                entry("BtsPathDataPortal.path_point", PathDataPortal.PATH_POINT),
+                entry("BtsPathDataDiscontinuity.size", PathDataDiscontinuity.SIZE),
+                entry("BtsPathDataDiscontinuity.source", PathDataDiscontinuity.SOURCE),
+                entry("BtsPathDataDiscontinuity.reference", PathDataDiscontinuity.REFERENCE),
+                entry("BtsPathDataDiscontinuity.entry_path_point", PathDataDiscontinuity.ENTRY_PATH_POINT),
+                entry("BtsPathDataDiscontinuity.exit_path_point", PathDataDiscontinuity.EXIT_PATH_POINT),
+                entry("BtsPathDataSummary.size", PathDataSummary.SIZE),
+                entry("BtsPathDataSummary.cost", PathDataSummary.COST),
+                entry("BtsPathDataSummary.length", PathDataSummary.LENGTH),
+                entry("BtsPathDataSummary.minimum_clearance", PathDataSummary.MINIMUM_CLEARANCE),
+                entry("BtsPathDataSummary.hierarchy_layer", PathDataSummary.HIERARCHY_LAYER),
+                entry("BtsPathDataSummary.expanded_nodes", PathDataSummary.EXPANDED_NODES),
+                entry("BtsPathDataSummary.line_of_sight_checks", PathDataSummary.LINE_OF_SIGHT_CHECKS),
+                entry("BtsPathDataSummary.volume_revision", PathDataSummary.VOLUME_REVISION),
+                entry("BtsPathDataSummary.hierarchy_expanded_nodes", PathDataSummary.HIERARCHY_EXPANDED_NODES),
+                entry("BtsPathDataSummary.hierarchy_fallback", PathDataSummary.HIERARCHY_FALLBACK),
+                entry("BtsPathDataSummary.reserved", PathDataSummary.RESERVED),
+                entry("BtsPathDataSummary.raw_point_count", PathDataSummary.RAW_POINT_COUNT),
+                entry("BtsPathDataSummary.final_point_count", PathDataSummary.FINAL_POINT_COUNT),
+                entry("BtsPathDataSummary.shortcut_attempts", PathDataSummary.SHORTCUT_ATTEMPTS),
+                entry("BtsPathDataSummary.accepted_shortcuts", PathDataSummary.ACCEPTED_SHORTCUTS),
+                entry("BtsPathDataSummary.smoothing_attempts", PathDataSummary.SMOOTHING_ATTEMPTS),
+                entry("BtsPathDataSummary.accepted_smooth_segments", PathDataSummary.ACCEPTED_SMOOTH_SEGMENTS),
+                entry("BtsPathDataSummary.validation_samples", PathDataSummary.VALIDATION_SAMPLES),
+                entry("BtsPathDataSummary.reverted_to_raw_path", PathDataSummary.REVERTED_TO_RAW_PATH),
+                entry("BtsPathDataSnapshot.size", PathDataSnapshot.SIZE),
+                entry("BtsPathDataSnapshot.domain", PathDataSnapshot.DOMAIN),
+                entry("BtsPathDataSnapshot.source", PathDataSnapshot.SOURCE),
+                entry("BtsPathDataSnapshot.revision", PathDataSnapshot.REVISION),
+                entry("BtsPathDataSnapshot.reference_frame", PathDataSnapshot.REFERENCE_FRAME),
+                entry("BtsPathDataSnapshot.frame_revision", PathDataSnapshot.FRAME_REVISION),
+                entry("BtsPathDataSnapshot.baked_agent_radius", PathDataSnapshot.BAKED_AGENT_RADIUS),
+                entry("BtsPathDataSnapshot.baked_agent_height", PathDataSnapshot.BAKED_AGENT_HEIGHT),
+                entry("BtsPathDataSnapshot.baked_vertical_resolution", PathDataSnapshot.BAKED_VERTICAL_RESOLUTION),
+                entry("BtsPathDataSnapshot.geometry", PathDataSnapshot.GEOMETRY),
+                entry("BtsPathDataSnapshot.vertex_count", PathDataSnapshot.VERTEX_COUNT),
+                entry("BtsPathDataSnapshot.vertices", PathDataSnapshot.VERTICES),
+                entry("BtsPathDataSnapshot.triangle_count", PathDataSnapshot.TRIANGLE_COUNT),
+                entry("BtsPathDataSnapshot.triangles", PathDataSnapshot.TRIANGLES),
+                entry("BtsPathDataSnapshot.cell_count", PathDataSnapshot.CELL_COUNT),
+                entry("BtsPathDataSnapshot.cells", PathDataSnapshot.CELLS),
+                entry("BtsPathDataSpan.size", PathDataSpan.SIZE),
+                entry("BtsPathDataSpan.snapshot", PathDataSpan.SNAPSHOT),
+                entry("BtsPathDataSpan.first_cell", PathDataSpan.FIRST_CELL),
+                entry("BtsPathDataSpan.cell_count", PathDataSpan.CELL_COUNT),
+                entry("BtsPathDataSpan.first_path_point", PathDataSpan.FIRST_PATH_POINT),
+                entry("BtsPathDataSpan.last_path_point", PathDataSpan.LAST_PATH_POINT),
+                entry("BtsNavigationPathData.size", PathData.SIZE),
+                entry("BtsNavigationPathData.struct_size", PathData.STRUCT_SIZE),
+                entry("BtsNavigationPathData.struct_version", PathData.STRUCT_VERSION),
+                entry("BtsNavigationPathData.summary", PathData.SUMMARY),
+                entry("BtsNavigationPathData.point_count", PathData.POINT_COUNT),
+                entry("BtsNavigationPathData.points", PathData.POINTS),
+                entry("BtsNavigationPathData.sample_count", PathData.SAMPLE_COUNT),
+                entry("BtsNavigationPathData.samples", PathData.SAMPLES),
+                entry("BtsNavigationPathData.volume_revision_count", PathData.VOLUME_REVISION_COUNT),
+                entry("BtsNavigationPathData.volume_revisions", PathData.VOLUME_REVISIONS),
+                entry("BtsNavigationPathData.frame_revision_count", PathData.FRAME_REVISION_COUNT),
+                entry("BtsNavigationPathData.frame_revisions", PathData.FRAME_REVISIONS),
+                entry("BtsNavigationPathData.portal_count", PathData.PORTAL_COUNT),
+                entry("BtsNavigationPathData.portals", PathData.PORTALS),
+                entry("BtsNavigationPathData.span_count", PathData.SPAN_COUNT),
+                entry("BtsNavigationPathData.spans", PathData.SPANS),
+                entry("BtsNavigationPathData.discontinuity_count", PathData.DISCONTINUITY_COUNT),
+                entry("BtsNavigationPathData.discontinuities", PathData.DISCONTINUITIES),
                 entry("BtsPluginQueryServices.size", PluginQueryServices.SIZE),
                 entry("BtsPluginQueryServices.context", PluginQueryServices.CONTEXT),
                 entry("BtsPluginQueryServices.available_features", PluginQueryServices.AVAILABLE_FEATURES),

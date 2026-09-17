@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 47,
+    BTS_NATIVE_ABI_VERSION_MINOR = 48,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -2583,6 +2583,113 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_regist
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_planner_registry_clear(BtsNavigationPlannerRegistry* registry);
 
+/* Included by native_api.h after its common value types. All buffers are counted;
+ * creation copies them, capture owns them independently of the source path. */
+typedef struct BtsNavigationPathDataOwner BtsNavigationPathDataOwner;
+
+typedef struct BtsPathDataPoint {
+    BtsVec3 position;
+    BtsInt3 voxel;
+    uint64_t volume;
+    BtsVec3 direction, facing_direction;
+    float clearance, curvature, recommended_speed;
+    uint32_t reserved;
+    uint64_t reference_frame;
+} BtsPathDataPoint;
+
+typedef struct BtsPathDataSample {
+    BtsVec3 center;
+    BtsInt3 voxel;
+    float available_radius;
+    uint32_t reserved;
+    uint64_t volume, reference_frame;
+} BtsPathDataSample;
+
+typedef struct BtsPathDataRevision {
+    uint64_t volume, revision;
+} BtsPathDataRevision;
+
+typedef struct BtsPathDataFrame {
+    uint64_t frame, revision;
+    BtsVec3 translation, forward, up;
+    uint32_t reserved;
+} BtsPathDataFrame;
+
+typedef struct BtsPathDataPortal {
+    uint64_t from, to;
+    BtsVec3 exit, entry;
+    float traversal_cost;
+    uint32_t reserved;
+    uint64_t user_data, path_point;
+} BtsPathDataPortal;
+
+typedef struct BtsPathDataDiscontinuity {
+    uint64_t source, reference, entry_path_point, exit_path_point;
+} BtsPathDataDiscontinuity;
+
+typedef struct BtsPathDataSummary {
+    float cost, length, minimum_clearance;
+    uint32_t hierarchy_layer;
+    uint64_t expanded_nodes, line_of_sight_checks, volume_revision, hierarchy_expanded_nodes;
+    uint32_t hierarchy_fallback, reserved;
+    uint64_t raw_point_count, final_point_count, shortcut_attempts, accepted_shortcuts;
+    uint64_t smoothing_attempts, accepted_smooth_segments, validation_samples, reverted_to_raw_path;
+} BtsPathDataSummary;
+
+/** Full snapshot geometry. Spans may share a snapshot and select different cell ranges. */
+typedef struct BtsPathDataSnapshot {
+    uint64_t domain, source, revision, reference_frame, frame_revision;
+    float baked_agent_radius, baked_agent_height, baked_vertical_resolution;
+    uint32_t geometry;
+    uint64_t vertex_count;
+    const BtsVec3* vertices;
+    uint64_t triangle_count;
+    const BtsNavigationCorridorTriangle* triangles;
+    uint64_t cell_count;
+    const BtsNavigationCorridorCell* cells;
+} BtsPathDataSnapshot;
+
+typedef struct BtsPathDataSpan {
+    const BtsPathDataSnapshot* snapshot;
+    uint64_t first_cell, cell_count, first_path_point, last_path_point;
+} BtsPathDataSpan;
+
+/** Complete Path value, excluding query outcome and physical oracles (not Path fields).
+ * Counters/identities are uint64; hierarchy_layer UINT32_MAX means no hierarchy.
+ * Clearance may be +infinity; coordinates, costs and speeds must be finite.
+ * Reserved fields must be zero, booleans exactly 0/1. A capture's pointers are
+ * valid until its owner is destroyed; never modify or free them individually.
+ * Create validates data structure, not collision safety or host executability. */
+typedef struct BtsNavigationPathData {
+    uint32_t struct_size, struct_version;
+    BtsPathDataSummary summary;
+    uint64_t point_count;
+    const BtsPathDataPoint* points;
+    uint64_t sample_count;
+    const BtsPathDataSample* samples;
+    uint64_t volume_revision_count;
+    const BtsPathDataRevision* volume_revisions;
+    uint64_t frame_revision_count;
+    const BtsPathDataFrame* frame_revisions;
+    uint64_t portal_count;
+    const BtsPathDataPortal* portals;
+    uint64_t span_count;
+    const BtsPathDataSpan* spans;
+    uint64_t discontinuity_count;
+    const BtsPathDataDiscontinuity* discontinuities;
+} BtsNavigationPathData;
+
+/** Copies all input arrays and shares repeated snapshot pointers within this call.
+ * Caller owns output path; failure leaves it null. Input lifetime ends on return. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_path_create_data(const BtsNavigationPathData*, BtsNavigationPath**);
+/** Allocates an immutable copy of every field. Initialize output struct_size/version.
+ * Owner survives source destruction. On failure owner is null and data is unchanged. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_path_capture_data(
+    const BtsNavigationPath*, BtsNavigationPathData*, BtsNavigationPathDataOwner**);
+/** Releases all captured buffers. Null permitted; no concurrent readers while destroying. */
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_path_data_destroy(BtsNavigationPathDataOwner*);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -3075,6 +3182,12 @@ typedef struct BtsNativeApi {
                                                            BtsNavigationEventStats*);
     BtsNavigationStatus(BTS_NATIVE_CALL* planner_registry_create_with_events)(
         const BtsNavigationEventStream*, BtsNavigationPlannerRegistry**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* path_create_data)(const BtsNavigationPathData*,
+                                                           BtsNavigationPath**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* path_capture_data)(const BtsNavigationPath*,
+                                                            BtsNavigationPathData*,
+                                                            BtsNavigationPathDataOwner**);
+    void(BTS_NATIVE_CALL* path_data_destroy)(BtsNavigationPathDataOwner*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

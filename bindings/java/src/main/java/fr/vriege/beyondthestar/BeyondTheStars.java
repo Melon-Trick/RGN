@@ -14,6 +14,7 @@ import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeLibraryLoader;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativePathData;
 import fr.vriege.beyondthestar.internal.NativeProvider;
 import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
 import fr.vriege.beyondthestar.internal.NativeQueryObserver;
@@ -37,6 +38,8 @@ import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.planners.NavigationPlanners;
 import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
 import fr.vriege.beyondthestar.navigation.providers.ProviderSetup;
+import fr.vriege.beyondthestar.navigation.query.NavigationPath;
+import fr.vriege.beyondthestar.navigation.query.PathData;
 import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
 import fr.vriege.beyondthestar.navigation.query.QueryExpansionListener;
 import fr.vriege.beyondthestar.navigation.query.QueryObserver;
@@ -61,7 +64,7 @@ import java.util.function.Consumer;
 /**
  * Root of the Java SDK and capability boundary for one native library instance.
  *
- * <p>Loading resolves every required ABI 1.47 function, reads the native version structure and rejects an
+ * <p>Loading resolves every required ABI 1.48 function, reads the native version structure and rejects an
  * incompatible binary immediately. The object itself owns no closeable native handle and is
  * intended to live for the duration of the process. Native libraries loaded by the JVM cannot be
  * reliably unloaded while SDK objects may still exist.</p>
@@ -74,6 +77,23 @@ import java.util.function.Consumer;
  * @see #loadDefault()
  */
 public final class BeyondTheStars {
+    /** Copies complete host-authored path data into native ownership. No collision certification.
+     * @param data complete immutable value
+     * @return owned path */
+    public NavigationPath createPath(PathData data) {
+        Objects.requireNonNull(data);
+        return NativeHandles.create(
+                arena -> nativeFunctions.pathCreateData(NativePathData.write(arena, data), arena),
+                handle -> new NavigationPath(nativeFunctions, handle),
+                nativeFunctions::pathDestroy);
+    }
+    /** Configures a complete path without a terminal builder call.
+     * @param configure synchronous setup
+     * @return owned path */
+    public NavigationPath createPath(Consumer<PathData.Setup> configure) {
+        return createPath(PathData.configure(configure));
+    }
+
     /** Creates a bounded native event stream.
      * @param maximumBuffered positive retention capacity
      * @return owned stream */

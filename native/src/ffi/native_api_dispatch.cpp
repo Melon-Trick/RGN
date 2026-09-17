@@ -204,6 +204,9 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.query_observer_destroy = &bts_navigation_query_observer_destroy;
     api.pipeline_create = &bts_navigation_pipeline_create;
     api.pipeline_destroy = &bts_navigation_pipeline_destroy;
+    api.path_create_data = &bts_navigation_path_create_data;
+    api.path_capture_data = &bts_navigation_path_capture_data;
+    api.path_data_destroy = &bts_navigation_path_data_destroy;
     api.events_create = &bts_navigation_events_create;
     api.events_destroy = &bts_navigation_events_destroy;
     api.events_drain = &bts_navigation_events_drain;

@@ -21,6 +21,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_query_policy.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_observer.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_events.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_path_data.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_smoothing_strategy.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_motion_model.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_provider.cpp"

@@ -25,7 +25,8 @@ import java.util.Objects;
 /** Strongly typed downcalls for ABI 1.37. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 47;
+    private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
+    private static final int REQUIRED_ABI_MINOR = 48;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -416,6 +417,9 @@ public final class NativeFunctions {
         eventsGetStats = bind(linker, dispatch, NativeAbi.Api.EVENTS_GET_STATS, ofInt(ADDRESS, ADDRESS));
         plannerRegistryCreateWithEvents =
                 bind(linker, dispatch, NativeAbi.Api.PLANNER_REGISTRY_CREATE_WITH_EVENTS, ofInt(ADDRESS, ADDRESS));
+        pathCreateData = bind(linker, dispatch, NativeAbi.Api.PATH_CREATE_DATA, ofInt(ADDRESS, ADDRESS));
+        pathCaptureData = bind(linker, dispatch, NativeAbi.Api.PATH_CAPTURE_DATA, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        pathDataDestroy = bind(linker, dispatch, NativeAbi.Api.PATH_DATA_DESTROY, ofVoid(ADDRESS));
         pathWriteResult = bind(linker, dispatch, NativeAbi.Api.PATH_WRITE_RESULT, ofInt(ADDRESS, ADDRESS));
         providerCreate = bind(linker, dispatch, NativeAbi.Api.PROVIDER_CREATE, ofInt(ADDRESS, ADDRESS));
         providerDestroy = bind(linker, dispatch, NativeAbi.Api.PROVIDER_DESTROY, ofVoid(ADDRESS));
@@ -1005,6 +1009,18 @@ public final class NativeFunctions {
 
     public MemorySegment plannerRegistryCreateWithEvents(MemorySegment events, Arena arena) {
         return outputHandle(plannerRegistryCreateWithEvents, "planner registry", arena, events);
+    }
+
+    public MemorySegment pathCreateData(MemorySegment data, Arena arena) {
+        return outputHandle(pathCreateData, "complete path", arena, data);
+    }
+
+    public MemorySegment pathCaptureData(MemorySegment path, MemorySegment data, Arena arena) {
+        return outputHandle(pathCaptureData, "path data", arena, path, data);
+    }
+
+    public void pathDataDestroy(MemorySegment owner) {
+        voidCall(pathDataDestroy, owner);
     }
 
     public void pathWriteResult(MemorySegment path, MemorySegment request) {
