@@ -18,6 +18,9 @@ vehicle/6-DoF configuration, custom callbacks and retained registries (ABI 1.39)
 
 [Host navigation providers](docs/host_navigation_providers.md) can be supplied
 from Java or C, queried directly and retained by the Engine (ABI 1.40).
+[Host planners](docs/host_navigation_planners.md) share the plugin query protocol,
+read immutable Volume views and support retained generational registries in C/Java
+(ABI 1.41). Built-in planners expose all five native search modes.
 Plugin and host adapters share validation, capabilities and checked revisions.
 
 

@@ -1,5 +1,19 @@
 # StratÃ©gie BeyondTheStars
 
+## Planners hôtes et vues empruntées — 17 septembre 2026
+
+Partager l'adaptateur des plugins et la requête/writer des providers pour les
+planners intégrés/personnalisés C/Java. La vue Volume garde une seule génération
+pendant le callback ; le registre conserve les implémentations indépendamment des
+handles d'origine. Les tokens périmés et accès hors durée/thread sont refusés.
+Les répétitions de transfert de propriété, registre et copie de nom sont retirées.
+[Contrat](docs/host_navigation_planners.md), [preuves](test/benchmarks/reports/planner-host-20260917/README.md).
+
+Suite ARCH-001 : writer complet et invocation des politiques/observateurs,
+loaders/archives, puis consommation des modèles physiques par l'éditeur. Les
+pipelines Engine et leurs événements n'ont pas encore de port hôte complet.
+Les contrats communs ne ferment pas les garanties séparées PUB-001/KIN-001.
+
 ## Providers hôtes et révisions vérifiées — 17 septembre 2026
 
 Réutiliser l'adaptateur de plugins pour la création C/Java et conserver ses
@@ -10,7 +24,7 @@ monotone de requête. Deux invalidations manquantes sont reproduites avant/aprè
 [Contrat](docs/host_navigation_providers.md).
 
 Prochaine migration ARCH-001 : writer complet et invocation des politiques,
-ports hôtes de planners, puis loaders/archives et consommateur éditeur. La
+loaders/archives et consommateur éditeur ; les planners sont exposés dans le lot suivant. La
 création de providers est disponible ; les migrations restantes gardent des
 critères propres. Le rejeu actuel passe les 21 comparatifs historiques ; conserver néanmoins
 les résultats antérieurs indéterminés sous REG-002.

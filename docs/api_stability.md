@@ -5,12 +5,22 @@ Product `0.2.x` may continue to improve its C++ source API, while the exported
 C ABI has its own append-only `1.x` contract. Java, JavaScript, Rust, C#, Python
 and other bindings should target the C ABI, not the compiler-specific C++ ABI.
 
+## ABI 1.41 — planners hôtes
+
+Quatorze fonctions sont ajoutées en fin de table pour les planners Volume et leur
+registre générationnel : 177 entrées, 1 448 octets sur les cibles 64 bits.
+Les préfixes historiques restent inchangés ; Java requiert 1.41. Les descripteurs
+intégrés ou hôtes partagent leurs propriétaires, requêtes et résultats avec les
+contrats existants. Les vues Volume de callbacks portent un snapshot immuable et
+ne peuvent pas être utilisées après retour en Java.
+[Contrat et limites](host_navigation_planners.md).
+
 ## ABI 1.40 — providers hôtes
 
 Quatre entrées s'ajoutent à la fin du dispatch : création, destruction, recherche
 et inscription Engine d'un provider retenu. Table 64 bits : 1 336 octets,
 163 fonctions. Les préfixes précédents et les requêtes embarquées sont inchangés.
-Le SDK Java requiert désormais 1.40. L'API plugins 1.3 conserve séparément sa
+Le lot 1.40 imposait cette version au SDK Java. L'API plugins 1.3 conserve séparément sa
 compatibilité de descripteurs et ajoute un callback de révision avec statut.
 Les extensions C++ doivent être recompilées pour le nouveau virtual
 `queryRevision()` ; la stabilité binaire garantie est celle du contrat C.

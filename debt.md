@@ -424,6 +424,23 @@ certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 ## ARCH-001 — Finir la séparation sémantique Navigation / Planning
 
+Lot planners hôtes du 17 septembre : les cinq recherches intégrées, callbacks et
+registre générationnel sont exposés en C/Java (ABI 1.41, 177 entrées). Providers
+et planners réutilisent le même protocole de requête/writer ; les callbacks
+Volume lisent un snapshot immuable, même si la source est éditée pendant l'appel.
+Noms copiés, propriétaires retenus, tokens périmés et vues empruntées vérifiés.
+Windows 145/145, minimal 85/85 et Java sur les deux profils passent ; huit unités
+clang-tidy propres. Les helpers communs de registres/handles/noms retirent les cinq
+nouveaux groupes AST normalisés identifiés ; jscpd ne signale aucun clone.
+[Contrat](docs/host_navigation_planners.md), [preuves](test/benchmarks/reports/planner-host-20260917/README.md).
+Le premier passage complet conserve un dépassement `ground-streaming` à
+359,636 ms pour 320 ms, alors que des analyses tournaient aussi. Le passage
+suivant après mutualisation passe ; ce seul résultat ne prouve pas la cause
+ni une amélioration de performance. La campagne isolée passe 21/21 avec contrôles
+R/R valides, mais conserve des pics de processus et un échantillon de référence
+Ground au-dessus de 320 ms. REG-002 reste ouvert.
+
+
 Lot providers hôtes du 17 septembre : création et inscription C/Java retenues,
 writer de points partagé avec les plugins, requêtes de valeur complètes et
 révisions vérifiées. Le cache, les lectures multi-domaines et les publications
@@ -434,7 +451,7 @@ sans diagnostic. Les 21 comparatifs historiques passent, avec contrôles
 référence/référence et seuils inchangés. L’ancien écart REG-002 reste conservé.
 Windows 740 sur `engine-setup` corrigé par manifeste asInvoker.
 [Contrat](docs/host_navigation_providers.md), [preuves](test/benchmarks/reports/provider-host-20260917/README.md).
-Le writer complet, les services d'invocation, planners, loaders/archives et le
+Le writer complet, les services d'invocation, loaders/archives et le
 consommateur éditeur restent ouverts ; l'ABI n'expose pas encore tous les ports.
 
 Lot contrat des plugins du 17 septembre : table commune des paramètres C,

@@ -48,11 +48,11 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 | --- | --- | --- | --- |
 | `world` | `GeometryProvider` emprunte les triangles pendant la visite ; builds et snapshots possèdent leurs données. Volume et maillage ne sont pas des représentations interchangeables. | build-ownership, world/volume, publications, corpus édité | Les loaders/archives C++ n'ont pas tous un port C/Java ; le budget de bout en bout reste PUB-001. |
 | `navigation` | Chaque backend possède son profil de capacités et sa topologie ; l'Engine compose les profils. Inspection/corridor gardent source et génération. | inspection, corridor-geometry, Surface, Ground, corpus et budgets | Surface ne certifie pas encore un corps de rayon positif (SURF-001). |
-| `planning` | Une `QueryPathPolicy` commune porte l'identité de cache ; le contrôle d'exécution et les objets de politiques restent séparés. Les profils ne créent pas de dépendance Ground → Volume. | registry-pipeline, query-scheduler, multi-domain, query-scratch-memory, ABI/FFM | Contexte spatial et ports C/Java des politiques disponibles ; providers hôtes exposés avec le writer de points ; planners et résultat complet encore à exposer. |
+| `planning` | Une `QueryPathPolicy` commune porte l'identité de cache ; le contrôle d'exécution et les objets de politiques restent séparés. Les profils ne créent pas de dépendance Ground → Volume. | registry-pipeline, query-scheduler, multi-domain, query-scratch-memory, ABI/FFM | Contexte spatial et ports C/Java des politiques disponibles ; providers hôtes exposés avec le writer de points ; planners hôtes et registre générationnel exposés en 1.41 ; résultat complet et invocation des politiques/observateurs encore à exposer. |
 | `motion` | Fitter/oracle, plans, intentions et état de suivi communs. Action : état par exécution, annulation/timeout ; modèle physique : objet stateless partagé. | trajectory, path-following, mouvement, actions, steering, avoidance, catalogues éditeur | Stratégies hôtes de points exposées C++/C/Java ; modèles physiques et registres désormais exposés C/Java. Contact complet hors du contrat géométrique (KIN-001). |
 | `engine` | Handles générationnels, annulation composée, orchestration, cache et publication possédés. Adaptateurs de repère transmettent les capacités du provider réel. | engine, navigator, service, publications, plugin, C/Java, complet/minimal | Loader externe et extension de provider/planner non exposés intégralement en C/Java ; admission globale distincte. |
 
-La revue distingue la parité des **159 fonctions C existantes** de l'exposition
+La revue distingue la parité des **177 fonctions C existantes** de l'exposition
 de **toutes les interfaces C++**. La première est contrôlée par
 `check_java_api_parity.py`, les layouts et les tests FFM ; la seconde n'est pas
 terminée. Un test natif de plugin ne prouve pas un callback Java. Les scènes JSON
@@ -73,6 +73,17 @@ repères mobiles et gardes de publication ; la révision locale et le déplaceme
 du repère invalident désormais leurs entrées. Le writer complet, l'invocation des
 politiques et les autres ports restent ouverts.
 [Contrat](host_navigation_providers.md), [preuves](../test/benchmarks/reports/provider-host-20260917/README.md).
+
+### Planners hôtes, registre et snapshot Volume
+
+Le lot ABI 1.41 expose les cinq recherches intégrées, les callbacks et les registres
+générationnels en C/Java. Le contrat d'invocation et le writer des providers sont
+réutilisés ; les plugins utilisent le même adaptateur. Une vue Volume empruntée
+lit un snapshot immuable et Java refuse les accès hors thread/durée du callback.
+Les anciens tokens ne désignent pas les nouvelles inscriptions. Les helpers de
+transfert d'ownership, registre et copie de noms sont partagés avec les modèles
+physiques. [Contrat et limites](host_navigation_planners.md),
+[preuves](../test/benchmarks/reports/planner-host-20260917/README.md).
 
 ### Prochaines migrations identifiées
 

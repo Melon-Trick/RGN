@@ -176,3 +176,11 @@ plugin, incompatible and partially failing plugins, an actual legacy provider de
 and a provider with conflicting capability declarations. They cover ABI rejection, rollback, every extension adapter,
 cancellation, deadlines, active-action unload refusal and deferred library
 release, all numeric query fields, snapshot changes and invalid writer output.
+
+### Host planner handles
+
+The main ABI 1.41 exposes retained Volume planner descriptors and their generational
+registry in C and Java. The plugin and host entry points use the same planner
+adapter and query/writer invocation. Callbacks read an immutable Volume snapshot;
+source mutations during a callback cannot mix generations inside that view.
+See [host planner ownership and limits](host_navigation_planners.md).
