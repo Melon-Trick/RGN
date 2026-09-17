@@ -37,6 +37,7 @@ struct NavigationKinematicLinkSettings {
     std::size_t maximumLinks{1'024};
     float agentRadius{};
     Vec3 gravity{0.0F, 0.0F, -9.80665F};
+    /// Configurable label on generated links, not a built-in executor or agent permission.
     NavAction jumpAction{NavAction::fromName("beyond-the-stars.jump")};
     bool bidirectional{};
 
