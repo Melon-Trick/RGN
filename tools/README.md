@@ -34,3 +34,9 @@ plus récupérées systématiquement. Aucun cache existant ni fork local n'a ét
 Avant un prochain retrait, vérifier les appels directs, imports, tests découverts,
 recettes manuelles et consommateurs externes documentés, puis retirer les références
 obsolètes avec le script. Une absence de résultat dans `rg` ne suffit pas à conclure.
+
+Pour éviter les historiques Git répétés dans IntelliJ/CLion, lancer
+`python tools/lint/check_ide_vcs.py`. `--fix` garde seulement le dépôt principal,
+ignore les racines des références/clones dans l'IDE et sauvegarde les anciens
+réglages sous `build/ide-vcs-backups`. Aucun worktree ni commit n'est supprimé.
+Les réglages restent locaux ; si l'IDE garde l'ancien affichage, recharger le projet.
