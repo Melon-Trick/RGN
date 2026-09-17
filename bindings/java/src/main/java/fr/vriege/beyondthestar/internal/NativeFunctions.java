@@ -25,7 +25,7 @@ import java.util.Objects;
 /** Strongly typed downcalls for ABI 1.37. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 41;
+    private static final int REQUIRED_ABI_MINOR = 42;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,

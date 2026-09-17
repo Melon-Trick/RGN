@@ -71,7 +71,7 @@
   "native/include/beyond_the_stars/plugin_api.h: {sizeof(BtsPluginGeometryDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, NULL, NULL}",
   "native/include/beyond_the_stars/plugin_api.h: {sizeof(BtsPluginHeuristicDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, NULL, NULL}",
   "native/include/beyond_the_stars/plugin_api.h: {sizeof(BtsPluginMotionModelDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, 0, NULL, NULL}",
-  "native/include/beyond_the_stars/plugin_api.h: {sizeof(BtsPluginPlannerDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, NULL, NULL}",
+  "native/include/beyond_the_stars/plugin_api.h: {sizeof(BtsPluginPlannerDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, NULL, NULL, 0}",
   "native/include/beyond_the_stars/plugin_api.h: {sizeof(BtsPluginTraversalCostDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, NULL, NULL}",
   "native/include/beyond_the_stars/world/streaming/navigation_chunk.h: std::size_t maximumAdjacencyEntries{4'000'000};",
   "native/include/beyond_the_stars/world/streaming/navigation_chunk.h: std::size_t maximumBoundaryVoxels{1'000'000};",

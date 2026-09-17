@@ -43,13 +43,13 @@ public final class NativeQueryCapabilities {
         target.set(JAVA_LONG, NativeAbi.QueryCapabilities.UNAVAILABLE_FEATURES, mask(value.unavailable()));
     }
 
-    private static long mask(Set<? extends Enum<?>> values) {
+    static long mask(Set<? extends Enum<?>> values) {
         long mask = 0;
         for (var value : values) mask |= 1L << value.ordinal();
         return mask;
     }
 
-    private static <E extends Enum<E>> Set<E> decode(Class<E> type, long mask) {
+    static <E extends Enum<E>> Set<E> decode(Class<E> type, long mask) {
         EnumSet<E> result = EnumSet.noneOf(type);
         for (E entry : type.getEnumConstants()) if ((mask & (1L << entry.ordinal())) != 0) result.add(entry);
         return result;

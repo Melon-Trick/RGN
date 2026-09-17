@@ -24,6 +24,10 @@ public final class NativePlanner {
             descriptor.set(JAVA_LONG, NativeAbi.PluginPlannerDescriptor.NAME + 8, name.length);
             descriptor.set(ADDRESS, NativeAbi.PluginPlannerDescriptor.USER_DATA, owner.token());
             descriptor.set(ADDRESS, NativeAbi.PluginPlannerDescriptor.PLAN, NativePathCallback.PLAN);
+            descriptor.set(
+                    JAVA_LONG,
+                    NativeAbi.PluginPlannerDescriptor.QUERY_SERVICES,
+                    NativeQueryServices.mask(setup.services()));
             var settings = NativeMemory.structure(arena, NativeAbi.PlannerSettings.SIZE);
             settings.set(ADDRESS, NativeAbi.PlannerSettings.DESCRIPTOR, descriptor);
             settings.set(ADDRESS, NativeAbi.PlannerSettings.USER_DATA, owner.token());

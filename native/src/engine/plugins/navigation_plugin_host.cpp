@@ -5,6 +5,7 @@
 #include <beyond_the_stars/engine/plugins/plugin_navigation_provider.h>
 #include <beyond_the_stars/engine/plugins/plugin_path_query.h>
 #include <beyond_the_stars/engine/plugins/plugin_query_configuration.h>
+#include <beyond_the_stars/engine/plugins/plugin_query_services.h>
 #include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
@@ -368,20 +369,26 @@ PathResult runPluginPlanner(const BtsPluginPlannerDescriptor& descriptor,
         return {PathStatus::cancelled, {}, "plugin query cancelled"};
     if (remainingTime(options) == 0)
         return {PathStatus::timedOut, {}, "plugin query deadline expired"};
-    // The plugin ABI does not yet provide invocation ports for native policy/observer owners.
-    // Refuse those requests instead of pretending that copying their flags executes them.
-    if (options.policies.heuristicCalculator || options.policies.traversalCostCalculator
-        || options.policies.queryFilter || options.policies.generic || options.execution.observer)
-        return {PathStatus::invalidRequest,
-                {},
-                "plugin query cannot invoke attached policies or observer"};
+    const auto requestedServices = plugin_detail::requestedQueryServices(options);
+    if ((requestedServices & ~descriptor.query_services) != 0)
+        return {
+            PathStatus::invalidRequest, {}, "plugin does not declare the requested query services"};
+    if (!volume
+        && (requestedServices
+            & (static_cast<std::uint64_t>(BTS_QUERY_FEATURE_HEURISTIC_CALLBACK) | BTS_QUERY_FEATURE_TRAVERSAL_COST_CALLBACK
+               | BTS_QUERY_FEATURE_FILTER_CALLBACK | BTS_QUERY_FEATURE_OBSERVATION))
+               != 0)
+        return {PathStatus::invalidRequest, {}, "voxel services require a Volume planner"};
+    plugin_detail::QueryServices services(options, volume);
     PluginPathWriteState state;
     state.volume = volume;
     const std::optional<BtsPluginVolumeView> volumeView =
         volume ? std::optional<BtsPluginVolumeView>{makeVolumeView(*volume)} : std::nullopt;
     const std::uint64_t attachedFeatures =
-        options.execution.memoryBudget ? static_cast<std::uint64_t>(QueryFeature::scratchAdmission)
-                                       : 0;
+        requestedServices
+        | (options.execution.memoryBudget
+               ? static_cast<std::uint64_t>(QueryFeature::scratchAdmission)
+               : 0U);
     const BtsPluginQueryConfiguration configuration{
         sizeof(BtsPluginQueryConfiguration),
         BTS_PLUGIN_STRUCT_VERSION_1,
@@ -405,7 +412,8 @@ PathResult runPluginPlanner(const BtsPluginPlannerDescriptor& descriptor,
                                   &state,
                                   &appendPluginPathPoint,
                                   &setPluginPathSummary},
-                                 &configuration};
+                                 &configuration,
+                                 &services.view()};
     BtsPluginPathStatus pluginStatus = BTS_PLUGIN_PATH_INVALID_REQUEST;
     try {
         pluginStatus = descriptor.plan(descriptor.user_data, &request);
@@ -417,7 +425,7 @@ PathResult runPluginPlanner(const BtsPluginPlannerDescriptor& descriptor,
     if (remainingTime(options) == 0)
         return {PathStatus::timedOut, {}, "plugin query deadline expired"};
     const PathStatus status = convertPathStatus(pluginStatus);
-    if (state.invalid
+    if (services.failed() || state.invalid
         || ((status == PathStatus::success || status == PathStatus::partial)
             && state.path.points.empty()))
         return {PathStatus::invalidRequest, {}, "plugin planner produced an invalid path"};

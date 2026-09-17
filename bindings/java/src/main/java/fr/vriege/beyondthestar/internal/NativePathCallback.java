@@ -64,7 +64,9 @@ public final class NativePathCallback {
                     configuration.get(JAVA_LONG, NativeAbi.PluginQueryConfiguration.ATTACHED_FEATURES),
                     control.get(JAVA_LONG, NativeAbi.PluginQueryControl.REMAINING_TIME_NANOSECONDS),
                     () -> cancelled(cancel, context),
-                    guard -> NativeVolumeView.optional(call.get(ADDRESS, NativeAbi.PluginPathRequest.VOLUME), guard))) {
+                    guard -> NativeVolumeView.optional(call.get(ADDRESS, NativeAbi.PluginPathRequest.VOLUME), guard),
+                    guard -> NativeQueryServices.optional(
+                            call.get(ADDRESS, NativeAbi.PluginPathRequest.SERVICES), guard))) {
                 var result = Objects.requireNonNull(
                         NativeCallbackOwner.callback(token, Callbacks.class)
                                 .strategy()

@@ -207,6 +207,7 @@ set(BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/plugins/plugin_motion_model.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/plugins/plugin_navigation_provider.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/plugins/plugin_navigation_planner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/plugins/plugin_query_services.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/plugins/navigation_plugin_host.cpp")
 
 set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES

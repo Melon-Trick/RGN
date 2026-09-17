@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar.navigation.providers;
 
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.query.QueryServices;
 import fr.vriege.beyondthestar.navigation.world.VolumeQueryView;
 import java.util.Objects;
 import java.util.Optional;
@@ -11,6 +12,7 @@ import java.util.function.Function;
 public final class ProviderRequest implements AutoCloseable {
     private final PathQuery query;
     private final Optional<VolumeQueryView> volume;
+    private final Optional<QueryServices> services;
     private final float slopeWeight, actionWeight;
     private final long attachedFeatures, budget, started = System.nanoTime();
     private final BooleanSupplier cancelled;
@@ -51,6 +53,36 @@ public final class ProviderRequest implements AutoCloseable {
             long budget,
             BooleanSupplier cancelled,
             Function<Runnable, Optional<VolumeQueryView>> volumeFactory) {
+        this(
+                query,
+                slopeWeight,
+                actionWeight,
+                attachedFeatures,
+                budget,
+                cancelled,
+                volumeFactory,
+                guard -> Optional.empty());
+    }
+    /** Creates scoped native views.
+     * @param query value policy
+     * @param slopeWeight vertical cost
+     * @param actionWeight action cost
+     * @param attachedFeatures owner mask
+     * @param budget remaining time
+     * @param cancelled cancellation probe
+     * @param volumeFactory volume adapter
+     * @param serviceFactory query service adapter
+     * @hidden */
+    public ProviderRequest(
+            PathQuery query,
+            float slopeWeight,
+            float actionWeight,
+            long attachedFeatures,
+            long budget,
+            BooleanSupplier cancelled,
+            Function<Runnable, Optional<VolumeQueryView>> volumeFactory,
+            Function<Runnable, Optional<QueryServices>> serviceFactory) {
+        this.services = Objects.requireNonNull(serviceFactory.apply(this::requireActive));
         this.volume = Objects.requireNonNull(volumeFactory.apply(this::requireActive));
         this.query = Objects.requireNonNull(query);
         this.slopeWeight = slopeWeight;
@@ -89,6 +121,13 @@ public final class ProviderRequest implements AutoCloseable {
     public Optional<VolumeQueryView> volume() {
         requireActive();
         return volume;
+    }
+
+    /** Returns borrowed attached-policy invocation services.
+     * @return services, scoped to this callback */
+    public Optional<QueryServices> services() {
+        requireActive();
+        return services;
     }
 
     private void requireActive() {

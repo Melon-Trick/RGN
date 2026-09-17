@@ -2,12 +2,27 @@ package fr.vriege.beyondthestar.navigation.providers;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
+import fr.vriege.beyondthestar.navigation.query.QueryFeature;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.LongSupplier;
 
 /** Synchronous provider setup; the SDK creates and retains the result when the callback returns. */
 public final class ProviderSetup {
+    private Set<QueryFeature> services = Set.of();
+    /** Declares attached services this implementation promises to honor.
+     * @param value supported service features
+     * @return this setup */
+    public ProviderSetup services(Set<QueryFeature> value) {
+        services = Set.copyOf(value);
+        return this;
+    }
+    /** Returns supported attached services.
+     * @return immutable declaration */
+    public Set<QueryFeature> services() {
+        return services;
+    }
+
     private String name = "Host provider";
     private long domain;
     private Bounds3 bounds;

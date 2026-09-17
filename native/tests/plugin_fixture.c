@@ -202,7 +202,8 @@ static BtsPluginStatus plugin_load(const BtsPluginHostApi* host, void* plugin_da
                                           BTS_PLUGIN_STRUCT_VERSION_1,
                                           STRING_VIEW("fixture.direct-planner"),
                                           NULL,
-                                          direct_path};
+                                          direct_path,
+                                          0};
     if (host->register_planner(host->context, &planner, &extension) != BTS_PLUGIN_SUCCESS)
         return BTS_PLUGIN_REGISTRATION_FAILED;
 
@@ -252,7 +253,8 @@ static BtsPluginStatus plugin_load(const BtsPluginHostApi* host, void* plugin_da
                                             direct_path,
                                             BTS_QUERY_CAPABILITIES_INIT,
                                             provider_revision,
-                                            NULL};
+                                            NULL,
+                                            0};
     provider.query_capabilities.native_algorithms = 31;
     provider.query_capabilities.supported_features =
         (uint64_t)BTS_QUERY_FEATURE_CANCELLATION | (uint64_t)BTS_QUERY_FEATURE_DEADLINE;

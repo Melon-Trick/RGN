@@ -21,7 +21,7 @@ import java.util.Optional;
 
 /** Scoped bridge for the shared plugin volume view. */
 public final class NativeVolumeView implements VolumeQueryView {
-    private static final StructLayout INT3 = MemoryLayout.structLayout(JAVA_INT, JAVA_INT, JAVA_INT);
+    static final StructLayout INT3 = MemoryLayout.structLayout(JAVA_INT, JAVA_INT, JAVA_INT);
     private static final StructLayout VEC3 = MemoryLayout.structLayout(JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT);
     private final MemorySegment view, context;
     private final Runnable guard;
@@ -45,7 +45,7 @@ public final class NativeVolumeView implements VolumeQueryView {
     }
 
     public static Optional<VolumeQueryView> optional(MemorySegment pointer, Runnable guard) {
-        return pointer.address() == 0 ? Optional.empty() : Optional.of(new NativeVolumeView(pointer, guard));
+        return NativeHandles.optionalView(pointer, guard, NativeVolumeView::new);
     }
 
     @Override
@@ -74,7 +74,7 @@ public final class NativeVolumeView implements VolumeQueryView {
         return view.get(JAVA_LONG, NativeAbi.PluginVolumeView.REVISION);
     }
 
-    private static MemorySegment coordinate(Arena arena, VoxelCoordinate value) {
+    static MemorySegment coordinate(Arena arena, VoxelCoordinate value) {
         var result = arena.allocate(INT3);
         result.set(JAVA_INT, 0, value.x());
         result.set(JAVA_INT, 4, value.y());

@@ -1,3 +1,4 @@
+#include <beyond_the_stars/engine/plugins/plugin_query_policy_context.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/ffi/retained_host_callback.h>
 #include <beyond_the_stars/planning/core/navigation_query_policy.h>
@@ -12,19 +13,7 @@ public:
         return settings_.operations;
     }
     float evaluate(const beyond_the_stars::QueryPolicyContext& value) const override {
-        const BtsQueryPolicyContext context{sizeof(BtsQueryPolicyContext),
-                                            BTS_NATIVE_STRUCT_VERSION_1,
-                                            value.domain.value(),
-                                            value.source,
-                                            value.revision,
-                                            value.referenceFrame,
-                                            value.frameRevision,
-                                            {value.from.x, value.from.y, value.from.z},
-                                            {value.to.x, value.to.y, value.to.z},
-                                            value.fromReference,
-                                            value.toReference,
-                                            static_cast<uint32_t>(value.operation),
-                                            value.defaultValue};
+        const auto context = beyond_the_stars::abi_detail::writePolicyContext(value);
         float result = std::numeric_limits<float>::quiet_NaN();
         return settings_.evaluate(settings_.user_data, &context, &result) == BTS_NAVIGATION_SUCCESS
                    ? result

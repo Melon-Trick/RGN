@@ -1,6 +1,8 @@
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/plugin_api.h>
 
-#include <string.h>
+#include <stddef.h>
+#include <stdint.h>
 
 static BtsPluginPathStatus plan(void* user_data, const BtsPluginPathRequest* request) {
     (void)user_data;
@@ -28,18 +30,22 @@ static BtsPluginStatus load(const BtsPluginHostApi* host, void* plugin_data) {
                                                 BTS_PLUGIN_STRUCT_VERSION_1,
                                                 {name, sizeof(name) - 1},
                                                 NULL,
-                                                plan};
+                                                plan,
+                                                0};
     uint64_t extension = 0;
     return host->register_planner(host->context, &planner, &extension);
 }
 
+// Loaded by exported symbol name; internal linkage would break plugin discovery.
+// NOLINTBEGIN(misc-use-internal-linkage)
 BTS_PLUGIN_EXPORT BtsPluginStatus BTS_PLUGIN_CALL
 bts_plugin_get_descriptor(BtsPluginDescriptor* descriptor) {
     static const char id[] = "consumer.reference";
     static const char name[] = "Installed consumer plugin";
     if (descriptor == NULL || descriptor->struct_size < sizeof(BtsPluginDescriptor))
         return BTS_PLUGIN_INVALID_ARGUMENT;
-    memset(descriptor, 0, sizeof(*descriptor));
+    const BtsPluginDescriptor empty = BTS_PLUGIN_DESCRIPTOR_INIT;
+    *descriptor = empty;
     descriptor->struct_size = sizeof(*descriptor);
     descriptor->struct_version = BTS_PLUGIN_STRUCT_VERSION_1;
     descriptor->required_api_major = BTS_PLUGIN_API_VERSION_MAJOR;
@@ -51,3 +57,4 @@ bts_plugin_get_descriptor(BtsPluginDescriptor* descriptor) {
     descriptor->load = load;
     return BTS_PLUGIN_SUCCESS;
 }
+// NOLINTEND(misc-use-internal-linkage)

@@ -3,7 +3,6 @@ package fr.vriege.beyondthestar.internal;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.navigation.query.QueryPolicy;
 import fr.vriege.beyondthestar.navigation.query.QueryPolicyContext;
@@ -15,7 +14,6 @@ import java.lang.invoke.MethodHandles;
 
 /** Per-query owner. Global stubs stay alive; native retain/release pins only the query's Java state. */
 public final class NativeQueryPolicy implements AutoCloseable {
-    private static final QueryPolicyOperation[] OPERATIONS = QueryPolicyOperation.values();
     private static final MemorySegment EVALUATE = NativeCallbackOwner.stub(
             MethodHandles.lookup(),
             "evaluate",
@@ -72,18 +70,7 @@ public final class NativeQueryPolicy implements AutoCloseable {
     private static int evaluate(MemorySegment token, MemorySegment borrowed, MemorySegment output) {
         try {
             MemorySegment c = borrowed.reinterpret(NativeAbi.QueryPolicyContext.SIZE);
-            QueryPolicyContext context = new QueryPolicyContext(
-                    c.get(JAVA_LONG, NativeAbi.QueryPolicyContext.DOMAIN),
-                    c.get(JAVA_LONG, NativeAbi.QueryPolicyContext.SOURCE),
-                    c.get(JAVA_LONG, NativeAbi.QueryPolicyContext.REVISION),
-                    c.get(JAVA_LONG, NativeAbi.QueryPolicyContext.REFERENCE_FRAME),
-                    c.get(JAVA_LONG, NativeAbi.QueryPolicyContext.FRAME_REVISION),
-                    NativeMemory.readVec3(c, NativeAbi.QueryPolicyContext.FROM),
-                    NativeMemory.readVec3(c, NativeAbi.QueryPolicyContext.TO),
-                    c.get(JAVA_LONG, NativeAbi.QueryPolicyContext.FROM_REFERENCE),
-                    c.get(JAVA_LONG, NativeAbi.QueryPolicyContext.TO_REFERENCE),
-                    OPERATIONS[c.get(JAVA_INT, NativeAbi.QueryPolicyContext.OPERATION)],
-                    c.get(JAVA_FLOAT, NativeAbi.QueryPolicyContext.DEFAULT_VALUE));
+            QueryPolicyContext context = NativeQueryPolicyMemory.read(c);
             output.reinterpret(JAVA_FLOAT.byteSize())
                     .set(
                             JAVA_FLOAT,

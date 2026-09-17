@@ -39,6 +39,7 @@ public final class JavaBindingTestSuite {
         JavaMotionModelTest.run();
         JavaProviderTest.run();
         JavaPlannerTest.run();
+        JavaQueryServicesTest.run();
         System.out.println("BeyondTheStars Java binding test suite passed");
     }
 }

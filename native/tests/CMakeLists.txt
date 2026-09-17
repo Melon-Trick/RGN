@@ -397,3 +397,6 @@ beyond_the_stars_native_test(beyond-the-stars.planner-host-api planner_host_api_
 target_link_libraries(beyond-the-stars.planner-host-api PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.planner-host-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
+beyond_the_stars_native_test(beyond-the-stars.query-services query_services_tests.cpp)
+target_include_directories(beyond-the-stars.query-services PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")

@@ -34,7 +34,7 @@ extern "C" {
 
 enum {
     BTS_PLUGIN_API_VERSION_MAJOR = 1,
-    BTS_PLUGIN_API_VERSION_MINOR = 3,
+    BTS_PLUGIN_API_VERSION_MINOR = 4,
     BTS_PLUGIN_API_VERSION_PATCH = 0,
     BTS_PLUGIN_STRUCT_VERSION_1 = 1
 };
@@ -163,6 +163,32 @@ typedef struct BtsPluginQueryConfiguration {
 } BtsPluginQueryConfiguration;
 
 /** Complete borrowed context for one plugin path-planning invocation. */
+/** Borrowed policy/observer invocation services. A failed invocation invalidates the query
+ * even if the algorithm ignores its status. Check available_features before optional use. */
+typedef struct BtsPluginQueryServices {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    void* context;
+    uint64_t available_features;
+    BtsPluginStatus(BTS_PLUGIN_CALL* evaluate_policy)(void*, const BtsQueryPolicyContext*, float*);
+    BtsPluginStatus(BTS_PLUGIN_CALL* evaluate_voxel)(void*,
+                                                     uint32_t operation,
+                                                     BtsPluginInt3 from,
+                                                     BtsPluginInt3 to,
+                                                     float default_value,
+                                                     float* output);
+    BtsPluginStatus(BTS_PLUGIN_CALL* expanded)(void*, BtsPluginInt3 coordinate, float cost);
+} BtsPluginQueryServices;
+/** Voxel operations 0..2 match BTS_QUERY_POLICY_*; multiplier is the legacy filter weight. */
+enum {
+    BTS_PLUGIN_VOXEL_COST_MULTIPLIER = 3
+};
+/** Declaring these bits promises that the algorithm invokes the attached services as needed. */
+#define BTS_PLUGIN_QUERY_SERVICE_FEATURES                                                          \
+    (UINT64_C(0) | BTS_QUERY_FEATURE_GENERIC_POLICY | BTS_QUERY_FEATURE_HEURISTIC_CALLBACK         \
+     | BTS_QUERY_FEATURE_TRAVERSAL_COST_CALLBACK | BTS_QUERY_FEATURE_FILTER_CALLBACK               \
+     | BTS_QUERY_FEATURE_OBSERVATION)
+
 typedef struct BtsPluginPathRequest {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -174,6 +200,8 @@ typedef struct BtsPluginPathRequest {
     BtsPluginPathWriter writer;
     /** API 1.2 tail. Check struct_size before reading when supporting older hosts. */
     const BtsPluginQueryConfiguration* configuration;
+    /** API 1.4 tail; valid only during this synchronous callback. */
+    const BtsPluginQueryServices* services;
 } BtsPluginPathRequest;
 
 typedef BtsPluginPathStatus(BTS_PLUGIN_CALL* BtsPluginPlanPathFunction)(
@@ -185,6 +213,8 @@ typedef struct BtsPluginPlannerDescriptor {
     BtsPluginStringView name;
     void* user_data;
     BtsPluginPlanPathFunction plan;
+    /** API 1.4 tail: supported attached services, using BTS_QUERY_FEATURE_* bits. */
+    uint64_t query_services;
 } BtsPluginPlannerDescriptor;
 
 typedef float(BTS_PLUGIN_CALL* BtsPluginTraversalCostFunction)(void* user_data,
@@ -241,6 +271,8 @@ typedef struct BtsPluginProviderDescriptor {
     uint64_t(BTS_PLUGIN_CALL* revision)(void* user_data);
     /** API 1.3: checked revision, preferred to revision when present. */
     BtsPluginStatus(BTS_PLUGIN_CALL* checked_revision)(void* user_data, uint64_t* revision);
+    /** API 1.4 tail: supported attached services. */
+    uint64_t query_services;
 } BtsPluginProviderDescriptor;
 
 typedef BtsPluginStatus(BTS_PLUGIN_CALL* BtsPluginTriangleVisitor)(
@@ -383,7 +415,7 @@ typedef BtsPluginStatus(BTS_PLUGIN_CALL* BtsPluginGetDescriptorFunction)(
      0}
 #define BTS_PLUGIN_STRING_LITERAL(value) {(value), sizeof(value) - 1}
 #define BTS_PLUGIN_PLANNER_DESCRIPTOR_INIT                                                         \
-    {sizeof(BtsPluginPlannerDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, NULL, NULL}
+    {sizeof(BtsPluginPlannerDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, NULL, NULL, 0}
 #define BTS_PLUGIN_TRAVERSAL_COST_DESCRIPTOR_INIT                                                  \
     {sizeof(BtsPluginTraversalCostDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, NULL, NULL}
 #define BTS_PLUGIN_CONSTRAINT_DESCRIPTOR_INIT                                                      \
@@ -405,7 +437,8 @@ typedef BtsPluginStatus(BTS_PLUGIN_CALL* BtsPluginGetDescriptorFunction)(
      NULL,                                                                                         \
      BTS_QUERY_CAPABILITIES_INIT,                                                                  \
      NULL,                                                                                         \
-     NULL}
+     NULL,                                                                                         \
+     0}
 #define BTS_PLUGIN_GEOMETRY_DESCRIPTOR_INIT                                                        \
     {sizeof(BtsPluginGeometryDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, NULL, NULL}
 #define BTS_PLUGIN_ACTION_DESCRIPTOR_INIT                                                          \

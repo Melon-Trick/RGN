@@ -59,6 +59,11 @@ copyProviderDescriptor(const BtsPluginProviderDescriptor& source) {
     if (source.struct_size >= offsetof(BtsPluginProviderDescriptor, checked_revision)
                                   + sizeof(source.checked_revision))
         result.checked_revision = source.checked_revision;
+    if (source.struct_size
+        >= offsetof(BtsPluginProviderDescriptor, query_services) + sizeof(source.query_services))
+        result.query_services = source.query_services;
+    if ((result.query_services & ~BTS_PLUGIN_QUERY_SERVICE_FEATURES) != 0)
+        return std::nullopt;
     return result;
 }
 
@@ -106,7 +111,8 @@ public:
                                            BTS_PLUGIN_STRUCT_VERSION_1,
                                            descriptor_.name,
                                            descriptor_.user_data,
-                                           descriptor_.plan};
+                                           descriptor_.plan,
+                                           descriptor_.query_services};
         auto result = plugin_detail::invokePlanner(planner, nullptr, start, goal, options);
         const auto after = readRevision();
         if (!after)

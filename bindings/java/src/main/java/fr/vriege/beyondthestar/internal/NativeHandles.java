@@ -6,12 +6,20 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
 /** Common ownership transfer and counted UTF-8 handle metadata. */
 public final class NativeHandles {
     private NativeHandles() {}
+
+    public static <T> Optional<T> optionalView(
+            MemorySegment pointer, Runnable guard, BiFunction<MemorySegment, Runnable, T> construct) {
+        guard.run();
+        return pointer.address() == 0 ? Optional.empty() : Optional.of(construct.apply(pointer, guard));
+    }
 
     public static <T> T adopt(
             MemorySegment handle, Function<MemorySegment, T> construct, Consumer<MemorySegment> destroy) {

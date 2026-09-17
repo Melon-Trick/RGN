@@ -26,6 +26,15 @@ int main(int argumentCount, char** arguments) {
     emit("pointer.size", sizeof(void*));
 
     if (!abi17) {
+        BTS_EMIT_SIZE(BtsPluginQueryServices);
+        BTS_EMIT_OFFSET(BtsPluginQueryServices, context);
+        BTS_EMIT_OFFSET(BtsPluginQueryServices, available_features);
+        BTS_EMIT_OFFSET(BtsPluginQueryServices, evaluate_policy);
+        BTS_EMIT_OFFSET(BtsPluginQueryServices, evaluate_voxel);
+        BTS_EMIT_OFFSET(BtsPluginQueryServices, expanded);
+        BTS_EMIT_OFFSET(BtsPluginPlannerDescriptor, query_services);
+        BTS_EMIT_OFFSET(BtsPluginProviderDescriptor, query_services);
+        BTS_EMIT_OFFSET(BtsPluginPathRequest, services);
         BTS_EMIT_SIZE(BtsNavigationPlannerSettings);
         BTS_EMIT_OFFSET(BtsNavigationPlannerSettings, descriptor);
         BTS_EMIT_OFFSET(BtsNavigationPlannerSettings, user_data);

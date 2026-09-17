@@ -44,6 +44,10 @@ public final class NativeProvider {
             NativeMemory.writeBounds(descriptor, NativeAbi.PluginProviderDescriptor.BOUNDS, setup.bounds());
             descriptor.set(ADDRESS, NativeAbi.PluginProviderDescriptor.USER_DATA, owner.token());
             descriptor.set(ADDRESS, NativeAbi.PluginProviderDescriptor.PLAN, NativePathCallback.PLAN);
+            descriptor.set(
+                    JAVA_LONG,
+                    NativeAbi.PluginProviderDescriptor.QUERY_SERVICES,
+                    NativeQueryServices.mask(setup.services()));
             descriptor.set(ADDRESS, NativeAbi.PluginProviderDescriptor.CHECKED_REVISION, REVISION);
             NativeQueryCapabilities.write(
                     descriptor.asSlice(

@@ -2,8 +2,17 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.41. */
+/** Canonical 64-bit memory contract for native ABI 1.42. */
 public final class NativeAbi {
+    public static final class PluginQueryServices {
+        public static final int SIZE = 48;
+        public static final long CONTEXT = 8;
+        public static final long AVAILABLE_FEATURES = 16;
+        public static final long EVALUATE_POLICY = 24;
+        public static final long EVALUATE_VOXEL = 32;
+        public static final long EXPANDED = 40;
+    }
+
     public static final class PlannerSettings {
         public static final int SIZE = 40;
         public static final long DESCRIPTOR = 8;
@@ -13,7 +22,8 @@ public final class NativeAbi {
     }
 
     public static final class PluginPlannerDescriptor {
-        public static final int SIZE = 40;
+        public static final long QUERY_SERVICES = 40;
+        public static final int SIZE = 48;
         public static final long NAME = 8;
         public static final long USER_DATA = 24;
         public static final long PLAN = 32;
@@ -41,8 +51,9 @@ public final class NativeAbi {
     }
 
     public static final class PluginProviderDescriptor {
+        public static final long QUERY_SERVICES = 128;
         public static final long CHECKED_REVISION = 120;
-        public static final int SIZE = 128;
+        public static final int SIZE = 136;
         public static final long NAME = 8;
         public static final long DOMAIN = 24;
         public static final long BOUNDS = 32;
@@ -53,8 +64,9 @@ public final class NativeAbi {
     }
 
     public static final class PluginPathRequest {
+        public static final long SERVICES = 152;
         public static final long VOLUME = 104;
-        public static final int SIZE = 152;
+        public static final int SIZE = 160;
         public static final long START = 8;
         public static final long GOAL = 20;
         public static final long CONTROL = 72;
@@ -1364,6 +1376,15 @@ public final class NativeAbi {
     /** Returns every native layout value directly consumed by the Java binding. */
     public static Map<String, Long> contract() {
         return Map.ofEntries(
+                entry("BtsPluginQueryServices.size", PluginQueryServices.SIZE),
+                entry("BtsPluginQueryServices.context", PluginQueryServices.CONTEXT),
+                entry("BtsPluginQueryServices.available_features", PluginQueryServices.AVAILABLE_FEATURES),
+                entry("BtsPluginQueryServices.evaluate_policy", PluginQueryServices.EVALUATE_POLICY),
+                entry("BtsPluginQueryServices.evaluate_voxel", PluginQueryServices.EVALUATE_VOXEL),
+                entry("BtsPluginQueryServices.expanded", PluginQueryServices.EXPANDED),
+                entry("BtsPluginPlannerDescriptor.query_services", PluginPlannerDescriptor.QUERY_SERVICES),
+                entry("BtsPluginProviderDescriptor.query_services", PluginProviderDescriptor.QUERY_SERVICES),
+                entry("BtsPluginPathRequest.services", PluginPathRequest.SERVICES),
                 entry("BtsNavigationPlannerSettings.size", PlannerSettings.SIZE),
                 entry("BtsNavigationPlannerSettings.descriptor", PlannerSettings.DESCRIPTOR),
                 entry("BtsNavigationPlannerSettings.user_data", PlannerSettings.USER_DATA),

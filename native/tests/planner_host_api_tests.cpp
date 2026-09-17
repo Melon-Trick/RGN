@@ -56,7 +56,7 @@ void run() {
     host.world = world;
     std::string name = "retained host planner";
     BtsPluginPlannerDescriptor descriptor{
-        sizeof(BtsPluginPlannerDescriptor), 1, {name.data(), name.size()}, &host, plan};
+        sizeof(BtsPluginPlannerDescriptor), 1, {name.data(), name.size()}, &host, plan, 0};
     BtsNavigationPlannerSettings settings = BTS_NAVIGATION_PLANNER_SETTINGS_INIT;
     settings.descriptor = &descriptor;
     settings.user_data = &host;

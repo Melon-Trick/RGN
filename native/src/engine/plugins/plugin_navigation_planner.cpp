@@ -37,11 +37,19 @@ std::optional<NavigationPlannerDescriptor> makePlanner(const BtsPluginPlannerDes
                         offsetof(BtsPluginPlannerDescriptor, plan) + sizeof(descriptor.plan))
         || !descriptor.plan)
         return std::nullopt;
+    BtsPluginPlannerDescriptor copied = BTS_PLUGIN_PLANNER_DESCRIPTOR_INIT;
+    copied.name = descriptor.name;
+    copied.user_data = descriptor.user_data;
+    copied.plan = descriptor.plan;
+    if (descriptor.struct_size
+        >= offsetof(BtsPluginPlannerDescriptor, query_services) + sizeof(descriptor.query_services))
+        copied.query_services = descriptor.query_services;
+    if ((copied.query_services & ~BTS_PLUGIN_QUERY_SERVICE_FEATURES) != 0)
+        return std::nullopt;
     auto name = copyString(descriptor.name);
     if (!name)
         return std::nullopt;
-    auto context =
-        std::make_shared<PlannerContext>(descriptor, std::move(lifetime), std::move(*name));
+    auto context = std::make_shared<PlannerContext>(copied, std::move(lifetime), std::move(*name));
     return NavigationPlannerDescriptor{
         context->name, std::nullopt, &execute, context.get(), context};
 }
