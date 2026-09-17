@@ -424,6 +424,19 @@ certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 ## ARCH-001 — Finir la séparation sémantique Navigation / Planning
 
+Lot services du 17 septembre : ABI 1.42 / plugins 1.4, invocations partagées
+C++/C/Java des politiques spatiales et historiques Volume, observation sur
+snapshot. Déclarations absentes, bits inconnus, appels invalides, exceptions,
+provenance, accès hors thread/durée et anciens descripteurs courts vérifiés.
+Windows 146/146, minimal 86/86, Java sur les deux profils et 21/21 comparatifs
+passent, contrôles de référence compris ; dix unités
+clang-tidy contrôlées, zéro clone jscpd et aucun nouveau groupe AST substantiel
+production. [Contrat](docs/query_services.md),
+[preuves](test/benchmarks/reports/query-services-20260917/README.md).
+Restent le writer Path complet, loaders/archives, propriétaire d'observer Java,
+pipelines/événements Engine et registre de modèles consommé par le runner.
+La validation Windows ne clôt pas les obligations Linux/macOS, PUB-001 ou KIN-001.
+
 Lot planners hôtes du 17 septembre : les cinq recherches intégrées, callbacks et
 registre générationnel sont exposés en C/Java (ABI 1.41, 177 entrées). Providers
 et planners réutilisent le même protocole de requête/writer ; les callbacks

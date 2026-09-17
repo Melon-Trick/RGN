@@ -21,6 +21,9 @@ from Java or C, queried directly and retained by the Engine (ABI 1.40).
 [Host planners](docs/host_navigation_planners.md) share the plugin query protocol,
 read immutable Volume views and support retained generational registries in C/Java
 (ABI 1.41). Built-in planners expose all five native search modes.
+[Query services](docs/query_services.md) share attached policy and observer
+invocation across host providers/planners and plugins, with scoped C/Java views
+and transactional failure handling (ABI 1.42).
 Plugin and host adapters share validation, capabilities and checked revisions.
 
 

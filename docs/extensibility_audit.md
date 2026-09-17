@@ -48,7 +48,7 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 | --- | --- | --- | --- |
 | `world` | `GeometryProvider` emprunte les triangles pendant la visite ; builds et snapshots possèdent leurs données. Volume et maillage ne sont pas des représentations interchangeables. | build-ownership, world/volume, publications, corpus édité | Les loaders/archives C++ n'ont pas tous un port C/Java ; le budget de bout en bout reste PUB-001. |
 | `navigation` | Chaque backend possède son profil de capacités et sa topologie ; l'Engine compose les profils. Inspection/corridor gardent source et génération. | inspection, corridor-geometry, Surface, Ground, corpus et budgets | Surface ne certifie pas encore un corps de rayon positif (SURF-001). |
-| `planning` | Une `QueryPathPolicy` commune porte l'identité de cache ; le contrôle d'exécution et les objets de politiques restent séparés. Les profils ne créent pas de dépendance Ground → Volume. | registry-pipeline, query-scheduler, multi-domain, query-scratch-memory, ABI/FFM | Contexte spatial et ports C/Java des politiques disponibles ; providers hôtes exposés avec le writer de points ; planners hôtes et registre générationnel exposés en 1.41 ; résultat complet et invocation des politiques/observateurs encore à exposer. |
+| `planning` | Une `QueryPathPolicy` commune porte l'identité de cache ; le contrôle d'exécution et les objets de politiques restent séparés. Les profils ne créent pas de dépendance Ground → Volume. | registry-pipeline, query-scheduler, multi-domain, query-scratch-memory, ABI/FFM | Contexte spatial et ports C/Java des politiques disponibles ; providers hôtes exposés avec le writer de points ; planners hôtes et registre générationnel exposés en 1.41 ; services d'invocation des politiques/observateurs exposés en 1.42 ; résultat Path complet et propriétaire d'observer Java encore à exposer. |
 | `motion` | Fitter/oracle, plans, intentions et état de suivi communs. Action : état par exécution, annulation/timeout ; modèle physique : objet stateless partagé. | trajectory, path-following, mouvement, actions, steering, avoidance, catalogues éditeur | Stratégies hôtes de points exposées C++/C/Java ; modèles physiques et registres désormais exposés C/Java. Contact complet hors du contrat géométrique (KIN-001). |
 | `engine` | Handles générationnels, annulation composée, orchestration, cache et publication possédés. Adaptateurs de repère transmettent les capacités du provider réel. | engine, navigator, service, publications, plugin, C/Java, complet/minimal | Loader externe et extension de provider/planner non exposés intégralement en C/Java ; admission globale distincte. |
 
@@ -85,13 +85,23 @@ transfert d'ownership, registre et copie de noms sont partagés avec les modèle
 physiques. [Contrat et limites](host_navigation_planners.md),
 [preuves](../test/benchmarks/reports/planner-host-20260917/README.md).
 
+### Services de politiques et observation
+
+ABI 1.42 / plugins 1.4 : un même service emprunté invoque les propriétaires
+attachés à la requête. Déclarations explicites, échecs transactionnels et
+provenance d'observation testés ; les opérations voxels gardent leur snapshot
+Volume. Le port Java expose les invocations, pas encore la création d'un
+observer attachable. [Contrat](query_services.md),
+[preuves](../test/benchmarks/reports/query-services-20260917/README.md).
+
 ### Prochaines migrations identifiées
 
 Le contrat des plugins 1.2 transmet les 32 valeurs de la politique native (30
 champs C communs, pente/action séparés), plus les métadonnées de providers.
 Quatre refus sont corrigés, avec preuves avant/après. Ce lot précédent ne créait aucun port
 Java de provider/planner et n'expose pas encore tout `Path` au writer ; les
-propriétaires de politiques sans service d'invocation sont refusés.
+propriétaires sans déclaration de service restent refusés ; les services sont
+disponibles depuis 1.42.
 [Contrat](plugin_query_contract.md), [preuves](../test/benchmarks/reports/plugin-query-20260917/README.md).
 
 Contexte spatial de recherche migré : [politiques communes](query_policies.md),

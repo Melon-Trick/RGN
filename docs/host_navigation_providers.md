@@ -66,12 +66,14 @@ de header nul reste inconnue, sans interpréter sa charge utile.
 
 Le writer publie des points et compteurs ; il n'expose pas encore la totalité
 de `Path` (actions, discontinuités, topologie et oracles retenus). Les politiques
-natives et observers sans service d'invocation dans l'ABI plugins sont refusés.
+spatiales utilisent les [services communs](query_services.md) depuis l'ABI 1.42 ;
+les services historiques de voxels et l'observation exigent un planner Volume.
 Les capacités inconnues ne constituent pas une certification de corps ou de
 physique. L'inspection d'un provider personnalisé reste explicitement indisponible
 via l'implémentation par défaut.
 
-Ce lot ne crée pas les ports hôtes de planners, loaders et archives, ni le
+Les [planners hôtes](host_navigation_planners.md) sont exposés depuis 1.41.
+Restent les ports de loaders et archives, ainsi que le
 consommateur des modèles physiques dans l'éditeur. Les callbacks ne sont pas
 sérialisés dans une scène JSON. Ces migrations restent suivies sous ARCH-001.
 

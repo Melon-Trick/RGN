@@ -1,9 +1,9 @@
 # Contrat des requêtes de plugins
 
-L'API de plugins 1.2 conserve les préfixes binaires 1.0/1.1. Elle ajoute une
-capture des paramètres de recherche et les métadonnées des providers. L'ABI
-hôte reste 1.39 : ce lot n'ajoute pas encore la création d'un provider ou planner
-personnalisé depuis Java.
+L'API de plugins 1.4 conserve les préfixes binaires précédents. Depuis 1.2,
+les callbacks reçoivent les paramètres de recherche et métadonnées des providers.
+Les ABI hôtes 1.40/1.41 ajoutent leur création C/Java ; 1.42 ajoute les
+[services de politiques et d'observation](query_services.md).
 
 ## Configuration
 
@@ -17,7 +17,8 @@ Les pointeurs de politiques et d'observation ne sont pas des paramètres
 sérialisables. En l'absence de ports d'invocation, leur présence produit
 `invalidRequest`, avec un message explicite, au lieu d'être ignorée. La sélection
 de politiques de plugins pour les planners intégrés reste disponible. Le champ
-`attached_features` indique le budget scratch de l'orchestration extérieure ;
+`attached_features` indique les propriétaires de services attachés et le budget
+scratch de l'orchestration extérieure ;
 il ne certifie pas l'admission des allocations du plugin.
 
 L'annulation et le délai restent dans `request.control`. L'hôte les vérifie
@@ -47,8 +48,8 @@ avant l'appel. Les échecs ne publient pas de préfixe de trajet par accident.
 
 ## Suite ARCH-001
 
-Les ports hôtes C/Java de création, les invocations de politiques/observateurs,
-la production de topologie et les captures physiques personnalisées restent à
-raccorder. Le writer historique ne représente pas tout `Path`. Loaders/archives
+Les ports hôtes C/Java et les services d'invocation sont disponibles. La
+production de topologie, le writer complet et les captures physiques
+personnalisées restent à raccorder. Le writer historique ne représente pas tout `Path`. Loaders/archives
 et consommation des modèles physiques par l'éditeur restent également ouverts.
 La capture de paramètres ne suffit donc pas à déclarer l'unification terminée.

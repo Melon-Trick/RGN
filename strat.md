@@ -1,4 +1,18 @@
-# StratÃ©gie BeyondTheStars
+# Stratégie BeyondTheStars
+
+## Services des requêtes hôtes — 17 septembre 2026
+
+Réutiliser les politiques natives à travers un port emprunté commun aux plugins,
+providers et planners. Déclaration de prise en charge vide par défaut : ne jamais
+ignorer un propriétaire attaché. Toute erreur d'invocation invalide la requête,
+même si l'extension ignore son statut. Les opérations historiques restent liées
+au snapshot Volume ; l'identité d'observation vient de ce snapshot.
+[Contrat et limites](docs/query_services.md).
+
+Suite ARCH-001 : résultat Path complet, loaders/archives, propriétaires
+observateurs et pipelines/événements Engine C/Java, consommateur de modèles dans
+le runner. Garder les layouts embarqués stables : ne pas agrandir naïvement
+`BtsNavigationPathQuery` dans `BtsPluginQueryConfiguration`.
 
 ## Planners hôtes et vues empruntées — 17 septembre 2026
 

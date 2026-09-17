@@ -53,8 +53,8 @@ transforme pas une liste de points arbitraire en chemin physiquement certifié.
 
 Le writer commun transmet les points et métriques. Il n'expose pas encore toutes
 les actions, corridors et métadonnées de `Path`. Les propriétaires de politiques
-et d'observateurs sans service d'invocation sont explicitement refusés, comme pour
-les providers. Ce registre n'ajoute pas encore la compilation de pipelines Engine
+et d'observateurs sont invocables via les [services communs](query_services.md)
+en ABI 1.42. Sans déclaration de prise en charge, leur présence reste refusée. Ce registre n'ajoute pas encore la compilation de pipelines Engine
 ni leur flux d'événements à l'API hôte. Les loaders/archives et le consommateur de
 modèles physiques dans l'éditeur restent suivis sous ARCH-001.
 

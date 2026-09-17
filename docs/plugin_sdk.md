@@ -184,3 +184,11 @@ registry in C and Java. The plugin and host entry points use the same planner
 adapter and query/writer invocation. Callbacks read an immutable Volume snapshot;
 source mutations during a callback cannot mix generations inside that view.
 See [host planner ownership and limits](host_navigation_planners.md).
+
+### Host query services
+
+Plugin API 1.4 and main ABI 1.42 expose borrowed policy/observer invocation
+services shared by provider and planner callbacks. Descriptor service declarations
+are opt-in; absent declarations reject attached policies before execution. A
+failed service call invalidates the entire result even if the callback ignores
+its status. See the [service contract and limits](query_services.md).
