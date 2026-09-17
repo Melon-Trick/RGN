@@ -1,6 +1,7 @@
 #include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/ffi/native_api_streaming_internal.h>
+#include <beyond_the_stars/ffi/owned_operation.h>
 #include <beyond_the_stars/ffi/retained_host_callback.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/world/streaming/navigation_chunk.h>
@@ -48,9 +49,11 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_chunk_create(
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid chunk volumes");
     return protect([&]() -> BtsNavigationStatus {
         auto result = std::make_unique<BtsNavigationChunk>();
-        result->value = std::make_shared<NavigationChunk>();
+        result->value =
+            std::make_shared<BtsNavigationChunk::State>(std::make_shared<NavigationChunk>());
         for (uint64_t i = 0; i < count; ++i)
-            if (!volumes[i] || !volumes[i]->value || !result->value->addVolume(volumes[i]->value))
+            if (!volumes[i] || !volumes[i]->value
+                || !result->value->value->addVolume(volumes[i]->value))
                 return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid or duplicate chunk volume");
         *output = result.release();
         return BTS_NAVIGATION_SUCCESS;
@@ -64,11 +67,11 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_chunk_load_complete(
     if (!request)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null load request");
     if (request->invalid || request->value || !chunk || !chunk->value
-        || chunk->value->volumes().empty()) {
+        || chunk->value->value->volumes().empty()) {
         request->invalid = true;
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid or duplicate load completion");
     }
-    request->value = chunk->value;
+    request->value = chunk->value->value;
     return BTS_NAVIGATION_SUCCESS;
 }
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_create(
@@ -104,7 +107,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_register_chunk(
         || !Aabb{convert(settings->bounds.min), convert(settings->bounds.max)}.valid()
         || settings->estimated_bytes > std::numeric_limits<std::size_t>::max())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid chunk loader");
-    return streamingOperation(stream, [&](auto& value) -> BtsNavigationStatus {
+    return ownedOperation(stream, [&](auto& value) -> BtsNavigationStatus {
         const auto loader = std::make_shared<HostChunkLoader>(*settings);
         return accepted(
             value.registerChunk({settings->id,
@@ -115,7 +118,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_register_chunk(
 }
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_streaming_unregister_chunk(BtsNavigationStreaming* stream, uint64_t id) {
-    return streamingOperation(stream, [&](auto& value) -> BtsNavigationStatus {
+    return ownedOperation(stream, [&](auto& value) -> BtsNavigationStatus {
         return accepted(value.unregisterChunk(id));
     });
 }
@@ -128,7 +131,7 @@ bts_navigation_streaming_add_invoker(BtsNavigationStreaming* stream,
     *output = 0;
     if (!validInvoker(invoker, true))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid invoker");
-    return streamingOperation(stream, [&](auto& value) -> BtsNavigationStatus {
+    return ownedOperation(stream, [&](auto& value) -> BtsNavigationStatus {
         auto id = value.addInvoker(
             convert(invoker->position), invoker->load_radius, invoker->unload_radius);
         if (!id)
@@ -141,7 +144,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_update_invoker(
     BtsNavigationStreaming* stream, const BtsNavigationStreamingInvoker* invoker) {
     if (!validInvoker(invoker, false))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid invoker");
-    return streamingOperation(stream, [&](auto& value) -> BtsNavigationStatus {
+    return ownedOperation(stream, [&](auto& value) -> BtsNavigationStatus {
         return accepted(value.updateInvoker({invoker->id,
                                              convert(invoker->position),
                                              invoker->load_radius,
@@ -150,19 +153,19 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_update_invoker(
 }
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_streaming_remove_invoker(BtsNavigationStreaming* stream, uint64_t id) {
-    return streamingOperation(stream, [&](auto& value) -> BtsNavigationStatus {
+    return ownedOperation(stream, [&](auto& value) -> BtsNavigationStatus {
         return accepted(value.removeInvoker(id));
     });
 }
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_streaming_update(BtsNavigationStreaming* stream) {
-    return streamingOperation(stream, [](auto& value) -> BtsNavigationStatus {
+    return ownedOperation(stream, [](auto& value) -> BtsNavigationStatus {
         return value.update() ? BTS_NAVIGATION_SUCCESS
                               : fail(BTS_NAVIGATION_BUILD_FAILED, "streaming publication failed");
     });
 }
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_clear(BtsNavigationStreaming* stream) {
-    return streamingOperation(stream, [](auto& value) -> BtsNavigationStatus {
+    return ownedOperation(stream, [](auto& value) -> BtsNavigationStatus {
         value.clear();
         return BTS_NAVIGATION_SUCCESS;
     });
@@ -171,7 +174,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_get_stats(
     const BtsNavigationStreaming* stream, BtsNavigationStreamingStats* output) {
     if (!validStructure(output, sizeof(*output)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid streaming stats");
-    return streamingOperation(stream, [&](auto& value) -> BtsNavigationStatus {
+    return ownedOperation(stream, [&](auto& value) -> BtsNavigationStatus {
         const auto s = value.stats();
         *output = {sizeof(*output),
                    BTS_NATIVE_STRUCT_VERSION_1,
@@ -189,7 +192,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_loaded_chunks(
     const BtsNavigationStreaming* stream, uint64_t* output, uint64_t capacity, uint64_t* count) {
     if (!count || (!output && capacity))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid loaded chunk output");
-    return streamingOperation(stream, [&](auto& value) -> BtsNavigationStatus {
+    return ownedOperation(stream, [&](auto& value) -> BtsNavigationStatus {
         const auto ids = value.loadedChunkIds();
         *count = ids.size();
         if (!output && capacity == 0)
@@ -205,7 +208,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_capture_snapshot(
     if (!output)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null snapshot output");
     *output = nullptr;
-    return streamingOperation(stream, [&](auto& value) -> BtsNavigationStatus {
+    return ownedOperation(stream, [&](auto& value) -> BtsNavigationStatus {
         auto result = std::make_unique<BtsNavigationSnapshot>();
         result->value = value.registry().captureSnapshot();
         if (!result->value)

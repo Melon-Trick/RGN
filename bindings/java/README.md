@@ -1,9 +1,12 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.39. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.50. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
+
+See [world archives](../../docs/world_archives.md) for native binary persistence,
+chunk boundaries, deltas and fluent preparation configuration.
 
 ## Package
 

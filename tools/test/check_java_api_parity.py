@@ -65,6 +65,9 @@ def audit() -> dict:
             "GroundVehicleMotionSettings": ("GroundVehicleMotionConfig", "GroundVehicleMotionSetup", "GroundVehicleMotionSettings"),
             "SixDofMotionSettings": ("SixDofMotionConfig", "SixDofMotionSetup", "SixDofMotionSettings"),
         }, {}),
+        ("world/streaming/navigation_chunk_builder.h", "world", {
+            "NavigationChunkBuildSettings": ("ChunkBuildConfig", "ChunkBuildSetup", "NavigationChunkBuildSettings"),
+        }, {}),
         ("engine/streaming/navigation_streaming_system.h", "world", {
             "NavigationStreamingSettings": ("StreamingConfig", "StreamingSetup", "NavigationStreamingSettings"),
         }, {}),
@@ -95,6 +98,11 @@ def audit() -> dict:
                 native_setters = set(re.findall(r"\b" + setup + r"\s*&\s*(\w+)\s*\(", native_setup))
                 if native_setters != java_fields:
                     failures.append(f"{setup} C++/Java setters differ: {sorted(native_setters ^ java_fields)}")
+            if native == "NavigationChunkBuildSettings":
+                native_setup = source(NATIVE / "world/streaming/chunk_setup.h")
+                native_setters = set(re.findall(r"\bChunkBuildSetup\s*&\s*(\w+)\s*\(", native_setup))
+                if native_setters != java_fields:
+                    failures.append("ChunkBuildSetup C++/Java setters differ")
             c_fields = block(header, f"typedef struct Bts{abi} {{", f"}} Bts{abi};")
             for field in java_fields:
                 snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()

@@ -47,6 +47,7 @@ public final class JavaBindingTestSuite {
         JavaTraversalCostsTest.run();
         JavaPathDataTest.run();
         JavaStreamingTest.run();
+        JavaArchiveTest.run();
         System.out.println("BeyondTheStars Java binding test suite passed");
     }
 }

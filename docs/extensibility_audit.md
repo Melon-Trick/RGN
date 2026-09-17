@@ -1,3 +1,11 @@
+## Archives et frontieres, ABI 1.50
+
+Les codecs, limites, deltas, preparation et donnees de chunks natifs sont exposes
+sans reimplementation Java. Parite : 228 fonctions C et neuf configurations.
+Restent le routage grossier C/Java et le consommateur de modeles physiques du runner.
+[Contrat](world_archives.md), [preuves](../test/benchmarks/reports/world-archives-20260917/README.md).
+Les lots ci-dessous conservent leur perimetre historique.
+
 ## Loaders Volume, ABI 1.49
 
 Les loaders C/Java consomment le streaming natif et le même sink d’événements.

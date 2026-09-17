@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 49,
+    BTS_NATIVE_ABI_VERSION_MINOR = 50,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -2768,6 +2768,162 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_load
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_streaming_capture_snapshot(const BtsNavigationStreaming*, BtsNavigationSnapshot**);
 
+typedef struct BtsNavigationWorldArchive BtsNavigationWorldArchive;
+
+/** Borrowed input, either a synchronous callback or a contiguous immutable buffer (not both).
+ * read returns SUCCESS with 0 bytes only at EOF; counts above capacity are rejected.
+ * Do not mutate archive/chunk inputs from stream callbacks. Descriptors live only for the call. */
+typedef struct BtsNavigationReadStream {
+    uint32_t struct_size, struct_version;
+    void* user_data;
+    BtsNavigationStatus(BTS_NATIVE_CALL* read)(void*, uint8_t*, uint64_t capacity, uint64_t* count);
+    const uint8_t* data;
+    uint64_t data_size;
+} BtsNavigationReadStream;
+/** Synchronous borrowed output. A successful callback must consume the entire buffer.
+ * Native writes are buffered; callback data must be copied before returning. */
+typedef struct BtsNavigationWriteStream {
+    uint32_t struct_size, struct_version;
+    void* user_data;
+    BtsNavigationStatus(BTS_NATIVE_CALL* write)(void*, const uint8_t*, uint64_t count);
+} BtsNavigationWriteStream;
+typedef struct BtsNavigationChunkLimits {
+    uint32_t struct_size, struct_version;
+    uint64_t maximum_volumes, maximum_boundary_voxels, maximum_adjacency_entries;
+    uint64_t maximum_voxel_count, maximum_occupied_voxel_count;
+} BtsNavigationChunkLimits;
+typedef struct BtsNavigationWorldArchiveLimits {
+    uint32_t struct_size, struct_version;
+    uint64_t maximum_archive_bytes, maximum_chunks, maximum_deltas, maximum_delta_voxels;
+    BtsNavigationChunkLimits chunk_limits;
+} BtsNavigationWorldArchiveLimits;
+
+typedef struct BtsNavigationChunkBuildSettings {
+    uint32_t struct_size, struct_version;
+    float maximum_connection_gap;
+    uint32_t reserved;
+    uint64_t maximum_boundary_voxels_per_chunk;
+    uint64_t maximum_neighbours_per_voxel;
+    uint64_t worker_count;
+} BtsNavigationChunkBuildSettings;
+typedef struct BtsNavigationChunkBuildStats {
+    uint32_t struct_size, struct_version;
+    uint64_t chunks, chunks_evaluated, chunks_rebuilt, chunks_reused, volumes;
+    uint64_t boundary_voxels, connections, spatial_buckets, candidate_pairs_tested, workers_used;
+} BtsNavigationChunkBuildStats;
+typedef struct BtsNavigationChunkUpdateStats {
+    uint32_t struct_size, struct_version;
+    uint64_t volumes_touched, voxels_changed, hierarchy_nodes_touched;
+} BtsNavigationChunkUpdateStats;
+typedef struct BtsNavigationWorldDeltaStats {
+    uint32_t struct_size, struct_version;
+    uint64_t deltas_applied, volumes_touched, voxels_changed, hierarchy_nodes_touched;
+} BtsNavigationWorldDeltaStats;
+
+typedef struct BtsNavigationChunkInfo {
+    uint32_t struct_size, struct_version;
+    uint64_t volume_count, boundary_count;
+    BtsAabb bounds;
+    uint32_t has_bounds, reserved;
+} BtsNavigationChunkInfo;
+typedef struct BtsNavigationChunkAdjacentVoxel {
+    uint64_t volume, spatial_code;
+} BtsNavigationChunkAdjacentVoxel;
+typedef struct BtsNavigationChunkBoundaryVoxel {
+    uint64_t spatial_code, volume_index;
+    uint32_t layer, boundary_faces, navigable, reserved;
+    uint64_t adjacency_count;
+    const BtsNavigationChunkAdjacentVoxel* adjacent;
+} BtsNavigationChunkBoundaryVoxel;
+
+typedef struct BtsNavigationWorldChunkRecord {
+    uint64_t id, estimated_bytes;
+    BtsNavigationChunk* data;
+} BtsNavigationWorldChunkRecord;
+typedef struct BtsNavigationWorldDelta {
+    uint64_t sequence, chunk;
+    BtsAabb bounds;
+    uint64_t occupied_count;
+    const BtsInt3* occupied;
+} BtsNavigationWorldDelta;
+typedef struct BtsNavigationWorldArchiveInfo {
+    uint32_t struct_size, struct_version;
+    uint64_t chunk_count, delta_count;
+} BtsNavigationWorldArchiveInfo;
+
+/** Native chunk stream codecs; data/limits are borrowed, returned chunks are owned. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_chunk_read(
+    const BtsNavigationReadStream*, const BtsNavigationChunkLimits*, BtsNavigationChunk**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_chunk_write(const BtsNavigationChunk*, const BtsNavigationWriteStream*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_chunk_get_info(const BtsNavigationChunk*, BtsNavigationChunkInfo*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_chunk_get_volume(const BtsNavigationChunk*, uint64_t index, BtsNavigationVolume**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_chunk_add_volume(BtsNavigationChunk*, const BtsNavigationVolume*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_chunk_clear_volumes(BtsNavigationChunk*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_chunk_set_boundaries(
+    BtsNavigationChunk*, const BtsNavigationChunkBoundaryVoxel*, uint64_t count);
+/** Null adjacency buffer/capacity zero reads metadata. Otherwise copies every adjacency entry
+ * into caller storage and sets output.adjacent to that storage. Short buffers change no output. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_chunk_get_boundary(const BtsNavigationChunk*,
+                                  uint64_t index,
+                                  BtsNavigationChunkBoundaryVoxel*,
+                                  BtsNavigationChunkAdjacentVoxel* adjacency,
+                                  uint64_t capacity);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_chunk_replace_occupied(BtsNavigationChunk*,
+                                      const BtsAabb*,
+                                      const BtsInt3*,
+                                      uint64_t count,
+                                      BtsNavigationChunkUpdateStats*);
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_world_archive_create(BtsNavigationWorldArchive**);
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_navigation_world_archive_destroy(BtsNavigationWorldArchive*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_world_archive_read(const BtsNavigationReadStream*,
+                                  const BtsNavigationWorldArchiveLimits*,
+                                  BtsNavigationWorldArchive**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_archive_write(
+    const BtsNavigationWorldArchive*, const BtsNavigationWriteStream*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_archive_add_chunk(
+    BtsNavigationWorldArchive*, const BtsNavigationWorldChunkRecord*);
+/** Initializes an empty generated archive, or incrementally replaces records when rebuild=1.
+ * Native preparation works on copies. No partial prepared generation is published on failure. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_world_archive_prepare(BtsNavigationWorldArchive*,
+                                     const BtsNavigationWorldChunkRecord*,
+                                     uint64_t count,
+                                     const BtsNavigationChunkBuildSettings*,
+                                     uint32_t rebuild,
+                                     BtsNavigationChunkBuildStats*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_world_archive_add_delta(BtsNavigationWorldArchive*, const BtsNavigationWorldDelta*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_archive_apply_deltas(
+    BtsNavigationWorldArchive*, BtsNavigationWorldDeltaStats*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_world_archive_install(const BtsNavigationWorldArchive*, BtsNavigationStreaming*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_world_archive_clear(BtsNavigationWorldArchive*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_archive_get_info(
+    const BtsNavigationWorldArchive*, BtsNavigationWorldArchiveInfo*);
+/** Returns an independently owned chunk handle in output.data. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_archive_get_chunk(
+    const BtsNavigationWorldArchive*, uint64_t index, BtsNavigationWorldChunkRecord*);
+/** Null coordinates/capacity zero reads metadata. Otherwise copies the complete occupied list;
+ * insufficient capacity leaves output untouched. output.occupied refers to caller storage. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_world_archive_get_delta(const BtsNavigationWorldArchive*,
+                                       uint64_t index,
+                                       BtsNavigationWorldDelta*,
+                                       BtsInt3* coordinates,
+                                       uint64_t capacity);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -3295,6 +3451,65 @@ typedef struct BtsNativeApi {
                                                                   uint64_t* count);
     BtsNavigationStatus(BTS_NATIVE_CALL* streaming_capture_snapshot)(const BtsNavigationStreaming*,
                                                                      BtsNavigationSnapshot**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* chunk_read)(const BtsNavigationReadStream*,
+                                                     const BtsNavigationChunkLimits*,
+                                                     BtsNavigationChunk**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* chunk_write)(const BtsNavigationChunk*,
+                                                      const BtsNavigationWriteStream*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* chunk_get_info)(const BtsNavigationChunk*,
+                                                         BtsNavigationChunkInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* chunk_get_volume)(const BtsNavigationChunk*,
+                                                           uint64_t index,
+                                                           BtsNavigationVolume**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* chunk_add_volume)(BtsNavigationChunk*,
+                                                           const BtsNavigationVolume*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* chunk_clear_volumes)(BtsNavigationChunk*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* chunk_set_boundaries)(
+        BtsNavigationChunk*, const BtsNavigationChunkBoundaryVoxel*, uint64_t count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* chunk_get_boundary)(
+        const BtsNavigationChunk*,
+        uint64_t index,
+        BtsNavigationChunkBoundaryVoxel*,
+        BtsNavigationChunkAdjacentVoxel* adjacency,
+        uint64_t capacity);
+    BtsNavigationStatus(BTS_NATIVE_CALL* chunk_replace_occupied)(BtsNavigationChunk*,
+                                                                 const BtsAabb*,
+                                                                 const BtsInt3*,
+                                                                 uint64_t count,
+                                                                 BtsNavigationChunkUpdateStats*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_archive_create)(BtsNavigationWorldArchive**);
+    void(BTS_NATIVE_CALL* world_archive_destroy)(BtsNavigationWorldArchive*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_archive_read)(const BtsNavigationReadStream*,
+                                                             const BtsNavigationWorldArchiveLimits*,
+                                                             BtsNavigationWorldArchive**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_archive_write)(const BtsNavigationWorldArchive*,
+                                                              const BtsNavigationWriteStream*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_archive_add_chunk)(
+        BtsNavigationWorldArchive*, const BtsNavigationWorldChunkRecord*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_archive_prepare)(
+        BtsNavigationWorldArchive*,
+        const BtsNavigationWorldChunkRecord*,
+        uint64_t count,
+        const BtsNavigationChunkBuildSettings*,
+        uint32_t rebuild,
+        BtsNavigationChunkBuildStats*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_archive_add_delta)(BtsNavigationWorldArchive*,
+                                                                  const BtsNavigationWorldDelta*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_archive_apply_deltas)(BtsNavigationWorldArchive*,
+                                                                     BtsNavigationWorldDeltaStats*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_archive_install)(const BtsNavigationWorldArchive*,
+                                                                BtsNavigationStreaming*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_archive_clear)(BtsNavigationWorldArchive*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_archive_get_info)(const BtsNavigationWorldArchive*,
+                                                                 BtsNavigationWorldArchiveInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_archive_get_chunk)(const BtsNavigationWorldArchive*,
+                                                                  uint64_t index,
+                                                                  BtsNavigationWorldChunkRecord*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_archive_get_delta)(const BtsNavigationWorldArchive*,
+                                                                  uint64_t index,
+                                                                  BtsNavigationWorldDelta*,
+                                                                  BtsInt3* coordinates,
+                                                                  uint64_t capacity);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

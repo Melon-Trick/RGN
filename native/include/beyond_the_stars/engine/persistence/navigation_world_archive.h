@@ -1,6 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/world/streaming/navigation_chunk_builder.h>
 
 #include <cstddef>
@@ -33,10 +34,12 @@ struct NavigationWorldDelta {
 
 /// Defensive deserialization limits for untrusted archive input.
 struct NavigationWorldArchiveLimits {
-    std::size_t maximumArchiveBytes{std::size_t{2} * 1024U * 1024U * 1024U};
-    std::size_t maximumChunks{65'536};
-    std::size_t maximumDeltas{1'000'000};
-    std::size_t maximumDeltaVoxels{16'000'000};
+    std::size_t maximumArchiveBytes{
+        configuration::defaults::volume::worldArchive::maximumArchiveBytes};
+    std::size_t maximumChunks{configuration::defaults::volume::worldArchive::maximumChunks};
+    std::size_t maximumDeltas{configuration::defaults::volume::worldArchive::maximumDeltas};
+    std::size_t maximumDeltaVoxels{
+        configuration::defaults::volume::worldArchive::maximumDeltaVoxels};
     NavigationChunkLimits chunkLimits{};
 
     [[nodiscard]] bool valid() const noexcept;

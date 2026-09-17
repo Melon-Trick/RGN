@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/world/streaming/navigation_chunk.h>
 #include <beyond_the_stars/world/volume/volume_builder.h>
 
@@ -16,11 +17,13 @@ struct NavigationChunkBuildSettings {
     /// Hard upper bound preventing accidental unbounded worker creation.
     static constexpr std::size_t maximumWorkerCount{256};
 
-    float maximumConnectionGap{0.001F};
-    std::size_t maximumBoundaryVoxelsPerChunk{1'000'000};
-    std::size_t maximumNeighboursPerVoxel{3};
+    float maximumConnectionGap{configuration::defaults::volume::chunkBuild::maximumConnectionGap};
+    std::size_t maximumBoundaryVoxelsPerChunk{
+        configuration::defaults::volume::chunkBuild::maximumBoundaryVoxelsPerChunk};
+    std::size_t maximumNeighboursPerVoxel{
+        configuration::defaults::volume::chunkBuild::maximumNeighboursPerVoxel};
     /// Zero selects workload-aware, bounded hardware concurrency.
-    std::size_t workerCount{};
+    std::size_t workerCount{configuration::defaults::volume::chunkBuild::workerCount};
 
     [[nodiscard]] bool valid() const noexcept;
 };

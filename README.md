@@ -1,5 +1,8 @@
 # BeyondTheStars
 
+[Native world archives](docs/world_archives.md) share codecs, limits, chunk boundaries,
+ordered edits and offline preparation across C++, C and Java (ABI 1.50).
+
 Native inspection shares one [provider contract](docs/navigation_inspection.md)
 across Ground, Volume and Surface, with C/Java bindings and editor/report consumers.
 Query-selected [corridors](docs/navigation_corridors.md) share owned surface/volume

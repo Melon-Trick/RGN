@@ -20,7 +20,6 @@ import java.lang.invoke.MethodHandle;
 import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Objects;
 
 /** Strongly typed downcalls for ABI 1.37. */
 public final class NativeFunctions {
@@ -40,8 +39,30 @@ public final class NativeFunctions {
             streamingGetStats,
             streamingLoadedChunks,
             streamingCaptureSnapshot;
+    private final MethodHandle chunkRead,
+            chunkWrite,
+            chunkGetInfo,
+            chunkGetVolume,
+            chunkAddVolume,
+            chunkClearVolumes,
+            chunkSetBoundaries,
+            chunkGetBoundary,
+            chunkReplaceOccupied,
+            worldArchiveCreate,
+            worldArchiveDestroy,
+            worldArchiveRead,
+            worldArchiveWrite,
+            worldArchiveAddChunk,
+            worldArchivePrepare,
+            worldArchiveAddDelta,
+            worldArchiveApplyDeltas,
+            worldArchiveInstall,
+            worldArchiveClear,
+            worldArchiveGetInfo,
+            worldArchiveGetChunk,
+            worldArchiveGetDelta;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 49;
+    private static final int REQUIRED_ABI_MINOR = 50;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -454,6 +475,47 @@ public final class NativeFunctions {
                 linker, dispatch, NativeAbi.Api.STREAMING_LOADED_CHUNKS, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
         streamingCaptureSnapshot =
                 bind(linker, dispatch, NativeAbi.Api.STREAMING_CAPTURE_SNAPSHOT, ofInt(ADDRESS, ADDRESS));
+        chunkRead = bind(linker, dispatch, NativeAbi.Api.CHUNK_READ, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        chunkWrite = bind(linker, dispatch, NativeAbi.Api.CHUNK_WRITE, ofInt(ADDRESS, ADDRESS));
+        chunkGetInfo = bind(linker, dispatch, NativeAbi.Api.CHUNK_GET_INFO, ofInt(ADDRESS, ADDRESS));
+        chunkGetVolume = bind(linker, dispatch, NativeAbi.Api.CHUNK_GET_VOLUME, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        chunkAddVolume = bind(linker, dispatch, NativeAbi.Api.CHUNK_ADD_VOLUME, ofInt(ADDRESS, ADDRESS));
+        chunkClearVolumes = bind(linker, dispatch, NativeAbi.Api.CHUNK_CLEAR_VOLUMES, ofInt(ADDRESS));
+        chunkSetBoundaries =
+                bind(linker, dispatch, NativeAbi.Api.CHUNK_SET_BOUNDARIES, ofInt(ADDRESS, ADDRESS, JAVA_LONG));
+        chunkGetBoundary = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.CHUNK_GET_BOUNDARY,
+                ofInt(ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, JAVA_LONG));
+        chunkReplaceOccupied = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.CHUNK_REPLACE_OCCUPIED,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        worldArchiveCreate = bind(linker, dispatch, NativeAbi.Api.WORLD_ARCHIVE_CREATE, ofInt(ADDRESS));
+        worldArchiveDestroy = bind(linker, dispatch, NativeAbi.Api.WORLD_ARCHIVE_DESTROY, ofVoid(ADDRESS));
+        worldArchiveRead = bind(linker, dispatch, NativeAbi.Api.WORLD_ARCHIVE_READ, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        worldArchiveWrite = bind(linker, dispatch, NativeAbi.Api.WORLD_ARCHIVE_WRITE, ofInt(ADDRESS, ADDRESS));
+        worldArchiveAddChunk = bind(linker, dispatch, NativeAbi.Api.WORLD_ARCHIVE_ADD_CHUNK, ofInt(ADDRESS, ADDRESS));
+        worldArchivePrepare = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.WORLD_ARCHIVE_PREPARE,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_INT, ADDRESS));
+        worldArchiveAddDelta = bind(linker, dispatch, NativeAbi.Api.WORLD_ARCHIVE_ADD_DELTA, ofInt(ADDRESS, ADDRESS));
+        worldArchiveApplyDeltas =
+                bind(linker, dispatch, NativeAbi.Api.WORLD_ARCHIVE_APPLY_DELTAS, ofInt(ADDRESS, ADDRESS));
+        worldArchiveInstall = bind(linker, dispatch, NativeAbi.Api.WORLD_ARCHIVE_INSTALL, ofInt(ADDRESS, ADDRESS));
+        worldArchiveClear = bind(linker, dispatch, NativeAbi.Api.WORLD_ARCHIVE_CLEAR, ofInt(ADDRESS));
+        worldArchiveGetInfo = bind(linker, dispatch, NativeAbi.Api.WORLD_ARCHIVE_GET_INFO, ofInt(ADDRESS, ADDRESS));
+        worldArchiveGetChunk =
+                bind(linker, dispatch, NativeAbi.Api.WORLD_ARCHIVE_GET_CHUNK, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        worldArchiveGetDelta = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.WORLD_ARCHIVE_GET_DELTA,
+                ofInt(ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, JAVA_LONG));
         pathCreateData = bind(linker, dispatch, NativeAbi.Api.PATH_CREATE_DATA, ofInt(ADDRESS, ADDRESS));
         pathCaptureData = bind(linker, dispatch, NativeAbi.Api.PATH_CAPTURE_DATA, ofInt(ADDRESS, ADDRESS, ADDRESS));
         pathDataDestroy = bind(linker, dispatch, NativeAbi.Api.PATH_DATA_DESTROY, ofVoid(ADDRESS));
@@ -670,17 +732,7 @@ public final class NativeFunctions {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nativeArea = arena.allocate(NativeAbi.Size.AABB, 4);
             NativeMemory.writeBounds(nativeArea, 0, area);
-            MemorySegment coordinates = occupiedCoordinates.isEmpty()
-                    ? MemorySegment.NULL
-                    : arena.allocate((long) occupiedCoordinates.size() * NativeAbi.Size.INT3, 4);
-            for (int index = 0; index < occupiedCoordinates.size(); ++index) {
-                VoxelCoordinate coordinate =
-                        Objects.requireNonNull(occupiedCoordinates.get(index), "occupiedCoordinates contains null");
-                long offset = (long) index * NativeAbi.Size.INT3;
-                coordinates.set(JAVA_INT, offset + NativeAbi.Int3.X, coordinate.x());
-                coordinates.set(JAVA_INT, offset + NativeAbi.Int3.Y, coordinate.y());
-                coordinates.set(JAVA_INT, offset + NativeAbi.Int3.Z, coordinate.z());
-            }
+            MemorySegment coordinates = NativeMemory.writeVoxelCoordinates(arena, occupiedCoordinates);
             MemorySegment changed = arena.allocate(JAVA_LONG);
             check(intCall(
                     volumeReplaceOccupied,
@@ -1046,6 +1098,95 @@ public final class NativeFunctions {
 
     public MemorySegment plannerRegistryCreateWithEvents(MemorySegment events, Arena arena) {
         return outputHandle(plannerRegistryCreateWithEvents, "planner registry", arena, events);
+    }
+
+    public MemorySegment chunkRead(MemorySegment a0, MemorySegment a1, Arena arena) {
+        return outputHandle(chunkRead, "archive resource", arena, a0, a1);
+    }
+
+    public void chunkWrite(MemorySegment a0, MemorySegment a1) {
+        check(intCall(chunkWrite, a0, a1));
+    }
+
+    public void chunkGetInfo(MemorySegment a0, MemorySegment a1) {
+        check(intCall(chunkGetInfo, a0, a1));
+    }
+
+    public MemorySegment chunkGetVolume(MemorySegment a0, long a1, Arena arena) {
+        return outputHandle(chunkGetVolume, "archive resource", arena, a0, a1);
+    }
+
+    public void chunkAddVolume(MemorySegment a0, MemorySegment a1) {
+        check(intCall(chunkAddVolume, a0, a1));
+    }
+
+    public void chunkClearVolumes(MemorySegment a0) {
+        check(intCall(chunkClearVolumes, a0));
+    }
+
+    public void chunkSetBoundaries(MemorySegment a0, MemorySegment a1, long a2) {
+        check(intCall(chunkSetBoundaries, a0, a1, a2));
+    }
+
+    public void chunkGetBoundary(MemorySegment a0, long a1, MemorySegment a2, MemorySegment a3, long a4) {
+        check(intCall(chunkGetBoundary, a0, a1, a2, a3, a4));
+    }
+
+    public void chunkReplaceOccupied(MemorySegment a0, MemorySegment a1, MemorySegment a2, long a3, MemorySegment a4) {
+        check(intCall(chunkReplaceOccupied, a0, a1, a2, a3, a4));
+    }
+
+    public MemorySegment worldArchiveCreate(Arena arena) {
+        return outputHandle(worldArchiveCreate, "archive resource", arena);
+    }
+
+    public void worldArchiveDestroy(MemorySegment a0) {
+        voidCall(worldArchiveDestroy, a0);
+    }
+
+    public MemorySegment worldArchiveRead(MemorySegment a0, MemorySegment a1, Arena arena) {
+        return outputHandle(worldArchiveRead, "archive resource", arena, a0, a1);
+    }
+
+    public void worldArchiveWrite(MemorySegment a0, MemorySegment a1) {
+        check(intCall(worldArchiveWrite, a0, a1));
+    }
+
+    public void worldArchiveAddChunk(MemorySegment a0, MemorySegment a1) {
+        check(intCall(worldArchiveAddChunk, a0, a1));
+    }
+
+    public void worldArchivePrepare(
+            MemorySegment a0, MemorySegment a1, long a2, MemorySegment a3, int a4, MemorySegment a5) {
+        check(intCall(worldArchivePrepare, a0, a1, a2, a3, a4, a5));
+    }
+
+    public void worldArchiveAddDelta(MemorySegment a0, MemorySegment a1) {
+        check(intCall(worldArchiveAddDelta, a0, a1));
+    }
+
+    public void worldArchiveApplyDeltas(MemorySegment a0, MemorySegment a1) {
+        check(intCall(worldArchiveApplyDeltas, a0, a1));
+    }
+
+    public void worldArchiveInstall(MemorySegment a0, MemorySegment a1) {
+        check(intCall(worldArchiveInstall, a0, a1));
+    }
+
+    public void worldArchiveClear(MemorySegment a0) {
+        check(intCall(worldArchiveClear, a0));
+    }
+
+    public void worldArchiveGetInfo(MemorySegment a0, MemorySegment a1) {
+        check(intCall(worldArchiveGetInfo, a0, a1));
+    }
+
+    public void worldArchiveGetChunk(MemorySegment a0, long a1, MemorySegment a2) {
+        check(intCall(worldArchiveGetChunk, a0, a1, a2));
+    }
+
+    public void worldArchiveGetDelta(MemorySegment a0, long a1, MemorySegment a2, MemorySegment a3, long a4) {
+        check(intCall(worldArchiveGetDelta, a0, a1, a2, a3, a4));
     }
 
     public MemorySegment chunkCreate(MemorySegment volumes, long count, Arena arena) {

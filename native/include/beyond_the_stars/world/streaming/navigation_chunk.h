@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
 #include <cstddef>
@@ -51,9 +52,11 @@ struct ChunkBoundaryVoxel {
 
 /// Defensive allocation limits for chunk deserialization.
 struct NavigationChunkLimits {
-    std::size_t maximumVolumes{1024};
-    std::size_t maximumBoundaryVoxels{1'000'000};
-    std::size_t maximumAdjacencyEntries{4'000'000};
+    std::size_t maximumVolumes{configuration::defaults::volume::chunkArchive::maximumVolumes};
+    std::size_t maximumBoundaryVoxels{
+        configuration::defaults::volume::chunkArchive::maximumBoundaryVoxels};
+    std::size_t maximumAdjacencyEntries{
+        configuration::defaults::volume::chunkArchive::maximumAdjacencyEntries};
     VolumeArchiveLimits volumeLimits{};
 };
 

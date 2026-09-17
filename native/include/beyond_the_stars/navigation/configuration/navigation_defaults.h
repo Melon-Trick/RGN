@@ -364,4 +364,24 @@ inline constexpr std::uint64_t memoryBudgetBytes = BTS_CONFIG_VOLUME_STREAMING_M
 inline constexpr float maximumConnectionGap = BTS_CONFIG_VOLUME_STREAMING_MAXIMUM_CONNECTION_GAP;
 } // namespace volume::streaming
 
+namespace volume::chunkArchive {
+inline constexpr std::uint64_t maximumVolumes = BTS_CONFIG_VOLUME_CHUNK_ARCHIVE_MAXIMUM_VOLUMES;
+inline constexpr std::uint64_t maximumBoundaryVoxels = BTS_CONFIG_VOLUME_CHUNK_ARCHIVE_MAXIMUM_BOUNDARY_VOXELS;
+inline constexpr std::uint64_t maximumAdjacencyEntries = BTS_CONFIG_VOLUME_CHUNK_ARCHIVE_MAXIMUM_ADJACENCY_ENTRIES;
+} // namespace volume::chunkArchive
+
+namespace volume::worldArchive {
+inline constexpr std::uint64_t maximumArchiveBytes = BTS_CONFIG_VOLUME_WORLD_ARCHIVE_MAXIMUM_ARCHIVE_BYTES;
+inline constexpr std::uint64_t maximumChunks = BTS_CONFIG_VOLUME_WORLD_ARCHIVE_MAXIMUM_CHUNKS;
+inline constexpr std::uint64_t maximumDeltas = BTS_CONFIG_VOLUME_WORLD_ARCHIVE_MAXIMUM_DELTAS;
+inline constexpr std::uint64_t maximumDeltaVoxels = BTS_CONFIG_VOLUME_WORLD_ARCHIVE_MAXIMUM_DELTA_VOXELS;
+} // namespace volume::worldArchive
+
+namespace volume::chunkBuild {
+inline constexpr float maximumConnectionGap = BTS_CONFIG_VOLUME_CHUNK_BUILD_MAXIMUM_CONNECTION_GAP;
+inline constexpr std::uint64_t maximumBoundaryVoxelsPerChunk = BTS_CONFIG_VOLUME_CHUNK_BUILD_MAXIMUM_BOUNDARY_VOXELS_PER_CHUNK;
+inline constexpr std::uint64_t maximumNeighboursPerVoxel = BTS_CONFIG_VOLUME_CHUNK_BUILD_MAXIMUM_NEIGHBOURS_PER_VOXEL;
+inline constexpr std::uint64_t workerCount = BTS_CONFIG_VOLUME_CHUNK_BUILD_WORKER_COUNT;
+} // namespace volume::chunkBuild
+
 } // namespace beyond_the_stars::configuration::defaults

@@ -4,6 +4,145 @@ import java.util.Map;
 
 /** Canonical 64-bit memory contract for native ABI 1.49. */
 public final class NativeAbi {
+    public static final class ReadStream {
+        public static final int SIZE = 40;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long USER_DATA = 8;
+        public static final long READ = 16;
+        public static final long DATA = 24;
+        public static final long DATA_SIZE = 32;
+    }
+
+    public static final class WriteStream {
+        public static final int SIZE = 24;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long USER_DATA = 8;
+        public static final long WRITE = 16;
+    }
+
+    public static final class ChunkLimits {
+        public static final int SIZE = 48;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_VOLUMES = 8;
+        public static final long MAXIMUM_BOUNDARY_VOXELS = 16;
+        public static final long MAXIMUM_ADJACENCY_ENTRIES = 24;
+        public static final long MAXIMUM_VOXEL_COUNT = 32;
+        public static final long MAXIMUM_OCCUPIED_VOXEL_COUNT = 40;
+    }
+
+    public static final class WorldArchiveLimits {
+        public static final int SIZE = 88;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_ARCHIVE_BYTES = 8;
+        public static final long MAXIMUM_CHUNKS = 16;
+        public static final long MAXIMUM_DELTAS = 24;
+        public static final long MAXIMUM_DELTA_VOXELS = 32;
+        public static final long CHUNK_LIMITS = 40;
+    }
+
+    public static final class ChunkBuildSettings {
+        public static final int SIZE = 40;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_CONNECTION_GAP = 8;
+        public static final long RESERVED = 12;
+        public static final long MAXIMUM_BOUNDARY_VOXELS_PER_CHUNK = 16;
+        public static final long MAXIMUM_NEIGHBOURS_PER_VOXEL = 24;
+        public static final long WORKER_COUNT = 32;
+    }
+
+    public static final class ChunkBuildStats {
+        public static final int SIZE = 88;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long CHUNKS = 8;
+        public static final long CHUNKS_EVALUATED = 16;
+        public static final long CHUNKS_REBUILT = 24;
+        public static final long CHUNKS_REUSED = 32;
+        public static final long VOLUMES = 40;
+        public static final long BOUNDARY_VOXELS = 48;
+        public static final long CONNECTIONS = 56;
+        public static final long SPATIAL_BUCKETS = 64;
+        public static final long CANDIDATE_PAIRS_TESTED = 72;
+        public static final long WORKERS_USED = 80;
+    }
+
+    public static final class ChunkUpdateStats {
+        public static final int SIZE = 32;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long VOLUMES_TOUCHED = 8;
+        public static final long VOXELS_CHANGED = 16;
+        public static final long HIERARCHY_NODES_TOUCHED = 24;
+    }
+
+    public static final class WorldDeltaStats {
+        public static final int SIZE = 40;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long DELTAS_APPLIED = 8;
+        public static final long VOLUMES_TOUCHED = 16;
+        public static final long VOXELS_CHANGED = 24;
+        public static final long HIERARCHY_NODES_TOUCHED = 32;
+    }
+
+    public static final class ChunkInfo {
+        public static final int SIZE = 56;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long VOLUME_COUNT = 8;
+        public static final long BOUNDARY_COUNT = 16;
+        public static final long BOUNDS = 24;
+        public static final long HAS_BOUNDS = 48;
+        public static final long RESERVED = 52;
+    }
+
+    public static final class ChunkAdjacentVoxel {
+        public static final int SIZE = 16;
+        public static final long VOLUME = 0;
+        public static final long SPATIAL_CODE = 8;
+    }
+
+    public static final class ChunkBoundaryVoxel {
+        public static final int SIZE = 48;
+        public static final long SPATIAL_CODE = 0;
+        public static final long VOLUME_INDEX = 8;
+        public static final long LAYER = 16;
+        public static final long BOUNDARY_FACES = 20;
+        public static final long NAVIGABLE = 24;
+        public static final long RESERVED = 28;
+        public static final long ADJACENCY_COUNT = 32;
+        public static final long ADJACENT = 40;
+    }
+
+    public static final class WorldChunkRecord {
+        public static final int SIZE = 24;
+        public static final long ID = 0;
+        public static final long ESTIMATED_BYTES = 8;
+        public static final long DATA = 16;
+    }
+
+    public static final class WorldDelta {
+        public static final int SIZE = 56;
+        public static final long SEQUENCE = 0;
+        public static final long CHUNK = 8;
+        public static final long BOUNDS = 16;
+        public static final long OCCUPIED_COUNT = 40;
+        public static final long OCCUPIED = 48;
+    }
+
+    public static final class WorldArchiveInfo {
+        public static final int SIZE = 24;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long CHUNK_COUNT = 8;
+        public static final long DELTA_COUNT = 16;
+    }
+
     public static final class StreamingSettings {
         public static final int SIZE = 40;
         public static final long STRUCT_SIZE = 0;
@@ -424,7 +563,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1680;
+        public static final int NATIVE_API = 1856;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -716,6 +855,29 @@ public final class NativeAbi {
     }
 
     public static final class Api {
+        public static final long CHUNK_READ = 1680;
+        public static final long CHUNK_WRITE = 1688;
+        public static final long CHUNK_GET_INFO = 1696;
+        public static final long CHUNK_GET_VOLUME = 1704;
+        public static final long CHUNK_ADD_VOLUME = 1712;
+        public static final long CHUNK_CLEAR_VOLUMES = 1720;
+        public static final long CHUNK_SET_BOUNDARIES = 1728;
+        public static final long CHUNK_GET_BOUNDARY = 1736;
+        public static final long CHUNK_REPLACE_OCCUPIED = 1744;
+        public static final long WORLD_ARCHIVE_CREATE = 1752;
+        public static final long WORLD_ARCHIVE_DESTROY = 1760;
+        public static final long WORLD_ARCHIVE_READ = 1768;
+        public static final long WORLD_ARCHIVE_WRITE = 1776;
+        public static final long WORLD_ARCHIVE_ADD_CHUNK = 1784;
+        public static final long WORLD_ARCHIVE_PREPARE = 1792;
+        public static final long WORLD_ARCHIVE_ADD_DELTA = 1800;
+        public static final long WORLD_ARCHIVE_APPLY_DELTAS = 1808;
+        public static final long WORLD_ARCHIVE_INSTALL = 1816;
+        public static final long WORLD_ARCHIVE_CLEAR = 1824;
+        public static final long WORLD_ARCHIVE_GET_INFO = 1832;
+        public static final long WORLD_ARCHIVE_GET_CHUNK = 1840;
+        public static final long WORLD_ARCHIVE_GET_DELTA = 1848;
+
         public static final long CHUNK_CREATE = 1560;
         public static final long CHUNK_DESTROY = 1568;
         public static final long CHUNK_LOAD_COMPLETE = 1576;
@@ -1626,6 +1788,137 @@ public final class NativeAbi {
     /** Returns every native layout value directly consumed by the Java binding. */
     public static Map<String, Long> contract() {
         return Map.ofEntries(
+                entry("BtsNativeApi.chunk_read", Api.CHUNK_READ),
+                entry("BtsNativeApi.chunk_write", Api.CHUNK_WRITE),
+                entry("BtsNativeApi.chunk_get_info", Api.CHUNK_GET_INFO),
+                entry("BtsNativeApi.chunk_get_volume", Api.CHUNK_GET_VOLUME),
+                entry("BtsNativeApi.chunk_add_volume", Api.CHUNK_ADD_VOLUME),
+                entry("BtsNativeApi.chunk_clear_volumes", Api.CHUNK_CLEAR_VOLUMES),
+                entry("BtsNativeApi.chunk_set_boundaries", Api.CHUNK_SET_BOUNDARIES),
+                entry("BtsNativeApi.chunk_get_boundary", Api.CHUNK_GET_BOUNDARY),
+                entry("BtsNativeApi.chunk_replace_occupied", Api.CHUNK_REPLACE_OCCUPIED),
+                entry("BtsNativeApi.world_archive_create", Api.WORLD_ARCHIVE_CREATE),
+                entry("BtsNativeApi.world_archive_destroy", Api.WORLD_ARCHIVE_DESTROY),
+                entry("BtsNativeApi.world_archive_read", Api.WORLD_ARCHIVE_READ),
+                entry("BtsNativeApi.world_archive_write", Api.WORLD_ARCHIVE_WRITE),
+                entry("BtsNativeApi.world_archive_add_chunk", Api.WORLD_ARCHIVE_ADD_CHUNK),
+                entry("BtsNativeApi.world_archive_prepare", Api.WORLD_ARCHIVE_PREPARE),
+                entry("BtsNativeApi.world_archive_add_delta", Api.WORLD_ARCHIVE_ADD_DELTA),
+                entry("BtsNativeApi.world_archive_apply_deltas", Api.WORLD_ARCHIVE_APPLY_DELTAS),
+                entry("BtsNativeApi.world_archive_install", Api.WORLD_ARCHIVE_INSTALL),
+                entry("BtsNativeApi.world_archive_clear", Api.WORLD_ARCHIVE_CLEAR),
+                entry("BtsNativeApi.world_archive_get_info", Api.WORLD_ARCHIVE_GET_INFO),
+                entry("BtsNativeApi.world_archive_get_chunk", Api.WORLD_ARCHIVE_GET_CHUNK),
+                entry("BtsNativeApi.world_archive_get_delta", Api.WORLD_ARCHIVE_GET_DELTA),
+                entry("BtsNavigationReadStream.size", ReadStream.SIZE),
+                entry("BtsNavigationReadStream.struct_size", ReadStream.STRUCT_SIZE),
+                entry("BtsNavigationReadStream.struct_version", ReadStream.STRUCT_VERSION),
+                entry("BtsNavigationReadStream.user_data", ReadStream.USER_DATA),
+                entry("BtsNavigationReadStream.read", ReadStream.READ),
+                entry("BtsNavigationReadStream.data", ReadStream.DATA),
+                entry("BtsNavigationReadStream.data_size", ReadStream.DATA_SIZE),
+                entry("BtsNavigationWriteStream.size", WriteStream.SIZE),
+                entry("BtsNavigationWriteStream.struct_size", WriteStream.STRUCT_SIZE),
+                entry("BtsNavigationWriteStream.struct_version", WriteStream.STRUCT_VERSION),
+                entry("BtsNavigationWriteStream.user_data", WriteStream.USER_DATA),
+                entry("BtsNavigationWriteStream.write", WriteStream.WRITE),
+                entry("BtsNavigationChunkLimits.size", ChunkLimits.SIZE),
+                entry("BtsNavigationChunkLimits.struct_size", ChunkLimits.STRUCT_SIZE),
+                entry("BtsNavigationChunkLimits.struct_version", ChunkLimits.STRUCT_VERSION),
+                entry("BtsNavigationChunkLimits.maximum_volumes", ChunkLimits.MAXIMUM_VOLUMES),
+                entry("BtsNavigationChunkLimits.maximum_boundary_voxels", ChunkLimits.MAXIMUM_BOUNDARY_VOXELS),
+                entry("BtsNavigationChunkLimits.maximum_adjacency_entries", ChunkLimits.MAXIMUM_ADJACENCY_ENTRIES),
+                entry("BtsNavigationChunkLimits.maximum_voxel_count", ChunkLimits.MAXIMUM_VOXEL_COUNT),
+                entry(
+                        "BtsNavigationChunkLimits.maximum_occupied_voxel_count",
+                        ChunkLimits.MAXIMUM_OCCUPIED_VOXEL_COUNT),
+                entry("BtsNavigationWorldArchiveLimits.size", WorldArchiveLimits.SIZE),
+                entry("BtsNavigationWorldArchiveLimits.struct_size", WorldArchiveLimits.STRUCT_SIZE),
+                entry("BtsNavigationWorldArchiveLimits.struct_version", WorldArchiveLimits.STRUCT_VERSION),
+                entry(
+                        "BtsNavigationWorldArchiveLimits.maximum_archive_bytes",
+                        WorldArchiveLimits.MAXIMUM_ARCHIVE_BYTES),
+                entry("BtsNavigationWorldArchiveLimits.maximum_chunks", WorldArchiveLimits.MAXIMUM_CHUNKS),
+                entry("BtsNavigationWorldArchiveLimits.maximum_deltas", WorldArchiveLimits.MAXIMUM_DELTAS),
+                entry("BtsNavigationWorldArchiveLimits.maximum_delta_voxels", WorldArchiveLimits.MAXIMUM_DELTA_VOXELS),
+                entry("BtsNavigationWorldArchiveLimits.chunk_limits", WorldArchiveLimits.CHUNK_LIMITS),
+                entry("BtsNavigationChunkBuildSettings.size", ChunkBuildSettings.SIZE),
+                entry("BtsNavigationChunkBuildSettings.struct_size", ChunkBuildSettings.STRUCT_SIZE),
+                entry("BtsNavigationChunkBuildSettings.struct_version", ChunkBuildSettings.STRUCT_VERSION),
+                entry(
+                        "BtsNavigationChunkBuildSettings.maximum_connection_gap",
+                        ChunkBuildSettings.MAXIMUM_CONNECTION_GAP),
+                entry("BtsNavigationChunkBuildSettings.reserved", ChunkBuildSettings.RESERVED),
+                entry(
+                        "BtsNavigationChunkBuildSettings.maximum_boundary_voxels_per_chunk",
+                        ChunkBuildSettings.MAXIMUM_BOUNDARY_VOXELS_PER_CHUNK),
+                entry(
+                        "BtsNavigationChunkBuildSettings.maximum_neighbours_per_voxel",
+                        ChunkBuildSettings.MAXIMUM_NEIGHBOURS_PER_VOXEL),
+                entry("BtsNavigationChunkBuildSettings.worker_count", ChunkBuildSettings.WORKER_COUNT),
+                entry("BtsNavigationChunkBuildStats.size", ChunkBuildStats.SIZE),
+                entry("BtsNavigationChunkBuildStats.struct_size", ChunkBuildStats.STRUCT_SIZE),
+                entry("BtsNavigationChunkBuildStats.struct_version", ChunkBuildStats.STRUCT_VERSION),
+                entry("BtsNavigationChunkBuildStats.chunks", ChunkBuildStats.CHUNKS),
+                entry("BtsNavigationChunkBuildStats.chunks_evaluated", ChunkBuildStats.CHUNKS_EVALUATED),
+                entry("BtsNavigationChunkBuildStats.chunks_rebuilt", ChunkBuildStats.CHUNKS_REBUILT),
+                entry("BtsNavigationChunkBuildStats.chunks_reused", ChunkBuildStats.CHUNKS_REUSED),
+                entry("BtsNavigationChunkBuildStats.volumes", ChunkBuildStats.VOLUMES),
+                entry("BtsNavigationChunkBuildStats.boundary_voxels", ChunkBuildStats.BOUNDARY_VOXELS),
+                entry("BtsNavigationChunkBuildStats.connections", ChunkBuildStats.CONNECTIONS),
+                entry("BtsNavigationChunkBuildStats.spatial_buckets", ChunkBuildStats.SPATIAL_BUCKETS),
+                entry("BtsNavigationChunkBuildStats.candidate_pairs_tested", ChunkBuildStats.CANDIDATE_PAIRS_TESTED),
+                entry("BtsNavigationChunkBuildStats.workers_used", ChunkBuildStats.WORKERS_USED),
+                entry("BtsNavigationChunkUpdateStats.size", ChunkUpdateStats.SIZE),
+                entry("BtsNavigationChunkUpdateStats.struct_size", ChunkUpdateStats.STRUCT_SIZE),
+                entry("BtsNavigationChunkUpdateStats.struct_version", ChunkUpdateStats.STRUCT_VERSION),
+                entry("BtsNavigationChunkUpdateStats.volumes_touched", ChunkUpdateStats.VOLUMES_TOUCHED),
+                entry("BtsNavigationChunkUpdateStats.voxels_changed", ChunkUpdateStats.VOXELS_CHANGED),
+                entry(
+                        "BtsNavigationChunkUpdateStats.hierarchy_nodes_touched",
+                        ChunkUpdateStats.HIERARCHY_NODES_TOUCHED),
+                entry("BtsNavigationWorldDeltaStats.size", WorldDeltaStats.SIZE),
+                entry("BtsNavigationWorldDeltaStats.struct_size", WorldDeltaStats.STRUCT_SIZE),
+                entry("BtsNavigationWorldDeltaStats.struct_version", WorldDeltaStats.STRUCT_VERSION),
+                entry("BtsNavigationWorldDeltaStats.deltas_applied", WorldDeltaStats.DELTAS_APPLIED),
+                entry("BtsNavigationWorldDeltaStats.volumes_touched", WorldDeltaStats.VOLUMES_TOUCHED),
+                entry("BtsNavigationWorldDeltaStats.voxels_changed", WorldDeltaStats.VOXELS_CHANGED),
+                entry("BtsNavigationWorldDeltaStats.hierarchy_nodes_touched", WorldDeltaStats.HIERARCHY_NODES_TOUCHED),
+                entry("BtsNavigationChunkInfo.size", ChunkInfo.SIZE),
+                entry("BtsNavigationChunkInfo.struct_size", ChunkInfo.STRUCT_SIZE),
+                entry("BtsNavigationChunkInfo.struct_version", ChunkInfo.STRUCT_VERSION),
+                entry("BtsNavigationChunkInfo.volume_count", ChunkInfo.VOLUME_COUNT),
+                entry("BtsNavigationChunkInfo.boundary_count", ChunkInfo.BOUNDARY_COUNT),
+                entry("BtsNavigationChunkInfo.bounds", ChunkInfo.BOUNDS),
+                entry("BtsNavigationChunkInfo.has_bounds", ChunkInfo.HAS_BOUNDS),
+                entry("BtsNavigationChunkInfo.reserved", ChunkInfo.RESERVED),
+                entry("BtsNavigationChunkAdjacentVoxel.size", ChunkAdjacentVoxel.SIZE),
+                entry("BtsNavigationChunkAdjacentVoxel.volume", ChunkAdjacentVoxel.VOLUME),
+                entry("BtsNavigationChunkAdjacentVoxel.spatial_code", ChunkAdjacentVoxel.SPATIAL_CODE),
+                entry("BtsNavigationChunkBoundaryVoxel.size", ChunkBoundaryVoxel.SIZE),
+                entry("BtsNavigationChunkBoundaryVoxel.spatial_code", ChunkBoundaryVoxel.SPATIAL_CODE),
+                entry("BtsNavigationChunkBoundaryVoxel.volume_index", ChunkBoundaryVoxel.VOLUME_INDEX),
+                entry("BtsNavigationChunkBoundaryVoxel.layer", ChunkBoundaryVoxel.LAYER),
+                entry("BtsNavigationChunkBoundaryVoxel.boundary_faces", ChunkBoundaryVoxel.BOUNDARY_FACES),
+                entry("BtsNavigationChunkBoundaryVoxel.navigable", ChunkBoundaryVoxel.NAVIGABLE),
+                entry("BtsNavigationChunkBoundaryVoxel.reserved", ChunkBoundaryVoxel.RESERVED),
+                entry("BtsNavigationChunkBoundaryVoxel.adjacency_count", ChunkBoundaryVoxel.ADJACENCY_COUNT),
+                entry("BtsNavigationChunkBoundaryVoxel.adjacent", ChunkBoundaryVoxel.ADJACENT),
+                entry("BtsNavigationWorldChunkRecord.size", WorldChunkRecord.SIZE),
+                entry("BtsNavigationWorldChunkRecord.id", WorldChunkRecord.ID),
+                entry("BtsNavigationWorldChunkRecord.estimated_bytes", WorldChunkRecord.ESTIMATED_BYTES),
+                entry("BtsNavigationWorldChunkRecord.data", WorldChunkRecord.DATA),
+                entry("BtsNavigationWorldDelta.size", WorldDelta.SIZE),
+                entry("BtsNavigationWorldDelta.sequence", WorldDelta.SEQUENCE),
+                entry("BtsNavigationWorldDelta.chunk", WorldDelta.CHUNK),
+                entry("BtsNavigationWorldDelta.bounds", WorldDelta.BOUNDS),
+                entry("BtsNavigationWorldDelta.occupied_count", WorldDelta.OCCUPIED_COUNT),
+                entry("BtsNavigationWorldDelta.occupied", WorldDelta.OCCUPIED),
+                entry("BtsNavigationWorldArchiveInfo.size", WorldArchiveInfo.SIZE),
+                entry("BtsNavigationWorldArchiveInfo.struct_size", WorldArchiveInfo.STRUCT_SIZE),
+                entry("BtsNavigationWorldArchiveInfo.struct_version", WorldArchiveInfo.STRUCT_VERSION),
+                entry("BtsNavigationWorldArchiveInfo.chunk_count", WorldArchiveInfo.CHUNK_COUNT),
+                entry("BtsNavigationWorldArchiveInfo.delta_count", WorldArchiveInfo.DELTA_COUNT),
                 entry("BtsNativeApi.chunk_create", Api.CHUNK_CREATE),
                 entry("BtsNativeApi.chunk_destroy", Api.CHUNK_DESTROY),
                 entry("BtsNativeApi.chunk_load_complete", Api.CHUNK_LOAD_COMPLETE),

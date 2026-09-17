@@ -356,6 +356,32 @@ public final class NavigationDefaults {
 
             private Streaming() {}
         }
+
+        public static final class ChunkArchive {
+            public static final long MAXIMUM_VOLUMES = 1_024L;
+            public static final long MAXIMUM_BOUNDARY_VOXELS = 1_000_000L;
+            public static final long MAXIMUM_ADJACENCY_ENTRIES = 4_000_000L;
+
+            private ChunkArchive() {}
+        }
+
+        public static final class WorldArchive {
+            public static final long MAXIMUM_ARCHIVE_BYTES = 2_147_483_648L;
+            public static final long MAXIMUM_CHUNKS = 65_536L;
+            public static final long MAXIMUM_DELTAS = 1_000_000L;
+            public static final long MAXIMUM_DELTA_VOXELS = 16_000_000L;
+
+            private WorldArchive() {}
+        }
+
+        public static final class ChunkBuild {
+            public static final float MAXIMUM_CONNECTION_GAP = 0.001F;
+            public static final long MAXIMUM_BOUNDARY_VOXELS_PER_CHUNK = 1_000_000L;
+            public static final long MAXIMUM_NEIGHBOURS_PER_VOXEL = 3L;
+            public static final long WORKER_COUNT = 0L;
+
+            private ChunkBuild() {}
+        }
     }
 
     public static final class Observability {

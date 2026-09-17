@@ -89,6 +89,8 @@
 #include <beyond_the_stars/world/raycasting/navigation_multi_chunk_raycaster.h>
 #include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
 #include <beyond_the_stars/world/spatial/spatial_math.h>
+#include <beyond_the_stars/world/streaming/chunk_setup.h>
+#include <beyond_the_stars/engine/persistence/world_archive_setup.h>
 #include <beyond_the_stars/world/streaming/navigation_chunk.h>
 #include <beyond_the_stars/world/streaming/navigation_chunk_builder.h>
 #include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>

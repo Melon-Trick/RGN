@@ -1,3 +1,12 @@
+## Archives natives partagees - 17 septembre 2026
+
+Le port C/Java utilise les codecs et la preparation C++ existants. Les flux
+sont empruntes, les payloads retenus et les acces mutables serialises par
+l'appelant. Un tampon de 64 Kio sur le tas limite les callbacks sans grossir
+la pile JVM ; le crash initial est conserve dans les preuves. Le codec de
+coordonnees est commun aux deltas et aux mises a jour de Volume.
+[Contrat](docs/world_archives.md). Suite : routage grossier, puis runner.
+
 ## Loaders Volume communs - 17 septembre 2026
 
 Le port hôte appelle le streaming natif et sa publication existante. Les

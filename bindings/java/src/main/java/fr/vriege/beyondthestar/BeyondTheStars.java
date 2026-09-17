@@ -9,6 +9,8 @@ import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeArchiveIO;
+import fr.vriege.beyondthestar.internal.NativeArchiveMemory;
 import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
@@ -48,15 +50,20 @@ import fr.vriege.beyondthestar.navigation.scheduler.SchedulerConfig;
 import fr.vriege.beyondthestar.navigation.steering.SteeringConfig;
 import fr.vriege.beyondthestar.navigation.steering.SteeringObservation;
 import fr.vriege.beyondthestar.navigation.steering.SteeringSetup;
+import fr.vriege.beyondthestar.navigation.world.ChunkLimits;
 import fr.vriege.beyondthestar.navigation.world.NavigationChunk;
 import fr.vriege.beyondthestar.navigation.world.NavigationStreaming;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.navigation.world.NavigationWorld;
+import fr.vriege.beyondthestar.navigation.world.NavigationWorldArchive;
 import fr.vriege.beyondthestar.navigation.world.StreamingConfig;
 import fr.vriege.beyondthestar.navigation.world.StreamingSetup;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
+import fr.vriege.beyondthestar.navigation.world.WorldArchiveLimits;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeVersion;
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
@@ -70,7 +77,7 @@ import java.util.function.Function;
 /**
  * Root of the Java SDK and capability boundary for one native library instance.
  *
- * <p>Loading resolves every required ABI 1.49 function, reads the native version structure and rejects an
+ * <p>Loading resolves every required ABI 1.50 function, reads the native version structure and rejects an
  * incompatible binary immediately. The object itself owns no closeable native handle and is
  * intended to live for the duration of the process. Native libraries loaded by the JVM cannot be
  * reliably unloaded while SDK objects may still exist.</p>
@@ -83,6 +90,71 @@ import java.util.function.Function;
  * @see #loadDefault()
  */
 public final class BeyondTheStars {
+    /** Returns owned empty native archive.
+     * @return owned empty native archive */
+    public NavigationWorldArchive worldArchive() {
+        return NativeHandles.create(
+                nativeFunctions::worldArchiveCreate,
+                h -> new NavigationWorldArchive(nativeFunctions, h),
+                nativeFunctions::worldArchiveDestroy);
+    }
+    /** Reads the existing native binary format.
+     * @param input bytes or borrowed host stream
+     * @param limits native allocation limits
+     * @return owned decoded resource
+     */
+    public NavigationChunk readChunk(byte[] input, ChunkLimits limits) {
+        return NativeHandles.create(
+                arena -> nativeFunctions.chunkRead(
+                        NativeArchiveIO.input(input, arena), NativeArchiveMemory.limits(arena, limits), arena),
+                h -> new NavigationChunk(nativeFunctions, h),
+                nativeFunctions::chunkDestroy);
+    }
+    /** Reads the existing native binary format.
+     * @param input bytes or borrowed host stream
+     * @param limits native allocation limits
+     * @return owned decoded resource
+     * @throws IOException host I/O failure
+     */
+    public NavigationChunk readChunk(InputStream input, ChunkLimits limits) throws IOException {
+        return NativeArchiveIO.io(() -> NativeHandles.create(
+                arena -> NativeArchiveIO.input(
+                        input,
+                        arena,
+                        descriptor -> nativeFunctions.chunkRead(
+                                descriptor, NativeArchiveMemory.limits(arena, limits), arena)),
+                h -> new NavigationChunk(nativeFunctions, h),
+                nativeFunctions::chunkDestroy));
+    }
+    /** Reads the existing native binary format.
+     * @param input bytes or borrowed host stream
+     * @param limits native allocation limits
+     * @return owned decoded resource
+     */
+    public NavigationWorldArchive readWorldArchive(byte[] input, WorldArchiveLimits limits) {
+        return NativeHandles.create(
+                arena -> nativeFunctions.worldArchiveRead(
+                        NativeArchiveIO.input(input, arena), NativeArchiveMemory.limits(arena, limits), arena),
+                h -> new NavigationWorldArchive(nativeFunctions, h),
+                nativeFunctions::worldArchiveDestroy);
+    }
+    /** Reads the existing native binary format.
+     * @param input bytes or borrowed host stream
+     * @param limits native allocation limits
+     * @return owned decoded resource
+     * @throws IOException host I/O failure
+     */
+    public NavigationWorldArchive readWorldArchive(InputStream input, WorldArchiveLimits limits) throws IOException {
+        return NativeArchiveIO.io(() -> NativeHandles.create(
+                arena -> NativeArchiveIO.input(
+                        input,
+                        arena,
+                        descriptor -> nativeFunctions.worldArchiveRead(
+                                descriptor, NativeArchiveMemory.limits(arena, limits), arena)),
+                h -> new NavigationWorldArchive(nativeFunctions, h),
+                nativeFunctions::worldArchiveDestroy));
+    }
+
     /** Retains volumes as a streamable native chunk.
      * @param volumes unique open volumes belonging to this runtime
      * @return owned chunk */

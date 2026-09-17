@@ -7,6 +7,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
 import fr.vriege.beyondthestar.navigation.engine.GroundLodPolicy;
@@ -40,6 +41,7 @@ import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 /** Structure codecs using {@link NativeAbi}. Not part of the public Java API. */
@@ -90,6 +92,28 @@ public final class NativeMemory {
         if (ADDRESS.byteSize() != NativeAbi.POINTER_SIZE) {
             throw new UnsupportedOperationException("BeyondTheStars Java binding requires a 64-bit runtime");
         }
+    }
+
+    public static MemorySegment writeVoxelCoordinates(Arena arena, List<VoxelCoordinate> coordinates) {
+        var out = arena.allocate(Math.multiplyExact((long) coordinates.size(), NativeAbi.Size.INT3), 4);
+        for (int i = 0; i < coordinates.size(); i++) {
+            var p = coordinates.get(i);
+            long offset = (long) i * NativeAbi.Size.INT3;
+            out.set(JAVA_INT, offset + NativeAbi.Int3.X, p.x());
+            out.set(JAVA_INT, offset + NativeAbi.Int3.Y, p.y());
+            out.set(JAVA_INT, offset + NativeAbi.Int3.Z, p.z());
+        }
+        return out;
+    }
+
+    public static List<VoxelCoordinate> readVoxelCoordinates(MemorySegment in, long count) {
+        var result = new ArrayList<VoxelCoordinate>(Math.toIntExact(count));
+        for (long i = 0; i < count; i++)
+            result.add(new VoxelCoordinate(
+                    in.get(JAVA_INT, i * NativeAbi.Size.INT3),
+                    in.get(JAVA_INT, i * NativeAbi.Size.INT3 + NativeAbi.Int3.Y),
+                    in.get(JAVA_INT, i * NativeAbi.Size.INT3 + NativeAbi.Int3.Z)));
+        return List.copyOf(result);
     }
 
     public static MemorySegment structure(Arena arena, int size) {

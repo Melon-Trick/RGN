@@ -225,3 +225,14 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `volume.streaming.maximumLoadedChunks` | uint64 | `256` | - | chunks | setting | Native Volume streaming maximumLoadedChunks; shared host default. |
 | `volume.streaming.memoryBudgetBytes` | uint64 | `536870912` | - | bytes | setting | Native Volume streaming memoryBudgetBytes; shared host default. |
 | `volume.streaming.maximumConnectionGap` | float | `0.0` | - | world | setting | Native Volume streaming maximumConnectionGap; shared host default. |
+| `volume.chunkArchive.maximumVolumes` | uint64 | `1024` | - | count | setting | Native chunkArchive maximumVolumes; shared host default. |
+| `volume.chunkArchive.maximumBoundaryVoxels` | uint64 | `1000000` | - | count | setting | Native chunkArchive maximumBoundaryVoxels; shared host default. |
+| `volume.chunkArchive.maximumAdjacencyEntries` | uint64 | `4000000` | - | count | setting | Native chunkArchive maximumAdjacencyEntries; shared host default. |
+| `volume.worldArchive.maximumArchiveBytes` | uint64 | `2147483648` | - | count | setting | Native worldArchive maximumArchiveBytes; shared host default. |
+| `volume.worldArchive.maximumChunks` | uint64 | `65536` | - | count | setting | Native worldArchive maximumChunks; shared host default. |
+| `volume.worldArchive.maximumDeltas` | uint64 | `1000000` | - | count | setting | Native worldArchive maximumDeltas; shared host default. |
+| `volume.worldArchive.maximumDeltaVoxels` | uint64 | `16000000` | - | count | setting | Native worldArchive maximumDeltaVoxels; shared host default. |
+| `volume.chunkBuild.maximumConnectionGap` | float | `0.001` | - | world | setting | Native chunkBuild maximumConnectionGap; shared host default. |
+| `volume.chunkBuild.maximumBoundaryVoxelsPerChunk` | uint64 | `1000000` | - | count | setting | Native chunkBuild maximumBoundaryVoxelsPerChunk; shared host default. |
+| `volume.chunkBuild.maximumNeighboursPerVoxel` | uint64 | `3` | - | count | setting | Native chunkBuild maximumNeighboursPerVoxel; shared host default. |
+| `volume.chunkBuild.workerCount` | uint64 | `0` | - | count | setting | Native chunkBuild workerCount; shared host default. |
