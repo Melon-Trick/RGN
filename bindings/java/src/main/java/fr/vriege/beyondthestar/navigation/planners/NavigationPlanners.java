@@ -4,6 +4,7 @@ import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativePlanner;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
+import fr.vriege.beyondthestar.navigation.events.NavigationEvents;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
@@ -41,6 +42,18 @@ public final class NavigationPlanners {
         var setup = new PlannerSetup();
         Objects.requireNonNull(configure).accept(setup);
         return wrap(functions, NativePlanner.create(functions, setup));
+    }
+    /** Creates an event-publishing planner registry.
+     * @param events retained native stream in this SDK
+     * @return owned registry */
+    public PlannerRegistry registry(NavigationEvents events) {
+        return Objects.requireNonNull(events)
+                .borrow(
+                        functions,
+                        owner -> NativeHandles.create(
+                                arena -> functions.plannerRegistryCreateWithEvents(owner, arena),
+                                value -> new PlannerRegistry(functions, value),
+                                functions::plannerRegistryDestroy));
     }
     /** Creates an empty registry.
      * @return owned registry */

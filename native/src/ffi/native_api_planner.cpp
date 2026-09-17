@@ -160,6 +160,10 @@ BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_planner_registry_create(BtsNavigationPlannerRegistry** output) {
     return createRegistry(output);
 }
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_registry_create_with_events(
+    const BtsNavigationEventStream* events, BtsNavigationPlannerRegistry** output) {
+    return createRegistry(output, NavigationPlannerRegistry(events ? events->value : nullptr));
+}
 void BTS_NATIVE_CALL
 bts_navigation_planner_registry_destroy(BtsNavigationPlannerRegistry* registry) {
     delete registry;

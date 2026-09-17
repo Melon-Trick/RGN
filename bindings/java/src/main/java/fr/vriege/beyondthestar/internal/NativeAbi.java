@@ -247,7 +247,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1496;
+        public static final int NATIVE_API = 1536;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -269,7 +269,7 @@ public final class NativeAbi {
         public static final int PATH_INFO = 48;
         public static final int WORLD_CONFIG = 8;
         public static final int SNAPSHOT_INFO = 24;
-        public static final int SCHEDULER_CONFIG = 24;
+        public static final int SCHEDULER_CONFIG = 32;
         public static final int SCHEDULER_STATS = 88;
         public static final int ASYNC_QUERY = 240;
         public static final int TRAJECTORY_CONFIG = 40;
@@ -554,6 +554,12 @@ public final class NativeAbi {
         public static final long PLANNER_REGISTRY_GET_COUNT = 1432;
         public static final long PLANNER_REGISTRY_CLEAR = 1440;
         public static final long PATH_WRITE_RESULT = 1448;
+        public static final long EVENTS_CREATE = 1496;
+        public static final long EVENTS_DESTROY = 1504;
+        public static final long EVENTS_DRAIN = 1512;
+        public static final long EVENTS_GET_STATS = 1520;
+        public static final long PLANNER_REGISTRY_CREATE_WITH_EVENTS = 1528;
+
         public static final long QUERY_OBSERVER_CREATE = 1456;
         public static final long QUERY_OBSERVER_DESTROY = 1464;
         public static final long PIPELINE_CREATE = 1472, PIPELINE_DESTROY = 1480, PIPELINE_FIND_PATH = 1488;
@@ -851,6 +857,7 @@ public final class NativeAbi {
     }
 
     public static final class SchedulerConfig {
+        public static final long EVENTS = 24;
         public static final long WORKER_COUNT = 8;
         public static final long MAXIMUM_QUEUED_QUERIES = 16;
 
@@ -870,6 +877,27 @@ public final class NativeAbi {
         public static final long TOTAL_EXECUTION_NANOSECONDS = 80;
 
         private SchedulerStats() {}
+    }
+
+    public static final class Event {
+        public static final int SIZE = 40;
+        public static final long SEQUENCE = 0;
+        public static final long TIMESTAMP_NANOSECONDS = 8;
+        public static final long IDENTITY = 16;
+        public static final long KIND = 24;
+        public static final long PHASE = 28;
+        public static final long DETAIL = 32;
+
+        private Event() {}
+    }
+
+    public static final class EventStats {
+        public static final int SIZE = 32;
+        public static final long BUFFERED = 8;
+        public static final long PUBLISHED = 16;
+        public static final long DROPPED = 24;
+
+        private EventStats() {}
     }
 
     public static final class QueryObserverSettings {
@@ -1478,6 +1506,23 @@ public final class NativeAbi {
                 entry("BtsNativeApi.planner_registry_contains", Api.PLANNER_REGISTRY_CONTAINS),
                 entry("BtsNativeApi.planner_registry_get_count", Api.PLANNER_REGISTRY_GET_COUNT),
                 entry("BtsNativeApi.planner_registry_clear", Api.PLANNER_REGISTRY_CLEAR),
+                entry("BtsNavigationEvent.size", Event.SIZE),
+                entry("BtsNavigationEvent.sequence", Event.SEQUENCE),
+                entry("BtsNavigationEvent.timestamp_nanoseconds", Event.TIMESTAMP_NANOSECONDS),
+                entry("BtsNavigationEvent.identity", Event.IDENTITY),
+                entry("BtsNavigationEvent.kind", Event.KIND),
+                entry("BtsNavigationEvent.phase", Event.PHASE),
+                entry("BtsNavigationEvent.detail", Event.DETAIL),
+                entry("BtsNavigationEventStats.size", EventStats.SIZE),
+                entry("BtsNavigationEventStats.buffered", EventStats.BUFFERED),
+                entry("BtsNavigationEventStats.published", EventStats.PUBLISHED),
+                entry("BtsNavigationEventStats.dropped", EventStats.DROPPED),
+                entry("BtsNavigationSchedulerCreateInfo.events", SchedulerConfig.EVENTS),
+                entry("BtsNativeApi.events_create", Api.EVENTS_CREATE),
+                entry("BtsNativeApi.events_destroy", Api.EVENTS_DESTROY),
+                entry("BtsNativeApi.events_drain", Api.EVENTS_DRAIN),
+                entry("BtsNativeApi.events_get_stats", Api.EVENTS_GET_STATS),
+                entry("BtsNativeApi.planner_registry_create_with_events", Api.PLANNER_REGISTRY_CREATE_WITH_EVENTS),
                 entry("BtsNativeApi.path_write_result", Api.PATH_WRITE_RESULT),
                 entry("BtsNativeApi.query_observer_create", Api.QUERY_OBSERVER_CREATE),
                 entry("BtsNativeApi.query_observer_destroy", Api.QUERY_OBSERVER_DESTROY),

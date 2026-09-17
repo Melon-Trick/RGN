@@ -1,13 +1,15 @@
 #pragma once
 #include <beyond_the_stars/ffi/native_api_internal.h>
+
+#include <utility>
 namespace beyond_the_stars::ffi_detail {
-template <class Registry>
-BtsNavigationStatus createRegistry(Registry** output) {
+template <class Registry, class... Args>
+BtsNavigationStatus createRegistry(Registry** output, Args&&... args) {
     if (!output)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null registry output");
     *output = nullptr;
     return protect([&]() -> BtsNavigationStatus {
-        *output = new Registry();
+        *output = new Registry(std::forward<Args>(args)...);
         return BTS_NAVIGATION_SUCCESS;
     });
 }

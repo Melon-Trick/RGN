@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 45,
+    BTS_NATIVE_ABI_VERSION_MINOR = 46,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -545,6 +545,9 @@ BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_query_policy_destroy(BtsNavig
 /** Retained, thread-safe observation. Callbacks must not throw or mutate the queried world.
  * Telemetry does not affect path validity; callback failures are the host's responsibility. */
 typedef struct BtsNavigationQueryObserver BtsNavigationQueryObserver;
+typedef struct BtsNavigationEventStream BtsNavigationEventStream;
+typedef struct BtsNavigationEvent BtsNavigationEvent;
+typedef struct BtsNavigationEventStats BtsNavigationEventStats;
 typedef struct BtsNavigationQueryPipeline BtsNavigationQueryPipeline;
 typedef struct BtsQueryObserverSettings {
     uint32_t struct_size, struct_version;
@@ -643,6 +646,8 @@ typedef struct BtsNavigationSchedulerCreateInfo {
     uint32_t struct_version;
     uint32_t worker_count;
     uint64_t maximum_queued_queries;
+    /** ABI 1.46 optional retained event stream. */
+    const BtsNavigationEventStream* events;
 } BtsNavigationSchedulerCreateInfo;
 
 typedef struct BtsNavigationSchedulerStats {
@@ -1385,7 +1390,8 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
     {sizeof(BtsNavigationSchedulerCreateInfo),                                                     \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
      BTS_CONFIG_RUNTIME_SCHEDULER_WORKER_COUNT,                                                    \
-     BTS_CONFIG_RUNTIME_SCHEDULER_MAXIMUM_QUEUED_QUERIES}
+     BTS_CONFIG_RUNTIME_SCHEDULER_MAXIMUM_QUEUED_QUERIES,                                          \
+     NULL}
 #define BTS_NAVIGATION_SCHEDULER_STATS_INIT                                                        \
     {sizeof(BtsNavigationSchedulerStats), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
 #define BTS_NAVIGATION_ASYNC_QUERY_INIT                                                            \
@@ -3049,7 +3055,85 @@ typedef struct BtsNativeApi {
                                                              const BtsVec3*,
                                                              const BtsVec3*,
                                                              BtsNavigationPath**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* events_create)(uint64_t, BtsNavigationEventStream**);
+    void(BTS_NATIVE_CALL* events_destroy)(BtsNavigationEventStream*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* events_drain)(BtsNavigationEventStream*,
+                                                       BtsNavigationEvent*,
+                                                       uint64_t,
+                                                       uint64_t*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* events_get_stats)(const BtsNavigationEventStream*,
+                                                           BtsNavigationEventStats*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* planner_registry_create_with_events)(
+        const BtsNavigationEventStream*, BtsNavigationPlannerRegistry**);
 } BtsNativeApi;
+
+/** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.
+ * identity: query/chunk/registration ID. phase: corresponding native enum, zero-based.
+ * detail: query PathStatus+1 (0 absent), chunk volume count, or registry kind (zero-based).
+ * timestamp_nanoseconds is monotonic process time, never a wall clock.
+ * PathStatus: success, partial, noPath, invalidRequest, budgetExceeded, staleVolume,
+ * cancelled, timedOut. Registry kind: planner, cost, constraint, heuristic, provider. */
+typedef uint32_t BtsNavigationEventKind;
+enum {
+    BTS_EVENT_QUERY = 1,
+    BTS_EVENT_CHUNK = 2,
+    BTS_EVENT_REGISTRY = 3
+};
+enum {
+    BTS_QUERY_EVENT_SUBMITTED = 0,
+    BTS_QUERY_EVENT_STARTED = 1,
+    BTS_QUERY_EVENT_FINISHED = 2,
+    BTS_QUERY_EVENT_REJECTED = 3
+};
+enum {
+    BTS_CHUNK_EVENT_REGISTERED = 0,
+    BTS_CHUNK_EVENT_UNREGISTERED = 1,
+    BTS_CHUNK_EVENT_LOADED = 2,
+    BTS_CHUNK_EVENT_UNLOADED = 3,
+    BTS_CHUNK_EVENT_LOAD_FAILED = 4
+};
+enum {
+    BTS_REGISTRY_EVENT_REGISTERED = 0,
+    BTS_REGISTRY_EVENT_UNREGISTERED = 1,
+    BTS_REGISTRY_EVENT_CLEARED = 2
+};
+enum {
+    BTS_EVENT_REGISTRY_PLANNER = 0,
+    BTS_EVENT_REGISTRY_COST = 1,
+    BTS_EVENT_REGISTRY_CONSTRAINT = 2,
+    BTS_EVENT_REGISTRY_HEURISTIC = 3,
+    BTS_EVENT_REGISTRY_PROVIDER = 4
+};
+enum {
+    BTS_EVENT_OUTCOME_ABSENT = 0,
+    BTS_EVENT_OUTCOME_SUCCESS = 1,
+    BTS_EVENT_OUTCOME_PARTIAL = 2,
+    BTS_EVENT_OUTCOME_NO_PATH = 3,
+    BTS_EVENT_OUTCOME_INVALID_REQUEST = 4,
+    BTS_EVENT_OUTCOME_BUDGET_EXCEEDED = 5,
+    BTS_EVENT_OUTCOME_STALE_VOLUME = 6,
+    BTS_EVENT_OUTCOME_CANCELLED = 7,
+    BTS_EVENT_OUTCOME_TIMED_OUT = 8
+};
+typedef struct BtsNavigationEvent {
+    uint64_t sequence, timestamp_nanoseconds, identity;
+    uint32_t kind, phase;
+    uint64_t detail;
+} BtsNavigationEvent;
+typedef struct BtsNavigationEventStats {
+    uint32_t struct_size, struct_version;
+    uint64_t buffered, published, dropped;
+} BtsNavigationEventStats;
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_events_create(uint64_t capacity, BtsNavigationEventStream**);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_events_destroy(BtsNavigationEventStream*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_events_drain(
+    BtsNavigationEventStream*, BtsNavigationEvent*, uint64_t capacity, uint64_t* count);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_events_get_stats(const BtsNavigationEventStream*, BtsNavigationEventStats*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_planner_registry_create_with_events(const BtsNavigationEventStream*,
+                                                   BtsNavigationPlannerRegistry**);
 
 /** ABI 1.45: compile once and retain the planner, policy and observer owners.
  * start/goal in settings are ignored after validation; execution supplies new endpoints.

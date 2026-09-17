@@ -25,7 +25,7 @@ import java.util.Objects;
 /** Strongly typed downcalls for ABI 1.37. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 45;
+    private static final int REQUIRED_ABI_MINOR = 46;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -42,6 +42,11 @@ public final class NativeFunctions {
             plannerRegistryGetCount,
             plannerRegistryClear;
     private final MethodHandle pipelineCreate, pipelineDestroy, pipelineFindPath;
+    private final MethodHandle eventsCreate,
+            eventsDestroy,
+            eventsDrain,
+            eventsGetStats,
+            plannerRegistryCreateWithEvents;
     private final MethodHandle pathWriteResult;
     private final MethodHandle queryObserverCreate, queryObserverDestroy;
     private final MethodHandle providerCreate, providerDestroy, providerFindPath, engineAddProvider;
@@ -405,6 +410,12 @@ public final class NativeFunctions {
         pipelineDestroy = bind(linker, dispatch, NativeAbi.Api.PIPELINE_DESTROY, ofVoid(ADDRESS));
         pipelineFindPath = bind(
                 linker, dispatch, NativeAbi.Api.PIPELINE_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        eventsCreate = bind(linker, dispatch, NativeAbi.Api.EVENTS_CREATE, ofInt(JAVA_LONG, ADDRESS));
+        eventsDestroy = bind(linker, dispatch, NativeAbi.Api.EVENTS_DESTROY, ofVoid(ADDRESS));
+        eventsDrain = bind(linker, dispatch, NativeAbi.Api.EVENTS_DRAIN, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        eventsGetStats = bind(linker, dispatch, NativeAbi.Api.EVENTS_GET_STATS, ofInt(ADDRESS, ADDRESS));
+        plannerRegistryCreateWithEvents =
+                bind(linker, dispatch, NativeAbi.Api.PLANNER_REGISTRY_CREATE_WITH_EVENTS, ofInt(ADDRESS, ADDRESS));
         pathWriteResult = bind(linker, dispatch, NativeAbi.Api.PATH_WRITE_RESULT, ofInt(ADDRESS, ADDRESS));
         providerCreate = bind(linker, dispatch, NativeAbi.Api.PROVIDER_CREATE, ofInt(ADDRESS, ADDRESS));
         providerDestroy = bind(linker, dispatch, NativeAbi.Api.PROVIDER_DESTROY, ofVoid(ADDRESS));
@@ -974,6 +985,26 @@ public final class NativeFunctions {
             MemorySegment pipeline, MemorySegment volume, MemorySegment start, MemorySegment goal, Arena arena) {
         return NativeCallbackOwner.invoke(
                 () -> outputHandle(pipelineFindPath, "pipeline path", arena, pipeline, volume, start, goal));
+    }
+
+    public MemorySegment eventsCreate(long capacity, Arena arena) {
+        return outputHandle(eventsCreate, "events", arena, capacity);
+    }
+
+    public void eventsDestroy(MemorySegment stream) {
+        voidCall(eventsDestroy, stream);
+    }
+
+    public void eventsDrain(MemorySegment stream, MemorySegment data, long capacity, MemorySegment count) {
+        check(intCall(eventsDrain, stream, data, capacity, count));
+    }
+
+    public void eventsGetStats(MemorySegment stream, MemorySegment stats) {
+        check(intCall(eventsGetStats, stream, stats));
+    }
+
+    public MemorySegment plannerRegistryCreateWithEvents(MemorySegment events, Arena arena) {
+        return outputHandle(plannerRegistryCreateWithEvents, "planner registry", arena, events);
     }
 
     public void pathWriteResult(MemorySegment path, MemorySegment request) {

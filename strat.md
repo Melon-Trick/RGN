@@ -1,3 +1,11 @@
+## Événements runtime communs — 17 septembre 2026
+
+C/Java consomment le buffer borné C++ directement. Les producteurs gardent leur
+propriétaire ; les payloads et compteurs de perte sont copiés en valeurs typées.
+Le scheduler et le registre de planners sont raccordés. La façade Engine n'a pas
+de sink natif séparé ; le port streaming reste à traiter avec loaders/archives.
+[Contrat](docs/runtime_events.md).
+
 ## Compilation de requêtes retenues — 17 septembre 2026
 
 Les registres et le port C/Java passent par une même compilation native. Les

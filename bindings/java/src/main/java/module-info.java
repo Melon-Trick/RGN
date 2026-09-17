@@ -5,6 +5,7 @@ module fr.vriege.beyondthestar {
     exports fr.vriege.beyondthestar.navigation;
     exports fr.vriege.beyondthestar.navigation.inspection;
     exports fr.vriege.beyondthestar.navigation.engine;
+    exports fr.vriege.beyondthestar.navigation.events;
     exports fr.vriege.beyondthestar.navigation.engine.actions;
     exports fr.vriege.beyondthestar.navigation.ground;
     exports fr.vriege.beyondthestar.navigation.movement;

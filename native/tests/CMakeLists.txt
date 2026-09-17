@@ -416,3 +416,9 @@ beyond_the_stars_native_test(beyond-the-stars.query-pipeline-api query_pipeline_
 target_link_libraries(beyond-the-stars.query-pipeline-api PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.query-pipeline-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
+beyond_the_stars_native_test(beyond-the-stars.events-api events_api_tests.cpp)
+target_include_directories(beyond-the-stars.events-api PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_link_libraries(beyond-the-stars.events-api PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.events-api PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")

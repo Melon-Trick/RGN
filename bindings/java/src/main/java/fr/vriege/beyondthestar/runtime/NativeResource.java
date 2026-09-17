@@ -96,5 +96,17 @@ public abstract class NativeResource implements AutoCloseable {
         }
     }
 
+    /** Borrows a resource for native admission.
+     * @param functions runtime
+     * @param operation admission operation
+     * @param <T> operation result
+     * @return operation result
+     * @hidden
+     */
+    public final <T> T borrow(NativeFunctions functions, Function<MemorySegment, T> operation) {
+        if (functions != nativeFunctions()) throw new IllegalArgumentException("resource belongs to another runtime");
+        return withBorrowedHandle(operation);
+    }
+
     protected void afterClose() {}
 }

@@ -112,6 +112,24 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, query_observer_destroy);
         BTS_EMIT_OFFSET(BtsNativeApi, pipeline_create);
         BTS_EMIT_OFFSET(BtsNativeApi, pipeline_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, events_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, events_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, events_drain);
+        BTS_EMIT_OFFSET(BtsNativeApi, events_get_stats);
+        BTS_EMIT_OFFSET(BtsNativeApi, planner_registry_create_with_events);
+        BTS_EMIT_SIZE(BtsNavigationEvent);
+        BTS_EMIT_OFFSET(BtsNavigationEvent, sequence);
+        BTS_EMIT_OFFSET(BtsNavigationEvent, timestamp_nanoseconds);
+        BTS_EMIT_OFFSET(BtsNavigationEvent, identity);
+        BTS_EMIT_OFFSET(BtsNavigationEvent, kind);
+        BTS_EMIT_OFFSET(BtsNavigationEvent, phase);
+        BTS_EMIT_OFFSET(BtsNavigationEvent, detail);
+        BTS_EMIT_SIZE(BtsNavigationEventStats);
+        BTS_EMIT_OFFSET(BtsNavigationEventStats, buffered);
+        BTS_EMIT_OFFSET(BtsNavigationEventStats, published);
+        BTS_EMIT_OFFSET(BtsNavigationEventStats, dropped);
+        BTS_EMIT_OFFSET(BtsNavigationSchedulerCreateInfo, events);
+
         BTS_EMIT_OFFSET(BtsNativeApi, pipeline_find_path);
         BTS_EMIT_SIZE(BtsQueryObserverSettings);
         BTS_EMIT_OFFSET(BtsQueryObserverSettings, user_data);

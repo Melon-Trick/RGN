@@ -135,10 +135,16 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_scheduler_create(
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid scheduler settings");
     return protect([&]() -> BtsNavigationStatus {
         auto scheduler = std::make_unique<BtsNavigationScheduler>();
-        scheduler->value =
-            std::make_unique<NavigationQueryScheduler>(NavigationQuerySchedulerSettings{
+        scheduler->value = std::make_unique<NavigationQueryScheduler>(
+            NavigationQuerySchedulerSettings{
                 static_cast<std::size_t>(createInfo->worker_count),
-                static_cast<std::size_t>(createInfo->maximum_queued_queries)});
+                static_cast<std::size_t>(createInfo->maximum_queued_queries)},
+            hasField(createInfo,
+                     offsetof(BtsNavigationSchedulerCreateInfo, events),
+                     sizeof(const BtsNavigationEventStream*))
+                    && createInfo->events
+                ? createInfo->events->value
+                : nullptr);
         if (!scheduler->value->valid())
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "scheduler creation failed");
         *outputScheduler = scheduler.release();
@@ -217,7 +223,7 @@ bts_navigation_scheduler_submit(BtsNavigationScheduler* scheduler,
     auto options = convertQuery(&path);
     if (options && currentLayout
         && query->struct_size
-               >= offsetof(BtsNavigationAsyncQuery, observer) + sizeof(query->observer)
+               >= offsetof(BtsNavigationAsyncQuery, observer) + sizeof(const BtsNavigationQueryObserver*)
         && query->observer)
         options->execution.observer = query->observer->value;
     const float gap = maximumInterVolumeGap(&path);

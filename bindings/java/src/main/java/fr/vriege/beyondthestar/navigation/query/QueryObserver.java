@@ -3,7 +3,6 @@ package fr.vriege.beyondthestar.navigation.query;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.MemorySegment;
-import java.util.function.Function;
 
 /** Retained native search observer. Closing this handle does not cancel queued observations.
  * Callbacks can run on workers and must be thread-safe. Observation never changes a route;
@@ -30,17 +29,6 @@ public final class QueryObserver extends NativeResource {
      */
     public void checkFailure() {
         checkFailure.run();
-    }
-    /** Borrows this observer for native query admission.
-     * @param functions runtime
-     * @param operation admission operation
-     * @param <T> operation result
-     * @return operation result
-     * @hidden
-     */
-    public <T> T borrow(NativeFunctions functions, Function<MemorySegment, T> operation) {
-        if (functions != nativeFunctions()) throw new IllegalArgumentException("observer belongs to another runtime");
-        return withBorrowedHandle(operation);
     }
 
     @Override

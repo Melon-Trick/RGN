@@ -11,6 +11,7 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeLibraryLoader;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeProvider;
@@ -27,6 +28,7 @@ import fr.vriege.beyondthestar.navigation.avoidance.OrcaConfig;
 import fr.vriege.beyondthestar.navigation.avoidance.OrcaSetup;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
+import fr.vriege.beyondthestar.navigation.events.NavigationEvents;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigation;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.models.MotionModels;
@@ -59,7 +61,7 @@ import java.util.function.Consumer;
 /**
  * Root of the Java SDK and capability boundary for one native library instance.
  *
- * <p>Loading resolves every required ABI 1.45 function, reads the native version structure and rejects an
+ * <p>Loading resolves every required ABI 1.46 function, reads the native version structure and rejects an
  * incompatible binary immediately. The object itself owns no closeable native handle and is
  * intended to live for the duration of the process. Native libraries loaded by the JVM cannot be
  * reliably unloaded while SDK objects may still exist.</p>
@@ -72,6 +74,17 @@ import java.util.function.Consumer;
  * @see #loadDefault()
  */
 public final class BeyondTheStars {
+    /** Creates a bounded native event stream.
+     * @param maximumBuffered positive retention capacity
+     * @return owned stream */
+    public NavigationEvents events(long maximumBuffered) {
+        if (maximumBuffered <= 0) throw new IllegalArgumentException("event capacity must be positive");
+        return NativeHandles.create(
+                arena -> nativeFunctions.eventsCreate(maximumBuffered, arena),
+                handle -> new NavigationEvents(nativeFunctions, handle),
+                nativeFunctions::eventsDestroy);
+    }
+
     /** Retains a thread-safe search expansion listener.
      * @param listener callback, invoked on the query thread
      * @return owned observer
@@ -339,9 +352,23 @@ public final class BeyondTheStars {
      * @throws NativeException if worker creation fails
      */
     public NavigationScheduler createScheduler(SchedulerConfig config) {
+        return createScheduler(config, MemorySegment.NULL);
+    }
+    /** Creates a scheduler publishing native lifecycle events.
+     * @param config worker and queue limits
+     * @param events optional stream from this SDK, retained by the scheduler
+     * @return owned scheduler */
+    public NavigationScheduler createScheduler(SchedulerConfig config, NavigationEvents events) {
+        return events == null
+                ? createScheduler(config, MemorySegment.NULL)
+                : events.borrow(nativeFunctions, owner -> createScheduler(config, owner));
+    }
+
+    private NavigationScheduler createScheduler(SchedulerConfig config, MemorySegment events) {
         Objects.requireNonNull(config, "config");
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.SCHEDULER_CONFIG_SIZE);
+            nativeConfig.set(ADDRESS, NativeAbi.SchedulerConfig.EVENTS, events);
             nativeConfig.set(JAVA_INT, NativeAbi.SchedulerConfig.WORKER_COUNT, config.workerCount());
             nativeConfig.set(
                     JAVA_LONG, NativeAbi.SchedulerConfig.MAXIMUM_QUEUED_QUERIES, config.maximumQueuedQueries());
