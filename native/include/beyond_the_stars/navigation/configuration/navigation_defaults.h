@@ -11,6 +11,53 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace motion::groundVehicle {
+inline constexpr float mass = BTS_CONFIG_MOTION_GROUND_VEHICLE_MASS;
+inline constexpr float wheelBase = BTS_CONFIG_MOTION_GROUND_VEHICLE_WHEEL_BASE;
+inline constexpr float trackWidth = BTS_CONFIG_MOTION_GROUND_VEHICLE_TRACK_WIDTH;
+inline constexpr float centerOfMassHeight = BTS_CONFIG_MOTION_GROUND_VEHICLE_CENTER_OF_MASS_HEIGHT;
+inline constexpr float wheelRadius = BTS_CONFIG_MOTION_GROUND_VEHICLE_WHEEL_RADIUS;
+inline constexpr float maximumEngineForce = BTS_CONFIG_MOTION_GROUND_VEHICLE_MAXIMUM_ENGINE_FORCE;
+inline constexpr float maximumBrakeForce = BTS_CONFIG_MOTION_GROUND_VEHICLE_MAXIMUM_BRAKE_FORCE;
+inline constexpr float aerodynamicDrag = BTS_CONFIG_MOTION_GROUND_VEHICLE_AERODYNAMIC_DRAG;
+inline constexpr float rollingResistance = BTS_CONFIG_MOTION_GROUND_VEHICLE_ROLLING_RESISTANCE;
+inline constexpr float maximumSteeringRadians = BTS_CONFIG_MOTION_GROUND_VEHICLE_MAXIMUM_STEERING_RADIANS;
+inline constexpr float finalDriveRatio = BTS_CONFIG_MOTION_GROUND_VEHICLE_FINAL_DRIVE_RATIO;
+inline constexpr float idleEngineSpeed = BTS_CONFIG_MOTION_GROUND_VEHICLE_IDLE_ENGINE_SPEED;
+inline constexpr float redlineEngineSpeed = BTS_CONFIG_MOTION_GROUND_VEHICLE_REDLINE_ENGINE_SPEED;
+inline constexpr float gearRatio1 = BTS_CONFIG_MOTION_GROUND_VEHICLE_GEAR_RATIO1;
+inline constexpr float gearRatio2 = BTS_CONFIG_MOTION_GROUND_VEHICLE_GEAR_RATIO2;
+inline constexpr float gearRatio3 = BTS_CONFIG_MOTION_GROUND_VEHICLE_GEAR_RATIO3;
+inline constexpr float gearRatio4 = BTS_CONFIG_MOTION_GROUND_VEHICLE_GEAR_RATIO4;
+inline constexpr float gearRatio5 = BTS_CONFIG_MOTION_GROUND_VEHICLE_GEAR_RATIO5;
+inline constexpr float gearRatio6 = BTS_CONFIG_MOTION_GROUND_VEHICLE_GEAR_RATIO6;
+} // namespace motion::groundVehicle
+
+namespace motion::sixDof {
+inline constexpr float mass = BTS_CONFIG_MOTION_SIX_DOF_MASS;
+inline constexpr float maximumThrust = BTS_CONFIG_MOTION_SIX_DOF_MAXIMUM_THRUST;
+inline constexpr float maximumLift = BTS_CONFIG_MOTION_SIX_DOF_MAXIMUM_LIFT;
+inline constexpr float wingArea = BTS_CONFIG_MOTION_SIX_DOF_WING_AREA;
+inline constexpr float liftCoefficient = BTS_CONFIG_MOTION_SIX_DOF_LIFT_COEFFICIENT;
+inline constexpr float dragCoefficient = BTS_CONFIG_MOTION_SIX_DOF_DRAG_COEFFICIENT;
+inline constexpr float stallSpeed = BTS_CONFIG_MOTION_SIX_DOF_STALL_SPEED;
+inline constexpr float gravityScale = BTS_CONFIG_MOTION_SIX_DOF_GRAVITY_SCALE;
+inline constexpr float inertiaX = BTS_CONFIG_MOTION_SIX_DOF_INERTIA_X;
+inline constexpr float inertiaY = BTS_CONFIG_MOTION_SIX_DOF_INERTIA_Y;
+inline constexpr float inertiaZ = BTS_CONFIG_MOTION_SIX_DOF_INERTIA_Z;
+inline constexpr float maximumControlTorqueX = BTS_CONFIG_MOTION_SIX_DOF_MAXIMUM_CONTROL_TORQUE_X;
+inline constexpr float maximumControlTorqueY = BTS_CONFIG_MOTION_SIX_DOF_MAXIMUM_CONTROL_TORQUE_Y;
+inline constexpr float maximumControlTorqueZ = BTS_CONFIG_MOTION_SIX_DOF_MAXIMUM_CONTROL_TORQUE_Z;
+} // namespace motion::sixDof
+
+namespace motion::environment {
+inline constexpr float surfaceFriction = BTS_CONFIG_MOTION_ENVIRONMENT_SURFACE_FRICTION;
+inline constexpr float fluidDensity = BTS_CONFIG_MOTION_ENVIRONMENT_FLUID_DENSITY;
+inline constexpr float gravityX = BTS_CONFIG_MOTION_ENVIRONMENT_GRAVITY_X;
+inline constexpr float gravityY = BTS_CONFIG_MOTION_ENVIRONMENT_GRAVITY_Y;
+inline constexpr float gravityZ = BTS_CONFIG_MOTION_ENVIRONMENT_GRAVITY_Z;
+} // namespace motion::environment
+
 namespace inspection::capture {
 inline constexpr std::uint64_t maximumPrimitives = BTS_CONFIG_INSPECTION_CAPTURE_MAXIMUM_PRIMITIVES;
 inline constexpr std::uint64_t maximumWorkItems = BTS_CONFIG_INSPECTION_CAPTURE_MAXIMUM_WORK_ITEMS;

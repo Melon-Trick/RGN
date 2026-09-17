@@ -12,11 +12,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 /** Shared retained state for native callbacks; process-lifetime stubs never borrow a closing arena. */
 final class NativeCallbackOwner implements AutoCloseable {
     private static final ConcurrentHashMap<Long, State> OWNERS = new ConcurrentHashMap<>();
     private static final AtomicLong NEXT_ID = new AtomicLong(1);
+    private static final ThreadLocal<AtomicReference<Throwable>> CALL_FAILURE = new ThreadLocal<>();
     static final MemorySegment RETAIN =
             stub(MethodHandles.lookup(), "retain", void.class, FunctionDescriptor.ofVoid(ADDRESS), MemorySegment.class);
     static final MemorySegment RELEASE = stub(
@@ -57,7 +59,26 @@ final class NativeCallbackOwner implements AutoCloseable {
     static int failed(MemorySegment token, Throwable failure) {
         State state = OWNERS.get(token.address());
         if (state != null) state.failure.compareAndSet(null, failure);
+        var current = CALL_FAILURE.get();
+        if (current != null) current.compareAndSet(null, failure);
         return 5;
+    }
+
+    // Synchronous invocation scope also works for handles resolved from a native registry.
+    // Restore an enclosing scope when a callback invokes another independent native model.
+    static <T> T invoke(Supplier<T> operation) {
+        var previous = CALL_FAILURE.get();
+        var current = new AtomicReference<Throwable>();
+        CALL_FAILURE.set(current);
+        try {
+            return operation.get();
+        } catch (RuntimeException | Error failure) {
+            if (current.get() != null) throw new IllegalStateException("native host callback failed", current.get());
+            throw failure;
+        } finally {
+            if (previous == null) CALL_FAILURE.remove();
+            else CALL_FAILURE.set(previous);
+        }
     }
 
     void rethrowFailure(String message) {

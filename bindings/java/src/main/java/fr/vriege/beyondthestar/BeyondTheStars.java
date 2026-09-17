@@ -27,6 +27,7 @@ import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigation;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
+import fr.vriege.beyondthestar.navigation.models.MotionModels;
 import fr.vriege.beyondthestar.navigation.movement.MovementController;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
@@ -136,6 +137,12 @@ public final class BeyondTheStars {
      */
     public QueryCapabilities queryCapabilities(long domain) {
         return NativeQueryCapabilities.read((output, arena) -> nativeFunctions.queryCapabilities(domain, output));
+    }
+
+    /** Returns model factories and registries backed by this runtime.
+     * @return dynamics factories */
+    public MotionModels motionModels() {
+        return new MotionModels(nativeFunctions);
     }
 
     private final NativeFunctions nativeFunctions;

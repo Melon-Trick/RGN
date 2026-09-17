@@ -1,0 +1,33 @@
+"""Detect missing fields/setters in the motion configuration parity gate itself."""
+import unittest
+from unittest.mock import patch
+
+import check_java_api_parity as parity
+
+
+class ConfigurationParityTest(unittest.TestCase):
+    def test_current_contracts(self):
+        self.assertTrue(parity.audit()["passed"])
+
+    def test_removed_configuration_fields_and_setters(self):
+        read = parity.source
+        mutations = (
+            ("SixDofMotionConfig.java", "float gravityScale", "float unknownScale"),
+            ("SixDofMotionSetup.java", " gravityScale(", " unknownScale("),
+            ("motion_model_setup.h", "& gravityScale(", "& unknownScale("),
+            ("native_api.h", "float gravity_scale;", "float unknown_scale;"),
+        )
+        for filename, before, after in mutations:
+            with self.subTest(filename=filename):
+                def changed(path):
+                    text = read(path)
+                    if path.name == filename:
+                        self.assertIn(before, text)
+                        return text.replace(before, after)
+                    return text
+                with patch.object(parity, "source", changed):
+                    self.assertFalse(parity.audit()["passed"])
+
+
+if __name__ == "__main__":
+    unittest.main()

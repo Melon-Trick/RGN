@@ -276,55 +276,6 @@ typedef struct BtsPluginActionDescriptor {
     BtsPluginActionCancelFunction cancel;
 } BtsPluginActionDescriptor;
 
-typedef struct BtsPluginTransform {
-    BtsVec3 translation;
-    BtsVec3 forward;
-    BtsVec3 up;
-} BtsPluginTransform;
-
-typedef struct BtsPluginMotionState {
-    uint32_t struct_size;
-    uint32_t struct_version;
-    BtsPluginTransform transform;
-    BtsVec3 linear_velocity;
-    BtsVec3 angular_velocity;
-    float engine_speed_radians;
-    int32_t gear;
-} BtsPluginMotionState;
-
-typedef struct BtsPluginMotionControl {
-    uint32_t struct_size;
-    uint32_t struct_version;
-    float throttle;
-    float brake;
-    float steering;
-    float pitch;
-    float yaw;
-    float roll;
-    float lift;
-} BtsPluginMotionControl;
-
-typedef struct BtsPluginMotionEnvironment {
-    uint32_t struct_size;
-    uint32_t struct_version;
-    BtsVec3 gravity;
-    BtsVec3 surface_normal;
-    float surface_friction;
-    float fluid_density;
-    uint32_t grounded;
-} BtsPluginMotionEnvironment;
-
-typedef struct BtsPluginMotionStep {
-    uint32_t struct_size;
-    uint32_t struct_version;
-    BtsPluginMotionState state;
-    BtsVec3 linear_acceleration;
-    BtsVec3 angular_acceleration;
-    float traction_usage;
-    float rollover_risk;
-    uint32_t stalled;
-} BtsPluginMotionStep;
-
 typedef BtsPluginStatus(BTS_PLUGIN_CALL* BtsPluginMotionStepFunction)(
     void* user_data,
     const BtsPluginMotionState* state,

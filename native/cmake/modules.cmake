@@ -223,7 +223,7 @@ bts_add_native_module(bts_engine PRODUCT
 bts_add_native_module(bts_c_api
     BOUNDARY c_api
     OWNS ffi
-    DEPENDS foundation world planning providers observability runtime registry engine motion
+    DEPENDS foundation world planning providers observability runtime registry engine motion plugins
     OPTIONAL_DEPENDS ground ground_streaming avoidance
     SOURCES ${BEYONDTHESTARS_NATIVE_C_API_SOURCES})
 target_compile_definitions(bts_c_api PRIVATE

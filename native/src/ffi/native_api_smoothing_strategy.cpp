@@ -1,4 +1,5 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/retained_host_callback.h>
 #include <beyond_the_stars/motion/trajectory/smoothing_strategy.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
@@ -6,20 +7,11 @@
 #include <vector>
 
 namespace {
-class HostSmoothing final {
+class HostSmoothing final
+    : private beyond_the_stars::ffi_detail::RetainedHostCallback<BtsSmoothingStrategySettings> {
 public:
-    explicit HostSmoothing(BtsSmoothingStrategySettings settings) : settings_(settings) {
-        if (settings_.retain)
-            settings_.retain(settings_.user_data);
-    }
-    HostSmoothing(const HostSmoothing&) = delete;
-    HostSmoothing& operator=(const HostSmoothing&) = delete;
-    HostSmoothing(HostSmoothing&&) = delete;
-    HostSmoothing& operator=(HostSmoothing&&) = delete;
-    ~HostSmoothing() {
-        if (settings_.release)
-            settings_.release(settings_.user_data);
-    }
+    explicit HostSmoothing(BtsSmoothingStrategySettings settings)
+        : RetainedHostCallback(settings) {}
     bool propose(const beyond_the_stars::SmoothingContext& context,
                  std::span<beyond_the_stars::Vec3> points) const {
         using beyond_the_stars::ffi_detail::convert;
@@ -50,9 +42,6 @@ public:
             points[i] = convert(output[i]);
         return true;
     }
-
-private:
-    BtsSmoothingStrategySettings settings_;
 };
 } // namespace
 
@@ -65,8 +54,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_smoothing_strategy_create(
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null smoothing output");
     *output = nullptr;
     if (!validStructure(settings, sizeof(BtsSmoothingStrategySettings)) || !settings->propose
-        || (!!settings->retain != !!settings->release)
-        || (settings->user_data && !settings->retain))
+        || !validCallbackOwnership(*settings))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid smoothing callbacks or ownership");
     return protect([&]() -> BtsNavigationStatus {
         auto host = std::make_shared<HostSmoothing>(*settings);

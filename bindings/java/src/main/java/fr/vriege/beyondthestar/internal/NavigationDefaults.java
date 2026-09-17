@@ -6,6 +6,63 @@ public final class NavigationDefaults {
 
     private NavigationDefaults() {}
 
+    public static final class Motion {
+        private Motion() {}
+
+        public static final class GroundVehicle {
+            public static final float MASS = 1400.0F;
+            public static final float WHEEL_BASE = 2.7F;
+            public static final float TRACK_WIDTH = 1.6F;
+            public static final float CENTER_OF_MASS_HEIGHT = 0.55F;
+            public static final float WHEEL_RADIUS = 0.32F;
+            public static final float MAXIMUM_ENGINE_FORCE = 9000.0F;
+            public static final float MAXIMUM_BRAKE_FORCE = 14000.0F;
+            public static final float AERODYNAMIC_DRAG = 0.42F;
+            public static final float ROLLING_RESISTANCE = 180.0F;
+            public static final float MAXIMUM_STEERING_RADIANS = 0.6F;
+            public static final float FINAL_DRIVE_RATIO = 3.42F;
+            public static final float IDLE_ENGINE_SPEED = 83.7758F;
+            public static final float REDLINE_ENGINE_SPEED = 733.038F;
+            public static final float GEAR_RATIO1 = 3.2F;
+            public static final float GEAR_RATIO2 = 2.1F;
+            public static final float GEAR_RATIO3 = 1.5F;
+            public static final float GEAR_RATIO4 = 1.15F;
+            public static final float GEAR_RATIO5 = 0.92F;
+            public static final float GEAR_RATIO6 = 0.75F;
+
+            private GroundVehicle() {}
+        }
+
+        public static final class SixDof {
+            public static final float MASS = 1000.0F;
+            public static final float MAXIMUM_THRUST = 20000.0F;
+            public static final float MAXIMUM_LIFT = 18000.0F;
+            public static final float WING_AREA = 16.0F;
+            public static final float LIFT_COEFFICIENT = 0.8F;
+            public static final float DRAG_COEFFICIENT = 0.04F;
+            public static final float STALL_SPEED = 18.0F;
+            public static final float GRAVITY_SCALE = 1.0F;
+            public static final float INERTIA_X = 2000.0F;
+            public static final float INERTIA_Y = 3000.0F;
+            public static final float INERTIA_Z = 4000.0F;
+            public static final float MAXIMUM_CONTROL_TORQUE_X = 8000.0F;
+            public static final float MAXIMUM_CONTROL_TORQUE_Y = 8000.0F;
+            public static final float MAXIMUM_CONTROL_TORQUE_Z = 6000.0F;
+
+            private SixDof() {}
+        }
+
+        public static final class Environment {
+            public static final float SURFACE_FRICTION = 1.0F;
+            public static final float FLUID_DENSITY = 1.225F;
+            public static final float GRAVITY_X = 0.0F;
+            public static final float GRAVITY_Y = 0.0F;
+            public static final float GRAVITY_Z = -9.80665F;
+
+            private Environment() {}
+        }
+    }
+
     public static final class Inspection {
         private Inspection() {}
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail on unmapped C dispatch entries and avoidance/inspection configuration fields.
+"""Fail on unmapped C dispatch entries and avoidance, motion and inspection configuration fields.
 
 This declaration guard complements native ABI-layout and FFM behavior tests. It does
 not infer that every C++ subsystem already has a C ABI, or prove algorithm correctness.
@@ -59,29 +59,42 @@ def audit() -> dict:
         matches = sorted(set(qualified.findall(executable_java(source(path)))))
         failures.extend(f"Use an import in {path.relative_to(JAVA)}: {name}" for name in matches)
 
-    settings = source(NATIVE / "motion/avoidance/avoidance_settings.h")
+    families = (
+        ("motion/avoidance/avoidance_settings.h", "avoidance", SETTINGS, {"radius": "shape"}),
+        ("motion/models/navigation_motion_model.h", "models", {
+            "GroundVehicleMotionSettings": ("GroundVehicleMotionConfig", "GroundVehicleMotionSetup", "GroundVehicleMotionSettings"),
+            "SixDofMotionSettings": ("SixDofMotionConfig", "SixDofMotionSetup", "SixDofMotionSettings"),
+        }, {}),
+    )
     configurations = {}
-    for native, (record, setup, abi) in SETTINGS.items():
-        # Policy fields precede the validation methods; initializer wrapping is immaterial.
-        declarations = block(settings, f"struct {native} {{", "[[nodiscard]]")
-        fields = set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*(?:\{|;)", declarations, re.MULTILINE))
-        record_source = source(JAVA / f"navigation/avoidance/{record}.java")
-        components = block(record_source, f"public record {record}(", ")")
-        java_fields = set(re.findall(r"\b\w+\s+(\w+)\s*(?:,|$)", components))
-        # C++'s optional sphere shorthand is represented by the explicit shared shape value.
-        expected = {"shape" if field == "radius" else field for field in fields}
-        if expected != java_fields:
-            failures.append(f"{native}/{record} fields differ: {sorted(expected ^ java_fields)}")
-        setup_source = executable_java(source(JAVA / f"navigation/avoidance/{setup}.java"))
-        setters = set(re.findall(r"public\s+" + setup + r"\s+(\w+)\s*\(", setup_source))
-        if java_fields != setters:
-            failures.append(f"{setup} setters differ from {record}: {sorted(java_fields ^ setters)}")
-        c_fields = block(header, f"typedef struct Bts{abi} {{", f"}} Bts{abi};")
-        for field in java_fields:
-            snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
-            if not re.search(r"\b" + snake + r"\s*;", c_fields):
-                failures.append(f"{record}.{field} has no Bts{abi} field")
-        configurations[native] = {"java": record, "fields": sorted(fields), "sphere_alias": "radius -> shape.radius" if "radius" in fields else None}
+    for settings_header, package, definitions, aliases in families:
+        settings = source(NATIVE / settings_header)
+        for native, (record, setup, abi) in definitions.items():
+            # Policy fields precede the validation methods; initializer wrapping is immaterial.
+            declarations = block(settings, f"struct {native} {{", "[[nodiscard]]")
+            fields = set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*(?:\{|;)", declarations, re.MULTILINE))
+            record_source = source(JAVA / f"navigation/{package}/{record}.java")
+            components = block(record_source, f"public record {record}(", ")")
+            java_fields = set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", components))
+            # C++'s optional sphere shorthand is represented by the explicit shared shape value.
+            expected = {aliases.get(field, field) for field in fields}
+            if expected != java_fields:
+                failures.append(f"{native}/{record} fields differ: {sorted(expected ^ java_fields)}")
+            setup_source = executable_java(source(JAVA / f"navigation/{package}/{setup}.java"))
+            setters = set(re.findall(r"public\s+" + setup + r"\s+(\w+)\s*\(", setup_source))
+            if java_fields != setters:
+                failures.append(f"{setup} setters differ from {record}: {sorted(java_fields ^ setters)}")
+            if package == "models":
+                native_setup = source(NATIVE / "motion/models/motion_model_setup.h")
+                native_setters = set(re.findall(r"\b" + setup + r"\s*&\s*(\w+)\s*\(", native_setup))
+                if native_setters != java_fields:
+                    failures.append(f"{setup} C++/Java setters differ: {sorted(native_setters ^ java_fields)}")
+            c_fields = block(header, f"typedef struct Bts{abi} {{", f"}} Bts{abi};")
+            for field in java_fields:
+                snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
+                if not re.search(r"\b" + snake + r"\s*;", c_fields):
+                    failures.append(f"{record}.{field} has no Bts{abi} field")
+            configurations[native] = {"java": record, "fields": sorted(fields), "sphere_alias": "radius -> shape.radius" if "radius" in fields else None}
     inspection = source(NATIVE / "navigation/foundation/navigation_inspection.h")
     layer_block = block(inspection, "enum class InspectionLayer", "};")
     native_layers = {re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper(): 1 << int(bit)
@@ -124,7 +137,7 @@ def audit() -> dict:
             "query_features": expected_features,
             "inspection": {"layers": native_layers, "fields": sorted(inspection_fields)},
             "java_helpers": len(methods), "configurations": configurations, "failures": failures,
-            "scope": "C dispatch, query feature identities, avoidance policies and inspection requests/layers; runtime semantics require the FFM suite; other C++ families remain under ARCH-001."}
+            "scope": "C dispatch, query feature identities, avoidance/motion model configurations and inspection requests/layers; runtime semantics require the FFM suite; other C++ families remain under ARCH-001."}
 
 
 def main() -> int:
@@ -137,7 +150,7 @@ def main() -> int:
         args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     for failure in result["failures"]:
         print(failure)
-    print(f"Java parity: {result['c_dispatch_entries']} C entries, {len(result['configurations'])} avoidance policies; "
+    print(f"Java parity: {result['c_dispatch_entries']} C entries, {len(result['configurations'])} configurations; "
           + ("passed" if result["passed"] else "FAILED"))
     return 0 if result["passed"] else 1
 

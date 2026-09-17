@@ -4,6 +4,44 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 
 | Key | Type | Default | Range | Unit | Class | Description |
 |---|---:|---:|---:|---|---|---|
+| `motion.groundVehicle.mass` | float | `1400.0` | - | kg | setting | groundVehicle motion model mass; shared native and Java default. |
+| `motion.groundVehicle.wheelBase` | float | `2.7` | - | m | setting | groundVehicle motion model wheelBase; shared native and Java default. |
+| `motion.groundVehicle.trackWidth` | float | `1.6` | - | m | setting | groundVehicle motion model trackWidth; shared native and Java default. |
+| `motion.groundVehicle.centerOfMassHeight` | float | `0.55` | - | m | setting | groundVehicle motion model centerOfMassHeight; shared native and Java default. |
+| `motion.groundVehicle.wheelRadius` | float | `0.32` | - | m | setting | groundVehicle motion model wheelRadius; shared native and Java default. |
+| `motion.groundVehicle.maximumEngineForce` | float | `9000.0` | - | N | setting | groundVehicle motion model maximumEngineForce; shared native and Java default. |
+| `motion.groundVehicle.maximumBrakeForce` | float | `14000.0` | - | N | setting | groundVehicle motion model maximumBrakeForce; shared native and Java default. |
+| `motion.groundVehicle.aerodynamicDrag` | float | `0.42` | - | N/(m/s)^2 | setting | groundVehicle motion model aerodynamicDrag; shared native and Java default. |
+| `motion.groundVehicle.rollingResistance` | float | `180.0` | - | N | setting | groundVehicle motion model rollingResistance; shared native and Java default. |
+| `motion.groundVehicle.maximumSteeringRadians` | float | `0.6` | - | rad | setting | groundVehicle motion model maximumSteeringRadians; shared native and Java default. |
+| `motion.groundVehicle.finalDriveRatio` | float | `3.42` | - | ratio | setting | groundVehicle motion model finalDriveRatio; shared native and Java default. |
+| `motion.groundVehicle.idleEngineSpeed` | float | `83.7758` | - | rad/s | setting | groundVehicle motion model idleEngineSpeed; shared native and Java default. |
+| `motion.groundVehicle.redlineEngineSpeed` | float | `733.038` | - | rad/s | setting | groundVehicle motion model redlineEngineSpeed; shared native and Java default. |
+| `motion.groundVehicle.gearRatio1` | float | `3.2` | - | ratio | setting | groundVehicle motion model gearRatio1; shared native and Java default. |
+| `motion.groundVehicle.gearRatio2` | float | `2.1` | - | ratio | setting | groundVehicle motion model gearRatio2; shared native and Java default. |
+| `motion.groundVehicle.gearRatio3` | float | `1.5` | - | ratio | setting | groundVehicle motion model gearRatio3; shared native and Java default. |
+| `motion.groundVehicle.gearRatio4` | float | `1.15` | - | ratio | setting | groundVehicle motion model gearRatio4; shared native and Java default. |
+| `motion.groundVehicle.gearRatio5` | float | `0.92` | - | ratio | setting | groundVehicle motion model gearRatio5; shared native and Java default. |
+| `motion.groundVehicle.gearRatio6` | float | `0.75` | - | ratio | setting | groundVehicle motion model gearRatio6; shared native and Java default. |
+| `motion.sixDof.mass` | float | `1000.0` | - | kg | setting | sixDof motion model mass; shared native and Java default. |
+| `motion.sixDof.maximumThrust` | float | `20000.0` | - | N | setting | sixDof motion model maximumThrust; shared native and Java default. |
+| `motion.sixDof.maximumLift` | float | `18000.0` | - | N | setting | sixDof motion model maximumLift; shared native and Java default. |
+| `motion.sixDof.wingArea` | float | `16.0` | - | m^2 | setting | sixDof motion model wingArea; shared native and Java default. |
+| `motion.sixDof.liftCoefficient` | float | `0.8` | - | ratio | setting | sixDof motion model liftCoefficient; shared native and Java default. |
+| `motion.sixDof.dragCoefficient` | float | `0.04` | - | ratio | setting | sixDof motion model dragCoefficient; shared native and Java default. |
+| `motion.sixDof.stallSpeed` | float | `18.0` | - | m/s | setting | sixDof motion model stallSpeed; shared native and Java default. |
+| `motion.sixDof.gravityScale` | float | `1.0` | - | ratio | setting | sixDof motion model gravityScale; shared native and Java default. |
+| `motion.sixDof.inertiaX` | float | `2000.0` | - | kg*m^2 | setting | sixDof motion model inertiaX; shared native and Java default. |
+| `motion.sixDof.inertiaY` | float | `3000.0` | - | kg*m^2 | setting | sixDof motion model inertiaY; shared native and Java default. |
+| `motion.sixDof.inertiaZ` | float | `4000.0` | - | kg*m^2 | setting | sixDof motion model inertiaZ; shared native and Java default. |
+| `motion.sixDof.maximumControlTorqueX` | float | `8000.0` | - | N*m | setting | sixDof motion model maximumControlTorqueX; shared native and Java default. |
+| `motion.sixDof.maximumControlTorqueY` | float | `8000.0` | - | N*m | setting | sixDof motion model maximumControlTorqueY; shared native and Java default. |
+| `motion.sixDof.maximumControlTorqueZ` | float | `6000.0` | - | N*m | setting | sixDof motion model maximumControlTorqueZ; shared native and Java default. |
+| `motion.environment.surfaceFriction` | float | `1.0` | - | ratio | setting | environment motion model surfaceFriction; shared native and Java default. |
+| `motion.environment.fluidDensity` | float | `1.225` | - | kg/m^3 | setting | environment motion model fluidDensity; shared native and Java default. |
+| `motion.environment.gravityX` | float | `0.0` | - | m/s^2 | setting | environment motion model gravityX; shared native and Java default. |
+| `motion.environment.gravityY` | float | `0.0` | - | m/s^2 | setting | environment motion model gravityY; shared native and Java default. |
+| `motion.environment.gravityZ` | float | `-9.80665` | - | m/s^2 | setting | environment motion model gravityZ; shared native and Java default. |
 | `inspection.capture.maximumPrimitives` | uint64 | `100000` | 0 .. 2147483647 | primitives | soft_limit | Shared inspection output limit; zero queries metadata without copying geometry. |
 | `inspection.capture.maximumWorkItems` | uint64 | `1000000` | 0 .. 2147483647 | items | soft_limit | Maximum native inspection items visited, including items that emit no geometry. |
 | `inspection.capture.maximumScratchBytes` | uint64 | `67108864` | 0 .. 2147483647 | bytes | soft_limit | Maximum temporary dynamic storage during inspection; output has its own primitive limit. |

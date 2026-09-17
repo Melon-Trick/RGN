@@ -2,11 +2,107 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.32. */
+/** Canonical 64-bit memory contract for native ABI 1.39. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
     private NativeAbi() {}
+
+    public static final class MotionState {
+        public static final int SIZE = 76;
+        public static final long TRANSFORM = 8;
+        public static final long LINEAR_VELOCITY = 44;
+        public static final long ANGULAR_VELOCITY = 56;
+        public static final long ENGINE_SPEED_RADIANS = 68;
+        public static final long GEAR = 72;
+
+        private MotionState() {}
+    }
+
+    public static final class MotionControl {
+        public static final int SIZE = 36;
+        public static final long THROTTLE = 8;
+        public static final long BRAKE = 12;
+        public static final long STEERING = 16;
+        public static final long PITCH = 20;
+        public static final long YAW = 24;
+        public static final long ROLL = 28;
+        public static final long LIFT = 32;
+
+        private MotionControl() {}
+    }
+
+    public static final class MotionEnvironment {
+        public static final int SIZE = 44;
+        public static final long GRAVITY = 8;
+        public static final long SURFACE_NORMAL = 20;
+        public static final long SURFACE_FRICTION = 32;
+        public static final long FLUID_DENSITY = 36;
+        public static final long GROUNDED = 40;
+
+        private MotionEnvironment() {}
+    }
+
+    public static final class MotionStep {
+        public static final int SIZE = 120;
+        public static final long STATE = 8;
+        public static final long LINEAR_ACCELERATION = 84;
+        public static final long ANGULAR_ACCELERATION = 96;
+        public static final long TRACTION_USAGE = 108;
+        public static final long ROLLOVER_RISK = 112;
+        public static final long STALLED = 116;
+
+        private MotionStep() {}
+    }
+
+    public static final class MotionModelSettings {
+        public static final int SIZE = 56;
+        public static final long NAME = 8;
+        public static final long NAME_SIZE = 16;
+        public static final long USER_DATA = 24;
+        public static final long STEP = 32;
+        public static final long RETAIN = 40;
+        public static final long RELEASE = 48;
+
+        private MotionModelSettings() {}
+    }
+
+    public static final class GroundVehicleMotionSettings {
+        public static final int SIZE = 80;
+        public static final long MASS = 8;
+        public static final long WHEEL_BASE = 12;
+        public static final long TRACK_WIDTH = 16;
+        public static final long CENTER_OF_MASS_HEIGHT = 20;
+        public static final long WHEEL_RADIUS = 24;
+        public static final long MAXIMUM_ENGINE_FORCE = 28;
+        public static final long MAXIMUM_BRAKE_FORCE = 32;
+        public static final long AERODYNAMIC_DRAG = 36;
+        public static final long ROLLING_RESISTANCE = 40;
+        public static final long MAXIMUM_STEERING_RADIANS = 44;
+        public static final long FINAL_DRIVE_RATIO = 48;
+        public static final long IDLE_ENGINE_SPEED = 52;
+        public static final long REDLINE_ENGINE_SPEED = 56;
+        public static final long GEAR_RATIOS = 64;
+        public static final long GEAR_COUNT = 72;
+
+        private GroundVehicleMotionSettings() {}
+    }
+
+    public static final class SixDofMotionSettings {
+        public static final int SIZE = 64;
+        public static final long MASS = 8;
+        public static final long INERTIA = 12;
+        public static final long MAXIMUM_THRUST = 24;
+        public static final long MAXIMUM_LIFT = 28;
+        public static final long WING_AREA = 32;
+        public static final long LIFT_COEFFICIENT = 36;
+        public static final long DRAG_COEFFICIENT = 40;
+        public static final long MAXIMUM_CONTROL_TORQUE = 44;
+        public static final long STALL_SPEED = 56;
+        public static final long GRAVITY_SCALE = 60;
+
+        private SixDofMotionSettings() {}
+    }
 
     public static final class Collision {
         public static final long USER_DATA = 8;
@@ -51,7 +147,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1200;
+        public static final int NATIVE_API = 1304;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -493,6 +589,19 @@ public final class NativeAbi {
         public static final long SMOOTHING_STRATEGY_DESTROY = 1176;
         public static final long TRAJECTORY_CREATE_CUSTOM = 1184;
         public static final long MOVEMENT_SET_TRAJECTORY_CUSTOM = 1192;
+        public static final long MOTION_MODEL_GROUND_VEHICLE = 1200;
+        public static final long MOTION_MODEL_SIX_DOF = 1208;
+        public static final long MOTION_MODEL_CUSTOM = 1216;
+        public static final long MOTION_MODEL_DESTROY = 1224;
+        public static final long MOTION_MODEL_STEP = 1232;
+        public static final long MOTION_MODEL_REGISTRY_CREATE = 1240;
+        public static final long MOTION_MODEL_REGISTRY_DESTROY = 1248;
+        public static final long MOTION_MODEL_REGISTRY_REGISTER = 1256;
+        public static final long MOTION_MODEL_REGISTRY_UNREGISTER = 1264;
+        public static final long MOTION_MODEL_REGISTRY_RESOLVE = 1272;
+        public static final long MOTION_MODEL_REGISTRY_COPY_IDS = 1280;
+        public static final long MOTION_MODEL_COPY_NAME = 1296;
+        public static final long MOTION_MODEL_REGISTRY_CLEAR = 1288;
 
         private Api() {}
     }
@@ -1467,6 +1576,96 @@ public final class NativeAbi {
                 entry("BtsSmoothingStrategySettings.retain", SmoothingStrategySettings.RETAIN),
                 entry("BtsSmoothingStrategySettings.release", SmoothingStrategySettings.RELEASE),
                 entry("BtsMovementControllerSettings.custom_smoothing", ControllerConfig.CUSTOM_SMOOTHING),
+                entry("BtsMotionState.size", MotionState.SIZE),
+                entry("BtsMotionState.transform", MotionState.TRANSFORM),
+                entry("BtsMotionState.linear_velocity", MotionState.LINEAR_VELOCITY),
+                entry("BtsMotionState.angular_velocity", MotionState.ANGULAR_VELOCITY),
+                entry("BtsMotionState.engine_speed_radians", MotionState.ENGINE_SPEED_RADIANS),
+                entry("BtsMotionState.gear", MotionState.GEAR),
+                entry("BtsMotionControl.size", MotionControl.SIZE),
+                entry("BtsMotionControl.throttle", MotionControl.THROTTLE),
+                entry("BtsMotionControl.brake", MotionControl.BRAKE),
+                entry("BtsMotionControl.steering", MotionControl.STEERING),
+                entry("BtsMotionControl.pitch", MotionControl.PITCH),
+                entry("BtsMotionControl.yaw", MotionControl.YAW),
+                entry("BtsMotionControl.roll", MotionControl.ROLL),
+                entry("BtsMotionControl.lift", MotionControl.LIFT),
+                entry("BtsMotionEnvironment.size", MotionEnvironment.SIZE),
+                entry("BtsMotionEnvironment.gravity", MotionEnvironment.GRAVITY),
+                entry("BtsMotionEnvironment.surface_normal", MotionEnvironment.SURFACE_NORMAL),
+                entry("BtsMotionEnvironment.surface_friction", MotionEnvironment.SURFACE_FRICTION),
+                entry("BtsMotionEnvironment.fluid_density", MotionEnvironment.FLUID_DENSITY),
+                entry("BtsMotionEnvironment.grounded", MotionEnvironment.GROUNDED),
+                entry("BtsMotionStep.size", MotionStep.SIZE),
+                entry("BtsMotionStep.state", MotionStep.STATE),
+                entry("BtsMotionStep.linear_acceleration", MotionStep.LINEAR_ACCELERATION),
+                entry("BtsMotionStep.angular_acceleration", MotionStep.ANGULAR_ACCELERATION),
+                entry("BtsMotionStep.traction_usage", MotionStep.TRACTION_USAGE),
+                entry("BtsMotionStep.rollover_risk", MotionStep.ROLLOVER_RISK),
+                entry("BtsMotionStep.stalled", MotionStep.STALLED),
+                entry("BtsMotionModelSettings.size", MotionModelSettings.SIZE),
+                entry("BtsMotionModelSettings.name", MotionModelSettings.NAME),
+                entry("BtsMotionModelSettings.name_size", MotionModelSettings.NAME_SIZE),
+                entry("BtsMotionModelSettings.user_data", MotionModelSettings.USER_DATA),
+                entry("BtsMotionModelSettings.step", MotionModelSettings.STEP),
+                entry("BtsMotionModelSettings.retain", MotionModelSettings.RETAIN),
+                entry("BtsMotionModelSettings.release", MotionModelSettings.RELEASE),
+                entry("BtsGroundVehicleMotionSettings.size", GroundVehicleMotionSettings.SIZE),
+                entry("BtsGroundVehicleMotionSettings.mass", GroundVehicleMotionSettings.MASS),
+                entry("BtsGroundVehicleMotionSettings.wheel_base", GroundVehicleMotionSettings.WHEEL_BASE),
+                entry("BtsGroundVehicleMotionSettings.track_width", GroundVehicleMotionSettings.TRACK_WIDTH),
+                entry(
+                        "BtsGroundVehicleMotionSettings.center_of_mass_height",
+                        GroundVehicleMotionSettings.CENTER_OF_MASS_HEIGHT),
+                entry("BtsGroundVehicleMotionSettings.wheel_radius", GroundVehicleMotionSettings.WHEEL_RADIUS),
+                entry(
+                        "BtsGroundVehicleMotionSettings.maximum_engine_force",
+                        GroundVehicleMotionSettings.MAXIMUM_ENGINE_FORCE),
+                entry(
+                        "BtsGroundVehicleMotionSettings.maximum_brake_force",
+                        GroundVehicleMotionSettings.MAXIMUM_BRAKE_FORCE),
+                entry("BtsGroundVehicleMotionSettings.aerodynamic_drag", GroundVehicleMotionSettings.AERODYNAMIC_DRAG),
+                entry(
+                        "BtsGroundVehicleMotionSettings.rolling_resistance",
+                        GroundVehicleMotionSettings.ROLLING_RESISTANCE),
+                entry(
+                        "BtsGroundVehicleMotionSettings.maximum_steering_radians",
+                        GroundVehicleMotionSettings.MAXIMUM_STEERING_RADIANS),
+                entry(
+                        "BtsGroundVehicleMotionSettings.final_drive_ratio",
+                        GroundVehicleMotionSettings.FINAL_DRIVE_RATIO),
+                entry(
+                        "BtsGroundVehicleMotionSettings.idle_engine_speed",
+                        GroundVehicleMotionSettings.IDLE_ENGINE_SPEED),
+                entry(
+                        "BtsGroundVehicleMotionSettings.redline_engine_speed",
+                        GroundVehicleMotionSettings.REDLINE_ENGINE_SPEED),
+                entry("BtsGroundVehicleMotionSettings.gear_ratios", GroundVehicleMotionSettings.GEAR_RATIOS),
+                entry("BtsGroundVehicleMotionSettings.gear_count", GroundVehicleMotionSettings.GEAR_COUNT),
+                entry("BtsSixDofMotionSettings.size", SixDofMotionSettings.SIZE),
+                entry("BtsSixDofMotionSettings.mass", SixDofMotionSettings.MASS),
+                entry("BtsSixDofMotionSettings.inertia", SixDofMotionSettings.INERTIA),
+                entry("BtsSixDofMotionSettings.maximum_thrust", SixDofMotionSettings.MAXIMUM_THRUST),
+                entry("BtsSixDofMotionSettings.maximum_lift", SixDofMotionSettings.MAXIMUM_LIFT),
+                entry("BtsSixDofMotionSettings.wing_area", SixDofMotionSettings.WING_AREA),
+                entry("BtsSixDofMotionSettings.lift_coefficient", SixDofMotionSettings.LIFT_COEFFICIENT),
+                entry("BtsSixDofMotionSettings.drag_coefficient", SixDofMotionSettings.DRAG_COEFFICIENT),
+                entry("BtsSixDofMotionSettings.maximum_control_torque", SixDofMotionSettings.MAXIMUM_CONTROL_TORQUE),
+                entry("BtsSixDofMotionSettings.stall_speed", SixDofMotionSettings.STALL_SPEED),
+                entry("BtsSixDofMotionSettings.gravity_scale", SixDofMotionSettings.GRAVITY_SCALE),
+                entry("BtsNativeApi.motion_model_ground_vehicle", Api.MOTION_MODEL_GROUND_VEHICLE),
+                entry("BtsNativeApi.motion_model_six_dof", Api.MOTION_MODEL_SIX_DOF),
+                entry("BtsNativeApi.motion_model_custom", Api.MOTION_MODEL_CUSTOM),
+                entry("BtsNativeApi.motion_model_destroy", Api.MOTION_MODEL_DESTROY),
+                entry("BtsNativeApi.motion_model_step", Api.MOTION_MODEL_STEP),
+                entry("BtsNativeApi.motion_model_registry_create", Api.MOTION_MODEL_REGISTRY_CREATE),
+                entry("BtsNativeApi.motion_model_registry_destroy", Api.MOTION_MODEL_REGISTRY_DESTROY),
+                entry("BtsNativeApi.motion_model_registry_register", Api.MOTION_MODEL_REGISTRY_REGISTER),
+                entry("BtsNativeApi.motion_model_registry_unregister", Api.MOTION_MODEL_REGISTRY_UNREGISTER),
+                entry("BtsNativeApi.motion_model_registry_resolve", Api.MOTION_MODEL_REGISTRY_RESOLVE),
+                entry("BtsNativeApi.motion_model_registry_copy_ids", Api.MOTION_MODEL_REGISTRY_COPY_IDS),
+                entry("BtsNativeApi.motion_model_copy_name", Api.MOTION_MODEL_COPY_NAME),
+                entry("BtsNativeApi.motion_model_registry_clear", Api.MOTION_MODEL_REGISTRY_CLEAR),
                 entry("BtsNativeApi.smoothing_strategy_create", Api.SMOOTHING_STRATEGY_CREATE),
                 entry("BtsNativeApi.smoothing_strategy_destroy", Api.SMOOTHING_STRATEGY_DESTROY),
                 entry("BtsNativeApi.trajectory_create_custom", Api.TRAJECTORY_CREATE_CUSTOM),

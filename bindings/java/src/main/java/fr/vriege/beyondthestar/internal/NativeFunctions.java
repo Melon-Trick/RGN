@@ -25,9 +25,22 @@ import java.util.Objects;
 /** Strongly typed downcalls for ABI 1.37. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 38;
+    private static final int REQUIRED_ABI_MINOR = 39;
 
     private final Path library;
+    private final MethodHandle motionModelCopyName;
+    private final MethodHandle motionModelGroundVehicle;
+    private final MethodHandle motionModelSixDof;
+    private final MethodHandle motionModelCustom;
+    private final MethodHandle motionModelDestroy;
+    private final MethodHandle motionModelStep;
+    private final MethodHandle motionModelRegistryCreate;
+    private final MethodHandle motionModelRegistryDestroy;
+    private final MethodHandle motionModelRegistryRegister;
+    private final MethodHandle motionModelRegistryUnregister;
+    private final MethodHandle motionModelRegistryResolve;
+    private final MethodHandle motionModelRegistryCopyIds;
+    private final MethodHandle motionModelRegistryClear;
     private final MethodHandle smoothingStrategyCreate, smoothingStrategyDestroy;
     private final MethodHandle trajectoryCreateCustom, movementSetTrajectoryCustom;
     private final MethodHandle queryPolicyCreate;
@@ -347,6 +360,33 @@ public final class NativeFunctions {
         groundDestroy = bind(linker, dispatch, NativeAbi.Api.GROUND_DESTROY, ofVoid(ADDRESS));
         groundGetInfo = bind(linker, dispatch, NativeAbi.Api.GROUND_GET_INFO, ofInt(ADDRESS, ADDRESS));
         groundFindPath = bind(linker, dispatch, NativeAbi.Api.GROUND_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        motionModelCopyName = bind(
+                linker, dispatch, NativeAbi.Api.MOTION_MODEL_COPY_NAME, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        motionModelGroundVehicle =
+                bind(linker, dispatch, NativeAbi.Api.MOTION_MODEL_GROUND_VEHICLE, ofInt(ADDRESS, ADDRESS));
+        motionModelSixDof = bind(linker, dispatch, NativeAbi.Api.MOTION_MODEL_SIX_DOF, ofInt(ADDRESS, ADDRESS));
+        motionModelCustom = bind(linker, dispatch, NativeAbi.Api.MOTION_MODEL_CUSTOM, ofInt(ADDRESS, ADDRESS));
+        motionModelDestroy = bind(linker, dispatch, NativeAbi.Api.MOTION_MODEL_DESTROY, ofVoid(ADDRESS));
+        motionModelStep = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MOTION_MODEL_STEP,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
+        motionModelRegistryCreate = bind(linker, dispatch, NativeAbi.Api.MOTION_MODEL_REGISTRY_CREATE, ofInt(ADDRESS));
+        motionModelRegistryDestroy =
+                bind(linker, dispatch, NativeAbi.Api.MOTION_MODEL_REGISTRY_DESTROY, ofVoid(ADDRESS));
+        motionModelRegistryRegister = bind(
+                linker, dispatch, NativeAbi.Api.MOTION_MODEL_REGISTRY_REGISTER, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        motionModelRegistryUnregister =
+                bind(linker, dispatch, NativeAbi.Api.MOTION_MODEL_REGISTRY_UNREGISTER, ofInt(ADDRESS, JAVA_LONG));
+        motionModelRegistryResolve =
+                bind(linker, dispatch, NativeAbi.Api.MOTION_MODEL_REGISTRY_RESOLVE, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        motionModelRegistryCopyIds = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MOTION_MODEL_REGISTRY_COPY_IDS,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        motionModelRegistryClear = bind(linker, dispatch, NativeAbi.Api.MOTION_MODEL_REGISTRY_CLEAR, ofInt(ADDRESS));
         smoothingStrategyCreate =
                 bind(linker, dispatch, NativeAbi.Api.SMOOTHING_STRATEGY_CREATE, ofInt(ADDRESS, ADDRESS));
         smoothingStrategyDestroy = bind(linker, dispatch, NativeAbi.Api.SMOOTHING_STRATEGY_DESTROY, ofVoid(ADDRESS));
@@ -797,6 +837,62 @@ public final class NativeFunctions {
 
     public MemorySegment groundFindPath(MemorySegment ground, MemorySegment query, Arena arena) {
         return outputHandle(groundFindPath, "path", arena, ground, query);
+    }
+
+    public void motionModelCopyName(MemorySegment model, MemorySegment output, long capacity, MemorySegment count) {
+        check(intCall(motionModelCopyName, model, output, capacity, count));
+    }
+
+    public MemorySegment motionModelGroundVehicle(MemorySegment a0, Arena arena) {
+        return outputHandle(motionModelGroundVehicle, "motion model", arena, a0);
+    }
+
+    public MemorySegment motionModelSixDof(MemorySegment a0, Arena arena) {
+        return outputHandle(motionModelSixDof, "motion model", arena, a0);
+    }
+
+    public MemorySegment motionModelCustom(MemorySegment a0, Arena arena) {
+        return outputHandle(motionModelCustom, "motion model", arena, a0);
+    }
+
+    public void motionModelDestroy(MemorySegment a0) {
+        voidCall(motionModelDestroy, a0);
+    }
+
+    public void motionModelStep(
+            MemorySegment a0, MemorySegment a1, MemorySegment a2, MemorySegment a3, float a4, MemorySegment a5) {
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(motionModelStep, a0, a1, a2, a3, a4, a5));
+            return null;
+        });
+    }
+
+    public MemorySegment motionModelRegistryCreate(Arena arena) {
+        return outputHandle(motionModelRegistryCreate, "motion model", arena);
+    }
+
+    public void motionModelRegistryDestroy(MemorySegment a0) {
+        voidCall(motionModelRegistryDestroy, a0);
+    }
+
+    public void motionModelRegistryRegister(MemorySegment a0, long a1, MemorySegment a2) {
+        check(intCall(motionModelRegistryRegister, a0, a1, a2));
+    }
+
+    public int motionModelRegistryUnregister(MemorySegment a0, long a1) {
+        return intCall(motionModelRegistryUnregister, a0, a1);
+    }
+
+    public int motionModelRegistryResolve(MemorySegment a0, long a1, MemorySegment a2) {
+        return intCall(motionModelRegistryResolve, a0, a1, a2);
+    }
+
+    public void motionModelRegistryCopyIds(MemorySegment a0, MemorySegment a1, long a2, MemorySegment a3) {
+        check(intCall(motionModelRegistryCopyIds, a0, a1, a2, a3));
+    }
+
+    public void motionModelRegistryClear(MemorySegment a0) {
+        check(intCall(motionModelRegistryClear, a0));
     }
 
     public MemorySegment smoothingStrategyCreate(MemorySegment settings, Arena arena) {

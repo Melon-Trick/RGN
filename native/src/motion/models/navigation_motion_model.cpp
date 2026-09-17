@@ -1,14 +1,20 @@
+#include <beyond_the_stars/motion/models/motion_model_validation.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <stdexcept>
 #include <string_view>
 #include <utility>
 
 namespace beyond_the_stars {
 namespace {
+template <typename... Values>
+bool finite(Values... values) {
+    return (std::isfinite(values) && ...);
+}
 bool unit(float value) {
     return std::isfinite(value) && value >= -1.0F && value <= 1.0F;
 }
@@ -26,6 +32,18 @@ NavigationMotionState integrate(NavigationMotionState state,
     return state;
 }
 } // namespace
+
+bool motion_detail::validMotionRequest(const NavigationMotionState& state,
+                                       const NavigationMotionControl& control,
+                                       const NavigationMotionEnvironment& environment,
+                                       float deltaTime) noexcept {
+    return state.valid() && control.valid() && environment.valid() && std::isfinite(deltaTime)
+           && deltaTime > 0.0F;
+}
+void motion_detail::requireValidMotionStep(const NavigationMotionStep& step) {
+    if (!step.valid())
+        throw std::runtime_error("motion model produced invalid state");
+}
 
 bool NavigationMotionState::valid() const noexcept {
     return transform.valid() && linearVelocity.finite() && angularVelocity.finite()
@@ -47,7 +65,20 @@ bool NavigationMotionStep::valid() const noexcept {
 }
 
 bool GroundVehicleMotionSettings::valid() const noexcept {
-    return mass > 0.0F && wheelBase > 0.0F && trackWidth > 0.0F && centerOfMassHeight > 0.0F
+    return finite(mass,
+                  wheelBase,
+                  trackWidth,
+                  centerOfMassHeight,
+                  wheelRadius,
+                  maximumEngineForce,
+                  maximumBrakeForce,
+                  aerodynamicDrag,
+                  rollingResistance,
+                  maximumSteeringRadians,
+                  finalDriveRatio,
+                  idleEngineSpeed,
+                  redlineEngineSpeed)
+           && mass > 0.0F && wheelBase > 0.0F && trackWidth > 0.0F && centerOfMassHeight > 0.0F
            && wheelRadius > 0.0F && maximumEngineForce > 0.0F && maximumBrakeForce > 0.0F
            && aerodynamicDrag >= 0.0F && rollingResistance >= 0.0F && maximumSteeringRadians > 0.0F
            && finalDriveRatio > 0.0F && idleEngineSpeed > 0.0F
@@ -56,20 +87,39 @@ bool GroundVehicleMotionSettings::valid() const noexcept {
                                   [](float ratio) { return std::isfinite(ratio) && ratio > 0.0F; });
 }
 GroundVehicleMotionModel::GroundVehicleMotionModel(GroundVehicleMotionSettings settings)
-    : settings_(std::move(settings)) {}
+    : settings_(std::move(settings)), settingsValid_(settings_.valid()) {}
+GroundVehicleMotionModel&
+GroundVehicleMotionModel::operator=(const GroundVehicleMotionModel& other) {
+    if (this != &other) {
+        auto settings = other.settings_;
+        settings_ = std::move(settings);
+        settingsValid_ = other.settingsValid_;
+    }
+    return *this;
+}
+GroundVehicleMotionModel::GroundVehicleMotionModel(GroundVehicleMotionModel&& other) noexcept
+    : settings_(std::move(other.settings_)),
+      settingsValid_(std::exchange(other.settingsValid_, false)) {}
+GroundVehicleMotionModel&
+GroundVehicleMotionModel::operator=(GroundVehicleMotionModel&& other) noexcept {
+    if (this != &other) {
+        settings_ = std::move(other.settings_);
+        settingsValid_ = std::exchange(other.settingsValid_, false);
+    }
+    return *this;
+}
 std::string_view GroundVehicleMotionModel::name() const noexcept {
     return "ground-vehicle";
 }
 bool GroundVehicleMotionModel::valid() const noexcept {
-    return settings_.valid();
+    return settingsValid_;
 }
 NavigationMotionStep GroundVehicleMotionModel::step(const NavigationMotionState& input,
                                                     const NavigationMotionControl& control,
                                                     const NavigationMotionEnvironment& environment,
                                                     float deltaTime) const {
-    if (!valid() || !input.valid() || !control.valid() || !environment.valid()
-        || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
-        return {};
+    if (!valid() || !motion_detail::validMotionRequest(input, control, environment, deltaTime))
+        throw std::invalid_argument("invalid motion model request");
     NavigationMotionState state = input;
     const Vec3 forward = state.transform.forward.normalized();
     const Vec3 up = environment.surfaceNormal.normalized();
@@ -112,29 +162,38 @@ NavigationMotionStep GroundVehicleMotionModel::step(const NavigationMotionState&
                               ? lateralAcceleration.length() * settings_.centerOfMassHeight
                                     / (gravityMagnitude * settings_.trackWidth * 0.5F)
                               : 0.0F;
+    motion_detail::requireValidMotionStep(result);
     return result;
 }
 
 bool SixDofMotionSettings::valid() const noexcept {
-    return mass > 0.0F && inertia.finite() && inertia.x > 0.0F && inertia.y > 0.0F
+    return finite(mass,
+                  maximumThrust,
+                  maximumLift,
+                  wingArea,
+                  liftCoefficient,
+                  dragCoefficient,
+                  stallSpeed,
+                  gravityScale)
+           && mass > 0.0F && inertia.finite() && inertia.x > 0.0F && inertia.y > 0.0F
            && inertia.z > 0.0F && maximumThrust >= 0.0F && maximumLift >= 0.0F && wingArea >= 0.0F
            && liftCoefficient >= 0.0F && dragCoefficient >= 0.0F && maximumControlTorque.finite()
            && stallSpeed >= 0.0F && std::isfinite(gravityScale);
 }
-SixDofMotionModel::SixDofMotionModel(SixDofMotionSettings settings) : settings_(settings) {}
+SixDofMotionModel::SixDofMotionModel(SixDofMotionSettings settings)
+    : settings_(settings), settingsValid_(settings_.valid()) {}
 std::string_view SixDofMotionModel::name() const noexcept {
     return "six-dof";
 }
 bool SixDofMotionModel::valid() const noexcept {
-    return settings_.valid();
+    return settingsValid_;
 }
 NavigationMotionStep SixDofMotionModel::step(const NavigationMotionState& input,
                                              const NavigationMotionControl& control,
                                              const NavigationMotionEnvironment& environment,
                                              float deltaTime) const {
-    if (!valid() || !input.valid() || !control.valid() || !environment.valid()
-        || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
-        return {};
+    if (!valid() || !motion_detail::validMotionRequest(input, control, environment, deltaTime))
+        throw std::invalid_argument("invalid motion model request");
     const Vec3 forward = input.transform.forward.normalized();
     const Vec3 up = input.transform.up.normalized();
     const Vec3 right = input.transform.right();
@@ -171,6 +230,7 @@ NavigationMotionStep SixDofMotionModel::step(const NavigationMotionState& input,
     result.linearAcceleration = acceleration;
     result.angularAcceleration = angularAcceleration;
     result.stalled = airSpeed < settings_.stallSpeed;
+    motion_detail::requireValidMotionStep(result);
     return result;
 }
 

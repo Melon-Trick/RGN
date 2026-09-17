@@ -58,7 +58,7 @@ def c_literal(item: dict[str, object]) -> str:
         literal = f"{float(value):.9g}"
         if "." not in literal and "e" not in literal.lower():
             literal += ".0"
-        return f"{literal}F"
+        return f"({literal}F)" if float(value) < 0 else f"{literal}F"
     if kind == "uint64":
         return f"UINT64_C({int(value)})"
     return str(int(value))

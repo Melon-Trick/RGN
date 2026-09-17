@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 38,
+    BTS_NATIVE_ABI_VERSION_MINOR = 39,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -122,6 +122,119 @@ typedef struct BtsVec3 {
     float y;
     float z;
 } BtsVec3;
+
+/** Shared application/plugin motion values. Existing plugin layouts remain unchanged. */
+typedef struct BtsPluginTransform {
+    BtsVec3 translation;
+    BtsVec3 forward;
+    BtsVec3 up;
+} BtsPluginTransform;
+
+typedef struct BtsPluginMotionState {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsPluginTransform transform;
+    BtsVec3 linear_velocity;
+    BtsVec3 angular_velocity;
+    float engine_speed_radians;
+    int32_t gear;
+} BtsPluginMotionState;
+
+typedef struct BtsPluginMotionControl {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    float throttle;
+    float brake;
+    float steering;
+    float pitch;
+    float yaw;
+    float roll;
+    float lift;
+} BtsPluginMotionControl;
+
+typedef struct BtsPluginMotionEnvironment {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsVec3 gravity;
+    BtsVec3 surface_normal;
+    float surface_friction;
+    float fluid_density;
+    uint32_t grounded;
+} BtsPluginMotionEnvironment;
+
+typedef struct BtsPluginMotionStep {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsPluginMotionState state;
+    BtsVec3 linear_acceleration;
+    BtsVec3 angular_acceleration;
+    float traction_usage;
+    float rollover_risk;
+    uint32_t stalled;
+} BtsPluginMotionStep;
+
+typedef BtsPluginTransform BtsMotionTransform;
+typedef BtsPluginMotionState BtsMotionState;
+typedef BtsPluginMotionControl BtsMotionControl;
+typedef BtsPluginMotionEnvironment BtsMotionEnvironment;
+typedef BtsPluginMotionStep BtsMotionStep;
+typedef struct BtsMotionModel BtsMotionModel;
+typedef struct BtsMotionModelRegistry BtsMotionModelRegistry;
+typedef int32_t(BTS_NATIVE_CALL* BtsMotionStepFunction)(void*, const BtsMotionState*, const BtsMotionControl*, const BtsMotionEnvironment*, float, BtsMotionStep*);
+/** Thread-safe callback and paired lifetime hooks. Name and descriptor are copied on creation.
+ * Inputs/output are borrowed for this invocation; SUCCESS requires a finite valid output.
+ * Return a nonzero status on failure; never throw through C. Hooks are required for user_data. */
+typedef struct BtsMotionModelSettings {
+    uint32_t struct_size; uint32_t struct_version;
+    const char* name; size_t name_size;
+    void* user_data;
+    BtsMotionStepFunction step;
+    void(BTS_NATIVE_CALL* retain)(void*);
+    void(BTS_NATIVE_CALL* release)(void*);
+} BtsMotionModelSettings;
+typedef struct BtsGroundVehicleMotionSettings {
+    uint32_t struct_size; uint32_t struct_version;
+    float mass;
+    float wheel_base;
+    float track_width;
+    float center_of_mass_height;
+    float wheel_radius;
+    float maximum_engine_force;
+    float maximum_brake_force;
+    float aerodynamic_drag;
+    float rolling_resistance;
+    float maximum_steering_radians;
+    float final_drive_ratio;
+    float idle_engine_speed;
+    float redline_engine_speed;
+    const float* gear_ratios; size_t gear_count;
+} BtsGroundVehicleMotionSettings;
+typedef struct BtsSixDofMotionSettings {
+    uint32_t struct_size; uint32_t struct_version;
+    float mass; BtsVec3 inertia;
+    float maximum_thrust; float maximum_lift; float wing_area;
+    float lift_coefficient; float drag_coefficient;
+    BtsVec3 maximum_control_torque;
+    float stall_speed; float gravity_scale;
+} BtsSixDofMotionSettings;
+/** Null built-in settings select native defaults. Custom models are stateless retained objects.
+ * Registry removal leaves resolved handles usable. No integration is performed by registration.
+ * Step validates inputs and publishes output only on SUCCESS; caller initializes its header. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_ground_vehicle(const BtsGroundVehicleMotionSettings*, BtsMotionModel**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_six_dof(const BtsSixDofMotionSettings*, BtsMotionModel**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_custom(const BtsMotionModelSettings*, BtsMotionModel**);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_motion_model_destroy(BtsMotionModel*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_step(const BtsMotionModel*, const BtsMotionState*, const BtsMotionControl*, const BtsMotionEnvironment*, float, BtsMotionStep*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_registry_create(BtsMotionModelRegistry**);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_motion_model_registry_destroy(BtsMotionModelRegistry*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_registry_register(BtsMotionModelRegistry*, uint64_t, const BtsMotionModel*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_registry_unregister(BtsMotionModelRegistry*, uint64_t);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_registry_resolve(const BtsMotionModelRegistry*, uint64_t, BtsMotionModel**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_registry_copy_ids(const BtsMotionModelRegistry*, uint64_t*, size_t, size_t*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_registry_clear(BtsMotionModelRegistry*);
+
+/** Copies UTF-8 name bytes (no terminator); null/zero queries required length. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_copy_name(const BtsMotionModel*, char*, size_t, size_t*);
 
 /** ABI 1.31: collision-independent local intent, composed with a host's avoidance solver. */
 enum {
@@ -2751,6 +2864,19 @@ typedef struct BtsNativeApi {
     void(BTS_NATIVE_CALL* smoothing_strategy_destroy)(BtsSmoothingStrategy*);
     BtsNavigationStatus(BTS_NATIVE_CALL* trajectory_create_custom)(const BtsNavigationPath*, const BtsNavigationVolume*, const BtsNavigationTrajectorySettings*, const BtsSmoothingSettings*, const BtsSmoothingStrategy*, BtsNavigationTrajectory**);
     BtsNavigationStatus(BTS_NATIVE_CALL* movement_set_trajectory_custom)(BtsMovementController*, const BtsNavigationPath*, const BtsNavigationVolume*, const BtsNavigationTrajectorySettings*, const BtsSmoothingSettings*, const BtsSmoothingStrategy*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_ground_vehicle)(const BtsGroundVehicleMotionSettings*, BtsMotionModel**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_six_dof)(const BtsSixDofMotionSettings*, BtsMotionModel**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_custom)(const BtsMotionModelSettings*, BtsMotionModel**);
+    void(BTS_NATIVE_CALL* motion_model_destroy)(BtsMotionModel*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_step)(const BtsMotionModel*, const BtsMotionState*, const BtsMotionControl*, const BtsMotionEnvironment*, float, BtsMotionStep*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_registry_create)(BtsMotionModelRegistry**);
+    void(BTS_NATIVE_CALL* motion_model_registry_destroy)(BtsMotionModelRegistry*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_registry_register)(BtsMotionModelRegistry*, uint64_t, const BtsMotionModel*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_registry_unregister)(BtsMotionModelRegistry*, uint64_t);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_registry_resolve)(const BtsMotionModelRegistry*, uint64_t, BtsMotionModel**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_registry_copy_ids)(const BtsMotionModelRegistry*, uint64_t*, size_t, size_t*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_registry_clear)(BtsMotionModelRegistry*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_copy_name)(const BtsMotionModel*, char*, size_t, size_t*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

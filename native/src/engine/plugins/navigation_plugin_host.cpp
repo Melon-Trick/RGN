@@ -1,10 +1,10 @@
 #include <beyond_the_stars/engine/plugins/navigation_plugin_host.h>
+#include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
 #include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
@@ -112,12 +112,6 @@ Aabb convert(BtsAabb value) noexcept {
 }
 BtsAabb convert(const Aabb& value) noexcept {
     return {convert(value.min), convert(value.max)};
-}
-NavigationTransform convert(BtsPluginTransform value) noexcept {
-    return {convert(value.translation), convert(value.forward), convert(value.up)};
-}
-BtsPluginTransform convert(const NavigationTransform& value) noexcept {
-    return {convert(value.translation), convert(value.forward), convert(value.up)};
 }
 
 // MinGW loader APIs come from windows.h; clang-tidy may otherwise resolve MSVC SDK headers.
@@ -686,107 +680,6 @@ private:
     void* instance_{};
 };
 
-BtsPluginMotionState convert(const NavigationMotionState& state) noexcept {
-    return {sizeof(BtsPluginMotionState),
-            BTS_PLUGIN_STRUCT_VERSION_1,
-            convert(state.transform),
-            convert(state.linearVelocity),
-            convert(state.angularVelocity),
-            state.engineSpeedRadians,
-            static_cast<int32_t>(state.gear)};
-}
-
-BtsPluginMotionControl convert(const NavigationMotionControl& control) noexcept {
-    return {sizeof(BtsPluginMotionControl),
-            BTS_PLUGIN_STRUCT_VERSION_1,
-            control.throttle,
-            control.brake,
-            control.steering,
-            control.pitch,
-            control.yaw,
-            control.roll,
-            control.lift};
-}
-
-BtsPluginMotionEnvironment convert(const NavigationMotionEnvironment& environment) noexcept {
-    return {sizeof(BtsPluginMotionEnvironment),
-            BTS_PLUGIN_STRUCT_VERSION_1,
-            convert(environment.gravity),
-            convert(environment.surfaceNormal),
-            environment.surfaceFriction,
-            environment.fluidDensity,
-            static_cast<uint32_t>(environment.grounded)};
-}
-
-NavigationMotionState convert(const BtsPluginMotionState& state) noexcept {
-    return {convert(state.transform),
-            convert(state.linear_velocity),
-            convert(state.angular_velocity),
-            state.engine_speed_radians,
-            static_cast<int>(state.gear)};
-}
-
-class PluginMotionModel final : public INavigationMotionModel {
-public:
-    PluginMotionModel(BtsPluginMotionModelDescriptor descriptor,
-                      std::string name,
-                      std::shared_ptr<PluginLifetime> lifetime)
-        : descriptor_(descriptor), name_(std::move(name)), lifetime_(std::move(lifetime)) {}
-
-    std::string_view name() const noexcept override {
-        return name_;
-    }
-    bool valid() const noexcept override {
-        return descriptor_.model != 0 && descriptor_.step && !name_.empty();
-    }
-
-    NavigationMotionStep step(const NavigationMotionState& state,
-                              const NavigationMotionControl& control,
-                              const NavigationMotionEnvironment& environment,
-                              float deltaTime) const override {
-        if (!state.valid() || !control.valid() || !environment.valid() || !std::isfinite(deltaTime)
-            || deltaTime <= 0.0F)
-            return {};
-        const auto inputState = convert(state);
-        const auto inputControl = convert(control);
-        const auto inputEnvironment = convert(environment);
-        BtsPluginMotionStep output{sizeof(BtsPluginMotionStep),
-                                   BTS_PLUGIN_STRUCT_VERSION_1,
-                                   inputState,
-                                   {},
-                                   {},
-                                   0.0F,
-                                   0.0F,
-                                   0};
-        try {
-            if (descriptor_.step(descriptor_.user_data,
-                                 &inputState,
-                                 &inputControl,
-                                 &inputEnvironment,
-                                 deltaTime,
-                                 &output)
-                    != BTS_PLUGIN_SUCCESS
-                || !validStructure(&output, sizeof(BtsPluginMotionStep))
-                || !validStructure(&output.state, sizeof(BtsPluginMotionState)))
-                return {};
-        } catch (...) {
-            return {};
-        }
-        NavigationMotionStep converted{convert(output.state),
-                                       convert(output.linear_acceleration),
-                                       convert(output.angular_acceleration),
-                                       output.traction_usage,
-                                       output.rollover_risk,
-                                       output.stalled != 0};
-        return converted.valid() ? converted : NavigationMotionStep{};
-    }
-
-private:
-    BtsPluginMotionModelDescriptor descriptor_{};
-    std::string name_;
-    std::shared_ptr<PluginLifetime> lifetime_;
-};
-
 struct PluginState {
     std::string id;
     std::string name;
@@ -994,8 +887,7 @@ BtsPluginStatus registerMotionModel(void* raw,
     if (!name)
         return failRegistration(context, "invalid motion-model descriptor");
     const NavigationMotionModelId id = NavigationMotionModelId::fromValue(descriptor->model);
-    auto adapter =
-        std::make_shared<PluginMotionModel>(*descriptor, *name, context->plugin->lifetime);
+    auto adapter = plugin_detail::makeMotionModel(*descriptor, *name, context->plugin->lifetime);
     if (!context->services.motionModels->registerModel(id, std::move(adapter)))
         return failRegistration(context, "motion-model registration failed");
     context->plugin->extensions.motionModels.push_back(id);

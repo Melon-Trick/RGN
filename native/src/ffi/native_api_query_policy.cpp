@@ -1,21 +1,13 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/retained_host_callback.h>
 #include <beyond_the_stars/planning/core/navigation_query_policy.h>
 
 namespace {
-class HostQueryPolicy final : public beyond_the_stars::NavigationQueryPolicy {
+class HostQueryPolicy final
+    : public beyond_the_stars::NavigationQueryPolicy,
+      private beyond_the_stars::ffi_detail::RetainedHostCallback<BtsQueryPolicySettings> {
 public:
-    explicit HostQueryPolicy(const BtsQueryPolicySettings& settings) : settings_(settings) {
-        if (settings_.retain)
-            settings_.retain(settings_.user_data);
-    }
-    HostQueryPolicy(const HostQueryPolicy&) = delete;
-    HostQueryPolicy& operator=(const HostQueryPolicy&) = delete;
-    HostQueryPolicy(HostQueryPolicy&&) = delete;
-    HostQueryPolicy& operator=(HostQueryPolicy&&) = delete;
-    ~HostQueryPolicy() override {
-        if (settings_.release)
-            settings_.release(settings_.user_data);
-    }
+    explicit HostQueryPolicy(BtsQueryPolicySettings settings) : RetainedHostCallback(settings) {}
     beyond_the_stars::QueryPolicyOperations operations() const noexcept override {
         return settings_.operations;
     }
@@ -38,9 +30,6 @@ public:
                    ? result
                    : std::numeric_limits<float>::quiet_NaN();
     }
-
-private:
-    BtsQueryPolicySettings settings_;
 };
 } // namespace
 
@@ -54,8 +43,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_query_policy_create(
     *output = nullptr;
     if (!validStructure(settings, sizeof(BtsQueryPolicySettings)) || !settings->evaluate
         || (settings->operations & ~allQueryPolicyOperations) != 0 || settings->reserved != 0
-        || (!!settings->retain != !!settings->release)
-        || (settings->user_data && !settings->retain))
+        || !validCallbackOwnership(*settings))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid query policy callbacks or ownership");
     return protect([&]() -> BtsNavigationStatus {
         auto policy = std::make_unique<BtsNavigationQueryPolicy>();
