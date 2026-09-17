@@ -50,6 +50,7 @@ enum class NavigationTrajectoryBuildStatus {
     invalidPath,
     noCollisionFreeCurve,
     sampleBudgetExceeded,
+    customSmoothingFailed,
 };
 
 /// Immutable-topology, continuous collision-checked route representation.

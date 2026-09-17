@@ -2,6 +2,9 @@
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <memory>
+#include <stdexcept>
+#include <beyond_the_stars/motion/trajectory/smoothing_strategy.h>
 
 #include <bts_editor/document.h>
 #include <bts_editor/runner.h>
@@ -47,6 +50,15 @@ int main(int argc, char* argv[]) {
                     && restored.view.visible == document.view.visible
                     && !restored.view.selectedActorOnly,
                 "scene roundtrip");
+        auto custom = document;
+        custom.actors.front().controller.motionPlan.smoothing.strategy =
+            std::make_shared<beyond_the_stars::SmoothingStrategy>(
+                [](const auto&, auto) { return true; });
+        bool refused = false;
+        try { bts_editor::saveDocument(custom, path); }
+        catch (const std::runtime_error&) { refused = true; }
+        require(refused && bts_editor::loadDocument(path).triangles.size() == document.triangles.size(),
+                "host smoother must not be silently dropped or overwrite a saved scene");
         std::filesystem::remove(path);
         bts_editor::Runner runner;
         require(runner.rebuild(document), "ground build");

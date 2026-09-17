@@ -164,6 +164,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.engine_query_capabilities = &bts_navigation_engine_query_capabilities;
     api.query_policy_create = &bts_navigation_query_policy_create;
     api.query_policy_destroy = &bts_navigation_query_policy_destroy;
+    api.smoothing_strategy_create = &bts_smoothing_strategy_create;
+    api.smoothing_strategy_destroy = &bts_smoothing_strategy_destroy;
+    api.trajectory_create_custom = &bts_navigation_trajectory_create_custom;
+    api.movement_set_trajectory_custom = &bts_movement_controller_set_trajectory_custom;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

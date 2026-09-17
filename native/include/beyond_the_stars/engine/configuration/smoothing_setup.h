@@ -29,9 +29,15 @@ public:
         return *this;
     }
 
+    SmoothingSetup& strategy(SmoothingStrategy value) {
+        value_.strategy =
+            value ? std::make_shared<const SmoothingStrategy>(std::move(value)) : nullptr;
+        return *this;
+    }
+
 private:
     friend class NavigationAgentSetup;
-    explicit SmoothingSetup(SmoothingSettings value) : value_(value) {}
+    explicit SmoothingSetup(SmoothingSettings value) : value_(std::move(value)) {}
     SmoothingSettings value_;
 };
 } // namespace beyond_the_stars

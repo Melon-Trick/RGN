@@ -139,6 +139,11 @@ beyond_the_stars_native_test(
     beyond-the-stars.trajectory-shape trajectory_shape_tests.cpp)
 set_tests_properties(beyond-the-stars.trajectory-shape PROPERTIES TIMEOUT 30)
 beyond_the_stars_native_test(beyond-the-stars.smoothing smoothing_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.smoothing-strategy smoothing_strategy_tests.cpp
+    "${PROJECT_BINARY_DIR}/smoothing-strategy.csv")
+target_link_libraries(beyond-the-stars.smoothing-strategy PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.smoothing-strategy PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 beyond_the_stars_native_test(beyond-the-stars.steering-intent steering_intent_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.dijkstra dijkstra_tests.cpp)
 beyond_the_stars_native_test(

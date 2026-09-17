@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 37,
+    BTS_NATIVE_ABI_VERSION_MINOR = 38,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -594,6 +594,29 @@ typedef struct BtsSmoothingSettings {
     uint32_t iterations;
 } BtsSmoothingSettings;
 
+/** Retained host proposal; same knot count and exact endpoints, certified by the common fitter. */
+typedef struct BtsSmoothingStrategy BtsSmoothingStrategy;
+typedef struct BtsSmoothingContext {
+    uint32_t struct_size, struct_version;
+    uint64_t domain, source, revision;
+    float agent_radius;
+    BtsSmoothingSettings settings;
+    const BtsVec3* source_knots;
+    uint64_t knot_count;
+} BtsSmoothingContext;
+typedef BtsNavigationStatus(BTS_NATIVE_CALL* BtsSmoothingPropose)(void*, const BtsSmoothingContext*, BtsVec3*);
+typedef struct BtsSmoothingStrategySettings {
+    uint32_t struct_size, struct_version;
+    void* user_data;
+    BtsSmoothingPropose propose;
+    void(BTS_NATIVE_CALL* retain)(void*);
+    void(BTS_NATIVE_CALL* release)(void*);
+} BtsSmoothingStrategySettings;
+#define BTS_SMOOTHING_STRATEGY_SETTINGS_INIT {sizeof(BtsSmoothingStrategySettings), BTS_NATIVE_STRUCT_VERSION_1, NULL, NULL, NULL, NULL}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_smoothing_strategy_create(const BtsSmoothingStrategySettings*, BtsSmoothingStrategy**);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_smoothing_strategy_destroy(BtsSmoothingStrategy*);
+
+
 typedef struct BtsRoutePreferences {
     float extra_clearance;
     float clearance_weight;
@@ -626,6 +649,8 @@ typedef struct BtsMovementControllerSettings {
     float maximum_progress_sample_seconds;
     /** ABI 1.18 tail; omitted older prefixes receive the canonical native policy. */
     BtsMotionPlanSettings motion_plan;
+    /** ABI 1.38 optional tail; retained by the created controller/agent. */
+    const BtsSmoothingStrategy* custom_smoothing;
 } BtsMovementControllerSettings;
 
 typedef int32_t BtsNavigationProgressStatus;
@@ -1275,7 +1300,7 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      BTS_CONFIG_RUNTIME_CONTROLLER_MINIMUM_PROGRESS_DISTANCE,                                      \
      BTS_CONFIG_RUNTIME_CONTROLLER_STALL_TIMEOUT_SECONDS,                                          \
      BTS_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PROGRESS_SAMPLE_SECONDS,                                \
-     BTS_MOTION_PLAN_SETTINGS_INIT}
+     BTS_MOTION_PLAN_SETTINGS_INIT, NULL}
 #define BTS_MOVEMENT_PROGRESS_INIT                                                                 \
     {sizeof(BtsMovementProgress), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, BTS_NAVIGATION_PROGRESSING}
 #define BTS_MOVEMENT_STATE_INIT                                                                    \
@@ -1889,7 +1914,8 @@ enum {
     BTS_TRAJECTORY_FITTING_INVALID_SETTINGS = 2,
     BTS_TRAJECTORY_FITTING_INVALID_PATH = 3,
     BTS_TRAJECTORY_FITTING_NO_COLLISION_FREE_CURVE = 4,
-    BTS_TRAJECTORY_FITTING_SAMPLE_BUDGET_EXCEEDED = 5
+    BTS_TRAJECTORY_FITTING_SAMPLE_BUDGET_EXCEEDED = 5,
+    BTS_TRAJECTORY_FITTING_CUSTOM_SMOOTHING_FAILED = 6
 };
 
 /** Immutable fitting outcome and domain-neutral identity of the constraint used for fitting.
@@ -2720,6 +2746,11 @@ typedef struct BtsNativeApi {
                                                                  BtsQueryCapabilities*);
     BtsNavigationStatus(BTS_NATIVE_CALL* query_policy_create)(const BtsQueryPolicySettings*, BtsNavigationQueryPolicy**);
     void(BTS_NATIVE_CALL* query_policy_destroy)(BtsNavigationQueryPolicy*);
+    /** ABI 1.38 tail: retained smoothing proposals. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* smoothing_strategy_create)(const BtsSmoothingStrategySettings*, BtsSmoothingStrategy**);
+    void(BTS_NATIVE_CALL* smoothing_strategy_destroy)(BtsSmoothingStrategy*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* trajectory_create_custom)(const BtsNavigationPath*, const BtsNavigationVolume*, const BtsNavigationTrajectorySettings*, const BtsSmoothingSettings*, const BtsSmoothingStrategy*, BtsNavigationTrajectory**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* movement_set_trajectory_custom)(BtsMovementController*, const BtsNavigationPath*, const BtsNavigationVolume*, const BtsNavigationTrajectorySettings*, const BtsSmoothingSettings*, const BtsSmoothingStrategy*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */
@@ -2739,6 +2770,9 @@ bts_native_api_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
 #define BTS_NATIVE_API_INIT bts_native_api_init()
 
 /** Resolves the function table for @p requested_abi_major into initialized @p output_api. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_trajectory_create_custom(const BtsNavigationPath*, const BtsNavigationVolume*, const BtsNavigationTrajectorySettings*, const BtsSmoothingSettings*, const BtsSmoothingStrategy*, BtsNavigationTrajectory**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_movement_controller_set_trajectory_custom(BtsMovementController*, const BtsNavigationPath*, const BtsNavigationVolume*, const BtsNavigationTrajectorySettings*, const BtsSmoothingSettings*, const BtsSmoothingStrategy*);
+
 /** ABI 1.30: standalone fitting with the same smoothing policy as Engine agents. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_trajectory_create_configured(const BtsNavigationPath*,

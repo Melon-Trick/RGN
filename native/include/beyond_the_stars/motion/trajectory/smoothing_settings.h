@@ -1,10 +1,12 @@
 #pragma once
 
+#include <beyond_the_stars/motion/trajectory/smoothing_strategy.h>
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 
 namespace beyond_the_stars {
 enum class SmoothingMode : std::uint32_t {
@@ -24,10 +26,13 @@ struct SmoothingSettings {
     float clearanceWeight{configuration::defaults::trajectory::smoothing::clearanceWeight};
     std::size_t iterations{configuration::defaults::trajectory::smoothing::iterations};
 
+    std::shared_ptr<const SmoothingStrategy> strategy = nullptr;
+
     [[nodiscard]] bool valid() const noexcept {
-        return mode <= SmoothingMode::comfort && std::isfinite(maximumKnotOffset)
-               && maximumKnotOffset > 0 && std::isfinite(preferredClearance)
-               && preferredClearance >= 0 && std::isfinite(curvatureWeight) && curvatureWeight >= 0
+        return (!strategy || static_cast<bool>(*strategy)) && mode <= SmoothingMode::comfort
+               && std::isfinite(maximumKnotOffset) && maximumKnotOffset > 0
+               && std::isfinite(preferredClearance) && preferredClearance >= 0
+               && std::isfinite(curvatureWeight) && curvatureWeight >= 0
                && std::isfinite(clearanceWeight) && clearanceWeight >= 0 && iterations > 0
                && iterations <= 64;
     }

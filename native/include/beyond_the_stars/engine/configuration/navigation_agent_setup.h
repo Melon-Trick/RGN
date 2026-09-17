@@ -66,7 +66,7 @@ public:
     }
 
     NavigationAgentSetup& smoothing(SmoothingSettings value) {
-        value_.tracking.motionPlan.smoothing = value;
+        value_.tracking.motionPlan.smoothing = std::move(value);
         return *this;
     }
     template <class Configure>

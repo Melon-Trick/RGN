@@ -101,13 +101,28 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationAgentProfile,
                                                 maximumJerk,
                                                 maximumTurnRateRadians,
                                                 moveOnlyInFacingDirection)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(SmoothingSettings,
-                                                mode,
-                                                maximumKnotOffset,
-                                                preferredClearance,
-                                                curvatureWeight,
-                                                clearanceWeight,
-                                                iterations)
+inline void to_json(nlohmann::json& output, const SmoothingSettings& settings) {
+    if (settings.strategy)
+        throw std::runtime_error("Algorithme de lissage hote non serialisable");
+    output = {{"mode", settings.mode},
+              {"maximumKnotOffset", settings.maximumKnotOffset},
+              {"preferredClearance", settings.preferredClearance},
+              {"curvatureWeight", settings.curvatureWeight},
+              {"clearanceWeight", settings.clearanceWeight},
+              {"iterations", settings.iterations}};
+}
+inline void from_json(const nlohmann::json& input, SmoothingSettings& settings) {
+    if (input.contains("strategy") && !input.at("strategy").is_null())
+        throw std::runtime_error("Algorithme de lissage hote non chargeable depuis une scene");
+    const SmoothingSettings defaults;
+    settings = defaults;
+    settings.mode = input.value("mode", defaults.mode);
+    settings.maximumKnotOffset = input.value("maximumKnotOffset", defaults.maximumKnotOffset);
+    settings.preferredClearance = input.value("preferredClearance", defaults.preferredClearance);
+    settings.curvatureWeight = input.value("curvatureWeight", defaults.curvatureWeight);
+    settings.clearanceWeight = input.value("clearanceWeight", defaults.clearanceWeight);
+    settings.iterations = input.value("iterations", defaults.iterations);
+}
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationTrajectorySettings,
                                                 agentRadius,
                                                 tangentScale,

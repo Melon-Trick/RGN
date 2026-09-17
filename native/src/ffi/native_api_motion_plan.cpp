@@ -18,6 +18,8 @@ uint32_t fittingStatus(const beyond_the_stars::MotionPlan& plan) noexcept {
             return BTS_TRAJECTORY_FITTING_INVALID_PATH;
         case NavigationTrajectoryBuildStatus::noCollisionFreeCurve:
             return BTS_TRAJECTORY_FITTING_NO_COLLISION_FREE_CURVE;
+        case NavigationTrajectoryBuildStatus::customSmoothingFailed:
+            return BTS_TRAJECTORY_FITTING_CUSTOM_SMOOTHING_FAILED;
         case NavigationTrajectoryBuildStatus::sampleBudgetExceeded:
             return BTS_TRAJECTORY_FITTING_SAMPLE_BUDGET_EXCEEDED;
     }

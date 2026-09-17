@@ -261,7 +261,7 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
                                                             const Volume& volume,
                                                             NavigationTrajectorySettings settings,
                                                             SmoothingSettings smoothing) {
-    return build(path, VolumeTrajectoryConstraint(volume), settings, smoothing);
+    return build(path, VolumeTrajectoryConstraint(volume), settings, std::move(smoothing));
 }
 
 NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
@@ -328,7 +328,7 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
     };
     NavigationTrajectoryBuildResult baseline;
     double baselineScore = std::numeric_limits<double>::infinity();
-    if (smoothing.mode == SmoothingMode::comfort) {
+    if (!smoothing.strategy && smoothing.mode == SmoothingMode::comfort) {
         auto rounded = smoothing;
         rounded.mode = SmoothingMode::rounded;
         baseline = build(path, constraint, settings, rounded);
@@ -353,7 +353,10 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
     points.reserve(path.points.size());
     for (const auto& point : path.points)
         points.push_back(point.position);
-    trajectory_detail::smoothKnots(points, constraint, settings.agentRadius, smoothing);
+    if (!trajectory_detail::smoothKnots(points, constraint, settings.agentRadius, smoothing))
+        return {{},
+                NavigationTrajectoryBuildStatus::customSmoothingFailed,
+                "custom smoothing proposal rejected"};
     Path fittingPath;
     if (smoothing.mode == SmoothingMode::comfort)
         for (const auto point : points)
@@ -416,7 +419,7 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
         }
         if (repair == settings.maximumRepairIterations)
             break;
-        if (smoothing.mode != SmoothingMode::linear
+        if (!smoothing.strategy && smoothing.mode != SmoothingMode::linear
             && repairBoundaryKnots(smoothing.mode == SmoothingMode::comfort ? fittingPath : path,
                                    points,
                                    invalid,

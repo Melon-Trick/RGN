@@ -135,6 +135,14 @@ convertMovementSettings(const BtsMovementControllerSettings* settings) noexcept 
                                             motion.routing.action_weight};
         }
     }
+    if (settings->struct_size > offsetof(BtsMovementControllerSettings, custom_smoothing)) {
+        if (!hasField(settings,
+                      offsetof(BtsMovementControllerSettings, custom_smoothing),
+                      sizeof(const BtsSmoothingStrategy*)))
+            return std::nullopt;
+        if (settings->custom_smoothing)
+            converted.motionPlan.smoothing.strategy = settings->custom_smoothing->value;
+    }
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }
 

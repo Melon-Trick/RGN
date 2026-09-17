@@ -1,4 +1,5 @@
 #include <beyond_the_stars/motion/trajectory/smoothing.h>
+#include <beyond_the_stars/motion/trajectory/smoothing_strategy.h>
 
 #include <algorithm>
 #include <array>
@@ -55,11 +56,10 @@ float score(const std::vector<Vec3>& points,
     }
     return cost;
 }
-} // namespace
-void smoothKnots(std::vector<Vec3>& points,
-                 const TrajectoryConstraint& constraint,
-                 float radius,
-                 const SmoothingSettings& s) {
+void smoothComfortKnots(std::vector<Vec3>& points,
+                        const TrajectoryConstraint& constraint,
+                        float radius,
+                        const SmoothingSettings& s) {
     if (s.mode != SmoothingMode::comfort || points.size() < 2)
         return;
     // Remove only collinear subdivisions whose replacement chord is permitted. This prevents
@@ -137,5 +137,32 @@ void smoothKnots(std::vector<Vec3>& points,
             points[i] = best;
         }
     }
+}
+} // namespace
+bool smoothKnots(std::vector<Vec3>& points,
+                 const TrajectoryConstraint& constraint,
+                 float radius,
+                 const SmoothingSettings& settings) {
+    if (!settings.strategy) {
+        smoothComfortKnots(points, constraint, radius, settings);
+        return true;
+    }
+    const auto original = points;
+    const SmoothingContext context{original, constraint.stamp(), radius, settings};
+    try {
+        if (!(*settings.strategy)(context, points))
+            return false;
+    } catch (...) {
+        return false;
+    }
+    if (points.front() != original.front() || points.back() != original.back()
+        || constraint.stamp() != context.stamp)
+        return false;
+    for (std::size_t i = 0; i < points.size(); ++i)
+        if (!points[i].finite() || distance(points[i], original[i]) > settings.maximumKnotOffset
+            || !constraint.contains(points[i])
+            || (i > 0 && !constraint.permitsSegment(points[i - 1], points[i], radius)))
+            return false;
+    return true;
 }
 } // namespace beyond_the_stars::trajectory_detail

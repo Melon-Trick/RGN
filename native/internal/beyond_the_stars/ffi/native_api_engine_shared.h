@@ -97,7 +97,7 @@ inline NavigationAgentSettings engineAgentSettings(const NavigationAgentProfile&
     settings.motion.moveOnlyInFacingDirection = profile.moveOnlyInFacingDirection;
     settings.domains = profile.domains;
     settings.actions = profile.actions;
-    settings.tracking = movement;
+    settings.tracking = std::move(movement);
     return settings;
 }
 

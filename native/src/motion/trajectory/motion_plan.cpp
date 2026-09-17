@@ -84,7 +84,7 @@ MotionPlan MotionPlan::buildConstrained(Path path,
     data->constraint = std::move(constraint);
     data->clearanceRadius = fitting.agentRadius;
     data->constraintStamp = stamp;
-    if (settings.smoothing.mode == SmoothingMode::linear) {
+    if (!settings.smoothing.strategy && settings.smoothing.mode == SmoothingMode::linear) {
         data->status = MotionPlanStatus::discrete;
         return result;
     }
@@ -180,7 +180,7 @@ MotionPlan MotionPlan::buildGround(Path path,
     // Fitting failure does not turn a host success into permission to resume on another floor.
     data->constraint = constraint;
     data->clearanceRadius = settings.fitting.agentRadius;
-    if (settings.smoothing.mode == SmoothingMode::linear) {
+    if (!settings.smoothing.strategy && settings.smoothing.mode == SmoothingMode::linear) {
         data->status = MotionPlanStatus::discrete;
         return result;
     }

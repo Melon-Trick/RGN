@@ -29,6 +29,10 @@
 
 // IWYU pragma: end_exports
 
+struct BtsSmoothingStrategy {
+    std::shared_ptr<const beyond_the_stars::SmoothingStrategy> value;
+};
+
 struct BtsNavigationQueryPolicy {
     std::shared_ptr<const beyond_the_stars::NavigationQueryPolicy> value;
 };
