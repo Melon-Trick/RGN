@@ -95,6 +95,13 @@ set_tests_properties(beyond-the-stars.corridor-view PROPERTIES ENVIRONMENT_MODIF
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 beyond_the_stars_native_test(beyond-the-stars.navigation-engine navigation_engine_tests.cpp)
 add_executable(beyond-the-stars.engine-setup engine_setup_tests.cpp)
+# An unmanifested executable named "setup" can trigger Windows installer detection (error 740).
+# The test only needs the invoking user's rights, including on ARM64 systems without admin access.
+if(MINGW)
+    enable_language(RC)
+    target_sources(beyond-the-stars.engine-setup PRIVATE windows/as_invoker.rc)
+    target_include_directories(beyond-the-stars.engine-setup PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/windows")
+endif()
 target_link_libraries(beyond-the-stars.engine-setup PRIVATE BeyondTheStars::Native)
 add_test(NAME beyond-the-stars.engine-setup COMMAND beyond-the-stars.engine-setup
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0")
