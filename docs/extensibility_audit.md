@@ -1,3 +1,10 @@
+## Topologie commune, ABI 1.51
+
+Le graphe de connectivite et les routes de chunks sont exposes en C/Java,
+avec portails partages, copie independante et generations. Parite : 242 fonctions.
+Le consommateur de modeles physiques du runner reste a raccorder.
+[Contrat](coarse_routing.md), [preuves](../test/benchmarks/reports/coarse-routing-20260917/README.md).
+
 ## Archives et frontieres, ABI 1.50
 
 Les codecs, limites, deltas, preparation et donnees de chunks natifs sont exposes

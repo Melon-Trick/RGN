@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/persistence/navigation_world_archive.h>
 #include <beyond_the_stars/ffi/archive_stream.h>
+#include <beyond_the_stars/ffi/copy_range.h>
 #include <beyond_the_stars/ffi/native_api_archive_internal.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/ffi/owned_operation.h>

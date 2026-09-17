@@ -4,6 +4,55 @@ import java.util.Map;
 
 /** Canonical 64-bit memory contract for native ABI 1.49. */
 public final class NativeAbi {
+    public static final class TopologyNode {
+        public static final int SIZE = 32;
+        public static final long ID = 0;
+        public static final long BOUNDS = 8;
+    }
+
+    public static final class TopologyPortal {
+        public static final int SIZE = 56;
+        public static final long TO = 8;
+        public static final long EXIT = 16;
+        public static final long ENTRY = 28;
+        public static final long TRAVERSAL_COST = 40;
+        public static final long RESERVED = 44;
+        public static final long USER_DATA = 48;
+        public static final long FROM = 0;
+    }
+
+    public static final class ConnectivityInput {
+        public static final int SIZE = 48;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_CONNECTION_GAP = 8;
+        public static final long MODE = 12;
+        public static final long NODE_COUNT = 16;
+        public static final long NODES = 24;
+        public static final long PORTAL_COUNT = 32;
+        public static final long PORTALS = 40;
+    }
+
+    public static final class TopologyInfo {
+        public static final int SIZE = 32;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long NODE_COUNT = 8;
+        public static final long PORTAL_COUNT = 16;
+        public static final long GENERATION = 24;
+    }
+
+    public static final class CoarseRouteInfo {
+        public static final int SIZE = 40;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long NODE_COUNT = 8;
+        public static final long PORTAL_COUNT = 16;
+        public static final long GENERATION = 24;
+        public static final long ESTIMATED_COST = 32;
+        public static final long RESERVED = 36;
+    }
+
     public static final class ReadStream {
         public static final int SIZE = 40;
         public static final long STRUCT_SIZE = 0;
@@ -563,7 +612,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1856;
+        public static final int NATIVE_API = 1968;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -855,6 +904,21 @@ public final class NativeAbi {
     }
 
     public static final class Api {
+        public static final long STREAMING_ROUTE = 1856;
+        public static final long CONNECTIVITY_CREATE = 1864;
+        public static final long CONNECTIVITY_DESTROY = 1872;
+        public static final long CONNECTIVITY_REBUILD = 1880;
+        public static final long CONNECTIVITY_CLEAR = 1888;
+        public static final long CONNECTIVITY_GET_INFO = 1896;
+        public static final long CONNECTIVITY_COPY_NODES = 1904;
+        public static final long CONNECTIVITY_COPY_PORTALS = 1912;
+        public static final long CONNECTIVITY_ROUTE_NODES = 1920;
+        public static final long CONNECTIVITY_ROUTE_POINTS = 1928;
+        public static final long COARSE_ROUTE_DESTROY = 1936;
+        public static final long COARSE_ROUTE_GET_INFO = 1944;
+        public static final long COARSE_ROUTE_COPY_NODES = 1952;
+        public static final long COARSE_ROUTE_COPY_PORTALS = 1960;
+
         public static final long CHUNK_READ = 1680;
         public static final long CHUNK_WRITE = 1688;
         public static final long CHUNK_GET_INFO = 1696;
@@ -1788,6 +1852,56 @@ public final class NativeAbi {
     /** Returns every native layout value directly consumed by the Java binding. */
     public static Map<String, Long> contract() {
         return Map.ofEntries(
+                entry("BtsNativeApi.streaming_route", Api.STREAMING_ROUTE),
+                entry("BtsNativeApi.connectivity_create", Api.CONNECTIVITY_CREATE),
+                entry("BtsNativeApi.connectivity_destroy", Api.CONNECTIVITY_DESTROY),
+                entry("BtsNativeApi.connectivity_rebuild", Api.CONNECTIVITY_REBUILD),
+                entry("BtsNativeApi.connectivity_clear", Api.CONNECTIVITY_CLEAR),
+                entry("BtsNativeApi.connectivity_get_info", Api.CONNECTIVITY_GET_INFO),
+                entry("BtsNativeApi.connectivity_copy_nodes", Api.CONNECTIVITY_COPY_NODES),
+                entry("BtsNativeApi.connectivity_copy_portals", Api.CONNECTIVITY_COPY_PORTALS),
+                entry("BtsNativeApi.connectivity_route_nodes", Api.CONNECTIVITY_ROUTE_NODES),
+                entry("BtsNativeApi.connectivity_route_points", Api.CONNECTIVITY_ROUTE_POINTS),
+                entry("BtsNativeApi.coarse_route_destroy", Api.COARSE_ROUTE_DESTROY),
+                entry("BtsNativeApi.coarse_route_get_info", Api.COARSE_ROUTE_GET_INFO),
+                entry("BtsNativeApi.coarse_route_copy_nodes", Api.COARSE_ROUTE_COPY_NODES),
+                entry("BtsNativeApi.coarse_route_copy_portals", Api.COARSE_ROUTE_COPY_PORTALS),
+                entry("BtsNavigationTopologyNode.size", TopologyNode.SIZE),
+                entry("BtsNavigationTopologyNode.id", TopologyNode.ID),
+                entry("BtsNavigationTopologyNode.bounds", TopologyNode.BOUNDS),
+                entry("BtsNavigationTopologyPortal.size", TopologyPortal.SIZE),
+                entry("BtsNavigationTopologyPortal.to", TopologyPortal.TO),
+                entry("BtsNavigationTopologyPortal.exit", TopologyPortal.EXIT),
+                entry("BtsNavigationTopologyPortal.entry", TopologyPortal.ENTRY),
+                entry("BtsNavigationTopologyPortal.traversal_cost", TopologyPortal.TRAVERSAL_COST),
+                entry("BtsNavigationTopologyPortal.reserved", TopologyPortal.RESERVED),
+                entry("BtsNavigationTopologyPortal.user_data", TopologyPortal.USER_DATA),
+                entry("BtsNavigationTopologyPortal.from", TopologyPortal.FROM),
+                entry("BtsNavigationConnectivityInput.size", ConnectivityInput.SIZE),
+                entry("BtsNavigationConnectivityInput.struct_size", ConnectivityInput.STRUCT_SIZE),
+                entry("BtsNavigationConnectivityInput.struct_version", ConnectivityInput.STRUCT_VERSION),
+                entry(
+                        "BtsNavigationConnectivityInput.maximum_connection_gap",
+                        ConnectivityInput.MAXIMUM_CONNECTION_GAP),
+                entry("BtsNavigationConnectivityInput.mode", ConnectivityInput.MODE),
+                entry("BtsNavigationConnectivityInput.node_count", ConnectivityInput.NODE_COUNT),
+                entry("BtsNavigationConnectivityInput.nodes", ConnectivityInput.NODES),
+                entry("BtsNavigationConnectivityInput.portal_count", ConnectivityInput.PORTAL_COUNT),
+                entry("BtsNavigationConnectivityInput.portals", ConnectivityInput.PORTALS),
+                entry("BtsNavigationTopologyInfo.size", TopologyInfo.SIZE),
+                entry("BtsNavigationTopologyInfo.struct_size", TopologyInfo.STRUCT_SIZE),
+                entry("BtsNavigationTopologyInfo.struct_version", TopologyInfo.STRUCT_VERSION),
+                entry("BtsNavigationTopologyInfo.node_count", TopologyInfo.NODE_COUNT),
+                entry("BtsNavigationTopologyInfo.portal_count", TopologyInfo.PORTAL_COUNT),
+                entry("BtsNavigationTopologyInfo.generation", TopologyInfo.GENERATION),
+                entry("BtsNavigationCoarseRouteInfo.size", CoarseRouteInfo.SIZE),
+                entry("BtsNavigationCoarseRouteInfo.struct_size", CoarseRouteInfo.STRUCT_SIZE),
+                entry("BtsNavigationCoarseRouteInfo.struct_version", CoarseRouteInfo.STRUCT_VERSION),
+                entry("BtsNavigationCoarseRouteInfo.node_count", CoarseRouteInfo.NODE_COUNT),
+                entry("BtsNavigationCoarseRouteInfo.portal_count", CoarseRouteInfo.PORTAL_COUNT),
+                entry("BtsNavigationCoarseRouteInfo.generation", CoarseRouteInfo.GENERATION),
+                entry("BtsNavigationCoarseRouteInfo.estimated_cost", CoarseRouteInfo.ESTIMATED_COST),
+                entry("BtsNavigationCoarseRouteInfo.reserved", CoarseRouteInfo.RESERVED),
                 entry("BtsNativeApi.chunk_read", Api.CHUNK_READ),
                 entry("BtsNativeApi.chunk_write", Api.CHUNK_WRITE),
                 entry("BtsNativeApi.chunk_get_info", Api.CHUNK_GET_INFO),

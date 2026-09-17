@@ -15,6 +15,12 @@ struct NavigationConnectivityNode {
     Aabb bounds{};
 };
 
+/// Counts captured from one graph generation.
+struct NavigationConnectivityInfo {
+    std::size_t nodeCount{}, portalCount{};
+    std::uint64_t generation{};
+};
+
 /// Thread-safe immutable-on-publish graph for coarse chunk/provider routing.
 class NavigationConnectivityGraph final {
 public:
@@ -31,6 +37,7 @@ public:
     [[nodiscard]] std::vector<NavigationConnectivityNode> nodes() const;
     [[nodiscard]] std::vector<NavigationPortal> portals() const;
     [[nodiscard]] std::uint64_t generation() const noexcept;
+    [[nodiscard]] NavigationConnectivityInfo info() const noexcept;
 
 private:
     [[nodiscard]] bool publish(std::vector<NavigationConnectivityNode> nodes,

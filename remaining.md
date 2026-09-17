@@ -195,7 +195,7 @@ verts (`build/ground-obstacle-padding-{native,java-abi,valgrind,tidy}.log`).
 - [x] Construire et capturer tous les champs de Path en C/Java (ABI 1.48), avec ownership, snapshots partagés et validation structurelle. [Contrat](docs/path_data.md), [preuves](test/benchmarks/reports/path-data-20260917/README.md).
 - [x] Exposer les loaders Volume retenus, la résidence native, ses snapshots et ses événements en C/Java (1.49), avec reprise après erreur et refus de réentrance. [Preuves](test/benchmarks/reports/volume-streaming-20260917/README.md).
 - [x] Exposer les archives binaires natives, limites, deltas, preparation et donnees completes des chunks/frontieres en C/Java (ABI 1.50). Codecs C++ partages, builders, reprise apres erreur et proprietaires retenus testes. [Preuves](test/benchmarks/reports/world-archives-20260917/README.md).
-- [ ] Exposer le routage grossier des chunks en C/Java (ARCH-001). Le contrat existant reste volumique ; aucun loader Surface natif equivalent n’est defini.
+- [x] Exposer le routage grossier et le graphe de connectivite en C/Java (ABI 1.51), partager les portails avec Path et conserver generations/copies/refus sans charger les chunks. Tests dans les deux sens et apres edition. [Preuves](test/benchmarks/reports/coarse-routing-20260917/README.md).
 - [ ] Raccorder les modÃ¨les physiques configurables au runner Ã©diteur, Ã  ses contrÃ´les, rapports et scÃ¨nes quand leur exÃ©cution et leurs contacts seront pris en charge ; ne pas sÃ©rialiser de callbacks hÃ´tes.
 - [ ] Confirmer la validation Linux globale lorsque WSL sera disponible ; le lot Windows ne prouve pas toutes les plateformes.
 - [ ] VÃ©rifier headers publics/privÃ©s, dÃ©pendances de liaison et sources : une migration de noms ne suffit pas Ã  Ã©liminer un couplage.

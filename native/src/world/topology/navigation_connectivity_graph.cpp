@@ -244,4 +244,9 @@ std::uint64_t NavigationConnectivityGraph::generation() const noexcept {
     return generation_;
 }
 
+NavigationConnectivityInfo NavigationConnectivityGraph::info() const noexcept {
+    std::shared_lock lock(mutex_);
+    return {nodes_.size(), portals_.size(), generation_};
+}
+
 } // namespace beyond_the_stars

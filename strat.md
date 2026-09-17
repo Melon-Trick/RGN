@@ -1,3 +1,11 @@
+## Routage grossier commun - 17 septembre 2026
+
+La connectivite native porte les routes par identites ou positions, les portails
+explicites/geometriques et les generations. Le port partage les conversions de
+portails avec Path et les controles de plage avec les corridors. Les comptes du
+graphe ne copient pas sa geometrie. Les routes du streaming restent fondees sur
+les descripteurs et ne declenchent pas les loaders. [Contrat](docs/coarse_routing.md).
+
 ## Archives natives partagees - 17 septembre 2026
 
 Le port C/Java utilise les codecs et la preparation C++ existants. Les flux

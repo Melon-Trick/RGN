@@ -52,6 +52,7 @@ import fr.vriege.beyondthestar.navigation.steering.SteeringObservation;
 import fr.vriege.beyondthestar.navigation.steering.SteeringSetup;
 import fr.vriege.beyondthestar.navigation.world.ChunkLimits;
 import fr.vriege.beyondthestar.navigation.world.NavigationChunk;
+import fr.vriege.beyondthestar.navigation.world.NavigationConnectivity;
 import fr.vriege.beyondthestar.navigation.world.NavigationStreaming;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.navigation.world.NavigationWorld;
@@ -77,7 +78,7 @@ import java.util.function.Function;
 /**
  * Root of the Java SDK and capability boundary for one native library instance.
  *
- * <p>Loading resolves every required ABI 1.50 function, reads the native version structure and rejects an
+ * <p>Loading resolves every required ABI 1.51 function, reads the native version structure and rejects an
  * incompatible binary immediately. The object itself owns no closeable native handle and is
  * intended to live for the duration of the process. Native libraries loaded by the JVM cannot be
  * reliably unloaded while SDK objects may still exist.</p>
@@ -90,6 +91,15 @@ import java.util.function.Function;
  * @see #loadDefault()
  */
 public final class BeyondTheStars {
+    /** Creates an empty native coarse graph.
+     * @return owned graph */
+    public NavigationConnectivity connectivity() {
+        return NativeHandles.create(
+                nativeFunctions::connectivityCreate,
+                h -> new NavigationConnectivity(nativeFunctions, h),
+                nativeFunctions::connectivityDestroy);
+    }
+
     /** Returns owned empty native archive.
      * @return owned empty native archive */
     public NavigationWorldArchive worldArchive() {

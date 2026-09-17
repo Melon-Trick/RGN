@@ -10,6 +10,7 @@ import fr.vriege.beyondthestar.internal.NativeChunkLoader;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeTopology;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -125,6 +126,21 @@ public final class NavigationStreaming extends NativeResource {
         result.set(JAVA_FLOAT, NativeAbi.StreamingInvoker.LOAD_RADIUS, load);
         result.set(JAVA_FLOAT, NativeAbi.StreamingInvoker.UNLOAD_RADIUS, unload);
         return result;
+    }
+
+    /** Routes through registered bounds, without invoking loaders or validating a fine path.
+     * @param start source position
+     * @param goal destination position
+     * @return independent coarse route */
+    public CoarseRoute route(Vec3 start, Vec3 goal) {
+        return NativeTopology.route(
+                nativeFunctions(),
+                arena -> nativeFunctions()
+                        .streamingRoute(
+                                handle(),
+                                NativeTopology.point(arena, start),
+                                NativeTopology.point(arena, goal),
+                                arena));
     }
 
     @Override

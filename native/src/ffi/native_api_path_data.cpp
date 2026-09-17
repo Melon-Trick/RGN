@@ -1,5 +1,5 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
-#include <beyond_the_stars/navigation/foundation/navigation_topology.h>
+#include <beyond_the_stars/ffi/native_portal.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
@@ -137,8 +137,7 @@ Path read(const BtsNavigationPathData& in) {
         });
     out.portalTraversals =
         copy<PathPortalTraversal>(buffer(in.portals, in.portal_count), [&](const auto& p) {
-            NavigationPortal portal{
-                p.from, p.to, convert(p.exit), convert(p.entry), p.traversal_cost, p.user_data};
+            const auto portal = nativePortal(p);
             require(p.reserved == 0 && portal.valid() && p.path_point < out.points.size());
             return PathPortalTraversal{portal, index(p.path_point)};
         });
@@ -274,15 +273,9 @@ struct BtsNavigationPathDataOwner {
                                     0};
         });
         portals = copy<BtsPathDataPortal>(std::span(in.portalTraversals), [](const auto& p) {
-            const auto& v = p.portal;
-            return BtsPathDataPortal{v.from,
-                                     v.to,
-                                     convert(v.exit),
-                                     convert(v.entry),
-                                     v.traversalCost,
-                                     0,
-                                     v.userData,
-                                     p.pathPointIndex};
+            auto result = hostPortal<BtsPathDataPortal>(p.portal);
+            result.path_point = p.pathPointIndex;
+            return result;
         });
         discontinuities =
             copy<BtsPathDataDiscontinuity>(std::span(in.discontinuities), [](const auto& d) {

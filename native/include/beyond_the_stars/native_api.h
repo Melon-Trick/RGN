@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 50,
+    BTS_NATIVE_ABI_VERSION_MINOR = 51,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -2924,6 +2924,85 @@ bts_navigation_world_archive_get_delta(const BtsNavigationWorldArchive*,
                                        BtsInt3* coordinates,
                                        uint64_t capacity);
 
+typedef struct BtsNavigationConnectivityGraph BtsNavigationConnectivityGraph;
+typedef struct BtsNavigationCoarseRoute BtsNavigationCoarseRoute;
+typedef struct BtsNavigationTopologyNode {
+    uint64_t id;
+    BtsAabb bounds;
+} BtsNavigationTopologyNode;
+typedef struct BtsNavigationTopologyPortal {
+    uint64_t from, to;
+    BtsVec3 exit, entry;
+    float traversal_cost;
+    uint32_t reserved;
+    uint64_t user_data;
+} BtsNavigationTopologyPortal;
+enum { BTS_CONNECTIVITY_GEOMETRIC = 0, BTS_CONNECTIVITY_EXPLICIT = 1 };
+/** mode=0 generates geometric portals using maximum_connection_gap, mode=1 uses explicit portals.
+ * Explicit mode requires gap zero; implicit mode requires an empty portal buffer. */
+typedef struct BtsNavigationConnectivityInput {
+    uint32_t struct_size, struct_version;
+    float maximum_connection_gap;
+    uint32_t mode;
+    uint64_t node_count;
+    const BtsNavigationTopologyNode* nodes;
+    uint64_t portal_count;
+    const BtsNavigationTopologyPortal* portals;
+} BtsNavigationConnectivityInput;
+typedef struct BtsNavigationTopologyInfo {
+    uint32_t struct_size, struct_version;
+    uint64_t node_count, portal_count, generation;
+} BtsNavigationTopologyInfo;
+typedef struct BtsNavigationCoarseRouteInfo {
+    uint32_t struct_size, struct_version;
+    uint64_t node_count, portal_count, generation;
+    float estimated_cost;
+    uint32_t reserved;
+} BtsNavigationCoarseRouteInfo;
+/** Coarse routing is based on registered bounds, regardless of residency. It is not a fine path.
+ * Successful output is owned and independent of subsequent topology changes. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_route(
+    const BtsNavigationStreaming*, const BtsVec3*, const BtsVec3*, BtsNavigationCoarseRoute**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_connectivity_create(BtsNavigationConnectivityGraph**);
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_navigation_connectivity_destroy(BtsNavigationConnectivityGraph*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_connectivity_rebuild(
+    BtsNavigationConnectivityGraph*, const BtsNavigationConnectivityInput*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_connectivity_clear(BtsNavigationConnectivityGraph*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_connectivity_get_info(
+    const BtsNavigationConnectivityGraph*, BtsNavigationTopologyInfo*);
+/** Range getters validate before writing. Serialize a multi-call graph inspection against rebuild.
+ */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_connectivity_copy_nodes(const BtsNavigationConnectivityGraph*,
+                                       uint64_t first,
+                                       uint64_t count,
+                                       BtsNavigationTopologyNode*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_connectivity_copy_portals(const BtsNavigationConnectivityGraph*,
+                                         uint64_t first,
+                                         uint64_t count,
+                                         BtsNavigationTopologyPortal*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_connectivity_route_nodes(const BtsNavigationConnectivityGraph*,
+                                        uint64_t start,
+                                        uint64_t goal,
+                                        BtsNavigationCoarseRoute**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_connectivity_route_points(const BtsNavigationConnectivityGraph*,
+                                         const BtsVec3*,
+                                         const BtsVec3*,
+                                         BtsNavigationCoarseRoute**);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_coarse_route_destroy(BtsNavigationCoarseRoute*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_coarse_route_get_info(
+    const BtsNavigationCoarseRoute*, BtsNavigationCoarseRouteInfo*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_coarse_route_copy_nodes(
+    const BtsNavigationCoarseRoute*, uint64_t first, uint64_t count, uint64_t*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_coarse_route_copy_portals(
+    const BtsNavigationCoarseRoute*, uint64_t first, uint64_t count, BtsNavigationTopologyPortal*);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -3510,6 +3589,48 @@ typedef struct BtsNativeApi {
                                                                   BtsNavigationWorldDelta*,
                                                                   BtsInt3* coordinates,
                                                                   uint64_t capacity);
+    BtsNavigationStatus(BTS_NATIVE_CALL* streaming_route)(const BtsNavigationStreaming*,
+                                                          const BtsVec3*,
+                                                          const BtsVec3*,
+                                                          BtsNavigationCoarseRoute**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* connectivity_create)(BtsNavigationConnectivityGraph**);
+    void(BTS_NATIVE_CALL* connectivity_destroy)(BtsNavigationConnectivityGraph*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* connectivity_rebuild)(
+        BtsNavigationConnectivityGraph*, const BtsNavigationConnectivityInput*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* connectivity_clear)(BtsNavigationConnectivityGraph*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* connectivity_get_info)(
+        const BtsNavigationConnectivityGraph*, BtsNavigationTopologyInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* connectivity_copy_nodes)(
+        const BtsNavigationConnectivityGraph*,
+        uint64_t first,
+        uint64_t count,
+        BtsNavigationTopologyNode*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* connectivity_copy_portals)(
+        const BtsNavigationConnectivityGraph*,
+        uint64_t first,
+        uint64_t count,
+        BtsNavigationTopologyPortal*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* connectivity_route_nodes)(
+        const BtsNavigationConnectivityGraph*,
+        uint64_t start,
+        uint64_t goal,
+        BtsNavigationCoarseRoute**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* connectivity_route_points)(
+        const BtsNavigationConnectivityGraph*,
+        const BtsVec3*,
+        const BtsVec3*,
+        BtsNavigationCoarseRoute**);
+    void(BTS_NATIVE_CALL* coarse_route_destroy)(BtsNavigationCoarseRoute*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* coarse_route_get_info)(const BtsNavigationCoarseRoute*,
+                                                                BtsNavigationCoarseRouteInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* coarse_route_copy_nodes)(const BtsNavigationCoarseRoute*,
+                                                                  uint64_t first,
+                                                                  uint64_t count,
+                                                                  uint64_t*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* coarse_route_copy_portals)(const BtsNavigationCoarseRoute*,
+                                                                    uint64_t first,
+                                                                    uint64_t count,
+                                                                    BtsNavigationTopologyPortal*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

@@ -4,6 +4,7 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
 import fr.vriege.beyondthestar.navigation.query.corridor.CorridorGeometry;
 import fr.vriege.beyondthestar.navigation.query.corridor.NavigationCorridorCell;
+import fr.vriege.beyondthestar.navigation.world.TopologyPortal;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -162,6 +163,24 @@ public record PathData(
      * @param pathPoint waypoint index */
     public record Portal(
             long from, long to, Vec3 exit, Vec3 entry, float traversalCost, long userData, long pathPoint) {
+        /** Uses the common topology portal contract.
+         * @param portal directed connection
+         * @param pathPoint path occurrence */
+        public Portal(TopologyPortal portal, long pathPoint) {
+            this(
+                    portal.from(),
+                    portal.to(),
+                    portal.exit(),
+                    portal.entry(),
+                    portal.traversalCost(),
+                    portal.userData(),
+                    pathPoint);
+        }
+        /** Returns the common connection independent of its path occurrence.
+         * @return topology portal */
+        public TopologyPortal topology() {
+            return new TopologyPortal(from, to, exit, entry, traversalCost, userData);
+        }
         /** Requires endpoints. */
         public Portal {
             Objects.requireNonNull(exit);

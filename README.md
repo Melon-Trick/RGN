@@ -1,5 +1,8 @@
 # BeyondTheStars
 
+[Coarse topology](docs/coarse_routing.md) shares native graphs, portals and independent
+routes across C++/C/Java, including unloaded chunk routing (ABI 1.51).
+
 [Native world archives](docs/world_archives.md) share codecs, limits, chunk boundaries,
 ordered edits and offline preparation across C++, C and Java (ABI 1.50).
 

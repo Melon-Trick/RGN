@@ -108,23 +108,11 @@ public final class NativePathData {
     private static final Codec<Portal> PORTAL = codec(
             NativeAbi.PathDataPortal.SIZE,
             (c, p) -> {
-                c.longValue(p.from());
-                c.longValue(p.to());
-                c.vector(p.exit());
-                c.vector(p.entry());
-                c.floatValue(p.traversalCost());
-                c.integer(0);
-                c.longValue(p.userData());
-                c.longValue(p.pathPoint());
+                NativeTopology.portal(c.memory, p.topology());
+                c.memory.set(JAVA_LONG, NativeAbi.PathDataPortal.PATH_POINT, p.pathPoint());
             },
-            c -> {
-                long from = c.longValue(), to = c.longValue();
-                var exit = c.vector();
-                var entry = c.vector();
-                float cost = c.floatValue();
-                c.integer();
-                return new Portal(from, to, exit, entry, cost, c.longValue(), c.longValue());
-            });
+            c -> new Portal(
+                    NativeTopology.portal(c.memory), c.memory.get(JAVA_LONG, NativeAbi.PathDataPortal.PATH_POINT)));
     private static final Codec<Discontinuity> LINK = codec(
             NativeAbi.PathDataDiscontinuity.SIZE,
             (c, d) -> {

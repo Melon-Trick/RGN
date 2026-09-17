@@ -61,8 +61,22 @@ public final class NativeFunctions {
             worldArchiveGetInfo,
             worldArchiveGetChunk,
             worldArchiveGetDelta;
+    private final MethodHandle streamingRoute,
+            connectivityCreate,
+            connectivityDestroy,
+            connectivityRebuild,
+            connectivityClear,
+            connectivityGetInfo,
+            connectivityCopyNodes,
+            connectivityCopyPortals,
+            connectivityRouteNodes,
+            connectivityRoutePoints,
+            coarseRouteDestroy,
+            coarseRouteGetInfo,
+            coarseRouteCopyNodes,
+            coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 50;
+    private static final int REQUIRED_ABI_MINOR = 51;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -516,6 +530,36 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.WORLD_ARCHIVE_GET_DELTA,
                 ofInt(ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, JAVA_LONG));
+        streamingRoute =
+                bind(linker, dispatch, NativeAbi.Api.STREAMING_ROUTE, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        connectivityCreate = bind(linker, dispatch, NativeAbi.Api.CONNECTIVITY_CREATE, ofInt(ADDRESS));
+        connectivityDestroy = bind(linker, dispatch, NativeAbi.Api.CONNECTIVITY_DESTROY, ofVoid(ADDRESS));
+        connectivityRebuild = bind(linker, dispatch, NativeAbi.Api.CONNECTIVITY_REBUILD, ofInt(ADDRESS, ADDRESS));
+        connectivityClear = bind(linker, dispatch, NativeAbi.Api.CONNECTIVITY_CLEAR, ofInt(ADDRESS));
+        connectivityGetInfo = bind(linker, dispatch, NativeAbi.Api.CONNECTIVITY_GET_INFO, ofInt(ADDRESS, ADDRESS));
+        connectivityCopyNodes = bind(
+                linker, dispatch, NativeAbi.Api.CONNECTIVITY_COPY_NODES, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
+        connectivityCopyPortals = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.CONNECTIVITY_COPY_PORTALS,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
+        connectivityRouteNodes = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.CONNECTIVITY_ROUTE_NODES,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
+        connectivityRoutePoints = bind(
+                linker, dispatch, NativeAbi.Api.CONNECTIVITY_ROUTE_POINTS, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        coarseRouteDestroy = bind(linker, dispatch, NativeAbi.Api.COARSE_ROUTE_DESTROY, ofVoid(ADDRESS));
+        coarseRouteGetInfo = bind(linker, dispatch, NativeAbi.Api.COARSE_ROUTE_GET_INFO, ofInt(ADDRESS, ADDRESS));
+        coarseRouteCopyNodes = bind(
+                linker, dispatch, NativeAbi.Api.COARSE_ROUTE_COPY_NODES, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
+        coarseRouteCopyPortals = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.COARSE_ROUTE_COPY_PORTALS,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
         pathCreateData = bind(linker, dispatch, NativeAbi.Api.PATH_CREATE_DATA, ofInt(ADDRESS, ADDRESS));
         pathCaptureData = bind(linker, dispatch, NativeAbi.Api.PATH_CAPTURE_DATA, ofInt(ADDRESS, ADDRESS, ADDRESS));
         pathDataDestroy = bind(linker, dispatch, NativeAbi.Api.PATH_DATA_DESTROY, ofVoid(ADDRESS));
@@ -1187,6 +1231,62 @@ public final class NativeFunctions {
 
     public void worldArchiveGetDelta(MemorySegment a0, long a1, MemorySegment a2, MemorySegment a3, long a4) {
         check(intCall(worldArchiveGetDelta, a0, a1, a2, a3, a4));
+    }
+
+    public MemorySegment streamingRoute(MemorySegment a0, MemorySegment a1, MemorySegment a2, Arena arena) {
+        return outputHandle(streamingRoute, "coarse topology", arena, a0, a1, a2);
+    }
+
+    public MemorySegment connectivityCreate(Arena arena) {
+        return outputHandle(connectivityCreate, "coarse topology", arena);
+    }
+
+    public void connectivityDestroy(MemorySegment a0) {
+        voidCall(connectivityDestroy, a0);
+    }
+
+    public void connectivityRebuild(MemorySegment a0, MemorySegment a1) {
+        check(intCall(connectivityRebuild, a0, a1));
+    }
+
+    public void connectivityClear(MemorySegment a0) {
+        check(intCall(connectivityClear, a0));
+    }
+
+    public void connectivityGetInfo(MemorySegment a0, MemorySegment a1) {
+        check(intCall(connectivityGetInfo, a0, a1));
+    }
+
+    public void connectivityCopyNodes(MemorySegment a0, long a1, long a2, MemorySegment a3) {
+        check(intCall(connectivityCopyNodes, a0, a1, a2, a3));
+    }
+
+    public void connectivityCopyPortals(MemorySegment a0, long a1, long a2, MemorySegment a3) {
+        check(intCall(connectivityCopyPortals, a0, a1, a2, a3));
+    }
+
+    public MemorySegment connectivityRouteNodes(MemorySegment a0, long a1, long a2, Arena arena) {
+        return outputHandle(connectivityRouteNodes, "coarse topology", arena, a0, a1, a2);
+    }
+
+    public MemorySegment connectivityRoutePoints(MemorySegment a0, MemorySegment a1, MemorySegment a2, Arena arena) {
+        return outputHandle(connectivityRoutePoints, "coarse topology", arena, a0, a1, a2);
+    }
+
+    public void coarseRouteDestroy(MemorySegment a0) {
+        voidCall(coarseRouteDestroy, a0);
+    }
+
+    public void coarseRouteGetInfo(MemorySegment a0, MemorySegment a1) {
+        check(intCall(coarseRouteGetInfo, a0, a1));
+    }
+
+    public void coarseRouteCopyNodes(MemorySegment a0, long a1, long a2, MemorySegment a3) {
+        check(intCall(coarseRouteCopyNodes, a0, a1, a2, a3));
+    }
+
+    public void coarseRouteCopyPortals(MemorySegment a0, long a1, long a2, MemorySegment a3) {
+        check(intCall(coarseRouteCopyPortals, a0, a1, a2, a3));
     }
 
     public MemorySegment chunkCreate(MemorySegment volumes, long count, Arena arena) {

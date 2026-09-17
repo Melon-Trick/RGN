@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/native_api_topology_internal.h>
 #include <beyond_the_stars/ffi/native_api_streaming_internal.h>
 #include <beyond_the_stars/ffi/owned_operation.h>
 #include <beyond_the_stars/ffi/retained_host_callback.h>
@@ -39,6 +40,21 @@ bool validInvoker(const BtsNavigationStreamingInvoker* in, bool addition) {
 } // namespace
 
 extern "C" {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_streaming_route(const BtsNavigationStreaming* stream,
+                               const BtsVec3* start,
+                               const BtsVec3* goal,
+                               BtsNavigationCoarseRoute** out) {
+    if (out)
+        *out = nullptr;
+    if (!endpoints(start, goal))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid route endpoints");
+    return ownedOperation(stream, [&](auto& value) {
+        return routeResult(
+            out, [&] { return value.routeRegisteredChunks(convert(*start), convert(*goal)); });
+    });
+}
+
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_chunk_create(
     const BtsNavigationVolume* const* volumes, uint64_t count, BtsNavigationChunk** output) {
     if (!output)

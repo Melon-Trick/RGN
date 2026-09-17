@@ -1,6 +1,6 @@
 #pragma once
-
 #include <beyond_the_stars/engine/persistence/navigation_world_archive.h>
+#include <beyond_the_stars/ffi/copy_range.h>
 #include <beyond_the_stars/ffi/native_api_streaming_internal.h>
 #include <beyond_the_stars/ffi/owned_operation.h>
 
@@ -14,10 +14,6 @@ struct BtsNavigationWorldArchive {
     std::shared_ptr<State> value;
 };
 namespace beyond_the_stars::ffi_detail {
-template <class T>
-bool validBuffer(const T* data, uint64_t count) {
-    return (data || count == 0) && count <= std::numeric_limits<std::size_t>::max() / sizeof(T);
-}
 inline std::optional<NavigationChunkLimits> chunkLimits(const BtsNavigationChunkLimits* in) {
     if (!validStructure(in, sizeof(*in)) || in->maximum_volumes == 0
         || in->maximum_boundary_voxels == 0 || in->maximum_adjacency_entries == 0
