@@ -1,3 +1,6 @@
+Native Surface streaming now shares retained loaders, invokers, queries and tile
+providers across C++/C/Java (ABI 1.52). See [the contract](docs/surface_streaming.md).
+
 # BeyondTheStars
 
 [Coarse topology](docs/coarse_routing.md) shares native graphs, portals and independent

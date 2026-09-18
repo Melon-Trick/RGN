@@ -21,6 +21,7 @@ import fr.vriege.beyondthestar.internal.NativeProvider;
 import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
 import fr.vriege.beyondthestar.internal.NativeQueryObserver;
 import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
+import fr.vriege.beyondthestar.internal.NativeSurfaceStreaming;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceSystem;
 import fr.vriege.beyondthestar.navigation.avoidance.ContextConfig;
@@ -59,6 +60,9 @@ import fr.vriege.beyondthestar.navigation.world.NavigationWorld;
 import fr.vriege.beyondthestar.navigation.world.NavigationWorldArchive;
 import fr.vriege.beyondthestar.navigation.world.StreamingConfig;
 import fr.vriege.beyondthestar.navigation.world.StreamingSetup;
+import fr.vriege.beyondthestar.navigation.world.SurfaceStreaming;
+import fr.vriege.beyondthestar.navigation.world.SurfaceStreamingConfig;
+import fr.vriege.beyondthestar.navigation.world.SurfaceStreamingSetup;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.navigation.world.WorldArchiveLimits;
 import fr.vriege.beyondthestar.runtime.NativeException;
@@ -78,7 +82,7 @@ import java.util.function.Function;
 /**
  * Root of the Java SDK and capability boundary for one native library instance.
  *
- * <p>Loading resolves every required ABI 1.51 function, reads the native version structure and rejects an
+ * <p>Loading resolves every required ABI 1.52 function, reads the native version structure and rejects an
  * incompatible binary immediately. The object itself owns no closeable native handle and is
  * intended to live for the duration of the process. Native libraries loaded by the JVM cannot be
  * reliably unloaded while SDK objects may still exist.</p>
@@ -186,6 +190,23 @@ public final class BeyondTheStars {
                 },
                 handle -> new NavigationChunk(nativeFunctions, handle),
                 nativeFunctions::chunkDestroy);
+    }
+    /** Configures native Surface residency without a terminal builder call.
+     * @param configure synchronous setup
+     * @return owned runtime */
+    public SurfaceStreaming surfaceStreaming(Consumer<SurfaceStreamingSetup> configure) {
+        var setup = new SurfaceStreamingSetup();
+        Objects.requireNonNull(configure).accept(setup);
+        return createSurfaceStreaming(setup.config());
+    }
+    /** Creates a Surface runtime with a complete policy.
+     * @param config residency and connection settings
+     * @return owned runtime */
+    public SurfaceStreaming createSurfaceStreaming(SurfaceStreamingConfig config) {
+        return NativeHandles.create(
+                arena -> nativeFunctions.surfaceStreamingCreate(NativeSurfaceStreaming.settings(arena, config), arena),
+                owner -> new SurfaceStreaming(nativeFunctions, owner),
+                nativeFunctions::surfaceStreamingDestroy);
     }
     /** Configures native Volume streaming without a terminal builder call.
      * @param configure synchronous setup

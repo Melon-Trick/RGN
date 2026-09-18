@@ -4,6 +4,8 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 
 | Key | Type | Default | Range | Unit | Class | Description |
 |---|---:|---:|---:|---|---|---|
+| `surface.streaming.maximumLoadedTiles` | uint64 | `256` | - | count | setting | Surface runtime residency maximumLoadedTiles. |
+| `surface.streaming.memoryBudgetBytes` | uint64 | `268435456` | - | bytes | setting | Surface runtime residency memoryBudgetBytes. |
 | `motion.groundVehicle.mass` | float | `1400.0` | - | kg | setting | groundVehicle motion model mass; shared native and Java default. |
 | `motion.groundVehicle.wheelBase` | float | `2.7` | - | m | setting | groundVehicle motion model wheelBase; shared native and Java default. |
 | `motion.groundVehicle.trackWidth` | float | `1.6` | - | m | setting | groundVehicle motion model trackWidth; shared native and Java default. |

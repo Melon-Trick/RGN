@@ -26,8 +26,8 @@ struct SurfaceTileDescriptor {
 
 /// Residency budgets and inter-tile transition policy.
 struct SurfaceNavigationRuntimeSettings {
-    std::size_t maximumLoadedTiles{256};
-    std::size_t memoryBudgetBytes{std::size_t{256} * 1024U * 1024U};
+    std::size_t maximumLoadedTiles{configuration::defaults::surface::streaming::maximumLoadedTiles};
+    std::size_t memoryBudgetBytes{configuration::defaults::surface::streaming::memoryBudgetBytes};
     NavigationTransitionGenerationSettings transitions{};
 
     [[nodiscard]] bool valid() const noexcept;

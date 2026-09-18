@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 51,
+    BTS_NATIVE_ABI_VERSION_MINOR = 52,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -3003,6 +3003,139 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_coarse_route_c
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_coarse_route_copy_portals(
     const BtsNavigationCoarseRoute*, uint64_t first, uint64_t count, BtsNavigationTopologyPortal*);
 
+/** Native Surface residency. Callbacks are retained; same-owner reentrancy is rejected. */
+typedef struct BtsSurfaceStreaming BtsSurfaceStreaming;
+typedef struct BtsSurfaceLoadRequest BtsSurfaceLoadRequest;
+
+/** Automatic inter-provider topology policy. An action labels a transition; it does not execute it.
+ */
+typedef struct BtsNavigationTransitionGenerationSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    float maximum_gap;
+    float endpoint_inset;
+    float base_traversal_cost;
+    float cost_per_unit;
+    uint64_t maximum_provider_pairs;
+    uint64_t maximum_generated_transitions;
+    uint64_t action;
+    uint32_t bidirectional;
+    uint32_t validate_endpoints;
+    uint32_t require_matching_domains;
+    uint32_t reserved;
+} BtsNavigationTransitionGenerationSettings;
+#define BTS_NAVIGATION_TRANSITION_GENERATION_SETTINGS_INIT                                         \
+    {sizeof(BtsNavigationTransitionGenerationSettings),                                            \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_CONFIG_RUNTIME_TRANSITION_MAXIMUM_GAP,                                                    \
+     BTS_CONFIG_RUNTIME_TRANSITION_ENDPOINT_INSET,                                                 \
+     0,                                                                                            \
+     BTS_CONFIG_RUNTIME_TRANSITION_COST_PER_UNIT,                                                  \
+     BTS_CONFIG_RUNTIME_TRANSITION_MAXIMUM_PROVIDER_PAIRS,                                         \
+     BTS_CONFIG_RUNTIME_TRANSITION_MAXIMUM_GENERATED_TRANSITIONS,                                  \
+     0,                                                                                            \
+     1,                                                                                            \
+     1,                                                                                            \
+     1,                                                                                            \
+     0}
+
+typedef struct BtsSurfaceStreamingSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t maximum_loaded_tiles;
+    uint64_t memory_budget_bytes;
+    BtsNavigationTransitionGenerationSettings transitions;
+} BtsSurfaceStreamingSettings;
+#define BTS_SURFACE_STREAMING_SETTINGS_INIT                                                        \
+    {sizeof(BtsSurfaceStreamingSettings),                                                          \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_CONFIG_SURFACE_STREAMING_MAXIMUM_LOADED_TILES,                                            \
+     BTS_CONFIG_SURFACE_STREAMING_MEMORY_BUDGET_BYTES,                                             \
+     BTS_NAVIGATION_TRANSITION_GENERATION_SETTINGS_INIT}
+
+/** Load request is borrowed for one callback. complete copies the geometry; no host pointer
+ * escapes. */
+typedef struct BtsSurfaceTileSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t id;
+    BtsAabb bounds;
+    uint64_t estimated_bytes;
+    BtsSurfaceNavigationSettings build;
+    void* user_data;
+    BtsNavigationStatus(BTS_NATIVE_CALL* load)(void*, BtsSurfaceLoadRequest*);
+    void(BTS_NATIVE_CALL* retain)(void*);
+    void(BTS_NATIVE_CALL* release)(void*);
+} BtsSurfaceTileSettings;
+#define BTS_SURFACE_TILE_SETTINGS_INIT                                                             \
+    {sizeof(BtsSurfaceTileSettings),                                                               \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0,                                                                                            \
+     {{0, 0, 0}, {0, 0, 0}},                                                                       \
+     0,                                                                                            \
+     BTS_SURFACE_NAVIGATION_SETTINGS_INIT,                                                         \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL}
+
+typedef struct BtsSurfaceStreamingStats {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t registered_tiles;
+    uint64_t loaded_tiles;
+    uint64_t loaded_bytes;
+    uint64_t load_count;
+    uint64_t unload_count;
+    uint64_t rebuild_count;
+    uint64_t failed_build_count;
+} BtsSurfaceStreamingStats;
+#define BTS_SURFACE_STREAMING_STATS_INIT                                                           \
+    {sizeof(BtsSurfaceStreamingStats), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0}
+
+typedef struct BtsSurfaceProjection {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t patch;
+    BtsVec3 position;
+    BtsVec3 normal;
+    float distance;
+    uint32_t found;
+} BtsSurfaceProjection;
+#define BTS_SURFACE_PROJECTION_INIT                                                                \
+    {sizeof(BtsSurfaceProjection), BTS_NATIVE_STRUCT_VERSION_1, 0, {0, 0, 0}, {0, 0, 0}, 0, 0}
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_surface_streaming_create(
+    const BtsSurfaceStreamingSettings* settings, BtsSurfaceStreaming** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_surface_streaming_destroy(BtsSurfaceStreaming* stream);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_surface_streaming_register(BtsSurfaceStreaming* stream, const BtsSurfaceTileSettings* settings);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_surface_streaming_unregister(BtsSurfaceStreaming* stream, uint64_t id);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_surface_streaming_add_invoker(
+    BtsSurfaceStreaming* stream, const BtsNavigationStreamingInvoker* invoker, uint64_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_surface_streaming_update_invoker(
+    BtsSurfaceStreaming* stream, const BtsNavigationStreamingInvoker* invoker);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_surface_streaming_remove_invoker(BtsSurfaceStreaming* stream, uint64_t id);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_surface_streaming_update(BtsSurfaceStreaming* stream);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_surface_streaming_clear(BtsSurfaceStreaming* stream);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_surface_streaming_rebuild(
+    BtsSurfaceStreaming* stream, uint64_t id, const BtsTriangle* triangles, uint64_t count);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_surface_streaming_find_path(const BtsSurfaceStreaming* stream,
+                                const BtsNavigationPathQuery* query,
+                                BtsNavigationPath** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_surface_streaming_project(
+    const BtsSurfaceStreaming* stream, const BtsVec3* point, BtsSurfaceProjection* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_surface_streaming_tile(
+    const BtsSurfaceStreaming* stream, uint64_t id, BtsNavigationProvider** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_surface_streaming_stats(const BtsSurfaceStreaming* stream, BtsSurfaceStreamingStats* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_surface_load_complete(
+    BtsSurfaceLoadRequest* request, const BtsTriangle* triangles, uint64_t count);
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -3631,6 +3764,41 @@ typedef struct BtsNativeApi {
                                                                     uint64_t first,
                                                                     uint64_t count,
                                                                     BtsNavigationTopologyPortal*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_create)(
+        const BtsSurfaceStreamingSettings* settings, BtsSurfaceStreaming** output);
+    void(BTS_NATIVE_CALL* surface_streaming_destroy)(BtsSurfaceStreaming* stream);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_register)(
+        BtsSurfaceStreaming* stream, const BtsSurfaceTileSettings* settings);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_unregister)(BtsSurfaceStreaming* stream,
+                                                                       uint64_t id);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_add_invoker)(
+        BtsSurfaceStreaming* stream,
+        const BtsNavigationStreamingInvoker* invoker,
+        uint64_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_update_invoker)(
+        BtsSurfaceStreaming* stream, const BtsNavigationStreamingInvoker* invoker);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_remove_invoker)(
+        BtsSurfaceStreaming* stream, uint64_t id);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_update)(BtsSurfaceStreaming* stream);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_clear)(BtsSurfaceStreaming* stream);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_rebuild)(BtsSurfaceStreaming* stream,
+                                                                    uint64_t id,
+                                                                    const BtsTriangle* triangles,
+                                                                    uint64_t count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_find_path)(
+        const BtsSurfaceStreaming* stream,
+        const BtsNavigationPathQuery* query,
+        BtsNavigationPath** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_project)(
+        const BtsSurfaceStreaming* stream, const BtsVec3* point, BtsSurfaceProjection* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_tile)(const BtsSurfaceStreaming* stream,
+                                                                 uint64_t id,
+                                                                 BtsNavigationProvider** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_stats)(const BtsSurfaceStreaming* stream,
+                                                                  BtsSurfaceStreamingStats* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_load_complete)(BtsSurfaceLoadRequest* request,
+                                                                const BtsTriangle* triangles,
+                                                                uint64_t count);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

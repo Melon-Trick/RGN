@@ -1,5 +1,8 @@
 package fr.vriege.beyondthestar.navigation.engine;
 
+import java.util.Objects;
+import java.util.function.Consumer;
+
 /**
  * Surface welding, orientation and defensive build budgets.
  *
@@ -17,6 +20,14 @@ public record SurfaceNavigationConfig(
         float normalChangeCost,
         long maximumTriangles,
         long maximumEdges) {
+    /** Configures all Surface build options without a terminal builder call.
+     * @param configure synchronous configuration
+     * @return immutable policy */
+    public static SurfaceNavigationConfig configure(Consumer<NavigationSurfaceSetup> configure) {
+        var setup = new NavigationSurfaceSetup();
+        Objects.requireNonNull(configure).accept(setup);
+        return setup.snapshot();
+    }
     /** Validates finite values and positive defensive budgets. */
     public SurfaceNavigationConfig {
         if (!Float.isFinite(maximumProjectionDistance)

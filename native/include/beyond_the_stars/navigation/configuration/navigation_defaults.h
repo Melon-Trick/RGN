@@ -11,6 +11,11 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace surface::streaming {
+inline constexpr std::uint64_t maximumLoadedTiles = BTS_CONFIG_SURFACE_STREAMING_MAXIMUM_LOADED_TILES;
+inline constexpr std::uint64_t memoryBudgetBytes = BTS_CONFIG_SURFACE_STREAMING_MEMORY_BUDGET_BYTES;
+} // namespace surface::streaming
+
 namespace motion::groundVehicle {
 inline constexpr float mass = BTS_CONFIG_MOTION_GROUND_VEHICLE_MASS;
 inline constexpr float wheelBase = BTS_CONFIG_MOTION_GROUND_VEHICLE_WHEEL_BASE;

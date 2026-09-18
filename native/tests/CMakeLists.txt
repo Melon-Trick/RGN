@@ -430,6 +430,10 @@ set_tests_properties(beyond-the-stars.path-data PROPERTIES ENVIRONMENT_MODIFICAT
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 
 beyond_the_stars_native_test(beyond-the-stars.streaming-api streaming_api_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.surface-streaming-api surface_streaming_api_tests.cpp)
+target_link_libraries(beyond-the-stars.surface-streaming-api PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.surface-streaming-api PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 target_link_libraries(beyond-the-stars.streaming-api PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.streaming-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")

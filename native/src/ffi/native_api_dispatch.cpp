@@ -265,6 +265,21 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.planner_registry_create_with_events = &bts_navigation_planner_registry_create_with_events;
 
     api.pipeline_find_path = &bts_navigation_pipeline_find_path;
+    api.surface_streaming_create = &bts_surface_streaming_create;
+    api.surface_streaming_destroy = &bts_surface_streaming_destroy;
+    api.surface_streaming_register = &bts_surface_streaming_register;
+    api.surface_streaming_unregister = &bts_surface_streaming_unregister;
+    api.surface_streaming_add_invoker = &bts_surface_streaming_add_invoker;
+    api.surface_streaming_update_invoker = &bts_surface_streaming_update_invoker;
+    api.surface_streaming_remove_invoker = &bts_surface_streaming_remove_invoker;
+    api.surface_streaming_update = &bts_surface_streaming_update;
+    api.surface_streaming_clear = &bts_surface_streaming_clear;
+    api.surface_streaming_rebuild = &bts_surface_streaming_rebuild;
+    api.surface_streaming_find_path = &bts_surface_streaming_find_path;
+    api.surface_streaming_project = &bts_surface_streaming_project;
+    api.surface_streaming_tile = &bts_surface_streaming_tile;
+    api.surface_streaming_stats = &bts_surface_streaming_stats;
+    api.surface_load_complete = &bts_surface_load_complete;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

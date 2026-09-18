@@ -2,8 +2,72 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.49. */
+/** Canonical 64-bit memory contract for native ABI 1.52. */
 public final class NativeAbi {
+    public static final class TransitionGenerationSettings {
+        public static final int SIZE = 64;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_GAP = 8;
+        public static final long ENDPOINT_INSET = 12;
+        public static final long BASE_TRAVERSAL_COST = 16;
+        public static final long COST_PER_UNIT = 20;
+        public static final long MAXIMUM_PROVIDER_PAIRS = 24;
+        public static final long MAXIMUM_GENERATED_TRANSITIONS = 32;
+        public static final long ACTION = 40;
+        public static final long BIDIRECTIONAL = 48;
+        public static final long VALIDATE_ENDPOINTS = 52;
+        public static final long REQUIRE_MATCHING_DOMAINS = 56;
+        public static final long RESERVED = 60;
+    }
+
+    public static final class SurfaceStreamingSettings {
+        public static final int SIZE = 88;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_LOADED_TILES = 8;
+        public static final long MEMORY_BUDGET_BYTES = 16;
+        public static final long TRANSITIONS = 24;
+    }
+
+    public static final class SurfaceTileSettings {
+        public static final int SIZE = 120;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long ID = 8;
+        public static final long BOUNDS = 16;
+        public static final long ESTIMATED_BYTES = 40;
+        public static final long BUILD = 48;
+        public static final long USER_DATA = 88;
+        public static final long LOAD = 96;
+        public static final long RETAIN = 104;
+        public static final long RELEASE = 112;
+    }
+
+    public static final class SurfaceStreamingStats {
+        public static final int SIZE = 64;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long REGISTERED_TILES = 8;
+        public static final long LOADED_TILES = 16;
+        public static final long LOADED_BYTES = 24;
+        public static final long LOAD_COUNT = 32;
+        public static final long UNLOAD_COUNT = 40;
+        public static final long REBUILD_COUNT = 48;
+        public static final long FAILED_BUILD_COUNT = 56;
+    }
+
+    public static final class SurfaceProjection {
+        public static final int SIZE = 48;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long PATCH = 8;
+        public static final long POSITION = 16;
+        public static final long NORMAL = 28;
+        public static final long DISTANCE = 40;
+        public static final long FOUND = 44;
+    }
+
     public static final class TopologyNode {
         public static final int SIZE = 32;
         public static final long ID = 0;
@@ -612,7 +676,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 1968;
+        public static final int NATIVE_API = 2088;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -918,6 +982,21 @@ public final class NativeAbi {
         public static final long COARSE_ROUTE_GET_INFO = 1944;
         public static final long COARSE_ROUTE_COPY_NODES = 1952;
         public static final long COARSE_ROUTE_COPY_PORTALS = 1960;
+        public static final long SURFACE_STREAMING_CREATE = 1968;
+        public static final long SURFACE_STREAMING_DESTROY = 1976;
+        public static final long SURFACE_STREAMING_REGISTER = 1984;
+        public static final long SURFACE_STREAMING_UNREGISTER = 1992;
+        public static final long SURFACE_STREAMING_ADD_INVOKER = 2000;
+        public static final long SURFACE_STREAMING_UPDATE_INVOKER = 2008;
+        public static final long SURFACE_STREAMING_REMOVE_INVOKER = 2016;
+        public static final long SURFACE_STREAMING_UPDATE = 2024;
+        public static final long SURFACE_STREAMING_CLEAR = 2032;
+        public static final long SURFACE_STREAMING_REBUILD = 2040;
+        public static final long SURFACE_STREAMING_FIND_PATH = 2048;
+        public static final long SURFACE_STREAMING_PROJECT = 2056;
+        public static final long SURFACE_STREAMING_TILE = 2064;
+        public static final long SURFACE_STREAMING_STATS = 2072;
+        public static final long SURFACE_LOAD_COMPLETE = 2080;
 
         public static final long CHUNK_READ = 1680;
         public static final long CHUNK_WRITE = 1688;
@@ -1852,6 +1931,94 @@ public final class NativeAbi {
     /** Returns every native layout value directly consumed by the Java binding. */
     public static Map<String, Long> contract() {
         return Map.ofEntries(
+                entry("BtsNativeApi.surface_streaming_create", Api.SURFACE_STREAMING_CREATE),
+                entry("BtsNativeApi.surface_streaming_destroy", Api.SURFACE_STREAMING_DESTROY),
+                entry("BtsNativeApi.surface_streaming_register", Api.SURFACE_STREAMING_REGISTER),
+                entry("BtsNativeApi.surface_streaming_unregister", Api.SURFACE_STREAMING_UNREGISTER),
+                entry("BtsNativeApi.surface_streaming_add_invoker", Api.SURFACE_STREAMING_ADD_INVOKER),
+                entry("BtsNativeApi.surface_streaming_update_invoker", Api.SURFACE_STREAMING_UPDATE_INVOKER),
+                entry("BtsNativeApi.surface_streaming_remove_invoker", Api.SURFACE_STREAMING_REMOVE_INVOKER),
+                entry("BtsNativeApi.surface_streaming_update", Api.SURFACE_STREAMING_UPDATE),
+                entry("BtsNativeApi.surface_streaming_clear", Api.SURFACE_STREAMING_CLEAR),
+                entry("BtsNativeApi.surface_streaming_rebuild", Api.SURFACE_STREAMING_REBUILD),
+                entry("BtsNativeApi.surface_streaming_find_path", Api.SURFACE_STREAMING_FIND_PATH),
+                entry("BtsNativeApi.surface_streaming_project", Api.SURFACE_STREAMING_PROJECT),
+                entry("BtsNativeApi.surface_streaming_tile", Api.SURFACE_STREAMING_TILE),
+                entry("BtsNativeApi.surface_streaming_stats", Api.SURFACE_STREAMING_STATS),
+                entry("BtsNativeApi.surface_load_complete", Api.SURFACE_LOAD_COMPLETE),
+                entry("BtsNavigationTransitionGenerationSettings.size", TransitionGenerationSettings.SIZE),
+                entry(
+                        "BtsNavigationTransitionGenerationSettings.struct_size",
+                        TransitionGenerationSettings.STRUCT_SIZE),
+                entry(
+                        "BtsNavigationTransitionGenerationSettings.struct_version",
+                        TransitionGenerationSettings.STRUCT_VERSION),
+                entry(
+                        "BtsNavigationTransitionGenerationSettings.maximum_gap",
+                        TransitionGenerationSettings.MAXIMUM_GAP),
+                entry(
+                        "BtsNavigationTransitionGenerationSettings.endpoint_inset",
+                        TransitionGenerationSettings.ENDPOINT_INSET),
+                entry(
+                        "BtsNavigationTransitionGenerationSettings.base_traversal_cost",
+                        TransitionGenerationSettings.BASE_TRAVERSAL_COST),
+                entry(
+                        "BtsNavigationTransitionGenerationSettings.cost_per_unit",
+                        TransitionGenerationSettings.COST_PER_UNIT),
+                entry(
+                        "BtsNavigationTransitionGenerationSettings.maximum_provider_pairs",
+                        TransitionGenerationSettings.MAXIMUM_PROVIDER_PAIRS),
+                entry(
+                        "BtsNavigationTransitionGenerationSettings.maximum_generated_transitions",
+                        TransitionGenerationSettings.MAXIMUM_GENERATED_TRANSITIONS),
+                entry("BtsNavigationTransitionGenerationSettings.action", TransitionGenerationSettings.ACTION),
+                entry(
+                        "BtsNavigationTransitionGenerationSettings.bidirectional",
+                        TransitionGenerationSettings.BIDIRECTIONAL),
+                entry(
+                        "BtsNavigationTransitionGenerationSettings.validate_endpoints",
+                        TransitionGenerationSettings.VALIDATE_ENDPOINTS),
+                entry(
+                        "BtsNavigationTransitionGenerationSettings.require_matching_domains",
+                        TransitionGenerationSettings.REQUIRE_MATCHING_DOMAINS),
+                entry("BtsNavigationTransitionGenerationSettings.reserved", TransitionGenerationSettings.RESERVED),
+                entry("BtsSurfaceStreamingSettings.size", SurfaceStreamingSettings.SIZE),
+                entry("BtsSurfaceStreamingSettings.struct_size", SurfaceStreamingSettings.STRUCT_SIZE),
+                entry("BtsSurfaceStreamingSettings.struct_version", SurfaceStreamingSettings.STRUCT_VERSION),
+                entry(
+                        "BtsSurfaceStreamingSettings.maximum_loaded_tiles",
+                        SurfaceStreamingSettings.MAXIMUM_LOADED_TILES),
+                entry("BtsSurfaceStreamingSettings.memory_budget_bytes", SurfaceStreamingSettings.MEMORY_BUDGET_BYTES),
+                entry("BtsSurfaceStreamingSettings.transitions", SurfaceStreamingSettings.TRANSITIONS),
+                entry("BtsSurfaceTileSettings.size", SurfaceTileSettings.SIZE),
+                entry("BtsSurfaceTileSettings.struct_size", SurfaceTileSettings.STRUCT_SIZE),
+                entry("BtsSurfaceTileSettings.struct_version", SurfaceTileSettings.STRUCT_VERSION),
+                entry("BtsSurfaceTileSettings.id", SurfaceTileSettings.ID),
+                entry("BtsSurfaceTileSettings.bounds", SurfaceTileSettings.BOUNDS),
+                entry("BtsSurfaceTileSettings.estimated_bytes", SurfaceTileSettings.ESTIMATED_BYTES),
+                entry("BtsSurfaceTileSettings.build", SurfaceTileSettings.BUILD),
+                entry("BtsSurfaceTileSettings.user_data", SurfaceTileSettings.USER_DATA),
+                entry("BtsSurfaceTileSettings.load", SurfaceTileSettings.LOAD),
+                entry("BtsSurfaceTileSettings.retain", SurfaceTileSettings.RETAIN),
+                entry("BtsSurfaceTileSettings.release", SurfaceTileSettings.RELEASE),
+                entry("BtsSurfaceStreamingStats.size", SurfaceStreamingStats.SIZE),
+                entry("BtsSurfaceStreamingStats.struct_size", SurfaceStreamingStats.STRUCT_SIZE),
+                entry("BtsSurfaceStreamingStats.struct_version", SurfaceStreamingStats.STRUCT_VERSION),
+                entry("BtsSurfaceStreamingStats.registered_tiles", SurfaceStreamingStats.REGISTERED_TILES),
+                entry("BtsSurfaceStreamingStats.loaded_tiles", SurfaceStreamingStats.LOADED_TILES),
+                entry("BtsSurfaceStreamingStats.loaded_bytes", SurfaceStreamingStats.LOADED_BYTES),
+                entry("BtsSurfaceStreamingStats.load_count", SurfaceStreamingStats.LOAD_COUNT),
+                entry("BtsSurfaceStreamingStats.unload_count", SurfaceStreamingStats.UNLOAD_COUNT),
+                entry("BtsSurfaceStreamingStats.rebuild_count", SurfaceStreamingStats.REBUILD_COUNT),
+                entry("BtsSurfaceStreamingStats.failed_build_count", SurfaceStreamingStats.FAILED_BUILD_COUNT),
+                entry("BtsSurfaceProjection.size", SurfaceProjection.SIZE),
+                entry("BtsSurfaceProjection.struct_size", SurfaceProjection.STRUCT_SIZE),
+                entry("BtsSurfaceProjection.struct_version", SurfaceProjection.STRUCT_VERSION),
+                entry("BtsSurfaceProjection.patch", SurfaceProjection.PATCH),
+                entry("BtsSurfaceProjection.position", SurfaceProjection.POSITION),
+                entry("BtsSurfaceProjection.normal", SurfaceProjection.NORMAL),
+                entry("BtsSurfaceProjection.distance", SurfaceProjection.DISTANCE),
+                entry("BtsSurfaceProjection.found", SurfaceProjection.FOUND),
                 entry("BtsNativeApi.streaming_route", Api.STREAMING_ROUTE),
                 entry("BtsNativeApi.connectivity_create", Api.CONNECTIVITY_CREATE),
                 entry("BtsNativeApi.connectivity_destroy", Api.CONNECTIVITY_DESTROY),

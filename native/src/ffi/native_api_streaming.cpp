@@ -1,7 +1,8 @@
 #include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
-#include <beyond_the_stars/ffi/native_api_topology_internal.h>
 #include <beyond_the_stars/ffi/native_api_streaming_internal.h>
+#include <beyond_the_stars/ffi/native_api_topology_internal.h>
+#include <beyond_the_stars/ffi/native_invoker.h>
 #include <beyond_the_stars/ffi/owned_operation.h>
 #include <beyond_the_stars/ffi/retained_host_callback.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -31,11 +32,6 @@ public:
 BtsNavigationStatus accepted(bool value) {
     return value ? BTS_NAVIGATION_SUCCESS
                  : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "streaming request rejected");
-}
-bool validInvoker(const BtsNavigationStreamingInvoker* in, bool addition) {
-    return in && in->reserved == 0 && (addition ? in->id == 0 : in->id != 0)
-           && NavigationInvoker{1, convert(in->position), in->load_radius, in->unload_radius}
-                  .valid();
 }
 } // namespace
 
@@ -142,30 +138,11 @@ BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_streaming_add_invoker(BtsNavigationStreaming* stream,
                                      const BtsNavigationStreamingInvoker* invoker,
                                      uint64_t* output) {
-    if (!output)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null invoker output");
-    *output = 0;
-    if (!validInvoker(invoker, true))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid invoker");
-    return ownedOperation(stream, [&](auto& value) -> BtsNavigationStatus {
-        auto id = value.addInvoker(
-            convert(invoker->position), invoker->load_radius, invoker->unload_radius);
-        if (!id)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invoker rejected");
-        *output = *id;
-        return BTS_NAVIGATION_SUCCESS;
-    });
+    return addInvoker(stream, invoker, output);
 }
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_update_invoker(
     BtsNavigationStreaming* stream, const BtsNavigationStreamingInvoker* invoker) {
-    if (!validInvoker(invoker, false))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid invoker");
-    return ownedOperation(stream, [&](auto& value) -> BtsNavigationStatus {
-        return accepted(value.updateInvoker({invoker->id,
-                                             convert(invoker->position),
-                                             invoker->load_radius,
-                                             invoker->unload_radius}));
-    });
+    return updateInvoker(stream, invoker);
 }
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_streaming_remove_invoker(BtsNavigationStreaming* stream, uint64_t id) {

@@ -1,3 +1,13 @@
+## Surface partagé — 18 septembre 2026
+
+Le port ABI 1.52 conserve le runtime C++ existant. Les tuiles exposées sont des
+providers constants retenus, et non des copies Java du graphe. Le loader copie
+la géométrie dans son budget, les invokers et le transport de triangles sont
+communs avec les ports existants. Les bornes génériques acceptent les surfaces
+planes ; le domaine Volume garde sa contrainte d'épaisseur positive.
+[Contrat](docs/surface_streaming.md). La prochaine migration concerne résolution,
+modificateurs et durée de vie de l'occlusion autonome.
+
 ## Consommateur des modèles et audit des ports — 18 septembre 2026
 
 Le runner utilise `INavigationMotionModel` et son registre retenu ; il ne recopie

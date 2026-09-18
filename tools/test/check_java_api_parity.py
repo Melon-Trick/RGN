@@ -71,6 +71,12 @@ def audit() -> dict:
         ("engine/streaming/navigation_streaming_system.h", "world", {
             "NavigationStreamingSettings": ("StreamingConfig", "StreamingSetup", "NavigationStreamingSettings"),
         }, {}),
+        ("engine/streaming/surface_navigation_runtime.h", "world", {
+            "SurfaceNavigationRuntimeSettings": ("SurfaceStreamingConfig", "SurfaceStreamingSetup", "SurfaceStreamingSettings"),
+        }, {}),
+        ("planning/multi_domain/navigation_transition_generator.h", "world", {
+            "NavigationTransitionGenerationSettings": ("TransitionGenerationConfig", "TransitionGenerationSetup", "NavigationTransitionGenerationSettings"),
+        }, {}),
     )
     configurations = {}
     for settings_header, package, definitions, aliases in families:
@@ -88,7 +94,7 @@ def audit() -> dict:
                 failures.append(f"{native}/{record} fields differ: {sorted(expected ^ java_fields)}")
             setup_source = executable_java(source(JAVA / f"navigation/{package}/{setup}.java"))
             setters = set(re.findall(r"public\s+" + setup + r"\s+(\w+)\s*\(", setup_source))
-            if setup == "StreamingSetup":
+            if setup in {"StreamingSetup", "SurfaceStreamingSetup", "TransitionGenerationSetup"}:
                 # Full-policy replacement and the retained event sink are creation orchestration.
                 setters -= {"config", "events"}
             if java_fields != setters:
@@ -103,6 +109,15 @@ def audit() -> dict:
                 native_setters = set(re.findall(r"\bChunkBuildSetup\s*&\s*(\w+)\s*\(", native_setup))
                 if native_setters != java_fields:
                     failures.append("ChunkBuildSetup C++/Java setters differ")
+            native_builders = {
+                "SurfaceStreamingSetup": "engine/configuration/surface_streaming_setup.h",
+                "TransitionGenerationSetup": "planning/multi_domain/navigation_transition_setup.h",
+            }
+            if setup in native_builders:
+                native_setup = source(NATIVE / native_builders[setup])
+                native_setters = set(re.findall(r"\b" + setup + r"\s*&\s*(\w+)\s*\(", native_setup))
+                if native_setters != java_fields:
+                    failures.append(f"{setup} C++/Java setters differ")
             c_fields = block(header, f"typedef struct Bts{abi} {{", f"}} Bts{abi};")
             for field in java_fields:
                 snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()

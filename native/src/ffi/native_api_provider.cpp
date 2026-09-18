@@ -2,12 +2,8 @@
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/ffi/retained_host_callback.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/plugin_api.h>
 
-struct BtsNavigationProvider {
-    std::shared_ptr<const beyond_the_stars::INavigationProvider> value;
-};
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
 extern "C" {

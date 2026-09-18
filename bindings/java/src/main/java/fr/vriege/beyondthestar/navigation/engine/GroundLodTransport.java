@@ -8,6 +8,7 @@ import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingUpdate;
 import fr.vriege.beyondthestar.runtime.NativeException;
@@ -33,7 +34,7 @@ final class GroundLodTransport {
         var levels = List.copyOf(requested);
         if (levels.isEmpty()) throw new IllegalArgumentException("levels must be non-empty");
         try (var arena = Arena.ofConfined()) {
-            var triangles = NavigationEngine.writeTriangles(arena, geometry);
+            var triangles = NativeGeometry.writeTriangles(arena, geometry);
             var nativeBounds = arena.allocate(NativeAbi.Size.AABB, Float.BYTES);
             NativeMemory.writeBounds(nativeBounds, 0, bounds);
             var pointers = arena.allocate((long) levels.size() * ADDRESS.byteSize(), ADDRESS.byteAlignment());

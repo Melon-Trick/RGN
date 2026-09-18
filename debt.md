@@ -442,10 +442,11 @@ chronométrage sur deux scènes. Comparatif : 20/21, refus `volume-query` conser
 les sections exécutables et de données sont identiques à la référence. WSL reste
 indisponible. [Preuves](test/benchmarks/reports/runner-dynamics-20260918/README.md).
 
+Le port Surface est livré en ABI 1.52 : [contrat](docs/surface_streaming.md).
 La revue complémentaire trouve encore les ports C/Java de
-`SurfaceNavigationRuntime`, `NavigationResolutionSystem` et des modificateurs,
+`NavigationResolutionSystem` et des modificateurs,
 ainsi que le propriétaire autonome d'occlusion à auditer. Ne pas déduire leur
-couverture des 242 fonctions déjà exposées. Prochaine action : streaming Surface.
+couverture des 242 fonctions déjà exposées. Prochaine action : runtime de résolution et vues Volume immuables.
 Le pilote du runner ne garantit pas les contacts ni l'évitement dynamique parfait
 (KIN-001) ; les refus de capacité restent explicites.
 

@@ -1,6 +1,8 @@
 {
   "schemaVersion": 3,
   "values": [
+    {"key":"surface.streaming.maximumLoadedTiles","domain":"surface","group":"streaming","name":"maximumLoadedTiles","type":"uint64","default":256,"unit":"count","classification":"setting","description":"Surface runtime residency maximumLoadedTiles."},
+    {"key":"surface.streaming.memoryBudgetBytes","domain":"surface","group":"streaming","name":"memoryBudgetBytes","type":"uint64","default":268435456,"unit":"bytes","classification":"setting","description":"Surface runtime residency memoryBudgetBytes."},
     {"key":"motion.groundVehicle.mass","domain":"motion","group":"groundVehicle","name":"mass","type":"float","default":1400.0,"unit":"kg","classification":"setting","description":"groundVehicle motion model mass; shared native and Java default."},
     {"key":"motion.groundVehicle.wheelBase","domain":"motion","group":"groundVehicle","name":"wheelBase","type":"float","default":2.7,"unit":"m","classification":"setting","description":"groundVehicle motion model wheelBase; shared native and Java default."},
     {"key":"motion.groundVehicle.trackWidth","domain":"motion","group":"groundVehicle","name":"trackWidth","type":"float","default":1.6,"unit":"m","classification":"setting","description":"groundVehicle motion model trackWidth; shared native and Java default."},

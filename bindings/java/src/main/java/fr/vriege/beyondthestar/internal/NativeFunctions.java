@@ -21,8 +21,88 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.37. */
+/** Strongly typed downcalls for ABI 1.52. */
 public final class NativeFunctions {
+    private final MethodHandle surfaceStreamingCreate,
+            surfaceStreamingDestroy,
+            surfaceStreamingRegister,
+            surfaceStreamingUnregister,
+            surfaceStreamingAddInvoker,
+            surfaceStreamingUpdateInvoker,
+            surfaceStreamingRemoveInvoker,
+            surfaceStreamingUpdate,
+            surfaceStreamingClear,
+            surfaceStreamingRebuild,
+            surfaceStreamingFindPath,
+            surfaceStreamingProject,
+            surfaceStreamingTile,
+            surfaceStreamingStats,
+            surfaceLoadComplete;
+
+    public MemorySegment surfaceStreamingCreate(MemorySegment settings, Arena arena) {
+        return outputHandle(surfaceStreamingCreate, "surface_streaming_create", arena, settings);
+    }
+
+    public void surfaceStreamingDestroy(MemorySegment stream) {
+        voidCall(surfaceStreamingDestroy, stream);
+    }
+
+    public void surfaceStreamingRegister(MemorySegment stream, MemorySegment settings) {
+        check(intCall(surfaceStreamingRegister, stream, settings));
+    }
+
+    public void surfaceStreamingUnregister(MemorySegment stream, long id) {
+        check(intCall(surfaceStreamingUnregister, stream, id));
+    }
+
+    public long surfaceStreamingAddInvoker(MemorySegment stream, MemorySegment invoker, Arena arena) {
+        return invokerId(surfaceStreamingAddInvoker, stream, invoker, arena);
+    }
+
+    public void surfaceStreamingUpdateInvoker(MemorySegment stream, MemorySegment invoker) {
+        check(intCall(surfaceStreamingUpdateInvoker, stream, invoker));
+    }
+
+    public void surfaceStreamingRemoveInvoker(MemorySegment stream, long id) {
+        check(intCall(surfaceStreamingRemoveInvoker, stream, id));
+    }
+
+    public void surfaceStreamingUpdate(MemorySegment stream) {
+        NativeCallbackOwner.invokeChecked(() -> {
+            check(intCall(surfaceStreamingUpdate, stream));
+            return null;
+        });
+    }
+
+    public void surfaceStreamingClear(MemorySegment stream) {
+        check(intCall(surfaceStreamingClear, stream));
+    }
+
+    public void surfaceStreamingRebuild(MemorySegment stream, long id, MemorySegment triangles, long count) {
+        check(intCall(surfaceStreamingRebuild, stream, id, triangles, count));
+    }
+
+    public MemorySegment surfaceStreamingFindPath(MemorySegment stream, MemorySegment query, Arena arena) {
+        return NativeCallbackOwner.invoke(
+                () -> outputHandle(surfaceStreamingFindPath, "surface_streaming_find_path", arena, stream, query));
+    }
+
+    public void surfaceStreamingProject(MemorySegment stream, MemorySegment point, MemorySegment output) {
+        check(intCall(surfaceStreamingProject, stream, point, output));
+    }
+
+    public MemorySegment surfaceStreamingTile(MemorySegment stream, long id, Arena arena) {
+        return outputHandle(surfaceStreamingTile, "surface_streaming_tile", arena, stream, id);
+    }
+
+    public void surfaceStreamingStats(MemorySegment stream, MemorySegment output) {
+        check(intCall(surfaceStreamingStats, stream, output));
+    }
+
+    public void surfaceLoadComplete(MemorySegment request, MemorySegment triangles, long count) {
+        check(intCall(surfaceLoadComplete, request, triangles, count));
+    }
+
     private static final int REQUIRED_ABI_MAJOR = 1;
     private final MethodHandle chunkCreate,
             chunkDestroy,
@@ -76,7 +156,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 51;
+    private static final int REQUIRED_ABI_MINOR = 52;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -471,6 +551,35 @@ public final class NativeFunctions {
         chunkDestroy = bind(linker, dispatch, NativeAbi.Api.CHUNK_DESTROY, ofVoid(ADDRESS));
         chunkLoadComplete = bind(linker, dispatch, NativeAbi.Api.CHUNK_LOAD_COMPLETE, ofInt(ADDRESS, ADDRESS));
         streamingCreate = bind(linker, dispatch, NativeAbi.Api.STREAMING_CREATE, ofInt(ADDRESS, ADDRESS));
+        surfaceStreamingCreate =
+                bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_CREATE, ofInt(ADDRESS, ADDRESS));
+        surfaceStreamingDestroy = bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_DESTROY, ofVoid(ADDRESS));
+        surfaceStreamingRegister =
+                bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_REGISTER, ofInt(ADDRESS, ADDRESS));
+        surfaceStreamingUnregister =
+                bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_UNREGISTER, ofInt(ADDRESS, JAVA_LONG));
+        surfaceStreamingAddInvoker =
+                bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_ADD_INVOKER, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        surfaceStreamingUpdateInvoker =
+                bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_UPDATE_INVOKER, ofInt(ADDRESS, ADDRESS));
+        surfaceStreamingRemoveInvoker =
+                bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_REMOVE_INVOKER, ofInt(ADDRESS, JAVA_LONG));
+        surfaceStreamingUpdate = bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_UPDATE, ofInt(ADDRESS));
+        surfaceStreamingClear = bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_CLEAR, ofInt(ADDRESS));
+        surfaceStreamingRebuild = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.SURFACE_STREAMING_REBUILD,
+                ofInt(ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG));
+        surfaceStreamingFindPath =
+                bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        surfaceStreamingProject =
+                bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_PROJECT, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        surfaceStreamingTile =
+                bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_TILE, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        surfaceStreamingStats = bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_STATS, ofInt(ADDRESS, ADDRESS));
+        surfaceLoadComplete =
+                bind(linker, dispatch, NativeAbi.Api.SURFACE_LOAD_COMPLETE, ofInt(ADDRESS, ADDRESS, JAVA_LONG));
         streamingDestroy = bind(linker, dispatch, NativeAbi.Api.STREAMING_DESTROY, ofVoid(ADDRESS));
         streamingRegisterChunk =
                 bind(linker, dispatch, NativeAbi.Api.STREAMING_REGISTER_CHUNK, ofInt(ADDRESS, ADDRESS));
@@ -1318,9 +1427,7 @@ public final class NativeFunctions {
     }
 
     public long streamingAddInvoker(MemorySegment stream, MemorySegment invoker, Arena arena) {
-        var id = arena.allocate(JAVA_LONG);
-        check(intCall(streamingAddInvoker, stream, invoker, id));
-        return id.get(JAVA_LONG, 0);
+        return invokerId(streamingAddInvoker, stream, invoker, arena);
     }
 
     public void streamingUpdateInvoker(MemorySegment stream, MemorySegment invoker) {
@@ -1893,6 +2000,12 @@ public final class NativeFunctions {
             }
         }
         throw new NativeException(status, message);
+    }
+
+    private long invokerId(MethodHandle method, MemorySegment stream, MemorySegment invoker, Arena arena) {
+        var output = arena.allocate(JAVA_LONG);
+        check(intCall(method, stream, invoker, output));
+        return output.get(JAVA_LONG, 0);
     }
 
     private MemorySegment outputHandle(MethodHandle method, String kind, Arena arena, Object... arguments) {

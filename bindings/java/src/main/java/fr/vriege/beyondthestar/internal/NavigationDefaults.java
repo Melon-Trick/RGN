@@ -6,6 +6,17 @@ public final class NavigationDefaults {
 
     private NavigationDefaults() {}
 
+    public static final class Surface {
+        private Surface() {}
+
+        public static final class Streaming {
+            public static final long MAXIMUM_LOADED_TILES = 256L;
+            public static final long MEMORY_BUDGET_BYTES = 268_435_456L;
+
+            private Streaming() {}
+        }
+    }
+
     public static final class Motion {
         private Motion() {}
 

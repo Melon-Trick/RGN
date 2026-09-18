@@ -1,5 +1,6 @@
 package fr.vriege.beyondthestar.navigation.engine;
 
+import static fr.vriege.beyondthestar.internal.NativeGeometry.writeTriangles;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -758,16 +759,6 @@ public final class NavigationEngine extends NativeResource {
     @Override
     protected void destroy(MemorySegment current) {
         nativeFunctions().engineDestroy(current);
-    }
-
-    static MemorySegment writeTriangles(Arena arena, TriangleMesh geometry) {
-        float[] coordinates = geometry.coordinates();
-        if (coordinates.length == 0) {
-            return MemorySegment.NULL;
-        }
-        MemorySegment triangles = arena.allocate((long) coordinates.length * Float.BYTES, Float.BYTES);
-        triangles.copyFrom(MemorySegment.ofArray(coordinates));
-        return triangles;
     }
 
     private static MemorySegment writeHandle(Arena arena, int index, int generation) {

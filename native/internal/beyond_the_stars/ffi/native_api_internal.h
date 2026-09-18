@@ -5,6 +5,7 @@
 #include <beyond_the_stars/engine/events/navigation_event_stream.h>
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_planner.h>
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
@@ -43,6 +44,10 @@ struct BtsNavigationQueryObserver {
 
 struct BtsNavigationQueryPolicy {
     std::shared_ptr<const beyond_the_stars::NavigationQueryPolicy> value;
+};
+
+struct BtsNavigationProvider {
+    std::shared_ptr<const beyond_the_stars::INavigationProvider> value;
 };
 
 struct BtsNavigationVolume {

@@ -5,6 +5,13 @@ Product `0.2.x` may continue to improve its C++ source API, while the exported
 C ABI has its own append-only `1.x` contract. Java, JavaScript, Rust, C#, Python
 and other bindings should target the C ABI, not the compiler-specific C++ ABI.
 
+## ABI 1.52 — runtime Surface
+
+Quinze fonctions ajoutées à la fin de table : 257 entrées, 2 088 octets sur
+64 bits. Aucun layout existant n'est agrandi. Les politiques Surface et de
+transitions ont leurs propres structures versionnées ; Java requiert 1.52.
+[Contrat et durées de vie](surface_streaming.md).
+
 ## ABI 1.46 — événements runtime
 
 Cinq fonctions terminales : 188 entrées, 1 536 octets. Le suffixe scheduler

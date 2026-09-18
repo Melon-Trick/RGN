@@ -1,3 +1,13 @@
+## Streaming Surface — ABI 1.52, 18 septembre 2026
+
+Le runtime Surface est maintenant exposé en C/Java : loader de géométrie retenu,
+résidence, reconstruction, projection, requêtes et générations de tuiles sous le
+contrat provider commun. Invokers et transfert de triangles réutilisent les
+conversions existantes. Configurations/builders Surface et transitions inclus
+dans la garde de parité : 257 fonctions et 11 familles.
+[Contrat](surface_streaming.md). Restent résolution, modificateurs et audit du
+propriétaire autonome d'occlusion ; cette livraison ne clôt pas ARCH-001.
+
 ## Audit complémentaire et runner — 18 septembre 2026
 
 Le runner consomme les modèles natifs intégrés/personnalisés ; scènes, popup,
@@ -9,7 +19,7 @@ l'ensemble des classes C++. La nouvelle revue identifie ces ports encore ouverts
 
 | Contrat C++ existant | État C/Java / prochaine action |
 | --- | --- |
-| `SurfaceNavigationRuntime`, `SurfaceTileDescriptor` | Exposer loader de géométrie retenu, résidence, reconstruction, projection, requête et tuiles conservées. |
+| `SurfaceNavigationRuntime`, `SurfaceTileDescriptor` | Port livré en ABI 1.52 ; [contrat](surface_streaming.md). |
 | `NavigationResolutionSystem` | Exposer régions, budgets, construction et volumes retenus. |
 | `NavigationModifierSystem`, snapshot et filtre | Exposer édition, captures et politiques existantes ; SEM-001 porte leur extensibilité sémantique. |
 | `NavigationDynamicOcclusion` | Vérifier le propriétaire autonome face aux opérations Engine déjà exposées ; les deux durées de vie ne sont pas identiques. |

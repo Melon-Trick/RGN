@@ -1,6 +1,5 @@
 package fr.vriege.beyondthestar.navigation.world;
 
-import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
@@ -9,6 +8,7 @@ import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeChunkLoader;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
+import fr.vriege.beyondthestar.internal.NativeInvoker;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeTopology;
 import fr.vriege.beyondthestar.runtime.NativeResource;
@@ -51,10 +51,12 @@ public final class NavigationStreaming extends NativeResource {
      * @param unloadRadius unload distance, at least loadRadius
      * @return native identity */
     public long addInvoker(Vec3 position, float loadRadius, float unloadRadius) {
-        try (var arena = Arena.ofConfined()) {
-            return nativeFunctions()
-                    .streamingAddInvoker(handle(), invoker(arena, 0, position, loadRadius, unloadRadius), arena);
-        }
+        return NativeInvoker.invoke(
+                0,
+                position,
+                loadRadius,
+                unloadRadius,
+                (data, arena) -> nativeFunctions().streamingAddInvoker(handle(), data, arena));
     }
     /** Moves or configures a residency source.
      * @param id native identity
@@ -62,9 +64,10 @@ public final class NavigationStreaming extends NativeResource {
      * @param loadRadius load distance
      * @param unloadRadius unload distance */
     public void updateInvoker(long id, Vec3 position, float loadRadius, float unloadRadius) {
-        try (var arena = Arena.ofConfined()) {
-            nativeFunctions().streamingUpdateInvoker(handle(), invoker(arena, id, position, loadRadius, unloadRadius));
-        }
+        NativeInvoker.invoke(id, position, loadRadius, unloadRadius, (data, arena) -> {
+            nativeFunctions().streamingUpdateInvoker(handle(), data);
+            return null;
+        });
     }
     /** Removes a residency source.
      * @param id native identity */
@@ -117,15 +120,6 @@ public final class NavigationStreaming extends NativeResource {
                 arena -> nativeFunctions().streamingCaptureSnapshot(handle(), arena),
                 value -> new NavigationSnapshot(nativeFunctions(), value, List.of()),
                 nativeFunctions()::snapshotDestroy);
-    }
-
-    private static MemorySegment invoker(Arena arena, long id, Vec3 position, float load, float unload) {
-        var result = arena.allocate(NativeAbi.StreamingInvoker.SIZE, 8);
-        result.set(JAVA_LONG, NativeAbi.StreamingInvoker.ID, id);
-        NativeMemory.writeVec3(result, NativeAbi.StreamingInvoker.POSITION, position);
-        result.set(JAVA_FLOAT, NativeAbi.StreamingInvoker.LOAD_RADIUS, load);
-        result.set(JAVA_FLOAT, NativeAbi.StreamingInvoker.UNLOAD_RADIUS, unload);
-        return result;
     }
 
     /** Routes through registered bounds, without invoking loaders or validating a fine path.

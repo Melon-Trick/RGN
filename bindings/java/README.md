@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.51. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.52. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -10,6 +10,9 @@ chunk boundaries, deltas and fluent preparation configuration.
 
 See [coarse routing](../../docs/coarse_routing.md) for connectivity graphs, shared
 portals and descriptor-based chunk routes.
+
+See [Surface streaming](../../docs/surface_streaming.md) for retained geometry loaders,
+residency, rebuilding and shared queryable tile generations.
 
 ## Package
 
