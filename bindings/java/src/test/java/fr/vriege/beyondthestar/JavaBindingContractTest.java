@@ -99,7 +99,11 @@ public final class JavaBindingContractTest {
                         && MotionPlanStatus.fromNative(Integer.MAX_VALUE) == MotionPlanStatus.UNKNOWN,
                 "an unknown motion-plan status must never claim certification");
         expectThrows(IllegalArgumentException.class, () -> new Vec3(Float.NaN, 0.0F, 0.0F));
-        expectThrows(IllegalArgumentException.class, () -> new Bounds3(Vec3.ZERO, Vec3.ZERO));
+        expectThrows(IllegalArgumentException.class, () -> new Bounds3(Vec3.FORWARD, Vec3.ZERO));
+        require(new Bounds3(Vec3.ZERO, Vec3.ZERO).min().equals(Vec3.ZERO), "point bounds match native Aabb");
+        var planeBounds = new Bounds3(Vec3.ZERO, new Vec3(8, 8, 0));
+        require(planeBounds.max().z() == 0, "planar geometry bounds match native Aabb");
+        expectThrows(IllegalArgumentException.class, () -> VolumeConfig.defaults(planeBounds, 1));
         expectThrows(
                 IllegalArgumentException.class,
                 () -> VolumeConfig.defaults(new Bounds3(Vec3.ZERO, new Vec3(1.0F, 1.0F, 1.0F)), 0.0F));

@@ -32,6 +32,11 @@ public record VolumeConfig(
      */
     public VolumeConfig {
         Objects.requireNonNull(bounds, "bounds");
+        if (bounds.min().x() >= bounds.max().x()
+                || bounds.min().y() >= bounds.max().y()
+                || bounds.min().z() >= bounds.max().z()) {
+            throw new IllegalArgumentException("volume bounds must have positive extent on every axis");
+        }
         if (!Float.isFinite(voxelSize) || !(voxelSize > 0.0F)) {
             throw new IllegalArgumentException("voxelSize must be positive");
         }
