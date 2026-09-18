@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -23,6 +24,7 @@
     // clang-format off
     #include <windows.h>
     #include <winbase.h>
+    #include <errhandlingapi.h>
 // clang-format on
 #endif
 
@@ -322,8 +324,12 @@ void writeJson(const Json& data, const std::filesystem::path& path) {
     }
 #ifdef _WIN32
     if (!MoveFileExW(
-            temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-        throw std::runtime_error("Remplacement atomique du fichier refuse");
+            temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        const auto error = GetLastError();
+        throw std::filesystem::filesystem_error(
+            "Remplacement atomique du fichier refuse", temporary, path,
+            std::error_code(static_cast<int>(error), std::system_category()));
+    }
 #else
     std::filesystem::rename(temporary, path);
 #endif

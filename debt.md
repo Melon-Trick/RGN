@@ -1522,6 +1522,11 @@ création de ce document.**
 
 ## EDIT-001 — Éditeur natif de terrain et navigation
 
+Sauvegarde Windows, 18 septembre : refus intermittent de remplacement observé
+sur `permission-roundtrip.json` dans `editor-domains`. Diagnostic enrichi avec
+chemins et code Win32 ; rejeu ciblé passé, cause initiale non établie et aucun
+retry ajouté. [Preuves](test/benchmarks/reports/scene-save-diagnostic-20260918/README.md).
+
 **Lot du 15 septembre :** les deux rapports du port sont reproduits et corrigés
 pour leur plafonnement de vitesse, leur diagnostic de budget et l'arrondi d'un
 point de surface. Les 16 parcours natifs/éditeur passent ; la limite initiale de
