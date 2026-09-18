@@ -1,3 +1,5 @@
+#include <beyond_the_stars/engine/registry/navigation_motion_model_registry.h>
+
 #include <chrono>
 #include <cstdint>
 #include <exception>
@@ -14,12 +16,16 @@
 
 namespace bts_editor {
 namespace {
-PreparedScene prepare(Document document, bool imported, std::uint64_t revision, double importMs) {
+PreparedScene prepare(Document document,
+                      bool imported,
+                      std::uint64_t revision,
+                      double importMs,
+                      std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models) {
     PreparedScene result;
     result.revision = revision;
     result.importMs = importMs;
     try {
-        result.runner = std::make_unique<Runner>();
+        result.runner = std::make_unique<Runner>(std::move(models));
         if (!result.runner->rebuild(document)) {
             result.error = result.runner->message;
         }
@@ -32,25 +38,29 @@ PreparedScene prepare(Document document, bool imported, std::uint64_t revision, 
     return result;
 }
 } // namespace
-bool SceneJob::build(const Document& document) {
+bool SceneJob::build(const Document& document,
+                     std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models) {
     if (active())
         return false;
-    pending_ = std::async(std::launch::async, [snapshot = document.snapshot()]() mutable {
-        const auto revision = snapshot.revision;
-        return prepare(std::move(snapshot), false, revision, 0);
-    });
+    pending_ = std::async(
+        std::launch::async, [snapshot = document.snapshot(), models = std::move(models)]() mutable {
+            const auto revision = snapshot.revision;
+            return prepare(std::move(snapshot), false, revision, 0, std::move(models));
+        });
     return true;
 }
-bool SceneJob::import(const std::filesystem::path& path, std::uint64_t revision) {
+bool SceneJob::import(const std::filesystem::path& path,
+                      std::uint64_t revision,
+                      std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models) {
     if (active())
         return false;
-    pending_ = std::async(std::launch::async, [path, revision] {
+    pending_ = std::async(std::launch::async, [path, revision, models = std::move(models)] {
         try {
             const auto started = std::chrono::steady_clock::now();
             auto document = loadDocument(path);
             document.revision = revision + 1;
             const auto importMs = elapsedMilliseconds(started);
-            return prepare(std::move(document), true, revision, importMs);
+            return prepare(std::move(document), true, revision, importMs, models);
         } catch (const std::exception& error) {
             PreparedScene result;
             result.revision = revision;

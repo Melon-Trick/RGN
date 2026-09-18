@@ -270,6 +270,17 @@ void drawScene(Application& app, bool terrainEditor) {
         if (view.show(Layer::actors) && app.selection == EditTarget::agent
             && static_cast<int>(i) == view.selectedActor && budget(64))
             ring(app.actorPosition(i) + lift, actor.profile.radius * 1.3F);
+        if (view.show(Layer::dynamics) && budget(4)) {
+            if (const auto* frame = app.actorDynamics(i)) {
+                const auto& pose = frame->motion.state.transform;
+                const auto origin = pose.translation + Vec3{0, 0, actor.profile.height * .5F};
+                const auto length = std::max(actor.profile.height, actor.profile.radius * 2);
+                sgl_c3f(.2F, .8F, 1.F);
+                line(origin, origin + pose.forward * length);
+                sgl_c3f(1.F, .65F, .2F);
+                line(origin, origin + pose.up * length);
+            }
+        }
         if (view.show(Layer::program)) {
             sgl_end();
             sgl_load_pipeline(overlay[terrainEditor ? 1U : 0U]);

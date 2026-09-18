@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <charconv>
 #include <cstddef>
 #include <exception>
@@ -38,8 +39,10 @@ int main(int argc, char* argv[]) {
         bts_editor::RunExecution execution(static_cast<std::size_t>(steps));
         while (execution.advance(runner, document)) {}
         bts_editor::saveRunReport(document, runner, output, debug);
+        const bool integrated = std::ranges::any_of(
+            runner.actors(), [](const auto& actor) { return static_cast<bool>(actor.model); });
         std::cout << bts_editor::verdictName(runner.report().navigation())
-                  << "; physics=not_simulated\n";
+                  << (integrated ? "; physics=motion_models_only\n" : "; physics=not_simulated\n");
         // No zero exit status can be interpreted as physical certification.
         return runner.report().failed() ? 1 : 3;
     } catch (const std::exception& error) {

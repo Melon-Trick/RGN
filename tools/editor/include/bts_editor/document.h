@@ -17,6 +17,7 @@
 #include <vector>
 
 #include <bts_editor/actor_body.h>
+#include <bts_editor/actor_dynamics.h>
 #include <bts_editor/agent_capabilities.h>
 #include <bts_editor/behavior.h>
 #include <bts_editor/scene_object.h>
@@ -46,6 +47,7 @@ enum class Layer : std::size_t {
     program,
     corridorDetails,
     curve,
+    dynamics,
     count
 };
 struct LayerDefinition {
@@ -73,7 +75,8 @@ inline constexpr std::array<LayerDefinition, static_cast<std::size_t>(Layer::cou
          {"Regions", "Regions natives : une teinte par ID", {.7F, .5F, .8F}, false},
          {"Programme", "Objectifs demandes (pointilles)", {.8F, .45F, 1.F}, false},
          {"Detail corridor", "Triangles de la route retenue", {.16F, .83F, .62F}, false},
-         {"Trajectoire", "Courbe native suivie", {.98F, .65F, .25F}, true}}};
+         {"Trajectoire", "Courbe native suivie", {.98F, .65F, .25F}, true},
+         {"Axes dynamiques", "Avant cyan, haut orange du modele", {.2F, .8F, 1.F}, false}}};
 
 enum class ViewPreset {
     navigation,
@@ -96,6 +99,7 @@ struct ActorDefinition {
     /// Requested locomotion for this program; profile.domains independently grants permission.
     beyond_the_stars::NavDomain navigationDomain{beyond_the_stars::navigation_domains::ground};
     AgentCapabilities capabilities;
+    ActorDynamics dynamics;
     BodyKind body{BodyKind::capsule};
     Behavior behavior;
     std::string name{"Acteur"};

@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -84,7 +85,8 @@ void RunTimeline::record(std::span<const ActorState> actors, std::size_t step, d
                                 actor.velocity,
                                 std::move(route),
                                 actor.routeRevision,
-                                actor.trail.size()});
+                                actor.trail.size(),
+                                actor.model ? std::optional{actor.dynamics} : std::nullopt});
     }
     const auto required = frameBytes(frame);
     while (!frames_.empty()

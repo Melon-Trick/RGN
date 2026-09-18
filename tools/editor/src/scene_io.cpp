@@ -16,6 +16,7 @@
 #include <bts_editor/scene_object.h>
 #include <nlohmann/json_fwd.hpp>
 
+#include "dynamics_json.h" // IWYU pragma: keep -- ADL actor dynamics codec.
 #include "settings_json.h" // IWYU pragma: keep -- ADL serializers for native policy values.
 #ifdef _WIN32
     // Windows umbrella types must precede the declaration header.
@@ -201,6 +202,8 @@ Document loadDocument(const std::filesystem::path& path) {
             actor.capabilities = a.at("capabilities").get<AgentCapabilities>();
         if (!actor.capabilities.valid())
             throw std::runtime_error("Capacites d'agent invalides");
+        if (a.contains("dynamics"))
+            actor.dynamics = a.at("dynamics").get<ActorDynamics>();
         if (a.contains("controller"))
             actor.controller =
                 a.at("controller").get<beyond_the_stars::MovementControllerSettings>();
@@ -282,6 +285,7 @@ Json documentJson(const Document& document) {
              {"profile", a.profile},
              {"capabilities", a.capabilities},
              {"controller", a.controller},
+             {"dynamics", a.dynamics},
              {"query", a.query}});
         const auto& behavior = a.behavior;
         if (!behavior.valid())

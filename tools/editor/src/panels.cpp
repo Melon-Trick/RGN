@@ -28,7 +28,7 @@ void Application::rebuild(bool play) {
     replaying = false;
     try {
         playAfterBuild = play;
-        static_cast<void>(job.build(document));
+        static_cast<void>(job.build(document, runner.motionModels()));
         error.clear();
     } catch (const std::exception& e) {
         error = e.what();
@@ -40,7 +40,7 @@ void Application::open(const std::string& path) {
     try {
         playing = replaying = false;
         playAfterBuild = false;
-        static_cast<void>(job.import(pathFromUtf8(path), document.revision));
+        static_cast<void>(job.import(pathFromUtf8(path), document.revision, runner.motionModels()));
         error.clear();
     } catch (const std::exception& e) {
         error = e.what();
@@ -292,6 +292,7 @@ void layerPanel(Application& app) {
                        Layer::links,
                        Layer::velocity,
                        Layer::avoidance,
+                       Layer::dynamics,
                        Layer::bounds,
                        Layer::voxels});
     if (view.show(Layer::regions)) {

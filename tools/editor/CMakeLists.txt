@@ -11,7 +11,7 @@ target_include_directories(bts_editor_model PUBLIC include
 target_include_directories(bts_editor_model SYSTEM PUBLIC
     "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
 target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native PRIVATE Jolt)
-target_sources(bts_editor_model PRIVATE src/scene_job.cpp src/ground_motion.cpp)
+target_sources(bts_editor_model PRIVATE src/scene_job.cpp src/ground_motion.cpp src/actor_dynamics.cpp src/runner_dynamics.cpp)
 target_include_directories(bts_editor_model SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
 bts_enable_clang_tidy(bts_editor_model)
 
@@ -39,7 +39,7 @@ else()
     message(FATAL_ERROR "Supported editor hosts: Windows, Linux, macOS")
 endif()
 
-add_library(bts_editor_interaction STATIC src/application_state.cpp src/scene_input.cpp src/file_dialog.cpp src/agent_capability_panel.cpp src/runner_panel.cpp src/timeline_panel.cpp)
+add_library(bts_editor_interaction STATIC src/application_state.cpp src/scene_input.cpp src/file_dialog.cpp src/agent_capability_panel.cpp src/dynamics_panel.cpp src/runner_panel.cpp src/timeline_panel.cpp)
 target_link_libraries(bts_editor_interaction PUBLIC bts_editor_model bts_editor_graphics)
 target_include_directories(bts_editor_interaction SYSTEM PRIVATE vendor/portable-file-dialogs)
 if(WIN32)
@@ -83,6 +83,15 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(beyond-the-stars.editor-campaign PROPERTIES
         LABELS "editor;headless;navigation;regression" TIMEOUT 300)
 endif()
+add_executable(beyond-the-stars.editor-dynamics-tests tests/dynamics_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-dynamics-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-dynamics-tests)
+add_test(NAME beyond-the-stars.editor-dynamics COMMAND beyond-the-stars.editor-dynamics-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json"
+    "${CMAKE_CURRENT_BINARY_DIR}/dynamics-contracts"
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign/jump-ravine.json")
+set_tests_properties(beyond-the-stars.editor-dynamics PROPERTIES LABELS "editor;motion;regression" TIMEOUT 120)
+
 add_executable(beyond-the-stars.editor-report-tests tests/report_tests.cpp)
 target_link_libraries(beyond-the-stars.editor-report-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-report-tests)

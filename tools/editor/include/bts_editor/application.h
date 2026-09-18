@@ -55,6 +55,7 @@ struct Application {
     void open(const std::string& path);
     void pollJob();
     [[nodiscard]] Vec3 actorPosition(std::size_t index) const;
+    [[nodiscard]] const DynamicsFrame* actorDynamics(std::size_t index) const;
     [[nodiscard]] Vec3 actorVelocity(std::size_t index) const;
     [[nodiscard]] const beyond_the_stars::PathResult& actorRoute(std::size_t index) const;
     [[nodiscard]] const TimelineFrame* timelineFrame() const;
@@ -72,6 +73,7 @@ void drawObjectProperties(Application& app);
 void drawScenePopups(Application& app);
 void drawActorList(Application& app);
 void drawActorInspector(Application& app);
+void drawActorDynamics(Application& app, ActorDefinition& actor);
 void drawAgentCapabilities(Application& app, ActorDefinition& actor);
 void sceneViewportInput(Application& app, Vec3 origin, Vec3 direction, std::optional<Vec3> hit);
 void drawActorContext(Application& app);

@@ -14,6 +14,7 @@
 #include <utility>
 
 #include <bts_editor/actor_body.h>
+#include <bts_editor/actor_dynamics.h>
 #include <bts_editor/agent_capabilities.h>
 #include <bts_editor/behavior.h>
 #include <bts_editor/document.h>
@@ -121,6 +122,8 @@ bool Runner::planLeg(ActorState& state,
         }
     }
     if (state.groundProvider && definition.capabilities.walk
+        && (definition.dynamics.kind == DynamicsKind::kinematic || !state.route
+            || !state.route.path.discontinuities.empty())
         && (!state.route.path.discontinuities.empty() || definition.capabilities.climb
             || definition.capabilities.ladder)) {
         state.actions = std::make_unique<ActionSession>(
@@ -136,6 +139,13 @@ bool Runner::planLeg(ActorState& state,
                 state.actions->message().empty() ? state.planningFailure : state.actions->message();
             return false;
         }
+    }
+    if (definition.dynamics.kind != DynamicsKind::kinematic
+        && (state.actions || !state.route.path.discontinuities.empty())) {
+        state.runnable = false;
+        state.planningFailure = "dynamics_action_unsupported";
+        state.status = "Franchissement incompatible avec ce modele dynamique";
+        return false;
     }
     if (state.runnable)
         state.preview = captureMotionPreview(state.actions ? state.actions->motionPlan()
@@ -175,6 +185,11 @@ bool Runner::parkActor(ActorState& state, const ActorDefinition& definition) {
     if (!registerAvoidance(state, definition, false))
         return false;
     state.velocity = {};
+    if (state.model) {
+        // A host parking hold is admitted only below the explicit arrival speed threshold.
+        state.dynamics.motion.state.linearVelocity = {};
+        state.dynamics.motion.state.angularVelocity = {};
+    }
     state.parked = true;
     return true;
 }

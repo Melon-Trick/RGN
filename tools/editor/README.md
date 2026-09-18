@@ -1,5 +1,10 @@
 # Navigation Studio
 
+Les [modèles dynamiques par agent](../../docs/editor_dynamics.md) partagent le runner
+GUI/headless : paramètres natifs, registres hôtes retenus, contrôles de poses,
+chronologie et rapports. Popup agent → Modèle dynamique ; Chronologie → Dynamique.
+Les contacts physiques restent distincts des balayages de collision.
+
 Les calques natifs et les rapports utilisent le [contrat commun d'inspection](../../docs/navigation_inspection.md).
 « Voxels » affiche aussi le raster Ground ; les capacités suivent l'agent sélectionné.
 Une capture limitée est signalée, et les données indisponibles désactivent leur option.

@@ -2,6 +2,7 @@
 
 #include <cstddef>
 
+#include <bts_editor/actor_dynamics.h>
 #include <bts_editor/application.h>
 #include <bts_editor/document.h>
 namespace bts_editor {
@@ -41,5 +42,17 @@ const TimelineFrame* Application::timelineFrame() const {
                    && static_cast<std::size_t>(timelineIndex) < frames.size()
                ? &frames[static_cast<std::size_t>(timelineIndex)]
                : nullptr;
+}
+const DynamicsFrame* Application::actorDynamics(std::size_t index) const {
+    if (terrainWorkspace || !runner.current(document))
+        return nullptr;
+    if (const auto* frame = timelineFrame()) {
+        if (index < frame->actors.size() && frame->actors[index].dynamics)
+            return &*frame->actors[index].dynamics;
+        return nullptr;
+    }
+    if (index < runner.actors().size() && runner.actors()[index].model)
+        return &runner.actors()[index].dynamics;
+    return nullptr;
 }
 } // namespace bts_editor

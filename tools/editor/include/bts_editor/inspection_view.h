@@ -38,6 +38,16 @@ inline bool layerAvailable(const Runner& runner, const Document& document, Layer
                 return true;
         return false;
     }
+    if (layer == Layer::dynamics) {
+        if (!runner.current(document))
+            return false;
+        for (std::size_t i = 0; i < runner.actors().size(); ++i)
+            if ((!document.view.selectedActorOnly
+                 || static_cast<int>(i) == document.view.selectedActor)
+                && runner.actors()[i].model)
+                return true;
+        return false;
+    }
     if (layer == Layer::corridor || layer == Layer::corridorDetails) {
         if (!runner.current(document))
             return false;

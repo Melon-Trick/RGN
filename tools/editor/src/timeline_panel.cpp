@@ -126,6 +126,30 @@ void drawTimeline(Application& app) {
             drawRunnerReport(app);
             ImGui::EndTabItem();
         }
+        if (ImGui::BeginTabItem("Dynamique")) {
+            for (std::size_t i = 0; i < app.document.actors.size(); ++i) {
+                const auto* frame = app.actorDynamics(i);
+                if (!frame)
+                    continue;
+                const auto& m = frame->motion;
+                const auto& c = frame->control;
+                ImGui::Text("%s | %.2f m/s | %zu evaluations",
+                            app.document.actors[i].name.c_str(),
+                            m.state.linearVelocity.length(),
+                            frame->modelSteps);
+                ImGui::Text("Gaz %.2f | Frein %.2f | Direction %.2f | Portance %.2f",
+                            c.throttle,
+                            c.brake,
+                            c.steering,
+                            c.lift);
+                ImGui::Text("Tangage %.2f | Lacet %.2f | Roulis %.2f", c.pitch, c.yaw, c.roll);
+                ImGui::Text("Adherence %.2f | Basculement %.2f | Decrochage %s",
+                            m.tractionUsage,
+                            m.rolloverRisk,
+                            m.stalled ? "oui" : "non");
+            }
+            ImGui::EndTabItem();
+        }
         if (ImGui::BeginTabItem("Mesures")) {
             drawRunnerMetrics(app);
             ImGui::EndTabItem();

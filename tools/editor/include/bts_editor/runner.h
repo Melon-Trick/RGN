@@ -27,6 +27,9 @@ struct ActorState {
     std::optional<Vec3> actionPosition;
     std::optional<beyond_the_stars::MotionPlan> actionSupport;
     bool landed{};
+    std::shared_ptr<const beyond_the_stars::INavigationMotionModel> model;
+    DynamicsFrame dynamics;
+    std::optional<DynamicsFrame> proposedDynamics;
     std::string planningFailure;
     beyond_the_stars::AgentId avoidanceId{};
     beyond_the_stars::PathResult route;
@@ -46,6 +49,12 @@ struct ActorState {
 };
 class Runner {
 public:
+    explicit Runner(std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models =
+                        std::make_shared<beyond_the_stars::NavigationMotionModelRegistry>())
+        : models_(std::move(models)) {}
+    [[nodiscard]] const auto& motionModels() const {
+        return models_;
+    }
     static constexpr float timeStep = 1.F / 60.F;
     bool rebuild(const Document& document);
     bool reset(const Document& document);
@@ -90,6 +99,8 @@ private:
     bool buildAgentGround(const Document& document,
                           const beyond_the_stars::GroundBuildSettings& worldSettings);
     bool stepFrame(const Document& document);
+    bool proposeDynamics(const Document& document);
+    std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models_;
     void resetReport(const Document& document);
     void auditFrame(const Document& document, bool initial);
     void fail(std::size_t index,

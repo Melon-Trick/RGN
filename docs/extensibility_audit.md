@@ -1,3 +1,22 @@
+## Audit complémentaire et runner — 18 septembre 2026
+
+Le runner consomme les modèles natifs intégrés/personnalisés ; scènes, popup,
+chronologie, rendu des axes et rapports utilisent leurs valeurs communes.
+[Contrat](editor_dynamics.md), [preuves](../test/benchmarks/reports/runner-dynamics-20260918/README.md).
+
+L'inventaire des fonctions C couvertes en Java ne démontre pas la couverture de
+l'ensemble des classes C++. La nouvelle revue identifie ces ports encore ouverts :
+
+| Contrat C++ existant | État C/Java / prochaine action |
+| --- | --- |
+| `SurfaceNavigationRuntime`, `SurfaceTileDescriptor` | Exposer loader de géométrie retenu, résidence, reconstruction, projection, requête et tuiles conservées. |
+| `NavigationResolutionSystem` | Exposer régions, budgets, construction et volumes retenus. |
+| `NavigationModifierSystem`, snapshot et filtre | Exposer édition, captures et politiques existantes ; SEM-001 porte leur extensibilité sémantique. |
+| `NavigationDynamicOcclusion` | Vérifier le propriétaire autonome face aux opérations Engine déjà exposées ; les deux durées de vie ne sont pas identiques. |
+
+Ces contrats empêchent de clore ARCH-001. Les rubriques datées ci-dessous décrivent
+les lots précédents ; leurs listes de suites ne remplacent pas cet inventaire.
+
 ## Topologie commune, ABI 1.51
 
 Le graphe de connectivite et les routes de chunks sont exposes en C/Java,
@@ -18,8 +37,8 @@ Les lots ci-dessous conservent leur perimetre historique.
 Les loaders C/Java consomment le streaming natif et le même sink d’événements.
 206 fonctions C et huit configurations contrôlées. Restent les archives,
 les données de frontières, le routage grossier et le runner. Un chunk natif
-contient des Volumes ; le loader Surface mentionné dans l’inventaire initial
-ne correspondait à aucun contrat natif existant.
+contient des Volumes ; le loader Surface relève du contrat distinct
+`SurfaceTileDescriptor` / `SurfaceNavigationRuntime`, encore à exposer.
 [Contrat](volume_streaming.md).
 
 ## Ports hôtes au 17 septembre 2026, ABI 1.48
@@ -68,7 +87,7 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 | Recherche, coût, heuristique | `planning/core/query_options.h`, `planning/search/` | 26 groupes déclarés C++/C/Java ; validation des refus partagée Ground/Surface. Budget d'expansion Ground et coût fixe corrigés. Politiques spatiales communes, callbacks C/Java et adaptateurs historiques Volume ; [contrat](query_policies.md). |
 | Lissage et certification | `motion/trajectory/navigation_trajectory.h`, `world/geometry/trajectory_constraint.h` | Fitter et oracle partagés ; modes linear/rounded/comfort, budgets et bindings validés dans le lot du 16 septembre. Comfort compare deux courbes certifiées avec le même objectif. Le port `SmoothingStrategy` expose les propositions hôtes bornées via C/Java, avec le même fitter/oracle ; [contrat](smoothing_strategies.md). |
 | Suivi et contrôle | `motion/following/`, `motion/control/`, `motion/trajectory/motion_plan.h` | Observation, plan retenu, progression et résultats partagés. Calcul de direction/courbure/vitesse consolidé pour les trois providers. Tests path-following, movement-controller, volume-motion et runner rejoués. Contact/support physique reste KIN-001. |
-| Actions et modèles physiques | `motion/actions/navigation_action_system.h`, `motion/models/navigation_motion_model.h` | `INavigationActionHandler` produit un état isolé par exécution ; C/Java utilisent les actions externes possédées, acquittées avec support d'arrivée. `INavigationMotionModel` est stateless ; modèles intégrés/personnalisés et registres retenus sont exposés C++/C/Java (ABI 1.39), avec validation et adaptateur de plugin partagés. [Contrat](motion_models.md). Le runner éditeur ne consomme pas ce registre. |
+| Actions et modèles physiques | `motion/actions/navigation_action_system.h`, `motion/models/navigation_motion_model.h` | `INavigationActionHandler` produit un état isolé par exécution ; C/Java utilisent les actions externes possédées, acquittées avec support d'arrivée. `INavigationMotionModel` est stateless ; modèles intégrés/personnalisés et registres retenus sont exposés C++/C/Java (ABI 1.39), avec validation et adaptateur de plugin partagés. [Contrat](motion_models.md). Le runner éditeur consomme maintenant ce registre ; les contacts restent KIN-001. |
 | Avoidance | `motion/intent/steering_agents.h`, `motion/avoidance/avoidance_settings.h`, solveurs ORCA/Context | Port d'intention C++ commun, handle C et propriétaire Java partagés ; politiques typées et paramètres transmis. Tests FFM et contrôle de parité ajoutés. L'intégration libre ORCA et l'intégration sur Volume de Context restent différentes ; ORCA expose un plan de vitesse par agent, utilisé par le suivi Ground et testé en Java ; la physique de contact complète reste distincte. |
 | Streaming et publication | `engine/streaming/`, `engine/world/` | Snapshots, générations et handles communs ; budgets de résidence et reconstruction spécialisés. Ground a un port Engine C/Java. Les loaders arbitraires Volume/Surface et archives complètes ne disposent pas d'un port hôte équivalent en C/Java. Admission globale PUB-001 et jonctions STREAM-001 distinctes. |
 | Debug, rapports, éditeur | `navigation/foundation/navigation_inspection.h`, `INavigationProvider::inspect` | Snapshots, capacités, limites, primitives et adaptateurs communs Ground/Volume/Surface, Engine, streaming et repères mobiles ; C/Java, rendu et rapports partagés. [Contrat et limites](navigation_inspection.md). Corridors ABI 1.34, régions natives Volume/Surface et quotas locaux de travail/scratch ABI 1.35. Le cache de triangles propre à Ground est supprimé. |

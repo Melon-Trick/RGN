@@ -11,9 +11,11 @@
 #include <exception>
 #include <limits>
 #include <memory>
+#include <stdexcept>
 #include <utility>
 
 #include <bts_editor/actor_body.h>
+#include <bts_editor/actor_dynamics.h>
 #include <bts_editor/behavior.h>
 #include <bts_editor/body_audit.h>
 #include <bts_editor/run_report.h>
@@ -154,6 +156,18 @@ bool Runner::reset(const Document& document) {
             state.status = "Immobile";
         else
             static_cast<void>(planLeg(state, definition, document, true));
+        try {
+            if (!models_)
+                throw std::invalid_argument("Registre dynamique absent");
+            state.model = resolveModel(definition.dynamics, *models_);
+            state.dynamics.motion.state.transform.translation = state.position;
+            state.dynamics.motion.state.transform.forward = definition.dynamics.forward;
+            state.dynamics.motion.state.transform.up = definition.dynamics.up;
+        } catch (const std::exception& error) {
+            state.runnable = false;
+            state.planningFailure = "dynamics_unavailable";
+            state.status = error.what();
+        }
         if (!registerAvoidance(state, definition, state.runnable)) {
             message = "Creation avoidance refusee";
             return false;
@@ -188,6 +202,7 @@ bool Runner::stepFrame(const Document& document) {
         auto& actor = actors_[index];
         const auto& definition = document.actors[index];
         actor.actionPosition.reset();
+        actor.proposedDynamics.reset();
         actor.actionSupport.reset();
         actor.landed = false;
         if (actor.arrived && actor.runnable)
@@ -202,6 +217,10 @@ bool Runner::stepFrame(const Document& document) {
         observation.position = actor.position;
         observation.velocity = actor.velocity;
         observation.acceleration = actor.acceleration;
+        if (actor.model) {
+            observation.forward = actor.dynamics.motion.state.transform.forward;
+            observation.up = actor.dynamics.motion.state.transform.up;
+        }
         MovementCommand command;
         if (actor.actions) {
             auto frame =
@@ -234,7 +253,11 @@ bool Runner::stepFrame(const Document& document) {
             return false;
         } else {
             actor.preferred = command.desiredVelocity;
-            actor.arrived = command.reachedPathEnd;
+            actor.arrived =
+                command.reachedPathEnd
+                && (!actor.model
+                    || (actor.velocity.lengthSquared() <= 1.e-6F
+                        && actor.dynamics.motion.state.angularVelocity.lengthSquared() <= 1.e-6F));
             if (actor.arrived) {
                 ++actor.completedLegs;
                 actor.completedCycles = actor.completedLegs / actor.targets.size();
@@ -265,6 +288,8 @@ bool Runner::stepFrame(const Document& document) {
     // All neighbours still share ORCA; each proposed step keeps its own retained support below.
     if (!(volume_ && !ground_ ? avoidance_->step(*volume_) : avoidance_->step()))
         return false;
+    if (!proposeDynamics(document))
+        return false;
     // Validate the entire candidate frame before publishing any actor position.
     // A rejected step halts the session: ORCA state must be reset before resuming.
     for (auto& actor : actors_) {
@@ -275,7 +300,10 @@ bool Runner::stepFrame(const Document& document) {
             return false;
         // Motion certifies feet + velocity * dt. Integrating at the body's centre
         // and subtracting its offset can round to a different unsupported point.
-        const auto next = actor.actionPosition.value_or(actor.position + *velocity * timeStep);
+        const auto next =
+            actor.proposedDynamics
+                ? actor.proposedDynamics->motion.state.transform.translation
+                : actor.actionPosition.value_or(actor.position + *velocity * timeStep);
         const auto* plan = actor.actions ? (actor.actionSupport ? &*actor.actionSupport : nullptr)
                                          : actor.controller.motionPlan();
         const auto* constraint = plan ? plan->constraint() : nullptr;
@@ -283,7 +311,8 @@ bool Runner::stepFrame(const Document& document) {
             && (!constraint
                 || !constraint->permitsSegment(actor.position, next, plan->clearanceRadius()))) {
             for (auto& stopped : actors_)
-                stopped.velocity = {};
+                if (!stopped.model)
+                    stopped.velocity = {};
             actor.status = "Arret : sortie du support";
             ++blockedSteps;
             halted_ = true;
@@ -300,22 +329,29 @@ bool Runner::stepFrame(const Document& document) {
     // Refuse a complete frame before publishing if any live body blocks that motion.
     for (std::size_t i = 0; i < actors_.size(); ++i) {
         auto& actor = actors_[i];
-        if (!actor.actionPosition)
+        if (!actor.actionPosition && !actor.proposedDynamics)
             continue;
-        auto hit = bodyAudit_->terrain(document.actors[i], actor.position, *actor.actionPosition);
+        const auto next = actor.proposedDynamics
+                              ? actor.proposedDynamics->motion.state.transform.translation
+                              : *actor.actionPosition;
+        auto hit = bodyAudit_->terrain(document.actors[i], actor.position, next);
         std::string code = "terrain_collision";
         for (std::size_t j = 0; !hit && j < actors_.size(); ++j) {
             if (i == j || !document.actors[j].enabled)
                 continue;
             const auto& other = actors_[j];
-            const auto otherNext = other.actionPosition.value_or(
-                other.position
-                + (other.runnable
-                       ? avoidance_->velocity(other.avoidanceId).value_or(Vec3{}) * timeStep
-                       : Vec3{}));
+            const auto otherNext =
+                other.proposedDynamics
+                    ? other.proposedDynamics->motion.state.transform.translation
+                    : other.actionPosition.value_or(
+                          other.position
+                          + (other.runnable
+                                 ? avoidance_->velocity(other.avoidanceId).value_or(Vec3{})
+                                       * timeStep
+                                 : Vec3{}));
             hit = BodyAudit::actors(document.actors[i],
                                     actor.position,
-                                    *actor.actionPosition,
+                                    next,
                                     document.actors[j],
                                     other.position,
                                     otherNext);
@@ -334,17 +370,20 @@ bool Runner::stepFrame(const Document& document) {
         if (!actor.runnable)
             continue;
         const auto previousVelocity = actor.velocity;
-        if (actor.actionPosition) {
+        if (actor.proposedDynamics) {
+            actor.dynamics = *actor.proposedDynamics;
+            actor.position = actor.dynamics.motion.state.transform.translation;
+            actor.velocity = actor.dynamics.motion.state.linearVelocity;
+        } else if (actor.actionPosition) {
             actor.velocity = (*actor.actionPosition - actor.position) / timeStep;
             actor.position = *actor.actionPosition;
-            if (!avoidance_->setPosition(actor.avoidanceId, actor.position + actor.avoidanceOffset))
-                return false;
         } else {
             actor.velocity = *avoidance_->velocity(actor.avoidanceId);
             actor.position += actor.velocity * timeStep;
-            if (!avoidance_->setPosition(actor.avoidanceId, actor.position + actor.avoidanceOffset))
-                return false;
         }
+        if (!avoidance_->setPosition(actor.avoidanceId, actor.position + actor.avoidanceOffset))
+            return false;
+        actor.proposedDynamics.reset();
         actor.acceleration = (actor.velocity - previousVelocity) / timeStep;
         if (actor.arrived && (actor.parked || actor.waitRemaining > 0))
             actor.acceleration = {};

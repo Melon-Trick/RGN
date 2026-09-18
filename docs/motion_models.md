@@ -104,13 +104,13 @@ en Java). Ces limites et retours ne sont pas des modes silencieusement ignorés.
 
 Le registre de dynamique reste indépendant de `NavigationEngine`, comme dans
 l'API C++ existante. L'hôte appelle le modèle puis applique le résultat à son
-système physique. Le runner éditeur utilise ses contrôleurs et vérifications
-de collision propres ; il ne consomme pas ce registre et aucun mode de véhicule
-ou plugin n'est prétendu chargé par une scène JSON. Les callbacks sont du code
-hôte, pas des paramètres de scène sérialisables.
+système physique. Le [runner éditeur](editor_dynamics.md) consomme les modèles
+intégrés et le registre retenu : commandes, poses, timeline et rapports partagent
+les contrats natifs. Une scène conserve un identifiant et des paramètres, jamais
+un callback. Les contacts complets restent non simulés.
 
-Les ports providers/planners et loaders/archives restent les prochaines migrations
-d'ARCH-001. Contact complet (KIN-001), admission globale (PUB-001), identités
+Les ports providers/planners et loaders Volume/archives sont livrés. Les runtimes
+Surface, résolution et modificateurs restent à exposer sous ARCH-001. Contact complet (KIN-001), admission globale (PUB-001), identités
 sémantiques (SEM-001) et corps Surface (SURF-001) restent distincts.
 
 Les 38 valeurs physiques par défaut sont définies une fois dans

@@ -139,6 +139,7 @@ void drawActorInspector(Application& app) {
     if (ImGui::SliderFloat("Vitesse", &actor->profile.maximumSpeed, .1F, 10, "%.1f m/s"))
         app.changed();
     drawAgentCapabilities(app, *actor);
+    drawActorDynamics(app, *actor);
     if (ImGui::CollapsingHeader("Recherche et suivi")) {
         const auto capabilities =
             beyond_the_stars::NavigationEngine::builtinQueryCapabilities(actor->navigationDomain)

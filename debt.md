@@ -434,7 +434,20 @@ Path complet C/Java livré en 1.48 : [contrat](docs/path_data.md), [preuves](tes
 Loaders Volume et publication d’événements C/Java livrés en 1.49 : [contrat](docs/volume_streaming.md).
 Archives, frontieres, deltas et preparation C/Java livres en 1.50 : [contrat](docs/world_archives.md), [preuves](test/benchmarks/reports/world-archives-20260917/README.md).
 Routage grossier et graphe de connectivite C/Java livres en 1.51 : [contrat](docs/coarse_routing.md).
-Le consommateur de modeles physiques du runner reste ouvert.
+Le runner consomme maintenant les modèles natifs : configuration complète,
+registre retenu, poses/commandes, rapports et captures historiques. Windows :
+155 contrats distincts validés (153/155 initialement, deux gardes corrigées et
+rejouées), minimal 94/94, Java complet/minimal ; GUI/headless identiques hors
+chronométrage sur deux scènes. Comparatif : 20/21, refus `volume-query` conservé ;
+les sections exécutables et de données sont identiques à la référence. WSL reste
+indisponible. [Preuves](test/benchmarks/reports/runner-dynamics-20260918/README.md).
+
+La revue complémentaire trouve encore les ports C/Java de
+`SurfaceNavigationRuntime`, `NavigationResolutionSystem` et des modificateurs,
+ainsi que le propriétaire autonome d'occlusion à auditer. Ne pas déduire leur
+couverture des 242 fonctions déjà exposées. Prochaine action : streaming Surface.
+Le pilote du runner ne garantit pas les contacts ni l'évitement dynamique parfait
+(KIN-001) ; les refus de capacité restent explicites.
 
 
 Lot résultats natifs du 17 septembre : l'ABI 1.43 ajoute le transfert d'un Path

@@ -1,3 +1,19 @@
+## Consommateur des modèles et audit des ports — 18 septembre 2026
+
+Le runner utilise `INavigationMotionModel` et son registre retenu ; il ne recopie
+pas les algorithmes véhicule/6-DoF. Son pilote borne ses évaluations, puis publie
+les poses natives uniquement après les contrôles communs de support et de corps.
+Les captures possèdent leurs états et les scènes leurs paramètres, sans callbacks.
+Les actions incompatibles sont refusées. Contact complet et prédiction ORCA de
+la vitesse physique restent KIN-001. [Contrat](docs/editor_dynamics.md).
+
+L'audit continue depuis les classes publiques C++, et non depuis la seule table C :
+Surface, résolution et modificateurs restent à porter ; l'occlusion autonome est
+à vérifier. La campagne Windows valide 155 contrats distincts et 94 en minimal ;
+le comparatif reste 20/21, même si `volume-query` a des sections binaires identiques
+à la référence. Ne pas effacer ce refus par une relance. WSL indisponible.
+[Preuves](test/benchmarks/reports/runner-dynamics-20260918/README.md).
+
 ## Routage grossier commun - 17 septembre 2026
 
 La connectivite native porte les routes par identites ou positions, les portails

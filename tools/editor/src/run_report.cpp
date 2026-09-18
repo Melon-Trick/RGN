@@ -15,6 +15,8 @@
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 
+#include "dynamics_json.h"
+
 namespace bts_editor {
 const char* verdictName(RunVerdict verdict) {
     switch (verdict) {
@@ -73,13 +75,16 @@ void saveRunReport(const Document& document,
     if (!runner.reportCurrent(document))
         throw std::runtime_error("Reconstruire avant d'exporter : la scene a change");
     const auto& report = runner.report();
+    const bool integrated = std::ranges::any_of(
+        runner.actors(), [](const auto& actor) { return static_cast<bool>(actor.model); });
     nlohmann::json data{
         {"report_schema", 1},
         {"scene", documentJson(document)},
         {"verdict", report.failed() ? "failed" : "unverified"},
         {"navigation", verdictName(report.navigation())},
-        {"physics", "not_simulated"},
-        {"motion_model", "kinematic_with_ballistic_and_guided_actions"},
+        {"physics", integrated ? "motion_models_only" : "not_simulated"},
+        {"motion_model",
+         integrated ? "per_agent_native_models" : "kinematic_with_ballistic_and_guided_actions"},
         {"coverage",
          {"native_controller",
           "native_avoidance",
@@ -176,6 +181,14 @@ void saveRunReport(const Document& document,
             {"query_message", state.route.message},
             {"first_failure", nullptr},
             {"trail", nlohmann::json::array()}};
+        item["dynamics"] = document.actors[i].dynamics;
+        item["motion_model"] =
+            state.model ? nlohmann::json(state.model->name()) : nlohmann::json(nullptr);
+        item["motion_state"] =
+            state.model ? dynamicsFrameJson(state.dynamics) : nlohmann::json(nullptr);
+        item["rejected_motion"] = state.proposedDynamics && report.failed()
+                                      ? dynamicsFrameJson(*state.proposedDynamics)
+                                      : nlohmann::json(nullptr);
         for (const auto point : state.trail)
             item["trail"].push_back({point.x, point.y, point.z});
         const auto capabilities = runner.queryCapabilities(i);

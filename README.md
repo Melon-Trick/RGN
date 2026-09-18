@@ -76,7 +76,9 @@ The editor checks capsule/box sweeps against source geometry and other agents wi
 the internally retained Jolt library. Reports distinguish arrival, collision failures
 and missing physical validation. Each agent has separate jump, drop, climb and ladder
 permissions and limits. Native action sessions execute checked ballistic arcs and
-authored climbing/ladder rails. Full rigid-body dynamics and contact response remain
+authored climbing/ladder rails. Agents can also execute retained native vehicle,
+six-DoF or host motion models, with shared GUI/headless state, controls and reports;
+see [editor dynamics](docs/editor_dynamics.md). Full contact response remains
 separate; a successful route does not certify physics.
 The existing native/corpus/performance suites and the physical laboratory remain
 required. See the [tool replacement audit](tools/editor/TOOL_AUDIT.md).
