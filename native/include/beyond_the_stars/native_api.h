@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 52,
+    BTS_NATIVE_ABI_VERSION_MINOR = 53,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -3136,6 +3136,16 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_surface_streaming_stats(const BtsSurfaceStreaming* stream, BtsSurfaceStreamingStats* output);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_surface_load_complete(
     BtsSurfaceLoadRequest* request, const BtsTriangle* triangles, uint64_t count);
+typedef struct BtsPluginVolumeView BtsPluginVolumeView;
+
+/// Captures immutable query data. The provider survives mutations and destruction of the volume.
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_capture_provider(
+    const BtsNavigationVolume* volume, BtsNavigationProvider** output);
+/// Borrows read-only voxels until provider destruction. Non-volume providers return NOT_SUPPORTED.
+/// The output must have its size/version initialized with the plugin view contract.
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_volume_view(
+    const BtsNavigationProvider* provider, BtsPluginVolumeView* output);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -3799,6 +3809,10 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* surface_load_complete)(BtsSurfaceLoadRequest* request,
                                                                 const BtsTriangle* triangles,
                                                                 uint64_t count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* volume_capture_provider)(const BtsNavigationVolume* volume,
+                                                                  BtsNavigationProvider** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_volume_view)(
+        const BtsNavigationProvider* provider, BtsPluginVolumeView* output);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

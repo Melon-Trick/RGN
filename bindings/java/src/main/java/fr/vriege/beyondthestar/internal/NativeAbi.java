@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.52. */
+/** Canonical 64-bit memory contract for native ABI 1.53. */
 public final class NativeAbi {
     public static final class TransitionGenerationSettings {
         public static final int SIZE = 64;
@@ -676,7 +676,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 2088;
+        public static final int NATIVE_API = 2104;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -997,6 +997,8 @@ public final class NativeAbi {
         public static final long SURFACE_STREAMING_TILE = 2064;
         public static final long SURFACE_STREAMING_STATS = 2072;
         public static final long SURFACE_LOAD_COMPLETE = 2080;
+        public static final long VOLUME_CAPTURE_PROVIDER = 2088;
+        public static final long PROVIDER_VOLUME_VIEW = 2096;
 
         public static final long CHUNK_READ = 1680;
         public static final long CHUNK_WRITE = 1688;
@@ -1946,6 +1948,8 @@ public final class NativeAbi {
                 entry("BtsNativeApi.surface_streaming_tile", Api.SURFACE_STREAMING_TILE),
                 entry("BtsNativeApi.surface_streaming_stats", Api.SURFACE_STREAMING_STATS),
                 entry("BtsNativeApi.surface_load_complete", Api.SURFACE_LOAD_COMPLETE),
+                entry("BtsNativeApi.volume_capture_provider", Api.VOLUME_CAPTURE_PROVIDER),
+                entry("BtsNativeApi.provider_volume_view", Api.PROVIDER_VOLUME_VIEW),
                 entry("BtsNavigationTransitionGenerationSettings.size", TransitionGenerationSettings.SIZE),
                 entry(
                         "BtsNavigationTransitionGenerationSettings.struct_size",

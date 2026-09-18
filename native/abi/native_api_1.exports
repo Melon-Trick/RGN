@@ -260,3 +260,5 @@ bts_surface_streaming_project
 bts_surface_streaming_tile
 bts_surface_streaming_stats
 bts_surface_load_complete
+bts_navigation_volume_capture_provider
+bts_navigation_provider_volume_view

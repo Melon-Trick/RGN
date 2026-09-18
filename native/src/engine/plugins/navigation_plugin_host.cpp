@@ -1,11 +1,13 @@
 #include <beyond_the_stars/engine/plugins/navigation_plugin_host.h>
 #include <beyond_the_stars/engine/plugins/plugin_descriptor.h>
+#include <beyond_the_stars/engine/plugins/plugin_geometry_conversion.h>
 #include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
 #include <beyond_the_stars/engine/plugins/plugin_navigation_planner.h>
 #include <beyond_the_stars/engine/plugins/plugin_navigation_provider.h>
 #include <beyond_the_stars/engine/plugins/plugin_path_query.h>
 #include <beyond_the_stars/engine/plugins/plugin_query_configuration.h>
 #include <beyond_the_stars/engine/plugins/plugin_query_services.h>
+#include <beyond_the_stars/engine/plugins/plugin_volume_view.h>
 #include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
@@ -89,24 +91,8 @@ bool validPluginId(std::string_view id) noexcept {
     });
 }
 
-Vec3 convert(BtsVec3 value) noexcept {
-    return {value.x, value.y, value.z};
-}
-BtsVec3 convert(Vec3 value) noexcept {
-    return {value.x, value.y, value.z};
-}
-Int3 convert(BtsPluginInt3 value) noexcept {
-    return {value.x, value.y, value.z};
-}
-BtsPluginInt3 convert(Int3 value) noexcept {
-    return {value.x, value.y, value.z};
-}
-Aabb convert(BtsAabb value) noexcept {
-    return {convert(value.min), convert(value.max)};
-}
-BtsAabb convert(const Aabb& value) noexcept {
-    return {convert(value.min), convert(value.max)};
-}
+using plugin_detail::convert;
+using plugin_detail::makeVolumeView;
 
 // MinGW loader APIs come from windows.h; clang-tidy may otherwise resolve MSVC SDK headers.
 // NOLINTBEGIN(misc-include-cleaner)
@@ -198,52 +184,6 @@ struct PluginLifetime final {
         }
     }
 };
-
-int32_t volumeContains(void* context, BtsPluginInt3 coordinate) {
-    const auto* volume = static_cast<const Volume*>(context);
-    return volume && volume->contains(convert(coordinate)) ? 1 : 0;
-}
-
-int32_t volumeOccupied(void* context, BtsPluginInt3 coordinate) {
-    const auto* volume = static_cast<const Volume*>(context);
-    if (!volume || !volume->contains(convert(coordinate)))
-        return 1;
-    try {
-        return volume->occupied(convert(coordinate)) ? 1 : 0;
-    } catch (...) {
-        return 1;
-    }
-}
-
-float volumeClearance(void* context, BtsPluginInt3 coordinate, float maximumDistance) {
-    const auto* volume = static_cast<const Volume*>(context);
-    if (!volume || !std::isfinite(maximumDistance) || maximumDistance <= 0.0F)
-        return 0.0F;
-    try {
-        return volume->clearance(convert(coordinate), maximumDistance);
-    } catch (...) {
-        return 0.0F;
-    }
-}
-
-BtsVec3 volumeVoxelCenter(void* context, BtsPluginInt3 coordinate) {
-    const auto* volume = static_cast<const Volume*>(context);
-    return volume ? convert(volume->voxelCenter(convert(coordinate))) : BtsVec3{};
-}
-
-BtsPluginVolumeView makeVolumeView(const Volume& volume) {
-    return {sizeof(BtsPluginVolumeView),
-            BTS_PLUGIN_STRUCT_VERSION_1,
-            const_cast<Volume*>(&volume),
-            convert(volume.navigationBounds()),
-            convert(volume.dimensions()),
-            volume.voxelSize(),
-            volume.revision(),
-            &volumeContains,
-            &volumeOccupied,
-            &volumeClearance,
-            &volumeVoxelCenter};
-}
 
 BtsPluginQueryOptions convert(const QueryOptions& options) noexcept {
     return {sizeof(BtsPluginQueryOptions),

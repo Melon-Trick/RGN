@@ -126,6 +126,8 @@ BTS_ASSERT_API_SIGNATURE(bts_surface_streaming_find_path, surface_streaming_find
 BTS_ASSERT_API_SIGNATURE(bts_surface_streaming_project, surface_streaming_project);
 BTS_ASSERT_API_SIGNATURE(bts_surface_streaming_tile, surface_streaming_tile);
 BTS_ASSERT_API_SIGNATURE(bts_surface_streaming_stats, surface_streaming_stats);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_volume_capture_provider, volume_capture_provider);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_provider_volume_view, provider_volume_view);
 BTS_ASSERT_API_SIGNATURE(bts_surface_load_complete, surface_load_complete);
 
 int main() {}

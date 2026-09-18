@@ -21,8 +21,18 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.52. */
+/** Strongly typed downcalls for ABI 1.53. */
 public final class NativeFunctions {
+    private final MethodHandle volumeCaptureProvider, providerVolumeView;
+
+    public MemorySegment volumeCaptureProvider(MemorySegment volume, Arena arena) {
+        return outputHandle(volumeCaptureProvider, "volume_capture_provider", arena, volume);
+    }
+
+    public void providerVolumeView(MemorySegment provider, MemorySegment output) {
+        check(intCall(providerVolumeView, provider, output));
+    }
+
     private final MethodHandle surfaceStreamingCreate,
             surfaceStreamingDestroy,
             surfaceStreamingRegister,
@@ -156,7 +166,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 52;
+    private static final int REQUIRED_ABI_MINOR = 53;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -551,6 +561,8 @@ public final class NativeFunctions {
         chunkDestroy = bind(linker, dispatch, NativeAbi.Api.CHUNK_DESTROY, ofVoid(ADDRESS));
         chunkLoadComplete = bind(linker, dispatch, NativeAbi.Api.CHUNK_LOAD_COMPLETE, ofInt(ADDRESS, ADDRESS));
         streamingCreate = bind(linker, dispatch, NativeAbi.Api.STREAMING_CREATE, ofInt(ADDRESS, ADDRESS));
+        volumeCaptureProvider = bind(linker, dispatch, NativeAbi.Api.VOLUME_CAPTURE_PROVIDER, ofInt(ADDRESS, ADDRESS));
+        providerVolumeView = bind(linker, dispatch, NativeAbi.Api.PROVIDER_VOLUME_VIEW, ofInt(ADDRESS, ADDRESS));
         surfaceStreamingCreate =
                 bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_CREATE, ofInt(ADDRESS, ADDRESS));
         surfaceStreamingDestroy = bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_DESTROY, ofVoid(ADDRESS));

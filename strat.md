@@ -1,3 +1,10 @@
+## Lecture immuable — 18 septembre 2026
+
+Les captures Volume utilisent le propriétaire `NavigationProvider` commun ; le
+binding et les plugins partagent `BtsPluginVolumeView`. Java impose le scope de
+lecture et conserve le propriétaire pendant le callback. La résolution pourra
+retourner ce même provider sans exposer des mutateurs. [Contrat](docs/immutable_volume_views.md).
+
 ## Surface partagé — 18 septembre 2026
 
 Le port ABI 1.52 conserve le runtime C++ existant. Les tuiles exposées sont des

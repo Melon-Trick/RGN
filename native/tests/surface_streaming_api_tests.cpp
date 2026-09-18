@@ -1,6 +1,7 @@
 #include <beyond_the_stars/engine/configuration/surface_streaming_setup.h>
 #include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/plugin_api.h>
 
 #include <array>
 #include <cmath>
@@ -122,6 +123,12 @@ void run() {
     BtsNavigationProvider* retained{};
     check(bts_surface_streaming_tile(host.stream, 1, &retained) == BTS_NAVIGATION_SUCCESS,
           "retained tile");
+    BtsPluginVolumeView unavailable{};
+    unavailable.struct_size = sizeof(unavailable);
+    unavailable.struct_version = BTS_PLUGIN_STRUCT_VERSION_1;
+    check(bts_navigation_provider_volume_view(retained, &unavailable)
+              == BTS_NAVIGATION_NOT_SUPPORTED,
+          "Surface must not masquerade as voxels");
     BtsSurfaceProjection projection = BTS_SURFACE_PROJECTION_INIT;
     BtsVec3 point{3, 3, 0.5F};
     check(bts_surface_streaming_project(host.stream, &point, &projection) == BTS_NAVIGATION_SUCCESS

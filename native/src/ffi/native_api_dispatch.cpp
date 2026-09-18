@@ -280,6 +280,8 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.surface_streaming_tile = &bts_surface_streaming_tile;
     api.surface_streaming_stats = &bts_surface_streaming_stats;
     api.surface_load_complete = &bts_surface_load_complete;
+    api.volume_capture_provider = &bts_navigation_volume_capture_provider;
+    api.provider_volume_view = &bts_navigation_provider_volume_view;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

@@ -447,3 +447,8 @@ beyond_the_stars_native_test(beyond-the-stars.connectivity-api connectivity_api_
 target_link_libraries(beyond-the-stars.connectivity-api PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.connectivity-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
+beyond_the_stars_native_test(beyond-the-stars.immutable-provider-api immutable_provider_api_tests.cpp)
+target_link_libraries(beyond-the-stars.immutable-provider-api PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.immutable-provider-api PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")

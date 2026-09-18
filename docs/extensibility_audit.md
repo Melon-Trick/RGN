@@ -1,3 +1,11 @@
+## Vue Volume partagée — ABI 1.53, 18 septembre 2026
+
+Le port conserve le `NavigationProvider` existant et réutilise la vue de plugins
+pour les lectures. Aucune copie mutable n'est exposée. Captures avant/après
+édition, fermeture, aller/retour, scopes Java et refus Surface sont vérifiés.
+[Contrat](immutable_volume_views.md). Le runtime de résolution et les
+modificateurs restent les prochaines migrations, puis l'occlusion autonome.
+
 ## Streaming Surface — ABI 1.52, 18 septembre 2026
 
 Le runtime Surface est maintenant exposé en C/Java : loader de géométrie retenu,

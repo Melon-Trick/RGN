@@ -1,12 +1,41 @@
 #include <beyond_the_stars/engine/plugins/plugin_navigation_provider.h>
+#include <beyond_the_stars/engine/plugins/plugin_volume_view.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/ffi/retained_host_callback.h>
+#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/plugin_api.h>
 
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
 extern "C" {
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_capture_provider(
+    const BtsNavigationVolume* volume, BtsNavigationProvider** output) {
+    if (!output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null provider output");
+    *output = nullptr;
+    if (!volume || !volume->value)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null volume");
+    return protect([&]() -> BtsNavigationStatus {
+        auto snapshot = volume->value->immutableSnapshot();
+        if (!snapshot)
+            return fail(BTS_NAVIGATION_OUT_OF_MEMORY, "volume capture failed");
+        *output = new BtsNavigationProvider{
+            std::make_shared<VolumeNavigationProvider>(std::move(snapshot))};
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_volume_view(
+    const BtsNavigationProvider* provider, BtsPluginVolumeView* output) {
+    if (!provider || !provider->value || !validStructure(output, sizeof(*output)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid volume view");
+    const auto volume = std::dynamic_pointer_cast<const VolumeNavigationProvider>(provider->value);
+    if (!volume || !volume->volume())
+        return fail(BTS_NAVIGATION_NOT_SUPPORTED, "provider does not expose a volume view");
+    *output = plugin_detail::makeVolumeView(*volume->volume());
+    return BTS_NAVIGATION_SUCCESS;
+}
+
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_create(
     const BtsNavigationProviderSettings* settings, BtsNavigationProvider** output) {
     if (!output)

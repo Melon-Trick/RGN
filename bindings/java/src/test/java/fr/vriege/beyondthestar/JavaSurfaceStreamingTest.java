@@ -6,6 +6,7 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.engine.SurfaceNavigationConfig;
 import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
 import fr.vriege.beyondthestar.runtime.NativeException;
+import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.util.concurrent.atomic.AtomicInteger;
 
 final class JavaSurfaceStreamingTest {
@@ -69,6 +70,12 @@ final class JavaSurfaceStreamingTest {
             stream.update();
             check(stream.stats().loadedTiles() == 1 && stream.stats().loadedBytes() == 64, "residency");
             retained = stream.tile(1);
+            try {
+                retained.readVolume(view -> view.revision());
+                throw new AssertionError("Surface impersonated volume view");
+            } catch (NativeException expected) {
+                check(expected.status() == NativeStatus.NOT_SUPPORTED, "explicit unsupported view");
+            }
             for (boolean reverse : new boolean[] {false, true}) {
                 try (var path = stream.findPath(reverse ? goal : start, reverse ? start : goal, q -> q.radius(0))) {
                     check(path.pointCount() >= 2 && path.corridorCount() > 0, "native Surface route and corridor");

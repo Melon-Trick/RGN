@@ -1,3 +1,9 @@
+## ABI 1.53 — provider Volume immuable
+
+Deux fonctions ajoutées en fin de table (64 bits : 2088/2096, taille 2104).
+La lecture réutilise `BtsPluginVolumeView` sans modifier le contrat plugin 1.4.
+[Durées de vie et accès](immutable_volume_views.md).
+
 # API stability and foreign-language bindings
 
 BeyondTheStars separates product releases from binary-interface releases.

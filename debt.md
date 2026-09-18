@@ -446,7 +446,7 @@ Le port Surface est livré en ABI 1.52 : [contrat](docs/surface_streaming.md).
 La revue complémentaire trouve encore les ports C/Java de
 `NavigationResolutionSystem` et des modificateurs,
 ainsi que le propriétaire autonome d'occlusion à auditer. Ne pas déduire leur
-couverture des 242 fonctions déjà exposées. Prochaine action : runtime de résolution et vues Volume immuables.
+couverture des 242 fonctions déjà exposées. Vues Volume immuables livrées en ABI 1.53 : [contrat](docs/immutable_volume_views.md). Prochaine action : runtime de résolution.
 Le pilote du runner ne garantit pas les contacts ni l'évitement dynamique parfait
 (KIN-001) ; les refus de capacité restent explicites.
 

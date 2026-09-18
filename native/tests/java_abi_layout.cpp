@@ -26,6 +26,9 @@ int main(int argumentCount, char** arguments) {
     emit("pointer.size", sizeof(void*));
 
     if (!abi17) {
+        BTS_EMIT_OFFSET(BtsNativeApi, volume_capture_provider);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_volume_view);
+
         BTS_EMIT_OFFSET(BtsNativeApi, surface_streaming_create);
         BTS_EMIT_OFFSET(BtsNativeApi, surface_streaming_destroy);
         BTS_EMIT_OFFSET(BtsNativeApi, surface_streaming_register);

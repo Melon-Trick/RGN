@@ -10,6 +10,7 @@ import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.navigation.inspection.InspectableNavigation;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
 import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
+import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryableNavigation;
@@ -40,6 +41,17 @@ import java.util.Objects;
  */
 @SuppressWarnings("exports")
 public final class NavigationVolume extends NativeResource implements InspectableNavigation, QueryableNavigation {
+    /** Captures immutable query data that survives mutations and close.
+     * @return independently owned provider */
+    public NavigationProvider captureProvider() {
+        return withBorrowedHandle(volume -> {
+            try (Arena arena = Arena.ofConfined()) {
+                return new NavigationProvider(
+                        nativeFunctions(), nativeFunctions().volumeCaptureProvider(volume, arena));
+            }
+        });
+    }
+
     @Override
     public NavigationInspection inspect(InspectionConfig config) {
         return NativeInspection.capture(
