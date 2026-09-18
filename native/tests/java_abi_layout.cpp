@@ -653,7 +653,9 @@ int main(int argumentCount, char** arguments) {
     BTS_EMIT_SIZE(BtsNavigationSnapshotInfo);
     BTS_EMIT_OFFSET(BtsNavigationSnapshotInfo, generation);
     BTS_EMIT_OFFSET(BtsNavigationSnapshotInfo, volume_count);
-    BTS_EMIT_SIZE(BtsNavigationSchedulerCreateInfo);
+    emit("BtsNavigationSchedulerCreateInfo.size",
+         abi17 ? offsetof(BtsNavigationSchedulerCreateInfo, events)
+               : sizeof(BtsNavigationSchedulerCreateInfo));
     BTS_EMIT_OFFSET(BtsNavigationSchedulerCreateInfo, worker_count);
     BTS_EMIT_OFFSET(BtsNavigationSchedulerCreateInfo, maximum_queued_queries);
     BTS_EMIT_SIZE(BtsNavigationSchedulerStats);
