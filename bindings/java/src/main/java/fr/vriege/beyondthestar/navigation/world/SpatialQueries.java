@@ -11,7 +11,10 @@ import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeRaycasts;
+import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.query.QuerySetup;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
@@ -29,6 +32,97 @@ import java.util.function.Consumer;
  * source keeps its immutable generation. Ground and Surface sources explicitly reject this service. */
 @SuppressWarnings("exports")
 public final class SpatialQueries extends NativeResource {
+    /** Finds complete-route length with the same policies and observation as an ordinary query.
+     * Partial routes do not certify arrival.
+     * @param query endpoints and complete query options
+     * @return empty when no complete route succeeds */
+    public Optional<Float> pathLength(PathQuery query) {
+        return withBorrowedHandle(source -> NativeQueries.execute(nativeFunctions(), query, (request, arena) -> {
+            var output = arena.allocate(NativeAbi.ReachabilityDistance.SIZE, JAVA_FLOAT.byteAlignment());
+            nativeFunctions().spatialPathLength(source, request, output);
+            return distance(output);
+        }));
+    }
+    /** Configures a complete-route distance query.
+     * @param start origin
+     * @param goal destination
+     * @param configure existing query builder
+     * @return optional complete-route length */
+    public Optional<Float> pathLength(Vec3 start, Vec3 goal, Consumer<QuerySetup> configure) {
+        return pathLength(PathQuery.between(start, goal, configure));
+    }
+    /** Computes ordered complete-route distances, retaining misses.
+     * @param query origin and shared policies; its goal is ignored
+     * @param goals destinations
+     * @return optional length per destination */
+    public List<Optional<Float>> pathLengths(PathQuery query, List<Vec3> goals) {
+        return withBorrowedHandle(source -> NativeQueries.execute(nativeFunctions(), query, (request, arena) -> {
+            var output = arena.allocate(
+                    (long) goals.size() * NativeAbi.ReachabilityDistance.SIZE, JAVA_FLOAT.byteAlignment());
+            nativeFunctions().spatialPathLengths(source, request, points(arena, goals), goals.size(), output);
+            var result = new ArrayList<Optional<Float>>(goals.size());
+            for (int i = 0; i < goals.size(); ++i)
+                result.add(distance(output.asSlice(
+                        (long) i * NativeAbi.ReachabilityDistance.SIZE, NativeAbi.ReachabilityDistance.SIZE)));
+            return List.copyOf(result);
+        }));
+    }
+    /** Configures ordered distance queries.
+     * @param origin shared origin
+     * @param goals destinations
+     * @param configure query builder
+     * @return optional complete-route lengths */
+    public List<Optional<Float>> pathLengths(Vec3 origin, List<Vec3> goals, Consumer<QuerySetup> configure) {
+        return pathLengths(PathQuery.between(origin, origin, configure), goals);
+    }
+    /** Filters deterministic spatial candidates through actual complete-route queries.
+     * At most {@code count} candidates are generated; rejected candidates are not replaced.
+     * @param query origin and policies; its goal is ignored
+     * @param region candidate bounds
+     * @param count maximum candidate count
+     * @param config shared spatial sampling settings
+     * @return accepted candidates with their actual route lengths */
+    public List<ReachablePoint> randomReachable(PathQuery query, Bounds3 region, int count, SpatialQueryConfig config) {
+        if (count < 0) throw new IllegalArgumentException("negative sample count");
+        return withSettings(
+                config,
+                (arena, settings) -> NativeQueries.execute(nativeFunctions(), query, (request, unused) -> {
+                    var bounds = arena.allocate(NativeAbi.Size.AABB, JAVA_FLOAT.byteAlignment());
+                    NativeMemory.writeBounds(bounds, 0, region);
+                    var output =
+                            arena.allocate((long) count * NativeAbi.ReachablePoint.SIZE, JAVA_FLOAT.byteAlignment());
+                    var actual = arena.allocate(JAVA_LONG);
+                    nativeFunctions()
+                            .spatialRandomReachable(handle(), request, bounds, count, settings, output, actual);
+                    int size = Math.toIntExact(actual.get(JAVA_LONG, 0));
+                    var result = new ArrayList<ReachablePoint>(size);
+                    for (int i = 0; i < size; ++i) {
+                        long offset = (long) i * NativeAbi.ReachablePoint.SIZE;
+                        result.add(new ReachablePoint(
+                                NativeMemory.readVec3(output, offset + NativeAbi.ReachablePoint.POSITION),
+                                output.get(JAVA_FLOAT, offset + NativeAbi.ReachablePoint.PATH_LENGTH)));
+                    }
+                    return List.copyOf(result);
+                }));
+    }
+    /** Configures both existing policy builders without a terminal build call.
+     * @param origin origin
+     * @param region candidate bounds
+     * @param count maximum candidate count
+     * @param query query policy builder
+     * @param sampling sampling builder
+     * @return accepted candidates */
+    public List<ReachablePoint> randomReachable(
+            Vec3 origin, Bounds3 region, int count, Consumer<QuerySetup> query, Consumer<SpatialQuerySetup> sampling) {
+        return randomReachable(
+                PathQuery.between(origin, origin, query), region, count, SpatialQueryConfig.configure(sampling));
+    }
+
+    private static Optional<Float> distance(MemorySegment value) {
+        return value.get(JAVA_INT, NativeAbi.ReachabilityDistance.FOUND) == 0
+                ? Optional.empty()
+                : Optional.of(value.get(JAVA_FLOAT, NativeAbi.ReachabilityDistance.LENGTH));
+    }
     /** Infrastructure owner.
      * @param runtime library
      * @param handle owned service
@@ -219,9 +313,7 @@ public final class SpatialQueries extends NativeResource {
             var actual = arena.allocate(JAVA_LONG);
             nativeFunctions().spatialRandom(handle(), bounds, count, settings, output, actual);
             int size = Math.toIntExact(actual.get(JAVA_LONG, 0));
-            var result = new ArrayList<Vec3>(size);
-            for (int i = 0; i < size; i++) result.add(NativeMemory.readVec3(output, (long) i * NativeAbi.Size.VEC3));
-            return List.copyOf(result);
+            return NativeMemory.readVec3List(output, size);
         });
     }
     /** Samples using shared defaults.

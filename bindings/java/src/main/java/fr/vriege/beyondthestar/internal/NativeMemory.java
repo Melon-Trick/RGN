@@ -119,6 +119,12 @@ public final class NativeMemory {
         return List.copyOf(result);
     }
 
+    public static List<Vec3> readVec3List(MemorySegment in, long count) {
+        var result = new ArrayList<Vec3>(Math.toIntExact(count));
+        for (long i = 0; i < count; ++i) result.add(readVec3(in, i * NativeAbi.Size.VEC3));
+        return List.copyOf(result);
+    }
+
     public static MemorySegment structure(Arena arena, int size) {
         MemorySegment result = arena.allocate(size, 8);
         initializeHeader(result, size);

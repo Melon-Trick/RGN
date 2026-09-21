@@ -1,3 +1,5 @@
+[Reachability queries](docs/reachability_queries.md) share complete-route distances, connected sampling and bounded Path samples across C++/C/Java.
+
 [Spatial queries](docs/spatial_queries.md) share native projection, navigability and
 deterministic sampling across C++/C/Java, with live or captured Volume sources.
 [Raycasts and cones](docs/raycast_queries.md) expose native hits, traversal and

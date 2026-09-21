@@ -207,7 +207,8 @@ verts (`build/ground-obstacle-padding-{native,java-abi,valgrind,tidy}.log`).
 - [x] Unifier le filtre/coût sémantique et exposer zones, captures, annotations, politiques et builders C++/C/Java ; préserver les requêtes historiques dans les deux sens. [Preuves](test/benchmarks/reports/semantic-api-20260921/README.md).
 - [x] Exposer projection, navigabilité, lots et échantillonnage C++/C/Java avec sources retenues, quotas et scratch. [Preuves ABI 1.60](test/benchmarks/reports/spatial-api-20260921/README.md).
 - [x] Exposer les raycasts exacts, parcours et cônes simples/multi-Volumes C++/C/Java avec builders et résultats possédés. Windows 165/165, Java Windows/Linux/minimal ; Linux ciblé 7/7. [Preuves ABI 1.61](test/benchmarks/reports/raycast-api-20260921/README.md).
-- [ ] Porter accessibilité, tactique, suivi autonome et extensions des providers hôtes ; auditer les consommateurs. [Inventaire ARCH-001](docs/extensibility_audit.md).
+- [x] Porter longueurs de routes complètes, lots, candidats accessibles et échantillons géométriques bornés, avec les mêmes politiques et builders C++/C/Java. [Preuves ABI 1.62](test/benchmarks/reports/reachability-api-20260921/README.md).
+- [ ] Porter tactique, suivi autonome et extensions des providers hôtes ; auditer les consommateurs. [Inventaire ARCH-001](docs/extensibility_audit.md).
 - [ ] Confirmer la validation Linux globale lorsque WSL sera disponible ; le lot Windows ne prouve pas toutes les plateformes.
 - [ ] VÃ©rifier headers publics/privÃ©s, dÃ©pendances de liaison et sources : une migration de noms ne suffit pas Ã  Ã©liminer un couplage.
 - [ ] Consolider les patterns rÃ©ellement communs derriÃ¨re les contrats existants ; supprimer les variantes remplacÃ©es et leurs appels morts, sans crÃ©er des helpers globaux sans usage commun dÃ©montrÃ©.
@@ -407,4 +408,4 @@ Preuves et commandes : [Navigation Studio](tools/editor/README.md),
 
 [Preuves ARCH-002 : contrats Windows/Linux, API Java, SDK minimal et audit](test/benchmarks/reports/setup-api-20260915/README.md).
 
-- [x] Refuser les trajets partiels comme preuve d’accessibilité et borner l’échantillonnage géométrique sans blocage dû à la précision. Windows 167/167 ; [preuves](test/benchmarks/reports/reachability-fix-20260921/README.md). Le port ABI suit dans ARCH-001.
+- [x] Refuser les trajets partiels comme preuve d’accessibilité et borner l’échantillonnage géométrique sans blocage dû à la précision. Windows 167/167 ; [preuves](test/benchmarks/reports/reachability-fix-20260921/README.md). Le port ABI 1.62 est également livré dans ARCH-001.

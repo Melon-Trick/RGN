@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 61,
+    BTS_NATIVE_ABI_VERSION_MINOR = 62,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -3738,6 +3738,52 @@ bts_navigation_cone_info(const BtsConeCastResult* result, BtsConeCastInfo* outpu
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_cone_voxels(
     const BtsConeCastResult* result, uint64_t first, uint64_t count, BtsVolumeVoxel* output);
 
+/** ABI 1.62: connectivity queries use the same native query policy/observer contracts.
+ * Only complete routes certify reachability. Batch misses preserve input order.
+ * query.start is the origin; query.goal is ignored by batch/random operations.
+ * Random sampling filters at most requested_count candidates, without refilling rejected points.
+ * Scratch settings cover spatial projection, not searches or result arrays.
+ * Source mutation/closure must be serialized with calls. */
+typedef struct BtsReachabilityDistance {
+    float length;
+    uint32_t found;
+} BtsReachabilityDistance;
+typedef struct BtsReachablePoint {
+    BtsVec3 position;
+    float path_length;
+} BtsReachablePoint;
+/** Owned geometric samples. Quota admission failure returns BUDGET_EXCEEDED without a result.
+ * Sampling interpolates action spans too; it is not a physical trajectory certificate. */
+typedef struct BtsPathSamples BtsPathSamples;
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_spatial_path_length(const BtsSpatialQueries* source,
+                                   const BtsNavigationPathQuery* query,
+                                   BtsReachabilityDistance* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_spatial_path_lengths(const BtsSpatialQueries* source,
+                                    const BtsNavigationPathQuery* query,
+                                    const BtsVec3* goals,
+                                    uint64_t count,
+                                    BtsReachabilityDistance* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_spatial_random_reachable(const BtsSpatialQueries* source,
+                                        const BtsNavigationPathQuery* query,
+                                        const BtsAabb* region,
+                                        uint64_t requested_count,
+                                        const BtsSpatialQuerySettings* settings,
+                                        BtsReachablePoint* output,
+                                        uint64_t* count);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_path_sample(const BtsNavigationPath* path,
+                           float spacing,
+                           uint64_t maximum_samples,
+                           BtsPathSamples** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_path_samples_destroy(BtsPathSamples* samples);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_path_samples_count(const BtsPathSamples* samples, uint64_t* count);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_path_samples_copy(
+    const BtsPathSamples* samples, uint64_t first, uint64_t count, BtsVec3* output);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -4645,6 +4691,33 @@ typedef struct BtsNativeApi {
                                                       uint64_t first,
                                                       uint64_t count,
                                                       BtsVolumeVoxel* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* spatial_path_length)(const BtsSpatialQueries* source,
+                                                              const BtsNavigationPathQuery* query,
+                                                              BtsReachabilityDistance* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* spatial_path_lengths)(const BtsSpatialQueries* source,
+                                                               const BtsNavigationPathQuery* query,
+                                                               const BtsVec3* goals,
+                                                               uint64_t count,
+                                                               BtsReachabilityDistance* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* spatial_random_reachable)(
+        const BtsSpatialQueries* source,
+        const BtsNavigationPathQuery* query,
+        const BtsAabb* region,
+        uint64_t requested_count,
+        const BtsSpatialQuerySettings* settings,
+        BtsReachablePoint* output,
+        uint64_t* count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* path_sample)(const BtsNavigationPath* path,
+                                                      float spacing,
+                                                      uint64_t maximum_samples,
+                                                      BtsPathSamples** output);
+    void(BTS_NATIVE_CALL* path_samples_destroy)(BtsPathSamples* samples);
+    BtsNavigationStatus(BTS_NATIVE_CALL* path_samples_count)(const BtsPathSamples* samples,
+                                                             uint64_t* count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* path_samples_copy)(const BtsPathSamples* samples,
+                                                            uint64_t first,
+                                                            uint64_t count,
+                                                            BtsVec3* output);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

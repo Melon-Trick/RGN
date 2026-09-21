@@ -1,9 +1,11 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.61. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.62. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
+
+See [reachability queries](../../docs/reachability_queries.md) for complete-route distances, connected samples and bounded Path sampling.
 
 See [spatial queries](../../docs/spatial_queries.md) for projection, batches, deterministic
 sampling and scratch budgets on live volumes or retained provider generations.

@@ -1,3 +1,5 @@
+ABI 1.62 appends seven reachability and owned path-sampling entries at offsets 2800–2848; dispatch size 2856 bytes. See [reachability queries](reachability_queries.md). Existing offsets and value layouts are unchanged.
+
 ## ABI 1.61 — raycasts et cônes
 
 Dix fonctions ajoutées : 346 entrées, taille 2 800 octets sur 64 bits, offsets

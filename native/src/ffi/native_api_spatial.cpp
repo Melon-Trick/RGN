@@ -2,14 +2,20 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/ffi/native_volume_source.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/queries/navigation_reachability_query.h>
 #include <beyond_the_stars/world/query/navigation_spatial_query.h>
 
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <vector>
 
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
+struct BtsPathSamples {
+    std::vector<Vec3> value;
+};
 namespace {
 template <class Operation>
 BtsNavigationStatus withSettings(const BtsSpatialQuerySettings* in, Operation operation) {
@@ -55,8 +61,131 @@ std::vector<Vec3> pointsFrom(const BtsVec3* points, uint64_t count) {
         result.push_back(convert(point));
     return result;
 }
+BtsReachabilityDistance reachableDistance(const std::optional<float>& value) {
+    return {value.value_or(0), value ? 1U : 0U};
+}
 } // namespace
 extern "C" {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_spatial_path_length(const BtsSpatialQueries* source,
+                                   const BtsNavigationPathQuery* query,
+                                   BtsReachabilityDistance* output) {
+    if (!source || !source->value || !output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid distance query");
+    return protect([&]() -> BtsNavigationStatus {
+        const auto options = convertQuery(query);
+        if (!options)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid distance policy");
+        const auto owner = source->value;
+        *output = reachableDistance(NavigationReachabilityQuery::pathLength(
+            *owner, convert(query->start), convert(query->goal), *options));
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_spatial_path_lengths(const BtsSpatialQueries* source,
+                                    const BtsNavigationPathQuery* query,
+                                    const BtsVec3* goals,
+                                    uint64_t count,
+                                    BtsReachabilityDistance* output) {
+    if (!source || !source->value || !validBuffer(goals, count) || !validBuffer(output, count))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid distance batch");
+    return protect([&] {
+        const auto options = convertQuery(query);
+        if (!options)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid distance policy");
+        const auto owner = source->value;
+        const auto inputs = pointsFrom(goals, count);
+        const auto result = NavigationReachabilityQuery::pathLengths(
+            *owner, convert(query->start), inputs, *options);
+        return copyRange(std::span<const std::optional<float>>(result),
+                         0,
+                         result.size(),
+                         output,
+                         reachableDistance);
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_spatial_random_reachable(const BtsSpatialQueries* source,
+                                        const BtsNavigationPathQuery* query,
+                                        const BtsAabb* region,
+                                        uint64_t requested_count,
+                                        const BtsSpatialQuerySettings* settings,
+                                        BtsReachablePoint* output,
+                                        uint64_t* count) {
+    if (!source || !source->value || !region || !count || !validBuffer(output, requested_count))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reachable sampling input");
+    return protect([&] {
+        const auto options = convertQuery(query);
+        if (!options)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reachable sampling policy");
+        const auto owner = source->value;
+        const Vec3 origin = convert(query->start);
+        const Aabb bounds{convert(region->min), convert(region->max)};
+        return withSettings(settings, [&](const auto& config) {
+            const auto result =
+                NavigationReachabilityQuery::randomPoints(*owner,
+                                                          origin,
+                                                          bounds,
+                                                          static_cast<std::size_t>(requested_count),
+                                                          *options,
+                                                          config);
+            const auto status = copyRange(std::span<const ReachableNavigationPoint>(result),
+                                          0,
+                                          result.size(),
+                                          output,
+                                          [](const auto& point) -> BtsReachablePoint {
+                                              return {convert(point.position), point.pathLength};
+                                          });
+            *count = result.size();
+            return status;
+        });
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_path_sample(const BtsNavigationPath* path,
+                                                               float spacing,
+                                                               uint64_t maximum_samples,
+                                                               BtsPathSamples** output) {
+    if (!output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null sample output");
+    *output = nullptr;
+    if (!path || !std::isfinite(spacing) || spacing <= 0
+        || maximum_samples > std::numeric_limits<std::size_t>::max())
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid path sampling input");
+    return protect([&]() -> BtsNavigationStatus {
+        for (const auto& point : path->value.points)
+            if (!point.position.finite())
+                return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "nonfinite path point");
+        try {
+            auto points = NavigationReachabilityQuery::samplePath(
+                path->value, spacing, static_cast<std::size_t>(maximum_samples));
+            *output = new BtsPathSamples{std::move(points)};
+            return BTS_NAVIGATION_SUCCESS;
+        } catch (const std::length_error&) {
+            return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "path sampling output quota exceeded");
+        }
+    });
+}
+void BTS_NATIVE_CALL bts_navigation_path_samples_destroy(BtsPathSamples* samples) {
+    delete samples;
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_path_samples_count(const BtsPathSamples* samples,
+                                                                      uint64_t* count) {
+    if (!samples || !count)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid samples count");
+    *count = samples->value.size();
+    return BTS_NAVIGATION_SUCCESS;
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_path_samples_copy(const BtsPathSamples* samples,
+                                                                     uint64_t first,
+                                                                     uint64_t count,
+                                                                     BtsVec3* output) {
+    if (!samples)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null samples");
+    return copyRange(std::span<const Vec3>(samples->value), first, count, output, [](Vec3 point) {
+        return convert(point);
+    });
+}
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_spatial_queries(
     const BtsNavigationVolume* volume, BtsSpatialQueries** output) {
     if (!output)

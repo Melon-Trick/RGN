@@ -56,6 +56,7 @@ public final class JavaBindingTestSuite {
         JavaSemanticsTest.run();
         JavaSpatialQueriesTest.run();
         JavaRaycastTest.run();
+        JavaReachabilityTest.run();
         JavaReplanTest.run();
         JavaQueryOwnershipTest.run();
         JavaArchiveTest.run();

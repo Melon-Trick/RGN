@@ -139,6 +139,56 @@ public final class NativeFunctions {
         check(intCall(coneVoxels, result, first, count, output));
     }
 
+    private final MethodHandle spatialPathLength;
+
+    public void spatialPathLength(MemorySegment source, MemorySegment query, MemorySegment output) {
+        check(intCall(spatialPathLength, source, query, output));
+    }
+
+    private final MethodHandle spatialPathLengths;
+
+    public void spatialPathLengths(
+            MemorySegment source, MemorySegment query, MemorySegment goals, long count, MemorySegment output) {
+        check(intCall(spatialPathLengths, source, query, goals, count, output));
+    }
+
+    private final MethodHandle spatialRandomReachable;
+
+    public void spatialRandomReachable(
+            MemorySegment source,
+            MemorySegment query,
+            MemorySegment region,
+            long requested_count,
+            MemorySegment settings,
+            MemorySegment output,
+            MemorySegment count) {
+        check(intCall(spatialRandomReachable, source, query, region, requested_count, settings, output, count));
+    }
+
+    private final MethodHandle pathSample;
+
+    public MemorySegment pathSample(MemorySegment path, float spacing, long maximum_samples, Arena arena) {
+        return outputHandle(pathSample, "path_sample", arena, path, spacing, maximum_samples);
+    }
+
+    private final MethodHandle pathSamplesDestroy;
+
+    public void pathSamplesDestroy(MemorySegment samples) {
+        voidCall(pathSamplesDestroy, samples);
+    }
+
+    private final MethodHandle pathSamplesCount;
+
+    public void pathSamplesCount(MemorySegment samples, MemorySegment count) {
+        check(intCall(pathSamplesCount, samples, count));
+    }
+
+    private final MethodHandle pathSamplesCopy;
+
+    public void pathSamplesCopy(MemorySegment samples, long first, long count, MemorySegment output) {
+        check(intCall(pathSamplesCopy, samples, first, count, output));
+    }
+
     private final MethodHandle semanticCreate;
 
     public MemorySegment semanticCreate(Arena arena) {
@@ -704,7 +754,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 61;
+    private static final int REQUIRED_ABI_MINOR = 62;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1139,6 +1189,22 @@ public final class NativeFunctions {
         coneDestroy = bind(linker, dispatch, NativeAbi.Api.CONE_DESTROY, ofVoid(ADDRESS));
         coneInfo = bind(linker, dispatch, NativeAbi.Api.CONE_INFO, ofInt(ADDRESS, ADDRESS));
         coneVoxels = bind(linker, dispatch, NativeAbi.Api.CONE_VOXELS, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
+        spatialPathLength = bind(linker, dispatch, NativeAbi.Api.SPATIAL_PATH_LENGTH, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        spatialPathLengths = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.SPATIAL_PATH_LENGTHS,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        spatialRandomReachable = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.SPATIAL_RANDOM_REACHABLE,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS));
+        pathSample = bind(linker, dispatch, NativeAbi.Api.PATH_SAMPLE, ofInt(ADDRESS, JAVA_FLOAT, JAVA_LONG, ADDRESS));
+        pathSamplesDestroy = bind(linker, dispatch, NativeAbi.Api.PATH_SAMPLES_DESTROY, ofVoid(ADDRESS));
+        pathSamplesCount = bind(linker, dispatch, NativeAbi.Api.PATH_SAMPLES_COUNT, ofInt(ADDRESS, ADDRESS));
+        pathSamplesCopy =
+                bind(linker, dispatch, NativeAbi.Api.PATH_SAMPLES_COPY, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
         semanticCreate = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_CREATE, ofInt(ADDRESS));
         semanticDestroy = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_DESTROY, ofVoid(ADDRESS));
         semanticPut = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_PUT, ofInt(ADDRESS, ADDRESS, ADDRESS));

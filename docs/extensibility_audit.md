@@ -1,6 +1,6 @@
 # Extensibilité transversale — ARCH-001
 
-État du 21 septembre 2026, ABI 1.61. La parité contrôlée porte sur **346 fonctions C**
+État du 21 septembre 2026, ABI 1.62. La parité contrôlée porte sur **353 fonctions C**
 et **23 familles de configuration** ; elle ne prouve pas l'exposition de tous les
 services publics C++. Les anciennes listes de « prochaines migrations » ont été
 retirées : les rapports et Git conservent les preuves de chaque lot.
@@ -51,6 +51,7 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 | Services de providers | [Métadonnées, capacités, inspection, estimation et oracle](provider_services.md). Le port Ground direct sans paramètres de MotionPlan et l'oracle Surface restent explicitement indisponibles. |
 | Requêtes spatiales | [Projection, navigabilité, lots et échantillonnage](spatial_queries.md) ; sources vivantes/capturées, quotas et scratch. |
 | Raycasts et cônes | [Résultats exacts possédés](raycast_queries.md), sources simples/multiples, parcours qualifiés et troncature native. |
+| Accessibilité | [Longueurs, candidats connectés et échantillons géométriques](reachability_queries.md), mêmes politiques et builders, refus des routes partielles. |
 | Réparation | [Réparation mono-Volume](route_repair.md), budgets communs, résultats possédés, refus des actions/corridors de providers. |
 | Sémantique | [Zones et générations](semantic_areas.md) : filtre/coût commun Ground/Surface/Volume, métadonnées et annotations C/Java ; identité des dix catégories inchangée. |
 | Consommateur de modèles | [Runner éditeur](editor_dynamics.md), scène, propriétés, chronologie, rapports et exécution partagent les modèles natifs. |
@@ -62,7 +63,6 @@ cocher la parité d'une famille à partir du seul nombre de fonctions C.
 
 | Service public | Travail restant |
 | --- | --- |
-| `planning/queries/navigation_reachability_query.h` | Échantillonnage connecté à une origine, longueurs de routes par lots et échantillonnage le long du Path ; réutiliser les politiques de requête et le service spatial existants. |
 | `planning/tactical/` | Génération tactique, régions/visibilité, budgets, classement et diagnostics ; conserver les refus de révision périmée. |
 | `motion/trajectory/navigation_trajectory_tracker.h` | Suivi autonome, changement de cible, projection et décision de recalcul ; paramètres et état possédés. |
 | `engine/agents/navigation_navigator.h` | Orchestration autonome sur registre/scheduler, file de destinations, suivi de cible, regard, arrêt, notifications et budgets. Comparer les opérations à celles de l'Engine avant de créer un deuxième chemin d'exécution. |
@@ -77,9 +77,9 @@ leur façade autonome doit être distinguée des options déjà disponibles dans
 
 ## Preuves et obligations distinctes
 
-Dernier lot : Windows **165/165**, minimal ciblé **4/4**, Linux ciblé **7/7** ;
+Dernier lot : Windows **168/168**, minimal ciblé **4/4**, Linux ciblé **6/6** ;
 Java complet Windows/Linux et minimal Windows, layouts, Spotless/Javadoc,
-clang-tidy ciblé et audits de duplication. [Preuves](../test/benchmarks/reports/raycast-api-20260921/README.md).
+clang-tidy ciblé et audits de duplication. [Preuves](../test/benchmarks/reports/reachability-api-20260921/README.md).
 La campagne Linux précédente 137/140 reste refusée ; les tests ciblés ne la remplacent pas.
 Les rapports conservent leurs refus initiaux et leurs limites de couverture.
 

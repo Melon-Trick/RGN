@@ -2,8 +2,24 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.61. */
+/** Canonical 64-bit memory contract for native ABI 1.62. */
 public final class NativeAbi {
+    public static final class ReachabilityDistance {
+        private ReachabilityDistance() {}
+
+        public static final int SIZE = 8;
+        public static final long LENGTH = 0;
+        public static final long FOUND = 4;
+    }
+
+    public static final class ReachablePoint {
+        private ReachablePoint() {}
+
+        public static final int SIZE = 16;
+        public static final long POSITION = 0;
+        public static final long PATH_LENGTH = 12;
+    }
+
     public static final class RaycastQuery {
         private RaycastQuery() {}
 
@@ -955,7 +971,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 2800;
+        public static final int NATIVE_API = 2856;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -1265,6 +1281,13 @@ public final class NativeAbi {
         public static final long CONE_DESTROY = 2776;
         public static final long CONE_INFO = 2784;
         public static final long CONE_VOXELS = 2792;
+        public static final long SPATIAL_PATH_LENGTH = 2800;
+        public static final long SPATIAL_PATH_LENGTHS = 2808;
+        public static final long SPATIAL_RANDOM_REACHABLE = 2816;
+        public static final long PATH_SAMPLE = 2824;
+        public static final long PATH_SAMPLES_DESTROY = 2832;
+        public static final long PATH_SAMPLES_COUNT = 2840;
+        public static final long PATH_SAMPLES_COPY = 2848;
         public static final long SEMANTIC_CREATE = 2544;
         public static final long SEMANTIC_DESTROY = 2552;
         public static final long SEMANTIC_PUT = 2560;
@@ -2407,6 +2430,19 @@ public final class NativeAbi {
                 entry("BtsNativeApi.cone_destroy", Api.CONE_DESTROY),
                 entry("BtsNativeApi.cone_info", Api.CONE_INFO),
                 entry("BtsNativeApi.cone_voxels", Api.CONE_VOXELS),
+                entry("BtsReachabilityDistance.size", ReachabilityDistance.SIZE),
+                entry("BtsReachabilityDistance.length", ReachabilityDistance.LENGTH),
+                entry("BtsReachabilityDistance.found", ReachabilityDistance.FOUND),
+                entry("BtsReachablePoint.size", ReachablePoint.SIZE),
+                entry("BtsReachablePoint.position", ReachablePoint.POSITION),
+                entry("BtsReachablePoint.path_length", ReachablePoint.PATH_LENGTH),
+                entry("BtsNativeApi.spatial_path_length", Api.SPATIAL_PATH_LENGTH),
+                entry("BtsNativeApi.spatial_path_lengths", Api.SPATIAL_PATH_LENGTHS),
+                entry("BtsNativeApi.spatial_random_reachable", Api.SPATIAL_RANDOM_REACHABLE),
+                entry("BtsNativeApi.path_sample", Api.PATH_SAMPLE),
+                entry("BtsNativeApi.path_samples_destroy", Api.PATH_SAMPLES_DESTROY),
+                entry("BtsNativeApi.path_samples_count", Api.PATH_SAMPLES_COUNT),
+                entry("BtsNativeApi.path_samples_copy", Api.PATH_SAMPLES_COPY),
                 entry("BtsSemanticArea.size", SemanticArea.SIZE),
                 entry("BtsSemanticArea.struct_size", SemanticArea.STRUCT_SIZE),
                 entry("BtsSemanticArea.struct_version", SemanticArea.STRUCT_VERSION),

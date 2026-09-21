@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.navigation.query;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
@@ -28,6 +29,32 @@ import java.util.List;
  */
 @SuppressWarnings("exports")
 public final class NavigationPath extends NativeResource {
+    /** Samples geometric arc distance with an explicit output quota. This interpolates action
+     * spans too and does not certify physical execution. Float coordinates can repeat when
+     * spacing is smaller than their representable resolution.
+     * @param spacing positive finite distance between samples
+     * @param maximumSamples output admission quota, including endpoints
+     * @return immutable positions
+     * @throws NativeException if the quota cannot admit the complete result */
+    public List<Vec3> sample(float spacing, long maximumSamples) {
+        if (!Float.isFinite(spacing) || spacing <= 0 || maximumSamples < 0)
+            throw new IllegalArgumentException("invalid sampling limits");
+        return withBorrowedHandle(path -> {
+            try (var arena = Arena.ofConfined()) {
+                var samples = nativeFunctions().pathSample(path, spacing, maximumSamples, arena);
+                try {
+                    var count = arena.allocate(JAVA_LONG);
+                    nativeFunctions().pathSamplesCount(samples, count);
+                    int size = Math.toIntExact(count.get(JAVA_LONG, 0));
+                    var output = arena.allocate((long) size * NativeAbi.Size.VEC3, JAVA_FLOAT.byteAlignment());
+                    nativeFunctions().pathSamplesCopy(samples, 0, size, output);
+                    return NativeMemory.readVec3List(output, size);
+                } finally {
+                    nativeFunctions().pathSamplesDestroy(samples);
+                }
+            }
+        });
+    }
     /** Copies every Path field, including shared snapshots and full provenance.
      * The immutable value survives this handle's destruction.
      * @return complete independent value */

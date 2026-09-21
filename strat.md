@@ -1,3 +1,14 @@
+## Accessibilité — ABI 1.62, 21 septembre 2026
+
+Les services spatiaux retenus délèguent au même service natif pour les longueurs
+et les candidats accessibles. Les bindings réutilisent `NativeQueries` pour les
+politiques/observateurs/callbacks et les builders existants. Le décodage des listes
+de positions est partagé. Les échantillons possédés sont bornés avant émission.
+[Contrat](docs/reachability_queries.md), [preuves](test/benchmarks/reports/reachability-api-20260921/README.md).
+
+Suite ARCH-001 : tactique, suivi autonome, extensions des providers hôtes et
+revue des consommateurs. Les garanties physiques et REG-002 restent distinctes.
+
 ## Raycasts et cônes retenus — ABI 1.61, 21 septembre 2026
 
 Le même propriétaire de source spatiale sert aux requêtes simples et multiples.
