@@ -4,18 +4,27 @@ import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.navigation.providers.ProviderConstraint;
+import fr.vriege.beyondthestar.navigation.providers.ProviderInspection;
 import fr.vriege.beyondthestar.navigation.providers.ProviderSetup;
 import fr.vriege.beyondthestar.navigation.providers.ProviderStrategy;
+import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.MemorySegment;
 import java.lang.invoke.MethodHandles;
 import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 import java.util.function.LongSupplier;
 
 /** Host provider bridge sharing descriptor validation and the retained callback protocol. */
 public final class NativeProvider {
-    private record Callbacks(ProviderStrategy strategy, LongSupplier revision, NativeFunctions functions)
+    private record Callbacks(
+            ProviderStrategy strategy,
+            LongSupplier revision,
+            NativeFunctions functions,
+            ProviderInspection inspection,
+            ProviderConstraint constraint)
             implements NativePathCallback.Callbacks {}
 
     private static final MemorySegment REVISION = NativeCallbackOwner.stub(
@@ -26,10 +35,59 @@ public final class NativeProvider {
             MemorySegment.class,
             MemorySegment.class);
 
+    private static final MemorySegment INSPECT = NativeCallbackOwner.stub(
+            MethodHandles.lookup(),
+            "inspect",
+            int.class,
+            FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS),
+            MemorySegment.class,
+            MemorySegment.class,
+            MemorySegment.class);
+    private static final MemorySegment CONSTRAINT = NativeCallbackOwner.stub(
+            MethodHandles.lookup(),
+            "constraint",
+            int.class,
+            FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS),
+            MemorySegment.class,
+            MemorySegment.class,
+            MemorySegment.class);
+
     private NativeProvider() {}
 
+    @SuppressWarnings("restricted")
+    private static int inspect(MemorySegment token, MemorySegment request, MemorySegment output) {
+        try (var arena = Arena.ofConfined()) {
+            var host = NativeCallbackOwner.callback(token, Callbacks.class);
+            var config = NativeInspection.request(request.reinterpret(NativeAbi.InspectionSettings.SIZE));
+            var value = Objects.requireNonNull(host.inspection().inspect(config));
+            // Reject before marshalling so a malformed host result cannot allocate an oversized native copy.
+            if (value.primitives().size() > config.maximumPrimitives() || value.workItems() > config.maximumWorkItems())
+                throw new IllegalArgumentException("host inspection exceeds requested budgets");
+            var result = NativeInspection.create(host.functions(), value, arena);
+            output.reinterpret(ADDRESS.byteSize()).set(ADDRESS, 0, result);
+            return 0;
+        } catch (Throwable failure) {
+            return NativeCallbackOwner.failed(token, failure);
+        }
+    }
+
+    @SuppressWarnings("restricted")
+    private static int constraint(MemorySegment token, MemorySegment path, MemorySegment output) {
+        try (var arena = Arena.ofConfined()) {
+            var host = NativeCallbackOwner.callback(token, Callbacks.class);
+            var value = host.constraint().capture(NativePathData.capture(host.functions(), path));
+            if (value == null) return NativeStatus.NOT_SUPPORTED.nativeValue();
+            var result = NativeTrajectoryConstraint.retain(host.functions(), value, arena);
+            output.reinterpret(ADDRESS.byteSize()).set(ADDRESS, 0, result);
+            return 0;
+        } catch (Throwable failure) {
+            return NativeCallbackOwner.failed(token, failure);
+        }
+    }
+
     public static MemorySegment create(NativeFunctions functions, ProviderSetup setup) {
-        var callbacks = new Callbacks(setup.strategy(), setup.revision(), functions);
+        var callbacks =
+                new Callbacks(setup.strategy(), setup.revision(), functions, setup.inspection(), setup.constraint());
         byte[] name = setup.name().getBytes(StandardCharsets.UTF_8);
         if (name.length == 0 || name.length > 1024 || setup.domain() == 0)
             throw new IllegalArgumentException("provider requires a name and nonzero domain");
@@ -58,6 +116,9 @@ public final class NativeProvider {
             settings.set(ADDRESS, NativeAbi.ProviderSettings.USER_DATA, owner.token());
             settings.set(ADDRESS, NativeAbi.ProviderSettings.RETAIN, NativeCallbackOwner.RETAIN);
             settings.set(ADDRESS, NativeAbi.ProviderSettings.RELEASE, NativeCallbackOwner.RELEASE);
+            if (setup.inspection() != null) settings.set(ADDRESS, NativeAbi.ProviderSettings.INSPECT, INSPECT);
+            if (setup.constraint() != null)
+                settings.set(ADDRESS, NativeAbi.ProviderSettings.CAPTURE_CONSTRAINT, CONSTRAINT);
             return functions.providerCreate(settings, arena);
         }
     }

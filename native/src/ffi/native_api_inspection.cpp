@@ -8,9 +8,6 @@
 #include <optional>
 #include <utility>
 
-struct BtsNavigationInspection {
-    beyond_the_stars::NavigationInspection value;
-};
 
 namespace beyond_the_stars::ffi_detail {
 namespace {
@@ -59,6 +56,60 @@ BtsNavigationStatus captureInspection(const BtsInspectionSettings* settings,
 } // namespace beyond_the_stars::ffi_detail
 
 extern "C" {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_inspection_create(const BtsInspectionInfo* info,
+                                 const BtsInspectionPrimitive* primitives,
+                                 uint64_t count,
+                                 BtsNavigationInspection** output) {
+    using namespace beyond_the_stars;
+    using namespace beyond_the_stars::ffi_detail;
+    if (!output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null inspection output");
+    *output = nullptr;
+    if (!validStructure(info, sizeof(*info))
+        || info->status > static_cast<uint32_t>(InspectionStatus::budgetExceeded)
+        || (info->supported_layers & ~allInspectionLayers) != 0
+        || (info->available_layers & ~info->supported_layers) != 0
+        || (info->truncated_layers & ~info->available_layers) != 0 || count != info->primitive_count
+        || count > std::numeric_limits<std::size_t>::max() / sizeof(InspectionPrimitive)
+        || info->work_items > std::numeric_limits<std::size_t>::max() || (count && !primitives))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid host inspection metadata");
+    return protect([&]() -> BtsNavigationStatus {
+        auto result = std::make_unique<BtsNavigationInspection>();
+        auto& value = result->value;
+        value.status = static_cast<InspectionStatus>(info->status);
+        value.domain = NavDomain::fromValue(info->domain);
+        value.source = info->source;
+        value.revision = info->revision;
+        value.referenceFrame = info->reference_frame;
+        value.frameRevision = info->frame_revision;
+        value.supported = info->supported_layers;
+        value.available = info->available_layers;
+        value.truncated = info->truncated_layers;
+        value.workItems = static_cast<std::size_t>(info->work_items);
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto& p = primitives[i];
+            if (!validStructure(&p, sizeof(p)) || p.reserved
+                || p.kind > static_cast<uint32_t>(InspectionPrimitiveKind::box) || p.layer == 0
+                || (p.layer & (p.layer - 1)) != 0 || (p.layer & value.available) != p.layer)
+                return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid host inspection primitive");
+            InspectionPrimitive primitive;
+            primitive.kind = static_cast<InspectionPrimitiveKind>(p.kind);
+            primitive.layer = static_cast<InspectionLayer>(p.layer);
+            primitive.source = p.source;
+            primitive.reference = p.reference;
+            primitive.region = p.region;
+            for (std::size_t v = 0; v < inspectionPointCount(primitive.kind); ++v) {
+                primitive.points[v] = convert(p.points[v]);
+                if (!primitive.points[v].finite())
+                    return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid host inspection vertex");
+            }
+            value.primitives.push_back(primitive);
+        }
+        *output = result.release();
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
 
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_provider_inspect(const BtsNavigationProvider* provider,

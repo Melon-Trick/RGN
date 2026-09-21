@@ -23,6 +23,33 @@ public final class ProviderSetup {
         return services;
     }
 
+    private ProviderInspection inspection;
+    private ProviderConstraint constraint;
+    /** Sets optional inspection capture.
+     * @param value callback, null disables it
+     * @return this setup */
+    public ProviderSetup inspection(ProviderInspection value) {
+        inspection = value;
+        return this;
+    }
+    /** Sets optional immutable collision capture.
+     * @param value callback, null disables it
+     * @return this setup */
+    public ProviderSetup constraint(ProviderConstraint value) {
+        constraint = value;
+        return this;
+    }
+    /** Returns inspection callback.
+     * @return optional callback */
+    public ProviderInspection inspection() {
+        return inspection;
+    }
+    /** Returns collision callback.
+     * @return optional callback */
+    public ProviderConstraint constraint() {
+        return constraint;
+    }
+
     private String name = "Host provider";
     private long domain;
     private Bounds3 bounds;

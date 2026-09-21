@@ -11,6 +11,7 @@ import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
+import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.internal.NativeVolumeView;
 import fr.vriege.beyondthestar.navigation.inspection.InspectableNavigation;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
@@ -80,21 +81,21 @@ public final class NavigationProvider extends NativeResource implements Queryabl
      * @param config layers and budgets
      * @return immutable inspection */
     public NavigationInspection inspect(InspectionConfig config) {
-        return withBorrowedHandle(owner -> NativeInspection.capture(
+        return NativeTrajectoryConstraint.call(() -> withBorrowedHandle(owner -> NativeInspection.capture(
                 nativeFunctions(),
                 config,
-                (request, arena) -> nativeFunctions().providerInspect(owner, request, arena)));
+                (request, arena) -> nativeFunctions().providerInspect(owner, request, arena))));
     }
     /** Retains a matching geometric oracle; unsupported or stale paths report NOT_SUPPORTED.
      * @param path route whose exact source generation is required
      * @return independent native oracle, to close explicitly */
     public RetainedTrajectoryConstraint captureMotionConstraint(NavigationPath path) {
-        return withBorrowedHandle(owner -> path.borrow(
+        return NativeTrajectoryConstraint.call(() -> withBorrowedHandle(owner -> path.borrow(
                 nativeFunctions(),
                 route -> NativeHandles.create(
                         arena -> nativeFunctions().providerCaptureConstraint(owner, route, arena),
                         value -> new RetainedTrajectoryConstraint(nativeFunctions(), value),
-                        nativeFunctions()::constraintDestroy)));
+                        nativeFunctions()::constraintDestroy))));
     }
     /** Estimates a route through the provider's native estimator.
      * @param query endpoints and complete query policy

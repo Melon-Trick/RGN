@@ -4,12 +4,21 @@ import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
+import fr.vriege.beyondthestar.navigation.inspection.InspectionLayer;
+import fr.vriege.beyondthestar.navigation.inspection.InspectionPrimitive;
+import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import fr.vriege.beyondthestar.navigation.trajectory.RetainedTrajectoryConstraint;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryRoomPreference;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 final class JavaProviderServicesTest {
     private JavaProviderServicesTest() {}
@@ -18,8 +27,121 @@ final class JavaProviderServicesTest {
         if (!value) throw new AssertionError(message);
     }
 
+    private static void hostServices(BeyondTheStars sdk) {
+        var bounds = new Bounds3(Vec3.ZERO, new Vec3(4, 4, 4));
+        var start = new Vec3(.5F, 1.5F, 1.5F);
+        var end = new Vec3(3.5F, 1.5F, 1.5F);
+        var fail = new AtomicBoolean();
+        var original = new IllegalArgumentException("host oracle failure");
+        var closing = new AtomicReference<RetainedTrajectoryConstraint>();
+        var oracle = new TrajectoryRoomPreference() {
+            public TrajectoryConstraintStamp stamp() {
+                return new TrajectoryConstraintStamp(19, 41, 3);
+            }
+
+            public boolean contains(Vec3 p) {
+                if (fail.get()) throw original;
+                if (closing.get() != null) closing.get().close();
+                return p.x() >= 0;
+            }
+
+            public boolean permitsSegment(Vec3 a, Vec3 b, float radius) {
+                return a.x() >= radius && b.x() >= radius;
+            }
+
+            public float preferredRoom(Vec3 p, float radius, float horizon) {
+                return horizon * .5F;
+            }
+        };
+        RetainedTrajectoryConstraint kept;
+        try (var first = sdk.retainConstraint(oracle)) {
+            kept = sdk.retainConstraint(first);
+        }
+        try (kept) {
+            check(kept.contains(start) && kept.preferredRoom(start, .1F, 2) == 1, "retained callbacks and room");
+            fail.set(true);
+            try {
+                kept.contains(start);
+                throw new AssertionError("callback failure lost");
+            } catch (IllegalStateException error) {
+                check(error.getCause() == original, "original host cause");
+            }
+            fail.set(false);
+            check(kept.contains(start), "callback retry not poisoned");
+            closing.set(kept);
+            try {
+                kept.contains(start);
+                throw new AssertionError("reentrant close accepted");
+            } catch (IllegalStateException error) {
+                check(error.getCause() instanceof IllegalStateException, "close guard");
+            }
+            closing.set(null);
+            check(kept.contains(start), "close guard preserves oracle");
+        }
+        RetainedTrajectoryConstraint captured;
+        try (var volume = sdk.createVolume(VolumeConfig.defaults(bounds, 1));
+                var nativeProvider = volume.captureProvider();
+                var path = nativeProvider.findPath(start, end);
+                var nativeOracle = nativeProvider.captureMotionConstraint(path)) {
+            var full = path.data();
+            var inspection = new NavigationInspection(
+                    NavigationInspection.Status.SUCCESS,
+                    NavigationDomains.VOLUME,
+                    41,
+                    3,
+                    0,
+                    0,
+                    Set.of(InspectionLayer.REGIONS),
+                    Set.of(InspectionLayer.REGIONS),
+                    Set.of(),
+                    List.of(new InspectionPrimitive(
+                            InspectionPrimitive.Kind.POINT, InspectionLayer.REGIONS, 7, 41, 2, List.of(start))),
+                    1);
+            try (var host = sdk.provider(p -> p.domain(NavigationDomains.VOLUME)
+                    .bounds(bounds)
+                    .strategy(r -> {
+                        throw new AssertionError("service must not plan");
+                    })
+                    .inspection(config -> {
+                        if (fail.get()) throw original;
+                        return inspection;
+                    })
+                    .constraint(data -> {
+                        check(data.equals(full), "complete path copied for capture");
+                        return fail.get() ? null : nativeOracle;
+                    }))) {
+                check(host.inspect().equals(inspection), "common inspection roundtrip");
+                fail.set(true);
+                try {
+                    host.inspect();
+                    throw new AssertionError("inspection failure lost");
+                } catch (IllegalStateException error) {
+                    check(error.getCause() == original, "inspection cause");
+                }
+                try {
+                    host.captureMotionConstraint(path).close();
+                    throw new AssertionError("null oracle accepted");
+                } catch (NativeException error) {
+                    check(error.status() == NativeStatus.NOT_SUPPORTED, "null oracle refusal");
+                }
+                fail.set(false);
+                try {
+                    host.inspect(new InspectionConfig(Set.of(InspectionLayer.REGIONS), 0));
+                    throw new AssertionError("budget ignored");
+                } catch (IllegalStateException error) {
+                    check(error.getCause() instanceof IllegalArgumentException, "budget callback refusal");
+                }
+                captured = host.captureMotionConstraint(path);
+            }
+        }
+        try (captured) {
+            check(captured.permitsSegment(start, end, .1F), "captured native alias survives all owners");
+        }
+    }
+
     static void run() {
         var sdk = BeyondTheStars.loadDefault();
+        hostServices(sdk);
         var bounds = new Bounds3(Vec3.ZERO, new Vec3(4, 4, 4));
         var start = new Vec3(.5F, 1.5F, 1.5F);
         var end = new Vec3(3.5F, 1.5F, 1.5F);

@@ -1,19 +1,17 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/ffi/host_trajectory_constraint.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
-#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 
 namespace beyond_the_stars::ffi_detail {
@@ -65,43 +63,6 @@ std::optional<NavigationConnection> convertConnection(const BtsNavigationConnect
     return converted.valid() ? std::optional{std::move(converted)} : std::nullopt;
 }
 
-/// The adapter only translates borrowed ABI data. Certification/publication stay in Engine.
-class HostTrajectoryConstraint final : public TrajectoryConstraint {
-public:
-    explicit HostTrajectoryConstraint(const BtsTrajectoryConstraint& callbacks)
-        : callbacks_(callbacks) {}
-    TrajectoryConstraintStamp stamp() const override {
-        BtsTrajectoryConstraintStamp result{};
-        check(callbacks_.stamp(callbacks_.user_data, &result));
-        return {NavDomain::fromValue(result.domain), result.source, result.revision};
-    }
-    bool contains(Vec3 point) const override {
-        const auto value = convert(point);
-        uint32_t allowed{};
-        check(callbacks_.contains(callbacks_.user_data, &value, &allowed));
-        return decision(allowed);
-    }
-    bool permitsSegment(Vec3 from, Vec3 to, float radius) const override {
-        const auto start = convert(from);
-        const auto end = convert(to);
-        uint32_t allowed{};
-        check(callbacks_.permits_segment(callbacks_.user_data, &start, &end, radius, &allowed));
-        return decision(allowed);
-    }
-
-private:
-    BtsTrajectoryConstraint callbacks_;
-    static void check(BtsNavigationStatus status) {
-        if (status != BTS_NAVIGATION_SUCCESS)
-            throw std::runtime_error("host trajectory collision callback failed");
-    }
-    static bool decision(uint32_t allowed) {
-        if (allowed > 1)
-            throw std::runtime_error(
-                "host trajectory collision callback returned an invalid decision");
-        return allowed != 0;
-    }
-};
 } // namespace
 } // namespace beyond_the_stars::ffi_detail
 
@@ -137,8 +98,7 @@ bts_navigation_engine_connect_guided_regions(BtsNavigationEngine* engine,
     if (!output_link)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "output engine link is null");
     *output_link = 0;
-    if (!engine || !engine->value || !validStructure(collision, sizeof(BtsTrajectoryConstraint))
-        || !collision->stamp || !collision->contains || !collision->permits_segment)
+    if (!engine || !engine->value || !validConstraint(collision))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine or collision callbacks");
     return protect([&]() -> BtsNavigationStatus {
         const auto converted = convertConnection(connection);

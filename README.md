@@ -1,3 +1,5 @@
+[Host provider services](docs/host_provider_services.md) expose owned debug snapshots and collision constraints across C++/C/Java.
+
 [Autonomous navigation](docs/autonomous_navigation.md) shares native itineraries, target tracking and lifecycle events across C++/C/Java.
 
 [Trajectory tracking](docs/trajectory_tracking.md) shares native projection, target maintenance and replan decisions across C++/C/Java.

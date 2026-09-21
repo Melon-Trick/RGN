@@ -1,6 +1,6 @@
 # Extensibilité transversale — ARCH-001
 
-État du 21 septembre 2026, ABI 1.65. La parité contrôlée porte sur **381 fonctions C**
+État du 21 septembre 2026, ABI 1.66. La parité contrôlée porte sur **384 fonctions C**
 et **27 familles de configuration** ; elle ne prouve pas l'exposition de tous les
 services publics C++. Les anciennes listes de « prochaines migrations » ont été
 retirées : les rapports et Git conservent les preuves de chaque lot.
@@ -44,7 +44,7 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 
 | Famille | Contrat et limites |
 | --- | --- |
-| Providers et planners hôtes | [Providers](host_navigation_providers.md), [planners](host_navigation_planners.md), [services de callbacks](query_services.md), [résultats possédés](host_path_results.md), [Path complet](path_data.md). Les callbacks d'inspection/oracle hôtes restent à compléter. |
+| Providers et planners hôtes | [Providers](host_navigation_providers.md), [planners](host_navigation_planners.md), [services de callbacks](query_services.md), [résultats possédés](host_path_results.md), [Path complet](path_data.md). [Inspection/oracle hôtes](host_provider_services.md) : callbacks et snapshots possédés, ancien ABI préservé. |
 | Observation, pipelines et coûts | [Observation](query_observers.md), [coûts](traversal_costs.md) ; marshalling commun, ownership natif et garde de parité. |
 | Monde et streaming | [Loaders Volume](volume_streaming.md), [archives](world_archives.md), [streaming Surface](surface_streaming.md), [connectivité](coarse_routing.md), [vue Volume](immutable_volume_views.md), [résolution](regional_resolution.md). |
 | Modificateurs et occlusion | [Politiques de modificateurs](navigation_modifiers.md), [occlusion autonome](dynamic_occlusion.md) ; captures et ledger locaux retenus. |
@@ -66,7 +66,6 @@ cocher la parité d'une famille à partir du seul nombre de fonctions C.
 
 | Service public | Travail restant |
 | --- | --- |
-| Extensions des providers hôtes | Permettre les captures d'inspection et d'oracle via les mêmes ports que les providers C++ ; les lectures directes d'un provider natif ne créent pas ces callbacks. |
 | Consommateurs | Revue finale des options applicables dans l'éditeur, persistance et rapports. Un algorithme ou un paramètre non pris en charge doit être refusé explicitement. |
 
 Les helpers de composition ou de stockage ne nécessitent pas chacun un handle
@@ -77,9 +76,9 @@ leur façade autonome doit être distinguée des options déjà disponibles dans
 
 ## Preuves et obligations distinctes
 
-Dernier lot : Windows **171/171**, minimal ciblé **3/3**, Linux ciblé **7/7** ;
+Dernier lot : Windows **171/171**, minimal ciblé **1/1**, Linux ciblé **3/3** ;
 Java complet Windows/Linux et minimal Windows, layouts, Spotless/Javadoc,
-clang-tidy ciblé et audits de duplication. [Preuves](../test/benchmarks/reports/navigator-api-20260921/README.md).
+clang-tidy ciblé et audits de duplication. [Preuves](../test/benchmarks/reports/host-services-20260921/README.md).
 La campagne Linux précédente 137/140 reste refusée ; les tests ciblés ne la remplacent pas.
 Les rapports conservent leurs refus initiaux et leurs limites de couverture.
 

@@ -82,6 +82,55 @@ public final class NativeInspection {
                 info.get(JAVA_LONG, NativeAbi.InspectionInfo.WORK_ITEMS));
     }
 
+    private static int mask(Set<InspectionLayer> layers) {
+        return layers.stream().mapToInt(InspectionLayer::mask).reduce(0, (a, b) -> a | b);
+    }
+
+    public static InspectionConfig request(MemorySegment request) {
+        return new InspectionConfig(
+                layers(request.get(JAVA_INT, NativeAbi.InspectionSettings.LAYERS)),
+                Math.toIntExact(request.get(JAVA_LONG, NativeAbi.InspectionSettings.MAXIMUM_PRIMITIVES)),
+                request.get(JAVA_LONG, NativeAbi.InspectionSettings.MAXIMUM_WORK_ITEMS),
+                request.get(JAVA_LONG, NativeAbi.InspectionSettings.MAXIMUM_SCRATCH_BYTES));
+    }
+
+    public static MemorySegment create(NativeFunctions runtime, NavigationInspection value, Arena arena) {
+        var info = NativeMemory.structure(arena, NativeAbi.InspectionInfo.SIZE);
+        info.set(JAVA_INT, NativeAbi.InspectionInfo.STATUS, value.status().ordinal());
+        info.set(JAVA_INT, NativeAbi.InspectionInfo.SUPPORTED_LAYERS, mask(value.supported()));
+        info.set(JAVA_INT, NativeAbi.InspectionInfo.AVAILABLE_LAYERS, mask(value.available()));
+        info.set(JAVA_INT, NativeAbi.InspectionInfo.TRUNCATED_LAYERS, mask(value.truncated()));
+        info.set(JAVA_LONG, NativeAbi.InspectionInfo.DOMAIN, value.domain());
+        info.set(JAVA_LONG, NativeAbi.InspectionInfo.SOURCE, value.source());
+        info.set(JAVA_LONG, NativeAbi.InspectionInfo.REVISION, value.revision());
+        info.set(JAVA_LONG, NativeAbi.InspectionInfo.REFERENCE_FRAME, value.referenceFrame());
+        info.set(JAVA_LONG, NativeAbi.InspectionInfo.FRAME_REVISION, value.frameRevision());
+        info.set(
+                JAVA_LONG,
+                NativeAbi.InspectionInfo.PRIMITIVE_COUNT,
+                value.primitives().size());
+        info.set(JAVA_LONG, NativeAbi.InspectionInfo.WORK_ITEMS, value.workItems());
+        var primitives = arena.allocate((long) value.primitives().size() * NativeAbi.InspectionPrimitive.SIZE, 8);
+        for (int i = 0; i < value.primitives().size(); ++i) {
+            var p = value.primitives().get(i);
+            var data = primitives.asSlice(
+                    (long) i * NativeAbi.InspectionPrimitive.SIZE, NativeAbi.InspectionPrimitive.SIZE);
+            data.set(JAVA_INT, 0, NativeAbi.InspectionPrimitive.SIZE);
+            data.set(JAVA_INT, 4, 1);
+            data.set(JAVA_INT, NativeAbi.InspectionPrimitive.KIND, p.kind().ordinal());
+            data.set(JAVA_INT, NativeAbi.InspectionPrimitive.LAYER, p.layer().mask());
+            data.set(JAVA_LONG, NativeAbi.InspectionPrimitive.REFERENCE, p.reference());
+            data.set(JAVA_LONG, NativeAbi.InspectionPrimitive.SOURCE, p.source());
+            data.set(JAVA_INT, NativeAbi.InspectionPrimitive.REGION, (int) p.region());
+            for (int v = 0; v < p.points().size(); ++v)
+                NativeMemory.writeVec3(
+                        data,
+                        NativeAbi.InspectionPrimitive.POINTS + (long) v * NativeAbi.Size.VEC3,
+                        p.points().get(v));
+        }
+        return runtime.inspectionCreate(info, primitives, value.primitives().size(), arena);
+    }
+
     private static Set<InspectionLayer> layers(int mask) {
         EnumSet<InspectionLayer> result = EnumSet.noneOf(InspectionLayer.class);
         for (InspectionLayer layer : LAYERS) if ((mask & layer.mask()) != 0) result.add(layer);

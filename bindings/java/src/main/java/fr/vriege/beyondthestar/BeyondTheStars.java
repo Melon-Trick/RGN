@@ -22,6 +22,7 @@ import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
 import fr.vriege.beyondthestar.internal.NativeQueryObserver;
 import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.internal.NativeSurfaceStreaming;
+import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceSystem;
 import fr.vriege.beyondthestar.navigation.avoidance.ContextConfig;
@@ -51,6 +52,8 @@ import fr.vriege.beyondthestar.navigation.scheduler.SchedulerConfig;
 import fr.vriege.beyondthestar.navigation.steering.SteeringConfig;
 import fr.vriege.beyondthestar.navigation.steering.SteeringObservation;
 import fr.vriege.beyondthestar.navigation.steering.SteeringSetup;
+import fr.vriege.beyondthestar.navigation.trajectory.RetainedTrajectoryConstraint;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.world.ChunkLimits;
 import fr.vriege.beyondthestar.navigation.world.NavigationChunk;
 import fr.vriege.beyondthestar.navigation.world.NavigationConnectivity;
@@ -99,6 +102,16 @@ import java.util.function.Function;
  * @see #loadDefault()
  */
 public final class BeyondTheStars {
+    /** Retains an immutable host/native collision oracle independently of its originating handle.
+     * @param constraint immutable, thread-safe collision snapshot
+     * @return owned oracle */
+    public RetainedTrajectoryConstraint retainConstraint(TrajectoryConstraint constraint) {
+        return NativeHandles.create(
+                arena -> NativeTrajectoryConstraint.retain(nativeFunctions, constraint, arena),
+                value -> new RetainedTrajectoryConstraint(nativeFunctions, value),
+                nativeFunctions::constraintDestroy);
+    }
+
     /** Creates an empty native coarse graph.
      * @return owned graph */
     public NavigationConnectivity connectivity() {

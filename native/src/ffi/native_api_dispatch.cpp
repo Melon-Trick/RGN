@@ -404,6 +404,9 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.navigator_events_count = &bts_navigation_navigator_events_count;
     api.navigator_event = &bts_navigation_navigator_event;
     api.navigator_event_message = &bts_navigation_navigator_event_message;
+    api.inspection_create = &bts_navigation_inspection_create;
+    api.constraint_create = &bts_navigation_constraint_create;
+    api.constraint_retain = &bts_navigation_constraint_retain;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

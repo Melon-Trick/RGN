@@ -1,3 +1,7 @@
+## Providers hôtes — ABI 1.66, 21 septembre 2026
+
+Inspection et contraintes possédées réutilisent les contrats natifs ; les callbacks de collision partagent un seul codec avec les liens guidés. Les anciens descripteurs restent acceptés. [Contrat](docs/host_provider_services.md), [preuves](test/benchmarks/reports/host-services-20260921/README.md). Suite : persistance et rapports des consommateurs.
+
 ## Navigateur autonome — ABI 1.65, 21 septembre 2026
 
 Le port C/Java partage le navigateur Volume natif, ses événements et ses services retenus. Les callbacks de recherche restent asynchrones ; le host fournit les observations et applique les commandes. [Contrat](docs/autonomous_navigation.md), [preuves](test/benchmarks/reports/navigator-api-20260921/README.md). Suite : extensions des providers hôtes et consommateurs.

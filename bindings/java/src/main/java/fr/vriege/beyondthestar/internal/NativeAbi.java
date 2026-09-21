@@ -2,8 +2,21 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.65. */
+/** Canonical 64-bit memory contract for native ABI 1.66. */
 public final class NativeAbi {
+
+    public static final class RetainedConstraintSettings {
+        private RetainedConstraintSettings() {}
+
+        public static final int SIZE = 40;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long CALLBACKS = 8;
+        public static final long USER_DATA = 16;
+        public static final long RETAIN = 24;
+        public static final long RELEASE = 32;
+    }
+
     public static final class NavigationMoveSettings {
         private NavigationMoveSettings() {}
 
@@ -918,11 +931,13 @@ public final class NativeAbi {
     }
 
     public static final class ProviderSettings {
-        public static final int SIZE = 40;
+        public static final int SIZE = 56;
         public static final long DESCRIPTOR = 8;
         public static final long USER_DATA = 16;
         public static final long RETAIN = 24;
         public static final long RELEASE = 32;
+        public static final long INSPECT = 40;
+        public static final long CAPTURE_CONSTRAINT = 48;
     }
 
     public static final class PluginProviderDescriptor {
@@ -1080,6 +1095,7 @@ public final class NativeAbi {
     }
 
     public static final class Collision {
+        public static final long PREFERRED_ROOM = 40;
         public static final long USER_DATA = 8;
         public static final long STAMP = 16;
         public static final long CONTAINS = 24;
@@ -1122,10 +1138,10 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3080;
+        public static final int NATIVE_API = 3104;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
-        public static final int TRAJECTORY_CONSTRAINT = 40;
+        public static final int TRAJECTORY_CONSTRAINT = 48;
         public static final int TRAJECTORY_CONSTRAINT_STAMP = 24;
         public static final int CORRIDOR_INFO = 120;
         public static final int CORRIDOR_CELL = 56;
@@ -1467,6 +1483,9 @@ public final class NativeAbi {
         public static final long NAVIGATOR_EVENTS_COUNT = 3056;
         public static final long NAVIGATOR_EVENT = 3064;
         public static final long NAVIGATOR_EVENT_MESSAGE = 3072;
+        public static final long INSPECTION_CREATE = 3080;
+        public static final long CONSTRAINT_CREATE = 3088;
+        public static final long CONSTRAINT_RETAIN = 3096;
         public static final long SEMANTIC_CREATE = 2544;
         public static final long SEMANTIC_DESTROY = 2552;
         public static final long SEMANTIC_PUT = 2560;
@@ -2758,6 +2777,16 @@ public final class NativeAbi {
                 entry("BtsNativeApi.navigator_events_count", Api.NAVIGATOR_EVENTS_COUNT),
                 entry("BtsNativeApi.navigator_event", Api.NAVIGATOR_EVENT),
                 entry("BtsNativeApi.navigator_event_message", Api.NAVIGATOR_EVENT_MESSAGE),
+                entry("BtsRetainedConstraintSettings.size", RetainedConstraintSettings.SIZE),
+                entry("BtsRetainedConstraintSettings.struct_size", RetainedConstraintSettings.STRUCT_SIZE),
+                entry("BtsRetainedConstraintSettings.struct_version", RetainedConstraintSettings.STRUCT_VERSION),
+                entry("BtsRetainedConstraintSettings.callbacks", RetainedConstraintSettings.CALLBACKS),
+                entry("BtsRetainedConstraintSettings.user_data", RetainedConstraintSettings.USER_DATA),
+                entry("BtsRetainedConstraintSettings.retain", RetainedConstraintSettings.RETAIN),
+                entry("BtsRetainedConstraintSettings.release", RetainedConstraintSettings.RELEASE),
+                entry("BtsNativeApi.inspection_create", Api.INSPECTION_CREATE),
+                entry("BtsNativeApi.constraint_create", Api.CONSTRAINT_CREATE),
+                entry("BtsNativeApi.constraint_retain", Api.CONSTRAINT_RETAIN),
                 entry("BtsSemanticArea.size", SemanticArea.SIZE),
                 entry("BtsSemanticArea.struct_size", SemanticArea.STRUCT_SIZE),
                 entry("BtsSemanticArea.struct_version", SemanticArea.STRUCT_VERSION),
@@ -4063,6 +4092,9 @@ public final class NativeAbi {
                 entry("BtsTrajectoryConstraintStamp.domain", CollisionStamp.DOMAIN),
                 entry("BtsTrajectoryConstraintStamp.source", CollisionStamp.SOURCE),
                 entry("BtsTrajectoryConstraintStamp.revision", CollisionStamp.REVISION),
+                entry("BtsTrajectoryConstraint.preferred_room", Collision.PREFERRED_ROOM),
+                entry("BtsNavigationProviderSettings.inspect", ProviderSettings.INSPECT),
+                entry("BtsNavigationProviderSettings.capture_constraint", ProviderSettings.CAPTURE_CONSTRAINT),
                 entry("BtsTrajectoryConstraint.size", Size.TRAJECTORY_CONSTRAINT),
                 entry("BtsTrajectoryConstraint.user_data", Collision.USER_DATA),
                 entry("BtsTrajectoryConstraint.stamp", Collision.STAMP),

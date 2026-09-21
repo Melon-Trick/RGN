@@ -65,6 +65,12 @@ struct BtsNavigationVolume {
     std::shared_ptr<beyond_the_stars::Volume> value;
 };
 
+struct BtsNavigationInspection {
+    beyond_the_stars::NavigationInspection value;
+};
+struct BtsRetainedConstraint {
+    std::shared_ptr<const beyond_the_stars::TrajectoryConstraint> value;
+};
 struct BtsNavigationPath {
     beyond_the_stars::Path value;
 };

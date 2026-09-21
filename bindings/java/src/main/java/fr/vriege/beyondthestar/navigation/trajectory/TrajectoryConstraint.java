@@ -6,7 +6,8 @@ import fr.vriege.beyondthestar.geometry.Vec3;
  * Borrowed collision snapshot used by native certification, not a Java pathfinding implementation.
  * Methods run synchronously on the calling thread. Reject unknown space and certify the entire
  * swept sphere, not just endpoints or samples. Do not change the trajectory after certification.
- * The native call does not retain this object. Future world edits require engine invalidation.
+ * Synchronous guided-link calls borrow this object. Provider captures and retainConstraint retain it;
+ * those uses require immutable thread-safe snapshots. Future world edits require engine invalidation.
  */
 public interface TrajectoryConstraint {
     /** Reads the identity of the collision snapshot and its policy.

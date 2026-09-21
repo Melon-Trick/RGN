@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 65,
+    BTS_NATIVE_ABI_VERSION_MINOR = 66,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -1259,10 +1259,13 @@ typedef struct BtsTrajectoryConstraint {
     BtsNavigationStatus(BTS_NATIVE_CALL* contains)(void*, const BtsVec3*, uint32_t*);
     BtsNavigationStatus(BTS_NATIVE_CALL* permits_segment)(
         void*, const BtsVec3*, const BtsVec3*, float, uint32_t*);
+    /** Optional ABI 1.66 soft score in [0,horizon]; null uses native bounded probes. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* preferred_room)(
+        void*, const BtsVec3*, float, float, float*);
 } BtsTrajectoryConstraint;
 
 #define BTS_TRAJECTORY_CONSTRAINT_INIT                                                             \
-    {sizeof(BtsTrajectoryConstraint), BTS_NATIVE_STRUCT_VERSION_1, NULL, NULL, NULL, NULL}
+    {sizeof(BtsTrajectoryConstraint), BTS_NATIVE_STRUCT_VERSION_1, NULL, NULL, NULL, NULL, NULL}
 
 /** Accepted movement request metadata. */
 typedef struct BtsNavigationEngineStartInfo {
@@ -2521,6 +2524,7 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_path_write_res
 
 typedef struct BtsNavigationProvider BtsNavigationProvider;
 struct BtsPluginProviderDescriptor;
+struct BtsRetainedConstraint;
 typedef struct BtsNavigationProviderSettings {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -2528,9 +2532,24 @@ typedef struct BtsNavigationProviderSettings {
     void* user_data;
     void(BTS_NATIVE_CALL* retain)(void*);
     void(BTS_NATIVE_CALL* release)(void*);
+    /** Optional ABI 1.66 callbacks. Each result is owned and transfers to native.
+     * path is borrowed only for capture; it must never be destroyed or retained by the host. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* inspect)(void*,
+                                                  const BtsInspectionSettings*,
+                                                  BtsNavigationInspection**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* capture_constraint)(void*,
+                                                             const BtsNavigationPath*,
+                                                             struct BtsRetainedConstraint**);
 } BtsNavigationProviderSettings;
 #define BTS_NAVIGATION_PROVIDER_SETTINGS_INIT                                                      \
-    {sizeof(BtsNavigationProviderSettings), BTS_NATIVE_STRUCT_VERSION_1, NULL, NULL, NULL, NULL}
+    {sizeof(BtsNavigationProviderSettings),                                                        \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL}
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_provider_create(const BtsNavigationProviderSettings*, BtsNavigationProvider**);
 BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_provider_destroy(BtsNavigationProvider*);
@@ -4074,6 +4093,30 @@ bts_navigation_navigator_event_message(const BtsNavigatorEvents* events,
                                        uint64_t capacity,
                                        uint64_t* count);
 
+/** ABI 1.66: retained host oracle. Callbacks and user_data are copied/retained.
+ * The snapshot must be immutable and match the path's exact source and revision. */
+typedef struct BtsRetainedConstraintSettings {
+    uint32_t struct_size, struct_version;
+    const BtsTrajectoryConstraint* callbacks;
+    void* user_data;
+    void(BTS_NATIVE_CALL* retain)(void*);
+    void(BTS_NATIVE_CALL* release)(void*);
+} BtsRetainedConstraintSettings;
+#define BTS_RETAINED_CONSTRAINT_SETTINGS_INIT                                                      \
+    {sizeof(BtsRetainedConstraintSettings), BTS_NATIVE_STRUCT_VERSION_1, NULL, NULL, NULL, NULL}
+/** Copies validated owned inspection geometry. Host callbacks must honor the supplied budgets.
+ * Callback output handles transfer ownership to native even when the callback returns an error. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_inspection_create(const BtsInspectionInfo* info,
+                                 const BtsInspectionPrimitive* primitives,
+                                 uint64_t count,
+                                 BtsNavigationInspection** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_constraint_create(
+    const BtsRetainedConstraintSettings* settings, BtsRetainedConstraint** output);
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_constraint_retain(
+    const BtsRetainedConstraint* source, BtsRetainedConstraint** output);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -5094,6 +5137,15 @@ typedef struct BtsNativeApi {
                                                                   char* output,
                                                                   uint64_t capacity,
                                                                   uint64_t* count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* inspection_create)(
+        const BtsInspectionInfo* info,
+        const BtsInspectionPrimitive* primitives,
+        uint64_t count,
+        BtsNavigationInspection** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* constraint_create)(
+        const BtsRetainedConstraintSettings* settings, BtsRetainedConstraint** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* constraint_retain)(const BtsRetainedConstraint* source,
+                                                            BtsRetainedConstraint** output);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

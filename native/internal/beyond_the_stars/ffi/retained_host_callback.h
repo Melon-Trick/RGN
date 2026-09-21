@@ -26,6 +26,10 @@ public:
     RetainedHostCallback(RetainedHostCallback&&) = delete;
     RetainedHostCallback& operator=(RetainedHostCallback&&) = delete;
 
+    [[nodiscard]] const Descriptor& descriptor() const noexcept {
+        return settings_;
+    }
+
 protected:
     Descriptor settings_;
 };

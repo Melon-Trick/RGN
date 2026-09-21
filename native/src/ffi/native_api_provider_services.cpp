@@ -1,5 +1,7 @@
 #include <beyond_the_stars/ffi/copy_range.h>
+#include <beyond_the_stars/ffi/host_trajectory_constraint.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/retained_host_callback.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
@@ -8,14 +10,43 @@
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
 
-struct BtsRetainedConstraint {
-    std::shared_ptr<const TrajectoryConstraint> value;
-};
 struct BtsNavigationEstimate {
     PathEstimate value;
 };
 
 extern "C" {
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_constraint_retain(
+    const BtsRetainedConstraint* source, BtsRetainedConstraint** output) {
+    if (!output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null constraint output");
+    *output = nullptr;
+    if (!source || !source->value)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null constraint source");
+    return protect([&] {
+        *output = new BtsRetainedConstraint{source->value};
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_constraint_create(
+    const BtsRetainedConstraintSettings* settings, BtsRetainedConstraint** output) {
+    if (!output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null constraint output");
+    *output = nullptr;
+    if (!validStructure(settings, sizeof(*settings)) || !validCallbackOwnership(*settings)
+        || !validConstraint(settings->callbacks)
+        || (settings->callbacks->user_data && !settings->retain))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid retained constraint callbacks");
+    return protect([&] {
+        auto lifetime =
+            std::make_shared<RetainedHostCallback<BtsRetainedConstraintSettings>>(*settings);
+        auto value =
+            std::make_shared<HostTrajectoryConstraint>(*settings->callbacks, std::move(lifetime));
+        *output = new BtsRetainedConstraint{std::move(value)};
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_provider_info(const BtsNavigationProvider* provider, BtsProviderInfo* output) {
     if (!provider || !provider->value || !validStructure(output, sizeof(*output)))
@@ -56,7 +87,8 @@ void BTS_NATIVE_CALL bts_navigation_constraint_destroy(BtsRetainedConstraint* va
 }
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_constraint_callbacks(
     const BtsRetainedConstraint* value, BtsTrajectoryConstraint* output) {
-    if (!value || !value->value || !validStructure(output, sizeof(*output)))
+    if (!value || !value->value
+        || !validStructure(output, offsetof(BtsTrajectoryConstraint, preferred_room)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid constraint callback view");
     output->user_data = const_cast<BtsRetainedConstraint*>(value);
     output->stamp = [](void* owner, BtsTrajectoryConstraintStamp* result) {
@@ -71,6 +103,17 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_constraint_callbacks(
         [](void* owner, const BtsVec3* start, const BtsVec3* end, float radius, uint32_t* result) {
             return bts_navigation_constraint_permits_segment(
                 static_cast<const BtsRetainedConstraint*>(owner), start, end, radius, result);
+        };
+    if (hasField(output,
+                 offsetof(BtsTrajectoryConstraint, preferred_room),
+                 sizeof(output->preferred_room)))
+        output->preferred_room = [](void* owner,
+                                    const BtsVec3* point,
+                                    float radius,
+                                    float horizon,
+                                    float* result) {
+            return bts_navigation_constraint_preferred_room(
+                static_cast<const BtsRetainedConstraint*>(owner), point, radius, horizon, result);
         };
     return BTS_NAVIGATION_SUCCESS;
 }

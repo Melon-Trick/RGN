@@ -94,6 +94,13 @@ final class NativeCallbackOwner implements AutoCloseable {
         }
     }
 
+    void rethrowOriginalFailure() {
+        Throwable failure = state == null ? null : state.failure.get();
+        if (failure instanceof RuntimeException exception) throw exception;
+        if (failure instanceof Error error) throw error;
+        if (failure != null) throw new IllegalStateException("collision callback failed", failure);
+    }
+
     void rethrowFailure(String message) {
         Throwable failure = state == null ? null : state.failure.get();
         if (failure != null) throw new IllegalStateException(message, failure);

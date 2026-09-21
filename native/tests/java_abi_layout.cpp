@@ -241,6 +241,16 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, navigator_events_count);
         BTS_EMIT_OFFSET(BtsNativeApi, navigator_event);
         BTS_EMIT_OFFSET(BtsNativeApi, navigator_event_message);
+        BTS_EMIT_SIZE(BtsRetainedConstraintSettings);
+        BTS_EMIT_OFFSET(BtsRetainedConstraintSettings, struct_size);
+        BTS_EMIT_OFFSET(BtsRetainedConstraintSettings, struct_version);
+        BTS_EMIT_OFFSET(BtsRetainedConstraintSettings, callbacks);
+        BTS_EMIT_OFFSET(BtsRetainedConstraintSettings, user_data);
+        BTS_EMIT_OFFSET(BtsRetainedConstraintSettings, retain);
+        BTS_EMIT_OFFSET(BtsRetainedConstraintSettings, release);
+        BTS_EMIT_OFFSET(BtsNativeApi, inspection_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, constraint_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, constraint_retain);
         BTS_EMIT_SIZE(BtsSemanticArea);
         BTS_EMIT_OFFSET(BtsSemanticArea, struct_size);
         BTS_EMIT_OFFSET(BtsSemanticArea, struct_version);
@@ -1727,6 +1737,9 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsTrajectoryConstraintStamp, domain);
         BTS_EMIT_OFFSET(BtsTrajectoryConstraintStamp, source);
         BTS_EMIT_OFFSET(BtsTrajectoryConstraintStamp, revision);
+        BTS_EMIT_OFFSET(BtsTrajectoryConstraint, preferred_room);
+        BTS_EMIT_OFFSET(BtsNavigationProviderSettings, inspect);
+        BTS_EMIT_OFFSET(BtsNavigationProviderSettings, capture_constraint);
         BTS_EMIT_SIZE(BtsTrajectoryConstraint);
         BTS_EMIT_OFFSET(BtsTrajectoryConstraint, user_data);
         BTS_EMIT_OFFSET(BtsTrajectoryConstraint, stamp);

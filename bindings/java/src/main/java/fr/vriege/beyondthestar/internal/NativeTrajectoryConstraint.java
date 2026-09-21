@@ -8,16 +8,17 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.navigation.trajectory.RetainedTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryRoomPreference;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.invoke.MethodHandles;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
-/** Synchronous ABI adapter; all upcalls expire with the caller's confined arena.
+/** Shared borrowed/retained ABI adapter with process-lifetime callback stubs.
  * Restricted FFM access is confined here: native supplies stack pointers of compiler-verified
  * ABI sizes, copied immediately into Java values. No borrowed pointer escapes a callback.
  */
@@ -30,101 +31,142 @@ public final class NativeTrajectoryConstraint {
             TrajectoryConstraint constraint,
             Function<MemorySegment, T> operation) {
         if (constraint instanceof RetainedTrajectoryConstraint nativeConstraint) {
-            return nativeConstraint.borrow(runtime, owner -> {
+            return checked(() -> nativeConstraint.borrow(runtime, owner -> {
                 var view = NativeMemory.structure(arena, NativeAbi.Size.TRAJECTORY_CONSTRAINT);
                 runtime.constraintCallbacks(owner, view);
                 return operation.apply(view);
-            });
+            }));
         }
-        var callbacks = new NativeTrajectoryConstraint(arena, constraint);
-        try {
-            return operation.apply(callbacks.descriptor());
-        } finally {
-            callbacks.rethrowFailure();
-        }
-    }
-
-    private final TrajectoryConstraint constraint;
-    private final MemorySegment descriptor;
-    private Throwable failure;
-
-    public NativeTrajectoryConstraint(Arena arena, TrajectoryConstraint constraint) {
-        this.constraint = Objects.requireNonNull(constraint, "constraint");
-        descriptor = NativeMemory.structure(arena, NativeAbi.Size.TRAJECTORY_CONSTRAINT);
-        bind(arena, NativeAbi.Collision.STAMP, "stamp", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS));
-        bind(
-                arena,
-                NativeAbi.Collision.CONTAINS,
-                "contains",
-                FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS));
-        bind(
-                arena,
-                NativeAbi.Collision.PERMITS_SEGMENT,
-                "permitsSegment",
-                FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
-    }
-
-    private void bind(Arena arena, long offset, String method, FunctionDescriptor signature) {
-        try {
-            var target = MethodHandles.lookup()
-                    .findVirtual(getClass(), method, signature.toMethodType())
-                    .bindTo(this);
-            descriptor.set(ADDRESS, offset, Linker.nativeLinker().upcallStub(target, signature, arena));
-        } catch (ReflectiveOperationException exception) {
-            throw new ExceptionInInitializerError(exception);
+        try (var owner = new NativeCallbackOwner(Objects.requireNonNull(constraint))) {
+            try {
+                return operation.apply(descriptor(arena, owner, constraint));
+            } finally {
+                owner.rethrowOriginalFailure();
+            }
         }
     }
 
-    public MemorySegment descriptor() {
+    private static final MemorySegment STAMP = NativeCallbackOwner.stub(
+            MethodHandles.lookup(),
+            "stamp",
+            int.class,
+            FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS),
+            MemorySegment.class,
+            MemorySegment.class);
+    private static final MemorySegment CONTAINS = NativeCallbackOwner.stub(
+            MethodHandles.lookup(),
+            "contains",
+            int.class,
+            FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS),
+            MemorySegment.class,
+            MemorySegment.class,
+            MemorySegment.class);
+    private static final MemorySegment SEGMENT = NativeCallbackOwner.stub(
+            MethodHandles.lookup(),
+            "permitsSegment",
+            int.class,
+            FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS),
+            MemorySegment.class,
+            MemorySegment.class,
+            MemorySegment.class,
+            float.class,
+            MemorySegment.class);
+    private static final MemorySegment ROOM = NativeCallbackOwner.stub(
+            MethodHandles.lookup(),
+            "preferredRoom",
+            int.class,
+            FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, JAVA_FLOAT, JAVA_FLOAT, ADDRESS),
+            MemorySegment.class,
+            MemorySegment.class,
+            float.class,
+            float.class,
+            MemorySegment.class);
+
+    private NativeTrajectoryConstraint() {}
+
+    private static MemorySegment descriptor(Arena arena, NativeCallbackOwner owner, TrajectoryConstraint constraint) {
+        var descriptor = NativeMemory.structure(arena, NativeAbi.Size.TRAJECTORY_CONSTRAINT);
+        descriptor.set(ADDRESS, NativeAbi.Collision.USER_DATA, owner.token());
+        descriptor.set(ADDRESS, NativeAbi.Collision.STAMP, STAMP);
+        descriptor.set(ADDRESS, NativeAbi.Collision.CONTAINS, CONTAINS);
+        descriptor.set(ADDRESS, NativeAbi.Collision.PERMITS_SEGMENT, SEGMENT);
+        if (constraint instanceof TrajectoryRoomPreference)
+            descriptor.set(ADDRESS, NativeAbi.Collision.PREFERRED_ROOM, ROOM);
         return descriptor;
     }
 
-    /** Restores the original Java failure only after control has safely returned from native. */
-    public void rethrowFailure() {
-        if (failure instanceof RuntimeException exception) throw exception;
-        if (failure instanceof Error error) throw error;
-        if (failure != null) throw new IllegalStateException("collision callback failed", failure);
+    public static MemorySegment retain(NativeFunctions runtime, TrajectoryConstraint constraint, Arena arena) {
+        if (constraint instanceof RetainedTrajectoryConstraint nativeConstraint)
+            return nativeConstraint.borrow(runtime, value -> runtime.constraintRetain(value, arena));
+        try (var owner = new NativeCallbackOwner(Objects.requireNonNull(constraint))) {
+            var settings = NativeMemory.structure(arena, NativeAbi.RetainedConstraintSettings.SIZE);
+            settings.set(ADDRESS, NativeAbi.RetainedConstraintSettings.CALLBACKS, descriptor(arena, owner, constraint));
+            settings.set(ADDRESS, NativeAbi.RetainedConstraintSettings.USER_DATA, owner.token());
+            settings.set(ADDRESS, NativeAbi.RetainedConstraintSettings.RETAIN, NativeCallbackOwner.RETAIN);
+            settings.set(ADDRESS, NativeAbi.RetainedConstraintSettings.RELEASE, NativeCallbackOwner.RELEASE);
+            return runtime.constraintCreate(settings, arena);
+        }
     }
 
-    private int failed(Throwable exception) {
-        if (failure == null) failure = exception;
-        return NativeStatus.INTERNAL_ERROR.nativeValue();
+    public static <T> T call(Supplier<T> operation) {
+        return NativeCallbackOwner.invoke(operation);
     }
 
-    private int stamp(MemorySegment unused, MemorySegment output) {
+    public static <T> T checked(Supplier<T> operation) {
+        return NativeCallbackOwner.invokeChecked(operation);
+    }
+
+    private static int stamp(MemorySegment token, MemorySegment output) {
         try {
-            TrajectoryConstraintStamp value = Objects.requireNonNull(constraint.stamp(), "collision stamp");
+            TrajectoryConstraintStamp value = Objects.requireNonNull(
+                    NativeCallbackOwner.callback(token, TrajectoryConstraint.class)
+                            .stamp(),
+                    "collision stamp");
             MemorySegment target = output.reinterpret(NativeAbi.Size.TRAJECTORY_CONSTRAINT_STAMP);
             target.set(JAVA_LONG, NativeAbi.CollisionStamp.DOMAIN, value.domain());
             target.set(JAVA_LONG, NativeAbi.CollisionStamp.SOURCE, value.source());
             target.set(JAVA_LONG, NativeAbi.CollisionStamp.REVISION, value.revision());
             return NativeStatus.SUCCESS.nativeValue();
         } catch (Throwable exception) {
-            return failed(exception);
+            return NativeCallbackOwner.failed(token, exception);
         }
     }
 
-    private int contains(MemorySegment unused, MemorySegment point, MemorySegment output) {
+    private static int contains(MemorySegment token, MemorySegment point, MemorySegment output) {
         try {
-            boolean allowed = constraint.contains(NativeMemory.readVec3(point.reinterpret(NativeAbi.Size.VEC3), 0));
+            boolean allowed = NativeCallbackOwner.callback(token, TrajectoryConstraint.class)
+                    .contains(NativeMemory.readVec3(point.reinterpret(NativeAbi.Size.VEC3), 0));
             output.reinterpret(JAVA_INT.byteSize()).set(JAVA_INT, 0, allowed ? 1 : 0);
             return NativeStatus.SUCCESS.nativeValue();
         } catch (Throwable exception) {
-            return failed(exception);
+            return NativeCallbackOwner.failed(token, exception);
         }
     }
 
-    private int permitsSegment(
-            MemorySegment unused, MemorySegment start, MemorySegment end, float radius, MemorySegment output) {
+    private static int permitsSegment(
+            MemorySegment token, MemorySegment start, MemorySegment end, float radius, MemorySegment output) {
         try {
-            boolean allowed = constraint.permitsSegment(
-                    NativeMemory.readVec3(start.reinterpret(NativeAbi.Size.VEC3), 0),
-                    NativeMemory.readVec3(end.reinterpret(NativeAbi.Size.VEC3), 0),
-                    radius);
+            boolean allowed = NativeCallbackOwner.callback(token, TrajectoryConstraint.class)
+                    .permitsSegment(
+                            NativeMemory.readVec3(start.reinterpret(NativeAbi.Size.VEC3), 0),
+                            NativeMemory.readVec3(end.reinterpret(NativeAbi.Size.VEC3), 0),
+                            radius);
             output.reinterpret(JAVA_INT.byteSize()).set(JAVA_INT, 0, allowed ? 1 : 0);
             return NativeStatus.SUCCESS.nativeValue();
         } catch (Throwable exception) {
-            return failed(exception);
+            return NativeCallbackOwner.failed(token, exception);
+        }
+    }
+
+    private static int preferredRoom(
+            MemorySegment token, MemorySegment point, float radius, float horizon, MemorySegment output) {
+        try {
+            float room = NativeCallbackOwner.callback(token, TrajectoryRoomPreference.class)
+                    .preferredRoom(NativeMemory.readVec3(point.reinterpret(NativeAbi.Size.VEC3), 0), radius, horizon);
+            output.reinterpret(Float.BYTES).set(JAVA_FLOAT, 0, room);
+            return 0;
+        } catch (Throwable failure) {
+            return NativeCallbackOwner.failed(token, failure);
         }
     }
 }

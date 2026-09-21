@@ -211,7 +211,8 @@ verts (`build/ground-obstacle-padding-{native,java-abi,valgrind,tidy}.log`).
 - [x] Porter la tactique, ses graphes et classements retenus, budgets et refus de génération, en C++/C/Java. [Preuves ABI 1.63](test/benchmarks/reports/tactical-api-20260921/README.md).
 - [x] Porter le tracker autonome, projection bornée, changement de cible et décisions en C++/C/Java. [Preuves ABI 1.64](test/benchmarks/reports/tracker-api-20260921/README.md).
 - [x] Porter le navigateur autonome, destinations, poursuite, événements et services retenus C++/C/Java. [Preuves ABI 1.65](test/benchmarks/reports/navigator-api-20260921/README.md).
-- [ ] Porter les extensions des providers hôtes ; auditer les consommateurs. [Inventaire ARCH-001](docs/extensibility_audit.md).
+- [x] Porter inspection et oracle des providers hôtes, avec callbacks et ownership C++/C/Java. [Preuves ABI 1.66](test/benchmarks/reports/host-services-20260921/README.md).
+- [ ] Terminer la revue des consommateurs : persistance de toutes les politiques de requête et rapports des paramètres effectifs. [Inventaire ARCH-001](docs/extensibility_audit.md).
 - [ ] Confirmer la validation Linux globale lorsque WSL sera disponible ; le lot Windows ne prouve pas toutes les plateformes.
 - [ ] VÃ©rifier headers publics/privÃ©s, dÃ©pendances de liaison et sources : une migration de noms ne suffit pas Ã  Ã©liminer un couplage.
 - [ ] Consolider les patterns rÃ©ellement communs derriÃ¨re les contrats existants ; supprimer les variantes remplacÃ©es et leurs appels morts, sans crÃ©er des helpers globaux sans usage commun dÃ©montrÃ©.

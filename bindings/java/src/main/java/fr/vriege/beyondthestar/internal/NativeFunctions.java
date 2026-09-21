@@ -378,6 +378,24 @@ public final class NativeFunctions {
         check(intCall(navigatorEventMessage, events, index, output, capacity, count));
     }
 
+    private final MethodHandle inspectionCreate;
+
+    public MemorySegment inspectionCreate(MemorySegment info, MemorySegment primitives, long count, Arena arena) {
+        return outputHandle(inspectionCreate, "inspection_create", arena, info, primitives, count);
+    }
+
+    private final MethodHandle constraintCreate;
+
+    public MemorySegment constraintCreate(MemorySegment settings, Arena arena) {
+        return outputHandle(constraintCreate, "constraint_create", arena, settings);
+    }
+
+    private final MethodHandle constraintRetain;
+
+    public MemorySegment constraintRetain(MemorySegment source, Arena arena) {
+        return outputHandle(constraintRetain, "constraint_retain", arena, source);
+    }
+
     private final MethodHandle semanticCreate;
 
     public MemorySegment semanticCreate(Arena arena) {
@@ -943,7 +961,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 65;
+    private static final int REQUIRED_ABI_MINOR = 66;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1448,6 +1466,10 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.NAVIGATOR_EVENT_MESSAGE,
                 ofInt(ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS));
+        inspectionCreate =
+                bind(linker, dispatch, NativeAbi.Api.INSPECTION_CREATE, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        constraintCreate = bind(linker, dispatch, NativeAbi.Api.CONSTRAINT_CREATE, ofInt(ADDRESS, ADDRESS));
+        constraintRetain = bind(linker, dispatch, NativeAbi.Api.CONSTRAINT_RETAIN, ofInt(ADDRESS, ADDRESS));
         semanticCreate = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_CREATE, ofInt(ADDRESS));
         semanticDestroy = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_DESTROY, ofVoid(ADDRESS));
         semanticPut = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_PUT, ofInt(ADDRESS, ADDRESS, ADDRESS));
