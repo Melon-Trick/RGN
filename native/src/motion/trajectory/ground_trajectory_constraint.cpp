@@ -491,6 +491,18 @@ bool GroundTrajectoryConstraint::contains(Vec3 point) const {
            && implementation_->covers(point, point, implementation_->maximumDeviation);
 }
 
+float GroundTrajectoryConstraint::preferredRoom(Vec3 point, float radius, float horizon) const {
+    if (!std::isfinite(horizon) || horizon <= 0 || !permitsSegment(point, point, radius))
+        return 0;
+    double room = static_cast<double>(horizon);
+    for (const auto& edge : implementation_->boundary) {
+        const double squaredDistance = edgeDistanceSquared(
+            xy(point), xy(point), boundaryPoint(edge, edge.first), boundaryPoint(edge, edge.last));
+        room = std::min(room, std::sqrt(squaredDistance) - static_cast<double>(radius));
+    }
+    return static_cast<float>(std::max(0.0, room));
+}
+
 bool GroundTrajectoryConstraint::permitsSegment(Vec3 start, Vec3 end, float radius) const {
     if (!implementation_ || !start.finite() || !end.finite() || !std::isfinite(radius)
         || radius < 0.0F)

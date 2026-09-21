@@ -1,12 +1,16 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/motion/trajectory/smoothing_settings.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -21,6 +25,52 @@ bool require(bool condition, const char* message) {
         std::cerr << message << '\n';
     return condition;
 }
+bool flightComfortRoom() {
+    using namespace beyond_the_stars;
+    bool ok = true;
+    for (const float scale : {.125F, 1.F, 8.F}) {
+        auto world = Volume::empty({{0, 0, 0}, Vec3{8, 8, 8} * scale}, {scale, 0, 512});
+        if (!require(static_cast<bool>(world), "flight comfort world must build"))
+            return false;
+        const VolumeTrajectoryConstraint constraint(*world.volume);
+        ok &=
+            require(std::abs(constraint.preferredRoom(Vec3{4, .2F, 4} * scale, .05F * scale, scale)
+                             - .15F * scale)
+                        < 1.e-5F * scale,
+                    "flight room must measure voxel-world boundaries after body clearance");
+        for (const bool reverse : {false, true}) {
+            Path path;
+            path.points = {{Vec3{1, .2F, 4} * scale}, {Vec3{7, .2F, 4} * scale}};
+            if (reverse)
+                std::reverse(path.points.begin(), path.points.end());
+            NavigationTrajectorySettings fitting;
+            fitting.agentRadius = .05F * scale;
+            fitting.maximumCurveDeviation = .01F * scale;
+            fitting.maximumChordLength = .1F * scale;
+            SmoothingSettings smoothing;
+            smoothing.mode = SmoothingMode::comfort;
+            smoothing.maximumKnotOffset = 1.5F * scale;
+            smoothing.preferredClearance = scale;
+            smoothing.clearanceWeight = 20;
+            const auto curve = NavigationTrajectory::build(path, constraint, fitting, smoothing);
+            if (!require(static_cast<bool>(curve), "flight comfort curve must fit"))
+                return false;
+            ok &= require(curve.trajectory->sampleNormalized(.5F)->position.y > .5F * scale,
+                          "flight comfort must leave a wall when room is available");
+            for (int sample = 0; sample <= 256; ++sample) {
+                const auto point =
+                    curve.trajectory->sampleNormalized(static_cast<float>(sample) / 256)->position;
+                ok &= require(constraint.permitsSegment(point, point, fitting.agentRadius),
+                              "flight comfort samples must retain body clearance");
+            }
+        }
+        ok &= require(world.volume->setOccupied(Int3{4, 0, 4}, true), "flight obstacle edit");
+        ok &= require(constraint.preferredRoom(Vec3{4.5F, .5F, 4.5F} * scale, 0, scale) == 0,
+                      "flight preference must reject newly occupied space");
+    }
+    return ok;
+}
+
 bool sweptCorpus() {
     using namespace beyond_the_stars;
     bool ok = true;
@@ -97,6 +147,7 @@ bool sweptCorpus() {
 int main() {
     using namespace beyond_the_stars;
     bool ok = sweptCorpus();
+    ok &= flightComfortRoom();
     auto built = Volume::empty({{0, 0, 0}, {8, 8, 8}}, {1.0F, 0.0F, 512});
     if (!require(static_cast<bool>(built), "Volume fixture must build"))
         return EXIT_FAILURE;

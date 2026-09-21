@@ -20,6 +20,11 @@ fluiditÃ© dâ€™exÃ©cution, la paritÃ© Mercuna ou un plafond mÃ©moire
 
 ## 1. PrioritÃ© immÃ©diate â€” rÃ©soudre les dÃ©fauts reproduits
 
+### Confort près des bords — KIN-001
+
+- [x] Séparer la marge latérale Ground de la tolérance verticale ; tester murs, coin intérieur, trous, pente et raccords, dans les deux sens et à trois échelles. Vérifier le vol avec son oracle natif. [Preuves](test/benchmarks/reports/edge-comfort-20260921/README.md).
+- [x] Permettre au lissage comfort de quitter un endpoint exactement sur un bord par un segment droit certifié ; conserver endpoints, source, continuité de direction et refus du rayon supplémentaire. Cas natif et Java initialement rouges, puis verts ; Windows 173/173, Linux ciblé 3/3 et trois comparatifs passent. [Preuves](test/benchmarks/reports/edge-comfort-20260921/README.md).
+
 ### Lissage Ground sur un virage en L
 
 - [x] Extraire un test natif minimal du fixture `previewPreservesATurnAndTheExplicitDiscreteFallback` : Ground en L, links dÃ©sactivÃ©s, dÃ©part `(-3, 0, 0)`, arrivÃ©e `(0, 7, 0)` en coordonnÃ©es natives. Preuve : `ground_trajectory_tests.cpp::previewGroundTurn`, gÃ©omÃ©trie/profil identiques ; reproduction rouge `build/ground-turn-before.log`.

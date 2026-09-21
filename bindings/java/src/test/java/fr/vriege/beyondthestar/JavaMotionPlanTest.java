@@ -17,6 +17,7 @@ import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanSegment;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanStatus;
+import fr.vriege.beyondthestar.navigation.trajectory.SmoothingMode;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
@@ -28,7 +29,10 @@ final class JavaMotionPlanTest {
 
     static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
-        if (JavaBindingTestSuite.groundAvailable(sdk)) streamedMotion(sdk);
+        if (JavaBindingTestSuite.groundAvailable(sdk)) {
+            streamedMotion(sdk);
+            groundComfortRoom(sdk);
+        }
         MotionPlanSegment retained = null;
         try {
             try (NavigationEngine engine = sdk.createNavigationEngine()) {
@@ -250,6 +254,43 @@ final class JavaMotionPlanTest {
                 base.maximumCandidateLinks(),
                 base.maximumRejectedLinkDiagnostics(),
                 base.regionPartitioning());
+    }
+
+    private static void groundComfortRoom(BeyondTheStars sdk) {
+        var geometry = new TriangleMesh(new float[] {
+            0, 0, 0, 6, 4, 0, 0, 4, 0,
+            0, 0, 0, 6, 0, 0, 6, 4, 0
+        });
+        try (var engine = sdk.createNavigationEngine()) {
+            engine.buildGround(
+                    geometry,
+                    new Bounds3(new Vec3(0, 0, -1), new Vec3(6, 4, 3)),
+                    GroundNavigationConfig.defaults().withMaximumGeneratedLinks(0));
+            for (boolean reverse : new boolean[] {false, true}) {
+                try (var agent = engine.agent(a -> a.smoothing(s -> s.mode(SmoothingMode.COMFORT)
+                        .maximumKnotOffset(1.5F)
+                        .preferredClearance(1)
+                        .clearanceWeight(20)))) {
+                    var start = new Vec3(1, .8F, 0);
+                    var end = new Vec3(5, .8F, 0);
+                    agent.navigate(reverse ? end : start, reverse ? start : end);
+                    try (var plan = agent.motionPlan()) {
+                        require(
+                                plan.info().status() == MotionPlanStatus.CERTIFIED_GROUND,
+                                "fluent Java comfort must build a certified native Ground plan");
+                        require(
+                                plan.sample(plan.info().curve().length() * .5F)
+                                                .position()
+                                                .y()
+                                        > 1.2F,
+                                "Java comfort must observe lateral room independently of height tolerance: "
+                                        + plan.sample(plan.info().curve().length() * .5F)
+                                                .position()
+                                        + " curve=" + plan.info().curve());
+                    }
+                }
+            }
+        }
     }
 
     private static void streamedMotion(BeyondTheStars sdk) {

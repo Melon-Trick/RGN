@@ -4271,3 +4271,17 @@ invalider leur état sur changement de topologie. Le GPU est un backend optionne
 à mesurer avec transferts et publications inclus, avec contrat CPU de référence.
 La marge de confort ne modifie pas les certificats de collision ni les capacités
 physiques ; elle ne remplace pas le carving géométrique.
+
+
+### Confort aux bords — KIN-001, 21 septembre 2026
+
+`preferredRoom` conserve son contrat commun de préférence souple. Ground mesure
+la distance XY aux frontières de son union, après validation du support/rayon,
+sans gonfler la sphère dans la bande verticale. Volume conserve sa distance
+spatiale aux voxels. Le même optimiseur comfort consomme ces deux mesures.
+Le fitter commun gère le contact exact d'un endpoint avec la frontière par une
+courte portion droite certifiée, puis l'arrondi intérieur. Deux points privés au
+maximum, sous budget ; aucune suppression du contrôle de collision. Les stratégies
+hôtes restent inchangées, comme le chemin source et les endpoints. La correction
+est disponible dans les API et l'éditeur via les réglages comfort existants.
+[Régressions, image et limites](test/benchmarks/reports/edge-comfort-20260921/README.md).

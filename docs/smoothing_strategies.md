@@ -126,3 +126,15 @@ sans seconde implémentation du lissage dans le rendu.
 Les ports providers/planners, modèles, loaders et archives sont maintenant
 livrés : [inventaire courant](extensibility_audit.md). Cette extension de points
 ne certifie pas une physique complète.
+
+
+## Marge aux bords du mode comfort
+
+La marge préférée reste une préférence, pas un rayon corporel supplémentaire.
+Ground mesure l'espace latéral dans le corridor déjà érodé ; Volume mesure la
+clearance 3D après soustraction du rayon. Un endpoint Ground sur la frontière
+peut être quitté par un court segment droit certifié avant l'arrondi intérieur.
+Le fitter natif ajoute au plus deux points privés sous budget, sans changer le
+chemin source ni les endpoints. Cette adaptation concerne l'optimiseur intégré ;
+les propositions des stratégies hôtes conservent leur contrat existant.
+[Avant/après et validation](../test/benchmarks/reports/edge-comfort-20260921/README.md).

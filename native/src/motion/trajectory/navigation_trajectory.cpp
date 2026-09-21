@@ -7,6 +7,7 @@
 #include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -29,6 +30,7 @@ struct CurveSegment {
     Vec3 end{};
     Vec3 startTangent{};
     Vec3 endTangent{};
+    bool linear{};
 };
 
 struct ArcSample {
@@ -39,6 +41,8 @@ struct ArcSample {
 };
 
 Vec3 evaluate(const CurveSegment& segment, float t) noexcept {
+    if (segment.linear)
+        return lerp(segment.start, segment.end, t);
     const float t2 = t * t;
     const float t3 = t2 * t;
     const float h10 = t3 - 2.0F * t2 + t;
@@ -51,6 +55,8 @@ Vec3 evaluate(const CurveSegment& segment, float t) noexcept {
 }
 
 Vec3 derivative(const CurveSegment& segment, float t) noexcept {
+    if (segment.linear)
+        return segment.end - segment.start;
     const float t2 = t * t;
     return (segment.end - segment.start) * (6.0F * t - 6.0F * t2)
            + segment.startTangent * (3.0F * t2 - 4.0F * t + 1.0F)
@@ -58,6 +64,8 @@ Vec3 derivative(const CurveSegment& segment, float t) noexcept {
 }
 
 Vec3 secondDerivative(const CurveSegment& segment, float t) noexcept {
+    if (segment.linear)
+        return {};
     return (segment.end - segment.start) * (6.0F - 12.0F * t)
            + segment.startTangent * (6.0F * t - 4.0F) + segment.endTangent * (6.0F * t - 2.0F);
 }
@@ -88,8 +96,9 @@ NavigationTrajectoryBuildStatus appendFlattened(const CurveSegment& segment,
     const float tangentInterval = (t1 - t0) / 3.0F;
     const Vec3 control0 = p0 + derivative(segment, t0) * tangentInterval;
     const Vec3 control1 = p1 - derivative(segment, t1) * tangentInterval;
-    const float deviation =
-        std::max(pointSegmentDistance(control0, p0, p1), pointSegmentDistance(control1, p0, p1));
+    const float deviation = segment.linear ? 0.F
+                                           : std::max(pointSegmentDistance(control0, p0, p1),
+                                                      pointSegmentDistance(control1, p0, p1));
     const bool flatEnough = deviation <= settings.maximumCurveDeviation
                             && distance(p0, p1) <= settings.maximumChordLength;
     if (flatEnough) {
@@ -140,11 +149,42 @@ std::vector<Vec3> baseTangents(const std::vector<Vec3>& points, float tangentSca
 CurveSegment makeSegment(const std::vector<Vec3>& points,
                          const std::vector<Vec3>& tangents,
                          const std::vector<float>& tangentFactors,
-                         std::size_t index) {
+                         std::size_t index,
+                         bool linear = false) {
     return {points[index],
             points[index + 1],
             tangents[index] * tangentFactors[index],
-            tangents[index + 1] * tangentFactors[index + 1]};
+            tangents[index + 1] * tangentFactors[index + 1],
+            linear};
+}
+
+// A uniform swept tube cannot certify a curved span touching an allowed boundary: any positive
+// curve-to-chord inflation rejects its endpoint. Leave/approach that endpoint on a certified
+// straight span, then start bending inside. The inserted knot is collinear with its neighbours,
+// so its shared tangent keeps the same direction. This uses the same oracle, never an epsilon
+// exemption for boundary contact. Only built-in comfort may add these private fitting knots.
+std::array<bool, 2> addBoundaryRuns(std::vector<Vec3>& points,
+                                    const TrajectoryConstraint& constraint,
+                                    const NavigationTrajectorySettings& settings) {
+    std::array<bool, 2> guards{};
+    if (points.size() < 3 || points.size() > settings.maximumSamples
+        || settings.maximumSamples - points.size() < 2)
+        return guards;
+    const float radius = settings.agentRadius + settings.maximumCurveDeviation;
+    guards[0] = !constraint.permitsSegment(points.front(), points.front(), radius);
+    guards[1] = !constraint.permitsSegment(points.back(), points.back(), radius);
+    if (guards[0])
+        points.insert(points.begin() + 1, lerp(points[0], points[1], .25F));
+    if (guards[1])
+        points.insert(points.end() - 1, lerp(points.back(), points[points.size() - 2], .25F));
+    return guards;
+}
+
+void refreshBoundaryRuns(std::vector<Vec3>& points, const std::array<bool, 2>& guards) {
+    if (guards[0])
+        points[1] = lerp(points.front(), points[2], .25F);
+    if (guards[1])
+        points[points.size() - 2] = lerp(points.back(), points[points.size() - 3], .25F);
 }
 
 bool repairBoundaryKnots(const Path& source,
@@ -357,16 +397,24 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
         return {{},
                 NavigationTrajectoryBuildStatus::customSmoothingFailed,
                 "custom smoothing proposal rejected"};
+    const auto boundaryRuns = !smoothing.strategy && smoothing.mode == SmoothingMode::comfort
+                                  ? addBoundaryRuns(points, constraint, settings)
+                                  : std::array<bool, 2>{};
     Path fittingPath;
     if (smoothing.mode == SmoothingMode::comfort)
         for (const auto point : points)
             fittingPath.points.push_back({point});
     std::vector<std::uint8_t> knotRepairAttempted(points.size(), 0);
+    if (boundaryRuns[0])
+        knotRepairAttempted[1] = 1;
+    if (boundaryRuns[1])
+        knotRepairAttempted[points.size() - 2] = 1;
     std::vector<float> tangentFactors(points.size(), 1.0F);
     std::vector<std::pair<float, Vec3>> flattened;
     NavigationTrajectoryBuildStatus failure = NavigationTrajectoryBuildStatus::noCollisionFreeCurve;
 
     for (std::size_t repair = 0; repair <= settings.maximumRepairIterations; ++repair) {
+        refreshBoundaryRuns(points, boundaryRuns);
         const auto tangents = baseTangents(
             points, smoothing.mode == SmoothingMode::linear ? 0.F : settings.tangentScale);
         implementation->segments.clear();
@@ -376,7 +424,10 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
         bool allValid = true;
         implementation->samples.push_back({path.points.front().position, 0.0F, 0.0F, 0});
         for (std::size_t index = 0; index + 1 < points.size(); ++index) {
-            const CurveSegment segment = makeSegment(points, tangents, tangentFactors, index);
+            const bool boundaryRun =
+                (boundaryRuns[0] && index == 0) || (boundaryRuns[1] && index + 2 == points.size());
+            const CurveSegment segment =
+                makeSegment(points, tangents, tangentFactors, index, boundaryRun);
             const auto status = validateAndFlatten(segment, constraint, settings, flattened);
             if (status != NavigationTrajectoryBuildStatus::success) {
                 allValid = false;

@@ -58,6 +58,9 @@ public:
     [[nodiscard]] TrajectoryConstraintStamp stamp() const override;
     [[nodiscard]] bool contains(Vec3 point) const override;
     [[nodiscard]] bool permitsSegment(Vec3 start, Vec3 end, float radius) const override;
+    /// Soft XY room inside the selected surface union, independent of vertical support tolerance.
+    /// The original radius must still be supported; this score does not certify an enlarged body.
+    [[nodiscard]] float preferredRoom(Vec3 point, float radius, float horizon) const override;
 
 private:
     struct Implementation;

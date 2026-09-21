@@ -424,6 +424,13 @@ certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 ## KIN-001 — Certification cinématique et exécution encore partielles
 
+Lot **21 septembre, confort aux bords** : marge latérale Ground séparée du support
+vertical ; court segment droit certifié pour quitter/rejoindre un endpoint au
+bord exact, puis arrondi intérieur. Les cas rouges natifs et Java passent, avec
+Windows 173/173, Linux ciblé 3/3 et trois comparatifs historiques. [Preuves](test/benchmarks/reports/edge-comfort-20260921/README.md).
+Cela corrige ces reproductions, pas la totalité des obligations physiques ci-dessous.
+
+
 Statut : partiellement corrigé dans `ballistic-coverage`. Le contrôle historique sautait les
 segments dont les extrémités n'étaient pas dans le même volume. Un test reproduit un atterrissage
 occupé accepté lorsque le dernier segment traverse la frontière du volume cible.

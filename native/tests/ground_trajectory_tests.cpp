@@ -3,6 +3,7 @@
 #include <beyond_the_stars/motion/trajectory/ground_trajectory_constraint.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/motion/trajectory/smoothing_settings.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
@@ -285,6 +286,195 @@ bool fallbackSteering() {
     return ok;
 }
 
+void captureComfort(std::ostream* output,
+                    float scale,
+                    bool reverse,
+                    bool corner,
+                    bool boundary,
+                    const NavigationCorridorSnapshot& mesh,
+                    const NavigationTrajectory& curve,
+                    double milliseconds) {
+    if (!output)
+        return;
+    *output << "{\"corner\":" << (corner ? "true" : "false")
+            << ",\"boundary\":" << (boundary ? "true" : "false") << ",\"scale\":" << scale
+            << ",\"reverse\":" << (reverse ? "true" : "false") << ",\"build_ms\":" << milliseconds
+            << ",\"length\":" << curve.length() << ",\"triangles\":[";
+    for (std::size_t triangle = 0; triangle < mesh.triangles.size(); ++triangle) {
+        if (triangle)
+            *output << ',';
+        *output << '[';
+        for (std::size_t vertex = 0; vertex < 3; ++vertex) {
+            if (vertex)
+                *output << ',';
+            evidencePoint(*output, mesh.vertices[mesh.triangles[triangle][vertex]]);
+        }
+        *output << ']';
+    }
+    *output << "],\"samples\":[";
+    for (int sample = 0; sample <= 256; ++sample) {
+        if (sample)
+            *output << ',';
+        evidencePoint(*output, curve.sampleNormalized(static_cast<float>(sample) / 256)->position);
+    }
+    *output << "]}\n";
+}
+
+bool lateralComfortRoom(std::ostream* evidence) {
+    bool ok = true;
+    for (const float scale : {0.1F, 1.F, 10.F}) {
+        auto support = corridor();
+        addQuad(*support, 0, 0, 6 * scale, 4 * scale);
+        GroundTrajectoryConstraint constraint(support, .05F * scale, 2);
+        ok &= require(
+            std::abs(constraint.preferredRoom({3 * scale, 2 * scale, 0}, 0, 3 * scale) - 2 * scale)
+                < 1.e-5F * scale,
+            "Ground soft lateral room must not be capped by vertical support tolerance");
+        ok &= require(std::abs(constraint.preferredRoom({3 * scale, .2F * scale, 0}, 0, 3 * scale)
+                               - .2F * scale)
+                          < 1.e-5F * scale,
+                      "Ground soft room must measure the actual outer boundary");
+        ok &= require(constraint.preferredRoom({3 * scale, 2 * scale, scale}, 0, scale) == 0,
+                      "off-support points cannot claim lateral room");
+        ok &=
+            require(constraint.preferredRoom({3 * scale, 2 * scale, 0}, 0, scale) == scale
+                        && constraint.preferredRoom({3 * scale, 2 * scale, 0}, 0, -scale) == 0
+                        && constraint.preferredRoom({3 * scale, 2 * scale, 0}, -scale, scale) == 0
+                        && constraint.preferredRoom(
+                               {3 * scale, 2 * scale, 0}, 0, std::numeric_limits<float>::infinity())
+                               == 0,
+                    "lateral preferences must respect horizons and invalid inputs");
+        ok &= require(!constraint.permitsSegment(
+                          {3 * scale, 2 * scale, 0}, {3 * scale, 2 * scale, 0}, .1F * scale),
+                      "lateral preference must not relax the hard vertical certificate");
+        auto bend = corridor();
+        addQuad(*bend, 0, 0, 2 * scale, 2 * scale);
+        addQuad(*bend, 2 * scale, 0, 4 * scale, 2 * scale);
+        addQuad(*bend, 2 * scale, 2 * scale, 4 * scale, 6 * scale);
+        GroundTrajectoryConstraint turn(bend, .05F * scale, 6);
+        for (const bool corner : {false, true}) {
+            const TrajectoryConstraint& active = corner ? turn : constraint;
+            for (const bool reverse : {false, true}) {
+                Path path;
+                path.points = {{{scale, .2F * scale, 0}}, {{5 * scale, .2F * scale, 0}}};
+                if (corner)
+                    path.points = {{Vec3{1, 1, 0} * scale},
+                                   {Vec3{2.01F, 1.99F, 0} * scale},
+                                   {Vec3{3, 5, 0} * scale}};
+                if (reverse)
+                    std::reverse(path.points.begin(), path.points.end());
+                NavigationTrajectorySettings fitting;
+                fitting.maximumCurveDeviation = .01F * scale;
+                fitting.maximumChordLength = .1F * scale;
+                SmoothingSettings smoothing;
+                smoothing.mode = SmoothingMode::comfort;
+                smoothing.maximumKnotOffset = 1.5F * scale;
+                smoothing.preferredClearance = scale;
+                smoothing.clearanceWeight = 20;
+                const auto started = std::chrono::steady_clock::now();
+                const auto curve = NavigationTrajectory::build(path, active, fitting, smoothing);
+                const double milliseconds = std::chrono::duration<double, std::milli>(
+                                                std::chrono::steady_clock::now() - started)
+                                                .count();
+                ok &= require(
+                    curve
+                        && (corner
+                            || curve.trajectory->sampleNormalized(.5F)->position.y > .5F * scale),
+                    "comfort must leave the wall when lateral space is available");
+                if (curve) {
+                    captureComfort(evidence,
+                                   scale,
+                                   reverse,
+                                   corner,
+                                   false,
+                                   *(corner ? bend : support),
+                                   *curve.trajectory,
+                                   milliseconds);
+                    float cornerDistance = std::numeric_limits<float>::max();
+                    for (int sample = 0; sample <= 256; ++sample) {
+                        const auto point =
+                            curve.trajectory->sampleNormalized(static_cast<float>(sample) / 256)
+                                ->position;
+                        cornerDistance =
+                            std::min(cornerDistance, distance(point, Vec3{2, 2, 0} * scale));
+                        ok &= require(active.contains(point),
+                                      "centered Ground curve must stay supported");
+                    }
+                    ok &= require(!corner || cornerDistance > .25F * scale,
+                                  "comfort must give an inside corner lateral room");
+                    ok &= require(distance(curve.trajectory->sampleNormalized(0)->position,
+                                           path.points.front().position)
+                                          < 1.e-5F * scale
+                                      && distance(curve.trajectory->sampleNormalized(1)->position,
+                                                  path.points.back().position)
+                                             < 1.e-5F * scale,
+                                  "comfort must preserve authored endpoints");
+                }
+            }
+        }
+    }
+    return ok;
+}
+
+bool boundaryComfort(std::ostream* evidence) {
+    bool ok = true;
+    for (const float scale : {.1F, 1.F, 10.F}) {
+        auto support = corridor();
+        addQuad(*support, 0, 0, 6 * scale, 4 * scale);
+        GroundTrajectoryConstraint constraint(support, .05F * scale, 2);
+        for (const bool reverse : {false, true}) {
+            Path path;
+            path.points = {{Vec3{1, 0, 0} * scale}, {Vec3{5, 0, 0} * scale}};
+            if (reverse)
+                std::reverse(path.points.begin(), path.points.end());
+            NavigationTrajectorySettings fitting;
+            fitting.maximumCurveDeviation = .01F * scale;
+            fitting.maximumChordLength = .1F * scale;
+            SmoothingSettings smoothing;
+            smoothing.mode = SmoothingMode::comfort;
+            smoothing.maximumKnotOffset = 1.5F * scale;
+            smoothing.preferredClearance = scale;
+            smoothing.clearanceWeight = 20;
+            const auto started = std::chrono::steady_clock::now();
+            const auto curve = NavigationTrajectory::build(path, constraint, fitting, smoothing);
+            const double milliseconds = std::chrono::duration<double, std::milli>(
+                                            std::chrono::steady_clock::now() - started)
+                                            .count();
+            if (!require(static_cast<bool>(curve),
+                         "boundary comfort must retain a certified route"))
+                return false;
+            ok &= require(curve.trajectory->sampleNormalized(.5F)->position.y > .5F * scale,
+                          "a boundary endpoint must not freeze the complete comfort curve");
+            captureComfort(
+                evidence, scale, reverse, false, true, *support, *curve.trajectory, milliseconds);
+            ok &= require(
+                curve.trajectory->sourcePath().points.size() == path.points.size()
+                    && distance(curve.trajectory->sampleNormalized(0)->position,
+                                path.points.front().position)
+                           < 1.e-5F * scale
+                    && distance(curve.trajectory->sampleNormalized(1)->position,
+                                path.points.back().position)
+                           < 1.e-5F * scale,
+                "private boundary runs must preserve source knots and exact endpoint positions");
+            auto inset = fitting;
+            inset.agentRadius = .01F * scale;
+            ok &= require(!NavigationTrajectory::build(path, constraint, inset, smoothing),
+                          "boundary runs must never waive body clearance at an endpoint");
+            Vec3 previousTangent = curve.trajectory->sampleNormalized(0)->tangent;
+            for (int i = 0; i <= 2048; ++i) {
+                const auto sample =
+                    curve.trajectory->sampleNormalized(static_cast<float>(i) / 2048);
+                ok &= require(constraint.contains(sample->position),
+                              "boundary curve must remain supported");
+                ok &= require(dot(previousTangent, sample->tangent) > .99F,
+                              "leaving a boundary must preserve continuous tangent direction");
+                previousTangent = sample->tangent;
+            }
+        }
+    }
+    return ok;
+}
+
 bool multiSnapshotUnion() {
     auto left = corridor();
     auto right = corridor();
@@ -295,6 +485,8 @@ bool multiSnapshotUnion() {
     GroundTrajectoryConstraint joined(views, 0.1F, 4);
     bool ok = require(joined.valid() && joined.permitsSegment({1, 1, 0}, {7, 1, 0}, 0.02F),
                       "a shared exact edge must permit a chord across selected snapshots");
+    ok &= require(std::abs(joined.preferredRoom({4, 2, 0}, .02F, 4) - 1.98F) < 1.e-5F,
+                  "soft room must ignore an internal tile seam and subtract extra body clearance");
     ok &= require(!GroundTrajectoryConstraint(views, 0.1F, 3).valid(),
                   "the triangle budget must bound the complete union, not each snapshot");
     auto repeated = std::make_shared<NavigationCorridorSnapshot>(*left);
@@ -586,10 +778,10 @@ bool validatesLanding(bool misplaced) {
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc > 2)
+    if (argc > 3)
         return EXIT_FAILURE;
     std::ofstream evidence;
-    if (argc == 2) {
+    if (argc >= 2) {
         evidence.open(argv[1]);
         if (!evidence)
             return EXIT_FAILURE;
@@ -597,6 +789,16 @@ int main(int argc, char** argv) {
     }
     using namespace beyond_the_stars;
     bool ok = true;
+    std::ofstream roomEvidence;
+    if (argc == 3) {
+        roomEvidence.open(argv[2]);
+        if (!roomEvidence)
+            return EXIT_FAILURE;
+        roomEvidence << std::setprecision(std::numeric_limits<float>::max_digits10);
+    }
+    ok &= lateralComfortRoom(argc == 3 ? &roomEvidence : nullptr);
+    ok &= argc != 3 || static_cast<bool>(roomEvidence);
+    ok &= boundaryComfort(argc == 3 ? &roomEvidence : nullptr);
     ok &= multiSnapshotUnion();
     {
         // Captured from the seventh leg of a native editor loop. Both endpoints are
@@ -625,8 +827,8 @@ int main(int argc, char** argv) {
                           "a captured shared-edge crossing must remain covered in both directions");
         }
     }
-    ok &= loopCompletion(argc == 2 ? &evidence : nullptr);
-    ok &= argc != 2 || static_cast<bool>(evidence);
+    ok &= loopCompletion(argc >= 2 ? &evidence : nullptr);
+    ok &= argc < 2 || static_cast<bool>(evidence);
     ok &= fallbackSteering();
     ok &= convexBoundaryTurn();
     auto surface = corridor();
@@ -763,6 +965,8 @@ int main(int argc, char** argv) {
     hole->bakedAgentRadius = 0.3F;
     hole->bakedAgentHeight = 2.0F;
     GroundTrajectoryConstraint holed(hole, 0.1F, 8);
+    ok &= require(std::abs(holed.preferredRoom({1.8F, 3, 0}, 0, 4) - .2F) < 1.e-5F,
+                  "soft room must include hole boundaries");
     Path crossesHole;
     crossesHole.points = {{{1, 3, 0}}, {{5, 3, 0}}};
     crossesHole.topology.push_back({0, 1, hole});
@@ -786,6 +990,8 @@ int main(int argc, char** argv) {
                   "continuous slopes must certify without flattening their height");
     ok &= require(!sloped.permitsSegment({1, 2, 0.58F}, {3, 2, 1.58F}, 0.025F),
                   "slope-scaled tube height error must be accounted for");
+    ok &= require(std::abs(sloped.preferredRoom({2, 2, 1}, 0, 4) - 2) < 1.e-5F,
+                  "slope room must use horizontal clearance independently of its support band");
     auto steps = corridor();
     addQuad(*steps, 0, 0, 2, 4);
     addQuad(*steps, 2, 0, 4, 4, 1, 1);
