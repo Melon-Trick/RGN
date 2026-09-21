@@ -5,6 +5,7 @@
 #include <beyond_the_stars/engine/events/navigation_event_stream.h>
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_planner.h>
 #if defined(BEYONDTHESTARS_HAS_GROUND)
@@ -30,6 +31,10 @@
 #include <utility>
 
 // IWYU pragma: end_exports
+
+struct BtsRetainedBudget {
+    beyond_the_stars::RetainedMemoryBudget value;
+};
 
 struct BtsSmoothingStrategy {
     std::shared_ptr<const beyond_the_stars::SmoothingStrategy> value;

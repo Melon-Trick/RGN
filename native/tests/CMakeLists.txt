@@ -475,6 +475,12 @@ target_link_libraries(beyond-the-stars.semantic-api PRIVATE BeyondTheStars::CAPI
 set_tests_properties(beyond-the-stars.semantic-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 
+beyond_the_stars_native_test(beyond-the-stars.spatial-api spatial_api_tests.cpp)
+target_include_directories(beyond-the-stars.spatial-api PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_link_libraries(beyond-the-stars.spatial-api PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.spatial-api PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
 beyond_the_stars_native_test(beyond-the-stars.replan-api replan_api_tests.cpp)
 target_include_directories(beyond-the-stars.replan-api PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_link_libraries(beyond-the-stars.replan-api PRIVATE BeyondTheStars::CAPI)

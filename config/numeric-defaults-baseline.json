@@ -32,6 +32,7 @@
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNavigationSnapshotInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNavigationTrajectoryInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsSemanticPolicySettings), BTS_NATIVE_STRUCT_VERSION_1, UINT32_MAX, 0}",
+  "native/include/beyond_the_stars/native_api.h: {sizeof(BtsSpatialProjection), BTS_NATIVE_STRUCT_VERSION_1, {0, 0, 0}, {0, 0, 0}, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsSteeringObservation), BTS_NATIVE_STRUCT_VERSION_1, {0, 0, 0}, {0, 0, 0}, {1, 0, 0}}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsSurfaceProjection), BTS_NATIVE_STRUCT_VERSION_1, 0, {0, 0, 0}, {0, 0, 0}, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsSurfaceStreamingStats), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0}",

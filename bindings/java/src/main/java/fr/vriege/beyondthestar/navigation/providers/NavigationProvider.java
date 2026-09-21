@@ -21,6 +21,7 @@ import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
 import fr.vriege.beyondthestar.navigation.query.QueryableNavigation;
 import fr.vriege.beyondthestar.navigation.trajectory.RetainedTrajectoryConstraint;
+import fr.vriege.beyondthestar.navigation.world.SpatialQueries;
 import fr.vriege.beyondthestar.navigation.world.VolumeQueryView;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
@@ -32,6 +33,15 @@ import java.util.function.Function;
 /** Retained native provider, queryable directly or registered in an Engine. */
 @SuppressWarnings("exports")
 public final class NavigationProvider extends NativeResource implements QueryableNavigation, InspectableNavigation {
+    /** Retains native Volume spatial queries. The mutable volume source stays live;
+     * a provider source keeps its captured generation and rejects non-Volume domains.
+     * @return independently owned service */
+    public SpatialQueries spatialQueries() {
+        return withBorrowedHandle(source -> NativeHandles.create(
+                arena -> nativeFunctions().providerSpatialQueries(source, arena),
+                value -> new SpatialQueries(nativeFunctions(), value),
+                nativeFunctions()::spatialDestroy));
+    }
     /** Provider declaration. Revision fields are coherence tokens, not route certificates.
      * @param domain domain identity
      * @param bounds world bounds

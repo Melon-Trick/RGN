@@ -1,3 +1,10 @@
+## ABI 1.60 — requêtes spatiales
+
+Huit fonctions ajoutées en fin de table : 336 entrées, taille 2 720 octets sur
+64 bits, offsets 2 656 à 2 712. Aucun layout existant n'est déplacé.
+`BtsSpatialQuerySettings` fait 48 octets, `BtsSpatialProjection` 40.
+Java requiert 1.60. [Configuration et ownership](spatial_queries.md).
+
 ## ABI 1.54 — résolution régionale et padding Volume
 
 Neuf fonctions ajoutées en fin de table (64 bits : taille 2176).

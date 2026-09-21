@@ -51,6 +51,15 @@ import java.util.function.Consumer;
  */
 @SuppressWarnings("exports")
 public final class NavigationVolume extends NativeResource implements InspectableNavigation, QueryableNavigation {
+    /** Retains native Volume spatial queries. The mutable volume source stays live;
+     * a provider source keeps its captured generation and rejects non-Volume domains.
+     * @return independently owned service */
+    public SpatialQueries spatialQueries() {
+        return withBorrowedHandle(source -> NativeHandles.create(
+                arena -> nativeFunctions().volumeSpatialQueries(source, arena),
+                value -> new SpatialQueries(nativeFunctions(), value),
+                nativeFunctions()::spatialDestroy));
+    }
     /** Repairs a single-volume route through the native bounded replanner.
      * Provider topology and action boundaries are refused in the returned diagnostic.
      * @param current original route, never modified

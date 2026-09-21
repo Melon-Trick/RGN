@@ -88,6 +88,7 @@
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #include <beyond_the_stars/world/query/navigation_spatial_query.h>
+#include <beyond_the_stars/world/query/spatial_query_setup.h>
 #include <beyond_the_stars/world/raycasting/navigation_multi_chunk_cone_caster.h>
 #include <beyond_the_stars/world/raycasting/navigation_multi_chunk_raycaster.h>
 #include <beyond_the_stars/world/raycasting/navigation_raycaster.h>

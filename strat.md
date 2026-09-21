@@ -1,3 +1,18 @@
+## RequÃªtes spatiales retenues â€” ABI 1.60, 21 septembre 2026
+
+Le mÃªme service C++ rÃ©alise projection, navigabilitÃ©, lots et Ã©chantillonnage.
+Le handle partagÃ© retient soit le Volume vivant, soit une gÃ©nÃ©ration de provider ;
+aucune copie implicite Ã  sa crÃ©ation. Les domaines incompatibles sont refusÃ©s.
+Les six paramÃ¨tres sont accessibles ; le scratch PMR se traduit par un ledger
+optionnel en C/Java. Ce budget local n'inclut ni rÃ©sultats ni caches de clearance.
+[Contrat](docs/spatial_queries.md), [preuves](test/benchmarks/reports/spatial-api-20260921/README.md).
+
+Windows 164/164, minimal 103/103, Java complet Windows/Linux et minimal Windows.
+La campagne Linux conserve ses anomalies d'attente et ses refus ; aucune clÃ´ture
+REG-002 ni amÃ©lioration de performance n'est dÃ©duite de ce port.
+Suite : raycasts, connectivitÃ© des Ã©chantillons, tactique, suivi et extensions
+hÃ´tes, puis audit des consommateurs. ARCH-001 reste ouvert.
+
 ## Sémantique partagée — ABI 1.59, 21 septembre 2026
 
 Le filtre historique Volume et la politique spatiale commune délèguent aux mêmes

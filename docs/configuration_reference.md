@@ -168,6 +168,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `volume.query.maximumVisitedVoxels` | uint64 | `100000` | 1 .. 1000000000 | voxels | soft_limit | Default nearest-free traversal budget. |
 | `volume.query.maximumEnumeratedVoxels` | uint64 | `10000000` | 1 .. 1000000000 | voxels | soft_limit | Default full-volume enumeration budget. |
 | `volume.query.maximumProjectionDistance` | float | `10.0` | 0.0 .. 1000000.0 | world | setting | Default nearest-free projection radius. |
+| `volume.query.randomSeed` | uint64 | `4779536700115669333` | - | seed | setting | Stable seed for deterministic spatial sampling; unchanged from the historical native seed. |
 | `volume.query.randomAttemptBudget` | uint64 | `4096` | 1 .. 1000000000 | attempts | soft_limit | Default deterministic random-position attempt budget. |
 | `volume.query.maximumConeResults` | uint64 | `100000` | 1 .. 1000000000 | hits | soft_limit | Default bounded cone-cast output budget. |
 | `observability.debug.maximumRecordedNodes` | uint64 | `100000` | 1 .. 1000000000 | nodes | soft_limit | Default retained query-expansion samples. |

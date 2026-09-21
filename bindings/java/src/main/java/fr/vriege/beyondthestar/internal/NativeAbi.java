@@ -2,8 +2,34 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.59. */
+/** Canonical 64-bit memory contract for native ABI 1.60. */
 public final class NativeAbi {
+    public static final class SpatialQuerySettings {
+        private SpatialQuerySettings() {}
+
+        public static final int SIZE = 48;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long AGENT_RADIUS = 8;
+        public static final long MAXIMUM_PROJECTION_DISTANCE = 12;
+        public static final long MAXIMUM_VISITED_VOXELS = 16;
+        public static final long RANDOM_ATTEMPT_BUDGET = 24;
+        public static final long RANDOM_SEED = 32;
+        public static final long SCRATCH_BUDGET = 40;
+    }
+
+    public static final class SpatialProjection {
+        private SpatialProjection() {}
+
+        public static final int SIZE = 40;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long POSITION = 8;
+        public static final long VOXEL = 20;
+        public static final long DISTANCE = 32;
+        public static final long FOUND = 36;
+    }
+
     public static final class SemanticArea {
         private SemanticArea() {}
 
@@ -865,7 +891,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 2656;
+        public static final int NATIVE_API = 2720;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -1157,6 +1183,14 @@ public final class NativeAbi {
     }
 
     public static final class Api {
+        public static final long VOLUME_SPATIAL_QUERIES = 2656;
+        public static final long PROVIDER_SPATIAL_QUERIES = 2664;
+        public static final long SPATIAL_DESTROY = 2672;
+        public static final long SPATIAL_NAVIGABLE = 2680;
+        public static final long SPATIAL_NAVIGABLE_BATCH = 2688;
+        public static final long SPATIAL_PROJECT = 2696;
+        public static final long SPATIAL_PROJECT_BATCH = 2704;
+        public static final long SPATIAL_RANDOM = 2712;
         public static final long SEMANTIC_CREATE = 2544;
         public static final long SEMANTIC_DESTROY = 2552;
         public static final long SEMANTIC_PUT = 2560;
@@ -2224,6 +2258,32 @@ public final class NativeAbi {
                 entry("BtsNativeApi.replan_info", Api.REPLAN_INFO),
                 entry("BtsNativeApi.replan_path", Api.REPLAN_PATH),
                 entry("BtsNativeApi.replan_message", Api.REPLAN_MESSAGE),
+                entry("BtsSpatialQuerySettings.size", SpatialQuerySettings.SIZE),
+                entry("BtsSpatialQuerySettings.struct_size", SpatialQuerySettings.STRUCT_SIZE),
+                entry("BtsSpatialQuerySettings.struct_version", SpatialQuerySettings.STRUCT_VERSION),
+                entry("BtsSpatialQuerySettings.agent_radius", SpatialQuerySettings.AGENT_RADIUS),
+                entry(
+                        "BtsSpatialQuerySettings.maximum_projection_distance",
+                        SpatialQuerySettings.MAXIMUM_PROJECTION_DISTANCE),
+                entry("BtsSpatialQuerySettings.maximum_visited_voxels", SpatialQuerySettings.MAXIMUM_VISITED_VOXELS),
+                entry("BtsSpatialQuerySettings.random_attempt_budget", SpatialQuerySettings.RANDOM_ATTEMPT_BUDGET),
+                entry("BtsSpatialQuerySettings.random_seed", SpatialQuerySettings.RANDOM_SEED),
+                entry("BtsSpatialQuerySettings.scratch_budget", SpatialQuerySettings.SCRATCH_BUDGET),
+                entry("BtsSpatialProjection.size", SpatialProjection.SIZE),
+                entry("BtsSpatialProjection.struct_size", SpatialProjection.STRUCT_SIZE),
+                entry("BtsSpatialProjection.struct_version", SpatialProjection.STRUCT_VERSION),
+                entry("BtsSpatialProjection.position", SpatialProjection.POSITION),
+                entry("BtsSpatialProjection.voxel", SpatialProjection.VOXEL),
+                entry("BtsSpatialProjection.distance", SpatialProjection.DISTANCE),
+                entry("BtsSpatialProjection.found", SpatialProjection.FOUND),
+                entry("BtsNativeApi.volume_spatial_queries", Api.VOLUME_SPATIAL_QUERIES),
+                entry("BtsNativeApi.provider_spatial_queries", Api.PROVIDER_SPATIAL_QUERIES),
+                entry("BtsNativeApi.spatial_destroy", Api.SPATIAL_DESTROY),
+                entry("BtsNativeApi.spatial_navigable", Api.SPATIAL_NAVIGABLE),
+                entry("BtsNativeApi.spatial_navigable_batch", Api.SPATIAL_NAVIGABLE_BATCH),
+                entry("BtsNativeApi.spatial_project", Api.SPATIAL_PROJECT),
+                entry("BtsNativeApi.spatial_project_batch", Api.SPATIAL_PROJECT_BATCH),
+                entry("BtsNativeApi.spatial_random", Api.SPATIAL_RANDOM),
                 entry("BtsSemanticArea.size", SemanticArea.SIZE),
                 entry("BtsSemanticArea.struct_size", SemanticArea.STRUCT_SIZE),
                 entry("BtsSemanticArea.struct_version", SemanticArea.STRUCT_VERSION),

@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 59,
+    BTS_NATIVE_ABI_VERSION_MINOR = 60,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -3568,6 +3568,76 @@ bts_navigation_semantic_snapshot_policy(const BtsSemanticSnapshot* value,
                                         const BtsSemanticPolicySettings* settings,
                                         BtsNavigationQueryPolicy** output);
 
+/** ABI 1.60: native read-only Volume spatial queries. The direct-volume owner observes
+ * edits (serialize queries and mutation); the provider owner retains its captured generation.
+ * These factories never clone the source. Non-Volume providers report NOT_SUPPORTED. */
+typedef struct BtsSpatialQueries BtsSpatialQueries;
+typedef struct BtsSpatialQuerySettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    float agent_radius;
+    float maximum_projection_distance;
+    uint64_t maximum_visited_voxels;
+    uint64_t random_attempt_budget;
+    uint64_t random_seed;
+    /** Optional retained ledger for projection scratch only, borrowed for this call. */
+    const BtsRetainedBudget* scratch_budget;
+} BtsSpatialQuerySettings;
+#define BTS_SPATIAL_QUERY_SETTINGS_INIT                                                            \
+    {sizeof(BtsSpatialQuerySettings),                                                              \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0,                                                                                            \
+     BTS_CONFIG_VOLUME_QUERY_MAXIMUM_PROJECTION_DISTANCE,                                          \
+     BTS_CONFIG_VOLUME_QUERY_MAXIMUM_VISITED_VOXELS,                                               \
+     BTS_CONFIG_VOLUME_QUERY_RANDOM_ATTEMPT_BUDGET,                                                \
+     BTS_CONFIG_VOLUME_QUERY_RANDOM_SEED,                                                          \
+     NULL}
+typedef struct BtsSpatialProjection {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsVec3 position;
+    BtsInt3 voxel;
+    float distance;
+    uint32_t found;
+} BtsSpatialProjection;
+#define BTS_SPATIAL_PROJECTION_INIT                                                                \
+    {sizeof(BtsSpatialProjection), BTS_NATIVE_STRUCT_VERSION_1, {0, 0, 0}, {0, 0, 0}, 0, 0}
+/** Scalar projection returns NOT_READY when no point is found. Batch output retains one
+ * record per input, with found=0 for misses. Arrays require count elements; random output
+ * requires requested_count elements and reports the actual count (possibly smaller).
+ * Invalid requests and scratch exhaustion never partially write the output arrays. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_spatial_queries(
+    const BtsNavigationVolume* volume, BtsSpatialQueries** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_spatial_queries(
+    const BtsNavigationProvider* provider, BtsSpatialQueries** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_spatial_destroy(BtsSpatialQueries* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_spatial_navigable(
+    const BtsSpatialQueries* value, const BtsVec3* point, float radius, uint32_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_spatial_navigable_batch(const BtsSpatialQueries* value,
+                                       const BtsVec3* points,
+                                       uint64_t count,
+                                       float radius,
+                                       uint32_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_spatial_project(const BtsSpatialQueries* value,
+                               const BtsVec3* point,
+                               const BtsSpatialQuerySettings* settings,
+                               BtsSpatialProjection* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_spatial_project_batch(const BtsSpatialQueries* value,
+                                     const BtsVec3* points,
+                                     uint64_t count,
+                                     const BtsSpatialQuerySettings* settings,
+                                     BtsSpatialProjection* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_spatial_random(const BtsSpatialQueries* value,
+                              const BtsAabb* region,
+                              uint64_t requested_count,
+                              const BtsSpatialQuerySettings* settings,
+                              BtsVec3* output,
+                              uint64_t* count);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -4415,6 +4485,36 @@ typedef struct BtsNativeApi {
         const BtsSemanticSnapshot* value,
         const BtsSemanticPolicySettings* settings,
         BtsNavigationQueryPolicy** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* volume_spatial_queries)(const BtsNavigationVolume* volume,
+                                                                 BtsSpatialQueries** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_spatial_queries)(
+        const BtsNavigationProvider* provider, BtsSpatialQueries** output);
+    void(BTS_NATIVE_CALL* spatial_destroy)(BtsSpatialQueries* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* spatial_navigable)(const BtsSpatialQueries* value,
+                                                            const BtsVec3* point,
+                                                            float radius,
+                                                            uint32_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* spatial_navigable_batch)(const BtsSpatialQueries* value,
+                                                                  const BtsVec3* points,
+                                                                  uint64_t count,
+                                                                  float radius,
+                                                                  uint32_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* spatial_project)(const BtsSpatialQueries* value,
+                                                          const BtsVec3* point,
+                                                          const BtsSpatialQuerySettings* settings,
+                                                          BtsSpatialProjection* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* spatial_project_batch)(
+        const BtsSpatialQueries* value,
+        const BtsVec3* points,
+        uint64_t count,
+        const BtsSpatialQuerySettings* settings,
+        BtsSpatialProjection* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* spatial_random)(const BtsSpatialQueries* value,
+                                                         const BtsAabb* region,
+                                                         uint64_t requested_count,
+                                                         const BtsSpatialQuerySettings* settings,
+                                                         BtsVec3* output,
+                                                         uint64_t* count);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

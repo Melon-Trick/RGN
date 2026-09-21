@@ -1393,6 +1393,15 @@ convexes, bords, trous, étages voisins, gabarits positifs et passage Engine/C/J
 
 ## REG-002 — Variabilité du chronométrage sur la machine WSL — ouverte
 
+Le 21 septembre, la campagne du port spatial conserve 137/140 tests Linux :
+`query-scheduler` reste dans `clock_nanosleep` (attente prévue 10 ms) puis échoue
+sur ses compteurs après 211,18 s ; le lanceur headless expire et la campagne
+Python est arrêtée après capture de pile, son enfant natif étant déjà terminé.
+Windows 164/164, minimal 103/103 et Java Windows/Linux passent. Les piles montrent
+une anomalie d'attente, sans en établir la cause système. Aucune relance jusqu'au
+vert ni modification de seuil : [preuves](test/benchmarks/reports/spatial-api-20260921/README.md).
+
+
 Lot port du 15 septembre : la campagne `native-all` contre `5681d243` s'arrête sur
 streaming à 341,228 ms (plafond 320). Le diagnostic complémentaire conserve huit
 paires avec contrôles : médianes de requête 290,323 → 297,939 ms, maximum candidat

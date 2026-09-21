@@ -2,6 +2,7 @@
 #include <beyond_the_stars/engine/plugins/plugin_volume_view.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/native_volume_source.h>
 #include <beyond_the_stars/ffi/retained_host_callback.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/plugin_api.h>
@@ -29,10 +30,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_volume_view(
     const BtsNavigationProvider* provider, BtsPluginVolumeView* output) {
     if (!provider || !provider->value || !validStructure(output, sizeof(*output)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid volume view");
-    const auto volume = std::dynamic_pointer_cast<const VolumeNavigationProvider>(provider->value);
-    if (!volume || !volume->volume())
+    const auto volume = providerVolume(provider);
+    if (!volume)
         return fail(BTS_NAVIGATION_NOT_SUPPORTED, "provider does not expose a volume view");
-    *output = plugin_detail::makeVolumeView(*volume->volume());
+    *output = plugin_detail::makeVolumeView(*volume);
     return BTS_NAVIGATION_SUCCESS;
 }
 

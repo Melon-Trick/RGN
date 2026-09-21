@@ -351,6 +351,14 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.semantic_snapshot_resolve = &bts_navigation_semantic_snapshot_resolve;
     api.semantic_snapshot_annotate = &bts_navigation_semantic_snapshot_annotate;
     api.semantic_snapshot_policy = &bts_navigation_semantic_snapshot_policy;
+    api.volume_spatial_queries = &bts_navigation_volume_spatial_queries;
+    api.provider_spatial_queries = &bts_navigation_provider_spatial_queries;
+    api.spatial_destroy = &bts_navigation_spatial_destroy;
+    api.spatial_navigable = &bts_navigation_spatial_navigable;
+    api.spatial_navigable_batch = &bts_navigation_spatial_navigable_batch;
+    api.spatial_project = &bts_navigation_spatial_project;
+    api.spatial_project_batch = &bts_navigation_spatial_project_batch;
+    api.spatial_random = &bts_navigation_spatial_random;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

@@ -1,7 +1,7 @@
 # Extensibilité transversale — ARCH-001
 
-État du 21 septembre 2026, ABI 1.59. La parité contrôlée porte sur **328 fonctions C**
-et **20 familles de configuration** ; elle ne prouve pas l'exposition de tous les
+État du 21 septembre 2026, ABI 1.60. La parité contrôlée porte sur **336 fonctions C**
+et **21 familles de configuration** ; elle ne prouve pas l'exposition de tous les
 services publics C++. Les anciennes listes de « prochaines migrations » ont été
 retirées : les rapports et Git conservent les preuves de chaque lot.
 
@@ -61,6 +61,7 @@ cocher la parité d'une famille à partir du seul nombre de fonctions C.
 | Service public | Travail restant |
 | --- | --- |
 | `world/query/navigation_spatial_query.h` | Projection, lots de positions, tests de navigabilité et échantillonnage ; rayon, quotas, graine et scratch. La lecture `VolumeQueryView` ne fournit pas ces opérations. |
+| `planning/queries/navigation_reachability_query.h` | Échantillonnage connecté à une origine, longueurs de routes par lots et échantillonnage le long du Path ; réutiliser les politiques de requête et le service spatial existants. |
 | `world/raycasting/` | Résultat exact du rayon, parcours de voxels, identités des Volumes et cônes multi-chunks ; quotas et troncature. L'oracle booléen ne remplace pas ces résultats. |
 | `planning/tactical/` | Génération tactique, régions/visibilité, budgets, classement et diagnostics ; conserver les refus de révision périmée. |
 | `motion/trajectory/navigation_trajectory_tracker.h` | Suivi autonome, changement de cible, projection et décision de recalcul ; paramètres et état possédés. |
@@ -76,9 +77,9 @@ leur façade autonome doit être distinguée des options déjà disponibles dans
 
 ## Preuves et obligations distinctes
 
-Dernier lot : Windows **163/163**, minimal **102/102**, Linux ARM64 **139/139** ;
+Dernier lot : Windows **164/164**, minimal **103/103**, Linux ARM64 **137/140** ; campagne Linux refusÃ©e ;
 Java complet sur les deux hôtes et minimal Windows, layouts, Spotless/Javadoc,
-clang-tidy ciblé et audits de duplication. [Preuves](../test/benchmarks/reports/semantic-api-20260921/README.md).
+clang-tidy ciblé et audits de duplication. [Preuves](../test/benchmarks/reports/spatial-api-20260921/README.md).
 Les rapports conservent leurs refus initiaux et leurs limites de couverture.
 
 Le comparatif historique **20/21** reste sous REG-002 ; aucune mesure isolée ne le

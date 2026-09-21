@@ -9,9 +9,6 @@
 #include <vector>
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
-struct BtsRetainedBudget {
-    RetainedMemoryBudget value;
-};
 struct BtsNavigationOcclusion {
     std::shared_ptr<RetainedValue<NavigationDynamicOcclusion>> value;
 };

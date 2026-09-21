@@ -22,7 +22,7 @@ struct NavigationSpatialQuerySettings {
         static_cast<std::size_t>(configuration::defaults::volume::query::maximumVisitedVoxels)};
     std::size_t randomAttemptBudget{
         static_cast<std::size_t>(configuration::defaults::volume::query::randomAttemptBudget)};
-    std::uint64_t randomSeed{0x4254534E41565155ULL};
+    std::uint64_t randomSeed{configuration::defaults::volume::query::randomSeed};
     /// Borrowed execution resource for projection scratch, not returned vectors or clearance
     /// caches. Null uses the default PMR resource; the resource must support the caller's
     /// concurrency. It must outlive each call. Allocation failures propagate, including from batch

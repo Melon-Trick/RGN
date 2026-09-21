@@ -23,6 +23,62 @@ import java.util.List;
 
 /** Strongly typed downcalls for ABI 1.58. */
 public final class NativeFunctions {
+    private final MethodHandle volumeSpatialQueries;
+
+    public MemorySegment volumeSpatialQueries(MemorySegment volume, Arena arena) {
+        return outputHandle(volumeSpatialQueries, "volume_spatial_queries", arena, volume);
+    }
+
+    private final MethodHandle providerSpatialQueries;
+
+    public MemorySegment providerSpatialQueries(MemorySegment provider, Arena arena) {
+        return outputHandle(providerSpatialQueries, "provider_spatial_queries", arena, provider);
+    }
+
+    private final MethodHandle spatialDestroy;
+
+    public void spatialDestroy(MemorySegment value) {
+        voidCall(spatialDestroy, value);
+    }
+
+    private final MethodHandle spatialNavigable;
+
+    public void spatialNavigable(MemorySegment value, MemorySegment point, float radius, MemorySegment output) {
+        check(intCall(spatialNavigable, value, point, radius, output));
+    }
+
+    private final MethodHandle spatialNavigableBatch;
+
+    public void spatialNavigableBatch(
+            MemorySegment value, MemorySegment points, long count, float radius, MemorySegment output) {
+        check(intCall(spatialNavigableBatch, value, points, count, radius, output));
+    }
+
+    private final MethodHandle spatialProject;
+
+    public void spatialProject(MemorySegment value, MemorySegment point, MemorySegment settings, MemorySegment output) {
+        check(intCall(spatialProject, value, point, settings, output));
+    }
+
+    private final MethodHandle spatialProjectBatch;
+
+    public void spatialProjectBatch(
+            MemorySegment value, MemorySegment points, long count, MemorySegment settings, MemorySegment output) {
+        check(intCall(spatialProjectBatch, value, points, count, settings, output));
+    }
+
+    private final MethodHandle spatialRandom;
+
+    public void spatialRandom(
+            MemorySegment value,
+            MemorySegment region,
+            long requested_count,
+            MemorySegment settings,
+            MemorySegment output,
+            MemorySegment count) {
+        check(intCall(spatialRandom, value, region, requested_count, settings, output, count));
+    }
+
     private final MethodHandle semanticCreate;
 
     public MemorySegment semanticCreate(Arena arena) {
@@ -588,7 +644,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 59;
+    private static final int REQUIRED_ABI_MINOR = 60;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -984,6 +1040,29 @@ public final class NativeFunctions {
         chunkLoadComplete = bind(linker, dispatch, NativeAbi.Api.CHUNK_LOAD_COMPLETE, ofInt(ADDRESS, ADDRESS));
         streamingCreate = bind(linker, dispatch, NativeAbi.Api.STREAMING_CREATE, ofInt(ADDRESS, ADDRESS));
         constraintCallbacks = bind(linker, dispatch, NativeAbi.Api.CONSTRAINT_CALLBACKS, ofInt(ADDRESS, ADDRESS));
+        volumeSpatialQueries = bind(linker, dispatch, NativeAbi.Api.VOLUME_SPATIAL_QUERIES, ofInt(ADDRESS, ADDRESS));
+        providerSpatialQueries =
+                bind(linker, dispatch, NativeAbi.Api.PROVIDER_SPATIAL_QUERIES, ofInt(ADDRESS, ADDRESS));
+        spatialDestroy = bind(linker, dispatch, NativeAbi.Api.SPATIAL_DESTROY, ofVoid(ADDRESS));
+        spatialNavigable =
+                bind(linker, dispatch, NativeAbi.Api.SPATIAL_NAVIGABLE, ofInt(ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
+        spatialNavigableBatch = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.SPATIAL_NAVIGABLE_BATCH,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, JAVA_FLOAT, ADDRESS));
+        spatialProject =
+                bind(linker, dispatch, NativeAbi.Api.SPATIAL_PROJECT, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        spatialProjectBatch = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.SPATIAL_PROJECT_BATCH,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        spatialRandom = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.SPATIAL_RANDOM,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS));
         semanticCreate = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_CREATE, ofInt(ADDRESS));
         semanticDestroy = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_DESTROY, ofVoid(ADDRESS));
         semanticPut = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_PUT, ofInt(ADDRESS, ADDRESS, ADDRESS));

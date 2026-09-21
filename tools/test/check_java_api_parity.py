@@ -60,6 +60,9 @@ def audit() -> dict:
         failures.extend(f"Use an import in {path.relative_to(JAVA)}: {name}" for name in matches)
 
     families = (
+        ("world/query/navigation_spatial_query.h", "world", {
+            "NavigationSpatialQuerySettings": ("SpatialQueryConfig", "SpatialQuerySetup", "SpatialQuerySettings"),
+        }, {"scratch": "scratchBudget"}),
         ("planning/semantic/navigation_semantic.h", "world", {
             "NavigationSemanticPolicySettings": ("SemanticPolicyConfig", "SemanticPolicySetup", "SemanticPolicySettings"),
         }, {}),
@@ -95,7 +98,7 @@ def audit() -> dict:
     if java_semantics != [x.upper() for x in native_semantics] or c_semantics != [(x.upper(),str(i)) for i,x in enumerate(native_semantics)]:
         failures.append("Semantic identities differ across C++/C/Java")
 
-    area_fields = {"id", "bounds"} | set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*(?:\{|;)",
+    area_fields = {"id", "bounds"} | set(re.findall(r"^\s*[\w:<>]+(?:\s*\*)?\s+(\w+)\s*(?:\{|;)",
         block(semantic_header, "struct NavAreaMetadata {", "[[nodiscard]]"), re.MULTILINE))
     area_java = source(JAVA / "navigation/world/SemanticArea.java")
     components = block(area_java, "public record SemanticArea(", ")")
@@ -173,7 +176,7 @@ def audit() -> dict:
         for native, (record, setup, abi) in definitions.items():
             # Policy fields precede the validation methods; initializer wrapping is immaterial.
             declarations = block(settings, f"struct {native} {{", "\n};").split("[[nodiscard]]", 1)[0]
-            fields = set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*(?:\{|;)", declarations, re.MULTILINE))
+            fields = set(re.findall(r"^\s*[\w:<>]+(?:\s*\*)?\s+(\w+)\s*(?:\{|;)", declarations, re.MULTILINE))
             record_source = source(JAVA / f"navigation/{package}/{record}.java")
             components = block(record_source, f"public record {record}(", ")")
             java_fields = set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", components))
@@ -206,6 +209,7 @@ def audit() -> dict:
                 if native_setters != java_fields:
                     failures.append("ChunkBuildSetup C++/Java setters differ")
             native_builders = {
+                "SpatialQuerySetup": "world/query/spatial_query_setup.h",
                 "SemanticPolicySetup": "planning/semantic/semantic_setup.h",
                 "SurfaceStreamingSetup": "engine/configuration/surface_streaming_setup.h",
                 "ResolutionSetup": "engine/configuration/resolution_setup.h",
@@ -214,7 +218,7 @@ def audit() -> dict:
             if setup in native_builders:
                 native_setup = source(NATIVE / native_builders[setup])
                 native_setters = set(re.findall(r"\b" + setup + r"\s*&\s*(\w+)\s*\(", native_setup))
-                if native_setters != java_fields:
+                if {aliases.get(field, field) for field in native_setters} != java_fields:
                     failures.append(f"{setup} C++/Java setters differ")
             c_fields = block(header, f"typedef struct Bts{abi} {{", f"}} Bts{abi};")
             for field in java_fields:
