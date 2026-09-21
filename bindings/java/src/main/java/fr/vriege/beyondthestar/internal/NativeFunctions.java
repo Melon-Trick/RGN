@@ -21,8 +21,100 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.56. */
+/** Strongly typed downcalls for ABI 1.57. */
 public final class NativeFunctions {
+    private final MethodHandle constraintCallbacks;
+
+    public void constraintCallbacks(MemorySegment owner, MemorySegment output) {
+        check(intCall(constraintCallbacks, owner, output));
+    }
+
+    private final MethodHandle providerInfo;
+
+    public void providerInfo(MemorySegment value, MemorySegment output) {
+        check(intCall(providerInfo, value, output));
+    }
+
+    private final MethodHandle providerQueryCapabilities;
+
+    public void providerQueryCapabilities(MemorySegment value, MemorySegment output) {
+        check(intCall(providerQueryCapabilities, value, output));
+    }
+
+    private final MethodHandle providerInspect;
+
+    public MemorySegment providerInspect(MemorySegment value, MemorySegment settings, Arena arena) {
+        return outputHandle(providerInspect, "provider_inspect", arena, value, settings);
+    }
+
+    private final MethodHandle providerCaptureConstraint;
+
+    public MemorySegment providerCaptureConstraint(MemorySegment value, MemorySegment path, Arena arena) {
+        return outputHandle(providerCaptureConstraint, "provider_capture_constraint", arena, value, path);
+    }
+
+    private final MethodHandle constraintDestroy;
+
+    public void constraintDestroy(MemorySegment value) {
+        voidCall(constraintDestroy, value);
+    }
+
+    private final MethodHandle constraintStamp;
+
+    public void constraintStamp(MemorySegment value, MemorySegment output) {
+        check(intCall(constraintStamp, value, output));
+    }
+
+    private final MethodHandle constraintContains;
+
+    public void constraintContains(MemorySegment value, MemorySegment point, MemorySegment output) {
+        check(intCall(constraintContains, value, point, output));
+    }
+
+    private final MethodHandle constraintPermitsSegment;
+
+    public void constraintPermitsSegment(
+            MemorySegment value, MemorySegment start, MemorySegment end, float radius, MemorySegment output) {
+        check(intCall(constraintPermitsSegment, value, start, end, radius, output));
+    }
+
+    private final MethodHandle constraintPreferredRoom;
+
+    public void constraintPreferredRoom(
+            MemorySegment value, MemorySegment point, float radius, float horizon, MemorySegment output) {
+        check(intCall(constraintPreferredRoom, value, point, radius, horizon, output));
+    }
+
+    private final MethodHandle providerEstimate;
+
+    public MemorySegment providerEstimate(MemorySegment value, MemorySegment query, Arena arena) {
+        return outputHandle(providerEstimate, "provider_estimate", arena, value, query);
+    }
+
+    private final MethodHandle estimateDestroy;
+
+    public void estimateDestroy(MemorySegment value) {
+        voidCall(estimateDestroy, value);
+    }
+
+    private final MethodHandle estimateInfo;
+
+    public void estimateInfo(MemorySegment value, MemorySegment output) {
+        check(intCall(estimateInfo, value, output));
+    }
+
+    private final MethodHandle estimatePath;
+
+    public MemorySegment estimatePath(MemorySegment value, Arena arena) {
+        return outputHandle(estimatePath, "estimate_path", arena, value);
+    }
+
+    private final MethodHandle estimateMessage;
+
+    public void estimateMessage(MemorySegment value, MemorySegment output, long capacity, MemorySegment count) {
+        check(intCall(estimateMessage, value, output, capacity, count));
+    }
+
     private final MethodHandle retainedBudgetCreate;
 
     public MemorySegment retainedBudgetCreate(long maximumBytes, Arena arena) {
@@ -380,7 +472,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 56;
+    private static final int REQUIRED_ABI_MINOR = 57;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -775,6 +867,33 @@ public final class NativeFunctions {
         chunkDestroy = bind(linker, dispatch, NativeAbi.Api.CHUNK_DESTROY, ofVoid(ADDRESS));
         chunkLoadComplete = bind(linker, dispatch, NativeAbi.Api.CHUNK_LOAD_COMPLETE, ofInt(ADDRESS, ADDRESS));
         streamingCreate = bind(linker, dispatch, NativeAbi.Api.STREAMING_CREATE, ofInt(ADDRESS, ADDRESS));
+        constraintCallbacks = bind(linker, dispatch, NativeAbi.Api.CONSTRAINT_CALLBACKS, ofInt(ADDRESS, ADDRESS));
+        providerInfo = bind(linker, dispatch, NativeAbi.Api.PROVIDER_INFO, ofInt(ADDRESS, ADDRESS));
+        providerQueryCapabilities =
+                bind(linker, dispatch, NativeAbi.Api.PROVIDER_QUERY_CAPABILITIES, ofInt(ADDRESS, ADDRESS));
+        providerInspect = bind(linker, dispatch, NativeAbi.Api.PROVIDER_INSPECT, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        providerCaptureConstraint =
+                bind(linker, dispatch, NativeAbi.Api.PROVIDER_CAPTURE_CONSTRAINT, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        constraintDestroy = bind(linker, dispatch, NativeAbi.Api.CONSTRAINT_DESTROY, ofVoid(ADDRESS));
+        constraintStamp = bind(linker, dispatch, NativeAbi.Api.CONSTRAINT_STAMP, ofInt(ADDRESS, ADDRESS));
+        constraintContains =
+                bind(linker, dispatch, NativeAbi.Api.CONSTRAINT_CONTAINS, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        constraintPermitsSegment = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.CONSTRAINT_PERMITS_SEGMENT,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
+        constraintPreferredRoom = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.CONSTRAINT_PREFERRED_ROOM,
+                ofInt(ADDRESS, ADDRESS, JAVA_FLOAT, JAVA_FLOAT, ADDRESS));
+        providerEstimate = bind(linker, dispatch, NativeAbi.Api.PROVIDER_ESTIMATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        estimateDestroy = bind(linker, dispatch, NativeAbi.Api.ESTIMATE_DESTROY, ofVoid(ADDRESS));
+        estimateInfo = bind(linker, dispatch, NativeAbi.Api.ESTIMATE_INFO, ofInt(ADDRESS, ADDRESS));
+        estimatePath = bind(linker, dispatch, NativeAbi.Api.ESTIMATE_PATH, ofInt(ADDRESS, ADDRESS));
+        estimateMessage =
+                bind(linker, dispatch, NativeAbi.Api.ESTIMATE_MESSAGE, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
         retainedBudgetCreate = bind(linker, dispatch, NativeAbi.Api.RETAINED_BUDGET_CREATE, ofInt(JAVA_LONG, ADDRESS));
         retainedBudgetDestroy = bind(linker, dispatch, NativeAbi.Api.RETAINED_BUDGET_DESTROY, ofVoid(ADDRESS));
         retainedBudgetInfo = bind(linker, dispatch, NativeAbi.Api.RETAINED_BUDGET_INFO, ofInt(ADDRESS, ADDRESS));

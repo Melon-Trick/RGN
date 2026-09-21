@@ -1,3 +1,17 @@
+## Services directs des providers — ABI 1.57, 21 septembre 2026
+
+Les métadonnées, capacités, inspection, estimations et oracles retenus passent
+par le provider réel. Les connexions guidées Java empruntent l’oracle natif sans
+upcalls par segment. Windows 161/161, minimal 100/100, Linux 137/137, Java complet
+sur les deux hôtes ; [preuves](../test/benchmarks/reports/provider-services-20260921/README.md).
+
+Suite : réparation autonome, services spatiaux/tactiques/sémantiques et suivi
+autonome, extensions d’inspection/oracle des providers hôtes, revue des consommateurs.
+La révision de cache d’un provider immuable peut être zéro ; sa génération de monde
+est distincte. Ground construit son oracle dans MotionPlan avec ses paramètres de
+support ; le port direct sans ces paramètres reste explicitement indisponible.
+Les paragraphes datés plus anciens conservent leur périmètre historique.
+
 ## Occlusion autonome — ABI 1.56, 21 septembre 2026
 
 Le propriétaire temporaire, son ledger et les primitives partagent leurs contrats

@@ -15,6 +15,17 @@ void writeCapabilities(const beyond_the_stars::QueryCapabilities& value,
 } // namespace
 
 extern "C" {
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_query_capabilities(
+    const BtsNavigationProvider* provider, BtsQueryCapabilities* output) {
+    using namespace beyond_the_stars::ffi_detail;
+    if (!provider || !provider->value || !validStructure(output, sizeof(*output)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid provider capabilities");
+    return protect([&] {
+        const auto owner = provider->value;
+        writeCapabilities(owner->queryCapabilities(), *output);
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_query_capabilities(uint64_t domain, BtsQueryCapabilities* output) {
     using namespace beyond_the_stars;

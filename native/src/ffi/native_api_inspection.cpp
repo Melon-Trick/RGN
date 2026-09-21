@@ -61,6 +61,20 @@ BtsNavigationStatus captureInspection(const BtsInspectionSettings* settings,
 extern "C" {
 
 BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_provider_inspect(const BtsNavigationProvider* provider,
+                                const BtsInspectionSettings* settings,
+                                BtsNavigationInspection** output) {
+    using namespace beyond_the_stars;
+    return ffi_detail::captureInspection(
+        settings, output, [&](const auto& request) -> std::optional<NavigationInspection> {
+            if (!provider || !provider->value)
+                return std::nullopt;
+            const auto owner = provider->value;
+            return owner->inspect(request);
+        });
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_volume_inspect(const BtsNavigationVolume* volume,
                               const BtsInspectionSettings* settings,
                               BtsNavigationInspection** output) {

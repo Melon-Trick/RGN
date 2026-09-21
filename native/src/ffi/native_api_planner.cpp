@@ -2,6 +2,7 @@
 #include <beyond_the_stars/engine/registry/compiled_query_pipeline.h>
 #include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
 #include <beyond_the_stars/engine/registry/navigation_registry_handles.h>
+#include <beyond_the_stars/ffi/copy_range.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/ffi/native_registry_helpers.h>
 #include <beyond_the_stars/ffi/retained_host_callback.h>
@@ -147,14 +148,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_planner_copy_name(
     const BtsNavigationPlanner* planner, char* output, size_t capacity, size_t* count) {
     if (!planner || !count || (!output && capacity))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid planner name output");
-    const auto& name = planner->value.name;
-    *count = name.size();
-    if (!output && capacity == 0)
-        return BTS_NAVIGATION_SUCCESS;
-    if (capacity < name.size())
-        return BTS_NAVIGATION_BUDGET_EXCEEDED;
-    std::copy(name.begin(), name.end(), output);
-    return BTS_NAVIGATION_SUCCESS;
+    return copyText(planner->value.name, output, capacity, count);
 }
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_planner_registry_create(BtsNavigationPlannerRegistry** output) {

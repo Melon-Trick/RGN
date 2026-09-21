@@ -26,6 +26,40 @@ int main(int argumentCount, char** arguments) {
     emit("pointer.size", sizeof(void*));
 
     if (!abi17) {
+        BTS_EMIT_OFFSET(BtsNativeApi, constraint_callbacks);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_info);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_query_capabilities);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_inspect);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_capture_constraint);
+        BTS_EMIT_OFFSET(BtsNativeApi, constraint_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, constraint_stamp);
+        BTS_EMIT_OFFSET(BtsNativeApi, constraint_contains);
+        BTS_EMIT_OFFSET(BtsNativeApi, constraint_permits_segment);
+        BTS_EMIT_OFFSET(BtsNativeApi, constraint_preferred_room);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_estimate);
+        BTS_EMIT_OFFSET(BtsNativeApi, estimate_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, estimate_info);
+        BTS_EMIT_OFFSET(BtsNativeApi, estimate_path);
+        BTS_EMIT_OFFSET(BtsNativeApi, estimate_message);
+        BTS_EMIT_SIZE(BtsProviderInfo);
+        BTS_EMIT_OFFSET(BtsProviderInfo, struct_size);
+        BTS_EMIT_OFFSET(BtsProviderInfo, struct_version);
+        BTS_EMIT_OFFSET(BtsProviderInfo, domain);
+        BTS_EMIT_OFFSET(BtsProviderInfo, bounds);
+        BTS_EMIT_OFFSET(BtsProviderInfo, revision);
+        BTS_EMIT_OFFSET(BtsProviderInfo, query_revision);
+        BTS_EMIT_OFFSET(BtsProviderInfo, valid);
+        BTS_EMIT_OFFSET(BtsProviderInfo, has_query_revision);
+        BTS_EMIT_SIZE(BtsEstimateInfo);
+        BTS_EMIT_OFFSET(BtsEstimateInfo, struct_size);
+        BTS_EMIT_OFFSET(BtsEstimateInfo, struct_version);
+        BTS_EMIT_OFFSET(BtsEstimateInfo, status);
+        BTS_EMIT_OFFSET(BtsEstimateInfo, cost);
+        BTS_EMIT_OFFSET(BtsEstimateInfo, endpoint);
+        BTS_EMIT_OFFSET(BtsEstimateInfo, endpoint_projection_tolerance);
+        BTS_EMIT_OFFSET(BtsEstimateInfo, has_path);
+        BTS_EMIT_OFFSET(BtsEstimateInfo, reserved);
+
         BTS_EMIT_SIZE(BtsPluginTransform);
         BTS_EMIT_OFFSET(BtsPluginTransform, translation);
         BTS_EMIT_OFFSET(BtsPluginTransform, forward);
@@ -791,6 +825,7 @@ int main(int argumentCount, char** arguments) {
     BTS_EMIT_OFFSET(BtsNavigationPathQuery, maximum_pitch_radians);
     BTS_EMIT_OFFSET(BtsNavigationPathQuery, allow_reverse);
     if (!abi17) {
+
         BTS_EMIT_OFFSET(BtsNavigationPathQuery, heuristic);
         BTS_EMIT_OFFSET(BtsNavigationPathQuery, connectivity);
         BTS_EMIT_OFFSET(BtsNavigationPathQuery, heuristic_weight);
@@ -851,6 +886,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNavigationAsyncQuery, maximum_runtime_milliseconds);
     }
     if (!abi17) {
+
         BTS_EMIT_SIZE(BtsRoutePreferences);
         BTS_EMIT_OFFSET(BtsMotionPlanSettings, routing);
         BTS_EMIT_OFFSET(BtsRoutePreferences, extra_clearance);
@@ -893,6 +929,7 @@ int main(int argumentCount, char** arguments) {
     BTS_EMIT_OFFSET(BtsMovementControllerSettings, look_ahead_distance);
     BTS_EMIT_OFFSET(BtsMovementControllerSettings, slowdown_distance);
     if (!abi17) {
+
         BTS_EMIT_SIZE(BtsMotionPlanSettings);
         BTS_EMIT_SIZE(BtsMotionPlanDiagnostics);
         BTS_EMIT_SIZE(BtsMotionPlanSegmentInfo);
@@ -945,6 +982,7 @@ int main(int argumentCount, char** arguments) {
     emit("BtsMovementState.size",
          abi17 ? offsetof(BtsMovementState, support) : sizeof(BtsMovementState));
     if (!abi17) {
+
         BTS_EMIT_OFFSET(BtsMovementState, support);
     }
     BTS_EMIT_OFFSET(BtsMovementState, position);
@@ -974,6 +1012,7 @@ int main(int argumentCount, char** arguments) {
     BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_generated_links);
     BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_fall_distance);
     if (!abi17) {
+
         BTS_EMIT_OFFSET(BtsGroundNavigationSettings, candidate_link_oversampling);
         BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_candidate_links);
         BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_rejected_link_diagnostics);
@@ -999,6 +1038,7 @@ int main(int argumentCount, char** arguments) {
     }
     emit("BtsGroundNavigationInfo.size", abi17 ? 80U : sizeof(BtsGroundNavigationInfo));
     if (!abi17) {
+
         BTS_EMIT_OFFSET(BtsGroundNavigationInfo, geometry_nanoseconds);
         BTS_EMIT_OFFSET(BtsGroundNavigationInfo, rasterization_nanoseconds);
         BTS_EMIT_OFFSET(BtsGroundNavigationInfo, regions_nanoseconds);
@@ -1033,6 +1073,7 @@ int main(int argumentCount, char** arguments) {
     BTS_EMIT_OFFSET(BtsGroundDebugLink, flags);
 
     if (!abi17) {
+
         BTS_EMIT_SIZE(BtsNavigationEngineHandle);
         BTS_EMIT_OFFSET(BtsNavigationEngineHandle, index);
         BTS_EMIT_OFFSET(BtsNavigationEngineHandle, generation);
@@ -1115,6 +1156,7 @@ int main(int argumentCount, char** arguments) {
     }
 
     if (!abi17) {
+
         BTS_EMIT_OFFSET(BtsInspectionSettings, maximum_work_items);
         BTS_EMIT_OFFSET(BtsInspectionSettings, maximum_scratch_bytes);
         BTS_EMIT_SIZE(BtsQueryCapabilities);
@@ -1252,6 +1294,7 @@ int main(int argumentCount, char** arguments) {
     BTS_EMIT_OFFSET(BtsNativeApi, ground_debug_get_polygon);
     BTS_EMIT_OFFSET(BtsNativeApi, ground_debug_get_link);
     if (!abi17) {
+
         BTS_EMIT_OFFSET(BtsNativeApi, engine_create);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_destroy);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_add_volume);

@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
 #include <beyond_the_stars/engine/registry/navigation_motion_model_registry.h>
+#include <beyond_the_stars/ffi/copy_range.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/ffi/native_registry_helpers.h>
 #include <beyond_the_stars/ffi/retained_host_callback.h>
@@ -115,14 +116,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_copy_name(const BtsMotionMo
                                                                size_t* count) {
     if (!model || !model->value || !count || (!output && capacity))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid model name output");
-    const auto name = model->value->name();
-    *count = name.size();
-    if (!output && capacity == 0)
-        return BTS_NAVIGATION_SUCCESS;
-    if (capacity < name.size())
-        return BTS_NAVIGATION_BUDGET_EXCEEDED;
-    std::copy(name.begin(), name.end(), output);
-    return BTS_NAVIGATION_SUCCESS;
+    return copyText(model->value->name(), output, capacity, count);
 }
 void BTS_NATIVE_CALL bts_motion_model_destroy(BtsMotionModel* model) {
     delete model;

@@ -2,8 +2,36 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.56. */
+/** Canonical 64-bit memory contract for native ABI 1.57. */
 public final class NativeAbi {
+    public static final class ProviderInfo {
+        private ProviderInfo() {}
+
+        public static final int SIZE = 64;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long DOMAIN = 8;
+        public static final long BOUNDS = 16;
+        public static final long REVISION = 40;
+        public static final long QUERY_REVISION = 48;
+        public static final long VALID = 56;
+        public static final long HAS_QUERY_REVISION = 60;
+    }
+
+    public static final class EstimateInfo {
+        private EstimateInfo() {}
+
+        public static final int SIZE = 40;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long STATUS = 8;
+        public static final long COST = 12;
+        public static final long ENDPOINT = 16;
+        public static final long ENDPOINT_PROJECTION_TOLERANCE = 28;
+        public static final long HAS_PATH = 32;
+        public static final long RESERVED = 36;
+    }
+
     public static final class Transform {
         private Transform() {}
 
@@ -774,7 +802,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 2384;
+        public static final int NATIVE_API = 2504;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -1066,6 +1094,22 @@ public final class NativeAbi {
     }
 
     public static final class Api {
+        public static final long CONSTRAINT_CALLBACKS = 2496;
+        public static final long PROVIDER_INFO = 2384;
+        public static final long PROVIDER_QUERY_CAPABILITIES = 2392;
+        public static final long PROVIDER_INSPECT = 2400;
+        public static final long PROVIDER_CAPTURE_CONSTRAINT = 2408;
+        public static final long CONSTRAINT_DESTROY = 2416;
+        public static final long CONSTRAINT_STAMP = 2424;
+        public static final long CONSTRAINT_CONTAINS = 2432;
+        public static final long CONSTRAINT_PERMITS_SEGMENT = 2440;
+        public static final long CONSTRAINT_PREFERRED_ROOM = 2448;
+        public static final long PROVIDER_ESTIMATE = 2456;
+        public static final long ESTIMATE_DESTROY = 2464;
+        public static final long ESTIMATE_INFO = 2472;
+        public static final long ESTIMATE_PATH = 2480;
+        public static final long ESTIMATE_MESSAGE = 2488;
+
         public static final long RETAINED_BUDGET_CREATE = 2304;
         public static final long RETAINED_BUDGET_DESTROY = 2312;
         public static final long RETAINED_BUDGET_INFO = 2320;
@@ -2091,6 +2135,39 @@ public final class NativeAbi {
                 entry("BtsPluginTransform.translation", Transform.TRANSLATION),
                 entry("BtsPluginTransform.forward", Transform.FORWARD),
                 entry("BtsPluginTransform.up", Transform.UP),
+                entry("BtsNativeApi.constraint_callbacks", Api.CONSTRAINT_CALLBACKS),
+                entry("BtsNativeApi.provider_info", Api.PROVIDER_INFO),
+                entry("BtsNativeApi.provider_query_capabilities", Api.PROVIDER_QUERY_CAPABILITIES),
+                entry("BtsNativeApi.provider_inspect", Api.PROVIDER_INSPECT),
+                entry("BtsNativeApi.provider_capture_constraint", Api.PROVIDER_CAPTURE_CONSTRAINT),
+                entry("BtsNativeApi.constraint_destroy", Api.CONSTRAINT_DESTROY),
+                entry("BtsNativeApi.constraint_stamp", Api.CONSTRAINT_STAMP),
+                entry("BtsNativeApi.constraint_contains", Api.CONSTRAINT_CONTAINS),
+                entry("BtsNativeApi.constraint_permits_segment", Api.CONSTRAINT_PERMITS_SEGMENT),
+                entry("BtsNativeApi.constraint_preferred_room", Api.CONSTRAINT_PREFERRED_ROOM),
+                entry("BtsNativeApi.provider_estimate", Api.PROVIDER_ESTIMATE),
+                entry("BtsNativeApi.estimate_destroy", Api.ESTIMATE_DESTROY),
+                entry("BtsNativeApi.estimate_info", Api.ESTIMATE_INFO),
+                entry("BtsNativeApi.estimate_path", Api.ESTIMATE_PATH),
+                entry("BtsNativeApi.estimate_message", Api.ESTIMATE_MESSAGE),
+                entry("BtsProviderInfo.size", ProviderInfo.SIZE),
+                entry("BtsProviderInfo.struct_size", ProviderInfo.STRUCT_SIZE),
+                entry("BtsProviderInfo.struct_version", ProviderInfo.STRUCT_VERSION),
+                entry("BtsProviderInfo.domain", ProviderInfo.DOMAIN),
+                entry("BtsProviderInfo.bounds", ProviderInfo.BOUNDS),
+                entry("BtsProviderInfo.revision", ProviderInfo.REVISION),
+                entry("BtsProviderInfo.query_revision", ProviderInfo.QUERY_REVISION),
+                entry("BtsProviderInfo.valid", ProviderInfo.VALID),
+                entry("BtsProviderInfo.has_query_revision", ProviderInfo.HAS_QUERY_REVISION),
+                entry("BtsEstimateInfo.size", EstimateInfo.SIZE),
+                entry("BtsEstimateInfo.struct_size", EstimateInfo.STRUCT_SIZE),
+                entry("BtsEstimateInfo.struct_version", EstimateInfo.STRUCT_VERSION),
+                entry("BtsEstimateInfo.status", EstimateInfo.STATUS),
+                entry("BtsEstimateInfo.cost", EstimateInfo.COST),
+                entry("BtsEstimateInfo.endpoint", EstimateInfo.ENDPOINT),
+                entry("BtsEstimateInfo.endpoint_projection_tolerance", EstimateInfo.ENDPOINT_PROJECTION_TOLERANCE),
+                entry("BtsEstimateInfo.has_path", EstimateInfo.HAS_PATH),
+                entry("BtsEstimateInfo.reserved", EstimateInfo.RESERVED),
                 entry("BtsNativeApi.retained_budget_create", Api.RETAINED_BUDGET_CREATE),
                 entry("BtsNativeApi.retained_budget_destroy", Api.RETAINED_BUDGET_DESTROY),
                 entry("BtsNativeApi.retained_budget_info", Api.RETAINED_BUDGET_INFO),

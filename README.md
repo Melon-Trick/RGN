@@ -1,3 +1,6 @@
+Retained providers expose metadata, capabilities, inspection, estimates and native collision oracles.
+See [the shared service contract](docs/provider_services.md).
+
 Autonomous dynamic occlusion, shared shapes and retained budgets are available in C++/C/Java.
 See [the ownership contract](docs/dynamic_occlusion.md).
 

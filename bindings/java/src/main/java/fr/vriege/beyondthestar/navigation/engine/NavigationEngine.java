@@ -471,17 +471,12 @@ public final class NavigationEngine extends NativeResource {
             if (collision == null) {
                 nativeFunctions().engineConnectRegions(handle(), connection, output);
             } else {
-                NativeTrajectoryConstraint callbacks = new NativeTrajectoryConstraint(arena, collision);
-                withBorrowedHandle(current -> {
-                    try {
-                        nativeFunctions()
-                                .engineConnectGuidedRegions(
-                                        current, connection, callbacks.descriptor(), radius, output);
-                    } finally {
-                        callbacks.rethrowFailure();
-                    }
-                    return null;
-                });
+                withBorrowedHandle(current ->
+                        NativeTrajectoryConstraint.execute(nativeFunctions(), arena, collision, descriptor -> {
+                            nativeFunctions()
+                                    .engineConnectGuidedRegions(current, connection, descriptor, radius, output);
+                            return null;
+                        }));
             }
             return output.get(JAVA_LONG, 0);
         }

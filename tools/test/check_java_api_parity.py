@@ -82,6 +82,15 @@ def audit() -> dict:
         }, {}),
     )
     configurations = {}
+    native_statuses = re.findall(r"^\s+(\w+)\s*,?\s*$", block(
+        source(NATIVE / "planning/core/navigation_pathing_types.h"), "enum class PathStatus {", "};"), re.MULTILINE)
+    expected_statuses = [re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper() for name in native_statuses]
+    java_statuses = re.findall(r"^\s+([A-Z_]+)\s*[,;]?\s*$",
+        source(JAVA / "navigation/query/PathResultStatus.java"), re.MULTILINE)
+    c_statuses = re.findall(r"BTS_PATH_(\w+)\s*=\s*(\d+)", block(
+        header, "typedef enum BtsPathResultStatus {", "} BtsPathResultStatus;"))
+    if java_statuses != expected_statuses or c_statuses != [(name, str(i)) for i, name in enumerate(expected_statuses)]:
+        failures.append("Exact path result statuses differ across C++/C/Java")
     for native, filename, abi in (("NavigationShape", "navigation_shape.h", "AvoidanceShape"),
                                   ("NavigationTransform", "navigation_transform.h", "PluginTransform")):
         declarations = block(source(NATIVE / "navigation/foundation" / filename), f"struct {native} {{", "[[nodiscard]]")

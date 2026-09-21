@@ -2,8 +2,21 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
 
 #include <span>
+#include <string_view>
 
 namespace beyond_the_stars::ffi_detail {
+template <class Count>
+BtsNavigationStatus copyText(std::string_view text, char* output, Count capacity, Count* count) {
+    if (!count || (!output && capacity))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid text buffer");
+    *count = static_cast<Count>(text.size());
+    if (!output && capacity == 0)
+        return BTS_NAVIGATION_SUCCESS;
+    if (capacity < text.size())
+        return BTS_NAVIGATION_BUDGET_EXCEEDED;
+    std::copy(text.begin(), text.end(), output);
+    return BTS_NAVIGATION_SUCCESS;
+}
 template <class T>
 bool validBuffer(const T* data, uint64_t count) {
     return (data || count == 0) && count <= std::numeric_limits<std::size_t>::max() / sizeof(T);

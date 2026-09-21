@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.navigation.trajectory.RetainedTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
@@ -14,6 +15,7 @@ import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.invoke.MethodHandles;
 import java.util.Objects;
+import java.util.function.Function;
 
 /** Synchronous ABI adapter; all upcalls expire with the caller's confined arena.
  * Restricted FFM access is confined here: native supplies stack pointers of compiler-verified
@@ -21,6 +23,27 @@ import java.util.Objects;
  */
 @SuppressWarnings("restricted")
 public final class NativeTrajectoryConstraint {
+    /** Uses a borrowed native descriptor directly for native oracles; host oracles use scoped upcalls. */
+    public static <T> T execute(
+            NativeFunctions runtime,
+            Arena arena,
+            TrajectoryConstraint constraint,
+            Function<MemorySegment, T> operation) {
+        if (constraint instanceof RetainedTrajectoryConstraint nativeConstraint) {
+            return nativeConstraint.borrow(runtime, owner -> {
+                var view = NativeMemory.structure(arena, NativeAbi.Size.TRAJECTORY_CONSTRAINT);
+                runtime.constraintCallbacks(owner, view);
+                return operation.apply(view);
+            });
+        }
+        var callbacks = new NativeTrajectoryConstraint(arena, constraint);
+        try {
+            return operation.apply(callbacks.descriptor());
+        } finally {
+            callbacks.rethrowFailure();
+        }
+    }
+
     private final TrajectoryConstraint constraint;
     private final MemorySegment descriptor;
     private Throwable failure;

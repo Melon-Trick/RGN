@@ -27,6 +27,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_resolution.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_modifiers.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_occlusion.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_provider_services.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_chunk.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_archive.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_connectivity.cpp"

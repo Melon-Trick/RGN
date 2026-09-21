@@ -105,6 +105,15 @@ final class JavaGuidedLinkTest {
             check(
                     engine.connectGuided(link, collision, 0.2F) == first + 1,
                     "all rejected callbacks must leave the graph unchanged and permit retry");
+            try (var coverage =
+                            sdk.createVolume(VolumeConfig.defaults(new Bounds3(Vec3.ZERO, new Vec3(6, 2, 2)), .5F));
+                    var provider = coverage.captureProvider();
+                    var path = provider.findPath(entry, exit);
+                    var nativeOracle = provider.captureMotionConstraint(path)) {
+                check(
+                        engine.connectGuided(link, nativeOracle, .2F) == first + 2,
+                        "retained native oracle uses the same guided validator");
+            }
             try (var limited =
                     sdk.createNavigationEngine(NavigationEngineConfig.defaults().withMaximumRetainedBytes(8192))) {
                 var limitedFrom = limited.addVolume(left);

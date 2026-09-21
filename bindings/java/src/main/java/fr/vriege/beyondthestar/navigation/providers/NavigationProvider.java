@@ -1,23 +1,103 @@
 package fr.vriege.beyondthestar.navigation.providers;
 
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeHandles;
+import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
+import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
 import fr.vriege.beyondthestar.internal.NativeVolumeView;
+import fr.vriege.beyondthestar.navigation.inspection.InspectableNavigation;
+import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
+import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
+import fr.vriege.beyondthestar.navigation.query.PathEstimate;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
 import fr.vriege.beyondthestar.navigation.query.QueryableNavigation;
+import fr.vriege.beyondthestar.navigation.trajectory.RetainedTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.world.VolumeQueryView;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
+import java.util.OptionalLong;
 import java.util.function.Function;
 
 /** Retained native provider, queryable directly or registered in an Engine. */
 @SuppressWarnings("exports")
-public final class NavigationProvider extends NativeResource implements QueryableNavigation {
+public final class NavigationProvider extends NativeResource implements QueryableNavigation, InspectableNavigation {
+    /** Provider declaration. Revision fields are coherence tokens, not route certificates.
+     * @param domain domain identity
+     * @param bounds world bounds
+     * @param valid native validity
+     * @param revision ordinary revision
+     * @param queryRevision checked cache revision; empty means unavailable */
+    public record Info(long domain, Bounds3 bounds, boolean valid, long revision, OptionalLong queryRevision) {}
+
+    /** Reads the provider's own declaration without inferring it from its domain.
+     * @return metadata */
+    public Info info() {
+        return withBorrowedHandle(owner -> {
+            try (var arena = Arena.ofConfined()) {
+                var out = NativeMemory.structure(arena, NativeAbi.ProviderInfo.SIZE);
+                nativeFunctions().providerInfo(owner, out);
+                return new Info(
+                        out.get(JAVA_LONG, NativeAbi.ProviderInfo.DOMAIN),
+                        new Bounds3(
+                                NativeMemory.readVec3(out, NativeAbi.ProviderInfo.BOUNDS),
+                                NativeMemory.readVec3(out, NativeAbi.ProviderInfo.BOUNDS + NativeAbi.Size.VEC3)),
+                        out.get(JAVA_INT, NativeAbi.ProviderInfo.VALID) != 0,
+                        out.get(JAVA_LONG, NativeAbi.ProviderInfo.REVISION),
+                        out.get(JAVA_INT, NativeAbi.ProviderInfo.HAS_QUERY_REVISION) == 0
+                                ? OptionalLong.empty()
+                                : OptionalLong.of(out.get(JAVA_LONG, NativeAbi.ProviderInfo.QUERY_REVISION)));
+            }
+        });
+    }
+    /** Reads effective query capabilities.
+     * @return native declaration */
+    public QueryCapabilities queryCapabilities() {
+        return withBorrowedHandle(owner ->
+                NativeQueryCapabilities.read((out, arena) -> nativeFunctions().providerQueryCapabilities(owner, out)));
+    }
+    /** Captures common debug primitives with explicit budgets and availability.
+     * @param config layers and budgets
+     * @return immutable inspection */
+    public NavigationInspection inspect(InspectionConfig config) {
+        return withBorrowedHandle(owner -> NativeInspection.capture(
+                nativeFunctions(),
+                config,
+                (request, arena) -> nativeFunctions().providerInspect(owner, request, arena)));
+    }
+    /** Retains a matching geometric oracle; unsupported or stale paths report NOT_SUPPORTED.
+     * @param path route whose exact source generation is required
+     * @return independent native oracle, to close explicitly */
+    public RetainedTrajectoryConstraint captureMotionConstraint(NavigationPath path) {
+        return withBorrowedHandle(owner -> path.borrow(
+                nativeFunctions(),
+                route -> NativeHandles.create(
+                        arena -> nativeFunctions().providerCaptureConstraint(owner, route, arena),
+                        value -> new RetainedTrajectoryConstraint(nativeFunctions(), value),
+                        nativeFunctions()::constraintDestroy)));
+    }
+    /** Estimates a route through the provider's native estimator.
+     * @param query endpoints and complete query policy
+     * @return independent estimate, to close explicitly */
+    public PathEstimate estimatePath(PathQuery query) {
+        return withBorrowedHandle(owner -> NativeQueries.execute(
+                nativeFunctions(),
+                query,
+                (request, arena) -> NativeHandles.adopt(
+                        nativeFunctions().providerEstimate(owner, request, arena),
+                        value -> new PathEstimate(nativeFunctions(), value),
+                        nativeFunctions()::estimateDestroy)));
+    }
     /** Infrastructure constructor.
      * @param functions native runtime
      * @param handle owned provider

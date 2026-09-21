@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 56,
+    BTS_NATIVE_ABI_VERSION_MINOR = 57,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -3359,6 +3359,87 @@ bts_navigation_occlusion_info(const BtsNavigationOcclusion* value, BtsOcclusionI
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_occlusion_copy_voxels(
     const BtsNavigationOcclusion* value, BtsInt3* output, uint64_t capacity, uint64_t* count);
 
+/** ABI 1.57: direct provider contracts and independently retained immutable oracles.
+ * No domain capabilities are inferred. A missing constraint reports NOT_SUPPORTED.
+ * Estimate query failures are data (BtsEstimateInfo.status); ABI failures return a status.
+ * Inspection uses the existing explicit availability/status contract. */
+typedef struct BtsRetainedConstraint BtsRetainedConstraint;
+typedef struct BtsNavigationEstimate BtsNavigationEstimate;
+typedef struct BtsProviderInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t domain;
+    BtsAabb bounds;
+    uint64_t revision;
+    uint64_t query_revision;
+    uint32_t valid;
+    uint32_t has_query_revision;
+} BtsProviderInfo;
+/** Exact PathStatus values shared by estimates and route repair. */
+typedef enum BtsPathResultStatus {
+    BTS_PATH_SUCCESS = 0,
+    BTS_PATH_PARTIAL = 1,
+    BTS_PATH_NO_PATH = 2,
+    BTS_PATH_INVALID_REQUEST = 3,
+    BTS_PATH_BUDGET_EXCEEDED = 4,
+    BTS_PATH_STALE_VOLUME = 5,
+    BTS_PATH_CANCELLED = 6,
+    BTS_PATH_TIMED_OUT = 7
+} BtsPathResultStatus;
+typedef struct BtsEstimateInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint32_t status;
+    float cost;
+    BtsVec3 endpoint;
+    float endpoint_projection_tolerance;
+    uint32_t has_path;
+    uint32_t reserved;
+} BtsEstimateInfo;
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_provider_info(const BtsNavigationProvider* value, BtsProviderInfo* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_query_capabilities(
+    const BtsNavigationProvider* value, BtsQueryCapabilities* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_provider_inspect(const BtsNavigationProvider* value,
+                                const BtsInspectionSettings* settings,
+                                BtsNavigationInspection** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_provider_capture_constraint(const BtsNavigationProvider* value,
+                                           const BtsNavigationPath* path,
+                                           BtsRetainedConstraint** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_constraint_destroy(BtsRetainedConstraint* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_constraint_stamp(
+    const BtsRetainedConstraint* value, BtsTrajectoryConstraintStamp* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_constraint_contains(
+    const BtsRetainedConstraint* value, const BtsVec3* point, uint32_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_constraint_permits_segment(const BtsRetainedConstraint* value,
+                                          const BtsVec3* start,
+                                          const BtsVec3* end,
+                                          float radius,
+                                          uint32_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_constraint_preferred_room(const BtsRetainedConstraint* value,
+                                         const BtsVec3* point,
+                                         float radius,
+                                         float horizon,
+                                         float* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_provider_estimate(const BtsNavigationProvider* value,
+                                 const BtsNavigationPathQuery* query,
+                                 BtsNavigationEstimate** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_estimate_destroy(BtsNavigationEstimate* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_estimate_info(const BtsNavigationEstimate* value, BtsEstimateInfo* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_estimate_path(const BtsNavigationEstimate* value, BtsNavigationPath** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_estimate_message(
+    const BtsNavigationEstimate* value, char* output, uint64_t capacity, uint64_t* count);
+
+/** Borrowed callback view; keep the owner alive and serialize its destruction throughout use. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_constraint_callbacks(
+    const BtsRetainedConstraint* value, BtsTrajectoryConstraint* output);
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -4116,6 +4197,49 @@ typedef struct BtsNativeApi {
                                                                 BtsInt3* output,
                                                                 uint64_t capacity,
                                                                 uint64_t* count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_info)(const BtsNavigationProvider* value,
+                                                        BtsProviderInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_query_capabilities)(
+        const BtsNavigationProvider* value, BtsQueryCapabilities* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_inspect)(const BtsNavigationProvider* value,
+                                                           const BtsInspectionSettings* settings,
+                                                           BtsNavigationInspection** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_capture_constraint)(
+        const BtsNavigationProvider* value,
+        const BtsNavigationPath* path,
+        BtsRetainedConstraint** output);
+    void(BTS_NATIVE_CALL* constraint_destroy)(BtsRetainedConstraint* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* constraint_stamp)(const BtsRetainedConstraint* value,
+                                                           BtsTrajectoryConstraintStamp* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* constraint_contains)(const BtsRetainedConstraint* value,
+                                                              const BtsVec3* point,
+                                                              uint32_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* constraint_permits_segment)(
+        const BtsRetainedConstraint* value,
+        const BtsVec3* start,
+        const BtsVec3* end,
+        float radius,
+        uint32_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* constraint_preferred_room)(
+        const BtsRetainedConstraint* value,
+        const BtsVec3* point,
+        float radius,
+        float horizon,
+        float* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_estimate)(const BtsNavigationProvider* value,
+                                                            const BtsNavigationPathQuery* query,
+                                                            BtsNavigationEstimate** output);
+    void(BTS_NATIVE_CALL* estimate_destroy)(BtsNavigationEstimate* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* estimate_info)(const BtsNavigationEstimate* value,
+                                                        BtsEstimateInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* estimate_path)(const BtsNavigationEstimate* value,
+                                                        BtsNavigationPath** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* estimate_message)(const BtsNavigationEstimate* value,
+                                                           char* output,
+                                                           uint64_t capacity,
+                                                           uint64_t* count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* constraint_callbacks)(const BtsRetainedConstraint*,
+                                                               BtsTrajectoryConstraint*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

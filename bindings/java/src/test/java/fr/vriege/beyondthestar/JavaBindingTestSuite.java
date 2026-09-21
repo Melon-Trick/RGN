@@ -52,6 +52,7 @@ public final class JavaBindingTestSuite {
         JavaResolutionTest.run();
         JavaModifiersTest.run();
         JavaOcclusionTest.run();
+        JavaProviderServicesTest.run();
         JavaArchiveTest.run();
         JavaConnectivityTest.run();
         System.out.println("BeyondTheStars Java binding test suite passed");
