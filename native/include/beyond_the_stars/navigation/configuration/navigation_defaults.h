@@ -11,6 +11,16 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace runtime::navigator {
+inline constexpr float maximumInterVolumeGap = BTS_CONFIG_RUNTIME_NAVIGATOR_MAXIMUM_INTER_VOLUME_GAP;
+inline constexpr float arrivalDistance = BTS_CONFIG_RUNTIME_NAVIGATOR_ARRIVAL_DISTANCE;
+inline constexpr float trackedTargetRepathDistance = BTS_CONFIG_RUNTIME_NAVIGATOR_TRACKED_TARGET_REPATH_DISTANCE;
+inline constexpr float replanCheckInterval = BTS_CONFIG_RUNTIME_NAVIGATOR_REPLAN_CHECK_INTERVAL;
+inline constexpr std::uint64_t maximumReplans = BTS_CONFIG_RUNTIME_NAVIGATOR_MAXIMUM_REPLANS;
+inline constexpr int queryPriority = BTS_CONFIG_RUNTIME_NAVIGATOR_QUERY_PRIORITY;
+inline constexpr std::uint64_t maximumQueryRuntime = BTS_CONFIG_RUNTIME_NAVIGATOR_MAXIMUM_QUERY_RUNTIME;
+} // namespace runtime::navigator
+
 namespace trajectory::tracking {
 inline constexpr float maximumDeviation = BTS_CONFIG_TRAJECTORY_TRACKING_MAXIMUM_DEVIATION;
 inline constexpr float targetMovementThreshold = BTS_CONFIG_TRAJECTORY_TRACKING_TARGET_MOVEMENT_THRESHOLD;

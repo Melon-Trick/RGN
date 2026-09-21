@@ -4,6 +4,13 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 
 | Key | Type | Default | Range | Unit | Class | Description |
 |---|---:|---:|---:|---|---|---|
+| `runtime.navigator.maximumInterVolumeGap` | float | `0.0` | - | world_unit | setting | Native autonomous navigator maximumInterVolumeGap. |
+| `runtime.navigator.arrivalDistance` | float | `0.25` | - | world_unit | setting | Native autonomous navigator arrivalDistance. |
+| `runtime.navigator.trackedTargetRepathDistance` | float | `1.0` | - | world_unit | setting | Native autonomous navigator trackedTargetRepathDistance. |
+| `runtime.navigator.replanCheckInterval` | float | `0.25` | - | seconds | setting | Native autonomous navigator replanCheckInterval. |
+| `runtime.navigator.maximumReplans` | uint64 | `32` | - | count | setting | Native autonomous navigator maximumReplans. |
+| `runtime.navigator.queryPriority` | int32 | `0` | - | count | setting | Native autonomous navigator queryPriority. |
+| `runtime.navigator.maximumQueryRuntime` | uint64 | `50` | - | ms | setting | Native autonomous navigator maximumQueryRuntime. |
 | `trajectory.tracking.maximumDeviation` | float | `1.0` | - | world_unit | setting | Native trajectory tracking maximumDeviation; projection is discrete and bounded. |
 | `trajectory.tracking.targetMovementThreshold` | float | `0.25` | - | world_unit | setting | Native trajectory tracking targetMovementThreshold; projection is discrete and bounded. |
 | `trajectory.tracking.projectionSpacing` | float | `0.25` | - | world_unit | setting | Native trajectory tracking projectionSpacing; projection is discrete and bounded. |

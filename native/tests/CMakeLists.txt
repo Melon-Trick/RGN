@@ -518,3 +518,9 @@ target_include_directories(beyond-the-stars.tracker-api PRIVATE "${PROJECT_SOURC
 target_link_libraries(beyond-the-stars.tracker-api PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.tracker-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
+beyond_the_stars_native_test(beyond-the-stars.navigator-api navigator_api_tests.cpp)
+target_include_directories(beyond-the-stars.navigator-api PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_link_libraries(beyond-the-stars.navigator-api PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.navigator-api PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")

@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 64,
+    BTS_NATIVE_ABI_VERSION_MINOR = 65,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -3943,6 +3943,137 @@ bts_navigation_tracker_info(const BtsTrajectoryTracker* tracker, BtsTrajectoryTr
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_tracker_reset(BtsTrajectoryTracker* tracker);
 
+/** ABI 1.65: native autonomous Volume navigation over retained world/scheduler/modifiers.
+ * Single gameplay owner; update with observed motion. No physics or key input is simulated. */
+typedef struct BtsNavigator BtsNavigator;
+typedef struct BtsNavigatorEvents BtsNavigatorEvents;
+typedef enum BtsNavigationMoveState {
+    BTS_MOVE_IDLE = 0,
+    BTS_MOVE_AWAITING_PATH = 1,
+    BTS_MOVE_MOVING = 2,
+    BTS_MOVE_HOLDING = 3,
+    BTS_MOVE_SUCCEEDED = 4,
+    BTS_MOVE_FAILED = 5,
+    BTS_MOVE_CANCELLED = 6
+} BtsNavigationMoveState;
+typedef enum BtsNavigationMoveEventType {
+    BTS_MOVE_EVENT_REQUESTED = 0,
+    BTS_MOVE_EVENT_PATH_READY = 1,
+    BTS_MOVE_EVENT_REPLANNING = 2,
+    BTS_MOVE_EVENT_DESTINATION_REACHED = 3,
+    BTS_MOVE_EVENT_COMPLETED = 4,
+    BTS_MOVE_EVENT_FAILED = 5,
+    BTS_MOVE_EVENT_CANCELLED = 6
+} BtsNavigationMoveEventType;
+typedef enum BtsNavigatorRequestKind {
+    BTS_NAVIGATOR_MOVE_TO = 0,
+    BTS_NAVIGATOR_MOVE_THROUGH = 1,
+    BTS_NAVIGATOR_TRACK = 2
+} BtsNavigatorRequestKind;
+typedef struct BtsNavigationMoveSettings {
+    uint32_t struct_size, struct_version;
+    const BtsNavigationPathQuery* query;
+    const BtsUsagePolicy* usage;
+    float maximum_inter_volume_gap, arrival_distance, tracked_target_repath_distance,
+        replan_check_interval;
+    int32_t query_priority;
+    uint32_t reserved;
+    uint64_t maximum_replans, maximum_query_runtime_ms;
+} BtsNavigationMoveSettings;
+#define BTS_NAVIGATION_MOVE_SETTINGS_INIT                                                          \
+    {sizeof(BtsNavigationMoveSettings),                                                            \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     BTS_CONFIG_RUNTIME_NAVIGATOR_MAXIMUM_INTER_VOLUME_GAP,                                        \
+     BTS_CONFIG_RUNTIME_NAVIGATOR_ARRIVAL_DISTANCE,                                                \
+     BTS_CONFIG_RUNTIME_NAVIGATOR_TRACKED_TARGET_REPATH_DISTANCE,                                  \
+     BTS_CONFIG_RUNTIME_NAVIGATOR_REPLAN_CHECK_INTERVAL,                                           \
+     BTS_CONFIG_RUNTIME_NAVIGATOR_QUERY_PRIORITY,                                                  \
+     0,                                                                                            \
+     BTS_CONFIG_RUNTIME_NAVIGATOR_MAXIMUM_REPLANS,                                                 \
+     BTS_CONFIG_RUNTIME_NAVIGATOR_MAXIMUM_QUERY_RUNTIME}
+typedef struct BtsNavigatorInfo {
+    uint32_t struct_size, struct_version, state, reserved;
+    uint64_t request;
+} BtsNavigatorInfo;
+#define BTS_NAVIGATOR_INFO_INIT                                                                    \
+    {sizeof(BtsNavigatorInfo), BTS_NATIVE_STRUCT_VERSION_1, BTS_MOVE_IDLE, 0, 0}
+typedef struct BtsNavigatorOutput {
+    uint32_t struct_size, struct_version, state, reserved;
+    uint64_t request;
+    BtsMovementCommand movement;
+    BtsVec3 destination;
+    uint32_t reserved2;
+    uint64_t destinations_remaining, replan_count;
+} BtsNavigatorOutput;
+#define BTS_NAVIGATOR_OUTPUT_INIT                                                                  \
+    {sizeof(BtsNavigatorOutput),                                                                   \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_MOVE_IDLE,                                                                                \
+     0,                                                                                            \
+     0,                                                                                            \
+     BTS_MOVEMENT_COMMAND_INIT,                                                                    \
+     {0, 0, 0},                                                                                    \
+     0,                                                                                            \
+     0,                                                                                            \
+     0}
+typedef struct BtsNavigationMoveEvent {
+    uint32_t type, path_status;
+    uint64_t request;
+    BtsVec3 destination;
+    uint32_t reserved;
+} BtsNavigationMoveEvent;
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_navigator_create(const BtsNavigationWorld* world,
+                                const BtsNavigationScheduler* scheduler,
+                                const BtsNavigationModifiers* modifiers,
+                                const BtsNavigationAgentProfile* agent,
+                                const BtsMovementControllerSettings* controller,
+                                BtsNavigator** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_navigator_destroy(BtsNavigator* navigator);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_navigator_request(BtsNavigator* navigator,
+                                 uint32_t kind,
+                                 const BtsVec3* position,
+                                 const BtsVec3* destinations,
+                                 uint64_t count,
+                                 const BtsNavigationMoveSettings* settings,
+                                 uint64_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_navigator_update_target(
+    BtsNavigator* navigator, const BtsVec3* target, uint32_t* accepted);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_navigator_append_destination(
+    BtsNavigator* navigator, const BtsVec3* destination, uint32_t* accepted);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_navigator_look_target(
+    BtsNavigator* navigator, const BtsVec3* target, uint32_t* accepted);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_navigator_stop(BtsNavigator* navigator, uint32_t* accepted);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_navigator_cancel(BtsNavigator* navigator, uint32_t* accepted);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_navigator_reset(BtsNavigator* navigator);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_navigator_update(BtsNavigator* navigator,
+                                const BtsMovementState* state,
+                                float delta_time,
+                                BtsNavigatorOutput* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_navigator_info(const BtsNavigator* navigator, BtsNavigatorInfo* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_navigator_drain_events(BtsNavigator* navigator, BtsNavigatorEvents** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_navigation_navigator_events_destroy(BtsNavigatorEvents* events);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_navigator_events_count(const BtsNavigatorEvents* events, uint64_t* count);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_navigator_event(
+    const BtsNavigatorEvents* events, uint64_t index, BtsNavigationMoveEvent* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_navigator_event_message(const BtsNavigatorEvents* events,
+                                       uint64_t index,
+                                       char* output,
+                                       uint64_t capacity,
+                                       uint64_t* count);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -4914,6 +5045,55 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* tracker_info)(const BtsTrajectoryTracker* tracker,
                                                        BtsTrajectoryTrackingInfo* output);
     BtsNavigationStatus(BTS_NATIVE_CALL* tracker_reset)(BtsTrajectoryTracker* tracker);
+    BtsNavigationStatus(BTS_NATIVE_CALL* navigator_create)(
+        const BtsNavigationWorld* world,
+        const BtsNavigationScheduler* scheduler,
+        const BtsNavigationModifiers* modifiers,
+        const BtsNavigationAgentProfile* agent,
+        const BtsMovementControllerSettings* controller,
+        BtsNavigator** output);
+    void(BTS_NATIVE_CALL* navigator_destroy)(BtsNavigator* navigator);
+    BtsNavigationStatus(BTS_NATIVE_CALL* navigator_request)(
+        BtsNavigator* navigator,
+        uint32_t kind,
+        const BtsVec3* position,
+        const BtsVec3* destinations,
+        uint64_t count,
+        const BtsNavigationMoveSettings* settings,
+        uint64_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* navigator_update_target)(BtsNavigator* navigator,
+                                                                  const BtsVec3* target,
+                                                                  uint32_t* accepted);
+    BtsNavigationStatus(BTS_NATIVE_CALL* navigator_append_destination)(BtsNavigator* navigator,
+                                                                       const BtsVec3* destination,
+                                                                       uint32_t* accepted);
+    BtsNavigationStatus(BTS_NATIVE_CALL* navigator_look_target)(BtsNavigator* navigator,
+                                                                const BtsVec3* target,
+                                                                uint32_t* accepted);
+    BtsNavigationStatus(BTS_NATIVE_CALL* navigator_stop)(BtsNavigator* navigator,
+                                                         uint32_t* accepted);
+    BtsNavigationStatus(BTS_NATIVE_CALL* navigator_cancel)(BtsNavigator* navigator,
+                                                           uint32_t* accepted);
+    BtsNavigationStatus(BTS_NATIVE_CALL* navigator_reset)(BtsNavigator* navigator);
+    BtsNavigationStatus(BTS_NATIVE_CALL* navigator_update)(BtsNavigator* navigator,
+                                                           const BtsMovementState* state,
+                                                           float delta_time,
+                                                           BtsNavigatorOutput* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* navigator_info)(const BtsNavigator* navigator,
+                                                         BtsNavigatorInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* navigator_drain_events)(BtsNavigator* navigator,
+                                                                 BtsNavigatorEvents** output);
+    void(BTS_NATIVE_CALL* navigator_events_destroy)(BtsNavigatorEvents* events);
+    BtsNavigationStatus(BTS_NATIVE_CALL* navigator_events_count)(const BtsNavigatorEvents* events,
+                                                                 uint64_t* count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* navigator_event)(const BtsNavigatorEvents* events,
+                                                          uint64_t index,
+                                                          BtsNavigationMoveEvent* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* navigator_event_message)(const BtsNavigatorEvents* events,
+                                                                  uint64_t index,
+                                                                  char* output,
+                                                                  uint64_t capacity,
+                                                                  uint64_t* count);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

@@ -1,3 +1,5 @@
+ABI 1.65 appends sixteen navigator entries at offsets 2952–3072; dispatch size 3080 bytes. Existing offsets and layouts are preserved. See [autonomous navigation](autonomous_navigation.md).
+
 ABI 1.64 appends five tracker entries at offsets 2912–2944; dispatch size 2952 bytes. Existing offsets and layouts are preserved. See [trajectory tracking](trajectory_tracking.md).
 
 ABI 1.63 appends seven tactical entries at offsets 2856–2904; dispatch size 2912 bytes. Existing offsets and layouts are preserved. See [tactical queries](tactical_queries.md).

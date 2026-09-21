@@ -1,6 +1,13 @@
 {
   "schemaVersion": 3,
   "values": [
+    {"key":"runtime.navigator.maximumInterVolumeGap","domain":"runtime","group":"navigator","name":"maximumInterVolumeGap","type":"float","default":0.0,"unit":"world_unit","classification":"setting","description":"Native autonomous navigator maximumInterVolumeGap."},
+    {"key":"runtime.navigator.arrivalDistance","domain":"runtime","group":"navigator","name":"arrivalDistance","type":"float","default":0.25,"unit":"world_unit","classification":"setting","description":"Native autonomous navigator arrivalDistance."},
+    {"key":"runtime.navigator.trackedTargetRepathDistance","domain":"runtime","group":"navigator","name":"trackedTargetRepathDistance","type":"float","default":1.0,"unit":"world_unit","classification":"setting","description":"Native autonomous navigator trackedTargetRepathDistance."},
+    {"key":"runtime.navigator.replanCheckInterval","domain":"runtime","group":"navigator","name":"replanCheckInterval","type":"float","default":0.25,"unit":"seconds","classification":"setting","description":"Native autonomous navigator replanCheckInterval."},
+    {"key":"runtime.navigator.maximumReplans","domain":"runtime","group":"navigator","name":"maximumReplans","type":"uint64","default":32,"unit":"count","classification":"setting","description":"Native autonomous navigator maximumReplans."},
+    {"key":"runtime.navigator.queryPriority","domain":"runtime","group":"navigator","name":"queryPriority","type":"int32","default":0,"unit":"count","classification":"setting","description":"Native autonomous navigator queryPriority."},
+    {"key":"runtime.navigator.maximumQueryRuntime","domain":"runtime","group":"navigator","name":"maximumQueryRuntime","type":"uint64","default":50,"unit":"ms","classification":"setting","description":"Native autonomous navigator maximumQueryRuntime."},
     {"key":"trajectory.tracking.maximumDeviation","domain":"trajectory","group":"tracking","name":"maximumDeviation","type":"float","default":1.0,"unit":"world_unit","classification":"setting","description":"Native trajectory tracking maximumDeviation; projection is discrete and bounded."},
     {"key":"trajectory.tracking.targetMovementThreshold","domain":"trajectory","group":"tracking","name":"targetMovementThreshold","type":"float","default":0.25,"unit":"world_unit","classification":"setting","description":"Native trajectory tracking targetMovementThreshold; projection is discrete and bounded."},
     {"key":"trajectory.tracking.projectionSpacing","domain":"trajectory","group":"tracking","name":"projectionSpacing","type":"float","default":0.25,"unit":"world_unit","classification":"setting","description":"Native trajectory tracking projectionSpacing; projection is discrete and bounded."},

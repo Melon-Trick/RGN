@@ -3,9 +3,6 @@
 
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
-struct BtsNavigationModifiers {
-    NavigationModifierSystem value;
-};
 struct BtsModifierSnapshot {
     std::shared_ptr<const NavigationModifierSnapshot> value;
 };
@@ -31,7 +28,7 @@ bts_navigation_modifiers_create(uint64_t maximum_history, BtsNavigationModifiers
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid history capacity");
     return protect([&] {
         *output = new BtsNavigationModifiers{
-            NavigationModifierSystem(static_cast<std::size_t>(maximum_history))};
+            std::make_shared<NavigationModifierSystem>(static_cast<std::size_t>(maximum_history))};
         return BTS_NAVIGATION_SUCCESS;
     });
 }
@@ -45,7 +42,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_modifiers_add(BtsNavigationMo
     if (!value || !in || !output)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid modifier addition");
     return protect([&]() -> BtsNavigationStatus {
-        const auto id = value->value.add(*in);
+        const auto id = value->value->add(*in);
         if (!id)
             return fail(BTS_NAVIGATION_NOT_READY, "modifier identity exhausted");
         *output = *id;
@@ -58,8 +55,8 @@ bts_navigation_modifiers_update(BtsNavigationModifiers* value, const BtsModifier
     if (!value || !in)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid modifier update");
     return protect([&]() -> BtsNavigationStatus {
-        return value->value.update(*in) ? BTS_NAVIGATION_SUCCESS
-                                        : fail(BTS_NAVIGATION_NOT_READY, "modifier not found");
+        return value->value->update(*in) ? BTS_NAVIGATION_SUCCESS
+                                         : fail(BTS_NAVIGATION_NOT_READY, "modifier not found");
     });
 }
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_modifiers_remove(BtsNavigationModifiers* value,
@@ -67,15 +64,15 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_modifiers_remove(BtsNavigatio
     if (!value)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null modifiers");
     return protect([&]() -> BtsNavigationStatus {
-        return value->value.remove(id) ? BTS_NAVIGATION_SUCCESS
-                                       : fail(BTS_NAVIGATION_NOT_READY, "modifier not found");
+        return value->value->remove(id) ? BTS_NAVIGATION_SUCCESS
+                                        : fail(BTS_NAVIGATION_NOT_READY, "modifier not found");
     });
 }
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_modifiers_clear(BtsNavigationModifiers* value) {
     if (!value)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null modifiers");
     return protect([&] {
-        value->value.clear();
+        value->value->clear();
         return BTS_NAVIGATION_SUCCESS;
     });
 }
@@ -83,7 +80,7 @@ BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_modifiers_revision(const BtsNavigationModifiers* value, uint64_t* output) {
     if (!value || !output)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid revision output");
-    *output = value->value.revision();
+    *output = value->value->revision();
     return BTS_NAVIGATION_SUCCESS;
 }
 BtsNavigationStatus BTS_NATIVE_CALL
@@ -94,7 +91,7 @@ bts_navigation_modifiers_path_affected(const BtsNavigationModifiers* value,
     if (!value || !path || !output)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid path invalidation request");
     return protect([&] {
-        *output = value->value.pathAffected(path->value, since_revision) ? 1U : 0U;
+        *output = value->value->pathAffected(path->value, since_revision) ? 1U : 0U;
         return BTS_NAVIGATION_SUCCESS;
     });
 }
@@ -106,7 +103,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_modifiers_snapshot(
     if (!value)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null modifiers");
     return protect([&] {
-        *output = new BtsModifierSnapshot{value->value.snapshot()};
+        *output = new BtsModifierSnapshot{value->value->snapshot()};
         return BTS_NAVIGATION_SUCCESS;
     });
 }

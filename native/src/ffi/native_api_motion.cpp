@@ -15,6 +15,21 @@ MovementState convertMovementState(const BtsMovementState& state) noexcept {
     return converted;
 }
 
+void copyMovement(const MovementCommand& command, BtsMovementCommand& output) {
+    output.desired_direction = convert(command.desiredDirection);
+    output.desired_velocity = convert(command.desiredVelocity);
+    output.desired_acceleration = convert(command.desiredAcceleration);
+    output.desired_jerk = convert(command.desiredJerk);
+    output.desired_forward = convert(command.desiredForward);
+    output.desired_up = convert(command.desiredUp);
+    output.target = convert(command.target);
+    output.desired_speed = command.desiredSpeed;
+    output.remaining_distance = command.remainingDistance;
+    output.path_point_index = static_cast<uint64_t>(command.pathPointIndex);
+    output.reached_path_end = command.reachedPathEnd ? 1U : 0U;
+    output.valid = command.valid ? 1U : 0U;
+}
+
 void writeTrajectorySample(BtsNavigationTrajectorySample& output,
                            const NavigationTrajectorySample& sample) noexcept {
     output.position = convert(sample.position);
@@ -213,18 +228,7 @@ bts_movement_controller_update(BtsMovementController* controller,
         if (!command.valid)
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
                         "movement state or controller path is invalid");
-        output_command->desired_direction = convert(command.desiredDirection);
-        output_command->desired_velocity = convert(command.desiredVelocity);
-        output_command->desired_acceleration = convert(command.desiredAcceleration);
-        output_command->desired_jerk = convert(command.desiredJerk);
-        output_command->desired_forward = convert(command.desiredForward);
-        output_command->desired_up = convert(command.desiredUp);
-        output_command->target = convert(command.target);
-        output_command->desired_speed = command.desiredSpeed;
-        output_command->remaining_distance = command.remainingDistance;
-        output_command->path_point_index = static_cast<uint64_t>(command.pathPointIndex);
-        output_command->reached_path_end = command.reachedPathEnd ? 1U : 0U;
-        output_command->valid = 1U;
+        copyMovement(command, *output_command);
         return BTS_NAVIGATION_SUCCESS;
     });
 }

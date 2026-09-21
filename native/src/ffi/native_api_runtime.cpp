@@ -53,7 +53,7 @@ bts_navigation_world_add_volume(BtsNavigationWorld* world, const BtsNavigationVo
     if (!world || !volume || !volume->value)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid world or volume handle");
     return protect([&]() -> BtsNavigationStatus {
-        return world->value.registerVolume(volume->value)
+        return world->value->registerVolume(volume->value)
                    ? BTS_NAVIGATION_SUCCESS
                    : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "volume registration failed");
     });
@@ -65,7 +65,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_remove_volume(BtsNaviga
     if (!world || volumeId == 0)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid world or volume id");
     return protect([&]() -> BtsNavigationStatus {
-        return world->value.unregisterVolume(volumeId)
+        return world->value->unregisterVolume(volumeId)
                    ? BTS_NAVIGATION_SUCCESS
                    : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "volume is not registered");
     });
@@ -81,7 +81,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_capture_snapshot(
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid world handle");
     return protect([&]() -> BtsNavigationStatus {
         auto snapshot = std::make_unique<BtsNavigationSnapshot>();
-        snapshot->value = world->value.captureSnapshot();
+        snapshot->value = world->value->captureSnapshot();
         if (!snapshot->value)
             return fail(BTS_NAVIGATION_INTERNAL_ERROR, "snapshot capture failed");
         *outputSnapshot = snapshot.release();
@@ -135,7 +135,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_scheduler_create(
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid scheduler settings");
     return protect([&]() -> BtsNavigationStatus {
         auto scheduler = std::make_unique<BtsNavigationScheduler>();
-        scheduler->value = std::make_unique<NavigationQueryScheduler>(
+        scheduler->value = std::make_shared<NavigationQueryScheduler>(
             NavigationQuerySchedulerSettings{
                 static_cast<std::size_t>(createInfo->worker_count),
                 static_cast<std::size_t>(createInfo->maximum_queued_queries)},

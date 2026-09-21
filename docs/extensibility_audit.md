@@ -1,7 +1,7 @@
 # Extensibilité transversale — ARCH-001
 
-État du 21 septembre 2026, ABI 1.64. La parité contrôlée porte sur **365 fonctions C**
-et **26 familles de configuration** ; elle ne prouve pas l'exposition de tous les
+État du 21 septembre 2026, ABI 1.65. La parité contrôlée porte sur **381 fonctions C**
+et **27 familles de configuration** ; elle ne prouve pas l'exposition de tous les
 services publics C++. Les anciennes listes de « prochaines migrations » ont été
 retirées : les rapports et Git conservent les preuves de chaque lot.
 
@@ -54,6 +54,7 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 | Accessibilité | [Longueurs, candidats connectés et échantillons géométriques](reachability_queries.md), mêmes politiques et builders, refus des routes partielles. |
 | Tactique | [Graphes et classement natifs](tactical_queries.md), sources retenues, budgets et refus de générations périmées. |
 | Tracker | [Projection et changement de cible](trajectory_tracking.md), paramètres et source retenus, décisions de replan sans nouvelle recherche. |
+| Navigateur | [Orchestration autonome](autonomous_navigation.md), itinéraires, poursuite, événements et services retenus ; mêmes limites Volume natives. |
 | Réparation | [Réparation mono-Volume](route_repair.md), budgets communs, résultats possédés, refus des actions/corridors de providers. |
 | Sémantique | [Zones et générations](semantic_areas.md) : filtre/coût commun Ground/Surface/Volume, métadonnées et annotations C/Java ; identité des dix catégories inchangée. |
 | Consommateur de modèles | [Runner éditeur](editor_dynamics.md), scène, propriétés, chronologie, rapports et exécution partagent les modèles natifs. |
@@ -65,7 +66,6 @@ cocher la parité d'une famille à partir du seul nombre de fonctions C.
 
 | Service public | Travail restant |
 | --- | --- |
-| `engine/agents/navigation_navigator.h` | Orchestration autonome sur registre/scheduler, file de destinations, suivi de cible, regard, arrêt, notifications et budgets. Comparer les opérations à celles de l'Engine avant de créer un deuxième chemin d'exécution. |
 | Extensions des providers hôtes | Permettre les captures d'inspection et d'oracle via les mêmes ports que les providers C++ ; les lectures directes d'un provider natif ne créent pas ces callbacks. |
 | Consommateurs | Revue finale des options applicables dans l'éditeur, persistance et rapports. Un algorithme ou un paramètre non pris en charge doit être refusé explicitement. |
 
@@ -77,9 +77,9 @@ leur façade autonome doit être distinguée des options déjà disponibles dans
 
 ## Preuves et obligations distinctes
 
-Dernier lot : Windows **170/170**, minimal ciblé **3/3**, Linux ciblé **6/6** ;
+Dernier lot : Windows **171/171**, minimal ciblé **3/3**, Linux ciblé **7/7** ;
 Java complet Windows/Linux et minimal Windows, layouts, Spotless/Javadoc,
-clang-tidy ciblé et audits de duplication. [Preuves](../test/benchmarks/reports/tracker-api-20260921/README.md).
+clang-tidy ciblé et audits de duplication. [Preuves](../test/benchmarks/reports/navigator-api-20260921/README.md).
 La campagne Linux précédente 137/140 reste refusée ; les tests ciblés ne la remplacent pas.
 Les rapports conservent leurs refus initiaux et leurs limites de couverture.
 

@@ -1,3 +1,7 @@
+## Navigateur autonome — ABI 1.65, 21 septembre 2026
+
+Le port C/Java partage le navigateur Volume natif, ses événements et ses services retenus. Les callbacks de recherche restent asynchrones ; le host fournit les observations et applique les commandes. [Contrat](docs/autonomous_navigation.md), [preuves](test/benchmarks/reports/navigator-api-20260921/README.md). Suite : extensions des providers hôtes et consommateurs.
+
 ## Tracker autonome — ABI 1.64, 21 septembre 2026
 
 Le tracker possède sa source, ses paramètres et son ancrage. Il délègue projection

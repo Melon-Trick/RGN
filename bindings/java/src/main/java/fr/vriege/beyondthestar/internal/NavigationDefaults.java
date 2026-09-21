@@ -6,6 +6,82 @@ public final class NavigationDefaults {
 
     private NavigationDefaults() {}
 
+    public static final class Runtime {
+        private Runtime() {}
+
+        public static final class Navigator {
+            public static final float MAXIMUM_INTER_VOLUME_GAP = 0.0F;
+            public static final float ARRIVAL_DISTANCE = 0.25F;
+            public static final float TRACKED_TARGET_REPATH_DISTANCE = 1.0F;
+            public static final float REPLAN_CHECK_INTERVAL = 0.25F;
+            public static final long MAXIMUM_REPLANS = 32L;
+            public static final int QUERY_PRIORITY = 0;
+            public static final long MAXIMUM_QUERY_RUNTIME = 50L;
+
+            private Navigator() {}
+        }
+
+        public static final class Agent {
+            public static final float HEIGHT = 1.8F;
+            public static final float MAXIMUM_SPEED = 2.0F;
+            public static final float MAXIMUM_ACCELERATION = 8.0F;
+            public static final float MAXIMUM_DECELERATION = 12.0F;
+            public static final float MAXIMUM_JERK = 64.0F;
+            public static final float MAXIMUM_TURN_RATE_RADIANS = 3.14159274F;
+
+            private Agent() {}
+        }
+
+        public static final class Controller {
+            public static final float WAYPOINT_TOLERANCE = 0.25F;
+            public static final float LOOK_AHEAD_DISTANCE = 2.0F;
+            public static final float SLOWDOWN_DISTANCE = 2.0F;
+            public static final float MINIMUM_PROGRESS_DISTANCE = 0.1F;
+            public static final float STALL_TIMEOUT_SECONDS = 1.25F;
+            public static final float MAXIMUM_PROGRESS_SAMPLE_SECONDS = 0.25F;
+
+            private Controller() {}
+        }
+
+        public static final class Action {
+            public static final float TIMEOUT_SECONDS = 10.0F;
+
+            private Action() {}
+        }
+
+        public static final class Scheduler {
+            public static final long WORKER_COUNT = 2L;
+            public static final long MAXIMUM_QUEUED_QUERIES = 1_024L;
+
+            private Scheduler() {}
+        }
+
+        public static final class Engine {
+            public static final long MAXIMUM_DIAGNOSTIC_RECORDS = 4_096L;
+            public static final long MAXIMUM_CACHED_PATHS = 256L;
+            public static final long MAXIMUM_CACHED_PATH_BYTES = 8_388_608L;
+            public static final long MAXIMUM_RETAINED_BYTES = 536_870_912L;
+            public static final int LOCAL_REBUILD_PRIORITY = 100;
+            public static final int NEAR_AGENT_PRIORITY_BOOST = 100;
+            public static final float NEAR_AGENT_DISTANCE = 32.0F;
+            public static final float STATIONARY_OBSTACLE_SPEED = 0.05F;
+            public static final float STATIONARY_OBSTACLE_SECONDS = 0.75F;
+            public static final float TEMPORARY_OBSTACLE_PADDING = 0.05F;
+
+            private Engine() {}
+        }
+
+        public static final class Transition {
+            public static final float MAXIMUM_GAP = 0.0F;
+            public static final float ENDPOINT_INSET = 0.05F;
+            public static final float COST_PER_UNIT = 1.0F;
+            public static final long MAXIMUM_PROVIDER_PAIRS = 4_096L;
+            public static final long MAXIMUM_GENERATED_TRANSITIONS = 4_096L;
+
+            private Transition() {}
+        }
+    }
+
     public static final class Trajectory {
         private Trajectory() {}
 
@@ -495,70 +571,6 @@ public final class NavigationDefaults {
             public static final long MAXIMUM_STRAIGHT_PATH_POINTS = 8_192L;
 
             private Ground() {}
-        }
-    }
-
-    public static final class Runtime {
-        private Runtime() {}
-
-        public static final class Agent {
-            public static final float HEIGHT = 1.8F;
-            public static final float MAXIMUM_SPEED = 2.0F;
-            public static final float MAXIMUM_ACCELERATION = 8.0F;
-            public static final float MAXIMUM_DECELERATION = 12.0F;
-            public static final float MAXIMUM_JERK = 64.0F;
-            public static final float MAXIMUM_TURN_RATE_RADIANS = 3.14159274F;
-
-            private Agent() {}
-        }
-
-        public static final class Controller {
-            public static final float WAYPOINT_TOLERANCE = 0.25F;
-            public static final float LOOK_AHEAD_DISTANCE = 2.0F;
-            public static final float SLOWDOWN_DISTANCE = 2.0F;
-            public static final float MINIMUM_PROGRESS_DISTANCE = 0.1F;
-            public static final float STALL_TIMEOUT_SECONDS = 1.25F;
-            public static final float MAXIMUM_PROGRESS_SAMPLE_SECONDS = 0.25F;
-
-            private Controller() {}
-        }
-
-        public static final class Action {
-            public static final float TIMEOUT_SECONDS = 10.0F;
-
-            private Action() {}
-        }
-
-        public static final class Scheduler {
-            public static final long WORKER_COUNT = 2L;
-            public static final long MAXIMUM_QUEUED_QUERIES = 1_024L;
-
-            private Scheduler() {}
-        }
-
-        public static final class Engine {
-            public static final long MAXIMUM_DIAGNOSTIC_RECORDS = 4_096L;
-            public static final long MAXIMUM_CACHED_PATHS = 256L;
-            public static final long MAXIMUM_CACHED_PATH_BYTES = 8_388_608L;
-            public static final long MAXIMUM_RETAINED_BYTES = 536_870_912L;
-            public static final int LOCAL_REBUILD_PRIORITY = 100;
-            public static final int NEAR_AGENT_PRIORITY_BOOST = 100;
-            public static final float NEAR_AGENT_DISTANCE = 32.0F;
-            public static final float STATIONARY_OBSTACLE_SPEED = 0.05F;
-            public static final float STATIONARY_OBSTACLE_SECONDS = 0.75F;
-            public static final float TEMPORARY_OBSTACLE_PADDING = 0.05F;
-
-            private Engine() {}
-        }
-
-        public static final class Transition {
-            public static final float MAXIMUM_GAP = 0.0F;
-            public static final float ENDPOINT_INSET = 0.05F;
-            public static final float COST_PER_UNIT = 1.0F;
-            public static final long MAXIMUM_PROVIDER_PAIRS = 4_096L;
-            public static final long MAXIMUM_GENERATED_TRANSITIONS = 4_096L;
-
-            private Transition() {}
         }
     }
 

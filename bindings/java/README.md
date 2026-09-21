@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.64. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.65. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -315,3 +315,5 @@ inside Engine. See [ownership, examples and errors](../../docs/motion_models.md)
 See [tactical queries](../../docs/tactical_queries.md) for retained region graphs and ranking.
 
 See [trajectory tracking](../../docs/trajectory_tracking.md) for retained autonomous maintenance.
+
+See [autonomous navigation](../../docs/autonomous_navigation.md) for retained world/scheduler orchestration.

@@ -101,21 +101,6 @@ inline NavigationAgentSettings engineAgentSettings(const NavigationAgentProfile&
     return settings;
 }
 
-inline void copyMovement(const MovementCommand& command, BtsMovementCommand& output) {
-    output.desired_direction = convert(command.desiredDirection);
-    output.desired_velocity = convert(command.desiredVelocity);
-    output.desired_acceleration = convert(command.desiredAcceleration);
-    output.desired_jerk = convert(command.desiredJerk);
-    output.desired_forward = convert(command.desiredForward);
-    output.desired_up = convert(command.desiredUp);
-    output.target = convert(command.target);
-    output.desired_speed = command.desiredSpeed;
-    output.remaining_distance = command.remainingDistance;
-    output.path_point_index = static_cast<uint64_t>(command.pathPointIndex);
-    output.reached_path_end = command.reachedPathEnd ? 1U : 0U;
-    output.valid = command.valid ? 1U : 0U;
-}
-
 inline void copyFrame(const NavigationEngineFrame& frame, BtsNavigationEngineFrame& output) {
     output.agent = convertHandle(frame.agent);
     output.request_id = frame.request;

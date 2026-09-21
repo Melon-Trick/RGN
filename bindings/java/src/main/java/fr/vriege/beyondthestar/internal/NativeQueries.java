@@ -21,7 +21,15 @@ public final class NativeQueries {
             NativeFunctions functions, PathQuery query, BiFunction<MemorySegment, Arena, T> operation) {
         Objects.requireNonNull(query, "query");
         return withObserver(
-                functions, query.observer(), observer -> executeBorrowed(functions, query, observer, operation));
+                functions, query.observer(), observer -> executeBorrowed(functions, query, observer, operation, true));
+    }
+
+    // Async callbacks report through their native result/events, never an admission-time race.
+    public static <T> T submit(
+            NativeFunctions functions, PathQuery query, BiFunction<MemorySegment, Arena, T> operation) {
+        Objects.requireNonNull(query, "query");
+        return withObserver(
+                functions, query.observer(), observer -> executeBorrowed(functions, query, observer, operation, false));
     }
 
     public static <T> T withObserver(
@@ -33,7 +41,8 @@ public final class NativeQueries {
             NativeFunctions functions,
             PathQuery query,
             MemorySegment observer,
-            BiFunction<MemorySegment, Arena, T> operation) {
+            BiFunction<MemorySegment, Arena, T> operation,
+            boolean synchronous) {
         try (NativeQueryPolicy policy = new NativeQueryPolicy(functions, query.customPolicy());
                 Arena arena = Arena.ofConfined()) {
             MemorySegment request = NativeMemory.structure(arena, NativeAbi.ObservedPathQuery.SIZE);
@@ -43,6 +52,7 @@ public final class NativeQueries {
             request.set(ADDRESS, NativeAbi.ObservedPathQuery.OBSERVER, observer);
             NativeMemory.writeTraversalCosts(
                     request, NativeAbi.ObservedPathQuery.COSTS, query.policy().traversal());
+            if (!synchronous) return operation.apply(request, arena);
             T result;
             try {
                 result = operation.apply(request, arena);

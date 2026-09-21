@@ -26,7 +26,7 @@ import java.util.Objects;
  * {@link AsyncPathQuery} may impose separate queue-wait and execution budgets. Submission copies
  * request settings and the returned {@link NavigationQuery} retains its source snapshot.</p>
  *
- * <p>Closing a scheduler destroys its worker pool. The application should first stop submissions,
+ * <p>Closing a scheduler releases this handle. Its worker pool remains alive while retained by a navigator. The application should first stop submissions,
  * cancel or await outstanding queries, close their handles, and only then close the scheduler.</p>
  */
 @SuppressWarnings("exports")

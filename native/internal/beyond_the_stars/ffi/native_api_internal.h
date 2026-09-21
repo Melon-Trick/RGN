@@ -12,6 +12,7 @@
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #endif
 #include <beyond_the_stars/engine/scheduling/navigation_query_scheduler.h>
+#include <beyond_the_stars/engine/world/navigation_modifier_system.h>
 #include <beyond_the_stars/engine/world/volume_registry.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
@@ -68,8 +69,13 @@ struct BtsNavigationPath {
     beyond_the_stars::Path value;
 };
 
+struct BtsNavigationModifiers {
+    std::shared_ptr<beyond_the_stars::NavigationModifierSystem> value;
+};
+
 struct BtsNavigationWorld {
-    beyond_the_stars::VolumeRegistry value;
+    std::shared_ptr<beyond_the_stars::VolumeRegistry> value{
+        std::make_shared<beyond_the_stars::VolumeRegistry>()};
 };
 
 struct BtsNavigationSnapshot {
@@ -77,7 +83,7 @@ struct BtsNavigationSnapshot {
 };
 
 struct BtsNavigationScheduler {
-    std::unique_ptr<beyond_the_stars::NavigationQueryScheduler> value;
+    std::shared_ptr<beyond_the_stars::NavigationQueryScheduler> value;
 };
 
 struct BtsNavigationQuery {
@@ -229,6 +235,7 @@ BtsNavigationStatus protect(Callable&& callable) noexcept {
 /// Shared, prefix-safe decoder for both standalone controller and Engine observations.
 [[nodiscard]] MovementState convertMovementState(const BtsMovementState& state) noexcept;
 [[nodiscard]] BtsPathPoint convert(const PathPoint& point) noexcept;
+void copyMovement(const MovementCommand& command, BtsMovementCommand& output);
 void writeTrajectorySample(BtsNavigationTrajectorySample& output,
                            const NavigationTrajectorySample& sample) noexcept;
 [[nodiscard]] std::optional<SearchAlgorithm>

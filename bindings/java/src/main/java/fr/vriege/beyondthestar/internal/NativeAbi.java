@@ -2,8 +2,64 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.64. */
+/** Canonical 64-bit memory contract for native ABI 1.65. */
 public final class NativeAbi {
+    public static final class NavigationMoveSettings {
+        private NavigationMoveSettings() {}
+
+        public static final int SIZE = 64;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long QUERY = 8;
+        public static final long USAGE = 16;
+        public static final long MAXIMUM_INTER_VOLUME_GAP = 24;
+        public static final long ARRIVAL_DISTANCE = 28;
+        public static final long TRACKED_TARGET_REPATH_DISTANCE = 32;
+        public static final long REPLAN_CHECK_INTERVAL = 36;
+        public static final long QUERY_PRIORITY = 40;
+        public static final long RESERVED = 44;
+        public static final long MAXIMUM_REPLANS = 48;
+        public static final long MAXIMUM_QUERY_RUNTIME_MS = 56;
+    }
+
+    public static final class NavigatorInfo {
+        private NavigatorInfo() {}
+
+        public static final int SIZE = 24;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long STATE = 8;
+        public static final long RESERVED = 12;
+        public static final long REQUEST = 16;
+    }
+
+    public static final class NavigatorOutput {
+        private NavigatorOutput() {}
+
+        public static final int SIZE = 176;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long STATE = 8;
+        public static final long RESERVED = 12;
+        public static final long REQUEST = 16;
+        public static final long MOVEMENT = 24;
+        public static final long DESTINATION = 144;
+        public static final long RESERVED2 = 156;
+        public static final long DESTINATIONS_REMAINING = 160;
+        public static final long REPLAN_COUNT = 168;
+    }
+
+    public static final class NavigationMoveEvent {
+        private NavigationMoveEvent() {}
+
+        public static final int SIZE = 32;
+        public static final long TYPE = 0;
+        public static final long PATH_STATUS = 4;
+        public static final long REQUEST = 8;
+        public static final long DESTINATION = 16;
+        public static final long RESERVED = 28;
+    }
+
     public static final class TrajectoryTrackingSettings {
         private TrajectoryTrackingSettings() {}
 
@@ -1066,7 +1122,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 2952;
+        public static final int NATIVE_API = 3080;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -1395,6 +1451,22 @@ public final class NativeAbi {
         public static final long TRACKER_UPDATE = 2928;
         public static final long TRACKER_INFO = 2936;
         public static final long TRACKER_RESET = 2944;
+        public static final long NAVIGATOR_CREATE = 2952;
+        public static final long NAVIGATOR_DESTROY = 2960;
+        public static final long NAVIGATOR_REQUEST = 2968;
+        public static final long NAVIGATOR_UPDATE_TARGET = 2976;
+        public static final long NAVIGATOR_APPEND_DESTINATION = 2984;
+        public static final long NAVIGATOR_LOOK_TARGET = 2992;
+        public static final long NAVIGATOR_STOP = 3000;
+        public static final long NAVIGATOR_CANCEL = 3008;
+        public static final long NAVIGATOR_RESET = 3016;
+        public static final long NAVIGATOR_UPDATE = 3024;
+        public static final long NAVIGATOR_INFO = 3032;
+        public static final long NAVIGATOR_DRAIN_EVENTS = 3040;
+        public static final long NAVIGATOR_EVENTS_DESTROY = 3048;
+        public static final long NAVIGATOR_EVENTS_COUNT = 3056;
+        public static final long NAVIGATOR_EVENT = 3064;
+        public static final long NAVIGATOR_EVENT_MESSAGE = 3072;
         public static final long SEMANTIC_CREATE = 2544;
         public static final long SEMANTIC_DESTROY = 2552;
         public static final long SEMANTIC_PUT = 2560;
@@ -2628,6 +2700,64 @@ public final class NativeAbi {
                 entry("BtsNativeApi.tracker_update", Api.TRACKER_UPDATE),
                 entry("BtsNativeApi.tracker_info", Api.TRACKER_INFO),
                 entry("BtsNativeApi.tracker_reset", Api.TRACKER_RESET),
+                entry("BtsNavigationMoveSettings.size", NavigationMoveSettings.SIZE),
+                entry("BtsNavigationMoveSettings.struct_size", NavigationMoveSettings.STRUCT_SIZE),
+                entry("BtsNavigationMoveSettings.struct_version", NavigationMoveSettings.STRUCT_VERSION),
+                entry("BtsNavigationMoveSettings.query", NavigationMoveSettings.QUERY),
+                entry("BtsNavigationMoveSettings.usage", NavigationMoveSettings.USAGE),
+                entry(
+                        "BtsNavigationMoveSettings.maximum_inter_volume_gap",
+                        NavigationMoveSettings.MAXIMUM_INTER_VOLUME_GAP),
+                entry("BtsNavigationMoveSettings.arrival_distance", NavigationMoveSettings.ARRIVAL_DISTANCE),
+                entry(
+                        "BtsNavigationMoveSettings.tracked_target_repath_distance",
+                        NavigationMoveSettings.TRACKED_TARGET_REPATH_DISTANCE),
+                entry("BtsNavigationMoveSettings.replan_check_interval", NavigationMoveSettings.REPLAN_CHECK_INTERVAL),
+                entry("BtsNavigationMoveSettings.query_priority", NavigationMoveSettings.QUERY_PRIORITY),
+                entry("BtsNavigationMoveSettings.reserved", NavigationMoveSettings.RESERVED),
+                entry("BtsNavigationMoveSettings.maximum_replans", NavigationMoveSettings.MAXIMUM_REPLANS),
+                entry(
+                        "BtsNavigationMoveSettings.maximum_query_runtime_ms",
+                        NavigationMoveSettings.MAXIMUM_QUERY_RUNTIME_MS),
+                entry("BtsNavigatorInfo.size", NavigatorInfo.SIZE),
+                entry("BtsNavigatorInfo.struct_size", NavigatorInfo.STRUCT_SIZE),
+                entry("BtsNavigatorInfo.struct_version", NavigatorInfo.STRUCT_VERSION),
+                entry("BtsNavigatorInfo.state", NavigatorInfo.STATE),
+                entry("BtsNavigatorInfo.reserved", NavigatorInfo.RESERVED),
+                entry("BtsNavigatorInfo.request", NavigatorInfo.REQUEST),
+                entry("BtsNavigatorOutput.size", NavigatorOutput.SIZE),
+                entry("BtsNavigatorOutput.struct_size", NavigatorOutput.STRUCT_SIZE),
+                entry("BtsNavigatorOutput.struct_version", NavigatorOutput.STRUCT_VERSION),
+                entry("BtsNavigatorOutput.state", NavigatorOutput.STATE),
+                entry("BtsNavigatorOutput.reserved", NavigatorOutput.RESERVED),
+                entry("BtsNavigatorOutput.request", NavigatorOutput.REQUEST),
+                entry("BtsNavigatorOutput.movement", NavigatorOutput.MOVEMENT),
+                entry("BtsNavigatorOutput.destination", NavigatorOutput.DESTINATION),
+                entry("BtsNavigatorOutput.reserved2", NavigatorOutput.RESERVED2),
+                entry("BtsNavigatorOutput.destinations_remaining", NavigatorOutput.DESTINATIONS_REMAINING),
+                entry("BtsNavigatorOutput.replan_count", NavigatorOutput.REPLAN_COUNT),
+                entry("BtsNavigationMoveEvent.size", NavigationMoveEvent.SIZE),
+                entry("BtsNavigationMoveEvent.type", NavigationMoveEvent.TYPE),
+                entry("BtsNavigationMoveEvent.path_status", NavigationMoveEvent.PATH_STATUS),
+                entry("BtsNavigationMoveEvent.request", NavigationMoveEvent.REQUEST),
+                entry("BtsNavigationMoveEvent.destination", NavigationMoveEvent.DESTINATION),
+                entry("BtsNavigationMoveEvent.reserved", NavigationMoveEvent.RESERVED),
+                entry("BtsNativeApi.navigator_create", Api.NAVIGATOR_CREATE),
+                entry("BtsNativeApi.navigator_destroy", Api.NAVIGATOR_DESTROY),
+                entry("BtsNativeApi.navigator_request", Api.NAVIGATOR_REQUEST),
+                entry("BtsNativeApi.navigator_update_target", Api.NAVIGATOR_UPDATE_TARGET),
+                entry("BtsNativeApi.navigator_append_destination", Api.NAVIGATOR_APPEND_DESTINATION),
+                entry("BtsNativeApi.navigator_look_target", Api.NAVIGATOR_LOOK_TARGET),
+                entry("BtsNativeApi.navigator_stop", Api.NAVIGATOR_STOP),
+                entry("BtsNativeApi.navigator_cancel", Api.NAVIGATOR_CANCEL),
+                entry("BtsNativeApi.navigator_reset", Api.NAVIGATOR_RESET),
+                entry("BtsNativeApi.navigator_update", Api.NAVIGATOR_UPDATE),
+                entry("BtsNativeApi.navigator_info", Api.NAVIGATOR_INFO),
+                entry("BtsNativeApi.navigator_drain_events", Api.NAVIGATOR_DRAIN_EVENTS),
+                entry("BtsNativeApi.navigator_events_destroy", Api.NAVIGATOR_EVENTS_DESTROY),
+                entry("BtsNativeApi.navigator_events_count", Api.NAVIGATOR_EVENTS_COUNT),
+                entry("BtsNativeApi.navigator_event", Api.NAVIGATOR_EVENT),
+                entry("BtsNativeApi.navigator_event_message", Api.NAVIGATOR_EVENT_MESSAGE),
                 entry("BtsSemanticArea.size", SemanticArea.SIZE),
                 entry("BtsSemanticArea.struct_size", SemanticArea.STRUCT_SIZE),
                 entry("BtsSemanticArea.struct_version", SemanticArea.STRUCT_VERSION),

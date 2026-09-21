@@ -1,6 +1,11 @@
 package fr.vriege.beyondthestar.navigation.world;
 
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeNavigator;
+import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.navigator.NavigationNavigator;
+import fr.vriege.beyondthestar.navigation.scheduler.NavigationScheduler;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
@@ -24,6 +29,38 @@ import java.util.concurrent.ConcurrentMap;
  */
 @SuppressWarnings("exports")
 public final class NavigationWorld extends NativeResource {
+    /** Creates autonomous Volume navigation using the shared scheduler and optional modifiers.
+     * Services are retained natively and may be closed before the navigator.
+     * @param scheduler worker service
+     * @param agent body and motion limits
+     * @param controller follower configuration
+     * @param modifiers optional live modifiers, null disables them
+     * @return owned native navigator */
+    public NavigationNavigator navigator(
+            NavigationScheduler scheduler,
+            AgentProfile agent,
+            MovementControllerConfig controller,
+            NavigationModifiers modifiers) {
+        Objects.requireNonNull(scheduler);
+        Objects.requireNonNull(agent);
+        Objects.requireNonNull(controller);
+        return withBorrowedHandle(world -> scheduler.borrow(
+                nativeFunctions(),
+                workers -> modifiers == null
+                        ? NativeNavigator.create(
+                                nativeFunctions(), world, workers, MemorySegment.NULL, agent, controller)
+                        : modifiers.borrow(
+                                nativeFunctions(),
+                                changes -> NativeNavigator.create(
+                                        nativeFunctions(), world, workers, changes, agent, controller))));
+    }
+    /** Creates autonomous navigation with native agent/controller defaults.
+     * @param scheduler worker service
+     * @return owned navigator */
+    public NavigationNavigator navigator(NavigationScheduler scheduler) {
+        return navigator(scheduler, AgentProfile.defaults(), MovementControllerConfig.defaults(), null);
+    }
+
     private final ConcurrentMap<Long, NavigationVolume> volumes = new ConcurrentHashMap<>();
 
     /**

@@ -1,3 +1,5 @@
+[Autonomous navigation](docs/autonomous_navigation.md) shares native itineraries, target tracking and lifecycle events across C++/C/Java.
+
 [Trajectory tracking](docs/trajectory_tracking.md) shares native projection, target maintenance and replan decisions across C++/C/Java.
 
 [Tactical queries](docs/tactical_queries.md) expose retained region graphs, visibility and native ranking across C++/C/Java.

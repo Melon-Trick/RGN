@@ -1,8 +1,4 @@
 [
-  "native/include/beyond_the_stars/engine/agents/navigation_navigator.h: float arrivalDistance{0.25F};",
-  "native/include/beyond_the_stars/engine/agents/navigation_navigator.h: float trackedTargetRepathDistance{1.0F};",
-  "native/include/beyond_the_stars/engine/agents/navigation_navigator.h: std::chrono::milliseconds maximumQueryRuntime{50};",
-  "native/include/beyond_the_stars/engine/agents/navigation_navigator.h: std::size_t maximumReplans{32};",
   "native/include/beyond_the_stars/engine/world/navigation_modifier_system.h: float spatialCellSize_{1.0F};",
   "native/include/beyond_the_stars/motion/actions/navigation_action_system.h: std::size_t capacity{1};",
   "native/include/beyond_the_stars/motion/following/navigation_path_follower.h: float lookAheadDistance{2.0F};",
@@ -29,6 +25,7 @@
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNavigationSchedulerStats), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNavigationSnapshotInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNavigationTrajectoryInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}",
+  "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNavigatorInfo), BTS_NATIVE_STRUCT_VERSION_1, BTS_MOVE_IDLE, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsRaycastQuery), BTS_NATIVE_STRUCT_VERSION_1, {0, 0, 0}, {0, 0, 0}, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsSemanticPolicySettings), BTS_NATIVE_STRUCT_VERSION_1, UINT32_MAX, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsSpatialProjection), BTS_NATIVE_STRUCT_VERSION_1, {0, 0, 0}, {0, 0, 0}, 0, 0}",

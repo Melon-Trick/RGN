@@ -268,6 +268,116 @@ public final class NativeFunctions {
         check(intCall(trackerReset, tracker));
     }
 
+    private final MethodHandle navigatorCreate;
+
+    public MemorySegment navigatorCreate(
+            MemorySegment world,
+            MemorySegment scheduler,
+            MemorySegment modifiers,
+            MemorySegment agent,
+            MemorySegment controller,
+            Arena arena) {
+        return outputHandle(navigatorCreate, "navigator_create", arena, world, scheduler, modifiers, agent, controller);
+    }
+
+    private final MethodHandle navigatorDestroy;
+
+    public void navigatorDestroy(MemorySegment navigator) {
+        voidCall(navigatorDestroy, navigator);
+    }
+
+    private final MethodHandle navigatorRequest;
+
+    public void navigatorRequest(
+            MemorySegment navigator,
+            int kind,
+            MemorySegment position,
+            MemorySegment destinations,
+            long count,
+            MemorySegment settings,
+            MemorySegment output) {
+        check(intCall(navigatorRequest, navigator, kind, position, destinations, count, settings, output));
+    }
+
+    private final MethodHandle navigatorUpdateTarget;
+
+    public void navigatorUpdateTarget(MemorySegment navigator, MemorySegment target, MemorySegment accepted) {
+        check(intCall(navigatorUpdateTarget, navigator, target, accepted));
+    }
+
+    private final MethodHandle navigatorAppendDestination;
+
+    public void navigatorAppendDestination(MemorySegment navigator, MemorySegment destination, MemorySegment accepted) {
+        check(intCall(navigatorAppendDestination, navigator, destination, accepted));
+    }
+
+    private final MethodHandle navigatorLookTarget;
+
+    public void navigatorLookTarget(MemorySegment navigator, MemorySegment target, MemorySegment accepted) {
+        check(intCall(navigatorLookTarget, navigator, target, accepted));
+    }
+
+    private final MethodHandle navigatorStop;
+
+    public void navigatorStop(MemorySegment navigator, MemorySegment accepted) {
+        check(intCall(navigatorStop, navigator, accepted));
+    }
+
+    private final MethodHandle navigatorCancel;
+
+    public void navigatorCancel(MemorySegment navigator, MemorySegment accepted) {
+        check(intCall(navigatorCancel, navigator, accepted));
+    }
+
+    private final MethodHandle navigatorReset;
+
+    public void navigatorReset(MemorySegment navigator) {
+        check(intCall(navigatorReset, navigator));
+    }
+
+    private final MethodHandle navigatorUpdate;
+
+    public void navigatorUpdate(MemorySegment navigator, MemorySegment state, float delta_time, MemorySegment output) {
+        check(intCall(navigatorUpdate, navigator, state, delta_time, output));
+    }
+
+    private final MethodHandle navigatorInfo;
+
+    public void navigatorInfo(MemorySegment navigator, MemorySegment output) {
+        check(intCall(navigatorInfo, navigator, output));
+    }
+
+    private final MethodHandle navigatorDrainEvents;
+
+    public MemorySegment navigatorDrainEvents(MemorySegment navigator, Arena arena) {
+        return outputHandle(navigatorDrainEvents, "navigator_drain_events", arena, navigator);
+    }
+
+    private final MethodHandle navigatorEventsDestroy;
+
+    public void navigatorEventsDestroy(MemorySegment events) {
+        voidCall(navigatorEventsDestroy, events);
+    }
+
+    private final MethodHandle navigatorEventsCount;
+
+    public void navigatorEventsCount(MemorySegment events, MemorySegment count) {
+        check(intCall(navigatorEventsCount, events, count));
+    }
+
+    private final MethodHandle navigatorEvent;
+
+    public void navigatorEvent(MemorySegment events, long index, MemorySegment output) {
+        check(intCall(navigatorEvent, events, index, output));
+    }
+
+    private final MethodHandle navigatorEventMessage;
+
+    public void navigatorEventMessage(
+            MemorySegment events, long index, MemorySegment output, long capacity, MemorySegment count) {
+        check(intCall(navigatorEventMessage, events, index, output, capacity, count));
+    }
+
     private final MethodHandle semanticCreate;
 
     public MemorySegment semanticCreate(Arena arena) {
@@ -833,7 +943,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 64;
+    private static final int REQUIRED_ABI_MINOR = 65;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1306,6 +1416,38 @@ public final class NativeFunctions {
                 linker, dispatch, NativeAbi.Api.TRACKER_UPDATE, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
         trackerInfo = bind(linker, dispatch, NativeAbi.Api.TRACKER_INFO, ofInt(ADDRESS, ADDRESS));
         trackerReset = bind(linker, dispatch, NativeAbi.Api.TRACKER_RESET, ofInt(ADDRESS));
+        navigatorCreate = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.NAVIGATOR_CREATE,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        navigatorDestroy = bind(linker, dispatch, NativeAbi.Api.NAVIGATOR_DESTROY, ofVoid(ADDRESS));
+        navigatorRequest = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.NAVIGATOR_REQUEST,
+                ofInt(ADDRESS, JAVA_INT, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        navigatorUpdateTarget =
+                bind(linker, dispatch, NativeAbi.Api.NAVIGATOR_UPDATE_TARGET, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        navigatorAppendDestination =
+                bind(linker, dispatch, NativeAbi.Api.NAVIGATOR_APPEND_DESTINATION, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        navigatorLookTarget =
+                bind(linker, dispatch, NativeAbi.Api.NAVIGATOR_LOOK_TARGET, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        navigatorStop = bind(linker, dispatch, NativeAbi.Api.NAVIGATOR_STOP, ofInt(ADDRESS, ADDRESS));
+        navigatorCancel = bind(linker, dispatch, NativeAbi.Api.NAVIGATOR_CANCEL, ofInt(ADDRESS, ADDRESS));
+        navigatorReset = bind(linker, dispatch, NativeAbi.Api.NAVIGATOR_RESET, ofInt(ADDRESS));
+        navigatorUpdate =
+                bind(linker, dispatch, NativeAbi.Api.NAVIGATOR_UPDATE, ofInt(ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
+        navigatorInfo = bind(linker, dispatch, NativeAbi.Api.NAVIGATOR_INFO, ofInt(ADDRESS, ADDRESS));
+        navigatorDrainEvents = bind(linker, dispatch, NativeAbi.Api.NAVIGATOR_DRAIN_EVENTS, ofInt(ADDRESS, ADDRESS));
+        navigatorEventsDestroy = bind(linker, dispatch, NativeAbi.Api.NAVIGATOR_EVENTS_DESTROY, ofVoid(ADDRESS));
+        navigatorEventsCount = bind(linker, dispatch, NativeAbi.Api.NAVIGATOR_EVENTS_COUNT, ofInt(ADDRESS, ADDRESS));
+        navigatorEvent = bind(linker, dispatch, NativeAbi.Api.NAVIGATOR_EVENT, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        navigatorEventMessage = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.NAVIGATOR_EVENT_MESSAGE,
+                ofInt(ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS));
         semanticCreate = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_CREATE, ofInt(ADDRESS));
         semanticDestroy = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_DESTROY, ofVoid(ADDRESS));
         semanticPut = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_PUT, ofInt(ADDRESS, ADDRESS, ADDRESS));

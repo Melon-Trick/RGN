@@ -1,7 +1,7 @@
 #pragma once
-
 #include <beyond_the_stars/engine/world/navigation_modifier_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
 #include <chrono>
@@ -54,13 +54,15 @@ struct NavigationMoveEvent {
 struct NavigationMoveSettings {
     QueryOptions query{};
     NavigationUsagePolicy usage{};
-    float maximumInterVolumeGap{};
-    float arrivalDistance{0.25F};
-    float trackedTargetRepathDistance{1.0F};
-    float replanCheckInterval{0.25F};
-    std::size_t maximumReplans{32};
-    int queryPriority{};
-    std::chrono::milliseconds maximumQueryRuntime{50};
+    float maximumInterVolumeGap{configuration::defaults::runtime::navigator::maximumInterVolumeGap};
+    float arrivalDistance{configuration::defaults::runtime::navigator::arrivalDistance};
+    float trackedTargetRepathDistance{
+        configuration::defaults::runtime::navigator::trackedTargetRepathDistance};
+    float replanCheckInterval{configuration::defaults::runtime::navigator::replanCheckInterval};
+    std::size_t maximumReplans{configuration::defaults::runtime::navigator::maximumReplans};
+    int queryPriority{configuration::defaults::runtime::navigator::queryPriority};
+    std::chrono::milliseconds maximumQueryRuntime{
+        configuration::defaults::runtime::navigator::maximumQueryRuntime};
 
     [[nodiscard]] bool valid() const noexcept;
 };
