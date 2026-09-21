@@ -1,24 +1,14 @@
-# Travail restant â€” BeyondTheStars
+# Travail restant — BeyondTheStars
 
-Ã‰tat au **15 septembre 2026**, avec les lots `ground-turn`, `replay-refinement`,
-`ground-detail-portals`, `ground-origin-projection`, `ground-streaming-actions`,
-`obstacle-admission`, `obstacle-owners`, `occlusion-voxels`, `ground-maintenance-retry`,
-`ground-obstacle-sync`, `ground-obstacle-registration`, `ground-obstacle-padding`,
-`motion-loop`, `retarget-cache`, `retarget-short`, `streaming-query`, `windows-engine` et `morton-lut`
-validÃ©s dans les pÃ©rimÃ¨tres dÃ©crits ci-dessous.
+État au **21 septembre 2026**. L’unification recensée est livrée ; la suite Windows
+passe **173/173** après isolation des benchmarks. [Preuves](test/benchmarks/reports/benchmark-isolation-20260921/README.md).
+Il reste **88 cases non cochées** et **9 tickets actifs** : ce fichier reste la
+checklist de l’objectif complet, au-delà de la seule unification.
 
-Ce fichier est la checklist de clÃ´ture de l'objectif complet. Les stratÃ©gies et leurs
-justifications restent dans [strat.md](strat.md), les dÃ©fauts dÃ©taillÃ©s dans
-[debt.md](debt.md). Il n'existe plus de pourcentage global fiable.
-
-Une case non cochÃ©e signifie **non terminÃ© ou non dÃ©montrÃ©**, pas nÃ©cessairement
-Â« absent du code Â». Auditer l'existant avant de crÃ©er une nouvelle abstraction.
-Une case ne se coche qu'avec une preuve correspondant Ã  son pÃ©rimÃ¨tre : commit,
-test/scÃ©nario, rÃ©sultat et, pour une optimisation, mesure avant/aprÃ¨s.
-
-Le SDK Java reste maintenu : API, ABI/FFM, tests natifs, format, Javadoc et publication.
-La derniÃ¨re validation indÃ©pendante est conservÃ©e dans le
-[rapport du 15 septembre](test/benchmarks/reports/minecraft-removal-20260915/README.md).
+Une case non cochée signifie non terminé ou non démontré, pas nécessairement
+absent du code. Cocher uniquement avec une preuve correspondant au périmètre.
+[tickets.md](tickets.md) résume les tickets, [debt.md](debt.md) leurs défauts et
+[strat.md](strat.md) les choix techniques. Le SDK Java reste maintenu indépendamment.
 
 ## Point de dÃ©part acquis â€” ne pas refaire
 
@@ -298,6 +288,8 @@ ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 - [x] Ajouter le diagnostic ciblÃ© d'un timer interne et les compteurs CPU Linux : 42 tests Windows/WSL, 26 exÃ©cutions du streaming inchangÃ© et 26 d'une sonde CPU dÃ©rivÃ©e ; dÃ©passements conservÃ©s. OpenSSL et une attente sans calcul montrent un Ã©cart d'environ 9 % entre temps Ã©coulÃ© WSL et Windows. [DonnÃ©es, sondes et image](test/benchmarks/reports/stream-diagnostic-20260914/README.md).
 - [ ] Ã‰tablir une horloge de rÃ©fÃ©rence fiable pour cette machine avant d'attribuer les pics streaming Ã  l'ordonnancement, au CPU ou Ã  la virtualisation. Ne pas soustraire directement les temps CPU/Ã©coulÃ© observÃ©s ni appliquer un facteur de correction de 9 % ; la divergence ne prouve pas la cause des pics.
 - [ ] Ajouter des seuils de rÃ©gression appropriÃ©s aux machines de rÃ©fÃ©rence ; un schÃ©ma de benchmark valide n'est pas une preuve de performance. REG-002 conserve un refus sur deux binaires identiques puis des contrÃ´les conformes, sans assouplissement : caractÃ©riser la stabilitÃ© des mesures, [preuve](test/benchmarks/reports/morton-lut/README.md).
+
+- [x] Isoler les 21 benchmarks CTest des tests concurrents, vérifier le catalogue et conserver les seuils : Windows 173/173, garde rouge/vert et contrôle temporel borné. [Preuves](test/benchmarks/reports/benchmark-isolation-20260921/README.md).
 
 ## 8. Conditions de clÃ´ture de l'objectif
 

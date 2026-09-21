@@ -13,10 +13,12 @@ sont partagés. Les scènes refusent les callbacks de session ; les rapports
 conservent les options effectives. Les frontières de compilation et les audits
 de duplication continuent à protéger cette architecture.
 
-Dernier lot : Windows 171/172 (refus temporel streaming), Linux ciblé 5/5, Java
-Windows/Linux/minimal, lint ciblé et parité réussis. Le diagnostic isolé du même
-benchmark reste sous le plafond, sans effacer l'échec initial ni prouver sa cause.
-[Preuves](test/benchmarks/reports/postprocess-api-20260921/README.md).
+Dernier contrôle Windows : 173/173 après isolation des benchmarks CTest ; les
+contrats temporels ne partagent plus leur créneau avec les tests fonctionnels.
+Streaming 203,375 ms sous 320 ms, même binaire ; aucun gain algorithmique revendiqué.
+Linux ciblé 2/2 et framework 45/45 Windows/Linux ; [preuves](test/benchmarks/reports/benchmark-isolation-20260921/README.md).
+Le lot d’unification précédent valide Linux ciblé 5/5 et Java Windows/Linux/minimal.
+Les anciens refus restent visibles ; les causes système de REG-002 restent ouvertes.
 
 Suite : diagnostic REG-002 et jonctions STREAM-001, diagnostics globaux LINT-002,
 puis identités SEM-001 selon [tickets.md](tickets.md). Mémoire PUB-001, support

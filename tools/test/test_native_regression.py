@@ -11,6 +11,7 @@ import tempfile
 import unittest
 
 from compare_ground_streaming import performance_checks, relative_timing_check
+from check_benchmark_isolation import audit as audit_isolation
 from regression.core import check_catalogs, check_junit, compare_metrics, parse_metrics, text_sha
 from regression.policy import load_policy
 from run_native_regression import DEFAULT_POLICY
@@ -21,6 +22,26 @@ compare_metrics = partial(compare_metrics, rules=POLICY["metrics"])
 check_catalogs = partial(check_catalogs, required_patterns=POLICY["tests"]["required_patterns"])
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+class BenchmarkIsolationTests(unittest.TestCase):
+    def test_lock_does_not_isolate_from_ordinary_tests(self):
+        test = {"name": "beyond-the-stars.benchmark-contract.fixture", "properties": [
+            {"name": "RESOURCE_LOCK", "value": ["timing"]}]}
+        result = audit_isolation({"tests": [test]})
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["not_isolated"], [test["name"]])
+
+    def test_serial_contracts_allow_parallel_functional_tests(self):
+        benchmark = {"name": "custom-timing", "properties": [
+            {"name": "LABELS", "value": ["benchmark"]}, {"name": "RUN_SERIAL", "value": True}]}
+        result = audit_isolation({"tests": [benchmark, {"name": "functional"}]})
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["benchmarks"], ["custom-timing"])
+
+    def test_missing_benchmarks_are_not_an_isolation_pass(self):
+        with self.assertRaisesRegex(ValueError, "No benchmark"):
+            audit_isolation({"tests": [{"name": "functional"}]})
 
 
 class BenchmarkContractTests(unittest.TestCase):

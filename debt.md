@@ -1141,6 +1141,15 @@ convexes, bords, trous, étages voisins, gabarits positifs et passage Engine/C/J
 
 ## REG-002 — Variabilité du chronométrage sur la machine WSL — ouverte
 
+Défaut d’isolation CTest corrigé le 21 septembre : les 21 contrats temporels
+excluent maintenant les autres tests de la même invocation. Garde rouge/vert,
+63 chevauchements avant, zéro après ; Windows 173/173, streaming 203,375 ms
+pour un plafond de 320 ms. Binaire identique, aucun seuil modifié. Le framework
+contrôlé reste stable sur 26 mesures. Cela ne résout pas la cause système des
+anciens refus ni la divergence d’horloge ; garder les campagnes externes séparées.
+[Preuves](test/benchmarks/reports/benchmark-isolation-20260921/README.md).
+
+
 Lot du 21 septembre : Windows 171/172, streaming 369,384 ms > 320 ms
 pendant des campagnes simultanées. Une seule campagne isolée du même binaire
 (8 paires, contrôles, 26 mesures) reste sous 252,845 ms, médianes 208–209 ms.

@@ -1,3 +1,12 @@
+function(bts_add_benchmark_contract benchmark)
+    set(test_name "beyond-the-stars.benchmark-contract.${benchmark}")
+    add_test(NAME "${test_name}" COMMAND ${ARGN})
+    # Absolute wall-time ceilings require isolation from all tests, not just benchmarks.
+    # A RESOURCE_LOCK shared only by benchmarks would still allow functional competitors.
+    set_tests_properties("${test_name}" PROPERTIES
+        LABELS "benchmark;native" TIMEOUT 180 RUN_SERIAL TRUE)
+endfunction()
+
 function(bts_add_native_benchmark benchmark source)
     set(target "beyond-the-stars.${benchmark}-benchmark")
     add_executable(${target} ${source})
@@ -11,16 +20,10 @@ function(bts_add_native_benchmark benchmark source)
     if(BUILD_TESTING AND BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS)
         set(baseline
             "${PROJECT_SOURCE_DIR}/test/benchmarks/baselines/native/${benchmark}.txt")
-        add_test(NAME "beyond-the-stars.benchmark-contract.${benchmark}"
-            COMMAND "${CMAKE_COMMAND}"
+        bts_add_benchmark_contract("${benchmark}" "${CMAKE_COMMAND}"
                 "-DBTS_BENCHMARK_EXECUTABLE=$<TARGET_FILE:${target}>"
                 "-DBTS_BENCHMARK_BASELINE=${baseline}"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/run_benchmark_contract.cmake")
-        set_tests_properties(
-            "beyond-the-stars.benchmark-contract.${benchmark}"
-            PROPERTIES
-                LABELS "benchmark;native"
-                TIMEOUT 180)
     endif()
 endfunction()
 
@@ -50,10 +53,8 @@ endif()
 bts_add_native_benchmark(multi-domain multi_domain_benchmark.cpp)
 target_sources(beyond-the-stars.multi-domain-benchmark PRIVATE allocation_probe.cpp)
 if(BUILD_TESTING AND BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS)
-    add_test(NAME beyond-the-stars.benchmark-contract.link-publication
-        COMMAND beyond-the-stars.multi-domain-benchmark --link-publication)
-    set_tests_properties(beyond-the-stars.benchmark-contract.link-publication PROPERTIES
-        LABELS "benchmark;native" TIMEOUT 180)
+    bts_add_benchmark_contract(link-publication
+        beyond-the-stars.multi-domain-benchmark --link-publication)
 endif()
 bts_add_native_benchmark(trajectory trajectory_benchmark.cpp)
 bts_add_native_benchmark(trajectory-retarget trajectory_retarget_benchmark.cpp)
@@ -85,6 +86,15 @@ bts_enable_directory_owned_warnings()
 bts_enable_directory_clang_tidy()
 
 if(BUILD_TESTING AND BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME beyond-the-stars.benchmark-isolation
+            COMMAND "${Python3_EXECUTABLE}"
+                "${PROJECT_SOURCE_DIR}/tools/test/check_benchmark_isolation.py"
+                --ctest "${CMAKE_CTEST_COMMAND}" --build "${CMAKE_BINARY_DIR}"
+                --configuration "$<CONFIG>")
+        set_tests_properties(beyond-the-stars.benchmark-isolation PROPERTIES
+            LABELS "architecture;quality" TIMEOUT 90)
+    endif()
     add_custom_target(beyond-the-stars.verify-benchmarks
         COMMAND "${CMAKE_CTEST_COMMAND}"
             --test-dir "${CMAKE_BINARY_DIR}"

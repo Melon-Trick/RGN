@@ -76,6 +76,13 @@ For a virtual environment, pass its absolute Python path to both configure calls
 with `-DPython3_EXECUTABLE=...`. Finish other builds and heavy workloads before the
 timing campaign. The gate finishes both builds before collecting timing samples.
 
+Native benchmark contracts also declare CTest `RUN_SERIAL`: a direct `ctest -j N`
+keeps functional tests parallel but runs each benchmark with no other test from
+that invocation. `benchmark-isolation` checks the generated catalog, including
+the extra link-publication entry. This does not isolate separate CTest invocations,
+builds, profilers or applications; finish those before timing. Absolute ceilings,
+workloads and failure reporting remain unchanged.
+
 ## What fails the gate
 
 - A missing, disabled, removed, skipped or failing historical test; the executed
