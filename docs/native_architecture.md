@@ -1,13 +1,12 @@
 # Native architecture
 
-The cross-feature extension rule and initial contract/gap inventory are tracked in
-[`extensibility_audit.md`](extensibility_audit.md) under ARCH-001. This applies to all
+The cross-feature extension rule and current contract inventory are documented in
+[`extensibility_audit.md`](extensibility_audit.md) after the ARCH-001 migration. This applies to all
 subsystems and their C++/C/Java consumers, not only navigation-domain providers.
 
 The target five-package pipeline and the migration rules for high-quality routes are specified in
 [`strat.md`](../strat.md). The compiled modules below are
-the current compilation dependency graph; they will converge toward those five ownership boundaries
-without a flag-day rewrite.
+the current compilation dependency graph; they enforce those ownership boundaries through declared package ownership.
 
 ### Physical migration status
 
@@ -21,7 +20,9 @@ is compiled by `bts_motion`. The optional avoidance backend lives in `motion/avo
 compiled by its feature-owned targets. Planning no longer owns following or trajectories; Runtime
 owns session lifecycles, not movement algorithms. Lower modules cannot include Motion. Old movement
 paths are rejected at configuration time, even when their former parent package still exists.
-The other packages still use the transitional `navigation/*` layout; migration is not complete.
+Planning, World and Engine own their corresponding physical packages. Navigation
+retains domain representation, generation and adapters; shared query contracts belong
+to Planning. Configuration rejects retired package paths and undeclared dependencies.
 
 The `beyond-the-stars.package-ownership` CTest runs positive and negative configurations through
 the production validator. The standalone `native/tests/cmake/sdk_consumer` project exercises

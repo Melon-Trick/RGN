@@ -46,10 +46,11 @@ code de retour et annonce un succès. Une longueur calculée non finie est refus
 même si les coordonnées des points sont finies. Les configurations invalides sont refusées
 avant l'appel. Les échecs ne publient pas de préfixe de trajet par accident.
 
-## Suite ARCH-001
+## Ports complémentaires
 
-Les ports hôtes C/Java et les services d'invocation sont disponibles. La
-production de topologie, le writer complet et les captures physiques
-personnalisées restent à raccorder. Le writer historique ne représente pas tout `Path`. Loaders/archives
-et consommation des modèles physiques par l'éditeur restent également ouverts.
-La capture de paramètres ne suffit donc pas à déclarer l'unification terminée.
+Les [résultats complets](path_data.md), [services de requête](query_services.md),
+[loaders](volume_streaming.md), [archives](world_archives.md) et le
+[runner de modèles](editor_dynamics.md) sont livrés. Le writer historique de
+points reste distinct du transfert de Path complet. Les [providers hôtes](host_provider_services.md)
+peuvent fournir inspection et captures physiques ; le descripteur de plugin
+ne gagne pas implicitement ces callbacks. Voir l'[inventaire](extensibility_audit.md).

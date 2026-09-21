@@ -1,69 +1,4 @@
-[Host provider services](docs/host_provider_services.md) expose owned debug snapshots and collision constraints across C++/C/Java.
-
-[Autonomous navigation](docs/autonomous_navigation.md) shares native itineraries, target tracking and lifecycle events across C++/C/Java.
-
-[Trajectory tracking](docs/trajectory_tracking.md) shares native projection, target maintenance and replan decisions across C++/C/Java.
-
-[Tactical queries](docs/tactical_queries.md) expose retained region graphs, visibility and native ranking across C++/C/Java.
-
-[Reachability queries](docs/reachability_queries.md) share complete-route distances, connected sampling and bounded Path samples across C++/C/Java.
-
-[Spatial queries](docs/spatial_queries.md) share native projection, navigability and
-deterministic sampling across C++/C/Java, with live or captured Volume sources.
-[Raycasts and cones](docs/raycast_queries.md) expose native hits, traversal and
-volume-qualified cells through the same source ownership.
-
-Retained providers expose metadata, capabilities, inspection, estimates and native collision oracles.
-See [the shared service contract](docs/provider_services.md).
-
-Autonomous dynamic occlusion, shared shapes and retained budgets are available in C++/C/Java.
-See [the ownership contract](docs/dynamic_occlusion.md).
-
-Native modifier snapshots share query policies across Ground, Surface and Volume,
-with retained C/Java ownership. See [the modifier contract](docs/navigation_modifiers.md).
-
-Regional voxel resolution and complete volume padding are shared across C++/C/Java.
-See [the resolution contract](docs/regional_resolution.md).
-
-Native Surface streaming now shares retained loaders, invokers, queries and tile
-providers across C++/C/Java (ABI 1.54). See [the contract](docs/surface_streaming.md).
-
 # BeyondTheStars
-
-[Coarse topology](docs/coarse_routing.md) shares native graphs, portals and independent
-routes across C++/C/Java, including unloaded chunk routing (ABI 1.51).
-
-[Native world archives](docs/world_archives.md) share codecs, limits, chunk boundaries,
-ordered edits and offline preparation across C++, C and Java (ABI 1.50).
-
-Native inspection shares one [provider contract](docs/navigation_inspection.md)
-across Ground, Volume and Surface, with C/Java bindings and editor/report consumers.
-Query-selected [corridors](docs/navigation_corridors.md) share owned surface/volume
-geometry, bounded capture and moving-frame provenance across the same domains.
-Their [query capabilities](docs/query_capabilities.md) also share one C++/C/Java
-contract: 26 option groups, native/adapted algorithms and explicit refusals.
-[Spatial query policies](docs/query_policies.md) share host filters, costs and
-heuristics across all three domains, including C/Java builders and queued ownership
-(ABI 1.37).
-[Host smoothing strategies](docs/smoothing_strategies.md) also share bounded knot
-proposals and native certification, with retained C/Java callbacks (ABI 1.38).
-
-Motion models now share their host extension contract across C++, C and Java:
-vehicle/6-DoF configuration, custom callbacks and retained registries (ABI 1.39).
-[Examples and integration scope](docs/motion_models.md).
-
-[Host navigation providers](docs/host_navigation_providers.md) can be supplied
-from Java or C, queried directly and retained by the Engine (ABI 1.40).
-[Host planners](docs/host_navigation_planners.md) share the plugin query protocol,
-read immutable Volume views and support retained generational registries in C/Java
-(ABI 1.41). Built-in planners expose all five native search modes.
-[Query services](docs/query_services.md) share attached policy and observer
-invocation across host providers/planners and plugins, with scoped C/Java views
-and transactional failure handling (ABI 1.42).
-[Complete native results](docs/host_path_results.md) can be forwarded by host
-callbacks without losing topology or provenance (ABI 1.43).
-Plugin and host adapters share validation, capabilities and checked revisions.
-
 
 BeyondTheStars is an engine-agnostic navigation stack. The repository contains
 its C++20 implementation as the `native` package, a Java 25+ SDK under
@@ -89,6 +24,24 @@ for ticket types, lifecycle, evidence and issue-prefixed commit titles.
 The C++ and Java Engine APIs accept fluent configuration callbacks for agents, world geometry
 and physical link envelopes, with no terminal builder call. See
 [configuration examples and physics integration](docs/navigation_engine.md#configure-in-one-call).
+
+## Shared navigation contracts
+
+C++, the stable C ABI and Java share query policies, retained results, ownership,
+extension callbacks and configuration builders. ABI 1.67 exposes 387 functions;
+the parity guard checks 27 configuration families and editor policy codecs.
+See the [contract inventory and validation limits](docs/extensibility_audit.md).
+
+Providers, planners, motion models, smoothing, avoidance, inspection and corridors
+use shared contracts with explicit domain capabilities. Streaming, archives,
+spatial queries, raycasts, reachability, tactical ranking, tracking, autonomous
+navigation and [standalone post-processing](docs/path_post_processing.md) also
+have retained C/Java APIs. The inventory links each contract and its tests.
+
+The editor/headless runner share [persistence and effective-query reports](docs/consumer_contracts.md).
+Unsupported modes and nonserializable callbacks are refused explicitly. Contract
+parity does not certify every platform, timing bound or physical interaction;
+outstanding guarantees remain in [tickets.md](tickets.md).
 
 ## Navigation Studio — visual regression workbench
 

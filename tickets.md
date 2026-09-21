@@ -1,6 +1,6 @@
 # État des tickets
 
-Mis à jour le **21 septembre 2026**. Synthèse des 10 tickets actifs identifiés dans
+Mis à jour le **21 septembre 2026**. Synthèse des 9 tickets actifs identifiés dans
 [debt.md](debt.md), selon [convention.md](convention.md). Les tickets clos sont
 retirés du suivi actif ; Git conserve leur historique. Les rapports détaillent
 les configurations et limites ; les chiffres d'une clôture sont ceux de son lot.
@@ -26,7 +26,7 @@ contrats, streaming et catalogues. Le lot port précédent conserve son refus su
 le plafond streaming et les routes strictement différentes ; ce nouveau passage
 ne résout pas rétroactivement ses écarts ni la dette d'horloge REG-002.
 
-1. **REG-002** : établir une horloge de référence fiable après la divergence d'environ 9 % observée entre WSL et Windows, également hors du moteur ; ne pas relancer les campagnes jusqu'au vert ni recalibrer les seuils.
+1. **REG-002** : conserver aussi le refus streaming du dernier lot (369,384 ms > 320 ms), malgré le diagnostic isolé stable sous 253 ms ; [preuves](test/benchmarks/reports/postprocess-api-20260921/README.md). Établir une horloge de référence fiable après la divergence d'environ 9 % observée entre WSL et Windows, également hors du moteur ; ne pas relancer les campagnes jusqu'au vert ni recalibrer les seuils.
    **STREAM-001** : traiter le support des jonctions et les écarts numériques révélés par l’audit strict ; examiner les trois paires supplémentaires et 49 différences d’actions, indépendamment du diagnostic temporel.
 2. **LINT-002** : traiter les 21 diagnostics restants sans masquer les défauts.
 3. **SEM-001** : définir puis implémenter les identités sémantiques extensibles.
@@ -40,7 +40,6 @@ ne résout pas rétroactivement ses écarts ni la dette d'horloge REG-002.
 | [LINT-002](debt.md#lint-002) | qualité | Ouvert | 254/270 unités passent ; 21 diagnostics sur 16 unités restent | Traiter les diagnostics, conserver les contrats des fixtures et refaire le scan global | [Dernier état](test/benchmarks/reports/morton-lut/README.md) |
 | [REG-002](debt.md#reg-002) | validation | Partiel | Contrôles partagés et diagnostic de timer interne ; 42 tests Windows/WSL ; pic streaming reproduit, divergence WSL/Windows d'environ 9 % observée avec OpenSSL et attente | Établir une horloge de référence fiable ; ne pas déduire les attentes par CPU moins temps écoulé ni appliquer une correction empirique ; origine des pics non établie | [Mesures et expériences indépendantes](test/benchmarks/reports/stream-diagnostic-20260914/README.md), [catalogues](test/benchmarks/reports/catalog-controls-20260914/README.md) |
 | [SEM-001](debt.md#sem-001) | architecture | Ouvert | Contrat fermé et critères de remplacement identifiés | Identités extensibles, composition déterministe, migration C++/C/Java, coût sans allocation par expansion | [Diagnostic et critères](debt.md#sem-001) |
-| [ARCH-001](debt.md#arch-001) | architecture | Partiel | ABI 1.67, 387 fonctions ; post-traitement et consommateurs partagés ; Windows 171/172 (refus temporel), Java complet/minimal | Ports recensés livrés ; bilan final et limites de validation à consigner, sans fermer REG-002/LINT-002 | [Providers hôtes](test/benchmarks/reports/host-services-20260921/README.md), [inventaire](docs/extensibility_audit.md) |
 | [KIN-001](debt.md#kin-001) | validation | Partiel | Arcs, rails guidés C/Java, contact d'atterrissage ; pas contraint après filtrage et régression du mur dans les deux sens | Confort global, support/contact physique, gabarits non sphériques, mutations après publication et exécution réelle | [Mur](test/benchmarks/reports/editor-wall-20260914/README.md), [contrats et lacunes](debt.md#kin-001) |
 | [PUB-001](debt.md#pub-001) | bug | Partiel | Rollback Ground, diagnostic Engine/C/Java et plusieurs transactions Volume vérifiés | Admission mémoire transversale, scratch et chevauchement des générations encore à couvrir | [Lots de publication](debt.md#pub-001), [actions mémoire](remaining.md#6-budget-mémoire-transversal-et-low-memory) |
 | [SURF-001](debt.md#surf-001) | fonctionnalité | Ouvert | Chemin intrinsèque et admission du scratch disponibles | Définir le contrat corporel, accepter les rayons positifs, fournir une contrainte retenue et valider plis/bords/trous | [Critères](debt.md#surf-001) |

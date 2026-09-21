@@ -64,21 +64,17 @@ de header nul reste inconnue, sans interpréter sa charge utile.
 
 ## Limites de ce port
 
-Le writer publie des points et compteurs ; il n'expose pas encore la totalité
-de `Path` (actions, discontinuités, topologie et oracles retenus). Les politiques
-spatiales utilisent les [services communs](query_services.md) depuis l'ABI 1.42 ;
+Le writer historique publie points et compteurs. Le [transfert](host_path_results.md)
+et la [construction complète de Path](path_data.md) conservent aussi actions,
+discontinuités et topologie. Path ne possède pas d'oracle physique.
+Les politiques spatiales utilisent les [services communs](query_services.md) ;
 les services historiques de voxels et l'observation exigent un planner Volume.
-Les capacités inconnues ne constituent pas une certification de corps ou de
-physique. L'inspection d'un provider personnalisé reste explicitement indisponible
-via l'implémentation par défaut.
+Les capacités inconnues ne certifient ni corps ni physique.
 
-Les [planners hôtes](host_navigation_planners.md) sont exposés depuis 1.41.
-Restent les ports de loaders et archives, ainsi que le
-consommateur des modèles physiques dans l'éditeur. Les callbacks ne sont pas
-sérialisés dans une scène JSON. Ces migrations restent suivies sous ARCH-001.
+Les [providers hôtes](host_provider_services.md) peuvent fournir inspection et
+captures de contraintes possédées ; l'implémentation par défaut reste indisponible.
+Les [planners](host_navigation_planners.md), loaders, archives et modèles du
+runner sont exposés ; voir l'[inventaire courant](extensibility_audit.md).
+Les callbacks ne sont pas sérialisés dans une scène JSON.
 
-[Validation et preuves](../test/benchmarks/reports/provider-host-20260917/README.md).
-
-Depuis l'ABI 1.43, le [transfert de résultat complet](host_path_results.md)
-permet aussi de retourner un trajet natif sans le réduire à ses points. La
-construction arbitraire des métadonnées reste un périmètre distinct.
+[Validation initiale](../test/benchmarks/reports/provider-host-20260917/README.md).

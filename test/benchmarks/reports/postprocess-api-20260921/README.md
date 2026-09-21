@@ -34,3 +34,7 @@ de zéro duplication ou de lint global propre ; LINT-002 reste ouvert.
 
 [evidence.zip](evidence.zip) contient rapports, logs, scripts, probe avant/après,
 manifestes SHA-256 et diagnostic temporel, avec les refus conservés.
+
+[Bilan de clôture](closure.json) : 12 contrats d’architecture réussis dans cette
+suite, garde de parité et liens de documentation vérifiés. Les neuf autres tickets
+restent actifs ; les limitations de validation ne sont pas effacées.

@@ -345,7 +345,7 @@ def audit() -> dict:
             "editor_policies": editor_policies, "query_features": expected_features,
             "inspection": {"layers": native_layers, "fields": sorted(inspection_fields)},
             "java_helpers": len(methods), "configurations": configurations, "failures": failures,
-            "scope": "C dispatch, query feature identities, avoidance/motion model configurations and inspection requests/layers; runtime semantics require the FFM suite; other C++ families remain under ARCH-001."}
+            "scope": "C dispatch, query feature identities, avoidance/motion model configurations and inspection requests/layers; runtime semantics require the FFM suite; audited C++ service scope and explicit limitations are documented in docs/extensibility_audit.md."}
 
 
 def main() -> int:

@@ -110,7 +110,7 @@ les contrats natifs. Une scène conserve un identifiant et des paramètres, jama
 un callback. Les contacts complets restent non simulés.
 
 Les ports providers/planners et loaders Volume/archives sont livrés. Les runtimes
-Surface, résolution et modificateurs restent à exposer sous ARCH-001. Contact complet (KIN-001), admission globale (PUB-001), identités
+Surface, résolution et modificateurs sont également exposés : [inventaire](extensibility_audit.md). Contact complet (KIN-001), admission globale (PUB-001), identités
 sémantiques (SEM-001) et corps Surface (SURF-001) restent distincts.
 
 Les 38 valeurs physiques par défaut sont définies une fois dans

@@ -123,5 +123,6 @@ stratégie hôte est explicitement refusé avant écriture ; charger un champ
 sans seconde implémentation du lissage dans le rendu.
 
 [Preuves et image native](../test/benchmarks/reports/smoothing-strategy-20260917/README.md).
-ARCH-001 reste ouvert pour les ports hôtes providers/planners/modèles physiques,
-loaders et archives. Cette extension de points ne certifie pas une physique complète.
+Les ports providers/planners, modèles, loaders et archives sont maintenant
+livrés : [inventaire courant](extensibility_audit.md). Cette extension de points
+ne certifie pas une physique complète.

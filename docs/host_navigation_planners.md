@@ -49,19 +49,15 @@ transforme pas une liste de points arbitraire en chemin physiquement certifié.
 - `name()` et `algorithm()` restituent les métadonnées ; l'identité d'algorithme est
   absente pour un planner hôte. Les erreurs du callback ne deviennent pas des succès.
 
-## Périmètre restant
+## Résultats et services complémentaires
 
-Le writer commun transmet les points et métriques. Il n'expose pas encore toutes
-les actions, corridors et métadonnées de `Path`. Les propriétaires de politiques
-et d'observateurs sont invocables via les [services communs](query_services.md)
-en ABI 1.42. Sans déclaration de prise en charge, leur présence reste refusée. Ce registre n'ajoute pas encore la compilation de pipelines Engine
-ni leur flux d'événements à l'API hôte. Les loaders/archives et le consommateur de
-modèles physiques dans l'éditeur restent suivis sous ARCH-001.
+Le writer historique transmet points et métriques ; le [transfert de Path](host_path_results.md)
+et sa [construction complète](path_data.md) conservent actions, corridors et
+métadonnées. Politiques et observateurs utilisent les [services communs](query_services.md) ;
+leur présence sans déclaration de support est refusée.
 
-Les scènes de l'éditeur et le runner continuent d'utiliser leurs orchestrations
-existantes. Cette extension ne change pas automatiquement l'algorithme sélectionné
-par ces consommateurs.
-
-Depuis l'ABI 1.43, le [transfert de résultat complet](host_path_results.md)
-permet aussi de retourner un trajet natif sans le réduire à ses points. La
-construction arbitraire des métadonnées reste un périmètre distinct.
+[Pipelines](compiled_query_pipelines.md), [événements](runtime_events.md),
+[loaders](volume_streaming.md), [archives](world_archives.md) et
+[modèles du runner](editor_dynamics.md) ont leurs ports retenus. Les scènes et
+le runner gardent leur orchestration ; enregistrer un planner ne change pas
+automatiquement l'algorithme sélectionné. [Inventaire](extensibility_audit.md).

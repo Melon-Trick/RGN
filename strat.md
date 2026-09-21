@@ -1,395 +1,28 @@
-## Politiques des consommateurs — 21 septembre 2026
-
-La persistance suit le contrat QueryPathPolicy complet, contrôlé par le garde de parité. Les rapports conservent les options effectives après adaptation au corps. Les callbacks de session sont refusés dans les scènes. [Contrat](docs/consumer_contracts.md), [preuves](test/benchmarks/reports/consumer-policies-20260921/README.md). Suite : façade autonome de post-traitement.
-
-## Providers hôtes — ABI 1.66, 21 septembre 2026
-
-Inspection et contraintes possédées réutilisent les contrats natifs ; les callbacks de collision partagent un seul codec avec les liens guidés. Les anciens descripteurs restent acceptés. [Contrat](docs/host_provider_services.md), [preuves](test/benchmarks/reports/host-services-20260921/README.md). Suite : persistance et rapports des consommateurs.
-
-## Navigateur autonome — ABI 1.65, 21 septembre 2026
-
-Le port C/Java partage le navigateur Volume natif, ses événements et ses services retenus. Les callbacks de recherche restent asynchrones ; le host fournit les observations et applique les commandes. [Contrat](docs/autonomous_navigation.md), [preuves](test/benchmarks/reports/navigator-api-20260921/README.md). Suite : extensions des providers hôtes et consommateurs.
-
-## Tracker autonome — ABI 1.64, 21 septembre 2026
-
-Le tracker possède sa source, ses paramètres et son ancrage. Il délègue projection
-et retarget au service natif ; les callbacks de lissage retenus conservent leurs
-causes d'erreur en Java. Les prêts de handles interdisent leur fermeture réentrante.
-La source live/capturée garde sa sémantique de génération ; une décision de replan
-n'est pas une recherche automatique. Les MotionPlans multi-domaines restent séparés.
-[Contrat](docs/trajectory_tracking.md), [preuves](test/benchmarks/reports/tracker-api-20260921/README.md).
-Suite : navigateur autonome, callbacks providers hôtes, revue des consommateurs.
-
-## Tactique — ABI 1.63, 21 septembre 2026
-
-Le graphe est une valeur retenue associée à sa source/révision. Les lectures restent
-possibles après mutation ; le classement refuse une source vivante périmée.
-C++/C/Java partagent algorithmes, modes, diagnostics et défauts issus du schéma.
-Les quotas de sortie ne sont pas des budgets transversaux de travail/mémoire.
-[Contrat](docs/tactical_queries.md), [preuves](test/benchmarks/reports/tactical-api-20260921/README.md).
-Suite : suivi autonome, callbacks hôtes et revue des consommateurs.
-
-## Accessibilité — ABI 1.62, 21 septembre 2026
-
-Les services spatiaux retenus délèguent au même service natif pour les longueurs
-et les candidats accessibles. Les bindings réutilisent `NativeQueries` pour les
-politiques/observateurs/callbacks et les builders existants. Le décodage des listes
-de positions est partagé. Les échantillons possédés sont bornés avant émission.
-[Contrat](docs/reachability_queries.md), [preuves](test/benchmarks/reports/reachability-api-20260921/README.md).
-
-Suite ARCH-001 : tactique, suivi autonome, extensions des providers hôtes et
-revue des consommateurs. Les garanties physiques et REG-002 restent distinctes.
-
-## Raycasts et cônes retenus — ABI 1.61, 21 septembre 2026
-
-Le même propriétaire de source spatiale sert aux requêtes simples et multiples.
-Les surcharges C++ acceptent une source immutable sans copie de Volume ; les
-résultats C/Java possèdent leurs données. Aucun algorithme de collision n'est
-recopié dans les bindings. Les builders exposent tous les paramètres natifs.
-Les gaps de couverture, quotas de résultats et troncature gardent leur sens natif :
-[contrat](docs/raycast_queries.md), [preuves](test/benchmarks/reports/raycast-api-20260921/README.md).
-
-Suite : accessibilité, tactique, suivi autonome et extensions hôtes, puis revue
-des consommateurs. Les validations ciblées Linux ne ferment pas REG-002.
-
-## RequÃªtes spatiales retenues â€” ABI 1.60, 21 septembre 2026
-
-Le mÃªme service C++ rÃ©alise projection, navigabilitÃ©, lots et Ã©chantillonnage.
-Le handle partagÃ© retient soit le Volume vivant, soit une gÃ©nÃ©ration de provider ;
-aucune copie implicite Ã  sa crÃ©ation. Les domaines incompatibles sont refusÃ©s.
-Les six paramÃ¨tres sont accessibles ; le scratch PMR se traduit par un ledger
-optionnel en C/Java. Ce budget local n'inclut ni rÃ©sultats ni caches de clearance.
-[Contrat](docs/spatial_queries.md), [preuves](test/benchmarks/reports/spatial-api-20260921/README.md).
-
-Windows 164/164, minimal 103/103, Java complet Windows/Linux et minimal Windows.
-La campagne Linux conserve ses anomalies d'attente et ses refus ; aucune clÃ´ture
-REG-002 ni amÃ©lioration de performance n'est dÃ©duite de ce port.
-Suite : raycasts, connectivitÃ© des Ã©chantillons, tactique, suivi et extensions
-hÃ´tes, puis audit des consommateurs. ARCH-001 reste ouvert.
-
-## Sémantique partagée — ABI 1.59, 21 septembre 2026
-
-Le filtre historique Volume et la politique spatiale commune délèguent aux mêmes
-règles d'admission et de coût. Les captures figent une génération et les politiques
-C/Java la retiennent sans callback Java par expansion. Priorités, actions, données
-hôtes et annotations gardent leur signification native. Le catalogue fermé des dix
-catégories reste SEM-001 ; cette livraison ne change pas leurs identités.
-[Contrat](docs/semantic_areas.md), [preuves](test/benchmarks/reports/semantic-api-20260921/README.md).
-
-L'[inventaire courant](docs/extensibility_audit.md) remplace ses anciennes suites
-de migrations devenues obsolètes. Restent requêtes spatiales/raycasts/cônes,
-tactique, suivi et extensions des providers hôtes, puis revue des consommateurs.
-
-## Réparation de routes — ABI 1.58, 21 septembre 2026
-
-Le service natif mono-Volume et les trois budgets/options partagent leurs valeurs
-et leurs diagnostics avec C/Java. Les résultats sont possédés ; les callbacks Java
-en échec libèrent leur résultat avant propagation. Actions et captures de providers
-restent explicitement refusées par ce service mono-Volume.
-[Contrat](docs/route_repair.md), [preuves](test/benchmarks/reports/replan-api-20260921/README.md).
-
-Suite : services spatiaux/tactiques/sémantiques, suivi autonome et extensions des
-providers hôtes, puis audit des consommateurs. Les limites PUB-001, SEM-001,
-SURF-001, KIN-001 et le comparatif REG-002 restent distincts et ouverts.
-
-## Services directs des providers — ABI 1.57, 21 septembre 2026
-
-Les métadonnées, capacités, inspection, estimations et oracles retenus passent
-par le provider réel. Les connexions guidées Java empruntent l’oracle natif sans
-upcalls par segment. Windows 161/161, minimal 100/100, Linux 137/137, Java complet
-sur les deux hôtes ; [preuves](test/benchmarks/reports/provider-services-20260921/README.md).
-
-Suite : réparation autonome, services spatiaux/tactiques/sémantiques et suivi
-autonome, extensions d’inspection/oracle des providers hôtes, revue des consommateurs.
-La révision de cache d’un provider immuable peut être zéro ; sa génération de monde
-est distincte. Ground construit son oracle dans MotionPlan avec ses paramètres de
-support ; le port direct sans ces paramètres reste explicitement indisponible.
-Les paragraphes datés plus anciens conservent leur périmètre historique.
-
-## Occlusion autonome — 21 septembre 2026
-
-Le propriétaire temporaire, son ledger et les primitives partagent leurs contrats
-natifs avec Engine et avoidance ; C/Java conservent leurs durées de vie et refus.
-Windows 160/160, minimal 99/99, Linux ARM64 136/136. Le budget reste local au
-propriétaire ; PUB-001 n’est pas fermé. [Preuves](test/benchmarks/reports/occlusion-api-20260921/README.md).
-
-Suite courante : métadonnées/inspection/oracle directs des providers, réparation
-autonome de routes, puis revue des services spatiaux, tactiques et sémantiques.
-L’inventaire doit porter sur tous les services publics C++, pas uniquement les
-propriétaires Engine ou les fonctions déjà présentes dans l’ABI.
-
-## Politiques de modificateurs — 21 septembre 2026
-
-Un snapshot natif implémente le contrat spatial commun tout en conservant son
-adaptateur historique Volume. La FFM retient directement le propriétaire natif ;
-les pipelines compilés gardent leur politique après fermeture de sa façade Java.
-Aucun algorithme de zones n’est recopié en Java. Les coûts sont échantillonnés à
-la destination de l’arête, dans le repère du provider ; ils ne sont pas des
-obstacles balayés. [Contrat](docs/navigation_modifiers.md).
-Suite : occlusion autonome, accès directs des providers et audit des consommateurs.
-
-## Résolution et paramètres partagés — 21 septembre 2026
-
-Le runtime de résolution conserve les algorithmes natifs et retourne le provider
-immuable déjà commun. Le builder Volume expose aussi le padding en Java ; les
-trois entrées C partagent son décodage, avec lecture sûre des anciens préfixes.
-[Contrat](docs/regional_resolution.md). Suite : modificateurs puis occlusion autonome.
-
-## Lecture immuable — 18 septembre 2026
-
-Les captures Volume utilisent le propriétaire `NavigationProvider` commun ; le
-binding et les plugins partagent `BtsPluginVolumeView`. Java impose le scope de
-lecture et conserve le propriétaire pendant le callback. La résolution pourra
-retourner ce même provider sans exposer des mutateurs. [Contrat](docs/immutable_volume_views.md).
-
-## Surface partagé — 18 septembre 2026
-
-Le port ABI 1.52 conserve le runtime C++ existant. Les tuiles exposées sont des
-providers constants retenus, et non des copies Java du graphe. Le loader copie
-la géométrie dans son budget, les invokers et le transport de triangles sont
-communs avec les ports existants. Les bornes génériques acceptent les surfaces
-planes ; le domaine Volume garde sa contrainte d'épaisseur positive.
-[Contrat](docs/surface_streaming.md). La prochaine migration concerne résolution,
-modificateurs et durée de vie de l'occlusion autonome.
-
-## Consommateur des modèles et audit des ports — 18 septembre 2026
-
-Le runner utilise `INavigationMotionModel` et son registre retenu ; il ne recopie
-pas les algorithmes véhicule/6-DoF. Son pilote borne ses évaluations, puis publie
-les poses natives uniquement après les contrôles communs de support et de corps.
-Les captures possèdent leurs états et les scènes leurs paramètres, sans callbacks.
-Les actions incompatibles sont refusées. Contact complet et prédiction ORCA de
-la vitesse physique restent KIN-001. [Contrat](docs/editor_dynamics.md).
-
-L'audit continue depuis les classes publiques C++, et non depuis la seule table C :
-Surface, résolution et modificateurs restent à porter ; l'occlusion autonome est
-à vérifier. La campagne Windows valide 155 contrats distincts et 94 en minimal ;
-le comparatif reste 20/21, même si `volume-query` a des sections binaires identiques
-à la référence. Ne pas effacer ce refus par une relance. WSL indisponible.
-[Preuves](test/benchmarks/reports/runner-dynamics-20260918/README.md).
-
-## Routage grossier commun - 17 septembre 2026
-
-La connectivite native porte les routes par identites ou positions, les portails
-explicites/geometriques et les generations. Le port partage les conversions de
-portails avec Path et les controles de plage avec les corridors. Les comptes du
-graphe ne copient pas sa geometrie. Les routes du streaming restent fondees sur
-les descripteurs et ne declenchent pas les loaders. [Contrat](docs/coarse_routing.md).
-
-## Archives natives partagees - 17 septembre 2026
-
-Le port C/Java utilise les codecs et la preparation C++ existants. Les flux
-sont empruntes, les payloads retenus et les acces mutables serialises par
-l'appelant. Un tampon de 64 Kio sur le tas limite les callbacks sans grossir
-la pile JVM ; le crash initial est conserve dans les preuves. Le codec de
-coordonnees est commun aux deltas et aux mises a jour de Volume.
-[Contrat](docs/world_archives.md). Suite : routage grossier, puis runner.
-
-## Loaders Volume communs - 17 septembre 2026
-
-Le port hôte appelle le streaming natif et sa publication existante. Les
-callbacks sont retenus, les requêtes empruntées et les mutations réentrantes
-refusées. Les snapshots survivent aux déchargements. Les exceptions Java
-sont limitées à leur invocation pour permettre la reprise.
-[Contrat](docs/volume_streaming.md).
-
-## Données Path complètes - 17 septembre 2026
-
-Le port C/Java copie toutes les valeurs et conserve le partage des snapshots.
-Les vues gardent leurs indices globaux ; la validation reste structurelle,
-sans certificat physique implicite. [Contrat](docs/path_data.md).
-
-## Coûts de traversée communs — 17 septembre 2026
-
-La politique complète traverse les requêtes directes, compilées et asynchrones,
-ainsi que les captures hôtes. Des suffixes autonomes préservent les layouts
-embarqués des plugins. [Contrat](docs/traversal_costs.md).
-
-## Événements runtime communs — 17 septembre 2026
-
-C/Java consomment le buffer borné C++ directement. Les producteurs gardent leur
-propriétaire ; les payloads et compteurs de perte sont copiés en valeurs typées.
-Le scheduler et le registre de planners sont raccordés. La façade Engine n'a pas
-de sink natif séparé ; le port streaming reste à traiter avec loaders/archives.
-[Contrat](docs/runtime_events.md).
-
-## Compilation de requêtes retenues — 17 septembre 2026
-
-Les registres et le port C/Java passent par une même compilation native. Les
-callbacks et options sont retenus ; le monde est choisi à chaque exécution.
-Les algorithmes et la sémantique multi-domaines restent distincts du compilateur
-Volume. [Contrat](docs/compiled_query_pipelines.md).
-
-## Observation retenue — 17 septembre 2026
-
-Un seul contrat Planning reçoit les expansions. L'ABI 1.44 ajoute un propriétaire
-C/Java et un suffixe autonome de requête, sans agrandir les préfixes embarqués.
-Les requêtes en file retiennent l'observateur ; la télémétrie ne change pas la
-politique de chemin. Les pipelines, archives et le runner restent à raccorder.
-[Contrat](docs/query_observers.md).
-
-# Stratégie BeyondTheStars
-
-## Résultats hôtes sans perte — 17 septembre 2026
-
-Transférer le Path natif entier à travers le writer commun plutôt que reconstituer
-ses seuls points. Copier ses vecteurs de métadonnées et partager les captures
-immuables. Garder le writer de points pour les producteurs simples, avec
-exclusivité transactionnelle des deux modes et contrôle des générations Volume.
-La construction manuelle de topologie/provenance et les lecteurs C/Java restent
-à compléter ; les contraintes physiques gardent leur propriétaire existant.
-[Contrat](docs/host_path_results.md).
-
-## Services des requêtes hôtes — 17 septembre 2026
-
-Réutiliser les politiques natives à travers un port emprunté commun aux plugins,
-providers et planners. Déclaration de prise en charge vide par défaut : ne jamais
-ignorer un propriétaire attaché. Toute erreur d'invocation invalide la requête,
-même si l'extension ignore son statut. Les opérations historiques restent liées
-au snapshot Volume ; l'identité d'observation vient de ce snapshot.
-[Contrat et limites](docs/query_services.md).
-
-Suite ARCH-001 : résultat Path complet, loaders/archives, propriétaires
-observateurs et pipelines/événements Engine C/Java, consommateur de modèles dans
-le runner. Garder les layouts embarqués stables : ne pas agrandir naïvement
-`BtsNavigationPathQuery` dans `BtsPluginQueryConfiguration`.
-
-## Planners hôtes et vues empruntées — 17 septembre 2026
-
-Partager l'adaptateur des plugins et la requête/writer des providers pour les
-planners intégrés/personnalisés C/Java. La vue Volume garde une seule génération
-pendant le callback ; le registre conserve les implémentations indépendamment des
-handles d'origine. Les tokens périmés et accès hors durée/thread sont refusés.
-Les répétitions de transfert de propriété, registre et copie de nom sont retirées.
-[Contrat](docs/host_navigation_planners.md), [preuves](test/benchmarks/reports/planner-host-20260917/README.md).
-
-Suite ARCH-001 : writer complet et invocation des politiques/observateurs,
-loaders/archives, puis consommation des modèles physiques par l'éditeur. Les
-pipelines Engine et leurs événements n'ont pas encore de port hôte complet.
-Les contrats communs ne ferment pas les garanties séparées PUB-001/KIN-001.
-
-## Providers hôtes et révisions vérifiées — 17 septembre 2026
-
-Réutiliser l'adaptateur de plugins pour la création C/Java et conserver ses
-propriétaires dans l'Engine. Une erreur de révision traverse désormais le contrat
-commun ; elle ne devient ni un cache hit ni une publication valide. Les repères
-mobiles combinent leurs changements de pose et de source dans une génération
-monotone de requête. Deux invalidations manquantes sont reproduites avant/après.
-[Contrat](docs/host_navigation_providers.md).
-
-Prochaine migration ARCH-001 : writer complet et invocation des politiques,
-loaders/archives et consommateur éditeur ; les planners sont exposés dans le lot suivant. La
-création de providers est disponible ; les migrations restantes gardent des
-critères propres. Le rejeu actuel passe les 21 comparatifs historiques ; conserver néanmoins
-les résultats antérieurs indéterminés sous REG-002.
-
-
-## Contrat des plugins — 17 septembre 2026
-
-La politique de valeur circule maintenant dans les deux sens avec une table de
-conversion commune. L'adaptateur valide les résultats et garde la révision du
-provider ; il refuse les propriétaires de politiques qu'il ne peut pas invoquer.
-L'API de plugins 1.2 reste distincte de l'ABI hôte 1.39. Les quatre régressions
-échouent contre la bibliothèque conservée et passent avec le correctif.
-[Contrat](docs/plugin_query_contract.md).
-Le comparatif reste à 20/21 : contrôle référence/référence multi-domain
-indéterminé. Conserver les distributions et l'enquête REG-002 ; ne pas confondre
-candidat sous la limite et campagne de performance acceptée.
-
-Ce lot préparait les ports hôtes C/Java. La création de providers est maintenant
-exposée ; leurs services de callbacks, le résultat complet et les planners restent
-à compléter, puis les loaders/archives et le consommateur éditeur. Ne pas confondre la capture des
-options avec l'exécution des politiques ni annoncer l'unification terminée.
-
-## Modèles de mouvement partagés — 17 septembre 2026
-
-Réutiliser l'adaptateur des plugins pour les callbacks hôtes, avec le même état,
-les mêmes contrôles et résultats. Centraliser validation, rétention et valeurs
-par défaut ; conserver les deux intégrateurs spécialisés. C++/C/Java exposent
-les configurations complètes et registres possédés, sans terminal de builder.
-Le runner éditeur reste un consommateur à raccorder avec de vrais contrats de
-contact ; ce port ne fait pas apparaître implicitement un simulateur de véhicule.
-[Contrat](docs/motion_models.md), [preuves](test/benchmarks/reports/motion-models-20260917/README.md).
-
-Validation finale : Windows 142/142, minimal 82/82, Java complet/minimal et 21/21
-comparatifs après correction de la validation répétée des paramètres.
-
-Suite : providers/planners hôtes avec options et capacités complètes, puis loaders
-Volume/Surface et archives. Conserver le refus temporel Ground et l'enquête REG-002.
-
-
-## Stratégies de points de lissage — 17 septembre 2026
-
-Injecter une fonction partagée, sans registre global ni nouvel oracle par algorithme.
-La proposition conserve nombre de points, endpoints et enveloppe. Le fitter conserve
-la certification, les budgets et la publication transactionnelle ; le retarget garde
-la stratégie. Les callbacks C/Java partagent la rétention hôte et les erreurs ne
-traversent pas l'ABI. Les scènes restent des données ; refuser leur sauvegarde si
-elle perdrait une fonction hôte. [Contrat](docs/smoothing_strategies.md),
-[preuves](test/benchmarks/reports/smoothing-strategy-20260917/README.md).
-
-Poursuivre les ports providers/planners/loaders/archives. La proposition
-borne les points, pas le temps d'exécution arbitraire du callback ni sa mémoire.
-
-
-## Politiques spatiales partagées — 16 septembre 2026
-
-Le port `NavigationQueryPolicy` partage filtre, coût et heuristique entre les
-adaptateurs Ground, Surface et Volume. Les contextes utilisent des positions et
-identités de source/repère ; les anciens plugins voxel restent compatibles.
-Le C ABI 1.37 et Java retiennent les callbacks pendant les travaux en file.
-L'état d'erreur/interruption appartient à la requête ; les raccourcis contrôlent
-les segments réels, sans relancer une recherche pour masquer un échec de lissage.
-
-Continuer avec les ports hôtes providers/planners/loaders/archives ; le
-port de points de lissage est livré le 17 septembre. Cela ne clôt pas ARCH-001 ni les tickets
-corporels ou mémoire. [Contrat](docs/query_policies.md),
-[preuves](test/benchmarks/reports/query-policy-20260916/README.md).
-
-
-## Capacités effectives et revue transversale — 16 septembre 2026
-
-Chaque backend possède sa déclaration `QueryCapabilities`. L'Engine compose les
-profils intégrés ; les adaptateurs transmettent ceux du provider réel. Ne jamais
-inférer une capacité d'un simple nom de domaine personnalisé. L'ABI 1.36 et Java
-exposent 25 groupes et les algorithmes natifs/adaptés ; l'éditeur et les rapports
-consomment ce contrat, sans maintenir leur propre table de support.
-
-La validation des options actives indisponibles est partagée Ground/Surface.
-Les différences natives restent explicites : rayon Ground lié au bake,
-heuristique euclidienne polygonale, Theta adapté vers A*, cinématique refusée.
-Le calcul de direction/courbure/vitesse est commun aux trois providers.
-Les budgets Ground bornent le travail de recherche, pas seulement son résultat ;
-chaque requête remet ses traces à zéro, y compris les trajets dans un seul polygone.
-
-La [matrice](docs/query_capabilities.md) et la [revue](docs/extensibility_audit.md)
-distinguent contrats intégrés et extensions hôtes. Le contexte des politiques
-personnalisées est maintenant partagé ; poursuivre les ports providers/planners/
-loaders C/Java. Conserver l'admission globale dans PUB-001, les identités dans SEM-001
-et le contrat corporel Surface dans SURF-001. Ne pas déclarer une parité globale
-sur la seule base des 140 fonctions C couvertes par Java.
-
-
-## ExtensibilitÃ© de toutes les fonctionnalitÃ©s â€” 15 septembre 2026
-
-Appliquer des contrats communs, des stratÃ©gies spÃ©cialisÃ©es et une configuration
-cohÃ©rente C++/C/Java Ã  toutes les familles, avec leurs consommateurs Ã©diteur,
-persistance, rapports et debug. RÃ©utiliser les abstractions existantes ; une
-fonction ou politique suffit lorsqu'une interface dynamique n'est pas utile.
-Les sÃ©mantiques propres aux domaines restent explicites. Une option non prise
-en charge doit Ãªtre identifiable, jamais silencieusement ignorÃ©e.
-L'[inventaire initial ARCH-001](docs/extensibility_audit.md) distingue les contrats
-observÃ©s des Ã©carts Ã  migrer. Valider d'abord le lissage en cours, puis migrer
-par pÃ©rimÃ¨tre avec tests communs et paritÃ© ; aucune rÃ©Ã©criture globale sans preuve.
-
-## PÃ©rimÃ¨tre maintenu â€” 15 septembre 2026
-
-Lâ€™intÃ©gration Minecraft est retirÃ©e Ã  la demande de lâ€™utilisateur. Le moteur natif,
-le SDK Java (ABI/FFM, tests et publication), lâ€™Ã©diteur et les rÃ©gressions gÃ©nÃ©riques
-restent maintenus. Les validations historiques ci-dessous ne constituent pas des
-obligations de rÃ©tablir le mod ou ses outils. Les captures utiles sont conservÃ©es
-en scÃ¨nes JSON natives ; le lecteur du format spÃ©cifique et sa dÃ©pendance miniz
-sont retirÃ©s. [Validation du retrait et du SDK Java](test/benchmarks/reports/minecraft-removal-20260915/README.md).
+# Stratégie de navigation
+
+## État courant — 21 septembre 2026
+
+L'unification recensée est livrée : contrats, stratégies et adaptateurs partagés,
+API C++/C/Java, builders, services autonomes et consommateurs. ABI 1.67, 387 fonctions
+C et 27 familles contrôlées. L'[inventaire des contrats](docs/extensibility_audit.md)
+décrit le périmètre et les refus explicites ; les ports n'imposent pas une
+représentation unique à Ground, Surface et Volume.
+
+Les codecs, durées de vie, politiques de requête et contrôles des consommateurs
+sont partagés. Les scènes refusent les callbacks de session ; les rapports
+conservent les options effectives. Les frontières de compilation et les audits
+de duplication continuent à protéger cette architecture.
+
+Dernier lot : Windows 171/172 (refus temporel streaming), Linux ciblé 5/5, Java
+Windows/Linux/minimal, lint ciblé et parité réussis. Le diagnostic isolé du même
+benchmark reste sous le plafond, sans effacer l'échec initial ni prouver sa cause.
+[Preuves](test/benchmarks/reports/postprocess-api-20260921/README.md).
+
+Suite : diagnostic REG-002 et jonctions STREAM-001, diagnostics globaux LINT-002,
+puis identités SEM-001 selon [tickets.md](tickets.md). Mémoire PUB-001, support
+corporel SURF-001 et exécution/contact KIN-001 restent des garanties distinctes.
+Les sections datées ci-dessous conservent les décisions techniques et leurs
+preuves ; leur ancienne « prochaine étape » ne remplace pas le suivi courant.
 
 ## Ambition
 
@@ -2339,9 +1972,8 @@ ABI/adaptateur rejouÃ©s sans Ã©chec ni test ignorÃ© (positions simulÃ©es
 Memcheck sur `multi-domain` ne dÃ©tecte ni erreur ni allocation restante. La baseline des paramÃ¨tres
 contient toujours les mÃªmes 109 candidats ; seuls les chemins et leur ordre ont changÃ©.
 
-La migration sÃ©mantique n'est pas terminÃ©e : `GroundNavigationStream` possÃ¨de encore son planner
-dans Navigation, et le gÃ©nÃ©rateur cinÃ©matique y effectue des mutations de graphe. Ces deux
-responsabilitÃ©s restent suivies dans `debt.md` (ARCH-001), indÃ©pendamment des racines dÃ©jÃ  dÃ©placÃ©es.
+Les dépendances constatées lors de ce lot ont été retirées par les migrations
+Ground/streaming et cinématique suivantes ; voir l’inventaire courant.
 
 ### FrontiÃ¨re Ground / streaming Engine
 
@@ -4543,7 +4175,7 @@ configurent directement les appels. Les capacités absentes sont refusées.
 Le garde-fou de déclarations vérifie toutes les entrées C et les paramètres
 d’avoidance, en complément du layout natif et des simulations FFM. Cela ne
 remplace pas l’inventaire des fonctionnalités C++ sans ABI C ni la composition
-physique Ground/avoidance ; voir les limites d’ARCH-001 et les preuves du lot.
+physique Ground/avoidance ; voir les limites KIN-001 et les preuves du lot.
 
 
 Le lissage comfort compare une courbe rounded certifiée à une courbe dont les

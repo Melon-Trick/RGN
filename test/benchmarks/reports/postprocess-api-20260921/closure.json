@@ -1,0 +1,86 @@
+{
+  "scope": "Reviewed contracts and consumers; not certification of all behavior or platforms",
+  "implementation_commit": "d0f1f591f99c60f61182e18140f148f69f8ea495",
+  "abi": "1.67",
+  "dispatch_entries": 387,
+  "configuration_families": 27,
+  "added_document_links_checked": 49,
+  "architecture_tests": [
+    {
+      "name": "beyond-the-stars.package-ownership",
+      "passed": true
+    },
+    {
+      "name": "beyond-the-stars.java-api-parity",
+      "passed": true
+    },
+    {
+      "name": "beyond-the-stars.configuration-contract",
+      "passed": true
+    },
+    {
+      "name": "beyond-the-stars.numeric-default-baseline",
+      "passed": true
+    },
+    {
+      "name": "beyond-the-stars.production-debt-contract",
+      "passed": true
+    },
+    {
+      "name": "beyond-the-stars.multi-domain",
+      "passed": true
+    },
+    {
+      "name": "beyond-the-stars.multi-domain-publication",
+      "passed": true
+    },
+    {
+      "name": "beyond-the-stars.graph-metadata-memory",
+      "passed": true
+    },
+    {
+      "name": "beyond-the-stars.action-lifecycle",
+      "passed": true
+    },
+    {
+      "name": "beyond-the-stars.motion-route",
+      "passed": true
+    },
+    {
+      "name": "beyond-the-stars.kinematic-link-builder",
+      "passed": true
+    },
+    {
+      "name": "beyond-the-stars.ground-portals",
+      "passed": true
+    }
+  ],
+  "full_windows": {
+    "passed": 171,
+    "total": 172,
+    "failure": "ground-streaming timing; retained under REG-002"
+  },
+  "linux_targeted": {
+    "passed": 5,
+    "total": 5
+  },
+  "remaining_tickets": [
+    "EDIT-001",
+    "STREAM-001",
+    "LINT-002",
+    "REG-002",
+    "SEM-001",
+    "KIN-001",
+    "PUB-001",
+    "SURF-001",
+    "TOOL-001"
+  ],
+  "hashes": {
+    "native/cmake/validate_architecture.cmake": "d2910b6877afae329ae951d69db1645f492518df85730ab8b01560d687e75837",
+    "native/cmake/modules.cmake": "abbdff20d32272adea6035330def31b2f78d885c66deba3e94597e5e5d0d1d99",
+    "native/cmake/package_ownership.cmake": "3a0caf86b7d7f9ee33a46467961f6efe5a3868e547961413f433030b11a43b8b",
+    "native/tests/CMakeLists.txt": "9c34076035234a704e69439b351af971511baf9684d2bf5dd9d151d8cfc3b83b",
+    "tools/test/check_java_api_parity.py": "8a58768feaa1b40c2884f23e5e42597eac6a1182bc2b2a7a366ca4e1b4e0c8de",
+    "test/benchmarks/reports/postprocess-api-20260921/evidence.zip": "ebe871c44574af293b58ed7d619d4a3e1cfdb70fad038de68ba4deb9c1279c51"
+  }
+}

@@ -1,9 +1,10 @@
 # Extensibilité transversale — ARCH-001
 
-État du 21 septembre 2026, ABI 1.66. La parité contrôlée porte sur **384 fonctions C**
-et **27 familles de configuration** ; elle ne prouve pas l'exposition de tous les
-services publics C++. Les anciennes listes de « prochaines migrations » ont été
-retirées : les rapports et Git conservent les preuves de chaque lot.
+État du 21 septembre 2026, ABI 1.67 : **387 fonctions C**, **27 familles de
+configuration**. Les migrations et ports recensés ci-dessous sont livrés ;
+ARCH-001 est retiré des tickets actifs. Ce bilan décrit le périmètre audité,
+pas un pourcentage de couverture de tout comportement ou de toute plateforme.
+Le nombre de fonctions ne remplace pas les contrats comportementaux.
 
 ## Règle
 
@@ -55,33 +56,44 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 | Tactique | [Graphes et classement natifs](tactical_queries.md), sources retenues, budgets et refus de générations périmées. |
 | Tracker | [Projection et changement de cible](trajectory_tracking.md), paramètres et source retenus, décisions de replan sans nouvelle recherche. |
 | Navigateur | [Orchestration autonome](autonomous_navigation.md), itinéraires, poursuite, événements et services retenus ; mêmes limites Volume natives. |
+| Post-traitement | [Évaluation, validation et transformation autonomes](path_post_processing.md), même implémentation Volume, politiques et ownership ; refus des topologies/actions. |
 | Réparation | [Réparation mono-Volume](route_repair.md), budgets communs, résultats possédés, refus des actions/corridors de providers. |
 | Sémantique | [Zones et générations](semantic_areas.md) : filtre/coût commun Ground/Surface/Volume, métadonnées et annotations C/Java ; identité des dix catégories inchangée. |
 | Consommateurs | [Revue de persistance et rapports](consumer_contracts.md), QueryPathPolicy complet, garde automatique, refus des services de session. |
 | Consommateur de modèles | [Runner éditeur](editor_dynamics.md), scène, propriétés, chronologie, rapports et exécution partagent les modèles natifs. |
 
-## Ports encore manquants
+## Bilan du périmètre
 
-Ces services publics C++ sont distincts des façades Engine déjà exposées. Ne pas
-cocher la parité d'une famille à partir du seul nombre de fonctions C.
+Aucun port manquant ne reste identifié dans cet inventaire. Les helpers de
+composition, stockage et allocation ne nécessitent pas chacun un handle public.
+Les différences de domaines restent explicites : l'oracle Surface, le service
+spatial mono-Volume ou les modes non supportés ne sont pas présentés comme
+interchangeables. L'éditeur expose ses workflows Ground/Volume ; il ne devient
+pas un chargeur arbitraire de callbacks.
 
-| Service public | Travail restant |
-| --- | --- |
-| Consommateurs | Revue finale des options applicables dans l'éditeur, persistance et rapports. Un algorithme ou un paramètre non pris en charge doit être refusé explicitement. |
+Les cinq propriétaires World, Navigation, Planning, Motion et Engine ont des
+packages et dépendances déclarés. Le validateur CMake vérifie headers publics,
+internes, sources, anciens chemins, propriété de compilation et cycles. Les
+tests de kernels lient Planning/Motion sans agrégat Engine/Providers. Les tests
+`package-ownership`, `multi-domain`, `multi-domain-publication` et `motion-route`
+passent dans la suite Windows conservée. Les frontières restent un contrôle
+continu ; elles ne prétendent pas détecter toute dépendance sémantique possible.
 
-Les helpers de composition ou de stockage ne nécessitent pas chacun un handle
-public. Pour chaque cas, vérifier les fonctionnalités et invariants réellement
-accessibles, sans créer une interface par classe ni assimiler des domaines
-incompatibles. Les post-traitements consomment les mêmes politiques de requête ;
-leur façade autonome doit être distinguée des options déjà disponibles dans le pipeline.
+Les codecs de requêtes, callbacks, résultats, géométrie, registres et services
+retenus sont partagés. Les audits AST/PMD/jscpd distinguent les clones de corps,
+les candidats normalisés et les imports ; leurs résultats et limites sont
+conservés. Ce bilan ne revendique pas zéro duplication dans tout le dépôt.
 
 ## Preuves et obligations distinctes
 
-Dernier lot : Windows **171/171**, minimal ciblé **1/1**, Linux ciblé **3/3** ;
-Java complet Windows/Linux et minimal Windows, layouts, Spotless/Javadoc,
-clang-tidy ciblé et audits de duplication. [Preuves](../test/benchmarks/reports/host-services-20260921/README.md).
-La campagne Linux précédente 137/140 reste refusée ; les tests ciblés ne la remplacent pas.
-Les rapports conservent leurs refus initiaux et leurs limites de couverture.
+Dernier lot : Windows **171/172**, minimal ciblé **2/2**, Linux ciblé **5/5** ;
+Java complet Windows/Linux et minimal Windows, layouts, Spotless/Javadoc et quatre
+unités clang-tidy sans diagnostic. [Preuves](../test/benchmarks/reports/postprocess-api-20260921/README.md).
+Le seul refus Windows est temporel : streaming 369,384 ms > 320 ms en parallèle.
+Le diagnostic isolé borné reste sous 253 ms avec contrôles stables ; il ne remplace
+pas l'échec global et n'établit pas sa cause. Aucun seuil n'est modifié.
+La campagne Linux antérieure 137/140 reste refusée ; les tests ciblés ne la remplacent pas.
+Le dernier démarrage WSL a demandé un arrêt/relancement d'Ubuntu ; la trace est conservée.
 
 Le comparatif historique **20/21** reste sous REG-002 ; aucune mesure isolée ne le
 remplace. LINT-002 conserve ses diagnostics globaux. PUB-001, SEM-001, SURF-001,
