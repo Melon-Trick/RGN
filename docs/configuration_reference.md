@@ -170,7 +170,9 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `volume.query.maximumProjectionDistance` | float | `10.0` | 0.0 .. 1000000.0 | world | setting | Default nearest-free projection radius. |
 | `volume.query.randomSeed` | uint64 | `4779536700115669333` | - | seed | setting | Stable seed for deterministic spatial sampling; unchanged from the historical native seed. |
 | `volume.query.randomAttemptBudget` | uint64 | `4096` | 1 .. 1000000000 | attempts | soft_limit | Default deterministic random-position attempt budget. |
-| `volume.query.maximumConeResults` | uint64 | `100000` | 1 .. 1000000000 | hits | soft_limit | Default bounded cone-cast output budget. |
+| `volume.query.coneLength` | float | `1.0` | - | m | setting | Historical native cone geometry default. |
+| `volume.query.coneHalfAngleRadians` | float | `0.5` | - | rad | setting | Historical native cone geometry default. |
+| `volume.query.maximumConeResults` | uint64 | `100000` | 0 .. 1000000000 | hits | soft_limit | Default bounded cone-cast output budget. |
 | `observability.debug.maximumRecordedNodes` | uint64 | `100000` | 1 .. 1000000000 | nodes | soft_limit | Default retained query-expansion samples. |
 | `observability.debug.maximumPrimitives` | uint64 | `250000` | 1 .. 1000000000 | primitives | soft_limit | Default visualization-frame primitive budget. |
 | `engine.body.radius` | float | `0.35` | 0.0 .. 1000000.0 | world | setting | High-level engine agent radius preset. |

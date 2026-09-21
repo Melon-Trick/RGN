@@ -36,10 +36,10 @@ ConeCastResult castCone(const Volume& volume, const Cone& cone, std::size_t maxi
     return result;
 }
 
+namespace {
+template <typename VolumePointer>
 MultiChunkConeCastResult
-NavigationMultiChunkConeCaster::cast(std::span<const std::shared_ptr<Volume>> volumes,
-                                     const Cone& cone,
-                                     std::size_t maximumResults) {
+castVolumes(std::span<const VolumePointer> volumes, const Cone& cone, std::size_t maximumResults) {
     MultiChunkConeCastResult result;
     for (const auto& volume : volumes) {
         if (!volume) {
@@ -59,6 +59,21 @@ NavigationMultiChunkConeCaster::cast(std::span<const std::shared_ptr<Volume>> vo
         }
     }
     return result;
+}
+} // namespace
+
+MultiChunkConeCastResult
+NavigationMultiChunkConeCaster::cast(std::span<const std::shared_ptr<Volume>> volumes,
+                                     const Cone& cone,
+                                     std::size_t maximumResults) {
+    return castVolumes(volumes, cone, maximumResults);
+}
+
+MultiChunkConeCastResult
+NavigationMultiChunkConeCaster::cast(std::span<const std::shared_ptr<const Volume>> volumes,
+                                     const Cone& cone,
+                                     std::size_t maximumResults) {
+    return castVolumes(volumes, cone, maximumResults);
 }
 
 } // namespace beyond_the_stars

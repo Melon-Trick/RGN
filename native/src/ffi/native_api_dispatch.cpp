@@ -359,6 +359,16 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.spatial_project = &bts_navigation_spatial_project;
     api.spatial_project_batch = &bts_navigation_spatial_project_batch;
     api.spatial_random = &bts_navigation_spatial_random;
+    api.spatial_trace = &bts_navigation_spatial_trace;
+    api.spatial_trace_many = &bts_navigation_spatial_trace_many;
+    api.raycast_destroy = &bts_navigation_raycast_destroy;
+    api.raycast_info = &bts_navigation_raycast_info;
+    api.raycast_traversal = &bts_navigation_raycast_traversal;
+    api.spatial_cone = &bts_navigation_spatial_cone;
+    api.spatial_cone_many = &bts_navigation_spatial_cone_many;
+    api.cone_destroy = &bts_navigation_cone_destroy;
+    api.cone_info = &bts_navigation_cone_info;
+    api.cone_voxels = &bts_navigation_cone_voxels;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

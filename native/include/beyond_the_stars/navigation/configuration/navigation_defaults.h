@@ -274,6 +274,8 @@ inline constexpr std::uint64_t maximumEnumeratedVoxels = BTS_CONFIG_VOLUME_QUERY
 inline constexpr float maximumProjectionDistance = BTS_CONFIG_VOLUME_QUERY_MAXIMUM_PROJECTION_DISTANCE;
 inline constexpr std::uint64_t randomSeed = BTS_CONFIG_VOLUME_QUERY_RANDOM_SEED;
 inline constexpr std::uint64_t randomAttemptBudget = BTS_CONFIG_VOLUME_QUERY_RANDOM_ATTEMPT_BUDGET;
+inline constexpr float coneLength = BTS_CONFIG_VOLUME_QUERY_CONE_LENGTH;
+inline constexpr float coneHalfAngleRadians = BTS_CONFIG_VOLUME_QUERY_CONE_HALF_ANGLE_RADIANS;
 inline constexpr std::uint64_t maximumConeResults = BTS_CONFIG_VOLUME_QUERY_MAXIMUM_CONE_RESULTS;
 } // namespace volume::query
 

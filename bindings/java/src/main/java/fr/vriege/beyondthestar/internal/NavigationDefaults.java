@@ -368,6 +368,8 @@ public final class NavigationDefaults {
             public static final float MAXIMUM_PROJECTION_DISTANCE = 10.0F;
             public static final long RANDOM_SEED = 4_779_536_700_115_669_333L;
             public static final long RANDOM_ATTEMPT_BUDGET = 4_096L;
+            public static final float CONE_LENGTH = 1.0F;
+            public static final float CONE_HALF_ANGLE_RADIANS = 0.5F;
             public static final long MAXIMUM_CONE_RESULTS = 100_000L;
 
             private Query() {}

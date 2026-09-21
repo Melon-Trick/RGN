@@ -106,13 +106,16 @@ public final class NativeMemory {
         return out;
     }
 
+    public static VoxelCoordinate readVoxelCoordinate(MemorySegment source, long offset) {
+        return new VoxelCoordinate(
+                source.get(JAVA_INT, offset + NativeAbi.Int3.X),
+                source.get(JAVA_INT, offset + NativeAbi.Int3.Y),
+                source.get(JAVA_INT, offset + NativeAbi.Int3.Z));
+    }
+
     public static List<VoxelCoordinate> readVoxelCoordinates(MemorySegment in, long count) {
         var result = new ArrayList<VoxelCoordinate>(Math.toIntExact(count));
-        for (long i = 0; i < count; i++)
-            result.add(new VoxelCoordinate(
-                    in.get(JAVA_INT, i * NativeAbi.Size.INT3),
-                    in.get(JAVA_INT, i * NativeAbi.Size.INT3 + NativeAbi.Int3.Y),
-                    in.get(JAVA_INT, i * NativeAbi.Size.INT3 + NativeAbi.Int3.Z)));
+        for (long i = 0; i < count; i++) result.add(readVoxelCoordinate(in, i * NativeAbi.Size.INT3));
         return List.copyOf(result);
     }
 

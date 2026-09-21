@@ -1,5 +1,7 @@
 [Spatial queries](docs/spatial_queries.md) share native projection, navigability and
 deterministic sampling across C++/C/Java, with live or captured Volume sources.
+[Raycasts and cones](docs/raycast_queries.md) expose native hits, traversal and
+volume-qualified cells through the same source ownership.
 
 Retained providers expose metadata, capabilities, inspection, estimates and native collision oracles.
 See [the shared service contract](docs/provider_services.md).

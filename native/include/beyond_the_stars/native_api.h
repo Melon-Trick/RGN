@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 60,
+    BTS_NATIVE_ABI_VERSION_MINOR = 61,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -3638,6 +3638,106 @@ bts_navigation_spatial_random(const BtsSpatialQueries* value,
                               BtsVec3* output,
                               uint64_t* count);
 
+/** ABI 1.61: exact native ray/cone results. All sources share one coordinate frame.
+ * No cross-volume gap is inferred to be occupied. Source handles must remain valid for the call;
+ * returned results own all their data and survive source closure. */
+typedef struct BtsRaycastResult BtsRaycastResult;
+typedef struct BtsConeCastResult BtsConeCastResult;
+typedef struct BtsRaycastQuery {
+    uint32_t struct_size, struct_version;
+    BtsVec3 start, end;
+    float radius;
+    uint32_t collect_traversal;
+} BtsRaycastQuery;
+#define BTS_RAYCAST_QUERY_INIT                                                                     \
+    {sizeof(BtsRaycastQuery), BTS_NATIVE_STRUCT_VERSION_1, {0, 0, 0}, {0, 0, 0}, 0, 0}
+/** Volume-qualified cell. Identity zero denotes no hit, never an implicit world volume. */
+typedef struct BtsVolumeVoxel {
+    uint64_t volume;
+    BtsInt3 voxel;
+    uint32_t reserved;
+} BtsVolumeVoxel;
+typedef struct BtsRaycastInfo {
+    uint32_t struct_size, struct_version;
+    uint32_t blocked;
+    float fraction;
+    BtsVec3 position, normal;
+    BtsInt3 voxel;
+    uint32_t reserved;
+    uint64_t visited_voxel_count;
+    uint64_t volume;
+    uint64_t traversal_count;
+    uint64_t hit_traversal_count;
+} BtsRaycastInfo;
+#define BTS_RAYCAST_INFO_INIT                                                                      \
+    {sizeof(BtsRaycastInfo),                                                                       \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0,                                                                                            \
+     0,                                                                                            \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0}
+typedef struct BtsConeCastQuery {
+    uint32_t struct_size, struct_version;
+    BtsVec3 origin, direction;
+    float length, half_angle_radians;
+    uint64_t maximum_results;
+} BtsConeCastQuery;
+#define BTS_CONE_CAST_QUERY_INIT                                                                   \
+    {sizeof(BtsConeCastQuery),                                                                     \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     {0, 0, 0},                                                                                    \
+     {1, 0, 0},                                                                                    \
+     BTS_CONFIG_VOLUME_QUERY_CONE_LENGTH,                                                          \
+     BTS_CONFIG_VOLUME_QUERY_CONE_HALF_ANGLE_RADIANS,                                              \
+     BTS_CONFIG_VOLUME_QUERY_MAXIMUM_CONE_RESULTS}
+typedef struct BtsConeCastInfo {
+    uint32_t struct_size, struct_version;
+    uint64_t tested_voxel_count;
+    uint64_t voxel_count;
+    uint32_t truncated, reserved;
+} BtsConeCastInfo;
+#define BTS_CONE_CAST_INFO_INIT {sizeof(BtsConeCastInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}
+/** Traversal collection is optional. hit_only=0 copies every volume visit in source order;
+ * hit_only=1 copies the selected hit's native traversal. Single-volume queries preserve their
+ * complete native traversal even without a hit. Ranges are validated before any output write.
+ * Cone maximum_results bounds emitted cells, not total tested cells or occupied-cell scratch.
+ * Invalid cone geometry keeps the native empty-result semantics; truncated preserves native rules.
+ */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_spatial_trace(
+    const BtsSpatialQueries* source, const BtsRaycastQuery* query, BtsRaycastResult** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_spatial_trace_many(const BtsSpatialQueries* const* sources,
+                                  uint64_t count,
+                                  const BtsRaycastQuery* query,
+                                  BtsRaycastResult** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_raycast_destroy(BtsRaycastResult* result);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_raycast_info(const BtsRaycastResult* result, BtsRaycastInfo* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_raycast_traversal(const BtsRaycastResult* result,
+                                 uint32_t hit_only,
+                                 uint64_t first,
+                                 uint64_t count,
+                                 BtsVolumeVoxel* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_spatial_cone(
+    const BtsSpatialQueries* source, const BtsConeCastQuery* query, BtsConeCastResult** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_spatial_cone_many(const BtsSpatialQueries* const* sources,
+                                 uint64_t count,
+                                 const BtsConeCastQuery* query,
+                                 BtsConeCastResult** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_cone_destroy(BtsConeCastResult* result);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_cone_info(const BtsConeCastResult* result, BtsConeCastInfo* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_cone_voxels(
+    const BtsConeCastResult* result, uint64_t first, uint64_t count, BtsVolumeVoxel* output);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -4515,6 +4615,36 @@ typedef struct BtsNativeApi {
                                                          const BtsSpatialQuerySettings* settings,
                                                          BtsVec3* output,
                                                          uint64_t* count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* spatial_trace)(const BtsSpatialQueries* source,
+                                                        const BtsRaycastQuery* query,
+                                                        BtsRaycastResult** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* spatial_trace_many)(
+        const BtsSpatialQueries* const* sources,
+        uint64_t count,
+        const BtsRaycastQuery* query,
+        BtsRaycastResult** output);
+    void(BTS_NATIVE_CALL* raycast_destroy)(BtsRaycastResult* result);
+    BtsNavigationStatus(BTS_NATIVE_CALL* raycast_info)(const BtsRaycastResult* result,
+                                                       BtsRaycastInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* raycast_traversal)(const BtsRaycastResult* result,
+                                                            uint32_t hit_only,
+                                                            uint64_t first,
+                                                            uint64_t count,
+                                                            BtsVolumeVoxel* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* spatial_cone)(const BtsSpatialQueries* source,
+                                                       const BtsConeCastQuery* query,
+                                                       BtsConeCastResult** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* spatial_cone_many)(const BtsSpatialQueries* const* sources,
+                                                            uint64_t count,
+                                                            const BtsConeCastQuery* query,
+                                                            BtsConeCastResult** output);
+    void(BTS_NATIVE_CALL* cone_destroy)(BtsConeCastResult* result);
+    BtsNavigationStatus(BTS_NATIVE_CALL* cone_info)(const BtsConeCastResult* result,
+                                                    BtsConeCastInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* cone_voxels)(const BtsConeCastResult* result,
+                                                      uint64_t first,
+                                                      uint64_t count,
+                                                      BtsVolumeVoxel* output);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

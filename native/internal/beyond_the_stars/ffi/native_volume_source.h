@@ -12,7 +12,3 @@ inline std::shared_ptr<const Volume> providerVolume(const BtsNavigationProvider*
     return volume ? volume->volume() : nullptr;
 }
 } // namespace beyond_the_stars::ffi_detail
-/// A live Volume or an immutable provider generation; neither is copied by this transport owner.
-struct BtsSpatialQueries {
-    std::shared_ptr<const beyond_the_stars::Volume> value;
-};

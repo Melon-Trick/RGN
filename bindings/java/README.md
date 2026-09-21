@@ -1,12 +1,14 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.60. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.61. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
 
 See [spatial queries](../../docs/spatial_queries.md) for projection, batches, deterministic
 sampling and scratch budgets on live volumes or retained provider generations.
+[Raycasts and cones](../../docs/raycast_queries.md) retain full native hit/traversal
+results and share the same sources.
 
 See [semantic areas](../../docs/semantic_areas.md) for priority-based areas, annotations
 and retained native query policies across every navigation domain.
@@ -49,7 +51,7 @@ No blanket claim of complete C++ feature parity is made.
 
 `queryCapabilities(domain)` describes a compiled built-in backend;
 `engine.queryCapabilities(region)` describes the actual registered provider.
-The immutable result classifies 25 option groups and each search algorithm as
+The immutable result classifies 26 option groups and each search algorithm as
 supported, adapted, unavailable or unknown. See the [effective option matrix](../../docs/query_capabilities.md).
 
 `QueryableNavigation` is the shared synchronous contract of `NavigationVolume`,

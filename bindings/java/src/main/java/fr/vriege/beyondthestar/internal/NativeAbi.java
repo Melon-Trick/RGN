@@ -2,8 +2,72 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.60. */
+/** Canonical 64-bit memory contract for native ABI 1.61. */
 public final class NativeAbi {
+    public static final class RaycastQuery {
+        private RaycastQuery() {}
+
+        public static final int SIZE = 40;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long START = 8;
+        public static final long END = 20;
+        public static final long RADIUS = 32;
+        public static final long COLLECT_TRAVERSAL = 36;
+    }
+
+    public static final class VolumeVoxel {
+        private VolumeVoxel() {}
+
+        public static final int SIZE = 24;
+        public static final long VOLUME = 0;
+        public static final long VOXEL = 8;
+        public static final long RESERVED = 20;
+    }
+
+    public static final class RaycastInfo {
+        private RaycastInfo() {}
+
+        public static final int SIZE = 88;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long BLOCKED = 8;
+        public static final long FRACTION = 12;
+        public static final long POSITION = 16;
+        public static final long NORMAL = 28;
+        public static final long VOXEL = 40;
+        public static final long RESERVED = 52;
+        public static final long VISITED_VOXEL_COUNT = 56;
+        public static final long VOLUME = 64;
+        public static final long TRAVERSAL_COUNT = 72;
+        public static final long HIT_TRAVERSAL_COUNT = 80;
+    }
+
+    public static final class ConeCastQuery {
+        private ConeCastQuery() {}
+
+        public static final int SIZE = 48;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long ORIGIN = 8;
+        public static final long DIRECTION = 20;
+        public static final long LENGTH = 32;
+        public static final long HALF_ANGLE_RADIANS = 36;
+        public static final long MAXIMUM_RESULTS = 40;
+    }
+
+    public static final class ConeCastInfo {
+        private ConeCastInfo() {}
+
+        public static final int SIZE = 32;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long TESTED_VOXEL_COUNT = 8;
+        public static final long VOXEL_COUNT = 16;
+        public static final long TRUNCATED = 24;
+        public static final long RESERVED = 28;
+    }
+
     public static final class SpatialQuerySettings {
         private SpatialQuerySettings() {}
 
@@ -891,7 +955,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 2720;
+        public static final int NATIVE_API = 2800;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -1191,6 +1255,16 @@ public final class NativeAbi {
         public static final long SPATIAL_PROJECT = 2696;
         public static final long SPATIAL_PROJECT_BATCH = 2704;
         public static final long SPATIAL_RANDOM = 2712;
+        public static final long SPATIAL_TRACE = 2720;
+        public static final long SPATIAL_TRACE_MANY = 2728;
+        public static final long RAYCAST_DESTROY = 2736;
+        public static final long RAYCAST_INFO = 2744;
+        public static final long RAYCAST_TRAVERSAL = 2752;
+        public static final long SPATIAL_CONE = 2760;
+        public static final long SPATIAL_CONE_MANY = 2768;
+        public static final long CONE_DESTROY = 2776;
+        public static final long CONE_INFO = 2784;
+        public static final long CONE_VOXELS = 2792;
         public static final long SEMANTIC_CREATE = 2544;
         public static final long SEMANTIC_DESTROY = 2552;
         public static final long SEMANTIC_PUT = 2560;
@@ -2284,6 +2358,55 @@ public final class NativeAbi {
                 entry("BtsNativeApi.spatial_project", Api.SPATIAL_PROJECT),
                 entry("BtsNativeApi.spatial_project_batch", Api.SPATIAL_PROJECT_BATCH),
                 entry("BtsNativeApi.spatial_random", Api.SPATIAL_RANDOM),
+                entry("BtsRaycastQuery.size", RaycastQuery.SIZE),
+                entry("BtsRaycastQuery.struct_size", RaycastQuery.STRUCT_SIZE),
+                entry("BtsRaycastQuery.struct_version", RaycastQuery.STRUCT_VERSION),
+                entry("BtsRaycastQuery.start", RaycastQuery.START),
+                entry("BtsRaycastQuery.end", RaycastQuery.END),
+                entry("BtsRaycastQuery.radius", RaycastQuery.RADIUS),
+                entry("BtsRaycastQuery.collect_traversal", RaycastQuery.COLLECT_TRAVERSAL),
+                entry("BtsVolumeVoxel.size", VolumeVoxel.SIZE),
+                entry("BtsVolumeVoxel.volume", VolumeVoxel.VOLUME),
+                entry("BtsVolumeVoxel.voxel", VolumeVoxel.VOXEL),
+                entry("BtsVolumeVoxel.reserved", VolumeVoxel.RESERVED),
+                entry("BtsRaycastInfo.size", RaycastInfo.SIZE),
+                entry("BtsRaycastInfo.struct_size", RaycastInfo.STRUCT_SIZE),
+                entry("BtsRaycastInfo.struct_version", RaycastInfo.STRUCT_VERSION),
+                entry("BtsRaycastInfo.blocked", RaycastInfo.BLOCKED),
+                entry("BtsRaycastInfo.fraction", RaycastInfo.FRACTION),
+                entry("BtsRaycastInfo.position", RaycastInfo.POSITION),
+                entry("BtsRaycastInfo.normal", RaycastInfo.NORMAL),
+                entry("BtsRaycastInfo.voxel", RaycastInfo.VOXEL),
+                entry("BtsRaycastInfo.reserved", RaycastInfo.RESERVED),
+                entry("BtsRaycastInfo.visited_voxel_count", RaycastInfo.VISITED_VOXEL_COUNT),
+                entry("BtsRaycastInfo.volume", RaycastInfo.VOLUME),
+                entry("BtsRaycastInfo.traversal_count", RaycastInfo.TRAVERSAL_COUNT),
+                entry("BtsRaycastInfo.hit_traversal_count", RaycastInfo.HIT_TRAVERSAL_COUNT),
+                entry("BtsConeCastQuery.size", ConeCastQuery.SIZE),
+                entry("BtsConeCastQuery.struct_size", ConeCastQuery.STRUCT_SIZE),
+                entry("BtsConeCastQuery.struct_version", ConeCastQuery.STRUCT_VERSION),
+                entry("BtsConeCastQuery.origin", ConeCastQuery.ORIGIN),
+                entry("BtsConeCastQuery.direction", ConeCastQuery.DIRECTION),
+                entry("BtsConeCastQuery.length", ConeCastQuery.LENGTH),
+                entry("BtsConeCastQuery.half_angle_radians", ConeCastQuery.HALF_ANGLE_RADIANS),
+                entry("BtsConeCastQuery.maximum_results", ConeCastQuery.MAXIMUM_RESULTS),
+                entry("BtsConeCastInfo.size", ConeCastInfo.SIZE),
+                entry("BtsConeCastInfo.struct_size", ConeCastInfo.STRUCT_SIZE),
+                entry("BtsConeCastInfo.struct_version", ConeCastInfo.STRUCT_VERSION),
+                entry("BtsConeCastInfo.tested_voxel_count", ConeCastInfo.TESTED_VOXEL_COUNT),
+                entry("BtsConeCastInfo.voxel_count", ConeCastInfo.VOXEL_COUNT),
+                entry("BtsConeCastInfo.truncated", ConeCastInfo.TRUNCATED),
+                entry("BtsConeCastInfo.reserved", ConeCastInfo.RESERVED),
+                entry("BtsNativeApi.spatial_trace", Api.SPATIAL_TRACE),
+                entry("BtsNativeApi.spatial_trace_many", Api.SPATIAL_TRACE_MANY),
+                entry("BtsNativeApi.raycast_destroy", Api.RAYCAST_DESTROY),
+                entry("BtsNativeApi.raycast_info", Api.RAYCAST_INFO),
+                entry("BtsNativeApi.raycast_traversal", Api.RAYCAST_TRAVERSAL),
+                entry("BtsNativeApi.spatial_cone", Api.SPATIAL_CONE),
+                entry("BtsNativeApi.spatial_cone_many", Api.SPATIAL_CONE_MANY),
+                entry("BtsNativeApi.cone_destroy", Api.CONE_DESTROY),
+                entry("BtsNativeApi.cone_info", Api.CONE_INFO),
+                entry("BtsNativeApi.cone_voxels", Api.CONE_VOXELS),
                 entry("BtsSemanticArea.size", SemanticArea.SIZE),
                 entry("BtsSemanticArea.struct_size", SemanticArea.STRUCT_SIZE),
                 entry("BtsSemanticArea.struct_version", SemanticArea.STRUCT_VERSION),

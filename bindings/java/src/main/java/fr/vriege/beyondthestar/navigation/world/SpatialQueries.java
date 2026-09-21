@@ -7,10 +7,11 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
-import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeRaycasts;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
@@ -34,6 +35,78 @@ public final class SpatialQueries extends NativeResource {
      * @hidden */
     public SpatialQueries(NativeFunctions runtime, MemorySegment handle) {
         super(runtime, handle);
+    }
+
+    /** Runs the native scalar raycaster.
+     * @param query segment and traversal options
+     * @return independently owned hit and traversal */
+    public RaycastResult trace(RaycastQuery query) {
+        return NativeHandles.create(
+                arena -> nativeFunctions().spatialTrace(handle(), NativeRaycasts.query(arena, query), arena),
+                value -> new RaycastResult(nativeFunctions(), value),
+                nativeFunctions()::raycastDestroy);
+    }
+    /** Configures and runs a segment query.
+     * @param start start position
+     * @param end end position
+     * @param configure synchronous setup
+     * @return owned native result */
+    public RaycastResult trace(Vec3 start, Vec3 end, Consumer<RaycastSetup> configure) {
+        return trace(RaycastQuery.between(start, end, configure));
+    }
+    /** Traces this source followed by other sources, all in one coordinate frame.
+     * Serialize source mutation/close with the operation. Uncovered gaps are not treated as solids.
+     * @param additional other sources, preserving order and duplicates
+     * @param query segment options
+     * @return owned native multi-volume result */
+    public RaycastResult traceAcross(List<SpatialQueries> additional, RaycastQuery query) {
+        return NativeHandles.create(
+                arena -> nativeFunctions()
+                        .spatialTraceMany(
+                                sourceArray(arena, additional),
+                                (long) additional.size() + 1,
+                                NativeRaycasts.query(arena, query),
+                                arena),
+                value -> new RaycastResult(nativeFunctions(), value),
+                nativeFunctions()::raycastDestroy);
+    }
+    /** Enumerates native cone occupancy in this source.
+     * @param query geometry and output quota
+     * @return owned result */
+    public ConeCastResult castCone(ConeCastQuery query) {
+        return NativeHandles.create(
+                arena -> nativeFunctions().spatialCone(handle(), NativeRaycasts.query(arena, query), arena),
+                value -> new ConeCastResult(nativeFunctions(), value),
+                nativeFunctions()::coneDestroy);
+    }
+    /** Configures native cone enumeration.
+     * @param configure synchronous setup
+     * @return owned result */
+    public ConeCastResult castCone(Consumer<ConeCastSetup> configure) {
+        return castCone(ConeCastQuery.configure(configure));
+    }
+    /** Enumerates this source and other sources in the same frame, with the native multi-volume quota rule.
+     * @param additional other sources in enumeration order
+     * @param query geometry and output quota
+     * @return owned result */
+    public ConeCastResult castConeAcross(List<SpatialQueries> additional, ConeCastQuery query) {
+        return NativeHandles.create(
+                arena -> nativeFunctions()
+                        .spatialConeMany(
+                                sourceArray(arena, additional),
+                                (long) additional.size() + 1,
+                                NativeRaycasts.query(arena, query),
+                                arena),
+                value -> new ConeCastResult(nativeFunctions(), value),
+                nativeFunctions()::coneDestroy);
+    }
+
+    private MemorySegment sourceArray(Arena arena, List<SpatialQueries> additional) {
+        var output = arena.allocate(ADDRESS, (long) additional.size() + 1);
+        output.setAtIndex(ADDRESS, 0, handle());
+        for (int i = 0; i < additional.size(); i++)
+            output.setAtIndex(ADDRESS, (long) i + 1, handleOf(additional.get(i)));
+        return output;
     }
 
     /** Tests native occupancy and clearance. Invalid radii return false, as in C++.
@@ -202,13 +275,9 @@ public final class SpatialQueries extends NativeResource {
 
     private static Optional<SpatialProjection> projection(MemorySegment data) {
         if (data.get(JAVA_INT, NativeAbi.SpatialProjection.FOUND) == 0) return Optional.empty();
-        long voxel = NativeAbi.SpatialProjection.VOXEL;
         return Optional.of(new SpatialProjection(
                 NativeMemory.readVec3(data, NativeAbi.SpatialProjection.POSITION),
-                new VoxelCoordinate(
-                        data.get(JAVA_INT, voxel),
-                        data.get(JAVA_INT, voxel + JAVA_INT.byteSize()),
-                        data.get(JAVA_INT, voxel + 2 * JAVA_INT.byteSize())),
+                NativeMemory.readVoxelCoordinate(data, NativeAbi.SpatialProjection.VOXEL),
                 data.get(JAVA_FLOAT, NativeAbi.SpatialProjection.DISTANCE)));
     }
 

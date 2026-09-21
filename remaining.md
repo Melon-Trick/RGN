@@ -205,7 +205,9 @@ verts (`build/ground-obstacle-padding-{native,java-abi,valgrind,tidy}.log`).
 - [x] Exposer les services directs des providers, leurs estimations et oracles retenus ; réutiliser l’oracle natif dans les connexions guidées Java. [Preuves](test/benchmarks/reports/provider-services-20260921/README.md).
 - [x] Porter la réparation autonome mono-Volume, ses budgets, niveaux et diagnostics en C/Java ; corriger la libération des résultats lors des erreurs de callbacks. [Preuves](test/benchmarks/reports/replan-api-20260921/README.md).
 - [x] Unifier le filtre/coût sémantique et exposer zones, captures, annotations, politiques et builders C++/C/Java ; préserver les requêtes historiques dans les deux sens. [Preuves](test/benchmarks/reports/semantic-api-20260921/README.md).
-- [ ] Porter les requêtes spatiales et raycasts/cônes, les services tactiques, le suivi autonome et les extensions des providers hôtes, puis auditer les consommateurs. [Inventaire courant](docs/extensibility_audit.md). Voir [inventaire ARCH-001](docs/extensibility_audit.md).
+- [x] Exposer projection, navigabilité, lots et échantillonnage C++/C/Java avec sources retenues, quotas et scratch. [Preuves ABI 1.60](test/benchmarks/reports/spatial-api-20260921/README.md).
+- [x] Exposer les raycasts exacts, parcours et cônes simples/multi-Volumes C++/C/Java avec builders et résultats possédés. Windows 165/165, Java Windows/Linux/minimal ; Linux ciblé 7/7. [Preuves ABI 1.61](test/benchmarks/reports/raycast-api-20260921/README.md).
+- [ ] Porter accessibilité, tactique, suivi autonome et extensions des providers hôtes ; auditer les consommateurs. [Inventaire ARCH-001](docs/extensibility_audit.md).
 - [ ] Confirmer la validation Linux globale lorsque WSL sera disponible ; le lot Windows ne prouve pas toutes les plateformes.
 - [ ] VÃ©rifier headers publics/privÃ©s, dÃ©pendances de liaison et sources : une migration de noms ne suffit pas Ã  Ã©liminer un couplage.
 - [ ] Consolider les patterns rÃ©ellement communs derriÃ¨re les contrats existants ; supprimer les variantes remplacÃ©es et leurs appels morts, sans crÃ©er des helpers globaux sans usage commun dÃ©montrÃ©.

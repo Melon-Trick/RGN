@@ -79,6 +79,66 @@ public final class NativeFunctions {
         check(intCall(spatialRandom, value, region, requested_count, settings, output, count));
     }
 
+    private final MethodHandle spatialTrace;
+
+    public MemorySegment spatialTrace(MemorySegment source, MemorySegment query, Arena arena) {
+        return outputHandle(spatialTrace, "spatial_trace", arena, source, query);
+    }
+
+    private final MethodHandle spatialTraceMany;
+
+    public MemorySegment spatialTraceMany(MemorySegment sources, long count, MemorySegment query, Arena arena) {
+        return outputHandle(spatialTraceMany, "spatial_trace_many", arena, sources, count, query);
+    }
+
+    private final MethodHandle raycastDestroy;
+
+    public void raycastDestroy(MemorySegment result) {
+        voidCall(raycastDestroy, result);
+    }
+
+    private final MethodHandle raycastInfo;
+
+    public void raycastInfo(MemorySegment result, MemorySegment output) {
+        check(intCall(raycastInfo, result, output));
+    }
+
+    private final MethodHandle raycastTraversal;
+
+    public void raycastTraversal(MemorySegment result, int hit_only, long first, long count, MemorySegment output) {
+        check(intCall(raycastTraversal, result, hit_only, first, count, output));
+    }
+
+    private final MethodHandle spatialCone;
+
+    public MemorySegment spatialCone(MemorySegment source, MemorySegment query, Arena arena) {
+        return outputHandle(spatialCone, "spatial_cone", arena, source, query);
+    }
+
+    private final MethodHandle spatialConeMany;
+
+    public MemorySegment spatialConeMany(MemorySegment sources, long count, MemorySegment query, Arena arena) {
+        return outputHandle(spatialConeMany, "spatial_cone_many", arena, sources, count, query);
+    }
+
+    private final MethodHandle coneDestroy;
+
+    public void coneDestroy(MemorySegment result) {
+        voidCall(coneDestroy, result);
+    }
+
+    private final MethodHandle coneInfo;
+
+    public void coneInfo(MemorySegment result, MemorySegment output) {
+        check(intCall(coneInfo, result, output));
+    }
+
+    private final MethodHandle coneVoxels;
+
+    public void coneVoxels(MemorySegment result, long first, long count, MemorySegment output) {
+        check(intCall(coneVoxels, result, first, count, output));
+    }
+
     private final MethodHandle semanticCreate;
 
     public MemorySegment semanticCreate(Arena arena) {
@@ -644,7 +704,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 60;
+    private static final int REQUIRED_ABI_MINOR = 61;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1063,6 +1123,22 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.SPATIAL_RANDOM,
                 ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS));
+        spatialTrace = bind(linker, dispatch, NativeAbi.Api.SPATIAL_TRACE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        spatialTraceMany =
+                bind(linker, dispatch, NativeAbi.Api.SPATIAL_TRACE_MANY, ofInt(ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        raycastDestroy = bind(linker, dispatch, NativeAbi.Api.RAYCAST_DESTROY, ofVoid(ADDRESS));
+        raycastInfo = bind(linker, dispatch, NativeAbi.Api.RAYCAST_INFO, ofInt(ADDRESS, ADDRESS));
+        raycastTraversal = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.RAYCAST_TRAVERSAL,
+                ofInt(ADDRESS, JAVA_INT, JAVA_LONG, JAVA_LONG, ADDRESS));
+        spatialCone = bind(linker, dispatch, NativeAbi.Api.SPATIAL_CONE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        spatialConeMany =
+                bind(linker, dispatch, NativeAbi.Api.SPATIAL_CONE_MANY, ofInt(ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        coneDestroy = bind(linker, dispatch, NativeAbi.Api.CONE_DESTROY, ofVoid(ADDRESS));
+        coneInfo = bind(linker, dispatch, NativeAbi.Api.CONE_INFO, ofInt(ADDRESS, ADDRESS));
+        coneVoxels = bind(linker, dispatch, NativeAbi.Api.CONE_VOXELS, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
         semanticCreate = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_CREATE, ofInt(ADDRESS));
         semanticDestroy = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_DESTROY, ofVoid(ADDRESS));
         semanticPut = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_PUT, ofInt(ADDRESS, ADDRESS, ADDRESS));

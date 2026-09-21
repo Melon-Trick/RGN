@@ -1,3 +1,15 @@
+## Raycasts et cônes retenus — ABI 1.61, 21 septembre 2026
+
+Le même propriétaire de source spatiale sert aux requêtes simples et multiples.
+Les surcharges C++ acceptent une source immutable sans copie de Volume ; les
+résultats C/Java possèdent leurs données. Aucun algorithme de collision n'est
+recopié dans les bindings. Les builders exposent tous les paramètres natifs.
+Les gaps de couverture, quotas de résultats et troncature gardent leur sens natif :
+[contrat](docs/raycast_queries.md), [preuves](test/benchmarks/reports/raycast-api-20260921/README.md).
+
+Suite : accessibilité, tactique, suivi autonome et extensions hôtes, puis revue
+des consommateurs. Les validations ciblées Linux ne ferment pas REG-002.
+
 ## RequÃªtes spatiales retenues â€” ABI 1.60, 21 septembre 2026
 
 Le mÃªme service C++ rÃ©alise projection, navigabilitÃ©, lots et Ã©chantillonnage.

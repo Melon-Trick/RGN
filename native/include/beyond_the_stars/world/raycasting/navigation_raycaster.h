@@ -7,6 +7,14 @@
 
 namespace beyond_the_stars {
 
+/// Complete segment query; coordinates belong to the queried volumes' shared frame.
+struct RaycastQuery {
+    Vec3 start{};
+    Vec3 end{};
+    float radius{};
+    bool collectTraversal{};
+};
+
 /// First-hit and optional traversal data from a swept segment query.
 struct RaycastHit {
     bool blocked{};
@@ -21,6 +29,9 @@ struct RaycastHit {
 /// Exact voxel traversal and swept-sphere visibility queries in one volume.
 class NavigationRaycaster final {
 public:
+    [[nodiscard]] static RaycastHit trace(const Volume& volume, const RaycastQuery& query) {
+        return trace(volume, query.start, query.end, query.radius, query.collectTraversal);
+    }
     /// Traces @p start to @p end and returns the first occupied/clearance collision.
     [[nodiscard]] static RaycastHit trace(const Volume& volume,
                                           Vec3 start,

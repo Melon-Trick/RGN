@@ -36,6 +36,11 @@ struct BtsRetainedBudget {
     beyond_the_stars::RetainedMemoryBudget value;
 };
 
+/// Shared read access to a live Volume or a captured provider generation.
+struct BtsSpatialQueries {
+    std::shared_ptr<const beyond_the_stars::Volume> value;
+};
+
 struct BtsSmoothingStrategy {
     std::shared_ptr<const beyond_the_stars::SmoothingStrategy> value;
 };

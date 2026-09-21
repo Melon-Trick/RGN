@@ -1,3 +1,9 @@
+## ABI 1.61 — raycasts et cônes
+
+Dix fonctions ajoutées : 346 entrées, taille 2 800 octets sur 64 bits, offsets
+2 720 à 2 792. Les structures existantes conservent leurs layouts. Résultats
+possédés, sources spatiales partagées ; [contrat](raycast_queries.md).
+
 ## ABI 1.60 — requêtes spatiales
 
 Huit fonctions ajoutées en fin de table : 336 entrées, taille 2 720 octets sur

@@ -60,6 +60,9 @@ def audit() -> dict:
         failures.extend(f"Use an import in {path.relative_to(JAVA)}: {name}" for name in matches)
 
     families = (
+        ("world/raycasting/navigation_raycaster.h", "world", {
+            "RaycastQuery": ("RaycastQuery", "RaycastSetup", "RaycastQuery"),
+        }, {}),
         ("world/query/navigation_spatial_query.h", "world", {
             "NavigationSpatialQuerySettings": ("SpatialQueryConfig", "SpatialQuerySetup", "SpatialQuerySettings"),
         }, {"scratch": "scratchBudget"}),
@@ -171,6 +174,22 @@ def audit() -> dict:
                 failures.append(f"{native}.{field}: missing C field")
         configurations[native] = {"java": record, "fields": sorted(fields)}
 
+    cone_fields = set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*\{", block(
+        source(NATIVE / "world/raycasting/navigation_multi_chunk_cone_caster.h"), "struct Cone {", "\n};"), re.MULTILINE)) | (set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*\{", block(
+        source(NATIVE / "world/raycasting/navigation_multi_chunk_cone_caster.h"), "struct ConeCastQuery {", "\n};"), re.MULTILINE)) - {"cone"})
+    cone_java = block(source(JAVA / "navigation/world/ConeCastQuery.java"), "public record ConeCastQuery(", ")")
+    cone_components = set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", cone_java))
+    cone_setup = source(JAVA / "navigation/world/ConeCastSetup.java")
+    cone_setters = set(re.findall(r"public\s+ConeCastSetup\s+(\w+)\s*\(", cone_setup))
+    cone_native_setters = set(re.findall(r"\bConeCastSetup\s*&\s*(\w+)\s*\(", source(NATIVE / "world/raycasting/raycast_setup.h")))
+    if cone_components != cone_fields or cone_setters != cone_fields or cone_native_setters != cone_fields:
+        failures.append("Cone query geometry and output-quota builders differ across C++/Java")
+    cone_c = block(header, "typedef struct BtsConeCastQuery {", "} BtsConeCastQuery;")
+    for field in cone_fields:
+        snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
+        if not re.search(r"\b" + snake + r"\s*[,;]", cone_c):
+            failures.append(f"ConeCastQuery.{field}: missing C field")
+    configurations["ConeCastQuery"] = {"java": "ConeCastQuery", "fields": sorted(cone_fields)}
     for settings_header, package, definitions, aliases in families:
         settings = source(NATIVE / settings_header)
         for native, (record, setup, abi) in definitions.items():
@@ -209,6 +228,7 @@ def audit() -> dict:
                 if native_setters != java_fields:
                     failures.append("ChunkBuildSetup C++/Java setters differ")
             native_builders = {
+                "RaycastSetup": "world/raycasting/raycast_setup.h",
                 "SpatialQuerySetup": "world/query/spatial_query_setup.h",
                 "SemanticPolicySetup": "planning/semantic/semantic_setup.h",
                 "SurfaceStreamingSetup": "engine/configuration/surface_streaming_setup.h",
@@ -223,7 +243,7 @@ def audit() -> dict:
             c_fields = block(header, f"typedef struct Bts{abi} {{", f"}} Bts{abi};")
             for field in java_fields:
                 snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
-                if not re.search(r"\b" + snake + r"\s*;", c_fields):
+                if not re.search(r"\b" + snake + r"\s*[,;]", c_fields):
                     failures.append(f"{record}.{field} has no Bts{abi} field")
             configurations[native] = {"java": record, "fields": sorted(fields), "sphere_alias": "radius -> shape.radius" if "radius" in fields else None}
     resolution_statuses = re.findall(r"BTS_RESOLUTION_([A-Z_]+)\s*=\s*(\d+)", header)

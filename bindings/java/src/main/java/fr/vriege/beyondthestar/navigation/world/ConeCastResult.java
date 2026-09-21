@@ -1,0 +1,53 @@
+package fr.vriege.beyondthestar.navigation.world;
+
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeRaycasts;
+import fr.vriege.beyondthestar.runtime.NativeResource;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.util.List;
+
+/** Owned immutable native cone occupancy result. */
+@SuppressWarnings("exports")
+public final class ConeCastResult extends NativeResource {
+    /** Infrastructure owner.
+     * @param runtime library
+     * @param handle result
+     * @hidden */
+    public ConeCastResult(NativeFunctions runtime, MemorySegment handle) {
+        super(runtime, handle);
+    }
+    /** Native work and output diagnostic.
+     * @param testedVoxelCount tested occupied cells
+     * @param voxelCount emitted cells
+     * @param truncated native output limit flag */
+    public record Info(long testedVoxelCount, long voxelCount, boolean truncated) {}
+    /** Reads native counters.
+     * @return metadata */
+    public Info info() {
+        try (var arena = Arena.ofConfined()) {
+            var data = NativeMemory.structure(arena, NativeAbi.ConeCastInfo.SIZE);
+            nativeFunctions().coneInfo(handle(), data);
+            return new Info(
+                    data.get(JAVA_LONG, NativeAbi.ConeCastInfo.TESTED_VOXEL_COUNT),
+                    data.get(JAVA_LONG, NativeAbi.ConeCastInfo.VOXEL_COUNT),
+                    data.get(JAVA_INT, NativeAbi.ConeCastInfo.TRUNCATED) != 0);
+        }
+    }
+    /** Copies Volume-qualified cells in native enumeration order.
+     * @return immutable cells */
+    public List<VolumeVoxel> voxels() {
+        long count = info().voxelCount();
+        return NativeRaycasts.voxels(count, out -> nativeFunctions().coneVoxels(handle(), 0, count, out));
+    }
+
+    @Override
+    protected void destroy(MemorySegment value) {
+        nativeFunctions().coneDestroy(value);
+    }
+}
