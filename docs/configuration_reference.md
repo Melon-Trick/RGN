@@ -238,3 +238,5 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `volume.chunkBuild.maximumBoundaryVoxelsPerChunk` | uint64 | `1000000` | - | count | setting | Native chunkBuild maximumBoundaryVoxelsPerChunk; shared host default. |
 | `volume.chunkBuild.maximumNeighboursPerVoxel` | uint64 | `3` | - | count | setting | Native chunkBuild maximumNeighboursPerVoxel; shared host default. |
 | `volume.chunkBuild.workerCount` | uint64 | `0` | - | count | setting | Native chunkBuild workerCount; shared host default. |
+| `volume.resolution.maximumRegions` | uint64 | `1024` | - | count | setting | Native resolution maximumRegions; shared host default. |
+| `volume.resolution.maximumConnectionGap` | float | `0.001` | - | world | setting | Native resolution maximumConnectionGap; shared host default. |

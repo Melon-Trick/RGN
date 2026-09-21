@@ -11,8 +11,11 @@ public final class NavigationVolumeSetup {
     private long maximumVoxels;
     private long maximumDistanceFieldVoxels;
     private float maximumPropagatedDistance;
+    private float obstaclePadding;
 
-    NavigationVolumeSetup(Bounds3 bounds) {
+    /** Creates callback-local defaults.
+     * @param bounds initial extent */
+    public NavigationVolumeSetup(Bounds3 bounds) {
         settings(VolumeConfig.defaults(bounds, 1.0F));
     }
 
@@ -27,6 +30,7 @@ public final class NavigationVolumeSetup {
         maximumVoxels = value.maximumVoxels();
         maximumDistanceFieldVoxels = value.maximumDistanceFieldVoxels();
         maximumPropagatedDistance = value.maximumPropagatedDistance();
+        obstaclePadding = value.obstaclePadding();
         return this;
     }
 
@@ -75,8 +79,23 @@ public final class NavigationVolumeSetup {
         return this;
     }
 
-    VolumeConfig snapshot() {
+    /** Sets the outward geometry dilation.
+     * @param value nonnegative distance
+     * @return this configuration */
+    public NavigationVolumeSetup obstaclePadding(float value) {
+        obstaclePadding = value;
+        return this;
+    }
+    /** Infrastructure value snapshot.
+     * @return validated policy
+     * @hidden */
+    public VolumeConfig snapshot() {
         return new VolumeConfig(
-                bounds, voxelSize, maximumVoxels, maximumDistanceFieldVoxels, maximumPropagatedDistance);
+                bounds,
+                voxelSize,
+                maximumVoxels,
+                maximumDistanceFieldVoxels,
+                maximumPropagatedDistance,
+                obstaclePadding);
     }
 }

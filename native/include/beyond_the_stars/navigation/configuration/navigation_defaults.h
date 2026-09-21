@@ -389,4 +389,9 @@ inline constexpr std::uint64_t maximumNeighboursPerVoxel = BTS_CONFIG_VOLUME_CHU
 inline constexpr std::uint64_t workerCount = BTS_CONFIG_VOLUME_CHUNK_BUILD_WORKER_COUNT;
 } // namespace volume::chunkBuild
 
+namespace volume::resolution {
+inline constexpr std::uint64_t maximumRegions = BTS_CONFIG_VOLUME_RESOLUTION_MAXIMUM_REGIONS;
+inline constexpr float maximumConnectionGap = BTS_CONFIG_VOLUME_RESOLUTION_MAXIMUM_CONNECTION_GAP;
+} // namespace volume::resolution
+
 } // namespace beyond_the_stars::configuration::defaults

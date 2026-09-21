@@ -393,6 +393,13 @@ public final class NavigationDefaults {
 
             private ChunkBuild() {}
         }
+
+        public static final class Resolution {
+            public static final long MAXIMUM_REGIONS = 1_024L;
+            public static final float MAXIMUM_CONNECTION_GAP = 0.001F;
+
+            private Resolution() {}
+        }
     }
 
     public static final class Observability {

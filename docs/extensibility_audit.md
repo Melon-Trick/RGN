@@ -1,3 +1,11 @@
+## Résolution régionale — ABI 1.54, 21 septembre 2026
+
+Le runtime C++ est exposé en C/Java avec builders, métadonnées, régions et
+providers immuables retenus. Le padding Volume est partagé entre création,
+Engine et résolution. Parité contrôlée sur 268 fonctions et 13 familles.
+[Contrat](regional_resolution.md), [preuves](../test/benchmarks/reports/regional-resolution-20260918/README.md).
+Prochaine migration : modificateurs, puis propriétaire autonome d'occlusion.
+
 ## Vue Volume partagée — ABI 1.53, 18 septembre 2026
 
 Le port conserve le `NavigationProvider` existant et réutilise la vue de plugins

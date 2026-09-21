@@ -127,6 +127,17 @@ public final class NativeMemory {
         target.set(JAVA_INT, NativeAbi.StructureHeader.VERSION, STRUCT_VERSION);
     }
 
+    public static VolumeConfig readVolumeConfig(MemorySegment data, long offset) {
+        var value = data.asSlice(offset, NativeAbi.Size.VOLUME_CONFIG);
+        return new VolumeConfig(
+                readBounds(value, NativeAbi.VolumeConfig.BOUNDS),
+                value.get(JAVA_FLOAT, NativeAbi.VolumeConfig.VOXEL_SIZE),
+                value.get(JAVA_LONG, NativeAbi.VolumeConfig.MAXIMUM_VOXELS),
+                value.get(JAVA_LONG, NativeAbi.VolumeConfig.MAXIMUM_DISTANCE_FIELD_VOXELS),
+                value.get(JAVA_FLOAT, NativeAbi.VolumeConfig.MAXIMUM_PROPAGATED_DISTANCE),
+                value.get(JAVA_FLOAT, NativeAbi.VolumeConfig.OBSTACLE_PADDING));
+    }
+
     public static void writeVolumeConfig(MemorySegment target, VolumeConfig config) {
         writeBounds(target, NativeAbi.VolumeConfig.BOUNDS, config.bounds());
         target.set(JAVA_FLOAT, NativeAbi.VolumeConfig.VOXEL_SIZE, config.voxelSize());
@@ -134,6 +145,7 @@ public final class NativeMemory {
         target.set(
                 JAVA_LONG, NativeAbi.VolumeConfig.MAXIMUM_DISTANCE_FIELD_VOXELS, config.maximumDistanceFieldVoxels());
         target.set(JAVA_FLOAT, NativeAbi.VolumeConfig.MAXIMUM_PROPAGATED_DISTANCE, config.maximumPropagatedDistance());
+        target.set(JAVA_FLOAT, NativeAbi.VolumeConfig.OBSTACLE_PADDING, config.obstaclePadding());
     }
 
     /** Reads a complete value policy; callback owners are separate from this snapshot. */

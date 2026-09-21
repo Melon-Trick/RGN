@@ -33,6 +33,10 @@ public:
         return *this;
     }
 
+    [[nodiscard]] VolumeBuildSettings settings() const {
+        return value_;
+    }
+
 private:
     friend class NavigationEngine;
     VolumeBuildSettings value_{};

@@ -21,8 +21,63 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.53. */
+/** Strongly typed downcalls for ABI 1.54. */
 public final class NativeFunctions {
+    private final MethodHandle resolutionCreate,
+            resolutionDestroy,
+            resolutionBuild,
+            resolutionFindPath,
+            resolutionClear,
+            resolutionInfo,
+            resolutionRegion,
+            resolutionProvider,
+            resolutionProviderAt;
+
+    public MemorySegment resolutionCreate(Arena arena) {
+        return outputHandle(resolutionCreate, "resolution_create", arena);
+    }
+
+    public void resolutionDestroy(MemorySegment value) {
+        voidCall(resolutionDestroy, value);
+    }
+
+    public void resolutionBuild(
+            MemorySegment value,
+            MemorySegment triangles,
+            long triangleCount,
+            MemorySegment regions,
+            long regionCount,
+            MemorySegment settings,
+            MemorySegment result) {
+        check(intCall(resolutionBuild, value, triangles, triangleCount, regions, regionCount, settings, result));
+    }
+
+    public MemorySegment resolutionFindPath(MemorySegment value, MemorySegment query, Arena arena) {
+        return NativeCallbackOwner.invoke(
+                () -> outputHandle(resolutionFindPath, "resolution_find_path", arena, value, query));
+    }
+
+    public void resolutionClear(MemorySegment value) {
+        check(intCall(resolutionClear, value));
+    }
+
+    public void resolutionInfo(MemorySegment value, MemorySegment output) {
+        check(intCall(resolutionInfo, value, output));
+    }
+
+    public void resolutionRegion(
+            MemorySegment value, long index, MemorySegment output, MemorySegment name, long capacity) {
+        check(intCall(resolutionRegion, value, index, output, name, capacity));
+    }
+
+    public MemorySegment resolutionProvider(MemorySegment value, long index, Arena arena) {
+        return outputHandle(resolutionProvider, "resolution_provider", arena, value, index);
+    }
+
+    public MemorySegment resolutionProviderAt(MemorySegment value, MemorySegment point, Arena arena) {
+        return outputHandle(resolutionProviderAt, "resolution_provider_at", arena, value, point);
+    }
+
     private final MethodHandle volumeCaptureProvider, providerVolumeView;
 
     public MemorySegment volumeCaptureProvider(MemorySegment volume, Arena arena) {
@@ -166,7 +221,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 53;
+    private static final int REQUIRED_ABI_MINOR = 54;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -561,6 +616,26 @@ public final class NativeFunctions {
         chunkDestroy = bind(linker, dispatch, NativeAbi.Api.CHUNK_DESTROY, ofVoid(ADDRESS));
         chunkLoadComplete = bind(linker, dispatch, NativeAbi.Api.CHUNK_LOAD_COMPLETE, ofInt(ADDRESS, ADDRESS));
         streamingCreate = bind(linker, dispatch, NativeAbi.Api.STREAMING_CREATE, ofInt(ADDRESS, ADDRESS));
+        resolutionCreate = bind(linker, dispatch, NativeAbi.Api.RESOLUTION_CREATE, ofInt(ADDRESS));
+        resolutionDestroy = bind(linker, dispatch, NativeAbi.Api.RESOLUTION_DESTROY, ofVoid(ADDRESS));
+        resolutionBuild = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.RESOLUTION_BUILD,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        resolutionFindPath =
+                bind(linker, dispatch, NativeAbi.Api.RESOLUTION_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        resolutionClear = bind(linker, dispatch, NativeAbi.Api.RESOLUTION_CLEAR, ofInt(ADDRESS));
+        resolutionInfo = bind(linker, dispatch, NativeAbi.Api.RESOLUTION_INFO, ofInt(ADDRESS, ADDRESS));
+        resolutionRegion = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.RESOLUTION_REGION,
+                ofInt(ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, JAVA_LONG));
+        resolutionProvider =
+                bind(linker, dispatch, NativeAbi.Api.RESOLUTION_PROVIDER, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        resolutionProviderAt =
+                bind(linker, dispatch, NativeAbi.Api.RESOLUTION_PROVIDER_AT, ofInt(ADDRESS, ADDRESS, ADDRESS));
         volumeCaptureProvider = bind(linker, dispatch, NativeAbi.Api.VOLUME_CAPTURE_PROVIDER, ofInt(ADDRESS, ADDRESS));
         providerVolumeView = bind(linker, dispatch, NativeAbi.Api.PROVIDER_VOLUME_VIEW, ofInt(ADDRESS, ADDRESS));
         surfaceStreamingCreate =

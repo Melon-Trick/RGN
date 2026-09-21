@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 53,
+    BTS_NATIVE_ABI_VERSION_MINOR = 54,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -478,6 +478,10 @@ typedef struct BtsNavigationVolumeCreateInfo {
     uint64_t maximum_voxels;
     uint64_t maximum_distance_field_voxels;
     float maximum_propagated_distance;
+    /** Former tail padding; checked only when the appended field is present. */
+    uint32_t reserved;
+    /** ABI 1.54, beyond the complete 64-byte legacy layout. */
+    float obstacle_padding;
 } BtsNavigationVolumeCreateInfo;
 
 typedef uint32_t BtsNavigationSearchAlgorithm;
@@ -1333,7 +1337,9 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      BTS_CONFIG_VOLUME_BUILD_VOXEL_SIZE,                                                           \
      BTS_CONFIG_VOLUME_BUILD_MAXIMUM_VOXEL_COUNT,                                                  \
      BTS_CONFIG_VOLUME_BUILD_MAXIMUM_DISTANCE_FIELD_VOXEL_COUNT,                                   \
-     BTS_CONFIG_VOLUME_BUILD_MAXIMUM_PROPAGATED_DISTANCE}
+     BTS_CONFIG_VOLUME_BUILD_MAXIMUM_PROPAGATED_DISTANCE,                                          \
+     0,                                                                                            \
+     BTS_CONFIG_VOLUME_BUILD_OBSTACLE_PADDING}
 #define BTS_NAVIGATION_AGENT_PROFILE_INIT                                                          \
     {sizeof(BtsNavigationAgentProfile),                                                            \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -3146,6 +3152,102 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_capture
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_volume_view(
     const BtsNavigationProvider* provider, BtsPluginVolumeView* output);
 
+typedef struct BtsNavigationResolution BtsNavigationResolution;
+typedef struct BtsResolutionSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t maximum_regions;
+    float maximum_connection_gap;
+    uint32_t reject_overlaps;
+} BtsResolutionSettings;
+#define BTS_RESOLUTION_SETTINGS_INIT                                                               \
+    {sizeof(BtsResolutionSettings),                                                                \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_CONFIG_VOLUME_RESOLUTION_MAXIMUM_REGIONS,                                                 \
+     BTS_CONFIG_VOLUME_RESOLUTION_MAXIMUM_CONNECTION_GAP,                                          \
+     1}
+typedef struct BtsResolutionRegion {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsNavigationVolumeCreateInfo volume;
+    const char* name;
+    uint64_t name_length;
+} BtsResolutionRegion;
+#define BTS_RESOLUTION_REGION_INIT                                                                 \
+    {sizeof(BtsResolutionRegion),                                                                  \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_NAVIGATION_VOLUME_CREATE_INFO_INIT,                                                       \
+     NULL,                                                                                         \
+     0}
+typedef uint32_t BtsResolutionBuildStatus;
+enum {
+    BTS_RESOLUTION_SUCCESS = 0,
+    BTS_RESOLUTION_INVALID_REGION = 1,
+    BTS_RESOLUTION_OVERLAPPING_REGIONS = 2,
+    BTS_RESOLUTION_REGION_BUDGET_EXCEEDED = 3,
+    BTS_RESOLUTION_BUILD_FAILED = 4
+};
+typedef struct BtsResolutionBuildResult {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsResolutionBuildStatus status;
+    uint32_t reserved;
+    uint64_t built_regions;
+    char message[256];
+} BtsResolutionBuildResult;
+#define BTS_RESOLUTION_BUILD_RESULT_INIT                                                           \
+    {sizeof(BtsResolutionBuildResult),                                                             \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_RESOLUTION_INVALID_REGION,                                                                \
+     0,                                                                                            \
+     0,                                                                                            \
+     {0}}
+typedef struct BtsResolutionInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t region_count;
+    uint64_t generation;
+} BtsResolutionInfo;
+#define BTS_RESOLUTION_INFO_INIT {sizeof(BtsResolutionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0}
+/// Operations are serialized per owner. Build failures preserve the previous publication.
+/// Build returns SUCCESS when the result record is valid; inspect its separate build status.
+/// Region names are length-delimited UTF-8. A zero-capacity region read reports required length;
+/// otherwise capacity must hold name_length bytes (no terminating NUL is written).
+/// Providers retain immutable generations independently of rebuild, clear and destruction.
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_resolution_create(BtsNavigationResolution** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_navigation_resolution_destroy(BtsNavigationResolution* resolution);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_resolution_build(BtsNavigationResolution* resolution,
+                                const BtsTriangle* triangles,
+                                uint64_t triangle_count,
+                                const BtsResolutionRegion* regions,
+                                uint64_t region_count,
+                                const BtsResolutionSettings* settings,
+                                BtsResolutionBuildResult* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_resolution_find_path(const BtsNavigationResolution* resolution,
+                                    const BtsNavigationPathQuery* query,
+                                    BtsNavigationPath** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_resolution_clear(BtsNavigationResolution* resolution);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_resolution_info(
+    const BtsNavigationResolution* resolution, BtsResolutionInfo* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_resolution_region(const BtsNavigationResolution* resolution,
+                                 uint64_t index,
+                                 BtsResolutionRegion* output,
+                                 char* name,
+                                 uint64_t capacity);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_resolution_provider(
+    const BtsNavigationResolution* resolution, uint64_t index, BtsNavigationProvider** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_resolution_provider_at(const BtsNavigationResolution* resolution,
+                                      const BtsVec3* point,
+                                      BtsNavigationProvider** output);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -3813,6 +3915,34 @@ typedef struct BtsNativeApi {
                                                                   BtsNavigationProvider** output);
     BtsNavigationStatus(BTS_NATIVE_CALL* provider_volume_view)(
         const BtsNavigationProvider* provider, BtsPluginVolumeView* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* resolution_create)(BtsNavigationResolution** output);
+    void(BTS_NATIVE_CALL* resolution_destroy)(BtsNavigationResolution* resolution);
+    BtsNavigationStatus(BTS_NATIVE_CALL* resolution_build)(BtsNavigationResolution* resolution,
+                                                           const BtsTriangle* triangles,
+                                                           uint64_t triangle_count,
+                                                           const BtsResolutionRegion* regions,
+                                                           uint64_t region_count,
+                                                           const BtsResolutionSettings* settings,
+                                                           BtsResolutionBuildResult* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* resolution_find_path)(
+        const BtsNavigationResolution* resolution,
+        const BtsNavigationPathQuery* query,
+        BtsNavigationPath** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* resolution_clear)(BtsNavigationResolution* resolution);
+    BtsNavigationStatus(BTS_NATIVE_CALL* resolution_info)(const BtsNavigationResolution* resolution,
+                                                          BtsResolutionInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* resolution_region)(
+        const BtsNavigationResolution* resolution,
+        uint64_t index,
+        BtsResolutionRegion* output,
+        char* name,
+        uint64_t capacity);
+    BtsNavigationStatus(BTS_NATIVE_CALL* resolution_provider)(
+        const BtsNavigationResolution* resolution, uint64_t index, BtsNavigationProvider** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* resolution_provider_at)(
+        const BtsNavigationResolution* resolution,
+        const BtsVec3* point,
+        BtsNavigationProvider** output);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

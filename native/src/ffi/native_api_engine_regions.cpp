@@ -4,9 +4,9 @@
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/ffi/native_geometry.h>
+#include <beyond_the_stars/ffi/native_volume_settings.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/volume/volume_build_settings.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
@@ -150,17 +150,12 @@ bts_navigation_engine_build_volume(BtsNavigationEngine* engine,
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
     if (!engine || !engine->value || !validStructure(settings, volumeCreateInfoSize)
-        || !validStructure(output_region, engineRegionInfoSize))
+        || !validVolumeExtension(*settings) || !validStructure(output_region, engineRegionInfoSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine volume build request");
     return protect([&]() -> BtsNavigationStatus {
         auto convertedTriangles = convertTriangles(triangles, triangle_count);
         const Aabb bounds{convert(settings->bounds.min), convert(settings->bounds.max)};
-        VolumeBuildSettings buildSettings;
-        buildSettings.voxelSize = settings->voxel_size;
-        buildSettings.maximumVoxelCount = settings->maximum_voxels;
-        buildSettings.maximumPropagatedDistanceFieldVoxelCount =
-            settings->maximum_distance_field_voxels;
-        buildSettings.maximumPropagatedDistance = settings->maximum_propagated_distance;
+        const auto buildSettings = volumeBuildSettings(*settings);
         if (!convertedTriangles || !bounds.valid())
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid volume geometry or settings");
         TriangleSoup geometry(std::move(*convertedTriangles));

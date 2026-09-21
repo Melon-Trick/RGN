@@ -32,8 +32,9 @@ enum class NavigationResolutionBuildStatus {
 
 /// Global admission and stitching rules for variable-resolution regions.
 struct NavigationResolutionBuildSettings {
-    std::size_t maximumRegions{1'024};
-    float maximumConnectionGap{0.001F};
+    std::size_t maximumRegions{
+        static_cast<std::size_t>(configuration::defaults::volume::resolution::maximumRegions)};
+    float maximumConnectionGap{configuration::defaults::volume::resolution::maximumConnectionGap};
     bool rejectOverlaps{true};
 
     [[nodiscard]] bool valid() const noexcept;

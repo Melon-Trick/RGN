@@ -1,3 +1,10 @@
+## ABI 1.54 — résolution régionale et padding Volume
+
+Neuf fonctions ajoutées en fin de table (64 bits : taille 2176).
+`BtsNavigationVolumeCreateInfo` passe de 64 à 72 octets, avec le nouveau champ
+à 64 ; le padding historique à 60 reste ignoré pour les anciens clients.
+[Configuration et durées de vie](regional_resolution.md).
+
 ## ABI 1.53 — provider Volume immuable
 
 Deux fonctions ajoutées en fin de table (64 bits : 2088/2096, taille 2104).

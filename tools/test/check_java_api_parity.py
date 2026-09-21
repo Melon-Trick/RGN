@@ -74,6 +74,9 @@ def audit() -> dict:
         ("engine/streaming/surface_navigation_runtime.h", "world", {
             "SurfaceNavigationRuntimeSettings": ("SurfaceStreamingConfig", "SurfaceStreamingSetup", "SurfaceStreamingSettings"),
         }, {}),
+        ("engine/streaming/navigation_resolution_system.h", "world", {
+            "NavigationResolutionBuildSettings": ("ResolutionConfig", "ResolutionSetup", "ResolutionSettings"),
+        }, {}),
         ("planning/multi_domain/navigation_transition_generator.h", "world", {
             "NavigationTransitionGenerationSettings": ("TransitionGenerationConfig", "TransitionGenerationSetup", "NavigationTransitionGenerationSettings"),
         }, {}),
@@ -94,7 +97,7 @@ def audit() -> dict:
                 failures.append(f"{native}/{record} fields differ: {sorted(expected ^ java_fields)}")
             setup_source = executable_java(source(JAVA / f"navigation/{package}/{setup}.java"))
             setters = set(re.findall(r"public\s+" + setup + r"\s+(\w+)\s*\(", setup_source))
-            if setup in {"StreamingSetup", "SurfaceStreamingSetup", "TransitionGenerationSetup"}:
+            if setup in {"StreamingSetup", "SurfaceStreamingSetup", "TransitionGenerationSetup", "ResolutionSetup"}:
                 # Full-policy replacement and the retained event sink are creation orchestration.
                 setters -= {"config", "events"}
             if java_fields != setters:
@@ -111,6 +114,7 @@ def audit() -> dict:
                     failures.append("ChunkBuildSetup C++/Java setters differ")
             native_builders = {
                 "SurfaceStreamingSetup": "engine/configuration/surface_streaming_setup.h",
+                "ResolutionSetup": "engine/configuration/resolution_setup.h",
                 "TransitionGenerationSetup": "planning/multi_domain/navigation_transition_setup.h",
             }
             if setup in native_builders:
@@ -124,6 +128,31 @@ def audit() -> dict:
                 if not re.search(r"\b" + snake + r"\s*;", c_fields):
                     failures.append(f"{record}.{field} has no Bts{abi} field")
             configurations[native] = {"java": record, "fields": sorted(fields), "sphere_alias": "radius -> shape.radius" if "radius" in fields else None}
+    resolution_statuses = re.findall(r"BTS_RESOLUTION_([A-Z_]+)\s*=\s*(\d+)", header)
+    java_resolution = executable_java(source(JAVA / "navigation/world/ResolutionBuildStatus.java"))
+    java_resolution = block(java_resolution, "enum ResolutionBuildStatus {", ";")
+    status_names = re.findall(r"\b([A-Z][A-Z_]+)\b", java_resolution)
+    if resolution_statuses != [(name, str(index)) for index, name in enumerate(status_names)]:
+        failures.append("Resolution build status identities differ across C/Java")
+    volume = block(source(NATIVE / "world/volume/volume_build_settings.h"), "struct VolumeBuildSettings {", "\n};")
+    volume_fields = set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*\{", volume, re.MULTILINE))
+    volume_aliases = {"maximumVoxelCount": "maximumVoxels",
+                      "maximumPropagatedDistanceFieldVoxelCount": "maximumDistanceFieldVoxels"}
+    expected_volume = {volume_aliases.get(field, field) for field in volume_fields} | {"bounds"}
+    components = block(source(JAVA / "navigation/world/VolumeConfig.java"), "public record VolumeConfig(", ")")
+    volume_java = set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", components))
+    setup = executable_java(source(JAVA / "navigation/engine/NavigationVolumeSetup.java"))
+    setters = set(re.findall(r"public\s+NavigationVolumeSetup\s+(\w+)\s*\(", setup)) - {"settings"}
+    native_setup = source(NATIVE / "engine/configuration/navigation_volume_setup.h")
+    native_setters = set(re.findall(r"\bNavigationVolumeSetup\s*&\s*(\w+)\s*\(", native_setup)) - {"settings"}
+    if expected_volume != volume_java or setters != volume_java or native_setters != volume_java - {"bounds"}:
+        failures.append("Volume build fields/builders differ across C++/Java")
+    c_volume = block(header, "typedef struct BtsNavigationVolumeCreateInfo {", "} BtsNavigationVolumeCreateInfo;")
+    for field in expected_volume:
+        snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
+        if not re.search(r"\b" + snake + r"\s*;", c_volume):
+            failures.append(f"VolumeConfig.{field} missing in C ABI")
+    configurations["VolumeBuildSettings"] = {"java": "VolumeConfig", "fields": sorted(volume_fields)}
     inspection = source(NATIVE / "navigation/foundation/navigation_inspection.h")
     layer_block = block(inspection, "enum class InspectionLayer", "};")
     native_layers = {re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper(): 1 << int(bit)

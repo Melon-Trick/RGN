@@ -2,8 +2,44 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.53. */
+/** Canonical 64-bit memory contract for native ABI 1.54. */
 public final class NativeAbi {
+    public static final class ResolutionSettings {
+        public static final int SIZE = 24;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_REGIONS = 8;
+        public static final long MAXIMUM_CONNECTION_GAP = 16;
+        public static final long REJECT_OVERLAPS = 20;
+    }
+
+    public static final class ResolutionRegion {
+        public static final int SIZE = 96;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long VOLUME = 8;
+        public static final long NAME = 80;
+        public static final long NAME_LENGTH = 88;
+    }
+
+    public static final class ResolutionBuildResult {
+        public static final int SIZE = 280;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long STATUS = 8;
+        public static final long RESERVED = 12;
+        public static final long BUILT_REGIONS = 16;
+        public static final long MESSAGE = 24;
+    }
+
+    public static final class ResolutionInfo {
+        public static final int SIZE = 24;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long REGION_COUNT = 8;
+        public static final long GENERATION = 16;
+    }
+
     public static final class TransitionGenerationSettings {
         public static final int SIZE = 64;
         public static final long STRUCT_SIZE = 0;
@@ -676,7 +712,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 2104;
+        public static final int NATIVE_API = 2176;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -691,7 +727,7 @@ public final class NativeAbi {
         public static final int MOTION_PLAN_DIAGNOSTICS = 40;
         public static final int VERSION_INFO = 48;
         public static final int ERROR_INFO = 268;
-        public static final int VOLUME_CONFIG = 64;
+        public static final int VOLUME_CONFIG = 72;
         public static final int AGENT_PROFILE = 72;
         public static final int PATH_QUERY = 200;
         public static final int PATH_POINT_INFO = 52;
@@ -999,6 +1035,15 @@ public final class NativeAbi {
         public static final long SURFACE_LOAD_COMPLETE = 2080;
         public static final long VOLUME_CAPTURE_PROVIDER = 2088;
         public static final long PROVIDER_VOLUME_VIEW = 2096;
+        public static final long RESOLUTION_CREATE = 2104;
+        public static final long RESOLUTION_DESTROY = 2112;
+        public static final long RESOLUTION_BUILD = 2120;
+        public static final long RESOLUTION_FIND_PATH = 2128;
+        public static final long RESOLUTION_CLEAR = 2136;
+        public static final long RESOLUTION_INFO = 2144;
+        public static final long RESOLUTION_REGION = 2152;
+        public static final long RESOLUTION_PROVIDER = 2160;
+        public static final long RESOLUTION_PROVIDER_AT = 2168;
 
         public static final long CHUNK_READ = 1680;
         public static final long CHUNK_WRITE = 1688;
@@ -1262,6 +1307,8 @@ public final class NativeAbi {
         public static final long MAXIMUM_VOXELS = 40;
         public static final long MAXIMUM_DISTANCE_FIELD_VOXELS = 48;
         public static final long MAXIMUM_PROPAGATED_DISTANCE = 56;
+        public static final long RESERVED = 60;
+        public static final long OBSTACLE_PADDING = 64;
 
         private VolumeConfig() {}
     }
@@ -1950,6 +1997,39 @@ public final class NativeAbi {
                 entry("BtsNativeApi.surface_load_complete", Api.SURFACE_LOAD_COMPLETE),
                 entry("BtsNativeApi.volume_capture_provider", Api.VOLUME_CAPTURE_PROVIDER),
                 entry("BtsNativeApi.provider_volume_view", Api.PROVIDER_VOLUME_VIEW),
+                entry("BtsNativeApi.resolution_create", Api.RESOLUTION_CREATE),
+                entry("BtsNativeApi.resolution_destroy", Api.RESOLUTION_DESTROY),
+                entry("BtsNativeApi.resolution_build", Api.RESOLUTION_BUILD),
+                entry("BtsNativeApi.resolution_find_path", Api.RESOLUTION_FIND_PATH),
+                entry("BtsNativeApi.resolution_clear", Api.RESOLUTION_CLEAR),
+                entry("BtsNativeApi.resolution_info", Api.RESOLUTION_INFO),
+                entry("BtsNativeApi.resolution_region", Api.RESOLUTION_REGION),
+                entry("BtsNativeApi.resolution_provider", Api.RESOLUTION_PROVIDER),
+                entry("BtsNativeApi.resolution_provider_at", Api.RESOLUTION_PROVIDER_AT),
+                entry("BtsResolutionSettings.size", ResolutionSettings.SIZE),
+                entry("BtsResolutionSettings.struct_size", ResolutionSettings.STRUCT_SIZE),
+                entry("BtsResolutionSettings.struct_version", ResolutionSettings.STRUCT_VERSION),
+                entry("BtsResolutionSettings.maximum_regions", ResolutionSettings.MAXIMUM_REGIONS),
+                entry("BtsResolutionSettings.maximum_connection_gap", ResolutionSettings.MAXIMUM_CONNECTION_GAP),
+                entry("BtsResolutionSettings.reject_overlaps", ResolutionSettings.REJECT_OVERLAPS),
+                entry("BtsResolutionRegion.size", ResolutionRegion.SIZE),
+                entry("BtsResolutionRegion.struct_size", ResolutionRegion.STRUCT_SIZE),
+                entry("BtsResolutionRegion.struct_version", ResolutionRegion.STRUCT_VERSION),
+                entry("BtsResolutionRegion.volume", ResolutionRegion.VOLUME),
+                entry("BtsResolutionRegion.name", ResolutionRegion.NAME),
+                entry("BtsResolutionRegion.name_length", ResolutionRegion.NAME_LENGTH),
+                entry("BtsResolutionBuildResult.size", ResolutionBuildResult.SIZE),
+                entry("BtsResolutionBuildResult.struct_size", ResolutionBuildResult.STRUCT_SIZE),
+                entry("BtsResolutionBuildResult.struct_version", ResolutionBuildResult.STRUCT_VERSION),
+                entry("BtsResolutionBuildResult.status", ResolutionBuildResult.STATUS),
+                entry("BtsResolutionBuildResult.reserved", ResolutionBuildResult.RESERVED),
+                entry("BtsResolutionBuildResult.built_regions", ResolutionBuildResult.BUILT_REGIONS),
+                entry("BtsResolutionBuildResult.message", ResolutionBuildResult.MESSAGE),
+                entry("BtsResolutionInfo.size", ResolutionInfo.SIZE),
+                entry("BtsResolutionInfo.struct_size", ResolutionInfo.STRUCT_SIZE),
+                entry("BtsResolutionInfo.struct_version", ResolutionInfo.STRUCT_VERSION),
+                entry("BtsResolutionInfo.region_count", ResolutionInfo.REGION_COUNT),
+                entry("BtsResolutionInfo.generation", ResolutionInfo.GENERATION),
                 entry("BtsNavigationTransitionGenerationSettings.size", TransitionGenerationSettings.SIZE),
                 entry(
                         "BtsNavigationTransitionGenerationSettings.struct_size",
@@ -2579,6 +2659,8 @@ public final class NativeAbi {
                 entry("BtsNativeVersionInfo.size", Size.VERSION_INFO),
                 entry("BtsErrorInfo.size", Size.ERROR_INFO),
                 entry("BtsNavigationVolumeCreateInfo.size", Size.VOLUME_CONFIG),
+                entry("BtsNavigationVolumeCreateInfo.reserved", VolumeConfig.RESERVED),
+                entry("BtsNavigationVolumeCreateInfo.obstacle_padding", VolumeConfig.OBSTACLE_PADDING),
                 entry("BtsNavigationAgentProfile.size", Size.AGENT_PROFILE),
                 entry("BtsNavigationPathQuery.size", Size.PATH_QUERY),
                 entry("BtsNavigationPathQuery.heuristic", PathQuery.HEURISTIC),

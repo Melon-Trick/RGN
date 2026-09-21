@@ -1,5 +1,8 @@
+Regional voxel resolution and complete volume padding are shared across C++/C/Java.
+See [the resolution contract](docs/regional_resolution.md).
+
 Native Surface streaming now shares retained loaders, invokers, queries and tile
-providers across C++/C/Java (ABI 1.53). See [the contract](docs/surface_streaming.md).
+providers across C++/C/Java (ABI 1.54). See [the contract](docs/surface_streaming.md).
 
 # BeyondTheStars
 

@@ -1,6 +1,7 @@
 #include <beyond_the_stars/engine/plugins/plugin_path_query.h>
 #include <beyond_the_stars/engine/plugins/plugin_query_configuration.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/native_volume_settings.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
@@ -228,7 +229,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_create(
     if (!outputVolume)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "output volume is null");
     *outputVolume = nullptr;
-    if (!validStructure(createInfo, volumeCreateInfoSize))
+    if (!validStructure(createInfo, volumeCreateInfoSize) || !validVolumeExtension(*createInfo))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid volume create structure");
     const Aabb bounds{convert(createInfo->bounds.min), convert(createInfo->bounds.max)};
     if (!bounds.valid() || !std::isfinite(createInfo->voxel_size) || createInfo->voxel_size <= 0.0F
@@ -238,12 +239,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_create(
                 || createInfo->maximum_propagated_distance <= 0.0F)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid volume settings");
     return protect([&]() -> BtsNavigationStatus {
-        VolumeBuildSettings settings;
-        settings.voxelSize = createInfo->voxel_size;
-        settings.maximumVoxelCount = createInfo->maximum_voxels;
-        settings.maximumPropagatedDistanceFieldVoxelCount =
-            createInfo->maximum_distance_field_voxels;
-        settings.maximumPropagatedDistance = createInfo->maximum_propagated_distance;
+        const auto settings = volumeBuildSettings(*createInfo);
         auto built = Volume::empty(bounds, settings);
         if (!built)
             return fail(BTS_NAVIGATION_BUILD_FAILED, "volume build failed");

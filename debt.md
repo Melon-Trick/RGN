@@ -444,9 +444,9 @@ indisponible. [Preuves](test/benchmarks/reports/runner-dynamics-20260918/README.
 
 Le port Surface est livré en ABI 1.52 : [contrat](docs/surface_streaming.md).
 La revue complémentaire trouve encore les ports C/Java de
-`NavigationResolutionSystem` et des modificateurs,
+des modificateurs,
 ainsi que le propriétaire autonome d'occlusion à auditer. Ne pas déduire leur
-couverture des 242 fonctions déjà exposées. Vues Volume immuables livrées en ABI 1.53 : [contrat](docs/immutable_volume_views.md). Prochaine action : runtime de résolution.
+couverture des 242 fonctions déjà exposées. Vues Volume immuables livrées en ABI 1.53 : [contrat](docs/immutable_volume_views.md). Résolution et padding Volume livrés en ABI 1.54 : [preuves](test/benchmarks/reports/regional-resolution-20260918/README.md). Prochaine action : modificateurs.
 Le pilote du runner ne garantit pas les contacts ni l'évitement dynamique parfait
 (KIN-001) ; les refus de capacité restent explicites.
 

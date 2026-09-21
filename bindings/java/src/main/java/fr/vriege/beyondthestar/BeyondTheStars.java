@@ -54,6 +54,7 @@ import fr.vriege.beyondthestar.navigation.steering.SteeringSetup;
 import fr.vriege.beyondthestar.navigation.world.ChunkLimits;
 import fr.vriege.beyondthestar.navigation.world.NavigationChunk;
 import fr.vriege.beyondthestar.navigation.world.NavigationConnectivity;
+import fr.vriege.beyondthestar.navigation.world.NavigationResolution;
 import fr.vriege.beyondthestar.navigation.world.NavigationStreaming;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.navigation.world.NavigationWorld;
@@ -82,7 +83,7 @@ import java.util.function.Function;
 /**
  * Root of the Java SDK and capability boundary for one native library instance.
  *
- * <p>Loading resolves every required ABI 1.53 function, reads the native version structure and rejects an
+ * <p>Loading resolves every required ABI 1.54 function, reads the native version structure and rejects an
  * incompatible binary immediately. The object itself owns no closeable native handle and is
  * intended to live for the duration of the process. Native libraries loaded by the JVM cannot be
  * reliably unloaded while SDK objects may still exist.</p>
@@ -191,9 +192,17 @@ public final class BeyondTheStars {
                 handle -> new NavigationChunk(nativeFunctions, handle),
                 nativeFunctions::chunkDestroy);
     }
-    /** Configures native Surface residency without a terminal builder call.
-     * @param configure synchronous setup
+    /** Creates an empty native variable-resolution world.
      * @return owned runtime */
+    public NavigationResolution resolution() {
+        return NativeHandles.create(
+                nativeFunctions::resolutionCreate,
+                value -> new NavigationResolution(nativeFunctions, value),
+                nativeFunctions::resolutionDestroy);
+    }
+    /** Configures the retained Surface runtime.
+     * @param configure settings
+     * @return runtime */
     public SurfaceStreaming surfaceStreaming(Consumer<SurfaceStreamingSetup> configure) {
         var setup = new SurfaceStreamingSetup();
         Objects.requireNonNull(configure).accept(setup);

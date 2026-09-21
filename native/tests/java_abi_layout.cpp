@@ -26,6 +26,40 @@ int main(int argumentCount, char** arguments) {
     emit("pointer.size", sizeof(void*));
 
     if (!abi17) {
+        BTS_EMIT_OFFSET(BtsNativeApi, resolution_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, resolution_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, resolution_build);
+        BTS_EMIT_OFFSET(BtsNativeApi, resolution_find_path);
+        BTS_EMIT_OFFSET(BtsNativeApi, resolution_clear);
+        BTS_EMIT_OFFSET(BtsNativeApi, resolution_info);
+        BTS_EMIT_OFFSET(BtsNativeApi, resolution_region);
+        BTS_EMIT_OFFSET(BtsNativeApi, resolution_provider);
+        BTS_EMIT_OFFSET(BtsNativeApi, resolution_provider_at);
+        BTS_EMIT_SIZE(BtsResolutionSettings);
+        BTS_EMIT_OFFSET(BtsResolutionSettings, struct_size);
+        BTS_EMIT_OFFSET(BtsResolutionSettings, struct_version);
+        BTS_EMIT_OFFSET(BtsResolutionSettings, maximum_regions);
+        BTS_EMIT_OFFSET(BtsResolutionSettings, maximum_connection_gap);
+        BTS_EMIT_OFFSET(BtsResolutionSettings, reject_overlaps);
+        BTS_EMIT_SIZE(BtsResolutionRegion);
+        BTS_EMIT_OFFSET(BtsResolutionRegion, struct_size);
+        BTS_EMIT_OFFSET(BtsResolutionRegion, struct_version);
+        BTS_EMIT_OFFSET(BtsResolutionRegion, volume);
+        BTS_EMIT_OFFSET(BtsResolutionRegion, name);
+        BTS_EMIT_OFFSET(BtsResolutionRegion, name_length);
+        BTS_EMIT_SIZE(BtsResolutionBuildResult);
+        BTS_EMIT_OFFSET(BtsResolutionBuildResult, struct_size);
+        BTS_EMIT_OFFSET(BtsResolutionBuildResult, struct_version);
+        BTS_EMIT_OFFSET(BtsResolutionBuildResult, status);
+        BTS_EMIT_OFFSET(BtsResolutionBuildResult, reserved);
+        BTS_EMIT_OFFSET(BtsResolutionBuildResult, built_regions);
+        BTS_EMIT_OFFSET(BtsResolutionBuildResult, message);
+        BTS_EMIT_SIZE(BtsResolutionInfo);
+        BTS_EMIT_OFFSET(BtsResolutionInfo, struct_size);
+        BTS_EMIT_OFFSET(BtsResolutionInfo, struct_version);
+        BTS_EMIT_OFFSET(BtsResolutionInfo, region_count);
+        BTS_EMIT_OFFSET(BtsResolutionInfo, generation);
+
         BTS_EMIT_OFFSET(BtsNativeApi, volume_capture_provider);
         BTS_EMIT_OFFSET(BtsNativeApi, provider_volume_view);
 
@@ -651,7 +685,14 @@ int main(int argumentCount, char** arguments) {
     BTS_EMIT_SIZE(BtsErrorInfo);
     BTS_EMIT_OFFSET(BtsErrorInfo, status);
     BTS_EMIT_OFFSET(BtsErrorInfo, message);
-    BTS_EMIT_SIZE(BtsNavigationVolumeCreateInfo);
+    if (abi17)
+        emit("BtsNavigationVolumeCreateInfo.size",
+             offsetof(BtsNavigationVolumeCreateInfo, obstacle_padding));
+    else {
+        BTS_EMIT_SIZE(BtsNavigationVolumeCreateInfo);
+        BTS_EMIT_OFFSET(BtsNavigationVolumeCreateInfo, reserved);
+        BTS_EMIT_OFFSET(BtsNavigationVolumeCreateInfo, obstacle_padding);
+    }
     BTS_EMIT_OFFSET(BtsNavigationVolumeCreateInfo, bounds);
     BTS_EMIT_OFFSET(BtsNavigationVolumeCreateInfo, voxel_size);
     BTS_EMIT_OFFSET(BtsNavigationVolumeCreateInfo, maximum_voxels);

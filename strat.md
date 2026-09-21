@@ -1,3 +1,10 @@
+## Résolution et paramètres partagés — 21 septembre 2026
+
+Le runtime de résolution conserve les algorithmes natifs et retourne le provider
+immuable déjà commun. Le builder Volume expose aussi le padding en Java ; les
+trois entrées C partagent son décodage, avec lecture sûre des anciens préfixes.
+[Contrat](docs/regional_resolution.md). Suite : modificateurs puis occlusion autonome.
+
 ## Lecture immuable — 18 septembre 2026
 
 Les captures Volume utilisent le propriétaire `NavigationProvider` commun ; le
