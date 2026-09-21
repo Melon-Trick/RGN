@@ -1,4 +1,5 @@
 #pragma once
+#include <beyond_the_stars/planning/tactical/tactical_setup.h>
 
 /// @file
 /// Complete supported C++ runtime API.

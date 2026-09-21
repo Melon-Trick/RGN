@@ -497,6 +497,12 @@ target_link_libraries(beyond-the-stars.reachability-api PRIVATE BeyondTheStars::
 set_tests_properties(beyond-the-stars.reachability-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 
+beyond_the_stars_native_test(beyond-the-stars.tactical-api tactical_api_tests.cpp)
+target_include_directories(beyond-the-stars.tactical-api PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_link_libraries(beyond-the-stars.tactical-api PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.tactical-api PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
 beyond_the_stars_native_test(beyond-the-stars.replan-api replan_api_tests.cpp)
 target_include_directories(beyond-the-stars.replan-api PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_link_libraries(beyond-the-stars.replan-api PRIVATE BeyondTheStars::CAPI)

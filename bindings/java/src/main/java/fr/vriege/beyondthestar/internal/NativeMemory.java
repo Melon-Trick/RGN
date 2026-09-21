@@ -125,6 +125,12 @@ public final class NativeMemory {
         return List.copyOf(result);
     }
 
+    public static MemorySegment writeVec3List(Arena arena, List<Vec3> inputs) {
+        var data = arena.allocate((long) inputs.size() * NativeAbi.Size.VEC3, JAVA_FLOAT.byteAlignment());
+        for (int i = 0; i < inputs.size(); ++i) writeVec3(data, (long) i * NativeAbi.Size.VEC3, inputs.get(i));
+        return data;
+    }
+
     public static MemorySegment structure(Arena arena, int size) {
         MemorySegment result = arena.allocate(size, 8);
         initializeHeader(result, size);

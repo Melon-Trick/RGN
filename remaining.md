@@ -208,7 +208,8 @@ verts (`build/ground-obstacle-padding-{native,java-abi,valgrind,tidy}.log`).
 - [x] Exposer projection, navigabilité, lots et échantillonnage C++/C/Java avec sources retenues, quotas et scratch. [Preuves ABI 1.60](test/benchmarks/reports/spatial-api-20260921/README.md).
 - [x] Exposer les raycasts exacts, parcours et cônes simples/multi-Volumes C++/C/Java avec builders et résultats possédés. Windows 165/165, Java Windows/Linux/minimal ; Linux ciblé 7/7. [Preuves ABI 1.61](test/benchmarks/reports/raycast-api-20260921/README.md).
 - [x] Porter longueurs de routes complètes, lots, candidats accessibles et échantillons géométriques bornés, avec les mêmes politiques et builders C++/C/Java. [Preuves ABI 1.62](test/benchmarks/reports/reachability-api-20260921/README.md).
-- [ ] Porter tactique, suivi autonome et extensions des providers hôtes ; auditer les consommateurs. [Inventaire ARCH-001](docs/extensibility_audit.md).
+- [x] Porter la tactique, ses graphes et classements retenus, budgets et refus de génération, en C++/C/Java. [Preuves ABI 1.63](test/benchmarks/reports/tactical-api-20260921/README.md).
+- [ ] Porter le suivi autonome et les extensions des providers hôtes ; auditer les consommateurs. [Inventaire ARCH-001](docs/extensibility_audit.md).
 - [ ] Confirmer la validation Linux globale lorsque WSL sera disponible ; le lot Windows ne prouve pas toutes les plateformes.
 - [ ] VÃ©rifier headers publics/privÃ©s, dÃ©pendances de liaison et sources : une migration de noms ne suffit pas Ã  Ã©liminer un couplage.
 - [ ] Consolider les patterns rÃ©ellement communs derriÃ¨re les contrats existants ; supprimer les variantes remplacÃ©es et leurs appels morts, sans crÃ©er des helpers globaux sans usage commun dÃ©montrÃ©.

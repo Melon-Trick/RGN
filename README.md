@@ -1,3 +1,5 @@
+[Tactical queries](docs/tactical_queries.md) expose retained region graphs, visibility and native ranking across C++/C/Java.
+
 [Reachability queries](docs/reachability_queries.md) share complete-route distances, connected sampling and bounded Path samples across C++/C/Java.
 
 [Spatial queries](docs/spatial_queries.md) share native projection, navigability and

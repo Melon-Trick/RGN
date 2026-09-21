@@ -376,6 +376,13 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.path_samples_destroy = &bts_navigation_path_samples_destroy;
     api.path_samples_count = &bts_navigation_path_samples_count;
     api.path_samples_copy = &bts_navigation_path_samples_copy;
+    api.tactical_create = &bts_navigation_tactical_create;
+    api.tactical_destroy = &bts_navigation_tactical_destroy;
+    api.tactical_info = &bts_navigation_tactical_info;
+    api.tactical_message = &bts_navigation_tactical_message;
+    api.tactical_region = &bts_navigation_tactical_region;
+    api.tactical_region_indices = &bts_navigation_tactical_region_indices;
+    api.tactical_find_best = &bts_navigation_tactical_find_best;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

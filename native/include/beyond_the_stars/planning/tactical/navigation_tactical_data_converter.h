@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
 
 #include <cstddef>
@@ -19,12 +20,15 @@ struct TacticalRegion {
     std::vector<std::uint32_t> visible;
 };
 
-/// Hard work and output budgets for tactical data conversion.
+/// Enumeration/visibility work limits and retained-region output limit.
+/// maximumRegions is applied after decomposition; it does not bound construction scratch.
 struct TacticalBuildSettings {
-    std::size_t maximumEnumeratedVoxels{2'000'000};
-    std::size_t maximumRegions{10'000};
-    std::size_t maximumVisibilityPairs{2'000'000};
-    bool buildVisibility{true};
+    std::size_t maximumEnumeratedVoxels{
+        configuration::defaults::planning::tactical::maximumEnumeratedVoxels};
+    std::size_t maximumRegions{configuration::defaults::planning::tactical::maximumRegions};
+    std::size_t maximumVisibilityPairs{
+        configuration::defaults::planning::tactical::maximumVisibilityPairs};
+    bool buildVisibility{configuration::defaults::planning::tactical::buildVisibility};
 };
 
 /// Outcome of converting a volume generation into tactical regions.

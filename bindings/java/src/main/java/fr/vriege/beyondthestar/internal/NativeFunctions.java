@@ -189,6 +189,50 @@ public final class NativeFunctions {
         check(intCall(pathSamplesCopy, samples, first, count, output));
     }
 
+    private final MethodHandle tacticalCreate;
+
+    public MemorySegment tacticalCreate(MemorySegment source, MemorySegment settings, Arena arena) {
+        return outputHandle(tacticalCreate, "tactical_create", arena, source, settings);
+    }
+
+    private final MethodHandle tacticalDestroy;
+
+    public void tacticalDestroy(MemorySegment result) {
+        voidCall(tacticalDestroy, result);
+    }
+
+    private final MethodHandle tacticalInfo;
+
+    public void tacticalInfo(MemorySegment result, MemorySegment output) {
+        check(intCall(tacticalInfo, result, output));
+    }
+
+    private final MethodHandle tacticalMessage;
+
+    public void tacticalMessage(MemorySegment result, MemorySegment output, long capacity, MemorySegment count) {
+        check(intCall(tacticalMessage, result, output, capacity, count));
+    }
+
+    private final MethodHandle tacticalRegion;
+
+    public void tacticalRegion(MemorySegment result, long index, MemorySegment output) {
+        check(intCall(tacticalRegion, result, index, output));
+    }
+
+    private final MethodHandle tacticalRegionIndices;
+
+    public void tacticalRegionIndices(
+            MemorySegment result, long index, int visible, long first, long count, MemorySegment output) {
+        check(intCall(tacticalRegionIndices, result, index, visible, first, count, output));
+    }
+
+    private final MethodHandle tacticalFindBest;
+
+    public void tacticalFindBest(
+            MemorySegment result, MemorySegment query, MemorySegment output, long capacity, MemorySegment count) {
+        check(intCall(tacticalFindBest, result, query, output, capacity, count));
+    }
+
     private final MethodHandle semanticCreate;
 
     public MemorySegment semanticCreate(Arena arena) {
@@ -754,7 +798,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 62;
+    private static final int REQUIRED_ABI_MINOR = 63;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1205,6 +1249,22 @@ public final class NativeFunctions {
         pathSamplesCount = bind(linker, dispatch, NativeAbi.Api.PATH_SAMPLES_COUNT, ofInt(ADDRESS, ADDRESS));
         pathSamplesCopy =
                 bind(linker, dispatch, NativeAbi.Api.PATH_SAMPLES_COPY, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
+        tacticalCreate = bind(linker, dispatch, NativeAbi.Api.TACTICAL_CREATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        tacticalDestroy = bind(linker, dispatch, NativeAbi.Api.TACTICAL_DESTROY, ofVoid(ADDRESS));
+        tacticalInfo = bind(linker, dispatch, NativeAbi.Api.TACTICAL_INFO, ofInt(ADDRESS, ADDRESS));
+        tacticalMessage =
+                bind(linker, dispatch, NativeAbi.Api.TACTICAL_MESSAGE, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        tacticalRegion = bind(linker, dispatch, NativeAbi.Api.TACTICAL_REGION, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        tacticalRegionIndices = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.TACTICAL_REGION_INDICES,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_INT, JAVA_LONG, JAVA_LONG, ADDRESS));
+        tacticalFindBest = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.TACTICAL_FIND_BEST,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
         semanticCreate = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_CREATE, ofInt(ADDRESS));
         semanticDestroy = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_DESTROY, ofVoid(ADDRESS));
         semanticPut = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_PUT, ofInt(ADDRESS, ADDRESS, ADDRESS));

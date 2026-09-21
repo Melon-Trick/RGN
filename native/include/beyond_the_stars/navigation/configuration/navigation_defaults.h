@@ -11,6 +11,21 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace planning::tactical {
+inline constexpr std::uint64_t maximumEnumeratedVoxels = BTS_CONFIG_PLANNING_TACTICAL_MAXIMUM_ENUMERATED_VOXELS;
+inline constexpr std::uint64_t maximumRegions = BTS_CONFIG_PLANNING_TACTICAL_MAXIMUM_REGIONS;
+inline constexpr std::uint64_t maximumVisibilityPairs = BTS_CONFIG_PLANNING_TACTICAL_MAXIMUM_VISIBILITY_PAIRS;
+inline constexpr bool buildVisibility = BTS_CONFIG_PLANNING_TACTICAL_BUILD_VISIBILITY != 0;
+} // namespace planning::tactical
+
+namespace planning::tacticalQuery {
+inline constexpr int visibility = BTS_CONFIG_PLANNING_TACTICAL_QUERY_VISIBILITY;
+inline constexpr float distanceWeight = BTS_CONFIG_PLANNING_TACTICAL_QUERY_DISTANCE_WEIGHT;
+inline constexpr float visibilityWeight = BTS_CONFIG_PLANNING_TACTICAL_QUERY_VISIBILITY_WEIGHT;
+inline constexpr float spaceWeight = BTS_CONFIG_PLANNING_TACTICAL_QUERY_SPACE_WEIGHT;
+inline constexpr std::uint64_t maximumResults = BTS_CONFIG_PLANNING_TACTICAL_QUERY_MAXIMUM_RESULTS;
+} // namespace planning::tacticalQuery
+
 namespace planning::repair {
 inline constexpr std::uint64_t maximumValidatedSegments = BTS_CONFIG_PLANNING_REPAIR_MAXIMUM_VALIDATED_SEGMENTS;
 inline constexpr std::uint64_t maximumRepairCandidates = BTS_CONFIG_PLANNING_REPAIR_MAXIMUM_REPAIR_CANDIDATES;

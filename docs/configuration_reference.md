@@ -4,6 +4,15 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 
 | Key | Type | Default | Range | Unit | Class | Description |
 |---|---:|---:|---:|---|---|---|
+| `planning.tactical.maximumEnumeratedVoxels` | uint64 | `2000000` | - | count | setting | Native tactical maximumEnumeratedVoxels; shared C++ and Java default. |
+| `planning.tactical.maximumRegions` | uint64 | `10000` | - | count | setting | Native tactical maximumRegions; shared C++ and Java default. |
+| `planning.tactical.maximumVisibilityPairs` | uint64 | `2000000` | - | count | setting | Native tactical maximumVisibilityPairs; shared C++ and Java default. |
+| `planning.tactical.buildVisibility` | bool | `True` | - | bool | setting | Native tactical buildVisibility; shared C++ and Java default. |
+| `planning.tacticalQuery.visibility` | int32 | `2` | 0 .. 2 | enum | setting | Native tactical visibility; shared C++ and Java default. |
+| `planning.tacticalQuery.distanceWeight` | float | `1.0` | - | ratio | setting | Native tactical distanceWeight; shared C++ and Java default. |
+| `planning.tacticalQuery.visibilityWeight` | float | `1.0` | - | ratio | setting | Native tactical visibilityWeight; shared C++ and Java default. |
+| `planning.tacticalQuery.spaceWeight` | float | `0.25` | - | ratio | setting | Native tactical spaceWeight; shared C++ and Java default. |
+| `planning.tacticalQuery.maximumResults` | uint64 | `8` | - | count | setting | Native tactical maximumResults; shared C++ and Java default. |
 | `planning.repair.maximumValidatedSegments` | uint64 | `64` | - | count | setting | Maximum suffix segments validated during local repair. |
 | `planning.repair.maximumRepairCandidates` | uint64 | `16` | - | count | setting | Maximum attempted partial rejoin candidates. |
 | `planning.repair.enablePartialReplan` | bool | `True` | - | bool | setting | Try a bounded partial rejoin before full replanning. |

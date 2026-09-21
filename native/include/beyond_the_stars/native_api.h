@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 62,
+    BTS_NATIVE_ABI_VERSION_MINOR = 63,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -3784,6 +3784,118 @@ bts_navigation_path_samples_count(const BtsPathSamples* samples, uint64_t* count
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_path_samples_copy(
     const BtsPathSamples* samples, uint64_t first, uint64_t count, BtsVec3* output);
 
+/** ABI 1.63: revision-bound tactical data and native candidate ranking.
+ * Results retain the source Volume and own region data. Live-source mutations invalidate ranking,
+ * not reading the retained graph. Failed builds still return an owned diagnostic result.
+ * Region limits cap retained output, not all construction work or peak memory. */
+typedef struct BtsTacticalResult BtsTacticalResult;
+typedef enum BtsTacticalBuildStatus {
+    BTS_TACTICAL_SUCCESS = 0,
+    BTS_TACTICAL_INVALID_SETTINGS = 1,
+    BTS_TACTICAL_BUDGET_EXCEEDED = 2,
+    BTS_TACTICAL_STALE_VOLUME = 3
+} BtsTacticalBuildStatus;
+typedef enum BtsVisibilityPreference {
+    BTS_VISIBILITY_IGNORE = 0,
+    BTS_VISIBILITY_PREFER_VISIBLE = 1,
+    BTS_VISIBILITY_PREFER_HIDDEN = 2
+} BtsVisibilityPreference;
+typedef struct BtsTacticalSettings {
+    uint32_t struct_size, struct_version;
+    uint64_t maximum_enumerated_voxels, maximum_regions, maximum_visibility_pairs;
+    uint32_t build_visibility, reserved;
+} BtsTacticalSettings;
+#define BTS_TACTICAL_SETTINGS_INIT                                                                 \
+    {sizeof(BtsTacticalSettings),                                                                  \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_CONFIG_PLANNING_TACTICAL_MAXIMUM_ENUMERATED_VOXELS,                                       \
+     BTS_CONFIG_PLANNING_TACTICAL_MAXIMUM_REGIONS,                                                 \
+     BTS_CONFIG_PLANNING_TACTICAL_MAXIMUM_VISIBILITY_PAIRS,                                        \
+     BTS_CONFIG_PLANNING_TACTICAL_BUILD_VISIBILITY,                                                \
+     0}
+typedef struct BtsTacticalInfo {
+    uint32_t struct_size, struct_version, status, reserved;
+    uint64_t volume, revision, region_count;
+} BtsTacticalInfo;
+#define BTS_TACTICAL_INFO_INIT                                                                     \
+    {sizeof(BtsTacticalInfo),                                                                      \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_TACTICAL_INVALID_SETTINGS,                                                                \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0}
+typedef struct BtsTacticalRegion {
+    uint32_t struct_size, struct_version, id, reserved;
+    BtsAabb bounds;
+    BtsVec3 center;
+    uint32_t reserved2;
+    uint64_t voxel_count, adjacent_count, visible_count;
+} BtsTacticalRegion;
+#define BTS_TACTICAL_REGION_INIT                                                                   \
+    {sizeof(BtsTacticalRegion),                                                                    \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0,                                                                                            \
+     0,                                                                                            \
+     {{0, 0, 0}, {0, 0, 0}},                                                                       \
+     {0, 0, 0},                                                                                    \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0}
+typedef struct BtsTacticalQuery {
+    uint32_t struct_size, struct_version;
+    BtsVec3 origin;
+    uint32_t visibility;
+    const BtsVec3* observers;
+    uint64_t observer_count;
+    float distance_weight, visibility_weight, space_weight;
+    uint32_t reserved;
+    uint64_t maximum_results;
+} BtsTacticalQuery;
+#define BTS_TACTICAL_QUERY_INIT                                                                    \
+    {sizeof(BtsTacticalQuery),                                                                     \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     {0, 0, 0},                                                                                    \
+     BTS_CONFIG_PLANNING_TACTICAL_QUERY_VISIBILITY,                                                \
+     NULL,                                                                                         \
+     0,                                                                                            \
+     BTS_CONFIG_PLANNING_TACTICAL_QUERY_DISTANCE_WEIGHT,                                           \
+     BTS_CONFIG_PLANNING_TACTICAL_QUERY_VISIBILITY_WEIGHT,                                         \
+     BTS_CONFIG_PLANNING_TACTICAL_QUERY_SPACE_WEIGHT,                                              \
+     0,                                                                                            \
+     BTS_CONFIG_PLANNING_TACTICAL_QUERY_MAXIMUM_RESULTS}
+typedef struct BtsTacticalCandidate {
+    uint32_t region, reserved;
+    BtsVec3 position;
+    float score;
+    uint64_t visible_observer_count;
+} BtsTacticalCandidate;
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_tactical_create(const BtsSpatialQueries* source,
+                               const BtsTacticalSettings* settings,
+                               BtsTacticalResult** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_tactical_destroy(BtsTacticalResult* result);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_tactical_info(const BtsTacticalResult* result, BtsTacticalInfo* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_tactical_message(
+    const BtsTacticalResult* result, char* output, uint64_t capacity, uint64_t* count);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_tactical_region(
+    const BtsTacticalResult* result, uint64_t index, BtsTacticalRegion* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_tactical_region_indices(const BtsTacticalResult* result,
+                                       uint64_t index,
+                                       uint32_t visible,
+                                       uint64_t first,
+                                       uint64_t count,
+                                       uint32_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_tactical_find_best(const BtsTacticalResult* result,
+                                  const BtsTacticalQuery* query,
+                                  BtsTacticalCandidate* output,
+                                  uint64_t capacity,
+                                  uint64_t* count);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -4718,6 +4830,30 @@ typedef struct BtsNativeApi {
                                                             uint64_t first,
                                                             uint64_t count,
                                                             BtsVec3* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* tactical_create)(const BtsSpatialQueries* source,
+                                                          const BtsTacticalSettings* settings,
+                                                          BtsTacticalResult** output);
+    void(BTS_NATIVE_CALL* tactical_destroy)(BtsTacticalResult* result);
+    BtsNavigationStatus(BTS_NATIVE_CALL* tactical_info)(const BtsTacticalResult* result,
+                                                        BtsTacticalInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* tactical_message)(const BtsTacticalResult* result,
+                                                           char* output,
+                                                           uint64_t capacity,
+                                                           uint64_t* count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* tactical_region)(const BtsTacticalResult* result,
+                                                          uint64_t index,
+                                                          BtsTacticalRegion* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* tactical_region_indices)(const BtsTacticalResult* result,
+                                                                  uint64_t index,
+                                                                  uint32_t visible,
+                                                                  uint64_t first,
+                                                                  uint64_t count,
+                                                                  uint32_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* tactical_find_best)(const BtsTacticalResult* result,
+                                                             const BtsTacticalQuery* query,
+                                                             BtsTacticalCandidate* output,
+                                                             uint64_t capacity,
+                                                             uint64_t* count);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

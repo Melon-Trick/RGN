@@ -20,5 +20,6 @@ module fr.vriege.beyondthestar {
     exports fr.vriege.beyondthestar.navigation.scheduler;
     exports fr.vriege.beyondthestar.navigation.trajectory;
     exports fr.vriege.beyondthestar.navigation.world;
+    exports fr.vriege.beyondthestar.navigation.tactical;
     exports fr.vriege.beyondthestar.runtime;
 }

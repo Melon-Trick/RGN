@@ -9,6 +9,25 @@ public final class NavigationDefaults {
     public static final class Planning {
         private Planning() {}
 
+        public static final class Tactical {
+            public static final long MAXIMUM_ENUMERATED_VOXELS = 2_000_000L;
+            public static final long MAXIMUM_REGIONS = 10_000L;
+            public static final long MAXIMUM_VISIBILITY_PAIRS = 2_000_000L;
+            public static final boolean BUILD_VISIBILITY = true;
+
+            private Tactical() {}
+        }
+
+        public static final class TacticalQuery {
+            public static final int VISIBILITY = 2;
+            public static final float DISTANCE_WEIGHT = 1.0F;
+            public static final float VISIBILITY_WEIGHT = 1.0F;
+            public static final float SPACE_WEIGHT = 0.25F;
+            public static final long MAXIMUM_RESULTS = 8L;
+
+            private TacticalQuery() {}
+        }
+
         public static final class Repair {
             public static final long MAXIMUM_VALIDATED_SEGMENTS = 64L;
             public static final long MAXIMUM_REPAIR_CANDIDATES = 16L;

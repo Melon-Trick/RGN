@@ -60,6 +60,12 @@ def audit() -> dict:
         failures.extend(f"Use an import in {path.relative_to(JAVA)}: {name}" for name in matches)
 
     families = (
+        ("planning/tactical/navigation_tactical_data_converter.h", "tactical", {
+            "TacticalBuildSettings": ("TacticalConfig", "TacticalSetup", "TacticalSettings"),
+        }, {}),
+        ("planning/tactical/navigation_tactical_reasoning.h", "tactical", {
+            "TacticalQuery": ("TacticalQuery", "TacticalQuerySetup", "TacticalQuery"),
+        }, {}),
         ("world/raycasting/navigation_raycaster.h", "world", {
             "RaycastQuery": ("RaycastQuery", "RaycastSetup", "RaycastQuery"),
         }, {}),
@@ -118,15 +124,17 @@ def audit() -> dict:
         if not re.search(r"\b" + snake + r"\s*[,;]", c_area):
             failures.append(f"SemanticArea.{field}: missing C field")
     configurations["NavAreaMetadata"] = {"java": "SemanticArea", "fields": sorted(area_fields)}
-    for native_file, native_enum, java_enum, c_prefix in (
-        ("planning/core/navigation_pathing_types.h", "PathStatus", "PathResultStatus", "BTS_PATH_"),
-        ("planning/dynamic/navigation_dynamic_replanner.h", "NavigationReplanLevel", "ReplanLevel", "BTS_REPLAN_"),
+    for native_file, native_enum, java_enum, c_prefix, package in (
+        ("planning/core/navigation_pathing_types.h", "PathStatus", "PathResultStatus", "BTS_PATH_", "query"),
+        ("planning/dynamic/navigation_dynamic_replanner.h", "NavigationReplanLevel", "ReplanLevel", "BTS_REPLAN_", "query"),
+        ("planning/tactical/navigation_tactical_data_converter.h", "TacticalBuildStatus", "TacticalBuildStatus", "BTS_TACTICAL_", "tactical"),
+        ("planning/tactical/navigation_tactical_reasoning.h", "VisibilityPreference", "VisibilityPreference", "BTS_VISIBILITY_", "tactical"),
     ):
         native_statuses = re.findall(r"^\s+(\w+)\s*,?\s*$", block(
             source(NATIVE / native_file), f"enum class {native_enum} {{", "};"), re.MULTILINE)
         expected_statuses = [re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper() for name in native_statuses]
         java_statuses = re.findall(r"^\s+([A-Z_]+)\s*[,;]?\s*$",
-            source(JAVA / f"navigation/query/{java_enum}.java"), re.MULTILINE)
+            source(JAVA / f"navigation/{package}/{java_enum}.java"), re.MULTILINE)
         c_statuses = re.findall(c_prefix + r"(\w+)\s*=\s*(\d+)", block(
             header, f"typedef enum Bts{java_enum} {{", f"}} Bts{java_enum};"))
         if java_statuses != expected_statuses or c_statuses != [(name, str(i)) for i, name in enumerate(expected_statuses)]:
@@ -228,6 +236,8 @@ def audit() -> dict:
                 if native_setters != java_fields:
                     failures.append("ChunkBuildSetup C++/Java setters differ")
             native_builders = {
+                "TacticalSetup": "planning/tactical/tactical_setup.h",
+                "TacticalQuerySetup": "planning/tactical/tactical_setup.h",
                 "RaycastSetup": "world/raycasting/raycast_setup.h",
                 "SpatialQuerySetup": "world/query/spatial_query_setup.h",
                 "SemanticPolicySetup": "planning/semantic/semantic_setup.h",

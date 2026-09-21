@@ -1,3 +1,5 @@
+ABI 1.63 appends seven tactical entries at offsets 2856–2904; dispatch size 2912 bytes. Existing offsets and layouts are preserved. See [tactical queries](tactical_queries.md).
+
 ABI 1.62 appends seven reachability and owned path-sampling entries at offsets 2800–2848; dispatch size 2856 bytes. See [reachability queries](reachability_queries.md). Existing offsets and value layouts are unchanged.
 
 ## ABI 1.61 — raycasts et cônes

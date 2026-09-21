@@ -2,8 +2,78 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.62. */
+/** Canonical 64-bit memory contract for native ABI 1.63. */
 public final class NativeAbi {
+    public static final class TacticalSettings {
+        private TacticalSettings() {}
+
+        public static final int SIZE = 40;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_ENUMERATED_VOXELS = 8;
+        public static final long MAXIMUM_REGIONS = 16;
+        public static final long MAXIMUM_VISIBILITY_PAIRS = 24;
+        public static final long BUILD_VISIBILITY = 32;
+        public static final long RESERVED = 36;
+    }
+
+    public static final class TacticalInfo {
+        private TacticalInfo() {}
+
+        public static final int SIZE = 40;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long STATUS = 8;
+        public static final long RESERVED = 12;
+        public static final long VOLUME = 16;
+        public static final long REVISION = 24;
+        public static final long REGION_COUNT = 32;
+    }
+
+    public static final class TacticalRegion {
+        private TacticalRegion() {}
+
+        public static final int SIZE = 80;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long ID = 8;
+        public static final long RESERVED = 12;
+        public static final long BOUNDS = 16;
+        public static final long CENTER = 40;
+        public static final long RESERVED2 = 52;
+        public static final long VOXEL_COUNT = 56;
+        public static final long ADJACENT_COUNT = 64;
+        public static final long VISIBLE_COUNT = 72;
+    }
+
+    public static final class TacticalQuery {
+        private TacticalQuery() {}
+
+        public static final int SIZE = 64;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long ORIGIN = 8;
+        public static final long VISIBILITY = 20;
+        public static final long OBSERVERS = 24;
+        public static final long OBSERVER_COUNT = 32;
+        public static final long DISTANCE_WEIGHT = 40;
+        public static final long VISIBILITY_WEIGHT = 44;
+        public static final long SPACE_WEIGHT = 48;
+        public static final long RESERVED = 52;
+        public static final long MAXIMUM_RESULTS = 56;
+    }
+
+    public static final class TacticalCandidate {
+        private TacticalCandidate() {}
+
+        public static final int SIZE = 32;
+        public static final long REGION = 0;
+        public static final long RESERVED = 4;
+        public static final long POSITION = 8;
+        public static final long SCORE = 20;
+        public static final long VISIBLE_OBSERVER_COUNT = 24;
+    }
+
     public static final class ReachabilityDistance {
         private ReachabilityDistance() {}
 
@@ -971,7 +1041,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 2856;
+        public static final int NATIVE_API = 2912;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -1288,6 +1358,13 @@ public final class NativeAbi {
         public static final long PATH_SAMPLES_DESTROY = 2832;
         public static final long PATH_SAMPLES_COUNT = 2840;
         public static final long PATH_SAMPLES_COPY = 2848;
+        public static final long TACTICAL_CREATE = 2856;
+        public static final long TACTICAL_DESTROY = 2864;
+        public static final long TACTICAL_INFO = 2872;
+        public static final long TACTICAL_MESSAGE = 2880;
+        public static final long TACTICAL_REGION = 2888;
+        public static final long TACTICAL_REGION_INDICES = 2896;
+        public static final long TACTICAL_FIND_BEST = 2904;
         public static final long SEMANTIC_CREATE = 2544;
         public static final long SEMANTIC_DESTROY = 2552;
         public static final long SEMANTIC_PUT = 2560;
@@ -2443,6 +2520,58 @@ public final class NativeAbi {
                 entry("BtsNativeApi.path_samples_destroy", Api.PATH_SAMPLES_DESTROY),
                 entry("BtsNativeApi.path_samples_count", Api.PATH_SAMPLES_COUNT),
                 entry("BtsNativeApi.path_samples_copy", Api.PATH_SAMPLES_COPY),
+                entry("BtsTacticalSettings.size", TacticalSettings.SIZE),
+                entry("BtsTacticalSettings.struct_size", TacticalSettings.STRUCT_SIZE),
+                entry("BtsTacticalSettings.struct_version", TacticalSettings.STRUCT_VERSION),
+                entry("BtsTacticalSettings.maximum_enumerated_voxels", TacticalSettings.MAXIMUM_ENUMERATED_VOXELS),
+                entry("BtsTacticalSettings.maximum_regions", TacticalSettings.MAXIMUM_REGIONS),
+                entry("BtsTacticalSettings.maximum_visibility_pairs", TacticalSettings.MAXIMUM_VISIBILITY_PAIRS),
+                entry("BtsTacticalSettings.build_visibility", TacticalSettings.BUILD_VISIBILITY),
+                entry("BtsTacticalSettings.reserved", TacticalSettings.RESERVED),
+                entry("BtsTacticalInfo.size", TacticalInfo.SIZE),
+                entry("BtsTacticalInfo.struct_size", TacticalInfo.STRUCT_SIZE),
+                entry("BtsTacticalInfo.struct_version", TacticalInfo.STRUCT_VERSION),
+                entry("BtsTacticalInfo.status", TacticalInfo.STATUS),
+                entry("BtsTacticalInfo.reserved", TacticalInfo.RESERVED),
+                entry("BtsTacticalInfo.volume", TacticalInfo.VOLUME),
+                entry("BtsTacticalInfo.revision", TacticalInfo.REVISION),
+                entry("BtsTacticalInfo.region_count", TacticalInfo.REGION_COUNT),
+                entry("BtsTacticalRegion.size", TacticalRegion.SIZE),
+                entry("BtsTacticalRegion.struct_size", TacticalRegion.STRUCT_SIZE),
+                entry("BtsTacticalRegion.struct_version", TacticalRegion.STRUCT_VERSION),
+                entry("BtsTacticalRegion.id", TacticalRegion.ID),
+                entry("BtsTacticalRegion.reserved", TacticalRegion.RESERVED),
+                entry("BtsTacticalRegion.bounds", TacticalRegion.BOUNDS),
+                entry("BtsTacticalRegion.center", TacticalRegion.CENTER),
+                entry("BtsTacticalRegion.reserved2", TacticalRegion.RESERVED2),
+                entry("BtsTacticalRegion.voxel_count", TacticalRegion.VOXEL_COUNT),
+                entry("BtsTacticalRegion.adjacent_count", TacticalRegion.ADJACENT_COUNT),
+                entry("BtsTacticalRegion.visible_count", TacticalRegion.VISIBLE_COUNT),
+                entry("BtsTacticalQuery.size", TacticalQuery.SIZE),
+                entry("BtsTacticalQuery.struct_size", TacticalQuery.STRUCT_SIZE),
+                entry("BtsTacticalQuery.struct_version", TacticalQuery.STRUCT_VERSION),
+                entry("BtsTacticalQuery.origin", TacticalQuery.ORIGIN),
+                entry("BtsTacticalQuery.visibility", TacticalQuery.VISIBILITY),
+                entry("BtsTacticalQuery.observers", TacticalQuery.OBSERVERS),
+                entry("BtsTacticalQuery.observer_count", TacticalQuery.OBSERVER_COUNT),
+                entry("BtsTacticalQuery.distance_weight", TacticalQuery.DISTANCE_WEIGHT),
+                entry("BtsTacticalQuery.visibility_weight", TacticalQuery.VISIBILITY_WEIGHT),
+                entry("BtsTacticalQuery.space_weight", TacticalQuery.SPACE_WEIGHT),
+                entry("BtsTacticalQuery.reserved", TacticalQuery.RESERVED),
+                entry("BtsTacticalQuery.maximum_results", TacticalQuery.MAXIMUM_RESULTS),
+                entry("BtsTacticalCandidate.size", TacticalCandidate.SIZE),
+                entry("BtsTacticalCandidate.region", TacticalCandidate.REGION),
+                entry("BtsTacticalCandidate.reserved", TacticalCandidate.RESERVED),
+                entry("BtsTacticalCandidate.position", TacticalCandidate.POSITION),
+                entry("BtsTacticalCandidate.score", TacticalCandidate.SCORE),
+                entry("BtsTacticalCandidate.visible_observer_count", TacticalCandidate.VISIBLE_OBSERVER_COUNT),
+                entry("BtsNativeApi.tactical_create", Api.TACTICAL_CREATE),
+                entry("BtsNativeApi.tactical_destroy", Api.TACTICAL_DESTROY),
+                entry("BtsNativeApi.tactical_info", Api.TACTICAL_INFO),
+                entry("BtsNativeApi.tactical_message", Api.TACTICAL_MESSAGE),
+                entry("BtsNativeApi.tactical_region", Api.TACTICAL_REGION),
+                entry("BtsNativeApi.tactical_region_indices", Api.TACTICAL_REGION_INDICES),
+                entry("BtsNativeApi.tactical_find_best", Api.TACTICAL_FIND_BEST),
                 entry("BtsSemanticArea.size", SemanticArea.SIZE),
                 entry("BtsSemanticArea.struct_size", SemanticArea.STRUCT_SIZE),
                 entry("BtsSemanticArea.struct_version", SemanticArea.STRUCT_VERSION),

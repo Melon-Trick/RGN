@@ -11,15 +11,19 @@
 
 namespace beyond_the_stars {
 
+bool TacticalQuery::valid() const noexcept {
+    return maximumResults > 0 && origin.finite() && std::isfinite(distanceWeight)
+           && std::isfinite(visibilityWeight) && std::isfinite(spaceWeight)
+           && (visibility == VisibilityPreference::ignore
+               || visibility == VisibilityPreference::preferVisible
+               || visibility == VisibilityPreference::preferHidden)
+           && std::all_of(
+               observers.begin(), observers.end(), [](Vec3 observer) { return observer.finite(); });
+}
+
 std::vector<TacticalCandidate> NavigationTacticalReasoning::findBest(
     const Volume& volume, const TacticalData& data, const TacticalQuery& query) const {
-    if (data.volume != volume.id() || data.volumeRevision != volume.revision()
-        || query.maximumResults == 0 || !query.origin.finite()
-        || !std::isfinite(query.distanceWeight) || !std::isfinite(query.visibilityWeight)
-        || !std::isfinite(query.spaceWeight)
-        || std::any_of(query.observers.begin(), query.observers.end(), [](Vec3 observer) {
-               return !observer.finite();
-           }))
+    if (data.volume != volume.id() || data.volumeRevision != volume.revision() || !query.valid())
         return {};
     std::vector<TacticalCandidate> candidates;
     candidates.reserve(data.regions.size());

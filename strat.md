@@ -1,3 +1,12 @@
+## Tactique — ABI 1.63, 21 septembre 2026
+
+Le graphe est une valeur retenue associée à sa source/révision. Les lectures restent
+possibles après mutation ; le classement refuse une source vivante périmée.
+C++/C/Java partagent algorithmes, modes, diagnostics et défauts issus du schéma.
+Les quotas de sortie ne sont pas des budgets transversaux de travail/mémoire.
+[Contrat](docs/tactical_queries.md), [preuves](test/benchmarks/reports/tactical-api-20260921/README.md).
+Suite : suivi autonome, callbacks hôtes et revue des consommateurs.
+
 ## Accessibilité — ABI 1.62, 21 septembre 2026
 
 Les services spatiaux retenus délèguent au même service natif pour les longueurs

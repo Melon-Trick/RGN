@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/planning/tactical/navigation_tactical_data_converter.h>
 
 namespace beyond_the_stars {
@@ -15,11 +16,13 @@ enum class VisibilityPreference {
 struct TacticalQuery {
     Vec3 origin{};
     std::vector<Vec3> observers;
-    VisibilityPreference visibility{VisibilityPreference::preferHidden};
-    float distanceWeight{1.0F};
-    float visibilityWeight{1.0F};
-    float spaceWeight{0.25F};
-    std::size_t maximumResults{8};
+    VisibilityPreference visibility{static_cast<VisibilityPreference>(
+        configuration::defaults::planning::tacticalQuery::visibility)};
+    float distanceWeight{configuration::defaults::planning::tacticalQuery::distanceWeight};
+    float visibilityWeight{configuration::defaults::planning::tacticalQuery::visibilityWeight};
+    float spaceWeight{configuration::defaults::planning::tacticalQuery::spaceWeight};
+    std::size_t maximumResults{configuration::defaults::planning::tacticalQuery::maximumResults};
+    [[nodiscard]] bool valid() const noexcept;
 };
 
 /// Ranked tactical position and scoring diagnostics.

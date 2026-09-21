@@ -13,8 +13,12 @@ import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeRaycasts;
+import fr.vriege.beyondthestar.internal.NativeTactical;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QuerySetup;
+import fr.vriege.beyondthestar.navigation.tactical.TacticalConfig;
+import fr.vriege.beyondthestar.navigation.tactical.TacticalResult;
+import fr.vriege.beyondthestar.navigation.tactical.TacticalSetup;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
@@ -32,6 +36,26 @@ import java.util.function.Consumer;
  * source keeps its immutable generation. Ground and Surface sources explicitly reject this service. */
 @SuppressWarnings("exports")
 public final class SpatialQueries extends NativeResource {
+    /** Builds revision-bound native tactical data. Failures retain diagnostics in the result.
+     * @param config construction limits
+     * @return owned graph and outcome */
+    public TacticalResult tactical(TacticalConfig config) {
+        return NativeHandles.create(
+                arena -> nativeFunctions().tacticalCreate(handle(), NativeTactical.settings(arena, config), arena),
+                value -> new TacticalResult(nativeFunctions(), value),
+                nativeFunctions()::tacticalDestroy);
+    }
+    /** Builds tactical data with native defaults.
+     * @return owned graph and outcome */
+    public TacticalResult tactical() {
+        return tactical(TacticalConfig.defaults());
+    }
+    /** Configures and builds tactical data.
+     * @param configure construction builder
+     * @return owned graph and outcome */
+    public TacticalResult tactical(Consumer<TacticalSetup> configure) {
+        return tactical(TacticalConfig.configure(configure));
+    }
     /** Finds complete-route length with the same policies and observation as an ordinary query.
      * Partial routes do not certify arrival.
      * @param query endpoints and complete query options
@@ -59,7 +83,9 @@ public final class SpatialQueries extends NativeResource {
         return withBorrowedHandle(source -> NativeQueries.execute(nativeFunctions(), query, (request, arena) -> {
             var output = arena.allocate(
                     (long) goals.size() * NativeAbi.ReachabilityDistance.SIZE, JAVA_FLOAT.byteAlignment());
-            nativeFunctions().spatialPathLengths(source, request, points(arena, goals), goals.size(), output);
+            nativeFunctions()
+                    .spatialPathLengths(
+                            source, request, NativeMemory.writeVec3List(arena, goals), goals.size(), output);
             var result = new ArrayList<Optional<Float>>(goals.size());
             for (int i = 0; i < goals.size(); ++i)
                 result.add(distance(output.asSlice(
@@ -210,7 +236,8 @@ public final class SpatialQueries extends NativeResource {
     public boolean navigable(Vec3 point, float radius) {
         try (var arena = Arena.ofConfined()) {
             var output = arena.allocate(JAVA_INT);
-            nativeFunctions().spatialNavigable(handle(), points(arena, List.of(point)), radius, output);
+            nativeFunctions()
+                    .spatialNavigable(handle(), NativeMemory.writeVec3List(arena, List.of(point)), radius, output);
             return output.get(JAVA_INT, 0) != 0;
         }
     }
@@ -227,7 +254,7 @@ public final class SpatialQueries extends NativeResource {
      * @return immutable native decisions */
     public List<Boolean> navigableBatch(List<Vec3> inputs, float radius) {
         try (var arena = Arena.ofConfined()) {
-            var input = points(arena, inputs);
+            var input = NativeMemory.writeVec3List(arena, inputs);
             var output = arena.allocate(JAVA_INT, inputs.size());
             nativeFunctions().spatialNavigableBatch(handle(), input, inputs.size(), radius, output);
             var result = new ArrayList<Boolean>(inputs.size());
@@ -249,7 +276,8 @@ public final class SpatialQueries extends NativeResource {
         return withSettings(config, (arena, settings) -> {
             var output = NativeMemory.structure(arena, NativeAbi.SpatialProjection.SIZE);
             try {
-                nativeFunctions().spatialProject(handle(), points(arena, List.of(point)), settings, output);
+                nativeFunctions()
+                        .spatialProject(handle(), NativeMemory.writeVec3List(arena, List.of(point)), settings, output);
             } catch (NativeException failure) {
                 if (failure.status() == NativeStatus.NOT_READY) return Optional.empty();
                 throw failure;
@@ -276,7 +304,7 @@ public final class SpatialQueries extends NativeResource {
      * @return optional result per input */
     public List<Optional<SpatialProjection>> projectBatch(List<Vec3> inputs, SpatialQueryConfig config) {
         return withSettings(config, (arena, settings) -> {
-            var input = points(arena, inputs);
+            var input = NativeMemory.writeVec3List(arena, inputs);
             var output = arena.allocate((long) inputs.size() * NativeAbi.SpatialProjection.SIZE, 8);
             nativeFunctions().spatialProjectBatch(handle(), input, inputs.size(), settings, output);
             var result = new ArrayList<Optional<SpatialProjection>>(inputs.size());
@@ -356,13 +384,6 @@ public final class SpatialQueries extends NativeResource {
                 });
             }
         });
-    }
-
-    private static MemorySegment points(Arena arena, List<Vec3> inputs) {
-        var data = arena.allocate((long) inputs.size() * NativeAbi.Size.VEC3, JAVA_FLOAT.byteAlignment());
-        for (int i = 0; i < inputs.size(); i++)
-            NativeMemory.writeVec3(data, (long) i * NativeAbi.Size.VEC3, inputs.get(i));
-        return data;
     }
 
     private static Optional<SpatialProjection> projection(MemorySegment data) {
