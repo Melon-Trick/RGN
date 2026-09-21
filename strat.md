@@ -4256,3 +4256,18 @@ L'ABI 1.35 conserve les préfixes C historiques et les constructeurs Java exista
 Le cache de régions Ground dans l'éditeur est supprimé ; rendu, export, headless et
 copie de scène utilisent les mêmes données/configurations. La comptabilité globale
 de publication reste PUB-001. [Preuves](test/benchmarks/reports/regions-20260916/README.md).
+
+
+### Planification avancée — 21 septembre 2026
+
+Les fonctionnalités demandées sont suivies dans PLAN-001. Composer les nouvelles
+politiques avec les contrats actuels ; ne pas multiplier les moteurs ou copier
+la navigation dans Java et l'éditeur. Une requête en lot conserve les résultats
+et statuts de ses requêtes unitaires. La résidence du terrain décide des données
+à conserver, le routage de congestion choisit un coût global et l'avoidance reste
+un contrôle local. Les réservations fournissent le contrat temporel commun à
+MAPF et aux formations ; les recherches incrémentales et les flow fields doivent
+invalider leur état sur changement de topologie. Le GPU est un backend optionnel,
+à mesurer avec transferts et publications inclus, avec contrat CPU de référence.
+La marge de confort ne modifie pas les certificats de collision ni les capacités
+physiques ; elle ne remplace pas le carving géométrique.

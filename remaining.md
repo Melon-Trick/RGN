@@ -2,7 +2,7 @@
 
 État au **21 septembre 2026**. L’unification recensée est livrée ; la suite Windows
 passe **173/173** après isolation des benchmarks. [Preuves](test/benchmarks/reports/benchmark-isolation-20260921/README.md).
-Il reste **88 cases non cochées** et **9 tickets actifs** : ce fichier reste la
+Il reste **98 cases non cochées** et **10 tickets actifs** : ce fichier reste la
 checklist de l’objectif complet, au-delà de la seule unification.
 
 Une case non cochée signifie non terminé ou non démontré, pas nécessairement
@@ -408,3 +408,25 @@ Preuves et commandes : [Navigation Studio](tools/editor/README.md),
 - [x] Refuser les trajets partiels comme preuve d’accessibilité et borner l’échantillonnage géométrique sans blocage dû à la précision. Windows 167/167 ; [preuves](test/benchmarks/reports/reachability-fix-20260921/README.md). Le port ABI 1.62 est également livré dans ARCH-001.
 
 - [x] Projection du tracker bornée avant conversion, quota de un sans division par zéro ; Windows 169/169 et benchmark historique inchangé. [Preuves ARCH-001](test/benchmarks/reports/tracker-projection-20260921/README.md).
+
+<a id="planification-avancee"></a>
+## Planification avancée — PLAN-001, demande du 21 septembre 2026
+
+Le centrage près des bords relève de KIN-001. Il ne constitue pas un système de
+carving géométrique. Les cases ci-dessous restent ouvertes jusqu'à livraison et
+validation natives, C ABI, Java (configuration chaînée), éditeur/headless et rapports.
+
+- [ ] Ajouter des lots dédiés de requêtes de chemins : ordre des résultats, statuts individuels, annulation, quotas et snapshots cohérents ; comparer aux requêtes unitaires.
+- [ ] Ajouter une politique de résidence du terrain : priorité déterministe, proximité, anticipation, corridors retenus, coût de reconstruction et éviction sous budgets ; rejouer éditions et pression mémoire.
+- [ ] Ajouter un coût natif de congestion pour les routes globales, avec expiration des observations et prévention des oscillations ; conserver l'avoidance locale indépendante.
+- [ ] Ajouter des réservations espace-temps avec libération, conflits de sommets/arêtes et invalidation sur mutation ; aucun passage réservé ne doit être présenté comme libre.
+- [ ] Ajouter LPA* / D* Lite avec état retenu, mises à jour bornées, invalidation et comparaison à une recherche complète après éditions.
+- [ ] Ajouter des flow fields pour objectifs partagés, avec coûts/directions et invalidation des générations ; comparer les trajets au solveur de référence.
+- [ ] Ajouter un planner de formations : emplacements, affectation, passages étroits, dispersion et rassemblement, en réutilisant navigation et avoidance.
+- [ ] Ajouter MAPF / CBS sous limites explicites de temps, mémoire et agents ; ne jamais annoncer une solution sans vérifier ses conflits espace-temps.
+- [ ] Définir puis livrer la découpe géométrique dynamique des arêtes/polygones : topologie, rayons, générations et réversibilité ; distinguer carving, raccourcis et marge de confort.
+- [ ] Ajouter un backend GPU de construction/recherche après profilage des transferts et des workloads pertinents ; contrat CPU de référence, détection de capacité et résultat non supporté explicite sur les hôtes sans backend.
+
+Ordre retenu : correction du confort, lots/résidence, congestion/réservations,
+incrémental/flow fields, formations/MAPF, carving et GPU. Une API ou un enum sans
+implémentation vérifiée ne satisfait aucune de ces cases.

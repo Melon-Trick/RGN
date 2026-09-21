@@ -1436,3 +1436,25 @@ des espaces validés. [Preuves](test/benchmarks/reports/editor-launcher-20260915
 Lot ARCH-001 du 21 septembre : le service d’accessibilité refuse les succès partiels et son échantillonneur progresse indépendamment de la précision float des positions. Windows 167/167 ; [preuves](test/benchmarks/reports/reachability-fix-20260921/README.md). Le port C/Java est livré en ABI 1.62, avec [preuves](test/benchmarks/reports/reachability-api-20260921/README.md).
 
 Projection du tracker bornée avant conversion, quota de un sans division par zéro ; Windows 169/169 et benchmark historique inchangé. [Preuves ARCH-001](test/benchmarks/reports/tracker-projection-20260921/README.md).
+
+
+## PLAN-001 — Planification avancée et résidence du terrain
+
+Ouvert le 21 septembre 2026 à la demande de l'utilisateur. Le scheduler actuel
+parallélise des requêtes unitaires ; il ne fournit pas de lot public de chemins.
+Les batchs spatiaux et estimations de longueur ne remplacent pas ce contrat.
+La réparation locale suivie d'une recherche complète n'est pas LPA*/D* Lite.
+Le cache de chemins possède budgets, révisions et éviction ; le streaming possède
+rayons et hystérésis, sans politique commune anticipant les corridors ou le coût
+de reconstruction. Les modificateurs de coût extensibles ne constituent pas un
+estimateur natif de congestion. Les flow fields, réservations, CBS/MAPF, formations
+et backend GPU de navigation/construction ne sont pas livrés. Theta*/Lazy Theta*,
+le funnel et le lissage ne remplacent pas une découpe géométrique dynamique.
+
+Critères : chaque module réutilise snapshots, statuts, budgets et contrats du SDK ;
+algorithmes distincts de l'orchestration ; options chaînées C++/Java et ABI C,
+contrôles/persistence/rapports de l'éditeur lorsque pertinents. Tests comparatifs,
+mutations, directions inverses, corpus externe et benchmarks conservés ; absence
+de capacité explicitement signalée. Voir la [checklist](remaining.md#planification-avancee).
+Le signalement d'agents rasant les coins, surtout Ground mais également à vérifier
+en vol, est traité séparément sous KIN-001 avant ces nouveaux systèmes.
