@@ -2,8 +2,43 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.54. */
+/** Canonical 64-bit memory contract for native ABI 1.55. */
 public final class NativeAbi {
+    public static final class ModifierVolume {
+        private ModifierVolume() {}
+
+        public static final int SIZE = 56;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long ID = 8;
+        public static final long BOUNDS = 16;
+        public static final long COST_MULTIPLIER = 40;
+        public static final long USAGE_FLAGS = 44;
+        public static final long ENABLED = 48;
+        public static final long RESERVED = 52;
+    }
+
+    public static final class UsagePolicy {
+        private UsagePolicy() {}
+
+        public static final int SIZE = 20;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long ALLOWED = 8;
+        public static final long REQUIRED = 12;
+        public static final long BLOCKED = 16;
+    }
+
+    public static final class ModifierSnapshotInfo {
+        private ModifierSnapshotInfo() {}
+
+        public static final int SIZE = 24;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long REVISION = 8;
+        public static final long COUNT = 16;
+    }
+
     public static final class ResolutionSettings {
         public static final int SIZE = 24;
         public static final long STRUCT_SIZE = 0;
@@ -712,7 +747,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 2176;
+        public static final int NATIVE_API = 2304;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -1004,6 +1039,23 @@ public final class NativeAbi {
     }
 
     public static final class Api {
+        public static final long MODIFIERS_CREATE = 2176;
+        public static final long MODIFIERS_DESTROY = 2184;
+        public static final long MODIFIERS_ADD = 2192;
+        public static final long MODIFIERS_UPDATE = 2200;
+        public static final long MODIFIERS_REMOVE = 2208;
+        public static final long MODIFIERS_CLEAR = 2216;
+        public static final long MODIFIERS_REVISION = 2224;
+        public static final long MODIFIERS_PATH_AFFECTED = 2232;
+        public static final long MODIFIERS_SNAPSHOT = 2240;
+        public static final long MODIFIER_SNAPSHOT_DESTROY = 2248;
+        public static final long MODIFIER_SNAPSHOT_INFO = 2256;
+        public static final long MODIFIER_SNAPSHOT_VOLUME = 2264;
+        public static final long MODIFIER_SNAPSHOT_SAMPLE = 2272;
+        public static final long MODIFIER_SNAPSHOT_POLICY = 2280;
+        public static final long QUERY_POLICY_RETAIN = 2288;
+        public static final long QUERY_POLICY_EVALUATE = 2296;
+
         public static final long STREAMING_ROUTE = 1856;
         public static final long CONNECTIVITY_CREATE = 1864;
         public static final long CONNECTIVITY_DESTROY = 1872;
@@ -1997,6 +2049,42 @@ public final class NativeAbi {
                 entry("BtsNativeApi.surface_load_complete", Api.SURFACE_LOAD_COMPLETE),
                 entry("BtsNativeApi.volume_capture_provider", Api.VOLUME_CAPTURE_PROVIDER),
                 entry("BtsNativeApi.provider_volume_view", Api.PROVIDER_VOLUME_VIEW),
+                entry("BtsNativeApi.modifiers_create", Api.MODIFIERS_CREATE),
+                entry("BtsNativeApi.modifiers_destroy", Api.MODIFIERS_DESTROY),
+                entry("BtsNativeApi.modifiers_add", Api.MODIFIERS_ADD),
+                entry("BtsNativeApi.modifiers_update", Api.MODIFIERS_UPDATE),
+                entry("BtsNativeApi.modifiers_remove", Api.MODIFIERS_REMOVE),
+                entry("BtsNativeApi.modifiers_clear", Api.MODIFIERS_CLEAR),
+                entry("BtsNativeApi.modifiers_revision", Api.MODIFIERS_REVISION),
+                entry("BtsNativeApi.modifiers_path_affected", Api.MODIFIERS_PATH_AFFECTED),
+                entry("BtsNativeApi.modifiers_snapshot", Api.MODIFIERS_SNAPSHOT),
+                entry("BtsNativeApi.modifier_snapshot_destroy", Api.MODIFIER_SNAPSHOT_DESTROY),
+                entry("BtsNativeApi.modifier_snapshot_info", Api.MODIFIER_SNAPSHOT_INFO),
+                entry("BtsNativeApi.modifier_snapshot_volume", Api.MODIFIER_SNAPSHOT_VOLUME),
+                entry("BtsNativeApi.modifier_snapshot_sample", Api.MODIFIER_SNAPSHOT_SAMPLE),
+                entry("BtsNativeApi.modifier_snapshot_policy", Api.MODIFIER_SNAPSHOT_POLICY),
+                entry("BtsNativeApi.query_policy_retain", Api.QUERY_POLICY_RETAIN),
+                entry("BtsNativeApi.query_policy_evaluate", Api.QUERY_POLICY_EVALUATE),
+                entry("BtsModifierVolume.size", ModifierVolume.SIZE),
+                entry("BtsModifierVolume.struct_size", ModifierVolume.STRUCT_SIZE),
+                entry("BtsModifierVolume.struct_version", ModifierVolume.STRUCT_VERSION),
+                entry("BtsModifierVolume.id", ModifierVolume.ID),
+                entry("BtsModifierVolume.bounds", ModifierVolume.BOUNDS),
+                entry("BtsModifierVolume.cost_multiplier", ModifierVolume.COST_MULTIPLIER),
+                entry("BtsModifierVolume.usage_flags", ModifierVolume.USAGE_FLAGS),
+                entry("BtsModifierVolume.enabled", ModifierVolume.ENABLED),
+                entry("BtsModifierVolume.reserved", ModifierVolume.RESERVED),
+                entry("BtsUsagePolicy.size", UsagePolicy.SIZE),
+                entry("BtsUsagePolicy.struct_size", UsagePolicy.STRUCT_SIZE),
+                entry("BtsUsagePolicy.struct_version", UsagePolicy.STRUCT_VERSION),
+                entry("BtsUsagePolicy.allowed", UsagePolicy.ALLOWED),
+                entry("BtsUsagePolicy.required", UsagePolicy.REQUIRED),
+                entry("BtsUsagePolicy.blocked", UsagePolicy.BLOCKED),
+                entry("BtsModifierSnapshotInfo.size", ModifierSnapshotInfo.SIZE),
+                entry("BtsModifierSnapshotInfo.struct_size", ModifierSnapshotInfo.STRUCT_SIZE),
+                entry("BtsModifierSnapshotInfo.struct_version", ModifierSnapshotInfo.STRUCT_VERSION),
+                entry("BtsModifierSnapshotInfo.revision", ModifierSnapshotInfo.REVISION),
+                entry("BtsModifierSnapshotInfo.count", ModifierSnapshotInfo.COUNT),
                 entry("BtsNativeApi.resolution_create", Api.RESOLUTION_CREATE),
                 entry("BtsNativeApi.resolution_destroy", Api.RESOLUTION_DESTROY),
                 entry("BtsNativeApi.resolution_build", Api.RESOLUTION_BUILD),

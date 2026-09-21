@@ -1,3 +1,13 @@
+## Politiques de modificateurs — 21 septembre 2026
+
+Un snapshot natif implémente le contrat spatial commun tout en conservant son
+adaptateur historique Volume. La FFM retient directement le propriétaire natif ;
+les pipelines compilés gardent leur politique après fermeture de sa façade Java.
+Aucun algorithme de zones n’est recopié en Java. Les coûts sont échantillonnés à
+la destination de l’arête, dans le repère du provider ; ils ne sont pas des
+obstacles balayés. [Contrat](docs/navigation_modifiers.md).
+Suite : occlusion autonome, accès directs des providers et audit des consommateurs.
+
 ## Résolution et paramètres partagés — 21 septembre 2026
 
 Le runtime de résolution conserve les algorithmes natifs et retourne le provider

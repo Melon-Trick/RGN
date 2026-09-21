@@ -1,6 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/planning/core/navigation_path.h>
+#include <beyond_the_stars/planning/core/navigation_query_policy.h>
 #include <beyond_the_stars/planning/search/navigation_query_filter.h>
 
 #include <cstddef>
@@ -74,7 +75,8 @@ private:
 };
 
 /// Query policy adapting a modifier snapshot to edge acceptance and cost.
-class NavigationModifierQueryFilter final : public NavigationQueryFilter {
+class NavigationModifierQueryFilter final : public NavigationQueryFilter,
+                                            public NavigationQueryPolicy {
 public:
     /// Retains a snapshot and copies the usage policy.
     /// Implicit snapshot adaptation preserves the public default-policy conversion.
@@ -83,11 +85,14 @@ public:
                                       NavigationUsagePolicy policy = {});
 
     [[nodiscard]] bool valid() const noexcept;
+    [[nodiscard]] QueryPolicyOperations operations() const noexcept override;
+    [[nodiscard]] float evaluate(const QueryPolicyContext& context) const override;
     [[nodiscard]] bool allow(const Volume& volume, Int3 from, Int3 to) const noexcept override;
     [[nodiscard]] float
     costMultiplier(const Volume& volume, Int3 from, Int3 to) const noexcept override;
 
 private:
+    [[nodiscard]] bool allowAt(Vec3 position) const noexcept;
     std::shared_ptr<const NavigationModifierSnapshot> snapshot_;
     NavigationUsagePolicy policy_;
 };

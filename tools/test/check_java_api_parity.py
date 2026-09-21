@@ -82,6 +82,26 @@ def audit() -> dict:
         }, {}),
     )
     configurations = {}
+    modifier_header = source(NATIVE / "engine/world/navigation_modifier_system.h")
+    modifier_builder = source(NATIVE / "engine/configuration/modifier_setup.h")
+    for native, record, setup in (("NavigationModifierVolume", "ModifierVolume", "ModifierSetup"),
+                                  ("NavigationUsagePolicy", "UsagePolicy", "UsageSetup")):
+        declarations = block(modifier_header, f"struct {native} {{", "[[nodiscard]]")
+        fields = set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*\{", declarations, re.MULTILINE))
+        java = source(JAVA / f"navigation/world/{record}.java")
+        components = block(java, f"public record {record}(", ")")
+        java_fields = set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", components))
+        setters = set(re.findall(r"public\s+" + record + r"\s+(\w+)\s*\(", executable_java(java)))
+        cpp_setters = set(re.findall(r"\b" + setup + r"\s*&\s*(\w+)\s*\(", modifier_builder))
+        if fields != java_fields or fields != setters or fields != cpp_setters:
+            failures.append(f"{native}: modifier fields/builders differ across C++/Java")
+        c_fields = block(header, f"typedef struct Bts{record} {{", f"}} Bts{record};")
+        for field in fields:
+            snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
+            if not re.search(r"\b" + snake + r"\s*[,;]", c_fields):
+                failures.append(f"{native}.{field}: missing C field")
+        configurations[native] = {"java": record, "fields": sorted(fields)}
+
     for settings_header, package, definitions, aliases in families:
         settings = source(NATIVE / settings_header)
         for native, (record, setup, abi) in definitions.items():

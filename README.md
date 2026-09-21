@@ -1,3 +1,6 @@
+Native modifier snapshots share query policies across Ground, Surface and Volume,
+with retained C/Java ownership. See [the modifier contract](docs/navigation_modifiers.md).
+
 Regional voxel resolution and complete volume padding are shared across C++/C/Java.
 See [the resolution contract](docs/regional_resolution.md).
 

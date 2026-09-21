@@ -26,6 +26,43 @@ int main(int argumentCount, char** arguments) {
     emit("pointer.size", sizeof(void*));
 
     if (!abi17) {
+        BTS_EMIT_OFFSET(BtsNativeApi, modifiers_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, modifiers_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, modifiers_add);
+        BTS_EMIT_OFFSET(BtsNativeApi, modifiers_update);
+        BTS_EMIT_OFFSET(BtsNativeApi, modifiers_remove);
+        BTS_EMIT_OFFSET(BtsNativeApi, modifiers_clear);
+        BTS_EMIT_OFFSET(BtsNativeApi, modifiers_revision);
+        BTS_EMIT_OFFSET(BtsNativeApi, modifiers_path_affected);
+        BTS_EMIT_OFFSET(BtsNativeApi, modifiers_snapshot);
+        BTS_EMIT_OFFSET(BtsNativeApi, modifier_snapshot_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, modifier_snapshot_info);
+        BTS_EMIT_OFFSET(BtsNativeApi, modifier_snapshot_volume);
+        BTS_EMIT_OFFSET(BtsNativeApi, modifier_snapshot_sample);
+        BTS_EMIT_OFFSET(BtsNativeApi, modifier_snapshot_policy);
+        BTS_EMIT_OFFSET(BtsNativeApi, query_policy_retain);
+        BTS_EMIT_OFFSET(BtsNativeApi, query_policy_evaluate);
+        BTS_EMIT_SIZE(BtsModifierVolume);
+        BTS_EMIT_OFFSET(BtsModifierVolume, struct_size);
+        BTS_EMIT_OFFSET(BtsModifierVolume, struct_version);
+        BTS_EMIT_OFFSET(BtsModifierVolume, id);
+        BTS_EMIT_OFFSET(BtsModifierVolume, bounds);
+        BTS_EMIT_OFFSET(BtsModifierVolume, cost_multiplier);
+        BTS_EMIT_OFFSET(BtsModifierVolume, usage_flags);
+        BTS_EMIT_OFFSET(BtsModifierVolume, enabled);
+        BTS_EMIT_OFFSET(BtsModifierVolume, reserved);
+        BTS_EMIT_SIZE(BtsUsagePolicy);
+        BTS_EMIT_OFFSET(BtsUsagePolicy, struct_size);
+        BTS_EMIT_OFFSET(BtsUsagePolicy, struct_version);
+        BTS_EMIT_OFFSET(BtsUsagePolicy, allowed);
+        BTS_EMIT_OFFSET(BtsUsagePolicy, required);
+        BTS_EMIT_OFFSET(BtsUsagePolicy, blocked);
+        BTS_EMIT_SIZE(BtsModifierSnapshotInfo);
+        BTS_EMIT_OFFSET(BtsModifierSnapshotInfo, struct_size);
+        BTS_EMIT_OFFSET(BtsModifierSnapshotInfo, struct_version);
+        BTS_EMIT_OFFSET(BtsModifierSnapshotInfo, revision);
+        BTS_EMIT_OFFSET(BtsModifierSnapshotInfo, count);
+
         BTS_EMIT_OFFSET(BtsNativeApi, resolution_create);
         BTS_EMIT_OFFSET(BtsNativeApi, resolution_destroy);
         BTS_EMIT_OFFSET(BtsNativeApi, resolution_build);

@@ -54,6 +54,7 @@ import fr.vriege.beyondthestar.navigation.steering.SteeringSetup;
 import fr.vriege.beyondthestar.navigation.world.ChunkLimits;
 import fr.vriege.beyondthestar.navigation.world.NavigationChunk;
 import fr.vriege.beyondthestar.navigation.world.NavigationConnectivity;
+import fr.vriege.beyondthestar.navigation.world.NavigationModifiers;
 import fr.vriege.beyondthestar.navigation.world.NavigationResolution;
 import fr.vriege.beyondthestar.navigation.world.NavigationStreaming;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
@@ -191,6 +192,16 @@ public final class BeyondTheStars {
                 },
                 handle -> new NavigationChunk(nativeFunctions, handle),
                 nativeFunctions::chunkDestroy);
+    }
+    /** Creates a semantic store with bounded path-invalidation history.
+     * @param maximumHistory record budget; zero invalidates conservatively
+     * @return owned store */
+    public NavigationModifiers modifiers(long maximumHistory) {
+        if (maximumHistory < 0) throw new IllegalArgumentException("negative history capacity");
+        return NativeHandles.create(
+                arena -> nativeFunctions.modifiersCreate(maximumHistory, arena),
+                value -> new NavigationModifiers(nativeFunctions, value),
+                nativeFunctions::modifiersDestroy);
     }
     /** Creates an empty native variable-resolution world.
      * @return owned runtime */

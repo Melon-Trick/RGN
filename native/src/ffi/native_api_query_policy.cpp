@@ -3,6 +3,9 @@
 #include <beyond_the_stars/ffi/retained_host_callback.h>
 #include <beyond_the_stars/planning/core/navigation_query_policy.h>
 
+using namespace beyond_the_stars;
+using namespace beyond_the_stars::ffi_detail;
+
 namespace {
 class HostQueryPolicy final
     : public beyond_the_stars::NavigationQueryPolicy,
@@ -43,5 +46,28 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_query_policy_create(
 }
 void BTS_NATIVE_CALL bts_navigation_query_policy_destroy(BtsNavigationQueryPolicy* policy) {
     delete policy;
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_query_policy_retain(
+    const BtsNavigationQueryPolicy* value, BtsNavigationQueryPolicy** output) {
+    if (!output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null retained policy output");
+    *output = nullptr;
+    if (!value || !value->value)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null query policy");
+    return protect([&] {
+        *output = new BtsNavigationQueryPolicy{value->value};
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_query_policy_evaluate(
+    const BtsNavigationQueryPolicy* value, const BtsQueryPolicyContext* context, float* output) {
+    const auto in = abi_detail::readPolicyContext(context);
+    if (!value || !value->value || !in || !output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid policy evaluation");
+    const auto retained = value->value;
+    return protect([&] {
+        *output = retained->evaluate(*in);
+        return BTS_NAVIGATION_SUCCESS;
+    });
 }
 }

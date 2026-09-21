@@ -1,3 +1,16 @@
+## Modificateurs partagés — ABI 1.55, 21 septembre 2026
+
+Le magasin, ses snapshots, son historique et ses politiques sont exposés C/Java.
+Le filtre historique Volume et la politique spatiale commune partagent les mêmes
+règles ; les générations restent natives dans les pipelines Java. Parité :
+284 fonctions et 15 familles. [Contrat](navigation_modifiers.md),
+[preuves](../test/benchmarks/reports/modifiers-20260921/README.md).
+
+Restent le propriétaire autonome d’occlusion, les accès directs aux métadonnées,
+à l’inspection et aux contraintes des providers retenus, puis la revue finale des
+consommateurs. Les mentions « prochaines migrations » des lots datés ci-dessous
+sont historiques ; ce paragraphe donne l’état courant.
+
 ## Résolution régionale — ABI 1.54, 21 septembre 2026
 
 Le runtime C++ est exposé en C/Java avec builders, métadonnées, régions et
@@ -36,8 +49,8 @@ l'ensemble des classes C++. La nouvelle revue identifie ces ports encore ouverts
 | Contrat C++ existant | État C/Java / prochaine action |
 | --- | --- |
 | `SurfaceNavigationRuntime`, `SurfaceTileDescriptor` | Port livré en ABI 1.52 ; [contrat](surface_streaming.md). |
-| `NavigationResolutionSystem` | Exposer régions, budgets, construction et volumes retenus. |
-| `NavigationModifierSystem`, snapshot et filtre | Exposer édition, captures et politiques existantes ; SEM-001 porte leur extensibilité sémantique. |
+| `NavigationResolutionSystem` | Livré ABI 1.54 : régions, budgets, construction et volumes retenus. |
+| `NavigationModifierSystem`, snapshot et filtre | Livré ABI 1.55 ; SEM-001 porte leur extensibilité sémantique. |
 | `NavigationDynamicOcclusion` | Vérifier le propriétaire autonome face aux opérations Engine déjà exposées ; les deux durées de vie ne sont pas identiques. |
 
 Ces contrats empêchent de clore ARCH-001. Les rubriques datées ci-dessous décrivent
@@ -115,7 +128,7 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 | Suivi et contrôle | `motion/following/`, `motion/control/`, `motion/trajectory/motion_plan.h` | Observation, plan retenu, progression et résultats partagés. Calcul de direction/courbure/vitesse consolidé pour les trois providers. Tests path-following, movement-controller, volume-motion et runner rejoués. Contact/support physique reste KIN-001. |
 | Actions et modèles physiques | `motion/actions/navigation_action_system.h`, `motion/models/navigation_motion_model.h` | `INavigationActionHandler` produit un état isolé par exécution ; C/Java utilisent les actions externes possédées, acquittées avec support d'arrivée. `INavigationMotionModel` est stateless ; modèles intégrés/personnalisés et registres retenus sont exposés C++/C/Java (ABI 1.39), avec validation et adaptateur de plugin partagés. [Contrat](motion_models.md). Le runner éditeur consomme maintenant ce registre ; les contacts restent KIN-001. |
 | Avoidance | `motion/intent/steering_agents.h`, `motion/avoidance/avoidance_settings.h`, solveurs ORCA/Context | Port d'intention C++ commun, handle C et propriétaire Java partagés ; politiques typées et paramètres transmis. Tests FFM et contrôle de parité ajoutés. L'intégration libre ORCA et l'intégration sur Volume de Context restent différentes ; ORCA expose un plan de vitesse par agent, utilisé par le suivi Ground et testé en Java ; la physique de contact complète reste distincte. |
-| Streaming et publication | `engine/streaming/`, `engine/world/` | Snapshots, générations et handles communs ; budgets de résidence et reconstruction spécialisés. Ground a un port Engine C/Java. Les loaders arbitraires Volume/Surface et archives complètes ne disposent pas d'un port hôte équivalent en C/Java. Admission globale PUB-001 et jonctions STREAM-001 distinctes. |
+| Streaming et publication | `engine/streaming/`, `engine/world/` | Snapshots, générations et handles communs ; budgets de résidence et reconstruction spécialisés. Ground a un port Engine C/Java. Loaders Volume/Surface et archives exposés en ABI 1.49/1.50/1.52. Admission globale PUB-001 et jonctions STREAM-001 distinctes. |
 | Debug, rapports, éditeur | `navigation/foundation/navigation_inspection.h`, `INavigationProvider::inspect` | Snapshots, capacités, limites, primitives et adaptateurs communs Ground/Volume/Surface, Engine, streaming et repères mobiles ; C/Java, rendu et rapports partagés. [Contrat et limites](navigation_inspection.md). Corridors ABI 1.34, régions natives Volume/Surface et quotas locaux de travail/scratch ABI 1.35. Le cache de triangles propre à Ground est supprimé. |
 
 ## Suite et validation
@@ -124,7 +137,7 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 
 | Propriétaire | Frontière et durée de vie vérifiées | Contrôles rejoués | Écart concret restant |
 | --- | --- | --- | --- |
-| `world` | `GeometryProvider` emprunte les triangles pendant la visite ; builds et snapshots possèdent leurs données. Volume et maillage ne sont pas des représentations interchangeables. | build-ownership, world/volume, publications, corpus édité | Les loaders/archives C++ n'ont pas tous un port C/Java ; le budget de bout en bout reste PUB-001. |
+| `world` | `GeometryProvider` emprunte les triangles pendant la visite ; builds et snapshots possèdent leurs données. Volume et maillage ne sont pas des représentations interchangeables. | build-ownership, world/volume, publications, corpus édité | Loaders/archives portés ; le budget de bout en bout reste PUB-001. |
 | `navigation` | Chaque backend possède son profil de capacités et sa topologie ; l'Engine compose les profils. Inspection/corridor gardent source et génération. | inspection, corridor-geometry, Surface, Ground, corpus et budgets | Surface ne certifie pas encore un corps de rayon positif (SURF-001). |
 | `planning` | Une `QueryPathPolicy` commune porte l'identité de cache ; le contrôle d'exécution et les objets de politiques restent séparés. Les profils ne créent pas de dépendance Ground → Volume. | registry-pipeline, query-scheduler, multi-domain, query-scratch-memory, ABI/FFM | Contexte spatial et ports C/Java des politiques disponibles ; providers hôtes exposés avec le writer de points ; planners hôtes et registre générationnel exposés en 1.41 ; services d'invocation des politiques/observateurs exposés en 1.42 ; résultat Path complet et propriétaire d'observer Java encore à exposer. |
 | `motion` | Fitter/oracle, plans, intentions et état de suivi communs. Action : état par exécution, annulation/timeout ; modèle physique : objet stateless partagé. | trajectory, path-following, mouvement, actions, steering, avoidance, catalogues éditeur | Stratégies hôtes de points exposées C++/C/Java ; modèles physiques et registres désormais exposés C/Java. Contact complet hors du contrat géométrique (KIN-001). |

@@ -7,6 +7,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import fr.vriege.beyondthestar.navigation.query.QueryPolicy;
 import fr.vriege.beyondthestar.navigation.query.QueryPolicyContext;
 import fr.vriege.beyondthestar.navigation.query.QueryPolicyOperation;
+import fr.vriege.beyondthestar.navigation.query.RetainedQueryPolicy;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.MemorySegment;
@@ -32,6 +33,10 @@ public final class NativeQueryPolicy implements AutoCloseable {
         owner = new NativeCallbackOwner(policy);
         if (policy == null) return;
         try (Arena arena = Arena.ofConfined()) {
+            if (policy instanceof RetainedQueryPolicy retained) {
+                handle = retained.borrow(functions, value -> functions.queryPolicyRetain(value, arena));
+                return;
+            }
             int operations = 0;
             for (QueryPolicyOperation operation : policy.operations()) operations |= 1 << operation.ordinal();
             MemorySegment settings = NativeMemory.structure(arena, NativeAbi.QueryPolicySettings.SIZE);

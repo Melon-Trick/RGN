@@ -1,6 +1,7 @@
 #include <beyond_the_stars/engine/world/navigation_modifier_system.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_query_policy.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
@@ -131,7 +132,13 @@ bool NavigationModifierQueryFilter::allow(const Volume& volume, Int3 from, Int3 
     static_cast<void>(from);
     if (!valid() || !volume.contains(to))
         return false;
-    const NavigationUsageFlags present = snapshot_->usageAt(volume.voxelCenter(to));
+    return allowAt(volume.voxelCenter(to));
+}
+
+bool NavigationModifierQueryFilter::allowAt(Vec3 position) const noexcept {
+    if (!valid() || !position.finite())
+        return false;
+    const NavigationUsageFlags present = snapshot_->usageAt(position);
     return (present & policy_.blocked) == 0 && (present & ~policy_.allowed) == 0
            && (present & policy_.required) == policy_.required;
 }
@@ -142,6 +149,20 @@ float NavigationModifierQueryFilter::costMultiplier(const Volume& volume,
     static_cast<void>(from);
     return valid() && volume.contains(to) ? snapshot_->costMultiplierAt(volume.voxelCenter(to))
                                           : std::numeric_limits<float>::infinity();
+}
+
+QueryPolicyOperations NavigationModifierQueryFilter::operations() const noexcept {
+    return queryPolicyOperation(QueryPolicyOperation::filter)
+           | queryPolicyOperation(QueryPolicyOperation::traversalCost);
+}
+float NavigationModifierQueryFilter::evaluate(const QueryPolicyContext& context) const {
+    if (context.operation == QueryPolicyOperation::filter)
+        return allowAt(context.to) ? context.defaultValue : 0.F;
+    if (!valid() || !context.to.finite())
+        return std::numeric_limits<float>::quiet_NaN();
+    return context.operation == QueryPolicyOperation::traversalCost
+               ? context.defaultValue * snapshot_->costMultiplierAt(context.to)
+               : context.defaultValue;
 }
 
 NavigationModifierSystem::NavigationModifierSystem(std::size_t maximumChangeHistory)

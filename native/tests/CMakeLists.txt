@@ -457,3 +457,8 @@ beyond_the_stars_native_test(beyond-the-stars.resolution-api resolution_api_test
 target_link_libraries(beyond-the-stars.resolution-api PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.resolution-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
+beyond_the_stars_native_test(beyond-the-stars.modifier-api modifier_api_tests.cpp)
+target_link_libraries(beyond-the-stars.modifier-api PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.modifier-api PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")

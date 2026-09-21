@@ -21,8 +21,106 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.54. */
+/** Strongly typed downcalls for ABI 1.55. */
 public final class NativeFunctions {
+    private final MethodHandle modifiersCreate;
+
+    public MemorySegment modifiersCreate(long maximumHistory, Arena arena) {
+        return outputHandle(modifiersCreate, "modifiers_create", arena, maximumHistory);
+    }
+
+    private final MethodHandle modifiersDestroy;
+
+    public void modifiersDestroy(MemorySegment value) {
+        voidCall(modifiersDestroy, value);
+    }
+
+    private final MethodHandle modifiersAdd;
+
+    public void modifiersAdd(MemorySegment value, MemorySegment modifier, MemorySegment output) {
+        check(intCall(modifiersAdd, value, modifier, output));
+    }
+
+    private final MethodHandle modifiersUpdate;
+
+    public void modifiersUpdate(MemorySegment value, MemorySegment modifier) {
+        check(intCall(modifiersUpdate, value, modifier));
+    }
+
+    private final MethodHandle modifiersRemove;
+
+    public void modifiersRemove(MemorySegment value, long id) {
+        check(intCall(modifiersRemove, value, id));
+    }
+
+    private final MethodHandle modifiersClear;
+
+    public void modifiersClear(MemorySegment value) {
+        check(intCall(modifiersClear, value));
+    }
+
+    private final MethodHandle modifiersRevision;
+
+    public void modifiersRevision(MemorySegment value, MemorySegment output) {
+        check(intCall(modifiersRevision, value, output));
+    }
+
+    private final MethodHandle modifiersPathAffected;
+
+    public void modifiersPathAffected(
+            MemorySegment value, MemorySegment path, long sinceRevision, MemorySegment output) {
+        check(intCall(modifiersPathAffected, value, path, sinceRevision, output));
+    }
+
+    private final MethodHandle modifiersSnapshot;
+
+    public MemorySegment modifiersSnapshot(MemorySegment value, Arena arena) {
+        return outputHandle(modifiersSnapshot, "modifiers_snapshot", arena, value);
+    }
+
+    private final MethodHandle modifierSnapshotDestroy;
+
+    public void modifierSnapshotDestroy(MemorySegment value) {
+        voidCall(modifierSnapshotDestroy, value);
+    }
+
+    private final MethodHandle modifierSnapshotInfo;
+
+    public void modifierSnapshotInfo(MemorySegment value, MemorySegment output) {
+        check(intCall(modifierSnapshotInfo, value, output));
+    }
+
+    private final MethodHandle modifierSnapshotVolume;
+
+    public void modifierSnapshotVolume(MemorySegment value, long index, MemorySegment output) {
+        check(intCall(modifierSnapshotVolume, value, index, output));
+    }
+
+    private final MethodHandle modifierSnapshotSample;
+
+    public void modifierSnapshotSample(
+            MemorySegment value, MemorySegment point, MemorySegment usage, MemorySegment cost) {
+        check(intCall(modifierSnapshotSample, value, point, usage, cost));
+    }
+
+    private final MethodHandle modifierSnapshotPolicy;
+
+    public MemorySegment modifierSnapshotPolicy(MemorySegment value, MemorySegment policy, Arena arena) {
+        return outputHandle(modifierSnapshotPolicy, "modifier_snapshot_policy", arena, value, policy);
+    }
+
+    private final MethodHandle queryPolicyRetain;
+
+    public MemorySegment queryPolicyRetain(MemorySegment value, Arena arena) {
+        return outputHandle(queryPolicyRetain, "query_policy_retain", arena, value);
+    }
+
+    private final MethodHandle queryPolicyEvaluate;
+
+    public void queryPolicyEvaluate(MemorySegment value, MemorySegment context, MemorySegment output) {
+        check(intCall(queryPolicyEvaluate, value, context, output));
+    }
+
     private final MethodHandle resolutionCreate,
             resolutionDestroy,
             resolutionBuild,
@@ -221,7 +319,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 54;
+    private static final int REQUIRED_ABI_MINOR = 55;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -616,6 +714,27 @@ public final class NativeFunctions {
         chunkDestroy = bind(linker, dispatch, NativeAbi.Api.CHUNK_DESTROY, ofVoid(ADDRESS));
         chunkLoadComplete = bind(linker, dispatch, NativeAbi.Api.CHUNK_LOAD_COMPLETE, ofInt(ADDRESS, ADDRESS));
         streamingCreate = bind(linker, dispatch, NativeAbi.Api.STREAMING_CREATE, ofInt(ADDRESS, ADDRESS));
+        modifiersCreate = bind(linker, dispatch, NativeAbi.Api.MODIFIERS_CREATE, ofInt(JAVA_LONG, ADDRESS));
+        modifiersDestroy = bind(linker, dispatch, NativeAbi.Api.MODIFIERS_DESTROY, ofVoid(ADDRESS));
+        modifiersAdd = bind(linker, dispatch, NativeAbi.Api.MODIFIERS_ADD, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        modifiersUpdate = bind(linker, dispatch, NativeAbi.Api.MODIFIERS_UPDATE, ofInt(ADDRESS, ADDRESS));
+        modifiersRemove = bind(linker, dispatch, NativeAbi.Api.MODIFIERS_REMOVE, ofInt(ADDRESS, JAVA_LONG));
+        modifiersClear = bind(linker, dispatch, NativeAbi.Api.MODIFIERS_CLEAR, ofInt(ADDRESS));
+        modifiersRevision = bind(linker, dispatch, NativeAbi.Api.MODIFIERS_REVISION, ofInt(ADDRESS, ADDRESS));
+        modifiersPathAffected = bind(
+                linker, dispatch, NativeAbi.Api.MODIFIERS_PATH_AFFECTED, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        modifiersSnapshot = bind(linker, dispatch, NativeAbi.Api.MODIFIERS_SNAPSHOT, ofInt(ADDRESS, ADDRESS));
+        modifierSnapshotDestroy = bind(linker, dispatch, NativeAbi.Api.MODIFIER_SNAPSHOT_DESTROY, ofVoid(ADDRESS));
+        modifierSnapshotInfo = bind(linker, dispatch, NativeAbi.Api.MODIFIER_SNAPSHOT_INFO, ofInt(ADDRESS, ADDRESS));
+        modifierSnapshotVolume =
+                bind(linker, dispatch, NativeAbi.Api.MODIFIER_SNAPSHOT_VOLUME, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        modifierSnapshotSample = bind(
+                linker, dispatch, NativeAbi.Api.MODIFIER_SNAPSHOT_SAMPLE, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        modifierSnapshotPolicy =
+                bind(linker, dispatch, NativeAbi.Api.MODIFIER_SNAPSHOT_POLICY, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        queryPolicyRetain = bind(linker, dispatch, NativeAbi.Api.QUERY_POLICY_RETAIN, ofInt(ADDRESS, ADDRESS));
+        queryPolicyEvaluate =
+                bind(linker, dispatch, NativeAbi.Api.QUERY_POLICY_EVALUATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
         resolutionCreate = bind(linker, dispatch, NativeAbi.Api.RESOLUTION_CREATE, ofInt(ADDRESS));
         resolutionDestroy = bind(linker, dispatch, NativeAbi.Api.RESOLUTION_DESTROY, ofVoid(ADDRESS));
         resolutionBuild = bind(

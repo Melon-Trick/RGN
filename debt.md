@@ -443,10 +443,8 @@ les sections exécutables et de données sont identiques à la référence. WSL 
 indisponible. [Preuves](test/benchmarks/reports/runner-dynamics-20260918/README.md).
 
 Le port Surface est livré en ABI 1.52 : [contrat](docs/surface_streaming.md).
-La revue complémentaire trouve encore les ports C/Java de
-des modificateurs,
-ainsi que le propriétaire autonome d'occlusion à auditer. Ne pas déduire leur
-couverture des 242 fonctions déjà exposées. Vues Volume immuables livrées en ABI 1.53 : [contrat](docs/immutable_volume_views.md). Résolution et padding Volume livrés en ABI 1.54 : [preuves](test/benchmarks/reports/regional-resolution-20260918/README.md). Prochaine action : modificateurs.
+La revue complémentaire distingue les propriétaires autonomes des opérations
+Engine. Ne pas déduire leur couverture du seul nombre de fonctions exposées. Vues Volume immuables livrées en ABI 1.53 : [contrat](docs/immutable_volume_views.md). Résolution et padding Volume livrés en ABI 1.54 : [preuves](test/benchmarks/reports/regional-resolution-20260918/README.md). Modificateurs livrés en ABI 1.55 : [contrat](docs/navigation_modifiers.md), [preuves](test/benchmarks/reports/modifiers-20260921/README.md). Prochaine action : occlusion autonome, puis accès directs des providers (inspection, capacités et contrainte retenue) et revue finale des consommateurs.
 Le pilote du runner ne garantit pas les contacts ni l'évitement dynamique parfait
 (KIN-001) ; les refus de capacité restent explicites.
 

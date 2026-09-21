@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 54,
+    BTS_NATIVE_ABI_VERSION_MINOR = 55,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -3248,6 +3248,76 @@ bts_navigation_resolution_provider_at(const BtsNavigationResolution* resolution,
                                       const BtsVec3* point,
                                       BtsNavigationProvider** output);
 
+/** ABI 1.55: immutable semantic generations and native shared query policies.
+ * Modifier costs are [1,15], flags compose with OR and costs with max.
+ * Policies sample directed-edge destinations in the provider frame; they are not swept obstacles.
+ * Snapshots/policies survive mutation and destruction of their source store. */
+typedef struct BtsNavigationModifiers BtsNavigationModifiers;
+typedef struct BtsModifierSnapshot BtsModifierSnapshot;
+typedef struct BtsModifierVolume {
+    uint32_t struct_size, struct_version;
+    uint64_t id;
+    BtsAabb bounds;
+    float cost_multiplier;
+    uint32_t usage_flags, enabled, reserved;
+} BtsModifierVolume;
+#define BTS_MODIFIER_VOLUME_INIT                                                                   \
+    {sizeof(BtsModifierVolume),                                                                    \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0,                                                                                            \
+     {{0, 0, 0}, {0, 0, 0}},                                                                       \
+     1.F,                                                                                          \
+     0,                                                                                            \
+     1,                                                                                            \
+     0}
+typedef struct BtsUsagePolicy {
+    uint32_t struct_size, struct_version, allowed, required, blocked;
+} BtsUsagePolicy;
+#define BTS_USAGE_POLICY_INIT                                                                      \
+    {sizeof(BtsUsagePolicy), BTS_NATIVE_STRUCT_VERSION_1, UINT32_MAX, 0, 0}
+typedef struct BtsModifierSnapshotInfo {
+    uint32_t struct_size, struct_version;
+    uint64_t revision, count;
+} BtsModifierSnapshotInfo;
+#define BTS_MODIFIER_SNAPSHOT_INFO_INIT                                                            \
+    {sizeof(BtsModifierSnapshotInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_modifiers_create(uint64_t maximum_history, BtsNavigationModifiers** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_modifiers_destroy(BtsNavigationModifiers* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_modifiers_add(
+    BtsNavigationModifiers* value, const BtsModifierVolume* modifier, uint64_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_modifiers_update(BtsNavigationModifiers* value, const BtsModifierVolume* modifier);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_modifiers_remove(BtsNavigationModifiers* value, uint64_t id);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_modifiers_clear(BtsNavigationModifiers* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_modifiers_revision(const BtsNavigationModifiers* value, uint64_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_modifiers_path_affected(const BtsNavigationModifiers* value,
+                                       const BtsNavigationPath* path,
+                                       uint64_t since_revision,
+                                       uint32_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_modifiers_snapshot(
+    const BtsNavigationModifiers* value, BtsModifierSnapshot** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_navigation_modifier_snapshot_destroy(BtsModifierSnapshot* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_modifier_snapshot_info(
+    const BtsModifierSnapshot* value, BtsModifierSnapshotInfo* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_modifier_snapshot_volume(
+    const BtsModifierSnapshot* value, uint64_t index, BtsModifierVolume* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_modifier_snapshot_sample(
+    const BtsModifierSnapshot* value, const BtsVec3* point, uint32_t* usage, float* cost);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_modifier_snapshot_policy(const BtsModifierSnapshot* value,
+                                        const BtsUsagePolicy* policy,
+                                        BtsNavigationQueryPolicy** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_query_policy_retain(
+    const BtsNavigationQueryPolicy* value, BtsNavigationQueryPolicy** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_query_policy_evaluate(
+    const BtsNavigationQueryPolicy* value, const BtsQueryPolicyContext* context, float* output);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -3943,6 +4013,44 @@ typedef struct BtsNativeApi {
         const BtsNavigationResolution* resolution,
         const BtsVec3* point,
         BtsNavigationProvider** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* modifiers_create)(uint64_t maximum_history,
+                                                           BtsNavigationModifiers** output);
+    void(BTS_NATIVE_CALL* modifiers_destroy)(BtsNavigationModifiers* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* modifiers_add)(BtsNavigationModifiers* value,
+                                                        const BtsModifierVolume* modifier,
+                                                        uint64_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* modifiers_update)(BtsNavigationModifiers* value,
+                                                           const BtsModifierVolume* modifier);
+    BtsNavigationStatus(BTS_NATIVE_CALL* modifiers_remove)(BtsNavigationModifiers* value,
+                                                           uint64_t id);
+    BtsNavigationStatus(BTS_NATIVE_CALL* modifiers_clear)(BtsNavigationModifiers* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* modifiers_revision)(const BtsNavigationModifiers* value,
+                                                             uint64_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* modifiers_path_affected)(
+        const BtsNavigationModifiers* value,
+        const BtsNavigationPath* path,
+        uint64_t since_revision,
+        uint32_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* modifiers_snapshot)(const BtsNavigationModifiers* value,
+                                                             BtsModifierSnapshot** output);
+    void(BTS_NATIVE_CALL* modifier_snapshot_destroy)(BtsModifierSnapshot* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* modifier_snapshot_info)(const BtsModifierSnapshot* value,
+                                                                 BtsModifierSnapshotInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* modifier_snapshot_volume)(const BtsModifierSnapshot* value,
+                                                                   uint64_t index,
+                                                                   BtsModifierVolume* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* modifier_snapshot_sample)(const BtsModifierSnapshot* value,
+                                                                   const BtsVec3* point,
+                                                                   uint32_t* usage,
+                                                                   float* cost);
+    BtsNavigationStatus(BTS_NATIVE_CALL* modifier_snapshot_policy)(
+        const BtsModifierSnapshot* value,
+        const BtsUsagePolicy* policy,
+        BtsNavigationQueryPolicy** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* query_policy_retain)(const BtsNavigationQueryPolicy* value,
+                                                              BtsNavigationQueryPolicy** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* query_policy_evaluate)(
+        const BtsNavigationQueryPolicy* value, const BtsQueryPolicyContext* context, float* output);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.
