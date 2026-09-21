@@ -1,4 +1,5 @@
 #include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
+#include <beyond_the_stars/engine/streaming/residency_interest.h>
 #include <beyond_the_stars/engine/streaming/surface_navigation_runtime.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
@@ -21,11 +22,6 @@
 #include <vector>
 
 namespace beyond_the_stars {
-namespace {
-float distanceToBounds(Vec3 point, const Aabb& bounds) {
-    return distance(point, bounds.closestPoint(point));
-}
-} // namespace
 bool SurfaceTileDescriptor::valid() const noexcept {
     return id != 0 && bounds.valid() && static_cast<bool>(loader) && build.valid();
 }
@@ -110,38 +106,27 @@ bool SurfaceNavigationRuntime::update() {
     std::vector<SurfaceTileId> unload;
     for (const auto& [id, value] : implementation_->loaded) {
         const auto& descriptor = implementation_->descriptors.at(id);
-        const bool retained = std::ranges::any_of(implementation_->invokers, [&](const auto& pair) {
-            return distanceToBounds(pair.second.position, descriptor.bounds)
-                   <= pair.second.unloadRadius;
-        });
+        const auto retained =
+            streaming_detail::residencyDistance(descriptor.bounds, implementation_->invokers, true);
         if (!retained)
             unload.push_back(id);
     }
+    std::ranges::sort(unload);
     for (const auto id : unload) {
         implementation_->planner.unregisterProvider(implementation_->loaded.at(id).providerId);
         implementation_->loaded.erase(id);
         ++implementation_->unloads;
     }
-    struct Candidate {
-        SurfaceTileId id{};
-        float distance{};
-    };
-    std::vector<Candidate> candidates;
+    std::vector<streaming_detail::ResidencyCandidate> candidates;
     for (const auto& [id, descriptor] : implementation_->descriptors) {
         if (implementation_->loaded.contains(id))
             continue;
-        float nearest = std::numeric_limits<float>::infinity();
-        for (const auto& [invokerId, invoker] : implementation_->invokers) {
-            (void)invokerId;
-            nearest = std::min(nearest, distanceToBounds(invoker.position, descriptor.bounds));
-        }
-        if (std::ranges::any_of(implementation_->invokers, [&](const auto& pair) {
-                return distanceToBounds(pair.second.position, descriptor.bounds)
-                       <= pair.second.loadRadius;
-            }))
-            candidates.push_back({id, nearest});
+        const auto nearest = streaming_detail::residencyDistance(
+            descriptor.bounds, implementation_->invokers, false);
+        if (nearest)
+            candidates.push_back({id, *nearest});
     }
-    std::ranges::sort(candidates, {}, &Candidate::distance);
+    std::ranges::sort(candidates, {}, &streaming_detail::ResidencyCandidate::priority);
     std::size_t bytes{};
     for (const auto& [id, loaded] : implementation_->loaded) {
         (void)id;

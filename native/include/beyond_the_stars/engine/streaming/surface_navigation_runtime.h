@@ -45,6 +45,8 @@ struct SurfaceNavigationRuntimeStats {
 };
 
 /// Streamed runtime for tiled ground/surface navigation providers.
+/// New admissions prefer the nearest requesting invoker, then stable tile ID; loaded tiles
+/// retain unload-radius hysteresis. This is the same interest policy as Volume streaming.
 class SurfaceNavigationRuntime final {
 public:
     /// Constructs an empty runtime with bounded residency.

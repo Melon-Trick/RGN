@@ -1465,3 +1465,13 @@ mutations, directions inverses, corpus externe et benchmarks conservés ; absenc
 de capacité explicitement signalée. Voir la [checklist](remaining.md#planification-avancee).
 Le signalement d'agents rasant les coins, surtout Ground mais également à vérifier
 en vol, est traité séparément sous KIN-001 avant ces nouveaux systèmes.
+
+Premier lot résidence livré : Volume ne choisit plus selon l'ordre d'une table
+de hachage et un loader refusé ne préconsomme plus le quota des candidats suivants.
+Volume et Surface partagent la distance des seuls invokers demandeurs et un départage
+par identifiant stable. L'hystérésis reste inchangée. Windows 174/174, 21 benchmarks
+isolés, Linux ciblé, Java et clang-tidy des trois unités passent ;
+[preuves avant/après](test/benchmarks/reports/residency-admission-20260921/README.md).
+Prochaine livraison : vrais lots de chemins, puis politique publique de résidence
+anticipée, corridors retenus et coût d'éviction. Les budgets restent des estimations
+de l'hôte, sans garantie globale sur la mémoire physique ni nouveau gain revendiqué.

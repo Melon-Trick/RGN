@@ -423,6 +423,7 @@ validation natives, C ABI, Java (configuration chaînée), éditeur/headless et 
 
 - [ ] Ajouter des lots dédiés de requêtes de chemins : ordre des résultats, statuts individuels, annulation, quotas et snapshots cohérents ; comparer aux requêtes unitaires.
 - [ ] Ajouter une politique de résidence du terrain : priorité déterministe, proximité, anticipation, corridors retenus, coût de reconstruction et éviction sous budgets ; rejouer éditions et pression mémoire.
+- [x] Corriger l'admission Volume/Surface : priorité commune par distance des invokers demandeurs puis identifiant, quotas libérés après refus, hystérésis conservée ; 48 scénarios sur les deux domaines, Java, Linux ciblé et Windows 174/174. [Preuves et limites](test/benchmarks/reports/residency-admission-20260921/README.md). L'anticipation et l'éviction adaptative restent ouvertes ci-dessus.
 - [ ] Ajouter un coût natif de congestion pour les routes globales, avec expiration des observations et prévention des oscillations ; conserver l'avoidance locale indépendante.
 - [ ] Ajouter des réservations espace-temps avec libération, conflits de sommets/arêtes et invalidation sur mutation ; aucun passage réservé ne doit être présenté comme libre.
 - [ ] Ajouter LPA* / D* Lite avec état retenu, mises à jour bornées, invalidation et comparaison à une recherche complète après éditions.

@@ -4285,3 +4285,16 @@ maximum, sous budget ; aucune suppression du contrôle de collision. Les straté
 hôtes restent inchangées, comme le chemin source et les endpoints. La correction
 est disponible dans les API et l'éditeur via les réglages comfort existants.
 [Régressions, image et limites](test/benchmarks/reports/edge-comfort-20260921/README.md).
+
+### Admission du terrain — PLAN-001, 21 septembre 2026
+
+Volume et Surface utilisent le même calcul interne d'intérêt : distance minimale
+parmi les invokers dont le rayon demande effectivement le terrain, puis identifiant
+stable pour les égalités. Les résidents utilisent leur rayon de déchargement ; les
+nouveaux candidats leur rayon de chargement. Les quotas sont consommés seulement
+après une publication réussie. Un refus laisse donc le candidat suivant admissible
+dans la même mise à jour. Le tri coûte O(N log N), après O(N I) tests pour N terrains
+et I invokers ; aucun bénéfice temporel n'est revendiqué. L'hystérésis conserve les
+résidents et ne constitue pas une éviction adaptative. Les loaders et publications
+restent propres aux domaines ; aucun changement ABI ni nouveau réglage public.
+[Contrats et preuves](test/benchmarks/reports/residency-admission-20260921/README.md).

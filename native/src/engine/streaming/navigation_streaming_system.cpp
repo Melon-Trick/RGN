@@ -1,6 +1,7 @@
 #include <beyond_the_stars/engine/events/navigation_event_stream.h>
 #include <beyond_the_stars/engine/streaming/chunk_world_assembler.h>
 #include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
+#include <beyond_the_stars/engine/streaming/residency_interest.h>
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/world/streaming/navigation_chunk.h>
@@ -20,14 +21,6 @@
 #include <vector>
 
 namespace beyond_the_stars {
-namespace {
-
-float distanceToBox(Vec3 point, const Aabb& box) noexcept {
-    return distance(point, box.closestPoint(point));
-}
-
-} // namespace
-
 bool NavigationInvoker::valid() const noexcept {
     return id != 0 && position.finite() && std::isfinite(loadRadius) && std::isfinite(unloadRadius)
            && loadRadius >= 0.0F && unloadRadius >= loadRadius;
@@ -124,43 +117,28 @@ bool NavigationStreamingSystem::update() {
     std::unique_lock operationLock(operationMutex_);
     std::vector<NavigationChunkEvent> emitted;
     std::vector<NavigationChunkId> unloads;
-    std::vector<NavigationChunkDescriptor> loads;
+    std::vector<streaming_detail::ResidencyCandidate> loads;
+    std::size_t residentCount{}, residentBytes{};
     {
         std::shared_lock lock(mutex_);
-        std::unordered_map<NavigationChunkId, bool> wanted;
-        wanted.reserve(descriptors_.size());
         for (const auto& [id, descriptor] : descriptors_) {
-            const bool isLoaded = loaded_.contains(id);
-            bool chunkWanted{};
-            for (const auto& [invokerId, invoker] : invokers_) {
-                static_cast<void>(invokerId);
-                const float radius = isLoaded ? invoker.unloadRadius : invoker.loadRadius;
-                if (distanceToBox(invoker.position, descriptor.bounds) <= radius) {
-                    chunkWanted = true;
-                    break;
+            const auto loaded = loaded_.find(id);
+            const bool isLoaded = loaded != loaded_.end();
+            const auto priority =
+                streaming_detail::residencyDistance(descriptor.bounds, invokers_, isLoaded);
+            if (isLoaded) {
+                if (priority) {
+                    ++residentCount;
+                    residentBytes += loaded->second.estimatedBytes;
+                } else {
+                    unloads.push_back(id);
                 }
-            }
-            wanted.emplace(id, chunkWanted);
-            if (!chunkWanted && isLoaded)
-                unloads.push_back(id);
-        }
-        std::size_t projectedCount = loaded_.size() - unloads.size();
-        std::size_t projectedBytes{};
-        for (const auto& [id, loaded] : loaded_)
-            if (wanted[id])
-                projectedBytes += loaded.estimatedBytes;
-        for (const auto& [id, descriptor] : descriptors_) {
-            if (!wanted[id] || loaded_.contains(id))
-                continue;
-            if (projectedCount < settings_.maximumLoadedChunks
-                && descriptor.estimatedBytes
-                       <= settings_.memoryBudgetBytes
-                              - std::min(projectedBytes, settings_.memoryBudgetBytes)) {
-                loads.push_back(descriptor);
-                projectedBytes += descriptor.estimatedBytes;
-                ++projectedCount;
+            } else if (priority) {
+                loads.push_back({id, *priority});
             }
         }
+        std::ranges::sort(loads, {}, &streaming_detail::ResidencyCandidate::priority);
+        std::ranges::sort(unloads);
     }
 
     if (!unloads.empty()) {
@@ -178,7 +156,19 @@ bool NavigationStreamingSystem::update() {
         }
     }
 
-    for (const auto& descriptor : loads) {
+    for (const auto& candidate : loads) {
+        NavigationChunkDescriptor descriptor;
+        {
+            std::shared_lock lock(mutex_);
+            if (residentCount >= settings_.maximumLoadedChunks)
+                break;
+            const auto& registered = descriptors_.at(candidate.id);
+            if (registered.estimatedBytes
+                > settings_.memoryBudgetBytes
+                      - std::min(residentBytes, settings_.memoryBudgetBytes))
+                continue;
+            descriptor = registered;
+        }
         std::shared_ptr<NavigationChunk> chunk;
         try {
             chunk = descriptor.loader();
@@ -204,6 +194,8 @@ bool NavigationStreamingSystem::update() {
         const std::size_t volumeCount = chunk->volumes().size();
         loaded_.emplace(descriptor.id, LoadedChunk{std::move(chunk), descriptor.estimatedBytes});
         ++loadCount_;
+        ++residentCount;
+        residentBytes += descriptor.estimatedBytes;
         emitted.push_back({descriptor.id, NavigationChunkEventPhase::loaded, volumeCount});
     }
     operationLock.unlock();

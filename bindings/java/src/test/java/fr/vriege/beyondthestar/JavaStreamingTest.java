@@ -8,6 +8,7 @@ import fr.vriege.beyondthestar.navigation.world.ChunkLoadRequest;
 import fr.vriege.beyondthestar.navigation.world.NavigationSnapshot;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -20,6 +21,7 @@ final class JavaStreamingTest {
     @SuppressWarnings("try")
     static void run() {
         var sdk = BeyondTheStars.loadDefault();
+        admissionPriority(sdk);
         var bounds = new Bounds3(Vec3.ZERO, new Vec3(8, 8, 8));
         var escaped = new AtomicReference<ChunkLoadRequest>();
         NavigationSnapshot retained;
@@ -90,6 +92,33 @@ final class JavaStreamingTest {
                 var path =
                         retained.findPath(PathQuery.between(new Vec3(1.5F, 1.5F, 1.5F), new Vec3(6.5F, 6.5F, 6.5F)))) {
             check(path.pointCount() > 1, "snapshot survives streaming close");
+        }
+    }
+
+    private static void admissionPriority(BeyondTheStars sdk) {
+        var near = new Bounds3(new Vec3(4, 0, 0), new Vec3(6, 2, 2));
+        var far = new Bounds3(new Vec3(20, 0, 0), new Vec3(22, 2, 2));
+        var calls = new ArrayList<Long>();
+        try (var stream = sdk.streaming(s -> s.maximumLoadedChunks(1).memoryBudgetBytes(64))) {
+            for (long id : new long[] {9, 7, 3}) {
+                var bounds = id == 9 ? far : near;
+                stream.register(id, bounds, 16, request -> {
+                    calls.add(id);
+                    if (id == 3) return;
+                    try (var volume = sdk.createVolume(VolumeConfig.defaults(bounds, 1));
+                            var chunk = sdk.chunk(List.of(volume))) {
+                        request.complete(chunk);
+                    }
+                });
+            }
+            stream.addInvoker(new Vec3(0, 1, 1), 100, 110);
+            stream.addInvoker(new Vec3(19, 1, 1), 0, 0);
+            stream.update();
+            check(calls.equals(List.of(3L, 7L)), "native priority and fallback order through Java");
+            check(Arrays.equals(stream.loadedChunks(), new long[] {7}), "failed nearest load must not block admission");
+            check(
+                    stream.stats().failedLoadCount() == 1 && stream.stats().estimatedLoadedBytes() == 16,
+                    "failure and residency accounting through Java");
         }
     }
 

@@ -72,6 +72,8 @@ struct NavigationStreamingStats {
 
 /// Budgeted invoker-driven chunk loader with atomic world publication.
 ///
+/// New admissions prefer the nearest requesting invoker, then stable chunk ID. Existing chunks
+/// retain unload-radius hysteresis. Failed loads do not reserve count or byte quota.
 /// Loader callbacks may perform I/O. update() serializes load/unload transactions and publishes
 /// either a complete new VolumeRegistry generation or leaves the previous world untouched.
 class NavigationStreamingSystem final {

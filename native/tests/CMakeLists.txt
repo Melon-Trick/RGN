@@ -29,6 +29,7 @@ function(beyond_the_stars_kernel_test name source)
 endfunction()
 
 beyond_the_stars_native_test(beyond-the-stars.inspection inspection_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.residency residency_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.query-policy query_policy_tests.cpp
     "${PROJECT_BINARY_DIR}/query-policy.csv")
 target_link_libraries(beyond-the-stars.query-policy PRIVATE BeyondTheStars::CAPI)
