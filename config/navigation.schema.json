@@ -1,6 +1,10 @@
 {
   "schemaVersion": 3,
   "values": [
+    {"key":"trajectory.tracking.maximumDeviation","domain":"trajectory","group":"tracking","name":"maximumDeviation","type":"float","default":1.0,"unit":"world_unit","classification":"setting","description":"Native trajectory tracking maximumDeviation; projection is discrete and bounded."},
+    {"key":"trajectory.tracking.targetMovementThreshold","domain":"trajectory","group":"tracking","name":"targetMovementThreshold","type":"float","default":0.25,"unit":"world_unit","classification":"setting","description":"Native trajectory tracking targetMovementThreshold; projection is discrete and bounded."},
+    {"key":"trajectory.tracking.projectionSpacing","domain":"trajectory","group":"tracking","name":"projectionSpacing","type":"float","default":0.25,"unit":"world_unit","classification":"setting","description":"Native trajectory tracking projectionSpacing; projection is discrete and bounded."},
+    {"key":"trajectory.tracking.maximumProjectionSamples","domain":"trajectory","group":"tracking","name":"maximumProjectionSamples","type":"uint64","default":4096,"unit":"count","classification":"setting","description":"Native trajectory tracking maximumProjectionSamples; projection is discrete and bounded."},
     {"key":"planning.tactical.maximumEnumeratedVoxels","domain":"planning","group":"tactical","name":"maximumEnumeratedVoxels","type":"uint64","default":2000000,"unit":"count","classification":"setting","description":"Native tactical maximumEnumeratedVoxels; shared C++ and Java default."},
     {"key":"planning.tactical.maximumRegions","domain":"planning","group":"tactical","name":"maximumRegions","type":"uint64","default":10000,"unit":"count","classification":"setting","description":"Native tactical maximumRegions; shared C++ and Java default."},
     {"key":"planning.tactical.maximumVisibilityPairs","domain":"planning","group":"tactical","name":"maximumVisibilityPairs","type":"uint64","default":2000000,"unit":"count","classification":"setting","description":"Native tactical maximumVisibilityPairs; shared C++ and Java default."},

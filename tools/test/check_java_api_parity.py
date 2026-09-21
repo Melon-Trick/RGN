@@ -60,6 +60,9 @@ def audit() -> dict:
         failures.extend(f"Use an import in {path.relative_to(JAVA)}: {name}" for name in matches)
 
     families = (
+        ("motion/trajectory/navigation_trajectory_tracker.h", "trajectory", {
+            "NavigationTrajectoryTrackingSettings": ("TrajectoryTrackingConfig", "TrajectoryTrackingSetup", "TrajectoryTrackingSettings"),
+        }, {}),
         ("planning/tactical/navigation_tactical_data_converter.h", "tactical", {
             "TacticalBuildSettings": ("TacticalConfig", "TacticalSetup", "TacticalSettings"),
         }, {}),
@@ -125,6 +128,7 @@ def audit() -> dict:
             failures.append(f"SemanticArea.{field}: missing C field")
     configurations["NavAreaMetadata"] = {"java": "SemanticArea", "fields": sorted(area_fields)}
     for native_file, native_enum, java_enum, c_prefix, package in (
+        ("motion/trajectory/navigation_trajectory_tracker.h", "NavigationTrajectoryTrackingStatus", "TrajectoryTrackingStatus", "BTS_TRACKING_", "trajectory"),
         ("planning/core/navigation_pathing_types.h", "PathStatus", "PathResultStatus", "BTS_PATH_", "query"),
         ("planning/dynamic/navigation_dynamic_replanner.h", "NavigationReplanLevel", "ReplanLevel", "BTS_REPLAN_", "query"),
         ("planning/tactical/navigation_tactical_data_converter.h", "TacticalBuildStatus", "TacticalBuildStatus", "BTS_TACTICAL_", "tactical"),
@@ -236,6 +240,7 @@ def audit() -> dict:
                 if native_setters != java_fields:
                     failures.append("ChunkBuildSetup C++/Java setters differ")
             native_builders = {
+                "TrajectoryTrackingSetup": "motion/trajectory/trajectory_tracking_setup.h",
                 "TacticalSetup": "planning/tactical/tactical_setup.h",
                 "TacticalQuerySetup": "planning/tactical/tactical_setup.h",
                 "RaycastSetup": "world/raycasting/raycast_setup.h",

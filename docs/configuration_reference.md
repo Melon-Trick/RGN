@@ -4,6 +4,10 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 
 | Key | Type | Default | Range | Unit | Class | Description |
 |---|---:|---:|---:|---|---|---|
+| `trajectory.tracking.maximumDeviation` | float | `1.0` | - | world_unit | setting | Native trajectory tracking maximumDeviation; projection is discrete and bounded. |
+| `trajectory.tracking.targetMovementThreshold` | float | `0.25` | - | world_unit | setting | Native trajectory tracking targetMovementThreshold; projection is discrete and bounded. |
+| `trajectory.tracking.projectionSpacing` | float | `0.25` | - | world_unit | setting | Native trajectory tracking projectionSpacing; projection is discrete and bounded. |
+| `trajectory.tracking.maximumProjectionSamples` | uint64 | `4096` | - | count | setting | Native trajectory tracking maximumProjectionSamples; projection is discrete and bounded. |
 | `planning.tactical.maximumEnumeratedVoxels` | uint64 | `2000000` | - | count | setting | Native tactical maximumEnumeratedVoxels; shared C++ and Java default. |
 | `planning.tactical.maximumRegions` | uint64 | `10000` | - | count | setting | Native tactical maximumRegions; shared C++ and Java default. |
 | `planning.tactical.maximumVisibilityPairs` | uint64 | `2000000` | - | count | setting | Native tactical maximumVisibilityPairs; shared C++ and Java default. |

@@ -2,8 +2,33 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.63. */
+/** Canonical 64-bit memory contract for native ABI 1.64. */
 public final class NativeAbi {
+    public static final class TrajectoryTrackingSettings {
+        private TrajectoryTrackingSettings() {}
+
+        public static final int SIZE = 32;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_DEVIATION = 8;
+        public static final long TARGET_MOVEMENT_THRESHOLD = 12;
+        public static final long PROJECTION_SPACING = 16;
+        public static final long RESERVED = 20;
+        public static final long MAXIMUM_PROJECTION_SAMPLES = 24;
+    }
+
+    public static final class TrajectoryTrackingInfo {
+        private TrajectoryTrackingInfo() {}
+
+        public static final int SIZE = 24;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long STATUS = 8;
+        public static final long PROJECTED_DISTANCE = 12;
+        public static final long DEVIATION = 16;
+        public static final long RESERVED = 20;
+    }
+
     public static final class TacticalSettings {
         private TacticalSettings() {}
 
@@ -1041,7 +1066,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 2912;
+        public static final int NATIVE_API = 2952;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -1365,6 +1390,11 @@ public final class NativeAbi {
         public static final long TACTICAL_REGION = 2888;
         public static final long TACTICAL_REGION_INDICES = 2896;
         public static final long TACTICAL_FIND_BEST = 2904;
+        public static final long TRACKER_CREATE = 2912;
+        public static final long TRACKER_DESTROY = 2920;
+        public static final long TRACKER_UPDATE = 2928;
+        public static final long TRACKER_INFO = 2936;
+        public static final long TRACKER_RESET = 2944;
         public static final long SEMANTIC_CREATE = 2544;
         public static final long SEMANTIC_DESTROY = 2552;
         public static final long SEMANTIC_PUT = 2560;
@@ -2572,6 +2602,32 @@ public final class NativeAbi {
                 entry("BtsNativeApi.tactical_region", Api.TACTICAL_REGION),
                 entry("BtsNativeApi.tactical_region_indices", Api.TACTICAL_REGION_INDICES),
                 entry("BtsNativeApi.tactical_find_best", Api.TACTICAL_FIND_BEST),
+                entry("BtsTrajectoryTrackingSettings.size", TrajectoryTrackingSettings.SIZE),
+                entry("BtsTrajectoryTrackingSettings.struct_size", TrajectoryTrackingSettings.STRUCT_SIZE),
+                entry("BtsTrajectoryTrackingSettings.struct_version", TrajectoryTrackingSettings.STRUCT_VERSION),
+                entry("BtsTrajectoryTrackingSettings.maximum_deviation", TrajectoryTrackingSettings.MAXIMUM_DEVIATION),
+                entry(
+                        "BtsTrajectoryTrackingSettings.target_movement_threshold",
+                        TrajectoryTrackingSettings.TARGET_MOVEMENT_THRESHOLD),
+                entry(
+                        "BtsTrajectoryTrackingSettings.projection_spacing",
+                        TrajectoryTrackingSettings.PROJECTION_SPACING),
+                entry("BtsTrajectoryTrackingSettings.reserved", TrajectoryTrackingSettings.RESERVED),
+                entry(
+                        "BtsTrajectoryTrackingSettings.maximum_projection_samples",
+                        TrajectoryTrackingSettings.MAXIMUM_PROJECTION_SAMPLES),
+                entry("BtsTrajectoryTrackingInfo.size", TrajectoryTrackingInfo.SIZE),
+                entry("BtsTrajectoryTrackingInfo.struct_size", TrajectoryTrackingInfo.STRUCT_SIZE),
+                entry("BtsTrajectoryTrackingInfo.struct_version", TrajectoryTrackingInfo.STRUCT_VERSION),
+                entry("BtsTrajectoryTrackingInfo.status", TrajectoryTrackingInfo.STATUS),
+                entry("BtsTrajectoryTrackingInfo.projected_distance", TrajectoryTrackingInfo.PROJECTED_DISTANCE),
+                entry("BtsTrajectoryTrackingInfo.deviation", TrajectoryTrackingInfo.DEVIATION),
+                entry("BtsTrajectoryTrackingInfo.reserved", TrajectoryTrackingInfo.RESERVED),
+                entry("BtsNativeApi.tracker_create", Api.TRACKER_CREATE),
+                entry("BtsNativeApi.tracker_destroy", Api.TRACKER_DESTROY),
+                entry("BtsNativeApi.tracker_update", Api.TRACKER_UPDATE),
+                entry("BtsNativeApi.tracker_info", Api.TRACKER_INFO),
+                entry("BtsNativeApi.tracker_reset", Api.TRACKER_RESET),
                 entry("BtsSemanticArea.size", SemanticArea.SIZE),
                 entry("BtsSemanticArea.struct_size", SemanticArea.STRUCT_SIZE),
                 entry("BtsSemanticArea.struct_version", SemanticArea.STRUCT_VERSION),

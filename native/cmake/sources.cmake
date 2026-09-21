@@ -32,6 +32,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_semantic.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_spatial.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_tactical.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_tracker.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_raycast.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_chunk.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_archive.cpp"

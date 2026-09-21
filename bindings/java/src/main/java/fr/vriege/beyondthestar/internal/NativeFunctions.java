@@ -233,6 +233,41 @@ public final class NativeFunctions {
         check(intCall(tacticalFindBest, result, query, output, capacity, count));
     }
 
+    private final MethodHandle trackerCreate;
+
+    public MemorySegment trackerCreate(MemorySegment source, MemorySegment settings, Arena arena) {
+        return outputHandle(trackerCreate, "tracker_create", arena, source, settings);
+    }
+
+    private final MethodHandle trackerDestroy;
+
+    public void trackerDestroy(MemorySegment tracker) {
+        voidCall(trackerDestroy, tracker);
+    }
+
+    private final MethodHandle trackerUpdate;
+
+    public void trackerUpdate(
+            MemorySegment tracker,
+            MemorySegment trajectory,
+            MemorySegment agent,
+            MemorySegment target,
+            MemorySegment output) {
+        check(intCall(trackerUpdate, tracker, trajectory, agent, target, output));
+    }
+
+    private final MethodHandle trackerInfo;
+
+    public void trackerInfo(MemorySegment tracker, MemorySegment output) {
+        check(intCall(trackerInfo, tracker, output));
+    }
+
+    private final MethodHandle trackerReset;
+
+    public void trackerReset(MemorySegment tracker) {
+        check(intCall(trackerReset, tracker));
+    }
+
     private final MethodHandle semanticCreate;
 
     public MemorySegment semanticCreate(Arena arena) {
@@ -798,7 +833,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 63;
+    private static final int REQUIRED_ABI_MINOR = 64;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1265,6 +1300,12 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.TACTICAL_FIND_BEST,
                 ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        trackerCreate = bind(linker, dispatch, NativeAbi.Api.TRACKER_CREATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        trackerDestroy = bind(linker, dispatch, NativeAbi.Api.TRACKER_DESTROY, ofVoid(ADDRESS));
+        trackerUpdate = bind(
+                linker, dispatch, NativeAbi.Api.TRACKER_UPDATE, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        trackerInfo = bind(linker, dispatch, NativeAbi.Api.TRACKER_INFO, ofInt(ADDRESS, ADDRESS));
+        trackerReset = bind(linker, dispatch, NativeAbi.Api.TRACKER_RESET, ofInt(ADDRESS));
         semanticCreate = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_CREATE, ofInt(ADDRESS));
         semanticDestroy = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_DESTROY, ofVoid(ADDRESS));
         semanticPut = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_PUT, ofInt(ADDRESS, ADDRESS, ADDRESS));

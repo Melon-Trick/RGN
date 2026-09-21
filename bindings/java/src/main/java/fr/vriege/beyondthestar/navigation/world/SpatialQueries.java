@@ -14,11 +14,15 @@ import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeRaycasts;
 import fr.vriege.beyondthestar.internal.NativeTactical;
+import fr.vriege.beyondthestar.internal.NativeTracking;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QuerySetup;
 import fr.vriege.beyondthestar.navigation.tactical.TacticalConfig;
 import fr.vriege.beyondthestar.navigation.tactical.TacticalResult;
 import fr.vriege.beyondthestar.navigation.tactical.TacticalSetup;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryTracker;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryTrackingConfig;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryTrackingSetup;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
@@ -36,6 +40,27 @@ import java.util.function.Consumer;
  * source keeps its immutable generation. Ground and Surface sources explicitly reject this service. */
 @SuppressWarnings("exports")
 public final class SpatialQueries extends NativeResource {
+    /** Creates an owned tracker using this source generation.
+     * @param config projection and target policy
+     * @return native tracker */
+    public TrajectoryTracker tracker(TrajectoryTrackingConfig config) {
+        return NativeHandles.create(
+                arena -> nativeFunctions().trackerCreate(handle(), NativeTracking.settings(arena, config), arena),
+                value -> new TrajectoryTracker(nativeFunctions(), value),
+                nativeFunctions()::trackerDestroy);
+    }
+    /** Creates a tracker with native defaults.
+     * @return native tracker */
+    public TrajectoryTracker tracker() {
+        return tracker(TrajectoryTrackingConfig.defaults());
+    }
+    /** Creates a tracker with fluent configuration.
+     * @param configure projection and target builder
+     * @return native tracker */
+    public TrajectoryTracker tracker(Consumer<TrajectoryTrackingSetup> configure) {
+        return tracker(TrajectoryTrackingConfig.configure(configure));
+    }
+
     /** Builds revision-bound native tactical data. Failures retain diagnostics in the result.
      * @param config construction limits
      * @return owned graph and outcome */

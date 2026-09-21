@@ -11,6 +11,13 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace trajectory::tracking {
+inline constexpr float maximumDeviation = BTS_CONFIG_TRAJECTORY_TRACKING_MAXIMUM_DEVIATION;
+inline constexpr float targetMovementThreshold = BTS_CONFIG_TRAJECTORY_TRACKING_TARGET_MOVEMENT_THRESHOLD;
+inline constexpr float projectionSpacing = BTS_CONFIG_TRAJECTORY_TRACKING_PROJECTION_SPACING;
+inline constexpr std::uint64_t maximumProjectionSamples = BTS_CONFIG_TRAJECTORY_TRACKING_MAXIMUM_PROJECTION_SAMPLES;
+} // namespace trajectory::tracking
+
 namespace planning::tactical {
 inline constexpr std::uint64_t maximumEnumeratedVoxels = BTS_CONFIG_PLANNING_TACTICAL_MAXIMUM_ENUMERATED_VOXELS;
 inline constexpr std::uint64_t maximumRegions = BTS_CONFIG_PLANNING_TACTICAL_MAXIMUM_REGIONS;

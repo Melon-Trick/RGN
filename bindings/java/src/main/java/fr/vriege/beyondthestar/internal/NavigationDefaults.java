@@ -6,6 +6,49 @@ public final class NavigationDefaults {
 
     private NavigationDefaults() {}
 
+    public static final class Trajectory {
+        private Trajectory() {}
+
+        public static final class Tracking {
+            public static final float MAXIMUM_DEVIATION = 1.0F;
+            public static final float TARGET_MOVEMENT_THRESHOLD = 0.25F;
+            public static final float PROJECTION_SPACING = 0.25F;
+            public static final long MAXIMUM_PROJECTION_SAMPLES = 4_096L;
+
+            private Tracking() {}
+        }
+
+        public static final class Smoothing {
+            public static final int MODE = 1;
+            public static final float MAXIMUM_KNOT_OFFSET = 1.5F;
+            public static final float PREFERRED_CLEARANCE = 0.5F;
+            public static final float CURVATURE_WEIGHT = 2.0F;
+            public static final float CLEARANCE_WEIGHT = 1.0F;
+            public static final long ITERATIONS = 8L;
+
+            private Smoothing() {}
+        }
+
+        public static final class Ground {
+            public static final long MAXIMUM_STEERING_REFINEMENTS = 8L;
+            public static final float MAXIMUM_SURFACE_DEVIATION = 0.1F;
+            public static final long MAXIMUM_CORRIDOR_TRIANGLES = 65_536L;
+
+            private Ground() {}
+        }
+
+        public static final class Fitting {
+            public static final float AGENT_RADIUS = 0.0F;
+            public static final float TANGENT_SCALE = 1.0F;
+            public static final float MAXIMUM_CHORD_LENGTH = 0.5F;
+            public static final float MAXIMUM_CURVE_DEVIATION = 0.025F;
+            public static final long MAXIMUM_SAMPLES = 65_536L;
+            public static final long MAXIMUM_REPAIR_ITERATIONS = 12L;
+
+            private Fitting() {}
+        }
+    }
+
     public static final class Planning {
         private Planning() {}
 
@@ -172,40 +215,6 @@ public final class NavigationDefaults {
             public static final float COHESION_DISTANCE = 6.0F;
 
             private Pair() {}
-        }
-    }
-
-    public static final class Trajectory {
-        private Trajectory() {}
-
-        public static final class Smoothing {
-            public static final int MODE = 1;
-            public static final float MAXIMUM_KNOT_OFFSET = 1.5F;
-            public static final float PREFERRED_CLEARANCE = 0.5F;
-            public static final float CURVATURE_WEIGHT = 2.0F;
-            public static final float CLEARANCE_WEIGHT = 1.0F;
-            public static final long ITERATIONS = 8L;
-
-            private Smoothing() {}
-        }
-
-        public static final class Ground {
-            public static final long MAXIMUM_STEERING_REFINEMENTS = 8L;
-            public static final float MAXIMUM_SURFACE_DEVIATION = 0.1F;
-            public static final long MAXIMUM_CORRIDOR_TRIANGLES = 65_536L;
-
-            private Ground() {}
-        }
-
-        public static final class Fitting {
-            public static final float AGENT_RADIUS = 0.0F;
-            public static final float TANGENT_SCALE = 1.0F;
-            public static final float MAXIMUM_CHORD_LENGTH = 0.5F;
-            public static final float MAXIMUM_CURVE_DEVIATION = 0.025F;
-            public static final long MAXIMUM_SAMPLES = 65_536L;
-            public static final long MAXIMUM_REPAIR_ITERATIONS = 12L;
-
-            private Fitting() {}
         }
     }
 

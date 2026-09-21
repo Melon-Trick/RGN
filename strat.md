@@ -1,3 +1,13 @@
+## Tracker autonome — ABI 1.64, 21 septembre 2026
+
+Le tracker possède sa source, ses paramètres et son ancrage. Il délègue projection
+et retarget au service natif ; les callbacks de lissage retenus conservent leurs
+causes d'erreur en Java. Les prêts de handles interdisent leur fermeture réentrante.
+La source live/capturée garde sa sémantique de génération ; une décision de replan
+n'est pas une recherche automatique. Les MotionPlans multi-domaines restent séparés.
+[Contrat](docs/trajectory_tracking.md), [preuves](test/benchmarks/reports/tracker-api-20260921/README.md).
+Suite : navigateur autonome, callbacks providers hôtes, revue des consommateurs.
+
 ## Tactique — ABI 1.63, 21 septembre 2026
 
 Le graphe est une valeur retenue associée à sa source/révision. Les lectures restent

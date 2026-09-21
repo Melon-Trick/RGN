@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 63,
+    BTS_NATIVE_ABI_VERSION_MINOR = 64,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -3896,6 +3896,53 @@ bts_navigation_tactical_find_best(const BtsTacticalResult* result,
                                   uint64_t capacity,
                                   uint64_t* count);
 
+/** ABI 1.64: retained Volume trajectory tracking. Single owner; serialize updates.
+ * Updating may retarget the supplied trajectory, never performs a new graph search.
+ * Replan/invalid outcomes preserve the last projection, matching the native tracker. */
+typedef struct BtsTrajectoryTracker BtsTrajectoryTracker;
+typedef enum BtsTrajectoryTrackingStatus {
+    BTS_TRACKING_CURRENT = 0,
+    BTS_TRACKING_RETARGETED = 1,
+    BTS_TRACKING_REPLAN_REQUIRED = 2,
+    BTS_TRACKING_INVALID = 3
+} BtsTrajectoryTrackingStatus;
+typedef struct BtsTrajectoryTrackingSettings {
+    uint32_t struct_size, struct_version;
+    float maximum_deviation, target_movement_threshold, projection_spacing;
+    uint32_t reserved;
+    uint64_t maximum_projection_samples;
+} BtsTrajectoryTrackingSettings;
+#define BTS_TRAJECTORY_TRACKING_SETTINGS_INIT                                                      \
+    {sizeof(BtsTrajectoryTrackingSettings),                                                        \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_CONFIG_TRAJECTORY_TRACKING_MAXIMUM_DEVIATION,                                             \
+     BTS_CONFIG_TRAJECTORY_TRACKING_TARGET_MOVEMENT_THRESHOLD,                                     \
+     BTS_CONFIG_TRAJECTORY_TRACKING_PROJECTION_SPACING,                                            \
+     0,                                                                                            \
+     BTS_CONFIG_TRAJECTORY_TRACKING_MAXIMUM_PROJECTION_SAMPLES}
+typedef struct BtsTrajectoryTrackingInfo {
+    uint32_t struct_size, struct_version, status;
+    float projected_distance, deviation;
+    uint32_t reserved;
+} BtsTrajectoryTrackingInfo;
+#define BTS_TRAJECTORY_TRACKING_INFO_INIT                                                          \
+    {sizeof(BtsTrajectoryTrackingInfo), BTS_NATIVE_STRUCT_VERSION_1, BTS_TRACKING_INVALID, 0, 0, 0}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_tracker_create(const BtsSpatialQueries* source,
+                              const BtsTrajectoryTrackingSettings* settings,
+                              BtsTrajectoryTracker** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_tracker_destroy(BtsTrajectoryTracker* tracker);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_tracker_update(BtsTrajectoryTracker* tracker,
+                              BtsNavigationTrajectory* trajectory,
+                              const BtsVec3* agent,
+                              const BtsVec3* target,
+                              BtsTrajectoryTrackingInfo* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_tracker_info(const BtsTrajectoryTracker* tracker, BtsTrajectoryTrackingInfo* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_tracker_reset(BtsTrajectoryTracker* tracker);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -4854,6 +4901,19 @@ typedef struct BtsNativeApi {
                                                              BtsTacticalCandidate* output,
                                                              uint64_t capacity,
                                                              uint64_t* count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* tracker_create)(
+        const BtsSpatialQueries* source,
+        const BtsTrajectoryTrackingSettings* settings,
+        BtsTrajectoryTracker** output);
+    void(BTS_NATIVE_CALL* tracker_destroy)(BtsTrajectoryTracker* tracker);
+    BtsNavigationStatus(BTS_NATIVE_CALL* tracker_update)(BtsTrajectoryTracker* tracker,
+                                                         BtsNavigationTrajectory* trajectory,
+                                                         const BtsVec3* agent,
+                                                         const BtsVec3* target,
+                                                         BtsTrajectoryTrackingInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* tracker_info)(const BtsTrajectoryTracker* tracker,
+                                                       BtsTrajectoryTrackingInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* tracker_reset)(BtsTrajectoryTracker* tracker);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

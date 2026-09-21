@@ -1,4 +1,5 @@
 #pragma once
+#include <beyond_the_stars/motion/trajectory/trajectory_tracking_setup.h>
 #include <beyond_the_stars/planning/tactical/tactical_setup.h>
 
 /// @file
