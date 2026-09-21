@@ -1,8 +1,12 @@
+#include <beyond_the_stars/planning/core/query_options.h>
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
 #include <iostream>
 #include <memory>
+#include <atomic>
+#include <fstream>
+#include <nlohmann/json.hpp>
 #include <stdexcept>
 #include <beyond_the_stars/motion/trajectory/smoothing_strategy.h>
 
@@ -59,6 +63,43 @@ int main(int argc, char* argv[]) {
         catch (const std::runtime_error&) { refused = true; }
         require(refused && bts_editor::loadDocument(path).triangles.size() == document.triangles.size(),
                 "host smoother must not be silently dropped or overwrite a saved scene");
+        auto policies = document;
+        auto& query = policies.actors.front().query;
+        query.search.heuristic = beyond_the_stars::Heuristic::manhattan;
+        query.search.heuristicWeight = 1.25F;
+        query.search.connectivity = 6;
+        query.trajectory.maximumSpeed = 7;
+        query.trajectory.maximumLateralAcceleration = 4;
+        query.hierarchy.enabled = false;
+        query.hierarchy.minimumDistanceVoxels = 71;
+        query.hierarchy.maximumExpandedNodes = 809;
+        query.kinematic.initialDirection = {0,1,0};
+        query.kinematic.goalDirection = {0,-1,0};
+        query.kinematic.minimumTurningRadius = .75F;
+        query.kinematic.maximumTurnRadiansPerStep = .8F;
+        query.kinematic.maximumPitchRadians = .6F;
+        query.kinematic.verticalMovementCostMultiplier = 1.7F;
+        query.kinematic.allowReverse = true;
+        query.kinematic.reverseCostMultiplier = 2.2F;
+        query.kinematic.requireGoalDirection = true;
+        query.kinematic.goalDirectionToleranceRadians = .4F;
+        bts_editor::saveDocument(policies, path);
+        require(bts_editor::loadDocument(path).actors.front().query.pathPolicy() == query.pathPolicy(),
+                "complete query policy must survive scene persistence");
+        query.execution.cancellationFlag = std::make_shared<std::atomic_bool>(false);
+        refused = false;
+        try { bts_editor::saveDocument(policies, path); }
+        catch (const std::runtime_error&) { refused = true; }
+        require(refused && bts_editor::loadDocument(path).actors.front().query.pathPolicy() == query.pathPolicy(),
+                "session query controls must not be dropped or overwrite a scene");
+        nlohmann::json injected;
+        { std::ifstream input(path); input >> injected; }
+        injected["actors"][0]["query"]["policies"] = {{"generic", "unregistered-callback"}};
+        { std::ofstream output(path); output << injected; }
+        refused = false;
+        try { static_cast<void>(bts_editor::loadDocument(path)); }
+        catch (const std::runtime_error&) { refused = true; }
+        require(refused, "serialized executable query policies must be refused");
         std::filesystem::remove(path);
         bts_editor::Runner runner;
         require(runner.rebuild(document), "ground build");

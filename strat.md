@@ -1,3 +1,7 @@
+## Politiques des consommateurs — 21 septembre 2026
+
+La persistance suit le contrat QueryPathPolicy complet, contrôlé par le garde de parité. Les rapports conservent les options effectives après adaptation au corps. Les callbacks de session sont refusés dans les scènes. [Contrat](docs/consumer_contracts.md), [preuves](test/benchmarks/reports/consumer-policies-20260921/README.md). Suite : façade autonome de post-traitement.
+
 ## Providers hôtes — ABI 1.66, 21 septembre 2026
 
 Inspection et contraintes possédées réutilisent les contrats natifs ; les callbacks de collision partagent un seul codec avec les liens guidés. Les anciens descripteurs restent acceptés. [Contrat](docs/host_provider_services.md), [preuves](test/benchmarks/reports/host-services-20260921/README.md). Suite : persistance et rapports des consommateurs.

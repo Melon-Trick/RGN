@@ -16,6 +16,7 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include "dynamics_json.h"
+#include "settings_json.h" // IWYU pragma: keep -- ADL query policy codec.
 
 namespace bts_editor {
 const char* verdictName(RunVerdict verdict) {
@@ -181,6 +182,7 @@ void saveRunReport(const Document& document,
             {"query_message", state.route.message},
             {"first_failure", nullptr},
             {"trail", nlohmann::json::array()}};
+        item["effective_query"] = state.effectiveQuery ? nlohmann::json(*state.effectiveQuery) : nlohmann::json(nullptr);
         item["dynamics"] = document.actors[i].dynamics;
         item["motion_model"] =
             state.model ? nlohmann::json(state.model->name()) : nlohmann::json(nullptr);

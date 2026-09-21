@@ -1,37 +1,22 @@
 #pragma once
+#include "value_json.h"
 #include <stdexcept>
 #include <utility>
 
 #include <bts_editor/dynamics_fields.h>
 #include <nlohmann/json.hpp>
 namespace bts_editor {
-inline nlohmann::json dynamicsValue(beyond_the_stars::Vec3 v) {
-    return {v.x, v.y, v.z};
-}
-template <class T>
-nlohmann::json dynamicsValue(const T& v) {
-    return v;
-}
-inline void readDynamicsValue(const nlohmann::json& j, beyond_the_stars::Vec3& v) {
-    if (!j.is_array() || j.size() != 3)
-        throw std::invalid_argument("Un vecteur attend trois composantes");
-    v = {j.at(0).get<float>(), j.at(1).get<float>(), j.at(2).get<float>()};
-}
-template <class T>
-void readDynamicsValue(const nlohmann::json& j, T& v) {
-    j.get_to(v);
-}
 inline void to_json(nlohmann::json& j, const ActorDynamics& value) {
     j = {{"kind", static_cast<int>(value.kind)},
          {"modelName", value.modelName},
-         {"forward", dynamicsValue(value.forward)},
-         {"up", dynamicsValue(value.up)},
+         {"forward", jsonValue(value.forward)},
+         {"up", jsonValue(value.up)},
          {"horizon", value.horizon},
          {"predictionSteps", value.predictionSteps},
          {"sweeps", value.sweeps}};
     const auto write = [&](const char* group) {
         return [&, group](const char* key, const char*, const auto& v) {
-            j[group][key] = dynamicsValue(v);
+            j[group][key] = jsonValue(v);
         };
     };
     visitVehicle(value.vehicle, write("vehicle"));
@@ -46,13 +31,13 @@ inline void from_json(const nlohmann::json& j, ActorDynamics& value) {
     result.predictionSteps = j.value("predictionSteps", result.predictionSteps);
     result.sweeps = j.value("sweeps", result.sweeps);
     if (j.contains("forward"))
-        readDynamicsValue(j.at("forward"), result.forward);
+        readJsonValue(j.at("forward"), result.forward);
     if (j.contains("up"))
-        readDynamicsValue(j.at("up"), result.up);
+        readJsonValue(j.at("up"), result.up);
     const auto read = [&](const char* group) {
         return [&, group](const char* key, const char*, auto& v) {
             if (j.contains(group) && j.at(group).contains(key))
-                readDynamicsValue(j.at(group).at(key), v);
+                readJsonValue(j.at(group).at(key), v);
         };
     };
     visitVehicle(result.vehicle, read("vehicle"));
@@ -65,15 +50,15 @@ inline void from_json(const nlohmann::json& j, ActorDynamics& value) {
 inline nlohmann::json dynamicsFrameJson(const DynamicsFrame& frame) {
     const auto& s = frame.motion.state;
     const auto& c = frame.control;
-    return {{"position", dynamicsValue(s.transform.translation)},
-            {"forward", dynamicsValue(s.transform.forward)},
-            {"up", dynamicsValue(s.transform.up)},
-            {"velocity", dynamicsValue(s.linearVelocity)},
-            {"angular_velocity", dynamicsValue(s.angularVelocity)},
+    return {{"position", jsonValue(s.transform.translation)},
+            {"forward", jsonValue(s.transform.forward)},
+            {"up", jsonValue(s.transform.up)},
+            {"velocity", jsonValue(s.linearVelocity)},
+            {"angular_velocity", jsonValue(s.angularVelocity)},
             {"engine_speed_rad_s", s.engineSpeedRadians},
             {"gear", s.gear},
-            {"acceleration", dynamicsValue(frame.motion.linearAcceleration)},
-            {"angular_acceleration", dynamicsValue(frame.motion.angularAcceleration)},
+            {"acceleration", jsonValue(frame.motion.linearAcceleration)},
+            {"angular_acceleration", jsonValue(frame.motion.angularAcceleration)},
             {"traction_usage", frame.motion.tractionUsage},
             {"rollover_risk", frame.motion.rolloverRisk},
             {"stalled", frame.motion.stalled},

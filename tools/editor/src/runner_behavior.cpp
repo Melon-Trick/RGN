@@ -35,6 +35,7 @@ bool Runner::planLeg(ActorState& state,
     ++state.routeRevision;
     state.planningFailure.clear();
     state.preview.reset();
+    state.effectiveQuery.reset();
     if (state.actions)
         state.previousActions += state.actions->completedActions();
     state.actions.reset();
@@ -61,6 +62,7 @@ bool Runner::planLeg(ActorState& state,
     definition.controller.motionPlan.routing.apply(options, profile.radius);
     options.trajectory.maximumSpeed = profile.maximumSpeed;
     options.trajectory.maximumLateralAcceleration = profile.maximumAcceleration;
+    state.effectiveQuery = options.pathPolicy();
     const auto started = std::chrono::steady_clock::now();
     state.route = state.groundProvider
                       ? state.groundProvider->findPath(state.position, destination, options)

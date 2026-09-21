@@ -33,6 +33,7 @@ struct ActorState {
     std::string planningFailure;
     beyond_the_stars::AgentId avoidanceId{};
     beyond_the_stars::PathResult route;
+    std::optional<beyond_the_stars::QueryPathPolicy> effectiveQuery;
     std::shared_ptr<const MotionPreview> preview;
     beyond_the_stars::MovementController controller;
     Vec3 position{}, velocity{}, acceleration{}, preferred{};

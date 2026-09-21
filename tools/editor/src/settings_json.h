@@ -1,4 +1,6 @@
 #pragma once
+#include "value_json.h"
+#include <chrono>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
@@ -32,6 +34,9 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AgentCapabilities,
 // Tool-local serialization of numeric policies. Runtime pointers and plugin registrations
 // belong to the host session and are never serialized as document data.
 namespace beyond_the_stars {
+inline void to_json(nlohmann::json& output, const Vec3& value) { output = bts_editor::jsonValue(value); }
+inline void from_json(const nlohmann::json& input, Vec3& value) { bts_editor::readJsonValue(input, value); }
+
 template <typename Identifier>
 void to_json(nlohmann::json& json, const NavigationIdentifierSet<Identifier>& set) {
     json = nullptr;
@@ -150,7 +155,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(MovementControllerSettings,
                                                 progress,
                                                 motionPlan)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
-    SearchPolicy, algorithm, connectivity, maximumExpandedNodes, allowPartial)
+    SearchPolicy, algorithm, heuristic, heuristicWeight, connectivity, maximumExpandedNodes, allowPartial)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TraversalPolicy,
                                                 agentRadius,
                                                 preferredClearance,
@@ -164,5 +169,28 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PostProcessPolicy,
                                                 postProcessCostTolerance,
                                                 corridorSampleSpacing,
                                                 maximumCorridorCells)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(QueryOptions, search, traversal, postProcessing)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TrajectoryPolicy, maximumSpeed, maximumLateralAcceleration)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(HierarchyPolicy, enabled, minimumDistanceVoxels, maximumExpandedNodes)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(KinematicLimits, initialDirection, minimumTurningRadius,
+    maximumTurnRadiansPerStep, maximumPitchRadians, verticalMovementCostMultiplier, allowReverse,
+    reverseCostMultiplier, requireGoalDirection, goalDirection, goalDirectionToleranceRadians)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(QueryPathPolicy, search, traversal, postProcessing, trajectory, hierarchy, kinematic)
+inline void to_json(nlohmann::json& output, const QueryOptions& options) {
+    const auto& execution = options.execution;
+    const auto& policies = options.policies;
+    if (execution.cancellationFlag || !execution.runtimeCancellationFlags.empty() || execution.observer
+        || execution.memoryBudget || execution.deadline != std::chrono::steady_clock::time_point::max()
+        || policies.heuristicCalculator || policies.traversalCostCalculator || policies.queryFilter || policies.generic)
+        throw std::runtime_error("Services de requete de session non serialisables");
+    output = options.pathPolicy();
+}
+inline void from_json(const nlohmann::json& input, QueryOptions& options) {
+    for (const auto* key : {"execution", "policies"})
+        if (input.contains(key) && !input.at(key).is_null())
+            throw std::runtime_error("Services de requete de session non chargeables depuis une scene");
+    const auto policy = input.get<QueryPathPolicy>();
+    QueryOptions result{policy.search, policy.traversal, policy.postProcessing, policy.trajectory, policy.hierarchy, policy.kinematic, {}, {}};
+    if (!result.valid()) throw std::runtime_error("Configuration de requete invalide");
+    options = std::move(result);
+}
 } // namespace beyond_the_stars

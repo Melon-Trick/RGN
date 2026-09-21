@@ -330,8 +330,19 @@ def audit() -> dict:
         r"BTS_QUERY_POLICY_(FILTER|TRAVERSAL_COST|HEURISTIC) = (\d+)", source(NATIVE / "native_api.h"))}
     if java_ops != operations or c_ops != dict(zip(operations, range(3))):
         failures.append("Query policy operation identities differ across C/Java")
+    # Persistence is a consumer of the same value policy, not a second partial configuration.
+    editor_codec = source(ROOT / "tools/editor/src/settings_json.h")
+    editor_policies = {}
+    for policy in ("SearchPolicy", "TraversalPolicy", "PostProcessPolicy", "TrajectoryPolicy", "HierarchyPolicy", "KinematicLimits", "QueryPathPolicy"):
+        declarations = block(source(NATIVE / "planning/core/query_options.h"), f"struct {policy} {{", "\n};").split("[[nodiscard]]", 1)[0]
+        fields = set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*(?:\{|;)", declarations, re.MULTILINE))
+        match = re.search(r"NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT\(\s*" + policy + r"\s*,([^)]*)\)", editor_codec)
+        serialized = set(re.findall(r"\b\w+\b", match.group(1))) if match else set()
+        if not fields or fields != serialized:
+            failures.append(f"Editor {policy} persistence differs: {sorted(fields ^ serialized)}")
+        editor_policies[policy] = sorted(serialized)
     return {"schema_version": 1, "passed": not failures, "c_dispatch_entries": len(entries),
-            "query_features": expected_features,
+            "editor_policies": editor_policies, "query_features": expected_features,
             "inspection": {"layers": native_layers, "fields": sorted(inspection_fields)},
             "java_helpers": len(methods), "configurations": configurations, "failures": failures,
             "scope": "C dispatch, query feature identities, avoidance/motion model configurations and inspection requests/layers; runtime semantics require the FFM suite; other C++ families remain under ARCH-001."}

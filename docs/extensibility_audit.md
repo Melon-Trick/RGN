@@ -57,6 +57,7 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 | Navigateur | [Orchestration autonome](autonomous_navigation.md), itinéraires, poursuite, événements et services retenus ; mêmes limites Volume natives. |
 | Réparation | [Réparation mono-Volume](route_repair.md), budgets communs, résultats possédés, refus des actions/corridors de providers. |
 | Sémantique | [Zones et générations](semantic_areas.md) : filtre/coût commun Ground/Surface/Volume, métadonnées et annotations C/Java ; identité des dix catégories inchangée. |
+| Consommateurs | [Revue de persistance et rapports](consumer_contracts.md), QueryPathPolicy complet, garde automatique, refus des services de session. |
 | Consommateur de modèles | [Runner éditeur](editor_dynamics.md), scène, propriétés, chronologie, rapports et exécution partagent les modèles natifs. |
 
 ## Ports encore manquants

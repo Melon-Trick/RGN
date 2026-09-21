@@ -128,6 +128,12 @@ void runnerContracts(const std::filesystem::path& output) {
                 && json.at("physics") == "not_simulated"
                 && json.at("scene").at("editor_schema") == 3,
             "a geometrical pass must never certify physics; retain replayable source scene");
+    const auto& effective = json.at("agents").at(0).at("effective_query");
+    require(effective.at("traversal").at("agentRadius")
+                == bodyClearanceRadius(actor.body, actor.profile.radius, actor.profile.height, true)
+                && effective.at("trajectory").at("maximumSpeed") == actor.profile.maximumSpeed
+                && effective.contains("kinematic") && effective.contains("hierarchy"),
+            "report records the complete policy after body and motion overrides");
     const auto replay = loadDocument(path);
     require(replay.triangles.size() == document.triangles.size()
                 && replay.actors.front().goal == document.actors.front().goal,
