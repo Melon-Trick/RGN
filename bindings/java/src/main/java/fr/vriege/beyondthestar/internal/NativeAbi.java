@@ -2,8 +2,31 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.66. */
+/** Canonical 64-bit memory contract for native ABI 1.67. */
 public final class NativeAbi {
+    public static final class SegmentEvaluation {
+        private SegmentEvaluation() {}
+
+        public static final int SIZE = 32;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long VALID = 8;
+        public static final long COST = 12;
+        public static final long MINIMUM_CLEARANCE = 16;
+        public static final long RESERVED = 20;
+        public static final long VALIDATION_SAMPLES = 24;
+    }
+
+    public static final class PathValidation {
+        private PathValidation() {}
+
+        public static final int SIZE = 24;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long VALID = 8;
+        public static final long RESERVED = 12;
+        public static final long VALIDATION_SAMPLES = 16;
+    }
 
     public static final class RetainedConstraintSettings {
         private RetainedConstraintSettings() {}
@@ -1138,7 +1161,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3104;
+        public static final int NATIVE_API = 3128;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1486,6 +1509,9 @@ public final class NativeAbi {
         public static final long INSPECTION_CREATE = 3080;
         public static final long CONSTRAINT_CREATE = 3088;
         public static final long CONSTRAINT_RETAIN = 3096;
+        public static final long SPATIAL_EVALUATE_SEGMENT = 3104;
+        public static final long SPATIAL_VALIDATE_PATH = 3112;
+        public static final long SPATIAL_PROCESS_PATH = 3120;
         public static final long SEMANTIC_CREATE = 2544;
         public static final long SEMANTIC_DESTROY = 2552;
         public static final long SEMANTIC_PUT = 2560;
@@ -2787,6 +2813,23 @@ public final class NativeAbi {
                 entry("BtsNativeApi.inspection_create", Api.INSPECTION_CREATE),
                 entry("BtsNativeApi.constraint_create", Api.CONSTRAINT_CREATE),
                 entry("BtsNativeApi.constraint_retain", Api.CONSTRAINT_RETAIN),
+                entry("BtsSegmentEvaluation.size", SegmentEvaluation.SIZE),
+                entry("BtsSegmentEvaluation.struct_size", SegmentEvaluation.STRUCT_SIZE),
+                entry("BtsSegmentEvaluation.struct_version", SegmentEvaluation.STRUCT_VERSION),
+                entry("BtsSegmentEvaluation.valid", SegmentEvaluation.VALID),
+                entry("BtsSegmentEvaluation.cost", SegmentEvaluation.COST),
+                entry("BtsSegmentEvaluation.minimum_clearance", SegmentEvaluation.MINIMUM_CLEARANCE),
+                entry("BtsSegmentEvaluation.reserved", SegmentEvaluation.RESERVED),
+                entry("BtsSegmentEvaluation.validation_samples", SegmentEvaluation.VALIDATION_SAMPLES),
+                entry("BtsPathValidation.size", PathValidation.SIZE),
+                entry("BtsPathValidation.struct_size", PathValidation.STRUCT_SIZE),
+                entry("BtsPathValidation.struct_version", PathValidation.STRUCT_VERSION),
+                entry("BtsPathValidation.valid", PathValidation.VALID),
+                entry("BtsPathValidation.reserved", PathValidation.RESERVED),
+                entry("BtsPathValidation.validation_samples", PathValidation.VALIDATION_SAMPLES),
+                entry("BtsNativeApi.spatial_evaluate_segment", Api.SPATIAL_EVALUATE_SEGMENT),
+                entry("BtsNativeApi.spatial_validate_path", Api.SPATIAL_VALIDATE_PATH),
+                entry("BtsNativeApi.spatial_process_path", Api.SPATIAL_PROCESS_PATH),
                 entry("BtsSemanticArea.size", SemanticArea.SIZE),
                 entry("BtsSemanticArea.struct_size", SemanticArea.STRUCT_SIZE),
                 entry("BtsSemanticArea.struct_version", SemanticArea.STRUCT_VERSION),

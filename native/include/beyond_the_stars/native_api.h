@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 66,
+    BTS_NATIVE_ABI_VERSION_MINOR = 67,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4117,6 +4117,38 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_constraint_cre
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_constraint_retain(
     const BtsRetainedConstraint* source, BtsRetainedConstraint** output);
 
+/** ABI 1.67: existing single-Volume post-processing services. No search is performed.
+ * Validation checks consecutive geometric segments, not path provenance or actions.
+ * Processing copies the path; unsupported topology/actions or failed validation return NOT_READY.
+ * Source edits must be serialized. Query endpoints are used only by evaluate_segment. */
+typedef struct BtsSegmentEvaluation {
+    uint32_t struct_size, struct_version, valid;
+    float cost, minimum_clearance;
+    uint32_t reserved;
+    uint64_t validation_samples;
+} BtsSegmentEvaluation;
+#define BTS_SEGMENT_EVALUATION_INIT                                                                \
+    {sizeof(BtsSegmentEvaluation), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0}
+typedef struct BtsPathValidation {
+    uint32_t struct_size, struct_version, valid, reserved;
+    uint64_t validation_samples;
+} BtsPathValidation;
+#define BTS_PATH_VALIDATION_INIT {sizeof(BtsPathValidation), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_spatial_evaluate_segment(const BtsSpatialQueries* source,
+                                        const BtsNavigationPathQuery* query,
+                                        BtsSegmentEvaluation* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_spatial_validate_path(const BtsSpatialQueries* source,
+                                     const BtsNavigationPath* path,
+                                     const BtsNavigationPathQuery* query,
+                                     BtsPathValidation* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_spatial_process_path(const BtsSpatialQueries* source,
+                                    const BtsNavigationPath* path,
+                                    const BtsNavigationPathQuery* query,
+                                    BtsNavigationPath** output);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -5146,6 +5178,18 @@ typedef struct BtsNativeApi {
         const BtsRetainedConstraintSettings* settings, BtsRetainedConstraint** output);
     BtsNavigationStatus(BTS_NATIVE_CALL* constraint_retain)(const BtsRetainedConstraint* source,
                                                             BtsRetainedConstraint** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* spatial_evaluate_segment)(
+        const BtsSpatialQueries* source,
+        const BtsNavigationPathQuery* query,
+        BtsSegmentEvaluation* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* spatial_validate_path)(const BtsSpatialQueries* source,
+                                                                const BtsNavigationPath* path,
+                                                                const BtsNavigationPathQuery* query,
+                                                                BtsPathValidation* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* spatial_process_path)(const BtsSpatialQueries* source,
+                                                               const BtsNavigationPath* path,
+                                                               const BtsNavigationPathQuery* query,
+                                                               BtsNavigationPath** output);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

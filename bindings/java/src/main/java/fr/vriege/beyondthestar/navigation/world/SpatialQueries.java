@@ -15,6 +15,7 @@ import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeRaycasts;
 import fr.vriege.beyondthestar.internal.NativeTactical;
 import fr.vriege.beyondthestar.internal.NativeTracking;
+import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QuerySetup;
 import fr.vriege.beyondthestar.navigation.tactical.TacticalConfig;
@@ -40,6 +41,73 @@ import java.util.function.Consumer;
  * source keeps its immutable generation. Ground and Surface sources explicitly reject this service. */
 @SuppressWarnings("exports")
 public final class SpatialQueries extends NativeResource {
+    /** Evaluates the query endpoints without searching for a route.
+     * @param query segment endpoints and shared policy
+     * @return native evaluation */
+    public SegmentEvaluation evaluateSegment(PathQuery query) {
+        return withBorrowedHandle(source -> NativeQueries.execute(nativeFunctions(), query, (request, arena) -> {
+            var output = NativeMemory.structure(arena, NativeAbi.SegmentEvaluation.SIZE);
+            nativeFunctions().spatialEvaluateSegment(source, request, output);
+            return new SegmentEvaluation(
+                    output.get(JAVA_INT, NativeAbi.SegmentEvaluation.VALID) != 0,
+                    output.get(JAVA_FLOAT, NativeAbi.SegmentEvaluation.COST),
+                    output.get(JAVA_FLOAT, NativeAbi.SegmentEvaluation.MINIMUM_CLEARANCE),
+                    output.get(JAVA_LONG, NativeAbi.SegmentEvaluation.VALIDATION_SAMPLES));
+        }));
+    }
+    /** Configures a geometric segment evaluation.
+     * @param start segment origin
+     * @param end segment destination
+     * @param configure shared query builder
+     * @return native evaluation */
+    public SegmentEvaluation evaluateSegment(Vec3 start, Vec3 end, Consumer<QuerySetup> configure) {
+        return evaluateSegment(PathQuery.between(start, end, configure));
+    }
+    /** Checks consecutive segments, without certifying source revisions, topology or actions.
+     * @param path source geometry
+     * @param query shared policy; its endpoints are ignored
+     * @return native decision and work counter */
+    public PathValidation validatePath(NavigationPath path, PathQuery query) {
+        return withBorrowedHandle(source -> path.borrow(
+                nativeFunctions(),
+                route -> NativeQueries.execute(nativeFunctions(), query, (request, arena) -> {
+                    var output = NativeMemory.structure(arena, NativeAbi.PathValidation.SIZE);
+                    nativeFunctions().spatialValidatePath(source, route, request, output);
+                    return new PathValidation(
+                            output.get(JAVA_INT, NativeAbi.PathValidation.VALID) != 0,
+                            output.get(JAVA_LONG, NativeAbi.PathValidation.VALIDATION_SAMPLES));
+                })));
+    }
+    /** Configures validation of existing geometry.
+     * @param path source geometry
+     * @param configure shared query builder
+     * @return native validation */
+    public PathValidation validatePath(NavigationPath path, Consumer<QuerySetup> configure) {
+        return validatePath(path, PathQuery.between(Vec3.ZERO, Vec3.ZERO, configure));
+    }
+    /** Copies and post-processes a single-Volume path; topology/actions are explicitly refused.
+     * @param path unchanged input
+     * @param query shared policy; endpoints ignored
+     * @return independently owned result, to close explicitly */
+    public NavigationPath processPath(NavigationPath path, PathQuery query) {
+        return withBorrowedHandle(source -> path.borrow(
+                nativeFunctions(),
+                route -> NativeQueries.execute(
+                        nativeFunctions(),
+                        query,
+                        (request, arena) -> NativeHandles.adopt(
+                                nativeFunctions().spatialProcessPath(source, route, request, arena),
+                                value -> new NavigationPath(nativeFunctions(), value),
+                                nativeFunctions()::pathDestroy))));
+    }
+    /** Configures post-processing of existing geometry.
+     * @param path unchanged input
+     * @param configure shared query builder
+     * @return owned processed path */
+    public NavigationPath processPath(NavigationPath path, Consumer<QuerySetup> configure) {
+        return processPath(path, PathQuery.between(Vec3.ZERO, Vec3.ZERO, configure));
+    }
+
     /** Creates an owned tracker using this source generation.
      * @param config projection and target policy
      * @return native tracker */

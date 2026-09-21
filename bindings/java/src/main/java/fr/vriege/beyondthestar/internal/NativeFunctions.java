@@ -396,6 +396,26 @@ public final class NativeFunctions {
         return outputHandle(constraintRetain, "constraint_retain", arena, source);
     }
 
+    private final MethodHandle spatialEvaluateSegment;
+
+    public void spatialEvaluateSegment(MemorySegment source, MemorySegment query, MemorySegment output) {
+        check(intCall(spatialEvaluateSegment, source, query, output));
+    }
+
+    private final MethodHandle spatialValidatePath;
+
+    public void spatialValidatePath(
+            MemorySegment source, MemorySegment path, MemorySegment query, MemorySegment output) {
+        check(intCall(spatialValidatePath, source, path, query, output));
+    }
+
+    private final MethodHandle spatialProcessPath;
+
+    public MemorySegment spatialProcessPath(
+            MemorySegment source, MemorySegment path, MemorySegment query, Arena arena) {
+        return outputHandle(spatialProcessPath, "spatial_process_path", arena, source, path, query);
+    }
+
     private final MethodHandle semanticCreate;
 
     public MemorySegment semanticCreate(Arena arena) {
@@ -961,7 +981,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 66;
+    private static final int REQUIRED_ABI_MINOR = 67;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1470,6 +1490,12 @@ public final class NativeFunctions {
                 bind(linker, dispatch, NativeAbi.Api.INSPECTION_CREATE, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
         constraintCreate = bind(linker, dispatch, NativeAbi.Api.CONSTRAINT_CREATE, ofInt(ADDRESS, ADDRESS));
         constraintRetain = bind(linker, dispatch, NativeAbi.Api.CONSTRAINT_RETAIN, ofInt(ADDRESS, ADDRESS));
+        spatialEvaluateSegment =
+                bind(linker, dispatch, NativeAbi.Api.SPATIAL_EVALUATE_SEGMENT, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        spatialValidatePath =
+                bind(linker, dispatch, NativeAbi.Api.SPATIAL_VALIDATE_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        spatialProcessPath =
+                bind(linker, dispatch, NativeAbi.Api.SPATIAL_PROCESS_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
         semanticCreate = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_CREATE, ofInt(ADDRESS));
         semanticDestroy = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_DESTROY, ofVoid(ADDRESS));
         semanticPut = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_PUT, ofInt(ADDRESS, ADDRESS, ADDRESS));

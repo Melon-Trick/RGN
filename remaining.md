@@ -213,7 +213,7 @@ verts (`build/ground-obstacle-padding-{native,java-abi,valgrind,tidy}.log`).
 - [x] Porter le navigateur autonome, destinations, poursuite, événements et services retenus C++/C/Java. [Preuves ABI 1.65](test/benchmarks/reports/navigator-api-20260921/README.md).
 - [x] Porter inspection et oracle des providers hôtes, avec callbacks et ownership C++/C/Java. [Preuves ABI 1.66](test/benchmarks/reports/host-services-20260921/README.md).
 - [x] Revoir les consommateurs : persistance de QueryPathPolicy complet, refus des services de session, rapports effectifs et garde de parité. [Preuves](test/benchmarks/reports/consumer-policies-20260921/README.md).
-- [ ] Porter la façade autonome de post-traitement : évaluation, validation et transformation d’un chemin existant. [Inventaire ARCH-001](docs/extensibility_audit.md).
+- [x] Porter la façade autonome de post-traitement : évaluation, validation et transformation d’un chemin existant. [Preuves ABI 1.67](test/benchmarks/reports/postprocess-api-20260921/README.md).
 - [ ] Confirmer la validation Linux globale lorsque WSL sera disponible ; le lot Windows ne prouve pas toutes les plateformes.
 - [ ] VÃ©rifier headers publics/privÃ©s, dÃ©pendances de liaison et sources : une migration de noms ne suffit pas Ã  Ã©liminer un couplage.
 - [ ] Consolider les patterns rÃ©ellement communs derriÃ¨re les contrats existants ; supprimer les variantes remplacÃ©es et leurs appels morts, sans crÃ©er des helpers globaux sans usage commun dÃ©montrÃ©.

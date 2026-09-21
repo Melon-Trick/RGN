@@ -57,6 +57,7 @@ public final class JavaBindingTestSuite {
         JavaSpatialQueriesTest.run();
         JavaRaycastTest.run();
         JavaReachabilityTest.run();
+        JavaPostProcessTest.run();
         JavaTacticalTest.run();
         JavaTrajectoryTrackerTest.run();
         JavaNavigatorTest.run();

@@ -407,6 +407,9 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.inspection_create = &bts_navigation_inspection_create;
     api.constraint_create = &bts_navigation_constraint_create;
     api.constraint_retain = &bts_navigation_constraint_retain;
+    api.spatial_evaluate_segment = &bts_navigation_spatial_evaluate_segment;
+    api.spatial_validate_path = &bts_navigation_spatial_validate_path;
+    api.spatial_process_path = &bts_navigation_spatial_process_path;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;
