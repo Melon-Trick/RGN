@@ -51,8 +51,6 @@
   "native/include/beyond_the_stars/navigation/surface/surface_navigation_provider.h: float maximumProjectionDistance{1.0F};",
   "native/include/beyond_the_stars/navigation/surface/surface_navigation_provider.h: std::size_t maximumEdges{500'000};",
   "native/include/beyond_the_stars/navigation/surface/surface_navigation_provider.h: std::size_t maximumTriangles{100'000};",
-  "native/include/beyond_the_stars/planning/dynamic/navigation_dynamic_replanner.h: std::size_t maximumRepairCandidates{16};",
-  "native/include/beyond_the_stars/planning/dynamic/navigation_dynamic_replanner.h: std::size_t maximumValidatedSegments{64};",
   "native/include/beyond_the_stars/planning/multi_domain/multi_domain_planner.h: std::size_t maximumHighLevelExpansions{1'024};",
   "native/include/beyond_the_stars/planning/multi_domain/multi_domain_planner.h: std::size_t maximumTransitions{4'096};",
   "native/include/beyond_the_stars/planning/tactical/navigation_tactical_data_converter.h: std::size_t maximumEnumeratedVoxels{2'000'000};",

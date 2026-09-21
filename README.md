@@ -108,6 +108,9 @@ an arrival outside the quality policy into a campaign failure. See the
 [retained evidence](test/benchmarks/reports/map-fluidity-20260915/README.md) and
 [commands and limits](tools/editor/README.md#tester-toutes-les-cartes-sans-fenêtre).
 
+Single-Volume route repair, bounded rejoin and complete diagnostics are shared by C++/C/Java.
+See [route repair](docs/route_repair.md).
+
 ## Native package
 
 The native module graph, ownership rules and long-term change protocol are documented in

@@ -26,6 +26,31 @@ int main(int argumentCount, char** arguments) {
     emit("pointer.size", sizeof(void*));
 
     if (!abi17) {
+        BTS_EMIT_OFFSET(BtsNativeApi, volume_repair);
+        BTS_EMIT_OFFSET(BtsNativeApi, replan_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, replan_info);
+        BTS_EMIT_OFFSET(BtsNativeApi, replan_path);
+        BTS_EMIT_OFFSET(BtsNativeApi, replan_message);
+        BTS_EMIT_SIZE(BtsReplanSettings);
+        BTS_EMIT_OFFSET(BtsReplanSettings, struct_size);
+        BTS_EMIT_OFFSET(BtsReplanSettings, struct_version);
+        BTS_EMIT_OFFSET(BtsReplanSettings, maximum_validated_segments);
+        BTS_EMIT_OFFSET(BtsReplanSettings, maximum_repair_candidates);
+        BTS_EMIT_OFFSET(BtsReplanSettings, enable_partial_replan);
+        BTS_EMIT_OFFSET(BtsReplanSettings, reserved);
+        BTS_EMIT_SIZE(BtsReplanInfo);
+        BTS_EMIT_OFFSET(BtsReplanInfo, struct_size);
+        BTS_EMIT_OFFSET(BtsReplanInfo, struct_version);
+        BTS_EMIT_OFFSET(BtsReplanInfo, level);
+        BTS_EMIT_OFFSET(BtsReplanInfo, status);
+        BTS_EMIT_OFFSET(BtsReplanInfo, rejoin_point_index);
+        BTS_EMIT_OFFSET(BtsReplanInfo, validated_segments);
+        BTS_EMIT_OFFSET(BtsReplanInfo, repair_candidates_evaluated);
+        BTS_EMIT_OFFSET(BtsReplanInfo, reused_path_points);
+        BTS_EMIT_OFFSET(BtsReplanInfo, searched_nodes);
+        BTS_EMIT_OFFSET(BtsReplanInfo, has_path);
+        BTS_EMIT_OFFSET(BtsReplanInfo, reserved);
+
         BTS_EMIT_OFFSET(BtsNativeApi, constraint_callbacks);
         BTS_EMIT_OFFSET(BtsNativeApi, provider_info);
         BTS_EMIT_OFFSET(BtsNativeApi, provider_query_capabilities);

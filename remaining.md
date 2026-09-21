@@ -203,7 +203,8 @@ verts (`build/ground-obstacle-padding-{native,java-abi,valgrind,tidy}.log`).
 - [x] Exposer les modificateurs C++/C/Java via les politiques communes, conserver snapshots, builders et filtre historique ; trois domaines, deux sens et pipeline retenu vérifiés. [Preuves](test/benchmarks/reports/modifiers-20260921/README.md).
 - [x] Porter le propriétaire autonome d’occlusion, ses formes et son ledger partagé C/Java ; refus atomiques et captures retenues validés Windows/Linux. [Preuves](test/benchmarks/reports/occlusion-api-20260921/README.md).
 - [x] Exposer les services directs des providers, leurs estimations et oracles retenus ; réutiliser l’oracle natif dans les connexions guidées Java. [Preuves](test/benchmarks/reports/provider-services-20260921/README.md).
-- [ ] Porter la réparation autonome de routes et compléter l’inventaire des services publics (requêtes spatiales, tactique, sémantique, suivi autonome et extensions de providers hôtes), puis auditer les consommateurs. Voir [inventaire ARCH-001](docs/extensibility_audit.md).
+- [x] Porter la réparation autonome mono-Volume, ses budgets, niveaux et diagnostics en C/Java ; corriger la libération des résultats lors des erreurs de callbacks. [Preuves](test/benchmarks/reports/replan-api-20260921/README.md).
+- [ ] Compléter les services spatiaux/tactiques/sémantiques, le suivi autonome et les extensions des providers hôtes, puis auditer les consommateurs. Voir [inventaire ARCH-001](docs/extensibility_audit.md).
 - [ ] Confirmer la validation Linux globale lorsque WSL sera disponible ; le lot Windows ne prouve pas toutes les plateformes.
 - [ ] VÃ©rifier headers publics/privÃ©s, dÃ©pendances de liaison et sources : une migration de noms ne suffit pas Ã  Ã©liminer un couplage.
 - [ ] Consolider les patterns rÃ©ellement communs derriÃ¨re les contrats existants ; supprimer les variantes remplacÃ©es et leurs appels morts, sans crÃ©er des helpers globaux sans usage commun dÃ©montrÃ©.

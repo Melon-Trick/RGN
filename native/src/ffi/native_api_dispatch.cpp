@@ -332,6 +332,11 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.estimate_path = &bts_navigation_estimate_path;
     api.estimate_message = &bts_navigation_estimate_message;
     api.constraint_callbacks = &bts_navigation_constraint_callbacks;
+    api.volume_repair = &bts_navigation_volume_repair;
+    api.replan_destroy = &bts_navigation_replan_destroy;
+    api.replan_info = &bts_navigation_replan_info;
+    api.replan_path = &bts_navigation_replan_path;
+    api.replan_message = &bts_navigation_replan_message;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

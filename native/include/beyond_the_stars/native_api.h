@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 57,
+    BTS_NATIVE_ABI_VERSION_MINOR = 58,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -3440,6 +3440,56 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_estimate_messa
 /** Borrowed callback view; keep the owner alive and serialize its destruction throughout use. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_constraint_callbacks(
     const BtsRetainedConstraint* value, BtsTrajectoryConstraint* output);
+/** ABI 1.58: bounded native repair of single-volume routes; topology/actions are refused. */
+typedef struct BtsNavigationReplan BtsNavigationReplan;
+typedef enum BtsReplanLevel {
+    BTS_REPLAN_LOCAL_AVOIDANCE = 0,
+    BTS_REPLAN_PARTIAL_REPLAN = 1,
+    BTS_REPLAN_FULL_REPLAN = 2,
+    BTS_REPLAN_FAILED = 3
+} BtsReplanLevel;
+typedef struct BtsReplanSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t maximum_validated_segments;
+    uint64_t maximum_repair_candidates;
+    uint32_t enable_partial_replan;
+    uint32_t reserved;
+} BtsReplanSettings;
+#define BTS_REPLAN_SETTINGS_INIT                                                                   \
+    {sizeof(BtsReplanSettings),                                                                    \
+     1,                                                                                            \
+     BTS_CONFIG_PLANNING_REPAIR_MAXIMUM_VALIDATED_SEGMENTS,                                        \
+     BTS_CONFIG_PLANNING_REPAIR_MAXIMUM_REPAIR_CANDIDATES,                                         \
+     BTS_CONFIG_PLANNING_REPAIR_ENABLE_PARTIAL_REPLAN,                                             \
+     0}
+typedef struct BtsReplanInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint32_t level;
+    uint32_t status;
+    uint64_t rejoin_point_index;
+    uint64_t validated_segments;
+    uint64_t repair_candidates_evaluated;
+    uint64_t reused_path_points;
+    uint64_t searched_nodes;
+    uint32_t has_path;
+    uint32_t reserved;
+} BtsReplanInfo;
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_volume_repair(const BtsNavigationVolume* volume,
+                             const BtsNavigationPath* path,
+                             const BtsNavigationPathQuery* query,
+                             const BtsReplanSettings* settings,
+                             BtsNavigationReplan** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_replan_destroy(BtsNavigationReplan* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_replan_info(const BtsNavigationReplan* value, BtsReplanInfo* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_replan_path(const BtsNavigationReplan* value, BtsNavigationPath** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_replan_message(
+    const BtsNavigationReplan* value, char* output, uint64_t capacity, uint64_t* count);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -4240,6 +4290,20 @@ typedef struct BtsNativeApi {
                                                            uint64_t* count);
     BtsNavigationStatus(BTS_NATIVE_CALL* constraint_callbacks)(const BtsRetainedConstraint*,
                                                                BtsTrajectoryConstraint*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* volume_repair)(const BtsNavigationVolume* volume,
+                                                        const BtsNavigationPath* path,
+                                                        const BtsNavigationPathQuery* query,
+                                                        const BtsReplanSettings* settings,
+                                                        BtsNavigationReplan** output);
+    void(BTS_NATIVE_CALL* replan_destroy)(BtsNavigationReplan* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* replan_info)(const BtsNavigationReplan* value,
+                                                      BtsReplanInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* replan_path)(const BtsNavigationReplan* value,
+                                                      BtsNavigationPath** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* replan_message)(const BtsNavigationReplan* value,
+                                                         char* output,
+                                                         uint64_t capacity,
+                                                         uint64_t* count);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

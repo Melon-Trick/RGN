@@ -1,3 +1,15 @@
+## Réparation de routes — ABI 1.58, 21 septembre 2026
+
+Le service natif mono-Volume et les trois budgets/options partagent leurs valeurs
+et leurs diagnostics avec C/Java. Les résultats sont possédés ; les callbacks Java
+en échec libèrent leur résultat avant propagation. Actions et captures de providers
+restent explicitement refusées par ce service mono-Volume.
+[Contrat](route_repair.md), [preuves](../test/benchmarks/reports/replan-api-20260921/README.md).
+
+Suite : services spatiaux/tactiques/sémantiques, suivi autonome et extensions des
+providers hôtes, puis audit des consommateurs. Les limites PUB-001, SEM-001,
+SURF-001, KIN-001 et le comparatif REG-002 restent distincts et ouverts.
+
 ## Services directs des providers — ABI 1.57, 21 septembre 2026
 
 Les métadonnées, capacités, inspection, estimations et oracles retenus passent

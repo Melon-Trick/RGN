@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <cstddef>
@@ -16,9 +17,11 @@ enum class NavigationReplanLevel {
 
 /// Bounded work policy for local validation and partial route repair.
 struct NavigationReplanSettings {
-    std::size_t maximumValidatedSegments{64};
-    std::size_t maximumRepairCandidates{16};
-    bool enablePartialReplan{true};
+    std::size_t maximumValidatedSegments{static_cast<std::size_t>(
+        configuration::defaults::planning::repair::maximumValidatedSegments)};
+    std::size_t maximumRepairCandidates{static_cast<std::size_t>(
+        configuration::defaults::planning::repair::maximumRepairCandidates)};
+    bool enablePartialReplan{configuration::defaults::planning::repair::enablePartialReplan};
 
     [[nodiscard]] bool valid() const noexcept {
         return maximumValidatedSegments > 0 && maximumRepairCandidates > 0;

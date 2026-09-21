@@ -26,6 +26,7 @@
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/engine/persistence/navigation_world_archive.h>
+#include <beyond_the_stars/engine/persistence/world_archive_setup.h>
 #include <beyond_the_stars/engine/plugins/navigation_plugin_host.h>
 #include <beyond_the_stars/engine/registry/compiled_query_pipeline.h>
 #include <beyond_the_stars/engine/registry/navigation_motion_model_registry.h>
@@ -72,6 +73,7 @@
 #include <beyond_the_stars/planning/core/navigation_query_observer.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/dynamic/navigation_dynamic_replanner.h>
+#include <beyond_the_stars/planning/dynamic/replan_setup.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 #include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
 #include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
@@ -90,7 +92,6 @@
 #include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
 #include <beyond_the_stars/world/spatial/spatial_math.h>
 #include <beyond_the_stars/world/streaming/chunk_setup.h>
-#include <beyond_the_stars/engine/persistence/world_archive_setup.h>
 #include <beyond_the_stars/world/streaming/navigation_chunk.h>
 #include <beyond_the_stars/world/streaming/navigation_chunk_builder.h>
 #include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>

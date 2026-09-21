@@ -60,6 +60,9 @@ def audit() -> dict:
         failures.extend(f"Use an import in {path.relative_to(JAVA)}: {name}" for name in matches)
 
     families = (
+        ("planning/dynamic/navigation_dynamic_replanner.h", "query", {
+            "NavigationReplanSettings": ("ReplanConfig", "ReplanSetup", "ReplanSettings"),
+        }, {}),
         ("motion/avoidance/avoidance_settings.h", "avoidance", SETTINGS, {"radius": "shape"}),
         ("motion/models/navigation_motion_model.h", "models", {
             "GroundVehicleMotionSettings": ("GroundVehicleMotionConfig", "GroundVehicleMotionSetup", "GroundVehicleMotionSettings"),
@@ -82,15 +85,19 @@ def audit() -> dict:
         }, {}),
     )
     configurations = {}
-    native_statuses = re.findall(r"^\s+(\w+)\s*,?\s*$", block(
-        source(NATIVE / "planning/core/navigation_pathing_types.h"), "enum class PathStatus {", "};"), re.MULTILINE)
-    expected_statuses = [re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper() for name in native_statuses]
-    java_statuses = re.findall(r"^\s+([A-Z_]+)\s*[,;]?\s*$",
-        source(JAVA / "navigation/query/PathResultStatus.java"), re.MULTILINE)
-    c_statuses = re.findall(r"BTS_PATH_(\w+)\s*=\s*(\d+)", block(
-        header, "typedef enum BtsPathResultStatus {", "} BtsPathResultStatus;"))
-    if java_statuses != expected_statuses or c_statuses != [(name, str(i)) for i, name in enumerate(expected_statuses)]:
-        failures.append("Exact path result statuses differ across C++/C/Java")
+    for native_file, native_enum, java_enum, c_prefix in (
+        ("planning/core/navigation_pathing_types.h", "PathStatus", "PathResultStatus", "BTS_PATH_"),
+        ("planning/dynamic/navigation_dynamic_replanner.h", "NavigationReplanLevel", "ReplanLevel", "BTS_REPLAN_"),
+    ):
+        native_statuses = re.findall(r"^\s+(\w+)\s*,?\s*$", block(
+            source(NATIVE / native_file), f"enum class {native_enum} {{", "};"), re.MULTILINE)
+        expected_statuses = [re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper() for name in native_statuses]
+        java_statuses = re.findall(r"^\s+([A-Z_]+)\s*[,;]?\s*$",
+            source(JAVA / f"navigation/query/{java_enum}.java"), re.MULTILINE)
+        c_statuses = re.findall(c_prefix + r"(\w+)\s*=\s*(\d+)", block(
+            header, f"typedef enum Bts{java_enum} {{", f"}} Bts{java_enum};"))
+        if java_statuses != expected_statuses or c_statuses != [(name, str(i)) for i, name in enumerate(expected_statuses)]:
+            failures.append(f"{native_enum} identities differ across C++/C/Java")
     for native, filename, abi in (("NavigationShape", "navigation_shape.h", "AvoidanceShape"),
                                   ("NavigationTransform", "navigation_transform.h", "PluginTransform")):
         declarations = block(source(NATIVE / "navigation/foundation" / filename), f"struct {native} {{", "[[nodiscard]]")
@@ -159,6 +166,11 @@ def audit() -> dict:
                 native_setters = set(re.findall(r"\b" + setup + r"\s*&\s*(\w+)\s*\(", native_setup))
                 if native_setters != java_fields:
                     failures.append(f"{setup} C++/Java setters differ: {sorted(native_setters ^ java_fields)}")
+            if native == "NavigationReplanSettings":
+                native_setup = source(NATIVE / "planning/dynamic/replan_setup.h")
+                native_setters = set(re.findall(r"\bReplanSetup\s*&\s*(\w+)\s*\(", native_setup))
+                if native_setters != java_fields:
+                    failures.append("ReplanSetup C++/Java setters differ")
             if native == "NavigationChunkBuildSettings":
                 native_setup = source(NATIVE / "world/streaming/chunk_setup.h")
                 native_setters = set(re.findall(r"\bChunkBuildSetup\s*&\s*(\w+)\s*\(", native_setup))

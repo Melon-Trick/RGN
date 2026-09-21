@@ -6,6 +6,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryObserver;
+import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
@@ -42,12 +43,25 @@ public final class NativeQueries {
             request.set(ADDRESS, NativeAbi.ObservedPathQuery.OBSERVER, observer);
             NativeMemory.writeTraversalCosts(
                     request, NativeAbi.ObservedPathQuery.COSTS, query.policy().traversal());
+            T result;
             try {
-                T result = operation.apply(request, arena);
+                result = operation.apply(request, arena);
+            } catch (RuntimeException | Error failure) {
+                policy.rethrowFailure();
+                throw failure;
+            }
+            try {
                 policy.rethrowFailure();
                 return result;
-            } catch (RuntimeException failure) {
-                policy.rethrowFailure();
+            } catch (RuntimeException | Error failure) {
+                // A failed query can still return an owned diagnostic result.
+                if (result instanceof NativeResource resource) {
+                    try {
+                        resource.close();
+                    } catch (RuntimeException | Error cleanupFailure) {
+                        failure.addSuppressed(cleanupFailure);
+                    }
+                }
                 throw failure;
             }
         }

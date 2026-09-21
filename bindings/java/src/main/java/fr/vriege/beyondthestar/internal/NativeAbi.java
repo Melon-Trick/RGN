@@ -2,8 +2,37 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.57. */
+/** Canonical 64-bit memory contract for native ABI 1.58. */
 public final class NativeAbi {
+    public static final class ReplanSettings {
+        private ReplanSettings() {}
+
+        public static final int SIZE = 32;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_VALIDATED_SEGMENTS = 8;
+        public static final long MAXIMUM_REPAIR_CANDIDATES = 16;
+        public static final long ENABLE_PARTIAL_REPLAN = 24;
+        public static final long RESERVED = 28;
+    }
+
+    public static final class ReplanInfo {
+        private ReplanInfo() {}
+
+        public static final int SIZE = 64;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long LEVEL = 8;
+        public static final long STATUS = 12;
+        public static final long REJOIN_POINT_INDEX = 16;
+        public static final long VALIDATED_SEGMENTS = 24;
+        public static final long REPAIR_CANDIDATES_EVALUATED = 32;
+        public static final long REUSED_PATH_POINTS = 40;
+        public static final long SEARCHED_NODES = 48;
+        public static final long HAS_PATH = 56;
+        public static final long RESERVED = 60;
+    }
+
     public static final class ProviderInfo {
         private ProviderInfo() {}
 
@@ -802,7 +831,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 2504;
+        public static final int NATIVE_API = 2544;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -1094,6 +1123,12 @@ public final class NativeAbi {
     }
 
     public static final class Api {
+        public static final long VOLUME_REPAIR = 2504;
+        public static final long REPLAN_DESTROY = 2512;
+        public static final long REPLAN_INFO = 2520;
+        public static final long REPLAN_PATH = 2528;
+        public static final long REPLAN_MESSAGE = 2536;
+
         public static final long CONSTRAINT_CALLBACKS = 2496;
         public static final long PROVIDER_INFO = 2384;
         public static final long PROVIDER_QUERY_CAPABILITIES = 2392;
@@ -2136,6 +2171,30 @@ public final class NativeAbi {
                 entry("BtsPluginTransform.forward", Transform.FORWARD),
                 entry("BtsPluginTransform.up", Transform.UP),
                 entry("BtsNativeApi.constraint_callbacks", Api.CONSTRAINT_CALLBACKS),
+                entry("BtsNativeApi.volume_repair", Api.VOLUME_REPAIR),
+                entry("BtsNativeApi.replan_destroy", Api.REPLAN_DESTROY),
+                entry("BtsNativeApi.replan_info", Api.REPLAN_INFO),
+                entry("BtsNativeApi.replan_path", Api.REPLAN_PATH),
+                entry("BtsNativeApi.replan_message", Api.REPLAN_MESSAGE),
+                entry("BtsReplanSettings.size", ReplanSettings.SIZE),
+                entry("BtsReplanSettings.struct_size", ReplanSettings.STRUCT_SIZE),
+                entry("BtsReplanSettings.struct_version", ReplanSettings.STRUCT_VERSION),
+                entry("BtsReplanSettings.maximum_validated_segments", ReplanSettings.MAXIMUM_VALIDATED_SEGMENTS),
+                entry("BtsReplanSettings.maximum_repair_candidates", ReplanSettings.MAXIMUM_REPAIR_CANDIDATES),
+                entry("BtsReplanSettings.enable_partial_replan", ReplanSettings.ENABLE_PARTIAL_REPLAN),
+                entry("BtsReplanSettings.reserved", ReplanSettings.RESERVED),
+                entry("BtsReplanInfo.size", ReplanInfo.SIZE),
+                entry("BtsReplanInfo.struct_size", ReplanInfo.STRUCT_SIZE),
+                entry("BtsReplanInfo.struct_version", ReplanInfo.STRUCT_VERSION),
+                entry("BtsReplanInfo.level", ReplanInfo.LEVEL),
+                entry("BtsReplanInfo.status", ReplanInfo.STATUS),
+                entry("BtsReplanInfo.rejoin_point_index", ReplanInfo.REJOIN_POINT_INDEX),
+                entry("BtsReplanInfo.validated_segments", ReplanInfo.VALIDATED_SEGMENTS),
+                entry("BtsReplanInfo.repair_candidates_evaluated", ReplanInfo.REPAIR_CANDIDATES_EVALUATED),
+                entry("BtsReplanInfo.reused_path_points", ReplanInfo.REUSED_PATH_POINTS),
+                entry("BtsReplanInfo.searched_nodes", ReplanInfo.SEARCHED_NODES),
+                entry("BtsReplanInfo.has_path", ReplanInfo.HAS_PATH),
+                entry("BtsReplanInfo.reserved", ReplanInfo.RESERVED),
                 entry("BtsNativeApi.provider_info", Api.PROVIDER_INFO),
                 entry("BtsNativeApi.provider_query_capabilities", Api.PROVIDER_QUERY_CAPABILITIES),
                 entry("BtsNativeApi.provider_inspect", Api.PROVIDER_INSPECT),

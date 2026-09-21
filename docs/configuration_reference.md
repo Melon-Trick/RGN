@@ -4,6 +4,9 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 
 | Key | Type | Default | Range | Unit | Class | Description |
 |---|---:|---:|---:|---|---|---|
+| `planning.repair.maximumValidatedSegments` | uint64 | `64` | - | count | setting | Maximum suffix segments validated during local repair. |
+| `planning.repair.maximumRepairCandidates` | uint64 | `16` | - | count | setting | Maximum attempted partial rejoin candidates. |
+| `planning.repair.enablePartialReplan` | bool | `True` | - | bool | setting | Try a bounded partial rejoin before full replanning. |
 | `surface.streaming.maximumLoadedTiles` | uint64 | `256` | - | count | setting | Surface runtime residency maximumLoadedTiles. |
 | `surface.streaming.memoryBudgetBytes` | uint64 | `268435456` | - | bytes | setting | Surface runtime residency memoryBudgetBytes. |
 | `motion.groundVehicle.mass` | float | `1400.0` | - | kg | setting | groundVehicle motion model mass; shared native and Java default. |

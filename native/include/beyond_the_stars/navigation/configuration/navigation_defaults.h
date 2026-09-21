@@ -11,6 +11,12 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace planning::repair {
+inline constexpr std::uint64_t maximumValidatedSegments = BTS_CONFIG_PLANNING_REPAIR_MAXIMUM_VALIDATED_SEGMENTS;
+inline constexpr std::uint64_t maximumRepairCandidates = BTS_CONFIG_PLANNING_REPAIR_MAXIMUM_REPAIR_CANDIDATES;
+inline constexpr bool enablePartialReplan = BTS_CONFIG_PLANNING_REPAIR_ENABLE_PARTIAL_REPLAN != 0;
+} // namespace planning::repair
+
 namespace surface::streaming {
 inline constexpr std::uint64_t maximumLoadedTiles = BTS_CONFIG_SURFACE_STREAMING_MAXIMUM_LOADED_TILES;
 inline constexpr std::uint64_t memoryBudgetBytes = BTS_CONFIG_SURFACE_STREAMING_MEMORY_BUDGET_BYTES;

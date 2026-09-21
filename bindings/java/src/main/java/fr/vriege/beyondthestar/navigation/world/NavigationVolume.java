@@ -1,7 +1,11 @@
 package fr.vriege.beyondthestar.navigation.world;
 
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
+import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeInspection;
@@ -15,6 +19,9 @@ import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryableNavigation;
+import fr.vriege.beyondthestar.navigation.query.ReplanConfig;
+import fr.vriege.beyondthestar.navigation.query.ReplanSetup;
+import fr.vriege.beyondthestar.navigation.query.RouteRepair;
 import fr.vriege.beyondthestar.navigation.scheduler.NavigationScheduler;
 import fr.vriege.beyondthestar.navigation.trajectory.NavigationTrajectory;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
@@ -27,6 +34,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Mutable spatial volume used by direct path queries and trajectory validation.
@@ -43,6 +51,51 @@ import java.util.Objects;
  */
 @SuppressWarnings("exports")
 public final class NavigationVolume extends NativeResource implements InspectableNavigation, QueryableNavigation {
+    /** Repairs a single-volume route through the native bounded replanner.
+     * Provider topology and action boundaries are refused in the returned diagnostic.
+     * @param current original route, never modified
+     * @param query current position, goal and complete query policy
+     * @param config work and escalation limits
+     * @return owned result, including failures and diagnostics */
+    public RouteRepair repair(NavigationPath current, PathQuery query, ReplanConfig config) {
+        Objects.requireNonNull(config, "config");
+        return withBorrowedHandle(volume -> current.borrow(
+                nativeFunctions(),
+                path -> NativeQueries.execute(nativeFunctions(), query, (request, arena) -> {
+                    var limits = NativeMemory.structure(arena, NativeAbi.ReplanSettings.SIZE);
+                    limits.set(
+                            JAVA_LONG,
+                            NativeAbi.ReplanSettings.MAXIMUM_VALIDATED_SEGMENTS,
+                            config.maximumValidatedSegments());
+                    limits.set(
+                            JAVA_LONG,
+                            NativeAbi.ReplanSettings.MAXIMUM_REPAIR_CANDIDATES,
+                            config.maximumRepairCandidates());
+                    limits.set(
+                            JAVA_INT,
+                            NativeAbi.ReplanSettings.ENABLE_PARTIAL_REPLAN,
+                            config.enablePartialReplan() ? 1 : 0);
+                    return NativeHandles.adopt(
+                            nativeFunctions().volumeRepair(volume, path, request, limits, arena),
+                            value -> new RouteRepair(nativeFunctions(), value),
+                            nativeFunctions()::replanDestroy);
+                })));
+    }
+    /** Repairs with shared defaults.
+     * @param current route
+     * @param query current position, goal and policy
+     * @return owned result */
+    public RouteRepair repair(NavigationPath current, PathQuery query) {
+        return repair(current, query, ReplanConfig.defaults());
+    }
+    /** Configures repair without a terminal builder call.
+     * @param current route
+     * @param query current position, goal and policy
+     * @param configure synchronous setup
+     * @return owned result */
+    public RouteRepair repair(NavigationPath current, PathQuery query, Consumer<ReplanSetup> configure) {
+        return repair(current, query, ReplanConfig.configure(configure));
+    }
     /** Creates independently owned temporary occupancy without an admission ledger.
      * @return occupancy owner */
     public NavigationOcclusion occlusion() {

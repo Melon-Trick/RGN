@@ -6,6 +6,18 @@ public final class NavigationDefaults {
 
     private NavigationDefaults() {}
 
+    public static final class Planning {
+        private Planning() {}
+
+        public static final class Repair {
+            public static final long MAXIMUM_VALIDATED_SEGMENTS = 64L;
+            public static final long MAXIMUM_REPAIR_CANDIDATES = 16L;
+            public static final boolean ENABLE_PARTIAL_REPLAN = true;
+
+            private Repair() {}
+        }
+    }
+
     public static final class Surface {
         private Surface() {}
 
