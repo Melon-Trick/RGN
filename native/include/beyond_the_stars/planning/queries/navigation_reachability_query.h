@@ -36,6 +36,10 @@ public:
                 std::span<const Vec3> goals,
                 const QueryOptions& options = {});
     [[nodiscard]] static std::vector<Vec3> samplePath(const Path& path, float spacing);
+    /// Geometric samples, including endpoints. Throws std::length_error if the output quota
+    /// cannot admit the complete result. Does not certify actions or swept-body clearance.
+    [[nodiscard]] static std::vector<Vec3>
+    samplePath(const Path& path, float spacing, std::size_t maximumSamples);
 };
 
 } // namespace beyond_the_stars

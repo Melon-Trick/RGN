@@ -487,6 +487,10 @@ target_link_libraries(beyond-the-stars.raycast-api PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.raycast-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 
+beyond_the_stars_native_test(beyond-the-stars.reachability-contracts reachability_contract_tests.cpp)
+add_test(NAME beyond-the-stars.reachability-sampling COMMAND beyond-the-stars.reachability-contracts sampling)
+set_tests_properties(beyond-the-stars.reachability-sampling PROPERTIES TIMEOUT 5)
+
 beyond_the_stars_native_test(beyond-the-stars.replan-api replan_api_tests.cpp)
 target_include_directories(beyond-the-stars.replan-api PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_link_libraries(beyond-the-stars.replan-api PRIVATE BeyondTheStars::CAPI)

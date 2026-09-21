@@ -406,3 +406,5 @@ Preuves et commandes : [Navigation Studio](tools/editor/README.md),
 - [x] Rejouer les anciens contrats, le corpus externe dans les deux sens et sur gÃ©omÃ©trie modifiÃ©e ; documenter l'intÃ©gration physique et les durÃ©es de vie.
 
 [Preuves ARCH-002 : contrats Windows/Linux, API Java, SDK minimal et audit](test/benchmarks/reports/setup-api-20260915/README.md).
+
+- [x] Refuser les trajets partiels comme preuve d’accessibilité et borner l’échantillonnage géométrique sans blocage dû à la précision. Windows 167/167 ; [preuves](test/benchmarks/reports/reachability-fix-20260921/README.md). Le port ABI suit dans ARCH-001.

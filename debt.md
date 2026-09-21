@@ -1665,3 +1665,5 @@ Lanceur Windows : absence de CMake global reproduite dans PowerShell 5.1, puis
 corrigée par découverte du cache et des outils locaux. Lancement depuis
 `tools/editor`, sans build et avec build neuf ARM64 dans un chemin contenant
 des espaces validés. [Preuves](test/benchmarks/reports/editor-launcher-20260915/README.md).
+
+Lot ARCH-001 du 21 septembre : le service d’accessibilité refuse les succès partiels et son échantillonneur progresse indépendamment de la précision float des positions. Windows 167/167 ; [preuves](test/benchmarks/reports/reachability-fix-20260921/README.md). Le port C/Java reste à terminer.
