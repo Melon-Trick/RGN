@@ -32,12 +32,14 @@ final class JavaArchiveTest {
     private static void runIo() throws IOException {
         var sdk = BeyondTheStars.loadDefault();
         var bounds = new Bounds3(Vec3.ZERO, new Vec3(8, 8, 8));
-        var adjacent = new ChunkBoundary.Adjacent(77, 123);
-        var boundary = new ChunkBoundary(0, 0, 0, BoundaryFace.MINIMUM_X.bit(), true, List.of(adjacent));
         byte[] serialized;
         try (var volume = sdk.createVolume(VolumeConfig.defaults(bounds, 1));
+                var unloaded = sdk.createVolume(VolumeConfig.defaults(bounds, 1));
                 var chunk = sdk.chunk(List.of(volume));
                 var archive = sdk.worldArchive()) {
+            var adjacent = new ChunkBoundary.Adjacent(unloaded.id(), 123);
+            var boundary = new ChunkBoundary(0, 0, 0, BoundaryFace.MINIMUM_X.bit(), true, List.of(adjacent));
+            check(adjacent.volume() != volume.id(), "unloaded neighbour has a distinct identity");
             chunk.boundaries(List.of(boundary));
             check(chunk.boundary(0).equals(boundary), "boundary access");
             try (var decoded = sdk.readChunk(chunk.toBytes(), ChunkLimits.defaults())) {
