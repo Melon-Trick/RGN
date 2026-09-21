@@ -6,6 +6,7 @@ import fr.vriege.beyondthestar.geometry.NavigationShape;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -73,7 +74,7 @@ public final class ContextSteering extends AvoidanceSystem {
                     .contextSteeringAddObstacle(
                             handle(),
                             requireOpenVector(position),
-                            NativeAvoidanceMemory.writeNavigationShape(arena, Objects.requireNonNull(shape)),
+                            NativeGeometry.writeNavigationShape(arena, Objects.requireNonNull(shape)),
                             motion,
                             output);
             return output.get(JAVA_LONG, 0);

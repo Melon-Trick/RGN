@@ -69,6 +69,7 @@ import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.navigation.world.WorldArchiveLimits;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeVersion;
+import fr.vriege.beyondthestar.runtime.RetainedMemoryBudget;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.foreign.Arena;
@@ -192,6 +193,16 @@ public final class BeyondTheStars {
                 },
                 handle -> new NavigationChunk(nativeFunctions, handle),
                 nativeFunctions::chunkDestroy);
+    }
+    /** Creates a shared retained-storage admission ledger.
+     * @param maximumBytes nonnegative limit
+     * @return owned ledger */
+    public RetainedMemoryBudget retainedMemoryBudget(long maximumBytes) {
+        if (maximumBytes < 0) throw new IllegalArgumentException("negative memory budget");
+        return NativeHandles.create(
+                arena -> nativeFunctions.retainedBudgetCreate(maximumBytes, arena),
+                value -> new RetainedMemoryBudget(nativeFunctions, value),
+                nativeFunctions::retainedBudgetDestroy);
     }
     /** Creates a semantic store with bounded path-invalidation history.
      * @param maximumHistory record budget; zero invalidates conservatively

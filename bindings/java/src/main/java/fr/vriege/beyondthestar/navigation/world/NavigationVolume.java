@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.navigation.world;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
@@ -21,6 +22,7 @@ import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
+import fr.vriege.beyondthestar.runtime.RetainedMemoryBudget;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
@@ -41,6 +43,23 @@ import java.util.Objects;
  */
 @SuppressWarnings("exports")
 public final class NavigationVolume extends NativeResource implements InspectableNavigation, QueryableNavigation {
+    /** Creates independently owned temporary occupancy without an admission ledger.
+     * @return occupancy owner */
+    public NavigationOcclusion occlusion() {
+        return occlusion(null);
+    }
+    /** Creates temporary occupancy sharing an optional native ledger.
+     * @param budget ledger, or null for unrestricted admission
+     * @return occupancy owner */
+    public NavigationOcclusion occlusion(RetainedMemoryBudget budget) {
+        return withBorrowedHandle(volume -> NativeHandles.create(
+                arena -> budget == null
+                        ? nativeFunctions().occlusionCreate(volume, MemorySegment.NULL, arena)
+                        : budget.borrow(
+                                nativeFunctions(), value -> nativeFunctions().occlusionCreate(volume, value, arena)),
+                value -> new NavigationOcclusion(nativeFunctions(), value),
+                nativeFunctions()::occlusionDestroy));
+    }
     /** Captures immutable query data that survives mutations and close.
      * @return independently owned provider */
     public NavigationProvider captureProvider() {

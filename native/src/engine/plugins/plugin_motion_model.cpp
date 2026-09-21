@@ -1,8 +1,8 @@
+#include <beyond_the_stars/engine/plugins/plugin_geometry_conversion.h>
 #include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
 #include <beyond_the_stars/motion/models/motion_model_validation.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/plugin_api.h>
 
@@ -16,21 +16,9 @@
 
 namespace beyond_the_stars::plugin_detail {
 namespace {
-Vec3 convert(BtsVec3 v) noexcept {
-    return {v.x, v.y, v.z};
-}
-BtsVec3 convert(Vec3 v) noexcept {
-    return {v.x, v.y, v.z};
-}
 template <class T>
 bool validStructure(const T* v, std::size_t size) noexcept {
     return v && v->struct_size >= size && v->struct_version == 1;
-}
-NavigationTransform convert(BtsPluginTransform value) noexcept {
-    return {convert(value.translation), convert(value.forward), convert(value.up)};
-}
-BtsPluginTransform convert(const NavigationTransform& value) noexcept {
-    return {convert(value.translation), convert(value.forward), convert(value.up)};
 }
 } // namespace
 BtsPluginMotionState convert(const NavigationMotionState& state) noexcept {

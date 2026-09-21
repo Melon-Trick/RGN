@@ -1,3 +1,15 @@
+## Occlusion autonome — ABI 1.56, 21 septembre 2026
+
+Le propriétaire temporaire, son ledger et les primitives partagent leurs contrats
+natifs avec Engine et avoidance ; C/Java conservent leurs durées de vie et refus.
+Windows 160/160, minimal 99/99, Linux ARM64 136/136. Le budget reste local au
+propriétaire ; PUB-001 n’est pas fermé. [Preuves](../test/benchmarks/reports/occlusion-api-20260921/README.md).
+
+Suite courante : métadonnées/inspection/oracle directs des providers, réparation
+autonome de routes, puis revue des services spatiaux, tactiques et sémantiques.
+L’inventaire doit porter sur tous les services publics C++, pas uniquement les
+propriétaires Engine ou les fonctions déjà présentes dans l’ABI.
+
 ## Modificateurs partagés — ABI 1.55, 21 septembre 2026
 
 Le magasin, ses snapshots, son historique et ses politiques sont exposés C/Java.

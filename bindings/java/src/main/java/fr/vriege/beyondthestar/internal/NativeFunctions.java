@@ -21,8 +21,69 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.55. */
+/** Strongly typed downcalls for ABI 1.56. */
 public final class NativeFunctions {
+    private final MethodHandle retainedBudgetCreate;
+
+    public MemorySegment retainedBudgetCreate(long maximumBytes, Arena arena) {
+        return outputHandle(retainedBudgetCreate, "retained_budget_create", arena, maximumBytes);
+    }
+
+    private final MethodHandle retainedBudgetDestroy;
+
+    public void retainedBudgetDestroy(MemorySegment value) {
+        voidCall(retainedBudgetDestroy, value);
+    }
+
+    private final MethodHandle retainedBudgetInfo;
+
+    public void retainedBudgetInfo(MemorySegment value, MemorySegment output) {
+        check(intCall(retainedBudgetInfo, value, output));
+    }
+
+    private final MethodHandle occlusionCreate;
+
+    public MemorySegment occlusionCreate(MemorySegment volume, MemorySegment budget, Arena arena) {
+        return outputHandle(occlusionCreate, "occlusion_create", arena, volume, budget);
+    }
+
+    private final MethodHandle occlusionDestroy;
+
+    public void occlusionDestroy(MemorySegment value) {
+        voidCall(occlusionDestroy, value);
+    }
+
+    private final MethodHandle occlusionUpdate;
+
+    public void occlusionUpdate(MemorySegment value, MemorySegment voxels, long count) {
+        check(intCall(occlusionUpdate, value, voxels, count));
+    }
+
+    private final MethodHandle occlusionUpdateShape;
+
+    public void occlusionUpdateShape(
+            MemorySegment value, MemorySegment shape, MemorySegment transform, long maximumVoxelTests) {
+        check(intCall(occlusionUpdateShape, value, shape, transform, maximumVoxelTests));
+    }
+
+    private final MethodHandle occlusionClear;
+
+    public void occlusionClear(MemorySegment value) {
+        check(intCall(occlusionClear, value));
+    }
+
+    private final MethodHandle occlusionInfo;
+
+    public void occlusionInfo(MemorySegment value, MemorySegment output) {
+        check(intCall(occlusionInfo, value, output));
+    }
+
+    private final MethodHandle occlusionCopyVoxels;
+
+    public void occlusionCopyVoxels(MemorySegment value, MemorySegment output, long capacity, MemorySegment count) {
+        check(intCall(occlusionCopyVoxels, value, output, capacity, count));
+    }
+
     private final MethodHandle modifiersCreate;
 
     public MemorySegment modifiersCreate(long maximumHistory, Arena arena) {
@@ -319,7 +380,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 55;
+    private static final int REQUIRED_ABI_MINOR = 56;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -714,6 +775,18 @@ public final class NativeFunctions {
         chunkDestroy = bind(linker, dispatch, NativeAbi.Api.CHUNK_DESTROY, ofVoid(ADDRESS));
         chunkLoadComplete = bind(linker, dispatch, NativeAbi.Api.CHUNK_LOAD_COMPLETE, ofInt(ADDRESS, ADDRESS));
         streamingCreate = bind(linker, dispatch, NativeAbi.Api.STREAMING_CREATE, ofInt(ADDRESS, ADDRESS));
+        retainedBudgetCreate = bind(linker, dispatch, NativeAbi.Api.RETAINED_BUDGET_CREATE, ofInt(JAVA_LONG, ADDRESS));
+        retainedBudgetDestroy = bind(linker, dispatch, NativeAbi.Api.RETAINED_BUDGET_DESTROY, ofVoid(ADDRESS));
+        retainedBudgetInfo = bind(linker, dispatch, NativeAbi.Api.RETAINED_BUDGET_INFO, ofInt(ADDRESS, ADDRESS));
+        occlusionCreate = bind(linker, dispatch, NativeAbi.Api.OCCLUSION_CREATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        occlusionDestroy = bind(linker, dispatch, NativeAbi.Api.OCCLUSION_DESTROY, ofVoid(ADDRESS));
+        occlusionUpdate = bind(linker, dispatch, NativeAbi.Api.OCCLUSION_UPDATE, ofInt(ADDRESS, ADDRESS, JAVA_LONG));
+        occlusionUpdateShape = bind(
+                linker, dispatch, NativeAbi.Api.OCCLUSION_UPDATE_SHAPE, ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG));
+        occlusionClear = bind(linker, dispatch, NativeAbi.Api.OCCLUSION_CLEAR, ofInt(ADDRESS));
+        occlusionInfo = bind(linker, dispatch, NativeAbi.Api.OCCLUSION_INFO, ofInt(ADDRESS, ADDRESS));
+        occlusionCopyVoxels = bind(
+                linker, dispatch, NativeAbi.Api.OCCLUSION_COPY_VOXELS, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
         modifiersCreate = bind(linker, dispatch, NativeAbi.Api.MODIFIERS_CREATE, ofInt(JAVA_LONG, ADDRESS));
         modifiersDestroy = bind(linker, dispatch, NativeAbi.Api.MODIFIERS_DESTROY, ofVoid(ADDRESS));
         modifiersAdd = bind(linker, dispatch, NativeAbi.Api.MODIFIERS_ADD, ofInt(ADDRESS, ADDRESS, ADDRESS));

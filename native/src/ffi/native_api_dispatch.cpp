@@ -282,6 +282,16 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.surface_load_complete = &bts_surface_load_complete;
     api.volume_capture_provider = &bts_navigation_volume_capture_provider;
     api.provider_volume_view = &bts_navigation_provider_volume_view;
+    api.retained_budget_create = &bts_navigation_retained_budget_create;
+    api.retained_budget_destroy = &bts_navigation_retained_budget_destroy;
+    api.retained_budget_info = &bts_navigation_retained_budget_info;
+    api.occlusion_create = &bts_navigation_occlusion_create;
+    api.occlusion_destroy = &bts_navigation_occlusion_destroy;
+    api.occlusion_update = &bts_navigation_occlusion_update;
+    api.occlusion_update_shape = &bts_navigation_occlusion_update_shape;
+    api.occlusion_clear = &bts_navigation_occlusion_clear;
+    api.occlusion_info = &bts_navigation_occlusion_info;
+    api.occlusion_copy_voxels = &bts_navigation_occlusion_copy_voxels;
     api.modifiers_create = &bts_navigation_modifiers_create;
     api.modifiers_destroy = &bts_navigation_modifiers_destroy;
     api.modifiers_add = &bts_navigation_modifiers_add;

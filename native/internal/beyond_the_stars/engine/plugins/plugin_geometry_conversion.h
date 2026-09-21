@@ -1,4 +1,5 @@
 #pragma once
+#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/plugin_api.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 namespace beyond_the_stars::plugin_detail {
@@ -21,4 +22,10 @@ inline BtsAabb convert(const Aabb& value) noexcept {
     return {convert(value.min), convert(value.max)};
 }
 
+inline NavigationTransform convert(BtsPluginTransform value) noexcept {
+    return {convert(value.translation), convert(value.forward), convert(value.up)};
+}
+inline BtsPluginTransform convert(const NavigationTransform& value) noexcept {
+    return {convert(value.translation), convert(value.forward), convert(value.up)};
+}
 } // namespace beyond_the_stars::plugin_detail

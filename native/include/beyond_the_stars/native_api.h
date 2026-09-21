@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 55,
+    BTS_NATIVE_ABI_VERSION_MINOR = 56,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -3318,6 +3318,47 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_query_policy_r
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_query_policy_evaluate(
     const BtsNavigationQueryPolicy* value, const BtsQueryPolicyContext* context, float* output);
 
+/** ABI 1.56: shared admission ledger and autonomous dynamic voxel ownership.
+ * The ledger admits owner/voxel storage, not all Volume publication scratch or process RSS.
+ * Null budget disables admission. Occlusions retain the Volume and budget state independently.
+ * clear() must succeed for immediate removal confirmation; destruction retains native deferred
+ * cleanup semantics on allocation failure. Serialize operations and destruction of each owner. */
+typedef BtsAvoidanceShape BtsNavigationShape;
+typedef struct BtsRetainedBudget BtsRetainedBudget;
+typedef struct BtsNavigationOcclusion BtsNavigationOcclusion;
+typedef struct BtsRetainedBudgetInfo {
+    uint32_t struct_size, struct_version;
+    uint64_t maximum_bytes, used_bytes;
+} BtsRetainedBudgetInfo;
+typedef struct BtsOcclusionInfo {
+    uint32_t struct_size, struct_version;
+    uint64_t volume_id, voxel_count;
+} BtsOcclusionInfo;
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_retained_budget_create(uint64_t maximum_bytes, BtsRetainedBudget** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_navigation_retained_budget_destroy(BtsRetainedBudget* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_retained_budget_info(const BtsRetainedBudget* value, BtsRetainedBudgetInfo* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_occlusion_create(const BtsNavigationVolume* volume,
+                                const BtsRetainedBudget* budget,
+                                BtsNavigationOcclusion** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_occlusion_destroy(BtsNavigationOcclusion* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_occlusion_update(
+    BtsNavigationOcclusion* value, const BtsInt3* voxels, uint64_t count);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_occlusion_update_shape(BtsNavigationOcclusion* value,
+                                      const BtsNavigationShape* shape,
+                                      const BtsMotionTransform* transform,
+                                      uint64_t maximum_voxel_tests);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_occlusion_clear(BtsNavigationOcclusion* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_occlusion_info(const BtsNavigationOcclusion* value, BtsOcclusionInfo* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_occlusion_copy_voxels(
+    const BtsNavigationOcclusion* value, BtsInt3* output, uint64_t capacity, uint64_t* count);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -4051,6 +4092,30 @@ typedef struct BtsNativeApi {
                                                               BtsNavigationQueryPolicy** output);
     BtsNavigationStatus(BTS_NATIVE_CALL* query_policy_evaluate)(
         const BtsNavigationQueryPolicy* value, const BtsQueryPolicyContext* context, float* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* retained_budget_create)(uint64_t maximum_bytes,
+                                                                 BtsRetainedBudget** output);
+    void(BTS_NATIVE_CALL* retained_budget_destroy)(BtsRetainedBudget* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* retained_budget_info)(const BtsRetainedBudget* value,
+                                                               BtsRetainedBudgetInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* occlusion_create)(const BtsNavigationVolume* volume,
+                                                           const BtsRetainedBudget* budget,
+                                                           BtsNavigationOcclusion** output);
+    void(BTS_NATIVE_CALL* occlusion_destroy)(BtsNavigationOcclusion* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* occlusion_update)(BtsNavigationOcclusion* value,
+                                                           const BtsInt3* voxels,
+                                                           uint64_t count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* occlusion_update_shape)(
+        BtsNavigationOcclusion* value,
+        const BtsNavigationShape* shape,
+        const BtsMotionTransform* transform,
+        uint64_t maximum_voxel_tests);
+    BtsNavigationStatus(BTS_NATIVE_CALL* occlusion_clear)(BtsNavigationOcclusion* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* occlusion_info)(const BtsNavigationOcclusion* value,
+                                                         BtsOcclusionInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* occlusion_copy_voxels)(const BtsNavigationOcclusion* value,
+                                                                BtsInt3* output,
+                                                                uint64_t capacity,
+                                                                uint64_t* count);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

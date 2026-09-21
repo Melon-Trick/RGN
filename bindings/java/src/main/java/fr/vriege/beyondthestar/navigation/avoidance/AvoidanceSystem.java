@@ -7,6 +7,7 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.navigation.steering.SteeringConfig;
 import fr.vriege.beyondthestar.navigation.steering.SteeringSetup;
@@ -98,8 +99,7 @@ public abstract sealed class AvoidanceSystem extends NativeResource permits Orca
     public final void setShape(long agent, NavigationShape shape) {
         Objects.requireNonNull(shape);
         try (Arena arena = Arena.ofConfined()) {
-            nativeFunctions()
-                    .avoidanceSetShape(handle(), agent, NativeAvoidanceMemory.writeNavigationShape(arena, shape));
+            nativeFunctions().avoidanceSetShape(handle(), agent, NativeGeometry.writeNavigationShape(arena, shape));
         }
     }
 

@@ -26,6 +26,31 @@ int main(int argumentCount, char** arguments) {
     emit("pointer.size", sizeof(void*));
 
     if (!abi17) {
+        BTS_EMIT_SIZE(BtsPluginTransform);
+        BTS_EMIT_OFFSET(BtsPluginTransform, translation);
+        BTS_EMIT_OFFSET(BtsPluginTransform, forward);
+        BTS_EMIT_OFFSET(BtsPluginTransform, up);
+        BTS_EMIT_OFFSET(BtsNativeApi, retained_budget_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, retained_budget_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, retained_budget_info);
+        BTS_EMIT_OFFSET(BtsNativeApi, occlusion_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, occlusion_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, occlusion_update);
+        BTS_EMIT_OFFSET(BtsNativeApi, occlusion_update_shape);
+        BTS_EMIT_OFFSET(BtsNativeApi, occlusion_clear);
+        BTS_EMIT_OFFSET(BtsNativeApi, occlusion_info);
+        BTS_EMIT_OFFSET(BtsNativeApi, occlusion_copy_voxels);
+        BTS_EMIT_SIZE(BtsRetainedBudgetInfo);
+        BTS_EMIT_OFFSET(BtsRetainedBudgetInfo, struct_size);
+        BTS_EMIT_OFFSET(BtsRetainedBudgetInfo, struct_version);
+        BTS_EMIT_OFFSET(BtsRetainedBudgetInfo, maximum_bytes);
+        BTS_EMIT_OFFSET(BtsRetainedBudgetInfo, used_bytes);
+        BTS_EMIT_SIZE(BtsOcclusionInfo);
+        BTS_EMIT_OFFSET(BtsOcclusionInfo, struct_size);
+        BTS_EMIT_OFFSET(BtsOcclusionInfo, struct_version);
+        BTS_EMIT_OFFSET(BtsOcclusionInfo, volume_id);
+        BTS_EMIT_OFFSET(BtsOcclusionInfo, voxel_count);
+
         BTS_EMIT_OFFSET(BtsNativeApi, modifiers_create);
         BTS_EMIT_OFFSET(BtsNativeApi, modifiers_destroy);
         BTS_EMIT_OFFSET(BtsNativeApi, modifiers_add);

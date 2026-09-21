@@ -82,6 +82,29 @@ def audit() -> dict:
         }, {}),
     )
     configurations = {}
+    for native, filename, abi in (("NavigationShape", "navigation_shape.h", "AvoidanceShape"),
+                                  ("NavigationTransform", "navigation_transform.h", "PluginTransform")):
+        declarations = block(source(NATIVE / "navigation/foundation" / filename), f"struct {native} {{", "[[nodiscard]]")
+        fields = set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*\{", declarations, re.MULTILINE))
+        java = source(JAVA / f"geometry/{native}.java")
+        components = block(java, f"public record {native}(", ")")
+        java_fields = set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", components))
+        if fields != java_fields:
+            failures.append(f"{native}: geometry fields differ across C++/Java")
+        c_fields = block(header, f"typedef struct Bts{abi} {{", f"}} Bts{abi};")
+        for field in fields:
+            snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
+            if not re.search(r"\b" + snake + r"\s*[,;]", c_fields):
+                failures.append(f"{native}.{field}: missing C field")
+        if native == "NavigationShape":
+            for factory in ("sphere", "capsule", "orientedBox"):
+                if not re.search(r"public\s+static\s+NavigationShape\s+" + factory + r"\s*\(", executable_java(java)):
+                    failures.append(f"NavigationShape: missing factory {factory}")
+        else:
+            setters = set(re.findall(r"public\s+NavigationTransform\s+(\w+)\s*\(", executable_java(java)))
+            if setters != fields:
+                failures.append("NavigationTransform: incomplete fluent placement")
+        configurations[native] = {"java": native, "fields": sorted(fields)}
     modifier_header = source(NATIVE / "engine/world/navigation_modifier_system.h")
     modifier_builder = source(NATIVE / "engine/configuration/modifier_setup.h")
     for native, record, setup in (("NavigationModifierVolume", "ModifierVolume", "ModifierSetup"),

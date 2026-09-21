@@ -1,8 +1,8 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/native_shape.h>
 
 #include "beyond_the_stars/motion/avoidance/avoidance_settings.h"
 #include "beyond_the_stars/motion/avoidance/local_avoidance.h"
-#include "beyond_the_stars/navigation/foundation/navigation_shape.h"
 
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
     #include <beyond_the_stars/motion/avoidance/context_steering.h>
@@ -51,28 +51,6 @@ BtsNavigationStatus specific(BtsAvoidanceSystem* system, F&& operation) {
             return fail(BTS_NAVIGATION_NOT_SUPPORTED,
                         "operation unavailable for this avoidance solver");
     });
-}
-
-std::optional<NavigationShape> shapeOf(const BtsAvoidanceShape* source) {
-    if (!validStructure(source, sizeof(*source)))
-        return std::nullopt;
-    NavigationShape shape;
-    switch (source->type) {
-        case BTS_AVOIDANCE_SPHERE:
-            shape = NavigationShape::sphere(source->radius);
-            break;
-        case BTS_AVOIDANCE_CAPSULE:
-            shape =
-                NavigationShape::capsule(source->radius, source->half_height, convert(source->up));
-            break;
-        case BTS_AVOIDANCE_ORIENTED_BOX:
-            shape = NavigationShape::orientedBox(
-                convert(source->half_extents), convert(source->forward), convert(source->up));
-            break;
-        default:
-            return std::nullopt;
-    }
-    return shape.valid() ? std::optional{shape} : std::nullopt;
 }
 
 std::optional<ContextPairParameters> pairOf(const BtsContextPairParameters* source) {

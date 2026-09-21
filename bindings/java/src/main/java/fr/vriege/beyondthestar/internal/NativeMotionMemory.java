@@ -25,9 +25,8 @@ public final class NativeMotionMemory {
 
     public static void writeState(MemorySegment target, MotionState value) {
         header(target, NativeAbi.MotionState.SIZE);
-        NativeMemory.writeVec3(target, NativeAbi.MotionState.TRANSFORM, value.position());
-        NativeMemory.writeVec3(target, NativeAbi.MotionState.TRANSFORM + 12, value.forward());
-        NativeMemory.writeVec3(target, NativeAbi.MotionState.TRANSFORM + 24, value.up());
+        NativeGeometry.writeTransform(
+                target, NativeAbi.MotionState.TRANSFORM, value.position(), value.forward(), value.up());
         NativeMemory.writeVec3(target, NativeAbi.MotionState.LINEAR_VELOCITY, value.linearVelocity());
         NativeMemory.writeVec3(target, NativeAbi.MotionState.ANGULAR_VELOCITY, value.angularVelocity());
         target.set(JAVA_FLOAT, NativeAbi.MotionState.ENGINE_SPEED_RADIANS, value.engineSpeedRadians());

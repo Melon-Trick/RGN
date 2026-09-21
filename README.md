@@ -1,3 +1,6 @@
+Autonomous dynamic occlusion, shared shapes and retained budgets are available in C++/C/Java.
+See [the ownership contract](docs/dynamic_occlusion.md).
+
 Native modifier snapshots share query policies across Ground, Surface and Volume,
 with retained C/Java ownership. See [the modifier contract](docs/navigation_modifiers.md).
 

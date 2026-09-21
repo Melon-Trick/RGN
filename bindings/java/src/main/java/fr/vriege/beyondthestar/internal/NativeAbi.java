@@ -2,8 +2,35 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.55. */
+/** Canonical 64-bit memory contract for native ABI 1.56. */
 public final class NativeAbi {
+    public static final class Transform {
+        private Transform() {}
+
+        public static final int SIZE = 36;
+        public static final long TRANSLATION = 0, FORWARD = 12, UP = 24;
+    }
+
+    public static final class RetainedBudgetInfo {
+        private RetainedBudgetInfo() {}
+
+        public static final int SIZE = 24;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_BYTES = 8;
+        public static final long USED_BYTES = 16;
+    }
+
+    public static final class OcclusionInfo {
+        private OcclusionInfo() {}
+
+        public static final int SIZE = 24;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long VOLUME_ID = 8;
+        public static final long VOXEL_COUNT = 16;
+    }
+
     public static final class ModifierVolume {
         private ModifierVolume() {}
 
@@ -747,7 +774,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 2304;
+        public static final int NATIVE_API = 2384;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -1039,6 +1066,17 @@ public final class NativeAbi {
     }
 
     public static final class Api {
+        public static final long RETAINED_BUDGET_CREATE = 2304;
+        public static final long RETAINED_BUDGET_DESTROY = 2312;
+        public static final long RETAINED_BUDGET_INFO = 2320;
+        public static final long OCCLUSION_CREATE = 2328;
+        public static final long OCCLUSION_DESTROY = 2336;
+        public static final long OCCLUSION_UPDATE = 2344;
+        public static final long OCCLUSION_UPDATE_SHAPE = 2352;
+        public static final long OCCLUSION_CLEAR = 2360;
+        public static final long OCCLUSION_INFO = 2368;
+        public static final long OCCLUSION_COPY_VOXELS = 2376;
+
         public static final long MODIFIERS_CREATE = 2176;
         public static final long MODIFIERS_DESTROY = 2184;
         public static final long MODIFIERS_ADD = 2192;
@@ -2049,6 +2087,30 @@ public final class NativeAbi {
                 entry("BtsNativeApi.surface_load_complete", Api.SURFACE_LOAD_COMPLETE),
                 entry("BtsNativeApi.volume_capture_provider", Api.VOLUME_CAPTURE_PROVIDER),
                 entry("BtsNativeApi.provider_volume_view", Api.PROVIDER_VOLUME_VIEW),
+                entry("BtsPluginTransform.size", Transform.SIZE),
+                entry("BtsPluginTransform.translation", Transform.TRANSLATION),
+                entry("BtsPluginTransform.forward", Transform.FORWARD),
+                entry("BtsPluginTransform.up", Transform.UP),
+                entry("BtsNativeApi.retained_budget_create", Api.RETAINED_BUDGET_CREATE),
+                entry("BtsNativeApi.retained_budget_destroy", Api.RETAINED_BUDGET_DESTROY),
+                entry("BtsNativeApi.retained_budget_info", Api.RETAINED_BUDGET_INFO),
+                entry("BtsNativeApi.occlusion_create", Api.OCCLUSION_CREATE),
+                entry("BtsNativeApi.occlusion_destroy", Api.OCCLUSION_DESTROY),
+                entry("BtsNativeApi.occlusion_update", Api.OCCLUSION_UPDATE),
+                entry("BtsNativeApi.occlusion_update_shape", Api.OCCLUSION_UPDATE_SHAPE),
+                entry("BtsNativeApi.occlusion_clear", Api.OCCLUSION_CLEAR),
+                entry("BtsNativeApi.occlusion_info", Api.OCCLUSION_INFO),
+                entry("BtsNativeApi.occlusion_copy_voxels", Api.OCCLUSION_COPY_VOXELS),
+                entry("BtsRetainedBudgetInfo.size", RetainedBudgetInfo.SIZE),
+                entry("BtsRetainedBudgetInfo.struct_size", RetainedBudgetInfo.STRUCT_SIZE),
+                entry("BtsRetainedBudgetInfo.struct_version", RetainedBudgetInfo.STRUCT_VERSION),
+                entry("BtsRetainedBudgetInfo.maximum_bytes", RetainedBudgetInfo.MAXIMUM_BYTES),
+                entry("BtsRetainedBudgetInfo.used_bytes", RetainedBudgetInfo.USED_BYTES),
+                entry("BtsOcclusionInfo.size", OcclusionInfo.SIZE),
+                entry("BtsOcclusionInfo.struct_size", OcclusionInfo.STRUCT_SIZE),
+                entry("BtsOcclusionInfo.struct_version", OcclusionInfo.STRUCT_VERSION),
+                entry("BtsOcclusionInfo.volume_id", OcclusionInfo.VOLUME_ID),
+                entry("BtsOcclusionInfo.voxel_count", OcclusionInfo.VOXEL_COUNT),
                 entry("BtsNativeApi.modifiers_create", Api.MODIFIERS_CREATE),
                 entry("BtsNativeApi.modifiers_destroy", Api.MODIFIERS_DESTROY),
                 entry("BtsNativeApi.modifiers_add", Api.MODIFIERS_ADD),

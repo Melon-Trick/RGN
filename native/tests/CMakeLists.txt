@@ -462,3 +462,8 @@ beyond_the_stars_native_test(beyond-the-stars.modifier-api modifier_api_tests.cp
 target_link_libraries(beyond-the-stars.modifier-api PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.modifier-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
+beyond_the_stars_native_test(beyond-the-stars.occlusion-api occlusion_api_tests.cpp)
+target_link_libraries(beyond-the-stars.occlusion-api PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.occlusion-api PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
