@@ -410,3 +410,5 @@ Preuves et commandes : [Navigation Studio](tools/editor/README.md),
 [Preuves ARCH-002 : contrats Windows/Linux, API Java, SDK minimal et audit](test/benchmarks/reports/setup-api-20260915/README.md).
 
 - [x] Refuser les trajets partiels comme preuve d’accessibilité et borner l’échantillonnage géométrique sans blocage dû à la précision. Windows 167/167 ; [preuves](test/benchmarks/reports/reachability-fix-20260921/README.md). Le port ABI 1.62 est également livré dans ARCH-001.
+
+- [x] Projection du tracker bornée avant conversion, quota de un sans division par zéro ; Windows 169/169 et benchmark historique inchangé. [Preuves ARCH-001](test/benchmarks/reports/tracker-projection-20260921/README.md).

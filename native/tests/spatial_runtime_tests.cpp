@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <functional>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -228,6 +229,34 @@ int main() {
                                                   : NavigationTrajectoryTrackingStatus::invalid;
     ok &= require(trackingStatus == NavigationTrajectoryTrackingStatus::retargeted,
                   "trajectory tracking must automatically retarget a moving destination");
+
+    // A valid tiny spacing must be capped before float-to-integer conversion.
+    auto denseTrajectory = NavigationTrajectory::build(trackingPath, *built.volume);
+    NavigationTrajectoryTrackingSettings denseSettings;
+    denseSettings.maximumDeviation = 0.01F;
+    denseSettings.projectionSpacing = std::numeric_limits<float>::min();
+    denseSettings.maximumProjectionSamples = 5;
+    NavigationTrajectoryTracker denseTracker(denseSettings);
+    ok &= require(denseTrajectory
+                      && denseTracker.update(*denseTrajectory.trajectory,
+                                             *built.volume,
+                                             {2.0F, 0.75F, 0.75F},
+                                             {3.25F, 0.75F, 0.75F})
+                             == NavigationTrajectoryTrackingStatus::retargeted
+                      && denseTracker.deviation() < 0.01F,
+                  "tiny projection spacing must sample the interior within its quota");
+
+    denseSettings.maximumProjectionSamples = 1;
+    NavigationTrajectoryTracker singleTracker(denseSettings);
+    ok &= require(denseTrajectory
+                      && singleTracker.update(*denseTrajectory.trajectory,
+                                              *built.volume,
+                                              {0.75F, 0.75F, 0.75F},
+                                              {3.25F, 0.75F, 0.75F})
+                             == NavigationTrajectoryTrackingStatus::retargeted
+                      && singleTracker.projectedDistance() == 0.0F
+                      && singleTracker.deviation() == 0.0F,
+                  "one projection sample must evaluate the start without division by zero");
 
     MultiDomainPlanner planner;
     const auto ground = planner.registerProvider(std::make_shared<BoxProvider>(

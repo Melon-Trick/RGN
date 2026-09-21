@@ -33,13 +33,18 @@ NavigationTrajectoryTracker::update(NavigationTrajectory& trajectory,
     if (!trajectory.validFor(volume))
         return NavigationTrajectoryTrackingStatus::replanRequired;
     const float length = trajectory.length();
-    const std::size_t samples = std::min(
-        settings_.maximumProjectionSamples,
-        std::max<std::size_t>(
-            2, static_cast<std::size_t>(std::ceil(length / settings_.projectionSpacing)) + 1));
+    // Clamp before converting: a valid tiny spacing can overflow the float ratio.
+    const float intervals = std::ceil(length / settings_.projectionSpacing);
+    const std::size_t samples =
+        static_cast<long double>(intervals)
+                >= static_cast<long double>(settings_.maximumProjectionSamples - 1)
+            ? settings_.maximumProjectionSamples
+            : std::min(settings_.maximumProjectionSamples,
+                       std::max<std::size_t>(2, static_cast<std::size_t>(intervals) + 1));
     float bestSquared = std::numeric_limits<float>::infinity();
     for (std::size_t index = 0; index < samples; ++index) {
-        const float selected = length * static_cast<float>(index) / static_cast<float>(samples - 1);
+        const float selected = length * static_cast<float>(index)
+                               / static_cast<float>(std::max<std::size_t>(1, samples - 1));
         const auto sample = trajectory.sample(selected);
         if (!sample)
             continue;

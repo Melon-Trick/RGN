@@ -1667,3 +1667,5 @@ corrigée par découverte du cache et des outils locaux. Lancement depuis
 des espaces validés. [Preuves](test/benchmarks/reports/editor-launcher-20260915/README.md).
 
 Lot ARCH-001 du 21 septembre : le service d’accessibilité refuse les succès partiels et son échantillonneur progresse indépendamment de la précision float des positions. Windows 167/167 ; [preuves](test/benchmarks/reports/reachability-fix-20260921/README.md). Le port C/Java est livré en ABI 1.62, avec [preuves](test/benchmarks/reports/reachability-api-20260921/README.md).
+
+Projection du tracker bornée avant conversion, quota de un sans division par zéro ; Windows 169/169 et benchmark historique inchangé. [Preuves ARCH-001](test/benchmarks/reports/tracker-projection-20260921/README.md).
