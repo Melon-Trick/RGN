@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 58,
+    BTS_NATIVE_ABI_VERSION_MINOR = 59,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -3490,6 +3490,84 @@ bts_navigation_replan_path(const BtsNavigationReplan* value, BtsNavigationPath**
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_replan_message(
     const BtsNavigationReplan* value, char* output, uint64_t capacity, uint64_t* count);
 
+/** ABI 1.59: revisioned semantic areas; captured policies use the shared spatial contract. */
+typedef struct BtsSemanticLayer BtsSemanticLayer;
+typedef struct BtsSemanticSnapshot BtsSemanticSnapshot;
+typedef enum BtsSemanticKind {
+    BTS_SEMANTIC_NONE = 0,
+    BTS_SEMANTIC_DOOR = 1,
+    BTS_SEMANTIC_STAIRS = 2,
+    BTS_SEMANTIC_WATER = 3,
+    BTS_SEMANTIC_ROAD = 4,
+    BTS_SEMANTIC_AIR = 5,
+    BTS_SEMANTIC_VENT = 6,
+    BTS_SEMANTIC_COVER = 7,
+    BTS_SEMANTIC_DANGER = 8,
+    BTS_SEMANTIC_RESTRICTED = 9
+} BtsSemanticKind;
+typedef struct BtsSemanticArea {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t id;
+    BtsAabb bounds;
+    uint64_t action;
+    uint64_t user_data;
+    uint32_t semantic;
+    float traversal_cost_multiplier;
+    int32_t priority;
+    uint32_t blocked;
+} BtsSemanticArea;
+/** No header: bulk output records contain a versioned area and its path point index. */
+typedef struct BtsSemanticAnnotation {
+    uint64_t path_point_index;
+    BtsSemanticArea area;
+} BtsSemanticAnnotation;
+typedef struct BtsSemanticPolicySettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint32_t allowed_semantics_mask;
+    uint32_t allow_blocked_areas;
+} BtsSemanticPolicySettings;
+#define BTS_SEMANTIC_POLICY_SETTINGS_INIT                                                          \
+    {sizeof(BtsSemanticPolicySettings), BTS_NATIVE_STRUCT_VERSION_1, UINT32_MAX, 0}
+/** put: id zero adds; nonzero updates an existing area. No match returns NOT_READY.
+ * Snapshots own coherent generations; policies retain them. resolve/find return NOT_READY
+ * on absence. annotate uses a sizing call (null output, capacity zero); insufficient capacity
+ * returns BUDGET_EXCEEDED without partial writes. All owners require their destroy function. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_semantic_create(BtsSemanticLayer** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_semantic_destroy(BtsSemanticLayer* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_semantic_put(BtsSemanticLayer* value, const BtsSemanticArea* area, uint64_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_semantic_remove(BtsSemanticLayer* value, uint64_t id);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_semantic_clear(BtsSemanticLayer* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_semantic_revision(const BtsSemanticLayer* value, uint64_t* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_semantic_snapshot(const BtsSemanticLayer* value, BtsSemanticSnapshot** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_navigation_semantic_snapshot_destroy(BtsSemanticSnapshot* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_semantic_snapshot_info(
+    const BtsSemanticSnapshot* value, uint64_t* revision, uint64_t* count);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_semantic_snapshot_area(
+    const BtsSemanticSnapshot* value, uint64_t index, BtsSemanticArea* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_semantic_snapshot_find(
+    const BtsSemanticSnapshot* value, uint64_t id, BtsSemanticArea* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_semantic_snapshot_resolve(
+    const BtsSemanticSnapshot* value, const BtsVec3* point, BtsSemanticArea* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_semantic_snapshot_annotate(const BtsSemanticSnapshot* value,
+                                          const BtsNavigationPath* path,
+                                          BtsSemanticAnnotation* output,
+                                          uint64_t capacity,
+                                          uint64_t* count);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_semantic_snapshot_policy(const BtsSemanticSnapshot* value,
+                                        const BtsSemanticPolicySettings* settings,
+                                        BtsNavigationQueryPolicy** output);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -4304,6 +4382,39 @@ typedef struct BtsNativeApi {
                                                          char* output,
                                                          uint64_t capacity,
                                                          uint64_t* count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* semantic_create)(BtsSemanticLayer** output);
+    void(BTS_NATIVE_CALL* semantic_destroy)(BtsSemanticLayer* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* semantic_put)(BtsSemanticLayer* value,
+                                                       const BtsSemanticArea* area,
+                                                       uint64_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* semantic_remove)(BtsSemanticLayer* value, uint64_t id);
+    BtsNavigationStatus(BTS_NATIVE_CALL* semantic_clear)(BtsSemanticLayer* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* semantic_revision)(const BtsSemanticLayer* value,
+                                                            uint64_t* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* semantic_snapshot)(const BtsSemanticLayer* value,
+                                                            BtsSemanticSnapshot** output);
+    void(BTS_NATIVE_CALL* semantic_snapshot_destroy)(BtsSemanticSnapshot* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* semantic_snapshot_info)(const BtsSemanticSnapshot* value,
+                                                                 uint64_t* revision,
+                                                                 uint64_t* count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* semantic_snapshot_area)(const BtsSemanticSnapshot* value,
+                                                                 uint64_t index,
+                                                                 BtsSemanticArea* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* semantic_snapshot_find)(const BtsSemanticSnapshot* value,
+                                                                 uint64_t id,
+                                                                 BtsSemanticArea* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* semantic_snapshot_resolve)(
+        const BtsSemanticSnapshot* value, const BtsVec3* point, BtsSemanticArea* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* semantic_snapshot_annotate)(
+        const BtsSemanticSnapshot* value,
+        const BtsNavigationPath* path,
+        BtsSemanticAnnotation* output,
+        uint64_t capacity,
+        uint64_t* count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* semantic_snapshot_policy)(
+        const BtsSemanticSnapshot* value,
+        const BtsSemanticPolicySettings* settings,
+        BtsNavigationQueryPolicy** output);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

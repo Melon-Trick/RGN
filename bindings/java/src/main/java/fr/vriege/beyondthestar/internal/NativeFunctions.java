@@ -23,6 +23,91 @@ import java.util.List;
 
 /** Strongly typed downcalls for ABI 1.58. */
 public final class NativeFunctions {
+    private final MethodHandle semanticCreate;
+
+    public MemorySegment semanticCreate(Arena arena) {
+        return outputHandle(semanticCreate, "semantic_create", arena);
+    }
+
+    private final MethodHandle semanticDestroy;
+
+    public void semanticDestroy(MemorySegment value) {
+        voidCall(semanticDestroy, value);
+    }
+
+    private final MethodHandle semanticPut;
+
+    public void semanticPut(MemorySegment value, MemorySegment area, MemorySegment output) {
+        check(intCall(semanticPut, value, area, output));
+    }
+
+    private final MethodHandle semanticRemove;
+
+    public void semanticRemove(MemorySegment value, long id) {
+        check(intCall(semanticRemove, value, id));
+    }
+
+    private final MethodHandle semanticClear;
+
+    public void semanticClear(MemorySegment value) {
+        check(intCall(semanticClear, value));
+    }
+
+    private final MethodHandle semanticRevision;
+
+    public void semanticRevision(MemorySegment value, MemorySegment output) {
+        check(intCall(semanticRevision, value, output));
+    }
+
+    private final MethodHandle semanticSnapshot;
+
+    public MemorySegment semanticSnapshot(MemorySegment value, Arena arena) {
+        return outputHandle(semanticSnapshot, "semantic_snapshot", arena, value);
+    }
+
+    private final MethodHandle semanticSnapshotDestroy;
+
+    public void semanticSnapshotDestroy(MemorySegment value) {
+        voidCall(semanticSnapshotDestroy, value);
+    }
+
+    private final MethodHandle semanticSnapshotInfo;
+
+    public void semanticSnapshotInfo(MemorySegment value, MemorySegment revision, MemorySegment count) {
+        check(intCall(semanticSnapshotInfo, value, revision, count));
+    }
+
+    private final MethodHandle semanticSnapshotArea;
+
+    public void semanticSnapshotArea(MemorySegment value, long index, MemorySegment output) {
+        check(intCall(semanticSnapshotArea, value, index, output));
+    }
+
+    private final MethodHandle semanticSnapshotFind;
+
+    public void semanticSnapshotFind(MemorySegment value, long id, MemorySegment output) {
+        check(intCall(semanticSnapshotFind, value, id, output));
+    }
+
+    private final MethodHandle semanticSnapshotResolve;
+
+    public void semanticSnapshotResolve(MemorySegment value, MemorySegment point, MemorySegment output) {
+        check(intCall(semanticSnapshotResolve, value, point, output));
+    }
+
+    private final MethodHandle semanticSnapshotAnnotate;
+
+    public void semanticSnapshotAnnotate(
+            MemorySegment value, MemorySegment path, MemorySegment output, long capacity, MemorySegment count) {
+        check(intCall(semanticSnapshotAnnotate, value, path, output, capacity, count));
+    }
+
+    private final MethodHandle semanticSnapshotPolicy;
+
+    public MemorySegment semanticSnapshotPolicy(MemorySegment value, MemorySegment settings, Arena arena) {
+        return outputHandle(semanticSnapshotPolicy, "semantic_snapshot_policy", arena, value, settings);
+    }
+
     private final MethodHandle volumeRepair;
 
     public MemorySegment volumeRepair(
@@ -503,7 +588,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 58;
+    private static final int REQUIRED_ABI_MINOR = 59;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -899,6 +984,29 @@ public final class NativeFunctions {
         chunkLoadComplete = bind(linker, dispatch, NativeAbi.Api.CHUNK_LOAD_COMPLETE, ofInt(ADDRESS, ADDRESS));
         streamingCreate = bind(linker, dispatch, NativeAbi.Api.STREAMING_CREATE, ofInt(ADDRESS, ADDRESS));
         constraintCallbacks = bind(linker, dispatch, NativeAbi.Api.CONSTRAINT_CALLBACKS, ofInt(ADDRESS, ADDRESS));
+        semanticCreate = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_CREATE, ofInt(ADDRESS));
+        semanticDestroy = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_DESTROY, ofVoid(ADDRESS));
+        semanticPut = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_PUT, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        semanticRemove = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_REMOVE, ofInt(ADDRESS, JAVA_LONG));
+        semanticClear = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_CLEAR, ofInt(ADDRESS));
+        semanticRevision = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_REVISION, ofInt(ADDRESS, ADDRESS));
+        semanticSnapshot = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_SNAPSHOT, ofInt(ADDRESS, ADDRESS));
+        semanticSnapshotDestroy = bind(linker, dispatch, NativeAbi.Api.SEMANTIC_SNAPSHOT_DESTROY, ofVoid(ADDRESS));
+        semanticSnapshotInfo =
+                bind(linker, dispatch, NativeAbi.Api.SEMANTIC_SNAPSHOT_INFO, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        semanticSnapshotArea =
+                bind(linker, dispatch, NativeAbi.Api.SEMANTIC_SNAPSHOT_AREA, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        semanticSnapshotFind =
+                bind(linker, dispatch, NativeAbi.Api.SEMANTIC_SNAPSHOT_FIND, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        semanticSnapshotResolve =
+                bind(linker, dispatch, NativeAbi.Api.SEMANTIC_SNAPSHOT_RESOLVE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        semanticSnapshotAnnotate = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.SEMANTIC_SNAPSHOT_ANNOTATE,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        semanticSnapshotPolicy =
+                bind(linker, dispatch, NativeAbi.Api.SEMANTIC_SNAPSHOT_POLICY, ofInt(ADDRESS, ADDRESS, ADDRESS));
         volumeRepair =
                 bind(linker, dispatch, NativeAbi.Api.VOLUME_REPAIR, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
         replanDestroy = bind(linker, dispatch, NativeAbi.Api.REPLAN_DESTROY, ofVoid(ADDRESS));

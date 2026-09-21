@@ -53,6 +53,7 @@ public final class JavaBindingTestSuite {
         JavaModifiersTest.run();
         JavaOcclusionTest.run();
         JavaProviderServicesTest.run();
+        JavaSemanticsTest.run();
         JavaReplanTest.run();
         JavaQueryOwnershipTest.run();
         JavaArchiveTest.run();

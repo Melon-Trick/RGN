@@ -1,3 +1,16 @@
+## Sémantique partagée — ABI 1.59, 21 septembre 2026
+
+Le filtre historique Volume et la politique spatiale commune délèguent aux mêmes
+règles d'admission et de coût. Les captures figent une génération et les politiques
+C/Java la retiennent sans callback Java par expansion. Priorités, actions, données
+hôtes et annotations gardent leur signification native. Le catalogue fermé des dix
+catégories reste SEM-001 ; cette livraison ne change pas leurs identités.
+[Contrat](docs/semantic_areas.md), [preuves](test/benchmarks/reports/semantic-api-20260921/README.md).
+
+L'[inventaire courant](docs/extensibility_audit.md) remplace ses anciennes suites
+de migrations devenues obsolètes. Restent requêtes spatiales/raycasts/cônes,
+tactique, suivi et extensions des providers hôtes, puis revue des consommateurs.
+
 ## Réparation de routes — ABI 1.58, 21 septembre 2026
 
 Le service natif mono-Volume et les trois budgets/options partagent leurs valeurs

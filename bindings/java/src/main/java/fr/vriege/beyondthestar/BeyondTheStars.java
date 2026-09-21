@@ -56,6 +56,7 @@ import fr.vriege.beyondthestar.navigation.world.NavigationChunk;
 import fr.vriege.beyondthestar.navigation.world.NavigationConnectivity;
 import fr.vriege.beyondthestar.navigation.world.NavigationModifiers;
 import fr.vriege.beyondthestar.navigation.world.NavigationResolution;
+import fr.vriege.beyondthestar.navigation.world.NavigationSemantics;
 import fr.vriege.beyondthestar.navigation.world.NavigationStreaming;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.navigation.world.NavigationWorld;
@@ -203,6 +204,14 @@ public final class BeyondTheStars {
                 arena -> nativeFunctions.retainedBudgetCreate(maximumBytes, arena),
                 value -> new RetainedMemoryBudget(nativeFunctions, value),
                 nativeFunctions::retainedBudgetDestroy);
+    }
+    /** Creates a native area store with retained semantic policies.
+     * @return owned store */
+    public NavigationSemantics semantics() {
+        return NativeHandles.create(
+                nativeFunctions::semanticCreate,
+                value -> new NavigationSemantics(nativeFunctions, value),
+                nativeFunctions::semanticDestroy);
     }
     /** Creates a semantic store with bounded path-invalidation history.
      * @param maximumHistory record budget; zero invalidates conservatively

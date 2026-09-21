@@ -82,6 +82,7 @@
 #include <beyond_the_stars/planning/search/navigation_path_traversal_cost_calculator.h>
 #include <beyond_the_stars/planning/search/navigation_query_filter.h>
 #include <beyond_the_stars/planning/semantic/navigation_semantic.h>
+#include <beyond_the_stars/planning/semantic/semantic_setup.h>
 #include <beyond_the_stars/planning/tactical/navigation_tactical_data_converter.h>
 #include <beyond_the_stars/planning/tactical/navigation_tactical_reasoning.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>

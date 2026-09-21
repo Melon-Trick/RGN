@@ -464,14 +464,21 @@ set_tests_properties(beyond-the-stars.modifier-api PROPERTIES ENVIRONMENT_MODIFI
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 
 beyond_the_stars_native_test(beyond-the-stars.provider-services provider_services_tests.cpp)
+target_include_directories(beyond-the-stars.provider-services PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_link_libraries(beyond-the-stars.provider-services PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.provider-services PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
+beyond_the_stars_native_test(beyond-the-stars.semantic-api semantic_api_tests.cpp)
+target_include_directories(beyond-the-stars.semantic-api PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_link_libraries(beyond-the-stars.semantic-api PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.semantic-api PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
 beyond_the_stars_native_test(beyond-the-stars.replan-api replan_api_tests.cpp)
 target_include_directories(beyond-the-stars.replan-api PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_link_libraries(beyond-the-stars.replan-api PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.replan-api PROPERTIES ENVIRONMENT_MODIFICATION
-    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
-target_include_directories(beyond-the-stars.provider-services PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
-target_link_libraries(beyond-the-stars.provider-services PRIVATE BeyondTheStars::CAPI)
-set_tests_properties(beyond-the-stars.provider-services PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 
 beyond_the_stars_native_test(beyond-the-stars.occlusion-api occlusion_api_tests.cpp)

@@ -2,8 +2,42 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.58. */
+/** Canonical 64-bit memory contract for native ABI 1.59. */
 public final class NativeAbi {
+    public static final class SemanticArea {
+        private SemanticArea() {}
+
+        public static final int SIZE = 72;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long ID = 8;
+        public static final long BOUNDS = 16;
+        public static final long ACTION = 40;
+        public static final long USER_DATA = 48;
+        public static final long SEMANTIC = 56;
+        public static final long TRAVERSAL_COST_MULTIPLIER = 60;
+        public static final long PRIORITY = 64;
+        public static final long BLOCKED = 68;
+    }
+
+    public static final class SemanticAnnotation {
+        private SemanticAnnotation() {}
+
+        public static final int SIZE = 80;
+        public static final long PATH_POINT_INDEX = 0;
+        public static final long AREA = 8;
+    }
+
+    public static final class SemanticPolicySettings {
+        private SemanticPolicySettings() {}
+
+        public static final int SIZE = 16;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long ALLOWED_SEMANTICS_MASK = 8;
+        public static final long ALLOW_BLOCKED_AREAS = 12;
+    }
+
     public static final class ReplanSettings {
         private ReplanSettings() {}
 
@@ -831,7 +865,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 2544;
+        public static final int NATIVE_API = 2656;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
@@ -1123,6 +1157,20 @@ public final class NativeAbi {
     }
 
     public static final class Api {
+        public static final long SEMANTIC_CREATE = 2544;
+        public static final long SEMANTIC_DESTROY = 2552;
+        public static final long SEMANTIC_PUT = 2560;
+        public static final long SEMANTIC_REMOVE = 2568;
+        public static final long SEMANTIC_CLEAR = 2576;
+        public static final long SEMANTIC_REVISION = 2584;
+        public static final long SEMANTIC_SNAPSHOT = 2592;
+        public static final long SEMANTIC_SNAPSHOT_DESTROY = 2600;
+        public static final long SEMANTIC_SNAPSHOT_INFO = 2608;
+        public static final long SEMANTIC_SNAPSHOT_AREA = 2616;
+        public static final long SEMANTIC_SNAPSHOT_FIND = 2624;
+        public static final long SEMANTIC_SNAPSHOT_RESOLVE = 2632;
+        public static final long SEMANTIC_SNAPSHOT_ANNOTATE = 2640;
+        public static final long SEMANTIC_SNAPSHOT_POLICY = 2648;
         public static final long VOLUME_REPAIR = 2504;
         public static final long REPLAN_DESTROY = 2512;
         public static final long REPLAN_INFO = 2520;
@@ -2176,6 +2224,41 @@ public final class NativeAbi {
                 entry("BtsNativeApi.replan_info", Api.REPLAN_INFO),
                 entry("BtsNativeApi.replan_path", Api.REPLAN_PATH),
                 entry("BtsNativeApi.replan_message", Api.REPLAN_MESSAGE),
+                entry("BtsSemanticArea.size", SemanticArea.SIZE),
+                entry("BtsSemanticArea.struct_size", SemanticArea.STRUCT_SIZE),
+                entry("BtsSemanticArea.struct_version", SemanticArea.STRUCT_VERSION),
+                entry("BtsSemanticArea.id", SemanticArea.ID),
+                entry("BtsSemanticArea.bounds", SemanticArea.BOUNDS),
+                entry("BtsSemanticArea.action", SemanticArea.ACTION),
+                entry("BtsSemanticArea.user_data", SemanticArea.USER_DATA),
+                entry("BtsSemanticArea.semantic", SemanticArea.SEMANTIC),
+                entry("BtsSemanticArea.traversal_cost_multiplier", SemanticArea.TRAVERSAL_COST_MULTIPLIER),
+                entry("BtsSemanticArea.priority", SemanticArea.PRIORITY),
+                entry("BtsSemanticArea.blocked", SemanticArea.BLOCKED),
+                entry("BtsSemanticAnnotation.size", SemanticAnnotation.SIZE),
+                entry("BtsSemanticAnnotation.path_point_index", SemanticAnnotation.PATH_POINT_INDEX),
+                entry("BtsSemanticAnnotation.area", SemanticAnnotation.AREA),
+                entry("BtsSemanticPolicySettings.size", SemanticPolicySettings.SIZE),
+                entry("BtsSemanticPolicySettings.struct_size", SemanticPolicySettings.STRUCT_SIZE),
+                entry("BtsSemanticPolicySettings.struct_version", SemanticPolicySettings.STRUCT_VERSION),
+                entry(
+                        "BtsSemanticPolicySettings.allowed_semantics_mask",
+                        SemanticPolicySettings.ALLOWED_SEMANTICS_MASK),
+                entry("BtsSemanticPolicySettings.allow_blocked_areas", SemanticPolicySettings.ALLOW_BLOCKED_AREAS),
+                entry("BtsNativeApi.semantic_create", Api.SEMANTIC_CREATE),
+                entry("BtsNativeApi.semantic_destroy", Api.SEMANTIC_DESTROY),
+                entry("BtsNativeApi.semantic_put", Api.SEMANTIC_PUT),
+                entry("BtsNativeApi.semantic_remove", Api.SEMANTIC_REMOVE),
+                entry("BtsNativeApi.semantic_clear", Api.SEMANTIC_CLEAR),
+                entry("BtsNativeApi.semantic_revision", Api.SEMANTIC_REVISION),
+                entry("BtsNativeApi.semantic_snapshot", Api.SEMANTIC_SNAPSHOT),
+                entry("BtsNativeApi.semantic_snapshot_destroy", Api.SEMANTIC_SNAPSHOT_DESTROY),
+                entry("BtsNativeApi.semantic_snapshot_info", Api.SEMANTIC_SNAPSHOT_INFO),
+                entry("BtsNativeApi.semantic_snapshot_area", Api.SEMANTIC_SNAPSHOT_AREA),
+                entry("BtsNativeApi.semantic_snapshot_find", Api.SEMANTIC_SNAPSHOT_FIND),
+                entry("BtsNativeApi.semantic_snapshot_resolve", Api.SEMANTIC_SNAPSHOT_RESOLVE),
+                entry("BtsNativeApi.semantic_snapshot_annotate", Api.SEMANTIC_SNAPSHOT_ANNOTATE),
+                entry("BtsNativeApi.semantic_snapshot_policy", Api.SEMANTIC_SNAPSHOT_POLICY),
                 entry("BtsReplanSettings.size", ReplanSettings.SIZE),
                 entry("BtsReplanSettings.struct_size", ReplanSettings.STRUCT_SIZE),
                 entry("BtsReplanSettings.struct_version", ReplanSettings.STRUCT_VERSION),

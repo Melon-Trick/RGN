@@ -60,6 +60,9 @@ def audit() -> dict:
         failures.extend(f"Use an import in {path.relative_to(JAVA)}: {name}" for name in matches)
 
     families = (
+        ("planning/semantic/navigation_semantic.h", "world", {
+            "NavigationSemanticPolicySettings": ("SemanticPolicyConfig", "SemanticPolicySetup", "SemanticPolicySettings"),
+        }, {}),
         ("planning/dynamic/navigation_dynamic_replanner.h", "query", {
             "NavigationReplanSettings": ("ReplanConfig", "ReplanSetup", "ReplanSettings"),
         }, {}),
@@ -85,6 +88,30 @@ def audit() -> dict:
         }, {}),
     )
     configurations = {}
+    semantic_header = source(NATIVE / "planning/semantic/navigation_semantic.h")
+    native_semantics = re.findall(r"^\s+(\w+),?$", block(semantic_header, "enum class NavSemantic : std::uint8_t {", "};"), re.MULTILINE)
+    java_semantics = re.findall(r"^\s+([A-Z_]+)[,;]", source(JAVA / "navigation/world/SemanticKind.java"), re.MULTILINE)
+    c_semantics = re.findall(r"BTS_SEMANTIC_(\w+)\s*=\s*(\d+)", block(header, "typedef enum BtsSemanticKind {", "} BtsSemanticKind;"))
+    if java_semantics != [x.upper() for x in native_semantics] or c_semantics != [(x.upper(),str(i)) for i,x in enumerate(native_semantics)]:
+        failures.append("Semantic identities differ across C++/C/Java")
+
+    area_fields = {"id", "bounds"} | set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*(?:\{|;)",
+        block(semantic_header, "struct NavAreaMetadata {", "[[nodiscard]]"), re.MULTILINE))
+    area_java = source(JAVA / "navigation/world/SemanticArea.java")
+    components = block(area_java, "public record SemanticArea(", ")")
+    java_fields = set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", components))
+    java_setup = source(JAVA / "navigation/world/SemanticAreaSetup.java")
+    java_setters = set(re.findall(r"public\s+SemanticAreaSetup\s+(\w+)\s*\(", java_setup))
+    native_setup = source(NATIVE / "planning/semantic/semantic_setup.h")
+    native_setters = set(re.findall(r"\bSemanticAreaSetup\s*&\s*(\w+)\s*\(", native_setup))
+    if area_fields != java_fields or area_fields != java_setters or area_fields != native_setters:
+        failures.append("Semantic area metadata/builders differ across C++/Java")
+    c_area = block(header, "typedef struct BtsSemanticArea {", "} BtsSemanticArea;")
+    for field in area_fields:
+        snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
+        if not re.search(r"\b" + snake + r"\s*[,;]", c_area):
+            failures.append(f"SemanticArea.{field}: missing C field")
+    configurations["NavAreaMetadata"] = {"java": "SemanticArea", "fields": sorted(area_fields)}
     for native_file, native_enum, java_enum, c_prefix in (
         ("planning/core/navigation_pathing_types.h", "PathStatus", "PathResultStatus", "BTS_PATH_"),
         ("planning/dynamic/navigation_dynamic_replanner.h", "NavigationReplanLevel", "ReplanLevel", "BTS_REPLAN_"),
@@ -145,7 +172,7 @@ def audit() -> dict:
         settings = source(NATIVE / settings_header)
         for native, (record, setup, abi) in definitions.items():
             # Policy fields precede the validation methods; initializer wrapping is immaterial.
-            declarations = block(settings, f"struct {native} {{", "[[nodiscard]]")
+            declarations = block(settings, f"struct {native} {{", "\n};").split("[[nodiscard]]", 1)[0]
             fields = set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*(?:\{|;)", declarations, re.MULTILINE))
             record_source = source(JAVA / f"navigation/{package}/{record}.java")
             components = block(record_source, f"public record {record}(", ")")
@@ -159,6 +186,8 @@ def audit() -> dict:
             if setup in {"StreamingSetup", "SurfaceStreamingSetup", "TransitionGenerationSetup", "ResolutionSetup"}:
                 # Full-policy replacement and the retained event sink are creation orchestration.
                 setters -= {"config", "events"}
+            if setup == "SemanticPolicySetup":
+                setters -= {"allowedSemantics"}  # Enum convenience writes the same raw mask.
             if java_fields != setters:
                 failures.append(f"{setup} setters differ from {record}: {sorted(java_fields ^ setters)}")
             if package == "models":
@@ -177,6 +206,7 @@ def audit() -> dict:
                 if native_setters != java_fields:
                     failures.append("ChunkBuildSetup C++/Java setters differ")
             native_builders = {
+                "SemanticPolicySetup": "planning/semantic/semantic_setup.h",
                 "SurfaceStreamingSetup": "engine/configuration/surface_streaming_setup.h",
                 "ResolutionSetup": "engine/configuration/resolution_setup.h",
                 "TransitionGenerationSetup": "planning/multi_domain/navigation_transition_setup.h",

@@ -1,13 +1,16 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/planning/core/navigation_query_policy.h>
 #include <beyond_the_stars/planning/search/navigation_path_traversal_cost_calculator.h>
 #include <beyond_the_stars/planning/search/navigation_query_filter.h>
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <shared_mutex>
+#include <utility>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -73,6 +76,8 @@ public:
     [[nodiscard]] std::vector<NavAreaMatch> areas() const;
     [[nodiscard]] std::vector<NavigationPathAnnotation> annotate(const Path& path) const;
     [[nodiscard]] std::uint64_t revision() const noexcept;
+    /// Copies one coherent generation; later edits never affect the returned capture.
+    [[nodiscard]] std::shared_ptr<const NavigationSemanticLayer> snapshot() const;
 
 private:
     mutable std::shared_mutex mutex_;
@@ -87,18 +92,28 @@ struct NavigationSemanticPolicySettings {
     bool allowBlockedAreas{};
 };
 
-/// Query filter/cost policy backed by a non-owning semantic layer.
+/// Destination-sampled filter/cost shared by every domain. The borrowed constructor retains
+/// historical live-layer behavior; use a snapshot for queued or concurrent queries.
 class NavigationSemanticPolicy final : public NavigationQueryFilter,
-                                       public NavigationPathTraversalCostCalculator {
+                                       public NavigationPathTraversalCostCalculator,
+                                       public NavigationQueryPolicy {
 public:
     explicit NavigationSemanticPolicy(const NavigationSemanticLayer& layer,
                                       NavigationSemanticPolicySettings settings = {}) noexcept
         : layer_(&layer), settings_(settings) {}
+    explicit NavigationSemanticPolicy(std::shared_ptr<const NavigationSemanticLayer> layer,
+                                      NavigationSemanticPolicySettings settings = {}) noexcept
+        : owner_(std::move(layer)), layer_(owner_.get()), settings_(settings) {}
 
     [[nodiscard]] bool allow(const Volume& volume, Int3 from, Int3 to) const noexcept override;
     [[nodiscard]] float cost(const Volume& volume, Int3 from, Int3 to) const noexcept override;
+    [[nodiscard]] QueryPolicyOperations operations() const noexcept override;
+    [[nodiscard]] float evaluate(const QueryPolicyContext& context) const override;
 
 private:
+    [[nodiscard]] bool allowed(Vec3 point) const;
+    [[nodiscard]] float multiplier(Vec3 point) const;
+    std::shared_ptr<const NavigationSemanticLayer> owner_;
     const NavigationSemanticLayer* layer_{};
     NavigationSemanticPolicySettings settings_{};
 };

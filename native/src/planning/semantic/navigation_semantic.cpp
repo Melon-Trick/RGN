@@ -1,5 +1,6 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_query_policy.h>
 #include <beyond_the_stars/planning/semantic/navigation_semantic.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
@@ -8,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <shared_mutex>
@@ -110,16 +112,35 @@ std::uint64_t NavigationSemanticLayer::revision() const noexcept {
     }
 }
 
+std::shared_ptr<const NavigationSemanticLayer> NavigationSemanticLayer::snapshot() const {
+    auto result = std::make_shared<NavigationSemanticLayer>();
+    std::shared_lock lock(mutex_);
+    result->areas_ = areas_;
+    result->nextId_ = nextId_;
+    result->revision_ = revision_;
+    return result;
+}
+
+bool NavigationSemanticPolicy::allowed(Vec3 point) const {
+    if (!layer_)
+        return false;
+    const auto match = layer_->resolve(point);
+    if (!match)
+        return true;
+    return (!match->metadata.blocked || settings_.allowBlockedAreas)
+           && (settings_.allowedSemanticsMask & semanticBit(match->metadata.semantic)) != 0;
+}
+
+float NavigationSemanticPolicy::multiplier(Vec3 point) const {
+    if (!layer_)
+        return std::numeric_limits<float>::infinity();
+    const auto match = layer_->resolve(point);
+    return match ? match->metadata.traversalCostMultiplier : 1.F;
+}
+
 bool NavigationSemanticPolicy::allow(const Volume& volume, Int3, Int3 to) const noexcept {
     try {
-        if (!layer_)
-            return false;
-        const auto match = layer_->resolve(volume.voxelCenter(to));
-        if (!match)
-            return true;
-        if (match->metadata.blocked && !settings_.allowBlockedAreas)
-            return false;
-        return (settings_.allowedSemanticsMask & semanticBit(match->metadata.semantic)) != 0;
+        return allowed(volume.voxelCenter(to));
     } catch (...) {
         return false;
     }
@@ -128,13 +149,27 @@ bool NavigationSemanticPolicy::allow(const Volume& volume, Int3, Int3 to) const 
 float NavigationSemanticPolicy::cost(const Volume& volume, Int3 from, Int3 to) const noexcept {
     const float base = distance(volume.voxelCenter(from), volume.voxelCenter(to));
     try {
-        if (!layer_)
-            return std::numeric_limits<float>::infinity();
-        const auto match = layer_->resolve(volume.voxelCenter(to));
-        return match ? base * match->metadata.traversalCostMultiplier : base;
+        return base * multiplier(volume.voxelCenter(to));
     } catch (...) {
         return std::numeric_limits<float>::infinity();
     }
+}
+
+QueryPolicyOperations NavigationSemanticPolicy::operations() const noexcept {
+    return queryPolicyOperation(QueryPolicyOperation::filter)
+           | queryPolicyOperation(QueryPolicyOperation::traversalCost);
+}
+
+float NavigationSemanticPolicy::evaluate(const QueryPolicyContext& context) const {
+    switch (context.operation) {
+        case QueryPolicyOperation::filter:
+            return allowed(context.to) ? 1.F : 0.F;
+        case QueryPolicyOperation::traversalCost:
+            return context.defaultValue * multiplier(context.to);
+        case QueryPolicyOperation::heuristic:
+            return context.defaultValue;
+    }
+    return context.defaultValue;
 }
 
 } // namespace beyond_the_stars

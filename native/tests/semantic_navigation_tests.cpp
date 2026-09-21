@@ -1,3 +1,4 @@
+#include <utility>
 #include <beyond_the_stars/navigation/navigation.h>
 
 #include <cstdlib>
@@ -66,6 +67,24 @@ int main() {
     for (const NavigationPathCorridorSample& sample : detour.path.corridor)
         ok &= require(!central.contains(sample.center),
                       "the complete corridor must avoid costly semantic space");
+
+    QueryOptions shared = weighted;
+    shared.policies.queryFilter.reset();
+    shared.policies.traversalCostCalculator.reset();
+    shared.customPolicy(std::make_shared<NavigationSemanticPolicy>(semantics.snapshot()));
+    Vec3 from{-3.5F, 0.5F, 0.5F}, to{3.5F, 0.5F, 0.5F};
+    for (int direction = 0; direction < 2; ++direction) {
+        const auto legacy = NavigationPlanner::findPath(*built.volume, from, to, weighted);
+        const auto unified = NavigationPlanner::findPath(*built.volume, from, to, shared);
+        ok &= require(legacy && unified && legacy.path.cost == unified.path.cost
+                          && legacy.path.points.size() == unified.path.points.size(),
+                      "shared semantic policy must preserve legacy detour and cost");
+        if (legacy.path.points.size() == unified.path.points.size())
+            for (std::size_t i = 0; i < legacy.path.points.size(); ++i)
+                ok &= require(legacy.path.points[i].position == unified.path.points[i].position,
+                              "shared semantic post-processing must preserve every legacy point");
+        std::swap(from, to);
+    }
 
     NavAreaMetadata restricted;
     restricted.semantic = NavSemantic::restricted;

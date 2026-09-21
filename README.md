@@ -109,7 +109,8 @@ an arrival outside the quality policy into a campaign failure. See the
 [commands and limits](tools/editor/README.md#tester-toutes-les-cartes-sans-fenêtre).
 
 Single-Volume route repair, bounded rejoin and complete diagnostics are shared by C++/C/Java.
-See [route repair](docs/route_repair.md).
+See [route repair](docs/route_repair.md). Priority-based semantic areas also expose
+[shared native policies and annotations](docs/semantic_areas.md).
 
 ## Native package
 
