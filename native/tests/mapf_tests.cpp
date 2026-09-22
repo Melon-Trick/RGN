@@ -321,8 +321,10 @@ void corpus(const std::filesystem::path& source, const std::filesystem::path& ou
     // Retained successful cases may not regress into a quota/no-path refusal.
     // Previously refused cases may improve without changing these expectations.
     constexpr auto dungeon = std::to_array<std::pair<int, std::size_t>>({{0, 1},
+                                                                         {0, 2},
                                                                          {0, 4},
                                                                          {0, 6},
+                                                                         {0, 7},
                                                                          {0, 10},
                                                                          {1, 0},
                                                                          {1, 1},
@@ -334,9 +336,12 @@ void corpus(const std::filesystem::path& source, const std::filesystem::path& ou
                                                                          {1, 10},
                                                                          {1, 11}});
     constexpr auto undulating = std::to_array<std::pair<int, std::size_t>>({{0, 0},
+                                                                            {0, 1},
                                                                             {0, 5},
                                                                             {0, 6},
+                                                                            {0, 9},
                                                                             {0, 10},
+                                                                            {0, 11},
                                                                             {1, 0},
                                                                             {1, 1},
                                                                             {1, 2},

@@ -16,8 +16,10 @@
 #include <new>
 #include <optional>
 #include <queue>
+#include <set>
 #include <span>
 #include <stdexcept>
+#include <tuple>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -39,6 +41,18 @@ struct Move {
 };
 struct Constraint {
     std::size_t agent{}, from{}, portal{absent}, begin{};
+};
+struct ConstraintLess {
+    bool operator()(const Constraint& a, const Constraint& b) const {
+        return std::tie(a.agent, a.from, a.portal, a.begin)
+               < std::tie(b.agent, b.from, b.portal, b.begin);
+    }
+};
+struct ConstraintSetLess {
+    bool operator()(const std::vector<Constraint>& a, const std::vector<Constraint>& b) const {
+        return std::lexicographical_compare(
+            a.begin(), a.end(), b.begin(), b.end(), ConstraintLess{});
+    }
 };
 struct Retention {
     std::size_t used{}, maximum{};
@@ -320,6 +334,10 @@ public:
                             TreeGreater>
             open;
         open.push(std::move(root));
+        // Constraint order does not change admissible schedules. Retain canonical
+        // sets, including exhausted branches, so each is admitted at most once.
+        std::set<std::vector<Constraint>, ConstraintSetLess> seen;
+        seen.emplace();
         info.highLevelNodes = 1;
         while (!open.empty()) {
             check();
@@ -361,11 +379,20 @@ public:
             ++info.conflicts;
             for (const auto& [agent, move] : {std::pair{collision->a, collision->first},
                                               std::pair{collision->b, collision->second}}) {
+                auto constraints = current->constraints;
+                const Constraint extra{agent, move.from, move.portal, move.begin};
+                constraints.insert(
+                    std::lower_bound(
+                        constraints.begin(), constraints.end(), extra, ConstraintLess{}),
+                    extra);
+                if (seen.contains(constraints))
+                    continue;
                 if (info.highLevelNodes >= settings.maximumHighLevelNodes)
                     throw Failure(PathStatus::budgetExceeded);
+                seen.insert(constraints);
                 auto child = std::make_shared<TreeNode>(*current);
                 child->serial = info.highLevelNodes++;
-                child->constraints.push_back({agent, move.from, move.portal, move.begin});
+                child->constraints = std::move(constraints);
                 const auto replacement = path(agent, child->constraints);
                 if (!replacement)
                     continue;
