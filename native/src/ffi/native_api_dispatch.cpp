@@ -438,6 +438,15 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.reservations_reserve = &bts_navigation_reservations_reserve;
     api.reservations_info = &bts_navigation_reservations_info;
     api.reservations_schedule = &bts_navigation_reservations_schedule;
+    api.incremental_create = &bts_navigation_incremental_create;
+    api.incremental_destroy = &bts_navigation_incremental_destroy;
+    api.incremental_refresh = &bts_navigation_incremental_refresh;
+    api.incremental_find = &bts_navigation_incremental_find;
+    api.incremental_flow = &bts_navigation_incremental_flow;
+    api.incremental_info = &bts_navigation_incremental_info;
+    api.flow_destroy = &bts_navigation_flow_destroy;
+    api.flow_info = &bts_navigation_flow_info;
+    api.flow_copy_entries = &bts_navigation_flow_copy_entries;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

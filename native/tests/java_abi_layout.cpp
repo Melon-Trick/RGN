@@ -26,6 +26,41 @@ int main(int argumentCount, char** arguments) {
     emit("pointer.size", sizeof(void*));
 
     if (!abi17) {
+        BTS_EMIT_SIZE(BtsIncrementalSettings);
+        BTS_EMIT_OFFSET(BtsIncrementalSettings, struct_size);
+        BTS_EMIT_OFFSET(BtsIncrementalSettings, struct_version);
+        BTS_EMIT_OFFSET(BtsIncrementalSettings, maximum_nodes);
+        BTS_EMIT_OFFSET(BtsIncrementalSettings, maximum_portals);
+        BTS_EMIT_OFFSET(BtsIncrementalSettings, maximum_expansions);
+        BTS_EMIT_SIZE(BtsIncrementalInfo);
+        BTS_EMIT_OFFSET(BtsIncrementalInfo, struct_size);
+        BTS_EMIT_OFFSET(BtsIncrementalInfo, struct_version);
+        BTS_EMIT_OFFSET(BtsIncrementalInfo, status);
+        BTS_EMIT_OFFSET(BtsIncrementalInfo, reserved);
+        BTS_EMIT_OFFSET(BtsIncrementalInfo, generation);
+        BTS_EMIT_OFFSET(BtsIncrementalInfo, goal);
+        BTS_EMIT_OFFSET(BtsIncrementalInfo, node_count);
+        BTS_EMIT_OFFSET(BtsIncrementalInfo, portal_count);
+        BTS_EMIT_OFFSET(BtsIncrementalInfo, expanded_nodes);
+        BTS_EMIT_OFFSET(BtsIncrementalInfo, reused_nodes);
+        BTS_EMIT_OFFSET(BtsIncrementalInfo, queued_nodes);
+        BTS_EMIT_SIZE(BtsFlowEntry);
+        BTS_EMIT_OFFSET(BtsFlowEntry, node);
+        BTS_EMIT_OFFSET(BtsFlowEntry, next);
+        BTS_EMIT_OFFSET(BtsFlowEntry, cost);
+        BTS_EMIT_OFFSET(BtsFlowEntry, direction);
+        BTS_EMIT_OFFSET(BtsFlowEntry, reachable);
+        BTS_EMIT_OFFSET(BtsFlowEntry, portal_index);
+        BTS_EMIT_OFFSET(BtsNativeApi, incremental_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, incremental_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, incremental_refresh);
+        BTS_EMIT_OFFSET(BtsNativeApi, incremental_find);
+        BTS_EMIT_OFFSET(BtsNativeApi, incremental_flow);
+        BTS_EMIT_OFFSET(BtsNativeApi, incremental_info);
+        BTS_EMIT_OFFSET(BtsNativeApi, flow_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, flow_info);
+        BTS_EMIT_OFFSET(BtsNativeApi, flow_copy_entries);
+
         BTS_EMIT_SIZE(BtsCongestionSettings);
         BTS_EMIT_OFFSET(BtsCongestionSettings, struct_size);
         BTS_EMIT_OFFSET(BtsCongestionSettings, struct_version);

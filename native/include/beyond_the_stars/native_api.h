@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 71,
+    BTS_NATIVE_ABI_VERSION_MINOR = 72,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4222,6 +4222,38 @@ BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_batch_destroy(BtsPathBatch*);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_ground_capture_provider(const BtsGroundNavigation*, BtsNavigationProvider**);
 
+/** ABI 1.72: coarse reverse LPA* and flow fields. Status in info uses BTS_PATH_* values.
+ * Fine paths/body clearance remain the responsibility of the domain query. */
+typedef struct BtsNavigationIncremental BtsNavigationIncremental;
+typedef struct BtsNavigationFlowField BtsNavigationFlowField;
+typedef struct BtsIncrementalSettings {
+    uint32_t struct_size, struct_version;
+    uint64_t maximum_nodes, maximum_portals, maximum_expansions;
+} BtsIncrementalSettings;
+#define BTS_INCREMENTAL_SETTINGS_INIT {sizeof(BtsIncrementalSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_NODES, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_PORTALS, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_EXPANSIONS}
+typedef struct BtsIncrementalInfo {
+    uint32_t struct_size, struct_version, status, reserved;
+    uint64_t generation, goal, node_count, portal_count, expanded_nodes, reused_nodes, queued_nodes;
+} BtsIncrementalInfo;
+#define BTS_INCREMENTAL_INFO_INIT {sizeof(BtsIncrementalInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+typedef struct BtsFlowEntry {
+    uint64_t node, next;
+    double cost;
+    BtsVec3 direction;
+    uint32_t reachable;
+    uint64_t portal_index;
+} BtsFlowEntry;
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_incremental_create(const BtsNavigationConnectivityGraph* graph, const BtsIncrementalSettings* settings, BtsNavigationIncremental** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_incremental_destroy(BtsNavigationIncremental* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_incremental_refresh(BtsNavigationIncremental* value, uint64_t goal, BtsIncrementalInfo* info);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_incremental_find(BtsNavigationIncremental* value, uint64_t start, BtsNavigationCoarseRoute** route, BtsIncrementalInfo* info);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_incremental_flow(BtsNavigationIncremental* value, BtsNavigationFlowField** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_incremental_info(const BtsNavigationIncremental* value, BtsIncrementalInfo* info);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_flow_destroy(BtsNavigationFlowField* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_flow_info(const BtsNavigationFlowField* value, BtsIncrementalInfo* info);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_flow_copy_entries(const BtsNavigationFlowField* value, uint64_t first, uint64_t count, BtsFlowEntry* output);
+
 /** ABI 1.71: congestion snapshots and continuous spherical space-time reservations.
  * Reserve the complete occupancy schedule, including waits and goal dwell. Reservations
  * do not certify terrain collision or execution; invalidate them when the world/frame changes. */
@@ -5368,6 +5400,16 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* reservations_reserve)(BtsReservations* value, uint64_t revision, uint64_t agent, float radius, const BtsTimedPoint* points, uint64_t count, BtsReservationConflict* output);
     BtsNavigationStatus(BTS_NATIVE_CALL* reservations_info)(const BtsReservations* value, BtsReservationInfo* output);
     BtsNavigationStatus(BTS_NATIVE_CALL* reservations_schedule)(BtsReservations* value, uint64_t revision, uint64_t agent, float radius, const BtsTimedPoint* points, uint64_t count, BtsTimedPoint* scheduled, uint64_t capacity, uint64_t* scheduled_count, double* delay_seconds, uint64_t* attempts, BtsReservationConflict* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* incremental_create)(const BtsNavigationConnectivityGraph* graph, const BtsIncrementalSettings* settings, BtsNavigationIncremental** output);
+    void(BTS_NATIVE_CALL* incremental_destroy)(BtsNavigationIncremental* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* incremental_refresh)(BtsNavigationIncremental* value, uint64_t goal, BtsIncrementalInfo* info);
+    BtsNavigationStatus(BTS_NATIVE_CALL* incremental_find)(BtsNavigationIncremental* value, uint64_t start, BtsNavigationCoarseRoute** route, BtsIncrementalInfo* info);
+    BtsNavigationStatus(BTS_NATIVE_CALL* incremental_flow)(BtsNavigationIncremental* value, BtsNavigationFlowField** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* incremental_info)(const BtsNavigationIncremental* value, BtsIncrementalInfo* info);
+    void(BTS_NATIVE_CALL* flow_destroy)(BtsNavigationFlowField* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* flow_info)(const BtsNavigationFlowField* value, BtsIncrementalInfo* info);
+    BtsNavigationStatus(BTS_NATIVE_CALL* flow_copy_entries)(const BtsNavigationFlowField* value, uint64_t first, uint64_t count, BtsFlowEntry* output);
+
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

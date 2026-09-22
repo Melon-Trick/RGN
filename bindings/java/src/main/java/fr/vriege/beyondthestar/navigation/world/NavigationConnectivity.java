@@ -15,6 +15,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /** Native coarse graph with geometric or explicit directed portals. Serialize compound inspection
  * with rebuild/clear; each operation sees a native generation, but separate calls can see different
@@ -27,6 +28,23 @@ public final class NavigationConnectivity extends NativeResource {
      * @hidden */
     public NavigationConnectivity(NativeFunctions runtime, MemorySegment handle) {
         super(runtime, handle);
+    }
+
+    /** @param configure fluent native limits @return retained LPA* service */
+    public IncrementalRoutes incremental(Consumer<IncrementalSetup> configure) {
+        return incremental(IncrementalConfig.configure(configure));
+    }
+    /** @param config native limits @return retained LPA* service */
+    public IncrementalRoutes incremental(IncrementalConfig config) {
+        try (var arena = Arena.ofConfined()) {
+            var settings = NativeMemory.structure(arena, NativeAbi.IncrementalSettings.SIZE);
+            settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_NODES, config.maximumNodes());
+            settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_PORTALS, config.maximumPortals());
+            settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_EXPANSIONS, config.maximumExpansions());
+            var out = arena.allocate(ADDRESS);
+            nativeFunctions().incrementalCreate(handle(), settings, out);
+            return new IncrementalRoutes(nativeFunctions(), out.get(ADDRESS, 0));
+        }
     }
 
     @Override

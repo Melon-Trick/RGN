@@ -284,3 +284,6 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `volume.chunkBuild.workerCount` | uint64 | `0` | - | count | setting | Native chunkBuild workerCount; shared host default. |
 | `volume.resolution.maximumRegions` | uint64 | `1024` | - | count | setting | Native resolution maximumRegions; shared host default. |
 | `volume.resolution.maximumConnectionGap` | float | `0.001` | - | world | setting | Native resolution maximumConnectionGap; shared host default. |
+| `pathfinding.incremental.maximumNodes` | uint64 | `65536` | 1 .. 1000000000 | count | soft_limit | Maximum retained coarse nodes, checked before snapshot copying. |
+| `pathfinding.incremental.maximumPortals` | uint64 | `262144` | 1 .. 1000000000 | count | soft_limit | Maximum retained directed portals, checked before snapshot copying. |
+| `pathfinding.incremental.maximumExpansions` | uint64 | `65536` | 1 .. 1000000000 | count | soft_limit | Maximum LPA repair expansions per call; unfinished state is retained. |

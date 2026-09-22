@@ -398,6 +398,14 @@ public final class NavigationDefaults {
 
             private Kinematic() {}
         }
+
+        public static final class Incremental {
+            public static final long MAXIMUM_NODES = 65_536L;
+            public static final long MAXIMUM_PORTALS = 262_144L;
+            public static final long MAXIMUM_EXPANSIONS = 65_536L;
+
+            private Incremental() {}
+        }
     }
 
     public static final class Ground {

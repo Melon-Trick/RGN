@@ -11,9 +11,6 @@
 
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
-struct BtsNavigationConnectivityGraph {
-    std::shared_ptr<RetainedValue<NavigationConnectivityGraph>> value;
-};
 extern "C" {
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_connectivity_create(BtsNavigationConnectivityGraph** out) {

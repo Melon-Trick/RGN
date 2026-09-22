@@ -8,6 +8,9 @@
 #include <vector>
 
 namespace beyond_the_stars {
+namespace connectivity_detail {
+struct SnapshotAccess;
+}
 
 /// Coarse routing node identified by world bounds.
 struct NavigationConnectivityNode {
@@ -40,6 +43,7 @@ public:
     [[nodiscard]] NavigationConnectivityInfo info() const noexcept;
 
 private:
+    friend struct connectivity_detail::SnapshotAccess;
     [[nodiscard]] bool publish(std::vector<NavigationConnectivityNode> nodes,
                                std::vector<NavigationPortal> portals);
     [[nodiscard]] NavigationRoute routeByIndex(std::size_t start, std::size_t goal) const;

@@ -1,6 +1,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/world/spatial/spatial_math.h>
+#include <beyond_the_stars/world/topology/connectivity_snapshot.h>
 #include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
@@ -197,10 +198,8 @@ NavigationRoute NavigationConnectivityGraph::routeByIndex(std::size_t start,
         for (const std::size_t portalIndex : outgoing_[current.node]) {
             const NavigationPortal& portal = portals_[portalIndex];
             const std::size_t next = indices_.at(portal.to);
-            const float edgeCost = distance(nodes_[current.node].bounds.center(), portal.exit)
-                                   + distance(portal.exit, portal.entry)
-                                   + distance(portal.entry, nodes_[next].bounds.center())
-                                   + portal.traversalCost;
+            const float edgeCost =
+                connectivity_detail::edgeCost(nodes_[current.node], portal, nodes_[next]);
             const float candidate = current.cost + edgeCost;
             if (candidate + 1.0e-5F >= costs[next])
                 continue;

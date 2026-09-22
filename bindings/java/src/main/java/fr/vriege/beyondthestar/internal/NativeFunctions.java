@@ -24,6 +24,60 @@ import java.util.List;
 
 /** Strongly typed downcalls for ABI 1.58. */
 public final class NativeFunctions {
+    private final MethodHandle incrementalCreate;
+
+    public void incrementalCreate(MemorySegment graph, MemorySegment settings, MemorySegment output) {
+        check(intCall(incrementalCreate, graph, settings, output));
+    }
+
+    private final MethodHandle incrementalDestroy;
+
+    public void incrementalDestroy(MemorySegment value) {
+        voidCall(incrementalDestroy, value);
+    }
+
+    private final MethodHandle incrementalRefresh;
+
+    public void incrementalRefresh(MemorySegment value, long goal, MemorySegment info) {
+        check(intCall(incrementalRefresh, value, goal, info));
+    }
+
+    private final MethodHandle incrementalFind;
+
+    public void incrementalFind(MemorySegment value, long start, MemorySegment route, MemorySegment info) {
+        check(intCall(incrementalFind, value, start, route, info));
+    }
+
+    private final MethodHandle incrementalFlow;
+
+    public void incrementalFlow(MemorySegment value, MemorySegment output) {
+        check(intCall(incrementalFlow, value, output));
+    }
+
+    private final MethodHandle incrementalInfo;
+
+    public void incrementalInfo(MemorySegment value, MemorySegment info) {
+        check(intCall(incrementalInfo, value, info));
+    }
+
+    private final MethodHandle flowDestroy;
+
+    public void flowDestroy(MemorySegment value) {
+        voidCall(flowDestroy, value);
+    }
+
+    private final MethodHandle flowInfo;
+
+    public void flowInfo(MemorySegment value, MemorySegment info) {
+        check(intCall(flowInfo, value, info));
+    }
+
+    private final MethodHandle flowCopyEntries;
+
+    public void flowCopyEntries(MemorySegment value, long first, long count, MemorySegment output) {
+        check(intCall(flowCopyEntries, value, first, count, output));
+    }
+
     private final MethodHandle streamingResidency;
     private final MethodHandle streamingResidencyHint;
     private final MethodHandle streamingInvokerVelocity;
@@ -1152,7 +1206,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 71;
+    private static final int REQUIRED_ABI_MINOR = 72;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1728,6 +1782,18 @@ public final class NativeFunctions {
                 linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_RESIDENCY_HINT, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
         surfaceStreamingInvokerVelocity = bind(
                 linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_INVOKER_VELOCITY, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        incrementalCreate = bind(linker, dispatch, NativeAbi.Api.INCREMENTAL_CREATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        incrementalDestroy = bind(linker, dispatch, NativeAbi.Api.INCREMENTAL_DESTROY, ofVoid(ADDRESS));
+        incrementalRefresh =
+                bind(linker, dispatch, NativeAbi.Api.INCREMENTAL_REFRESH, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        incrementalFind =
+                bind(linker, dispatch, NativeAbi.Api.INCREMENTAL_FIND, ofInt(ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        incrementalFlow = bind(linker, dispatch, NativeAbi.Api.INCREMENTAL_FLOW, ofInt(ADDRESS, ADDRESS));
+        incrementalInfo = bind(linker, dispatch, NativeAbi.Api.INCREMENTAL_INFO, ofInt(ADDRESS, ADDRESS));
+        flowDestroy = bind(linker, dispatch, NativeAbi.Api.FLOW_DESTROY, ofVoid(ADDRESS));
+        flowInfo = bind(linker, dispatch, NativeAbi.Api.FLOW_INFO, ofInt(ADDRESS, ADDRESS));
+        flowCopyEntries =
+                bind(linker, dispatch, NativeAbi.Api.FLOW_COPY_ENTRIES, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
         congestionCreate = bind(linker, dispatch, NativeAbi.Api.CONGESTION_CREATE, ofInt(ADDRESS, ADDRESS));
         congestionDestroy = bind(linker, dispatch, NativeAbi.Api.CONGESTION_DESTROY, ofVoid(ADDRESS));
         congestionAdvance = bind(

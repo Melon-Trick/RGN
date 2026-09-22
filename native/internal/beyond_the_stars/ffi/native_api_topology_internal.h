@@ -1,6 +1,14 @@
 #pragma once
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/owned_operation.h>
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
+#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
+
+struct BtsNavigationConnectivityGraph {
+    std::shared_ptr<
+        beyond_the_stars::ffi_detail::RetainedValue<beyond_the_stars::NavigationConnectivityGraph>>
+        value;
+};
 
 struct BtsNavigationCoarseRoute {
     beyond_the_stars::NavigationRoute value;

@@ -29,6 +29,14 @@ function(beyond_the_stars_kernel_test name source)
 endfunction()
 
 beyond_the_stars_native_test(beyond-the-stars.inspection inspection_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.incremental incremental_tests.cpp)
+foreach(corpus dungeon undulating)
+    add_test(NAME beyond-the-stars.incremental.${corpus}
+        COMMAND beyond-the-stars.incremental
+            "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/${corpus}.obj"
+            "${PROJECT_BINARY_DIR}/incremental-${corpus}.csv")
+    set_tests_properties(beyond-the-stars.incremental.${corpus} PROPERTIES LABELS "regression;corpus")
+endforeach()
 beyond_the_stars_native_test(beyond-the-stars.coordination coordination_tests.cpp "${PROJECT_BINARY_DIR}/coordination.csv")
 target_link_libraries(beyond-the-stars.coordination PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.coordination PROPERTIES ENVIRONMENT_MODIFICATION

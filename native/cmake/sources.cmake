@@ -9,6 +9,8 @@ file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/internal/*.h")
 set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_coordination.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_incremental.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/incremental/navigation_incremental_routes.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/navigation_congestion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/navigation_reservations.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_path_batch.cpp"

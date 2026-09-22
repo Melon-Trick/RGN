@@ -1,0 +1,73 @@
+#pragma once
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
+
+#include <memory>
+
+namespace beyond_the_stars {
+struct NavigationIncrementalSettings {
+    std::size_t maximumNodes{configuration::defaults::pathfinding::incremental::maximumNodes};
+    std::size_t maximumPortals{configuration::defaults::pathfinding::incremental::maximumPortals};
+    std::size_t maximumExpansions{
+        configuration::defaults::pathfinding::incremental::maximumExpansions};
+    NavigationIncrementalSettings& nodes(std::size_t value) noexcept {
+        maximumNodes = value;
+        return *this;
+    }
+    NavigationIncrementalSettings& portals(std::size_t value) noexcept {
+        maximumPortals = value;
+        return *this;
+    }
+    NavigationIncrementalSettings& expansions(std::size_t value) noexcept {
+        maximumExpansions = value;
+        return *this;
+    }
+    [[nodiscard]] bool valid() const noexcept;
+};
+struct NavigationIncrementalInfo {
+    PathStatus status{PathStatus::invalidRequest};
+    std::uint64_t generation{}, goal{};
+    std::size_t nodeCount{}, portalCount{}, expandedNodes{}, reusedNodes{}, queuedNodes{};
+};
+struct NavigationFlowEntry {
+    NavigationTopologyNodeId node{}, next{};
+    double cost{};
+    Vec3 direction{};
+    bool reachable{};
+    /// Index in the captured graph's portal array; maximum uint64 when absent.
+    std::uint64_t portalIndex{};
+};
+struct NavigationFlowField {
+    NavigationIncrementalInfo info;
+    std::vector<NavigationFlowEntry> entries;
+};
+struct NavigationIncrementalResult {
+    NavigationIncrementalInfo info;
+    NavigationRoute route;
+};
+/// Reverse LPA* (zero heuristic), sharing its retained cost-to-go state with flow fields.
+/// Coarse connectivity only: routes/directions require fine pathfinding and body validation.
+/// Calls are serialized. Refresh admits one bounded snapshot before changing retained state.
+class NavigationIncrementalRoutes final {
+public:
+    explicit NavigationIncrementalRoutes(std::shared_ptr<const NavigationConnectivityGraph> graph,
+                                         NavigationIncrementalSettings settings = {});
+    ~NavigationIncrementalRoutes();
+    NavigationIncrementalRoutes(const NavigationIncrementalRoutes&) = delete;
+    NavigationIncrementalRoutes& operator=(const NavigationIncrementalRoutes&) = delete;
+    NavigationIncrementalRoutes(NavigationIncrementalRoutes&&) = delete;
+    NavigationIncrementalRoutes& operator=(NavigationIncrementalRoutes&&) = delete;
+    /// Reuses cost-to-go values by stable node ID when the goal is unchanged. Scans O(V+E).
+    [[nodiscard]] PathStatus refresh(NavigationTopologyNodeId goal);
+    /// Repairs until this source is consistent. Budget refusal retains work for the next call.
+    [[nodiscard]] NavigationIncrementalResult find(NavigationTopologyNodeId start);
+    /// Repairs all reachable nodes. Refused calls publish no partial field.
+    [[nodiscard]] NavigationFlowField flowField();
+    [[nodiscard]] NavigationIncrementalInfo info() const;
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+} // namespace beyond_the_stars

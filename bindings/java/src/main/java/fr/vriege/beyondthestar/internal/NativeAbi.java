@@ -2,8 +2,48 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.71. */
+/** Canonical 64-bit memory contract for native ABI 1.72. */
 public final class NativeAbi {
+    public static final class IncrementalSettings {
+        private IncrementalSettings() {}
+
+        public static final int SIZE = 32;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_NODES = 8;
+        public static final long MAXIMUM_PORTALS = 16;
+        public static final long MAXIMUM_EXPANSIONS = 24;
+    }
+
+    public static final class IncrementalInfo {
+        private IncrementalInfo() {}
+
+        public static final int SIZE = 72;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long STATUS = 8;
+        public static final long RESERVED = 12;
+        public static final long GENERATION = 16;
+        public static final long GOAL = 24;
+        public static final long NODE_COUNT = 32;
+        public static final long PORTAL_COUNT = 40;
+        public static final long EXPANDED_NODES = 48;
+        public static final long REUSED_NODES = 56;
+        public static final long QUEUED_NODES = 64;
+    }
+
+    public static final class FlowEntry {
+        private FlowEntry() {}
+
+        public static final int SIZE = 48;
+        public static final long NODE = 0;
+        public static final long NEXT = 8;
+        public static final long COST = 16;
+        public static final long DIRECTION = 24;
+        public static final long REACHABLE = 36;
+        public static final long PORTAL_INDEX = 40;
+    }
+
     public static final class CongestionSettings {
         private CongestionSettings() {}
 
@@ -1232,7 +1272,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3352;
+        public static final int NATIVE_API = 3424;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1551,6 +1591,16 @@ public final class NativeAbi {
     }
 
     public static final class Api {
+        public static final long INCREMENTAL_CREATE = 3352;
+        public static final long INCREMENTAL_DESTROY = 3360;
+        public static final long INCREMENTAL_REFRESH = 3368;
+        public static final long INCREMENTAL_FIND = 3376;
+        public static final long INCREMENTAL_FLOW = 3384;
+        public static final long INCREMENTAL_INFO = 3392;
+        public static final long FLOW_DESTROY = 3400;
+        public static final long FLOW_INFO = 3408;
+        public static final long FLOW_COPY_ENTRIES = 3416;
+
         public static final long STREAMING_RESIDENCY = 3192;
         public static final long STREAMING_RESIDENCY_HINT = 3200;
         public static final long STREAMING_INVOKER_VELOCITY = 3208;
@@ -2680,6 +2730,40 @@ public final class NativeAbi {
     /** Returns every native layout value directly consumed by the Java binding. */
     public static Map<String, Long> contract() {
         return Map.ofEntries(
+                entry("BtsIncrementalSettings.size", IncrementalSettings.SIZE),
+                entry("BtsIncrementalSettings.struct_size", IncrementalSettings.STRUCT_SIZE),
+                entry("BtsIncrementalSettings.struct_version", IncrementalSettings.STRUCT_VERSION),
+                entry("BtsIncrementalSettings.maximum_nodes", IncrementalSettings.MAXIMUM_NODES),
+                entry("BtsIncrementalSettings.maximum_portals", IncrementalSettings.MAXIMUM_PORTALS),
+                entry("BtsIncrementalSettings.maximum_expansions", IncrementalSettings.MAXIMUM_EXPANSIONS),
+                entry("BtsIncrementalInfo.size", IncrementalInfo.SIZE),
+                entry("BtsIncrementalInfo.struct_size", IncrementalInfo.STRUCT_SIZE),
+                entry("BtsIncrementalInfo.struct_version", IncrementalInfo.STRUCT_VERSION),
+                entry("BtsIncrementalInfo.status", IncrementalInfo.STATUS),
+                entry("BtsIncrementalInfo.reserved", IncrementalInfo.RESERVED),
+                entry("BtsIncrementalInfo.generation", IncrementalInfo.GENERATION),
+                entry("BtsIncrementalInfo.goal", IncrementalInfo.GOAL),
+                entry("BtsIncrementalInfo.node_count", IncrementalInfo.NODE_COUNT),
+                entry("BtsIncrementalInfo.portal_count", IncrementalInfo.PORTAL_COUNT),
+                entry("BtsIncrementalInfo.expanded_nodes", IncrementalInfo.EXPANDED_NODES),
+                entry("BtsIncrementalInfo.reused_nodes", IncrementalInfo.REUSED_NODES),
+                entry("BtsIncrementalInfo.queued_nodes", IncrementalInfo.QUEUED_NODES),
+                entry("BtsFlowEntry.size", FlowEntry.SIZE),
+                entry("BtsFlowEntry.node", FlowEntry.NODE),
+                entry("BtsFlowEntry.next", FlowEntry.NEXT),
+                entry("BtsFlowEntry.cost", FlowEntry.COST),
+                entry("BtsFlowEntry.direction", FlowEntry.DIRECTION),
+                entry("BtsFlowEntry.reachable", FlowEntry.REACHABLE),
+                entry("BtsFlowEntry.portal_index", FlowEntry.PORTAL_INDEX),
+                entry("BtsNativeApi.incremental_create", Api.INCREMENTAL_CREATE),
+                entry("BtsNativeApi.incremental_destroy", Api.INCREMENTAL_DESTROY),
+                entry("BtsNativeApi.incremental_refresh", Api.INCREMENTAL_REFRESH),
+                entry("BtsNativeApi.incremental_find", Api.INCREMENTAL_FIND),
+                entry("BtsNativeApi.incremental_flow", Api.INCREMENTAL_FLOW),
+                entry("BtsNativeApi.incremental_info", Api.INCREMENTAL_INFO),
+                entry("BtsNativeApi.flow_destroy", Api.FLOW_DESTROY),
+                entry("BtsNativeApi.flow_info", Api.FLOW_INFO),
+                entry("BtsNativeApi.flow_copy_entries", Api.FLOW_COPY_ENTRIES),
                 entry("BtsNativeApi.surface_streaming_create", Api.SURFACE_STREAMING_CREATE),
                 entry("BtsNativeApi.surface_streaming_destroy", Api.SURFACE_STREAMING_DESTROY),
                 entry("BtsNativeApi.surface_streaming_register", Api.SURFACE_STREAMING_REGISTER),

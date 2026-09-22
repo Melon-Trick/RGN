@@ -465,4 +465,10 @@ inline constexpr std::uint64_t maximumRegions = BTS_CONFIG_VOLUME_RESOLUTION_MAX
 inline constexpr float maximumConnectionGap = BTS_CONFIG_VOLUME_RESOLUTION_MAXIMUM_CONNECTION_GAP;
 } // namespace volume::resolution
 
+namespace pathfinding::incremental {
+inline constexpr std::uint64_t maximumNodes = BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_NODES;
+inline constexpr std::uint64_t maximumPortals = BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_PORTALS;
+inline constexpr std::uint64_t maximumExpansions = BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_EXPANSIONS;
+} // namespace pathfinding::incremental
+
 } // namespace beyond_the_stars::configuration::defaults

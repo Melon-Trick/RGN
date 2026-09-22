@@ -1,0 +1,30 @@
+#pragma once
+#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
+
+#include <shared_mutex>
+
+namespace beyond_the_stars::connectivity_detail {
+struct Snapshot {
+    std::uint64_t generation{};
+    std::vector<NavigationConnectivityNode> nodes;
+    std::vector<NavigationPortal> portals;
+};
+struct SnapshotAccess {
+    static bool capture(const NavigationConnectivityGraph& graph,
+                        std::size_t maximumNodes,
+                        std::size_t maximumPortals,
+                        Snapshot& out) {
+        std::shared_lock lock(graph.mutex_);
+        if (graph.nodes_.size() > maximumNodes || graph.portals_.size() > maximumPortals)
+            return false;
+        out = {graph.generation_, graph.nodes_, graph.portals_};
+        return true;
+    }
+};
+inline float edgeCost(const NavigationConnectivityNode& from,
+                      const NavigationPortal& portal,
+                      const NavigationConnectivityNode& to) noexcept {
+    return distance(from.bounds.center(), portal.exit) + distance(portal.exit, portal.entry)
+           + distance(portal.entry, to.bounds.center()) + portal.traversalCost;
+}
+} // namespace beyond_the_stars::connectivity_detail

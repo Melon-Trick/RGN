@@ -80,6 +80,7 @@
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/dynamic/navigation_dynamic_replanner.h>
 #include <beyond_the_stars/planning/dynamic/replan_setup.h>
+#include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 #include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
 #include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
