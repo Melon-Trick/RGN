@@ -22,8 +22,68 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.58. */
+/** Strongly typed downcalls for ABI 1.74. */
 public final class NativeFunctions {
+    private final MethodHandle formationCreate;
+
+    public void formationCreate(MemorySegment settings, MemorySegment output) {
+        check(intCall(formationCreate, settings, output));
+    }
+
+    private final MethodHandle formationDestroy;
+
+    public void formationDestroy(MemorySegment value) {
+        voidCall(formationDestroy, value);
+    }
+
+    private final MethodHandle formationFrame;
+
+    public void formationFrame(MemorySegment value, MemorySegment frame) {
+        check(intCall(formationFrame, value, frame));
+    }
+
+    private final MethodHandle formationAdd;
+
+    public void formationAdd(MemorySegment value, MemorySegment agent) {
+        check(intCall(formationAdd, value, agent));
+    }
+
+    private final MethodHandle formationSlots;
+
+    public void formationSlots(MemorySegment value, MemorySegment slots, long count) {
+        check(intCall(formationSlots, value, slots, count));
+    }
+
+    private final MethodHandle formationCosts;
+
+    public void formationCosts(MemorySegment value, MemorySegment costs, long count) {
+        check(intCall(formationCosts, value, costs, count));
+    }
+
+    private final MethodHandle formationExecute;
+
+    public void formationExecute(MemorySegment value, double timeoutSeconds) {
+        check(intCall(formationExecute, value, timeoutSeconds));
+    }
+
+    private final MethodHandle formationCancel;
+
+    public void formationCancel(MemorySegment value) {
+        voidCall(formationCancel, value);
+    }
+
+    private final MethodHandle formationInfo;
+
+    public void formationInfo(MemorySegment value, MemorySegment output) {
+        check(intCall(formationInfo, value, output));
+    }
+
+    private final MethodHandle formationCopyAssignments;
+
+    public void formationCopyAssignments(MemorySegment value, long first, long count, MemorySegment output) {
+        check(intCall(formationCopyAssignments, value, first, count, output));
+    }
+
     private final MethodHandle mapfCopySteps;
 
     public void mapfCopySteps(MemorySegment value, long route, long first, long count, MemorySegment output) {
@@ -1260,7 +1320,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 73;
+    private static final int REQUIRED_ABI_MINOR = 74;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1836,6 +1896,20 @@ public final class NativeFunctions {
                 linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_RESIDENCY_HINT, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
         surfaceStreamingInvokerVelocity = bind(
                 linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_INVOKER_VELOCITY, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        formationCreate = bind(linker, dispatch, NativeAbi.Api.FORMATION_CREATE, ofInt(ADDRESS, ADDRESS));
+        formationDestroy = bind(linker, dispatch, NativeAbi.Api.FORMATION_DESTROY, ofVoid(ADDRESS));
+        formationFrame = bind(linker, dispatch, NativeAbi.Api.FORMATION_FRAME, ofInt(ADDRESS, ADDRESS));
+        formationAdd = bind(linker, dispatch, NativeAbi.Api.FORMATION_ADD, ofInt(ADDRESS, ADDRESS));
+        formationSlots = bind(linker, dispatch, NativeAbi.Api.FORMATION_SLOTS, ofInt(ADDRESS, ADDRESS, JAVA_LONG));
+        formationCosts = bind(linker, dispatch, NativeAbi.Api.FORMATION_COSTS, ofInt(ADDRESS, ADDRESS, JAVA_LONG));
+        formationExecute = bind(linker, dispatch, NativeAbi.Api.FORMATION_EXECUTE, ofInt(ADDRESS, JAVA_DOUBLE));
+        formationCancel = bind(linker, dispatch, NativeAbi.Api.FORMATION_CANCEL, ofVoid(ADDRESS));
+        formationInfo = bind(linker, dispatch, NativeAbi.Api.FORMATION_INFO, ofInt(ADDRESS, ADDRESS));
+        formationCopyAssignments = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.FORMATION_COPY_ASSIGNMENTS,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
         mapfCopySteps = bind(
                 linker,
                 dispatch,

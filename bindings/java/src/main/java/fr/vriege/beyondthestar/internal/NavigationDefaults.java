@@ -420,6 +420,20 @@ public final class NavigationDefaults {
 
             private Mapf() {}
         }
+
+        public static final class Formation {
+            public static final long MAXIMUM_AGENTS = 128L;
+            public static final long MAXIMUM_SLOTS = 256L;
+            public static final long MAXIMUM_EVALUATIONS = 1_048_576L;
+            public static final int SHAPE = 2;
+            public static final long COLUMNS = 4L;
+            public static final float SPACING = 1.5F;
+            public static final float CORRIDOR_WIDTH = 0.0F;
+            public static final float CLEARANCE_MARGIN = 0.05F;
+            public static final double SWITCH_PENALTY = 0.25;
+
+            private Formation() {}
+        }
     }
 
     public static final class Ground {

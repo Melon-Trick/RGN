@@ -1,16 +1,16 @@
+#include <beyond_the_stars/navigation/foundation/distance.h>
 #include <beyond_the_stars/planning/coordination/continuous_reservation_collision.h>
 #include <beyond_the_stars/planning/coordination/navigation_mapf.h>
+#include <beyond_the_stars/planning/core/one_shot_query.h>
+#include <beyond_the_stars/planning/core/query_failure.h>
 #include <beyond_the_stars/planning/core/query_interruption.h>
 #include <beyond_the_stars/world/topology/connectivity_snapshot.h>
 
 #include <algorithm>
 #include <array>
-#include <atomic>
-#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <exception>
 #include <limits>
 #include <memory>
 #include <new>
@@ -31,11 +31,9 @@
 
 namespace beyond_the_stars {
 namespace {
+using geometry_detail::distanceDouble;
 constexpr auto absent = std::numeric_limits<std::size_t>::max();
-struct Failure final : std::exception {
-    explicit Failure(PathStatus s) : status(s) {}
-    PathStatus status;
-};
+using Failure = query_detail::QueryFailure;
 struct Move {
     std::size_t from{}, to{}, portal{absent}, begin{}, end{};
 };
@@ -136,10 +134,11 @@ public:
                 check();
                 const double separation =
                     static_cast<double>(agents[a].radius) + static_cast<double>(agents[b].radius);
-                if (length(center(indices.at(agents[a].start)), center(indices.at(agents[b].start)))
+                if (distanceDouble(center(indices.at(agents[a].start)),
+                                   center(indices.at(agents[b].start)))
                         <= separation
-                    || length(center(indices.at(agents[a].goal)),
-                              center(indices.at(agents[b].goal)))
+                    || distanceDouble(center(indices.at(agents[a].goal)),
+                                      center(indices.at(agents[b].goal)))
                            <= separation)
                     throw Failure(PathStatus::noPath);
             }
@@ -155,15 +154,10 @@ public:
         const auto& p = snapshot.portals[move.portal];
         return {center(move.from), p.exit, p.entry, center(move.to)};
     }
-    static double length(Vec3 a, Vec3 b) {
-        return std::hypot(static_cast<double>(a.x) - static_cast<double>(b.x),
-                          static_cast<double>(a.y) - static_cast<double>(b.y),
-                          static_cast<double>(a.z) - static_cast<double>(b.z));
-    }
     std::size_t duration(const Move& move, std::size_t agent) const {
         const auto points = geometry(move);
-        const double d = length(points[0], points[1]) + length(points[1], points[2])
-                         + length(points[2], points[3]);
+        const double d = distanceDouble(points[0], points[1]) + distanceDouble(points[1], points[2])
+                         + distanceDouble(points[2], points[3]);
         const double ticks = std::ceil(
             d / (static_cast<double>(agents[agent].maximumSpeed) * settings.timeStepSeconds));
         if (!std::isfinite(ticks) || ticks > static_cast<double>(settings.maximumTimeSteps))
@@ -172,9 +166,9 @@ public:
     }
     TimedMove timed(const Move& move) const {
         const auto points = geometry(move);
-        const std::array lengths{length(points[0], points[1]),
-                                 length(points[1], points[2]),
-                                 length(points[2], points[3])};
+        const std::array lengths{distanceDouble(points[0], points[1]),
+                                 distanceDouble(points[1], points[2]),
+                                 distanceDouble(points[2], points[3])};
         const double total = lengths[0] + lengths[1] + lengths[2];
         const double begin = static_cast<double>(move.begin) * settings.timeStepSeconds;
         const double end = static_cast<double>(move.end) * settings.timeStepSeconds;
@@ -225,7 +219,7 @@ public:
             states.push_back(state);
             discovered.emplace(key, index);
             const auto lower = std::floor(
-                length(center(state.node), center(goal))
+                distanceDouble(center(state.node), center(goal))
                 / (static_cast<double>(agents[agent].maximumSpeed) * settings.timeStepSeconds));
             const auto remaining = settings.maximumTimeSteps - state.tick;
             if (lower > static_cast<double>(remaining))
@@ -434,9 +428,8 @@ struct NavigationMapf::Impl {
     std::shared_ptr<const NavigationConnectivityGraph> graph;
     NavigationMapfSettings settings;
     std::vector<NavigationMapfAgent> agents;
-    std::shared_ptr<std::atomic_bool> cancelled{std::make_shared<std::atomic_bool>(false)};
+    query_detail::OneShotQuery execution;
     NavigationMapfResult output;
-    bool started{}, completed{};
 };
 NavigationMapf::NavigationMapf(std::shared_ptr<const NavigationConnectivityGraph> graph,
                                NavigationMapfSettings settings)
@@ -448,7 +441,8 @@ NavigationMapf::NavigationMapf(std::shared_ptr<const NavigationConnectivityGraph
 }
 NavigationMapf::~NavigationMapf() = default;
 bool NavigationMapf::add(NavigationMapfAgent agent) {
-    if (impl_->started || impl_->agents.size() >= impl_->settings.maximumAgents || !agent.valid()
+    if (impl_->execution.started() || impl_->agents.size() >= impl_->settings.maximumAgents
+        || !agent.valid()
         || std::any_of(impl_->agents.begin(), impl_->agents.end(), [&](const auto& old) {
                return old.id == agent.id;
            }))
@@ -457,30 +451,15 @@ bool NavigationMapf::add(NavigationMapfAgent agent) {
     return true;
 }
 bool NavigationMapf::execute(double timeoutSeconds) {
-    if (impl_->started || !std::isfinite(timeoutSeconds) || timeoutSeconds < 0)
-        return false;
-    QueryControl control;
-    control.cancellationFlag = impl_->cancelled;
-    if (timeoutSeconds > 0) {
-        const auto now = std::chrono::steady_clock::now();
-        const auto available =
-            std::chrono::duration<double>(std::chrono::steady_clock::time_point::max() - now)
-                .count();
-        if (timeoutSeconds >= available)
-            return false;
-        control.deadline = now
-                           + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-                               std::chrono::duration<double>(timeoutSeconds));
-    }
-    impl_->started = true;
-    impl_->output = solveMultiAgentRoutes(*impl_->graph, impl_->agents, impl_->settings, control);
-    impl_->completed = true;
-    return true;
+    return impl_->execution.execute(timeoutSeconds, [&](const QueryControl& control) {
+        impl_->output =
+            solveMultiAgentRoutes(*impl_->graph, impl_->agents, impl_->settings, control);
+    });
 }
 void NavigationMapf::cancel() noexcept {
-    impl_->cancelled->store(true, std::memory_order_relaxed);
+    impl_->execution.cancel();
 }
 const NavigationMapfResult* NavigationMapf::result() const noexcept {
-    return impl_->completed ? &impl_->output : nullptr;
+    return impl_->execution.completed() ? &impl_->output : nullptr;
 }
 } // namespace beyond_the_stars

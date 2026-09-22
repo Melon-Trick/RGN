@@ -34,6 +34,9 @@ import fr.vriege.beyondthestar.navigation.avoidance.OrcaSetup;
 import fr.vriege.beyondthestar.navigation.coordination.Congestion;
 import fr.vriege.beyondthestar.navigation.coordination.CongestionConfig;
 import fr.vriege.beyondthestar.navigation.coordination.CongestionSetup;
+import fr.vriege.beyondthestar.navigation.coordination.FormationConfig;
+import fr.vriege.beyondthestar.navigation.coordination.FormationJob;
+import fr.vriege.beyondthestar.navigation.coordination.FormationSetup;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationSetup;
 import fr.vriege.beyondthestar.navigation.coordination.Reservations;
@@ -108,19 +111,53 @@ import java.util.function.Function;
  * @see #loadDefault()
  */
 public final class BeyondTheStars {
-    /** Creates the native congestion service. @param configure settings @return owned service */
+    /**
+     * Creates an independently owned formation placement job.
+     *
+     * @param configure fluent formation limits/layout
+     * @return owned placement job
+     */
+    public FormationJob formation(Consumer<FormationSetup> configure) {
+        return formation(FormationConfig.configure(configure));
+    }
+    /**
+     * Creates an independently owned formation placement job.
+     *
+     * @param config formation limits/layout
+     * @return owned placement job
+     */
+    public FormationJob formation(FormationConfig config) {
+        return FormationJob.create(nativeFunctions, config);
+    }
+    /**
+     * Creates the native congestion service.
+     * @param configure settings
+     * @return owned service
+     */
     public Congestion congestion(Consumer<CongestionSetup> configure) {
         return congestion(CongestionConfig.configure(configure));
     }
-    /** Creates the native congestion service. @param config settings @return owned service */
+    /**
+     * Creates the native congestion service.
+     * @param config settings
+     * @return owned service
+     */
     public Congestion congestion(CongestionConfig config) {
         return Congestion.create(nativeFunctions, config);
     }
-    /** Creates the native reservations service. @param configure settings @return owned service */
+    /**
+     * Creates the native reservations service.
+     * @param configure settings
+     * @return owned service
+     */
     public Reservations reservations(Consumer<ReservationSetup> configure) {
         return reservations(ReservationConfig.configure(configure));
     }
-    /** Creates the native reservations service. @param config settings @return owned service */
+    /**
+     * Creates the native reservations service.
+     * @param config settings
+     * @return owned service
+     */
     public Reservations reservations(ReservationConfig config) {
         return Reservations.create(nativeFunctions, config);
     }
@@ -494,7 +531,6 @@ public final class BeyondTheStars {
      * <p>The system property {@code beyondthestars.native.library} has precedence over the
      * {@code BEYOND_THE_STARS_NATIVE_LIBRARY} environment variable. Conventional build directories
      * are considered only when neither configured path resolves to a file.</p>
-     *
      * @return a ready SDK instance
      * @throws IllegalStateException if no library can be found or its ABI is incompatible
      * @throws UnsatisfiedLinkError if the selected binary cannot be loaded
@@ -577,7 +613,6 @@ public final class BeyondTheStars {
      * java.util.List)} for regional ingestion and reserve single-cell mutations for small dynamic
      * changes. Allocation and distance-field limits are enforced natively; exceeding them is
      * reported with {@link NativeException}.</p>
-     *
      * @param config bounds, resolution and memory limits
      * @return an owned mutable volume
      * @throws NullPointerException if {@code config} is null
@@ -676,7 +711,6 @@ public final class BeyondTheStars {
      * <p>The profile describes traversal and kinematic constraints. It is copied during native
      * construction, so caller-owned domain/action lists may be discarded after this method returns.
      * The returned controller is not a rigid-body simulator; see {@link MovementController}.</p>
-     *
      * @param agent dimensions, kinematic limits and application-defined traversal identifiers
      * @param config path-following tolerances
      * @return an owned movement controller

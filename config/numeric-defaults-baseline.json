@@ -7,6 +7,8 @@
   "native/include/beyond_the_stars/motion/following/navigation_path_follower.h: float slowdownDistance{2.0F};",
   "native/include/beyond_the_stars/motion/following/navigation_path_follower.h: float waypointTolerance{0.25F};",
   "native/include/beyond_the_stars/native_api.h: #define BTS_CONE_CAST_INFO_INIT {sizeof(BtsConeCastInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}",
+  "native/include/beyond_the_stars/native_api.h: #define BTS_FORMATION_INFO_INIT {sizeof(BtsFormationInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0}",
+  "native/include/beyond_the_stars/native_api.h: #define BTS_FORMATION_SETTINGS_INIT {sizeof(BtsFormationSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_AGENTS, BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_SLOTS, BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_EVALUATIONS, BTS_CONFIG_PATHFINDING_FORMATION_SHAPE, 0, BTS_CONFIG_PATHFINDING_FORMATION_COLUMNS, BTS_CONFIG_PATHFINDING_FORMATION_SPACING, BTS_CONFIG_PATHFINDING_FORMATION_CORRIDOR_WIDTH, BTS_CONFIG_PATHFINDING_FORMATION_CLEARANCE_MARGIN, 0, BTS_CONFIG_PATHFINDING_FORMATION_SWITCH_PENALTY}",
   "native/include/beyond_the_stars/native_api.h: #define BTS_INCREMENTAL_INFO_INIT {sizeof(BtsIncrementalInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: #define BTS_INSPECTION_INFO_INIT {sizeof(BtsInspectionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: #define BTS_INSPECTION_PRIMITIVE_INIT {sizeof(BtsInspectionPrimitive), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, {{0, 0, 0}}}",

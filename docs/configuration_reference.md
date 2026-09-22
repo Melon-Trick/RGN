@@ -296,3 +296,12 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `pathfinding.mapf.maximumExpansions` | uint64 | `262144` | 1 .. 1000000000 | count | soft_limit | CBS maximumExpansions; coarse schedules require terrain and execution validation. |
 | `pathfinding.mapf.maximumRetainedSteps` | uint64 | `262144` | 1 .. 1000000000 | count | soft_limit | CBS maximumRetainedSteps; coarse schedules require terrain and execution validation. |
 | `pathfinding.mapf.timeStepSeconds` | double | `0.25` | 1e-06 .. 1000000000 | seconds | soft_limit | CBS timeStepSeconds; coarse schedules require terrain and execution validation. |
+| `pathfinding.formation.maximumAgents` | uint64 | `128` | - | count | setting | Formation maximumAgents; placement targets need host routing and execution. |
+| `pathfinding.formation.maximumSlots` | uint64 | `256` | - | count | setting | Formation maximumSlots; placement targets need host routing and execution. |
+| `pathfinding.formation.maximumEvaluations` | uint64 | `1048576` | - | count | setting | Formation maximumEvaluations; placement targets need host routing and execution. |
+| `pathfinding.formation.shape` | int32 | `2` | 0 .. 5 | enum | setting | Formation shape; placement targets need host routing and execution. |
+| `pathfinding.formation.columns` | uint64 | `4` | - | count | setting | Formation columns; placement targets need host routing and execution. |
+| `pathfinding.formation.spacing` | float | `1.5` | - | world | setting | Formation spacing; placement targets need host routing and execution. |
+| `pathfinding.formation.corridorWidth` | float | `0` | - | world | setting | Formation corridorWidth; placement targets need host routing and execution. |
+| `pathfinding.formation.clearanceMargin` | float | `0.05` | - | world | setting | Formation clearanceMargin; placement targets need host routing and execution. |
+| `pathfinding.formation.switchPenalty` | double | `0.25` | - | seconds | setting | Formation switchPenalty; placement targets need host routing and execution. |

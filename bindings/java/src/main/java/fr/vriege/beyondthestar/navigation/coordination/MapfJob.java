@@ -11,26 +11,31 @@ import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeTimedPoints;
+import fr.vriege.beyondthestar.internal.SerializedNativeJob;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import fr.vriege.beyondthestar.navigation.world.NavigationConnectivity;
-import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
 import java.util.Objects;
-import java.util.function.Function;
 
 /** One-shot native CBS job. Holds the native graph after its Java owner closes.
  * Add agents, execute, copy the result. Cancel may run from another thread; other operations
  * are serialized. Fine terrain/body execution still needs a domain adapter. */
 @SuppressWarnings("exports")
-public final class MapfJob extends NativeResource {
-    private final Object operations = new Object();
+public final class MapfJob extends SerializedNativeJob {
 
     private MapfJob(NativeFunctions functions, MemorySegment handle) {
         super(functions, handle);
     }
-    /** Infrastructure factory. @param functions runtime @param graph graph @param config limits @return job @hidden */
+    /**
+     * Infrastructure factory.
+     * @param functions runtime
+     * @param graph graph
+     * @param config limits
+     * @return job
+     * @hidden
+     */
     public static MapfJob create(NativeFunctions functions, NavigationConnectivity graph, MapfConfig config) {
         Objects.requireNonNull(config);
         return graph.borrow(
@@ -72,12 +77,12 @@ public final class MapfJob extends NativeResource {
         nativeFunctions().mapfDestroy(value);
     }
 
-    private <T> T exclusive(Function<MemorySegment, T> operation) {
-        synchronized (operations) {
-            return withBorrowedHandle(operation);
-        }
-    }
-    /** @param agent unique owner and body @return this job */
+    /**
+     * Adds a uniquely identified agent before execution.
+     *
+     * @param agent unique owner and body
+     * @return this job
+     */
     public MapfJob add(MapfAgent agent) {
         Objects.requireNonNull(agent);
         return exclusive(value -> {
@@ -94,7 +99,9 @@ public final class MapfJob extends NativeResource {
         });
     }
     /** Synchronous native execution. Zero disables the deadline, work quotas remain.
-     * @param timeoutSeconds duration cap @return diagnostics */
+     *
+     * @param timeoutSeconds duration cap
+     * @return diagnostics */
     public MapfInfo execute(double timeoutSeconds) {
         if (!Double.isFinite(timeoutSeconds) || timeoutSeconds < 0)
             throw new IllegalArgumentException("invalid timeout");
@@ -110,7 +117,11 @@ public final class MapfJob extends NativeResource {
             return null;
         });
     }
-    /** @return completed native diagnostics */
+    /**
+     * Returns diagnostics after the native query completes.
+     *
+     * @return completed native diagnostics
+     */
     public MapfInfo info() {
         return exclusive(this::readInfo);
     }

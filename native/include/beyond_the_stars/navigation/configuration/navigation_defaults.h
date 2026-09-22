@@ -483,4 +483,16 @@ inline constexpr std::uint64_t maximumRetainedSteps = BTS_CONFIG_PATHFINDING_MAP
 inline constexpr double timeStepSeconds = BTS_CONFIG_PATHFINDING_MAPF_TIME_STEP_SECONDS;
 } // namespace pathfinding::mapf
 
+namespace pathfinding::formation {
+inline constexpr std::uint64_t maximumAgents = BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_AGENTS;
+inline constexpr std::uint64_t maximumSlots = BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_SLOTS;
+inline constexpr std::uint64_t maximumEvaluations = BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_EVALUATIONS;
+inline constexpr int shape = BTS_CONFIG_PATHFINDING_FORMATION_SHAPE;
+inline constexpr std::uint64_t columns = BTS_CONFIG_PATHFINDING_FORMATION_COLUMNS;
+inline constexpr float spacing = BTS_CONFIG_PATHFINDING_FORMATION_SPACING;
+inline constexpr float corridorWidth = BTS_CONFIG_PATHFINDING_FORMATION_CORRIDOR_WIDTH;
+inline constexpr float clearanceMargin = BTS_CONFIG_PATHFINDING_FORMATION_CLEARANCE_MARGIN;
+inline constexpr double switchPenalty = BTS_CONFIG_PATHFINDING_FORMATION_SWITCH_PENALTY;
+} // namespace pathfinding::formation
+
 } // namespace beyond_the_stars::configuration::defaults

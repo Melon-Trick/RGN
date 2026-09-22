@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 73,
+    BTS_NATIVE_ABI_VERSION_MINOR = 74,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4222,6 +4222,55 @@ BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_batch_destroy(BtsPathBatch*);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_ground_capture_provider(const BtsGroundNavigation*, BtsNavigationProvider**);
 
+/** ABI 1.74: bounded formation target assignment. Capacity spheres of custom slots
+ * must be disjoint. Routing/execution is a separate host operation. Only cancel
+ * may overlap execution; other operations and destruction must be serialized. */
+typedef struct BtsNavigationFormation BtsNavigationFormation;
+enum BtsFormationShape {
+    BTS_FORMATION_LINE = 0, BTS_FORMATION_COLUMN = 1, BTS_FORMATION_GRID = 2,
+    BTS_FORMATION_WEDGE = 3, BTS_FORMATION_CIRCLE = 4, BTS_FORMATION_CUSTOM = 5
+};
+typedef struct BtsFormationSettings {
+    uint32_t struct_size, struct_version;
+    uint64_t maximum_agents, maximum_slots, maximum_evaluations;
+    uint32_t shape, reserved;
+    uint64_t columns;
+    float spacing, corridor_width, clearance_margin;
+    uint32_t reserved2;
+    double switch_penalty;
+} BtsFormationSettings;
+#define BTS_FORMATION_SETTINGS_INIT {sizeof(BtsFormationSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_AGENTS, BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_SLOTS, BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_EVALUATIONS, BTS_CONFIG_PATHFINDING_FORMATION_SHAPE, 0, BTS_CONFIG_PATHFINDING_FORMATION_COLUMNS, BTS_CONFIG_PATHFINDING_FORMATION_SPACING, BTS_CONFIG_PATHFINDING_FORMATION_CORRIDOR_WIDTH, BTS_CONFIG_PATHFINDING_FORMATION_CLEARANCE_MARGIN, 0, BTS_CONFIG_PATHFINDING_FORMATION_SWITCH_PENALTY}
+typedef struct BtsFormationAgent {
+    uint64_t id;
+    BtsVec3 position;
+    float radius, maximum_speed;
+    uint32_t reserved;
+    uint64_t previous_slot;
+} BtsFormationAgent;
+typedef struct BtsFormationSlot { uint64_t id; BtsVec3 position; float clearance; } BtsFormationSlot;
+typedef struct BtsFormationAssignment {
+    uint64_t agent, slot;
+    BtsVec3 position;
+    uint32_t reserved;
+    double cost;
+} BtsFormationAssignment;
+typedef struct BtsFormationInfo {
+    uint32_t struct_size, struct_version, status, shape, narrowed, reserved;
+    uint64_t columns, evaluations, assignment_count;
+    double total_cost;
+} BtsFormationInfo;
+#define BTS_FORMATION_INFO_INIT {sizeof(BtsFormationInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_create(const BtsFormationSettings* settings, BtsNavigationFormation** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_formation_destroy(BtsNavigationFormation* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_frame(BtsNavigationFormation* value, const BtsPluginTransform* frame);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_add(BtsNavigationFormation* value, const BtsFormationAgent* agent);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_slots(BtsNavigationFormation* value, const BtsFormationSlot* slots, uint64_t count);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_costs(BtsNavigationFormation* value, const double* costs, uint64_t count);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_execute(BtsNavigationFormation* value, double timeout_seconds);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_formation_cancel(BtsNavigationFormation* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_info(const BtsNavigationFormation* value, BtsFormationInfo* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_copy_assignments(const BtsNavigationFormation* value, uint64_t first, uint64_t count, BtsFormationAssignment* output);
+
 /** ABI 1.73: bounded coarse CBS schedules. Only cancel may overlap execution;
  * results remain immutable and generation-tagged. Fine terrain/execution need adapters. */
 typedef struct BtsNavigationMapf BtsNavigationMapf;
@@ -5464,6 +5513,16 @@ typedef struct BtsNativeApi {
 
     BtsNavigationStatus(BTS_NATIVE_CALL* mapf_copy_steps)(const BtsNavigationMapf* value, uint64_t route, uint64_t first, uint64_t count, BtsMapfStep* output);
 
+    BtsNavigationStatus(BTS_NATIVE_CALL* formation_create)(const BtsFormationSettings* settings, BtsNavigationFormation** output);
+    void(BTS_NATIVE_CALL* formation_destroy)(BtsNavigationFormation* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* formation_frame)(BtsNavigationFormation* value, const BtsPluginTransform* frame);
+    BtsNavigationStatus(BTS_NATIVE_CALL* formation_add)(BtsNavigationFormation* value, const BtsFormationAgent* agent);
+    BtsNavigationStatus(BTS_NATIVE_CALL* formation_slots)(BtsNavigationFormation* value, const BtsFormationSlot* slots, uint64_t count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* formation_costs)(BtsNavigationFormation* value, const double* costs, uint64_t count);
+    BtsNavigationStatus(BTS_NATIVE_CALL* formation_execute)(BtsNavigationFormation* value, double timeout_seconds);
+    void(BTS_NATIVE_CALL* formation_cancel)(BtsNavigationFormation* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* formation_info)(const BtsNavigationFormation* value, BtsFormationInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* formation_copy_assignments)(const BtsNavigationFormation* value, uint64_t first, uint64_t count, BtsFormationAssignment* output);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

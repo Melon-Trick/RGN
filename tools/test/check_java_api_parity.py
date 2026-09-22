@@ -60,6 +60,11 @@ def audit() -> dict:
         failures.extend(f"Use an import in {path.relative_to(JAVA)}: {name}" for name in matches)
 
     families = (
+        ("planning/coordination/navigation_formation.h", "coordination", {
+            "NavigationFormationSettings": ("FormationConfig", "FormationSetup", "FormationSettings"),
+            "NavigationFormationAgent": ("FormationAgent", "FormationAgentSetup", "FormationAgent"),
+            "NavigationFormationSlot": ("FormationSlot", "FormationSlotSetup", "FormationSlot"),
+        }, {}),
         ("planning/coordination/navigation_mapf.h", "coordination", {
             "NavigationMapfSettings": ("MapfConfig", "MapfSetup", "MapfSettings"),
             "NavigationMapfAgent": ("MapfAgent", "MapfAgentSetup", "MapfAgent"),

@@ -29,6 +29,22 @@ function(beyond_the_stars_kernel_test name source)
 endfunction()
 
 beyond_the_stars_native_test(beyond-the-stars.inspection inspection_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.formation formation_tests.cpp
+    "${PROJECT_BINARY_DIR}/formation-layouts.csv")
+add_executable(beyond-the-stars.formation-corpus formation_corpus_tests.cpp)
+target_link_libraries(beyond-the-stars.formation-corpus PRIVATE BeyondTheStars::Native)
+foreach(corpus dungeon undulating)
+    add_test(NAME beyond-the-stars.formation.${corpus}
+        COMMAND beyond-the-stars.formation-corpus
+            "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/${corpus}.obj"
+            "${PROJECT_BINARY_DIR}/formation-${corpus}.csv")
+    set_tests_properties(beyond-the-stars.formation.${corpus} PROPERTIES
+        LABELS "corpus;regression;formation" TIMEOUT 180)
+endforeach()
+beyond_the_stars_native_test(beyond-the-stars.formation-api formation_api_tests.cpp)
+target_link_libraries(beyond-the-stars.formation-api PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.formation-api PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 beyond_the_stars_native_test(beyond-the-stars.mapf mapf_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.mapf-api mapf_api_tests.cpp)
 target_link_libraries(beyond-the-stars.mapf-api PRIVATE BeyondTheStars::CAPI)

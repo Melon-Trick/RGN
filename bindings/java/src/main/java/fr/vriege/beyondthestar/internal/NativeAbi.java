@@ -2,8 +2,75 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.73. */
+/** Canonical 64-bit memory contract for native ABI 1.74. */
 public final class NativeAbi {
+    public static final class FormationSettings {
+        public static final int SIZE = 72;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_AGENTS = 8;
+        public static final long MAXIMUM_SLOTS = 16;
+        public static final long MAXIMUM_EVALUATIONS = 24;
+        public static final long SHAPE = 32;
+        public static final long RESERVED = 36;
+        public static final long COLUMNS = 40;
+        public static final long SPACING = 48;
+        public static final long CORRIDOR_WIDTH = 52;
+        public static final long CLEARANCE_MARGIN = 56;
+        public static final long RESERVED2 = 60;
+        public static final long SWITCH_PENALTY = 64;
+
+        private FormationSettings() {}
+    }
+
+    public static final class FormationAgent {
+        public static final int SIZE = 40;
+        public static final long ID = 0;
+        public static final long POSITION = 8;
+        public static final long RADIUS = 20;
+        public static final long MAXIMUM_SPEED = 24;
+        public static final long RESERVED = 28;
+        public static final long PREVIOUS_SLOT = 32;
+
+        private FormationAgent() {}
+    }
+
+    public static final class FormationSlot {
+        public static final int SIZE = 24;
+        public static final long ID = 0;
+        public static final long POSITION = 8;
+        public static final long CLEARANCE = 20;
+
+        private FormationSlot() {}
+    }
+
+    public static final class FormationAssignment {
+        public static final int SIZE = 40;
+        public static final long AGENT = 0;
+        public static final long SLOT = 8;
+        public static final long POSITION = 16;
+        public static final long RESERVED = 28;
+        public static final long COST = 32;
+
+        private FormationAssignment() {}
+    }
+
+    public static final class FormationInfo {
+        public static final int SIZE = 56;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long STATUS = 8;
+        public static final long SHAPE = 12;
+        public static final long NARROWED = 16;
+        public static final long RESERVED = 20;
+        public static final long COLUMNS = 24;
+        public static final long EVALUATIONS = 32;
+        public static final long ASSIGNMENT_COUNT = 40;
+        public static final long TOTAL_COST = 48;
+
+        private FormationInfo() {}
+    }
+
     public static final class MapfStep {
         private MapfStep() {}
 
@@ -1339,7 +1406,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3496;
+        public static final int NATIVE_API = 3576;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1659,6 +1726,16 @@ public final class NativeAbi {
 
     public static final class Api {
         public static final long MAPF_COPY_STEPS = 3488;
+        public static final long FORMATION_CREATE = 3496;
+        public static final long FORMATION_DESTROY = 3504;
+        public static final long FORMATION_FRAME = 3512;
+        public static final long FORMATION_ADD = 3520;
+        public static final long FORMATION_SLOTS = 3528;
+        public static final long FORMATION_COSTS = 3536;
+        public static final long FORMATION_EXECUTE = 3544;
+        public static final long FORMATION_CANCEL = 3552;
+        public static final long FORMATION_INFO = 3560;
+        public static final long FORMATION_COPY_ASSIGNMENTS = 3568;
         public static final long MAPF_CREATE = 3424;
         public static final long MAPF_DESTROY = 3432;
         public static final long MAPF_ADD = 3440;
@@ -2809,6 +2886,58 @@ public final class NativeAbi {
         return Map.ofEntries(
                 entry("BtsNativeApi.mapf_copy_steps", Api.MAPF_COPY_STEPS),
                 entry("BtsMapfRouteInfo.step_count", MapfRouteInfo.STEP_COUNT),
+                entry("BtsFormationSettings.size", FormationSettings.SIZE),
+                entry("BtsFormationSettings.struct_size", FormationSettings.STRUCT_SIZE),
+                entry("BtsFormationSettings.struct_version", FormationSettings.STRUCT_VERSION),
+                entry("BtsFormationSettings.maximum_agents", FormationSettings.MAXIMUM_AGENTS),
+                entry("BtsFormationSettings.maximum_slots", FormationSettings.MAXIMUM_SLOTS),
+                entry("BtsFormationSettings.maximum_evaluations", FormationSettings.MAXIMUM_EVALUATIONS),
+                entry("BtsFormationSettings.shape", FormationSettings.SHAPE),
+                entry("BtsFormationSettings.reserved", FormationSettings.RESERVED),
+                entry("BtsFormationSettings.columns", FormationSettings.COLUMNS),
+                entry("BtsFormationSettings.spacing", FormationSettings.SPACING),
+                entry("BtsFormationSettings.corridor_width", FormationSettings.CORRIDOR_WIDTH),
+                entry("BtsFormationSettings.clearance_margin", FormationSettings.CLEARANCE_MARGIN),
+                entry("BtsFormationSettings.reserved2", FormationSettings.RESERVED2),
+                entry("BtsFormationSettings.switch_penalty", FormationSettings.SWITCH_PENALTY),
+                entry("BtsFormationAgent.size", FormationAgent.SIZE),
+                entry("BtsFormationAgent.id", FormationAgent.ID),
+                entry("BtsFormationAgent.position", FormationAgent.POSITION),
+                entry("BtsFormationAgent.radius", FormationAgent.RADIUS),
+                entry("BtsFormationAgent.maximum_speed", FormationAgent.MAXIMUM_SPEED),
+                entry("BtsFormationAgent.reserved", FormationAgent.RESERVED),
+                entry("BtsFormationAgent.previous_slot", FormationAgent.PREVIOUS_SLOT),
+                entry("BtsFormationSlot.size", FormationSlot.SIZE),
+                entry("BtsFormationSlot.id", FormationSlot.ID),
+                entry("BtsFormationSlot.position", FormationSlot.POSITION),
+                entry("BtsFormationSlot.clearance", FormationSlot.CLEARANCE),
+                entry("BtsFormationAssignment.size", FormationAssignment.SIZE),
+                entry("BtsFormationAssignment.agent", FormationAssignment.AGENT),
+                entry("BtsFormationAssignment.slot", FormationAssignment.SLOT),
+                entry("BtsFormationAssignment.position", FormationAssignment.POSITION),
+                entry("BtsFormationAssignment.reserved", FormationAssignment.RESERVED),
+                entry("BtsFormationAssignment.cost", FormationAssignment.COST),
+                entry("BtsFormationInfo.size", FormationInfo.SIZE),
+                entry("BtsFormationInfo.struct_size", FormationInfo.STRUCT_SIZE),
+                entry("BtsFormationInfo.struct_version", FormationInfo.STRUCT_VERSION),
+                entry("BtsFormationInfo.status", FormationInfo.STATUS),
+                entry("BtsFormationInfo.shape", FormationInfo.SHAPE),
+                entry("BtsFormationInfo.narrowed", FormationInfo.NARROWED),
+                entry("BtsFormationInfo.reserved", FormationInfo.RESERVED),
+                entry("BtsFormationInfo.columns", FormationInfo.COLUMNS),
+                entry("BtsFormationInfo.evaluations", FormationInfo.EVALUATIONS),
+                entry("BtsFormationInfo.assignment_count", FormationInfo.ASSIGNMENT_COUNT),
+                entry("BtsFormationInfo.total_cost", FormationInfo.TOTAL_COST),
+                entry("BtsNativeApi.formation_create", Api.FORMATION_CREATE),
+                entry("BtsNativeApi.formation_destroy", Api.FORMATION_DESTROY),
+                entry("BtsNativeApi.formation_frame", Api.FORMATION_FRAME),
+                entry("BtsNativeApi.formation_add", Api.FORMATION_ADD),
+                entry("BtsNativeApi.formation_slots", Api.FORMATION_SLOTS),
+                entry("BtsNativeApi.formation_costs", Api.FORMATION_COSTS),
+                entry("BtsNativeApi.formation_execute", Api.FORMATION_EXECUTE),
+                entry("BtsNativeApi.formation_cancel", Api.FORMATION_CANCEL),
+                entry("BtsNativeApi.formation_info", Api.FORMATION_INFO),
+                entry("BtsNativeApi.formation_copy_assignments", Api.FORMATION_COPY_ASSIGNMENTS),
                 entry("BtsMapfStep.size", MapfStep.SIZE),
                 entry("BtsMapfStep.from", MapfStep.FROM),
                 entry("BtsMapfStep.to", MapfStep.TO),
