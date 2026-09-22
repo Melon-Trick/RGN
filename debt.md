@@ -1495,7 +1495,8 @@ La congestion possède maintenant des observations amorties/expirées et une
 politique native retenue, de portée provider ou monde. Les réservations continues
 et le scheduler atomique de départ différé sont livrés comme services autonomes.
 La collecte automatique et l'exécution Engine/Studio restent ouvertes sous ARCH-001.
-Les flow fields, LPA*/D* Lite, CBS/MAPF, formations et backend GPU ne sont pas livrés. Theta*/Lazy Theta*,
+LPA* inverse et les flow fields sont livrés sur le graphe de connectivité commun.
+D* Lite à racine mobile, CBS/MAPF, formations et backend GPU ne sont pas livrés. Theta*/Lazy Theta*,
 le funnel et le lissage ne remplacent pas une découpe géométrique dynamique.
 
 Critères : chaque module réutilise snapshots, statuts, budgets et contrats du SDK ;
@@ -1541,3 +1542,15 @@ L'ordre demandé est ensuite incrémental/flow fields, formations/MAPF, GPU apr�
 profilage, puis les autres actions de `remaining.md`.
 Les budgets restent des estimations de l'hôte, sans garantie globale sur la mémoire
 physique ni nouveau gain revendiqué.
+
+### PLAN-001 — lot incrémental du 22 septembre 2026
+
+Le service autonome LPA* partage son état retenu avec les flow fields, sans
+allocation dans la boucle de réparation. C++/ABI 1.72/Java exposent les plafonds,
+statuts et générations. Les captures/reconstructions restent grossières ; aucun
+trajet physique n'est certifié par ces seuls champs. Les résultats refusés restent
+vides et une réparation incomplète se reprend au prochain appel. Références,
+rejeux après édition et limites : [preuves](test/benchmarks/reports/incremental-20260922/README.md).
+Restent la connexion aux graphes fins, Engine/Studio, contrôles et persistance,
+D* Lite à racine mobile et les mesures de charge ; la préparation d'une génération
+scanne encore tout le graphe et peut retenir les deux états simultanément.

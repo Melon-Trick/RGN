@@ -4392,3 +4392,15 @@ refus introduits par l'approche plus rapide sont corrigés en anticipant les
 courbures terminales, même pour Hermite seul. Le test impose les deux cas ciblés
 et au moins les 22 réussites de référence. Les six routes indisponibles et quatre
 replays incomplets restent visibles. [Preuves du lot](test/benchmarks/reports/smoothing-algorithms-20260922/README.md).
+
+### LPA* et flow fields — PLAN-001, 22 septembre 2026
+
+Un seul solveur incrémental inverse, à heuristique nulle, retient les coûts du
+graphe de connectivité. Le même état produit des routes individuelles et des
+champs vers un but commun. La capture bornée est cohérente ; g/rhs et le tas
+indexé se réparent après édition, avec reprise sur budget et refus des générations
+périmées. Le nombre de passages départage les coûts égaux et empêche les cycles
+sur les connexions gratuites. D* Lite à racine mobile n'est pas livré.
+Les directions restent grossières : les providers assurent encore la géométrie,
+le corps et les transitions. Les adaptateurs Engine/Studio et le profilage restent
+à faire. Voir [contrat](docs/incremental_routes.md) et les preuves du lot.

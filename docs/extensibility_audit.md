@@ -126,3 +126,12 @@ des benchmarks passent par le framework de non-régression.
 ### Lissage explicite — KIN-001, 22 septembre 2026
 
 Quatre courbes et trois optimiseurs se composent en 12 modes ABI stables. Le fitter, l’oracle, les budgets, la conservation des endpoints et le suivi de vitesse sont partagés. C++, C, Java, popup, scènes et headless consomment ces modes ; les callbacks hôtes restent une étape distincte non sérialisable. Le correctif d’approche ne constitue pas un raccord dynamique complet des actions : conservation de l’élan, contacts et atterrissage restent KIN-001. [Contrats](smoothing_algorithms.md).
+
+### Extension incrémentale — 22 septembre 2026
+
+LPA* et flow fields partagent un solveur et une capture cohérente du graphe de
+connectivité ; la recherche complète réutilise le même calcul du coût de portail.
+C++/ABI 1.72/Java exposent les plafonds, résultats, statuts et durées de vie.
+Le garde contrôle 424 fonctions et 33 configurations. Les nouveaux consommateurs
+Engine/Studio, leurs contrôles/persistance/rapports/rendu et les adaptateurs des
+graphes fins restent ouverts sous ARCH-001. [Contrat](incremental_routes.md).

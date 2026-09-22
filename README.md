@@ -25,11 +25,14 @@ The C++ and Java Engine APIs accept fluent configuration callbacks for agents, w
 and physical link envelopes, with no terminal builder call. See
 [configuration examples and physics integration](docs/navigation_engine.md#configure-in-one-call).
 
+The SDK also exposes [incremental coarse routes and flow fields](docs/incremental_routes.md),
+sharing retained LPA* state across destination queries and graph revisions.
+
 ## Shared navigation contracts
 
 C++, the stable C ABI and Java share query policies, retained results, ownership,
-extension callbacks and configuration builders. ABI 1.71 exposes 415 functions;
-the parity guard checks 32 configuration families and editor policy codecs.
+extension callbacks and configuration builders. ABI 1.72 exposes 424 functions;
+the parity guard checks 33 configuration families and editor policy codecs.
 
 Volume and Surface share an optional [terrain residency policy](docs/terrain_residency.md)
 with motion prediction, corridor pins and eviction weighted by rebuild cost.

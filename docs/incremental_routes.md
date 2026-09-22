@@ -1,0 +1,87 @@
+# Recherche incrémentale et flow fields
+
+`NavigationIncrementalRoutes` conserve les coûts vers un objectif du
+`NavigationConnectivityGraph`. `find(start)` et `flowField()` partagent un seul
+solveur natif, exposé en C++20, ABI C 1.72 et Java 25. Ce sont des routes entre
+régions : il faut encore interroger les domaines pour obtenir un chemin fin
+compatible avec le corps, les capacités et les liens de l'agent.
+
+```cpp
+auto graph = std::make_shared<NavigationConnectivityGraph>();
+// Publier les régions et leurs portails dirigés avec graph->rebuild(...).
+NavigationIncrementalRoutes routes(graph, NavigationIncrementalSettings{}
+    .nodes(65536).portals(262144).expansions(4096));
+const auto admitted = routes.refresh(destinationRegion);
+const auto result = routes.find(startRegion);
+const auto field = routes.flowField();
+// Vérifier result.info.status / field.info.status avant consommation.
+```
+
+```java
+try (var graph = sdk.connectivity()) {
+    graph.rebuild(regions, portals);
+    try (var routes = graph.incremental(s -> s
+            .maximumNodes(65536).maximumPortals(262144)
+            .maximumExpansions(4096))) {
+        var admission = routes.refresh(destinationRegion);
+        var result = routes.find(startRegion);
+        var field = routes.flowField();
+    }
+}
+```
+
+La configuration vient du schéma commun. En C, utiliser
+`BTS_INCREMENTAL_SETTINGS_INIT`, `bts_navigation_incremental_create`, puis
+`incremental_refresh/find/flow`. Les erreurs de transport utilisent
+`BtsNavigationStatus` ; le résultat du calcul est `BtsIncrementalInfo.status`
+(`BTS_PATH_*`). Une recherche refusée ne produit pas de route ; un flow field
+refusé possède son rapport, mais aucune entrée. Détruire les handles retournés.
+
+## Réparation et générations
+
+Le solveur applique LPA* en sens inverse avec une heuristique nulle. Il maintient
+`g`, `rhs` et les sommets incohérents ; un changement de coût propage uniquement
+les incohérences. Le coût et le nombre de passages forment une clé lexicographique,
+ce qui évite les cycles de reconstruction entre arêtes gratuites. Un tas indexé
+réserve au plus une entrée par sommet ; la boucle de réparation n'alloue pas.
+Référence : [Koenig, Likhachev et Furcy, LPA*](https://idm-lab.org/bib/abstracts/Koen04a.html).
+Ce lot n'implémente pas D* Lite avec déplacement de la racine et clé heuristique.
+
+Après publication d'un graphe modifié, appeler `refresh(goal)` avant de poursuivre.
+La capture des nœuds, portails et génération est atomique. Les plafonds de taille
+sont contrôlés avant copie. La préparation du nouvel état parcourt O(V + E),
+avec les coûts précédents repris par identifiant si l'objectif ne change pas.
+Le nouvel état remplace l'ancien seulement après préparation réussie ; pendant
+cette opération, les deux états peuvent coexister en mémoire. Les quotas bornent
+leurs cardinalités, pas un budget mémoire global en octets.
+
+`maximumExpansions` borne chaque appel de réparation, pas le temps de capture ou
+de sérialisation. `BUDGET_EXCEEDED` conserve le travail et autorise une reprise au
+prochain appel. `find` s'arrête quand sa source est résolue ; `flowField` résout
+tous les sommets pouvant atteindre l'objectif. Les coûts cumulés sont en double ;
+les routes reprennent le format historique float et refusent un coût non représentable.
+
+Toute mutation détectée avant publication donne `STALE_VOLUME`, sans résultat
+utilisable. Un résultat précédemment capturé reste une valeur indépendante : son
+consommateur doit comparer sa génération au graphe avant de l'exécuter. Les
+identifiants doivent conserver leur sens entre deux révisions d'un même graphe.
+
+## Consommer un champ
+
+Chaque entrée contient l'identifiant, le prochain nœud, le coût restant, la
+direction et l'index du portail dans la génération capturée. Le coût est infini
+pour un sommet inaccessible. Au but, `next=0`, coût nul et direction nulle.
+`portalIndex` vaut UINT64_MAX en C++/C, `-1` en Java, lorsqu'il n'y a pas de portail.
+
+La direction vise la sortie du portail depuis le centre des bornes du nœud ; si
+ces positions coïncident, elle vise l'entrée puis le centre du nœud suivant. Elle
+peut être nulle sur une connexion de longueur nulle. Elle ne constitue pas une
+vitesse directement applicable à l'agent. Résoudre le portail avec le provider,
+puis appliquer suivi, contraintes de mouvement et avoidance. Les réservations
+temporelles restent une admission distincte du choix de chemin.
+
+Les adaptateurs Engine/Studio, l'actualisation automatique depuis leurs domaines,
+la persistance, l'affichage interactif et le profilage de charge restent suivis
+sous PLAN-001/ARCH-001. Les graphes de triangles utilisés pour les preuves ne
+sont pas des navmeshes corporels. Voir les
+[contrats et preuves](../test/benchmarks/reports/incremental-20260922/README.md).

@@ -45,3 +45,8 @@ de `PathData.Portal` restent disponibles.
   pour la destruction des handles.
 
 [Contrats et rejouages Windows ARM64](../test/benchmarks/reports/coarse-routing-20260917/README.md).
+
+Le graphe peut aussi alimenter [LPA* et les flow fields](incremental_routes.md).
+`NavigationConnectivity.incremental(...)` retient le graphe, répare ses coûts
+après `refresh(goal)` et refuse les résultats périmés. Ce service ne charge
+pas les chunks et ne remplace pas les requêtes géométriques des providers.
