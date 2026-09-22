@@ -1594,3 +1594,13 @@ passent ; [preuves](test/benchmarks/reports/formation-20260922/README.md).
 Restent ouverts : largeur déduite du terrain, chemins fins et mouvement du groupe,
 Engine/Studio, admission globale en octets et mesures de charge. Les refus
 congestion/CBS antérieurs restent conservés.
+
+### PLAN-001 — contraintes CBS équivalentes, 22 septembre 2026
+
+Dédupliquer les ensembles de contraintes ordonnés évite de consommer le plafond
+avec des branches équivalentes. Cinq anciens refus Recast passent : 30 solutions,
+8 plafonds et 2 absences de solution dans l’horizon, sans relever les quotas.
+Les nouveaux cas réussis sont des obligations de régression et l’ancienne
+version échoue avec ces obligations. L’index retient les contraintes rencontrées
+pendant la requête et reste borné par le plafond des nœuds CBS ; la mémoire
+transversale en octets demeure ouverte. [Preuves](test/benchmarks/reports/cbs-dedup-20260922/README.md).

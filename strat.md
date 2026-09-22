@@ -4443,3 +4443,13 @@ les contrats existants. Les sphères de capacité disjointes certifient les cibl
 pas le mouvement entre elles. Ne pas présenter le resserrement par largeur
 fournie comme une mesure automatique du corridor. [Contrat](docs/formations.md),
 [preuve native et corpus](test/benchmarks/reports/formation-20260922/README.md).
+
+### Déduplication CBS — PLAN-001, 22 septembre 2026
+
+Une branche est identifiée par l’ensemble ordonné de ses interdictions
+(agent, sommet source, portail, tick). La topologie et les vitesses sont fixes
+pour la capture ; cet ensemble détermine donc le même sous-problème quel que
+soit l’ordre d’insertion. L’index conserve aussi les sous-problèmes épuisés,
+et refuse les duplications avant de consommer un nouveau nœud ou de recalculer
+un chemin. Le plafond existant s’applique aux ensembles distincts.
+[Régression externe avant/après](test/benchmarks/reports/cbs-dedup-20260922/README.md).

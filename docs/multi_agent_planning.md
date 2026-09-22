@@ -87,7 +87,14 @@ détectée avant publication produit `STALE_VOLUME`. Après publication, l’hô
 comparer la génération du résultat à celle du graphe avant de l’exécuter. Les
 copies de résultats Java survivent à la fermeture du job et aux mutations.
 
-Les plafonds bornent agents, nœuds, portails, horizon, nœuds CBS générés, états A*
+Les ensembles de contraintes sont ordonnés canoniquement puis indexés pendant
+la requête : deux branches qui ajoutent les mêmes interdictions dans un ordre
+différent ne sont explorées qu'une fois. L'index conserve aussi les branches
+épuisées ; il partage le plafond de nœuds CBS et disparaît avec la requête.
+Cette déduplication ne supprime aucune solution admissible : l'ordre d'ajout
+ne change ni les mouvements interdits ni le problème individuel de chaque agent.
+
+Les plafonds bornent agents, nœuds, portails, horizon, ensembles CBS distincts générés, états A*
 par recherche, expansions totales et étapes simultanément retenues. L’admission
 des étapes précède leur allocation. Ces quotas bornent des cardinalités, pas un
 budget transversal exact en octets. Une recherche atteint parfois un plafond

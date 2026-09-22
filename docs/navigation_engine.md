@@ -1,8 +1,13 @@
 # Navigation engine facade
 
-`NavigationEngine` is the recommended native integration boundary. It turns the complete native
-stack into one owned workflow: register or build navigable regions, create agents, request motion,
+`NavigationEngine` is the recommended native integration boundary. It provides an owned
+runtime workflow: register or build navigable regions, create agents, request motion,
 apply frame outputs, and inspect routes or diagnostics.
+
+The newer [coordination](navigation_coordination.md), [LPA*/flow-field](incremental_routes.md),
+[CBS](multi_agent_planning.md) and [formation](formations.md) services are currently standalone.
+Their automatic Engine/Studio orchestration and physical execution remain tracked in
+[PLAN-001 and ARCH-001](../tickets.md); creating an Engine does not activate them.
 
 ## Configure in one call
 
