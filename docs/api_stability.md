@@ -1,3 +1,11 @@
+## ABI 1.74 — Formations
+
+Dix fonctions ajoutées aux offsets 3 496 à 3 568 : **443 entrées**, table de
+**3 576 octets** sur 64 bits. Les cinq layouts de formation sont vérifiés par
+l’émetteur natif et les tests Java. Le repère utilise le `BtsPluginTransform`
+existant ; aucun offset antérieur n’est déplacé. Neuf réglages partagés et
+38 familles de configuration contrôlées. [Contrat](formations.md).
+
 ABI 1.71 adds 14 congestion/reservation functions (415 total), at offsets 3240–3344; dispatch size 3352 bytes. Existing offsets and structures are preserved. The new settings, timed points and result layouts are checked by the native/Java ABI test. See [coordination](navigation_coordination.md).
 
 ## ABI 1.73 — CBS multi-agents

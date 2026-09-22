@@ -4432,3 +4432,14 @@ Les quotas d'étapes sont admis avant allocation, sans prétendre couvrir la mé
 globale en octets. CBS produit des horaires grossiers ; les adaptateurs fins et
 Engine/Studio restent nécessaires. [Contrat](docs/multi_agent_planning.md) et
 [preuves positives/négatives](test/benchmarks/reports/mapf-20260922/README.md).
+
+### Affectation des formations — PLAN-001, 22 septembre 2026
+
+Séparer disposition et appariement des cibles de la navigation effective.
+Le solveur hongrois reçoit des coûts Euclide/vitesse ou une matrice de chemins
+calculée par l’hôte/LPA*. Identités stables et pénalité de réaffectation évitent
+les permutations gratuites. Repère, interruption et cycle des jobs réutilisent
+les contrats existants. Les sphères de capacité disjointes certifient les cibles,
+pas le mouvement entre elles. Ne pas présenter le resserrement par largeur
+fournie comme une mesure automatique du corridor. [Contrat](docs/formations.md),
+[preuve native et corpus](test/benchmarks/reports/formation-20260922/README.md).

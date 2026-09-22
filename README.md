@@ -29,12 +29,14 @@ The SDK also exposes [incremental coarse routes and flow fields](docs/incrementa
 sharing retained LPA* state across destination queries and graph revisions.
 The [bounded CBS service](docs/multi_agent_planning.md) jointly plans coarse
 multi-agent schedules with continuous sphere separation, waits and portal identities.
+[Formation assignment](docs/formations.md) adds bounded minimum-cost target placement,
+with six layouts, passage compression and caller-supplied route costs.
 
 ## Shared navigation contracts
 
 C++, the stable C ABI and Java share query policies, retained results, ownership,
-extension callbacks and configuration builders. ABI 1.73 exposes 433 functions;
-the parity guard checks 35 configuration families and editor policy codecs.
+extension callbacks and configuration builders. ABI 1.74 exposes 443 functions;
+the parity guard checks 38 configuration families and editor policy codecs.
 
 Volume and Surface share an optional [terrain residency policy](docs/terrain_residency.md)
 with motion prediction, corridor pins and eviction weighted by rebuild cost.

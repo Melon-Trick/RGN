@@ -1504,7 +1504,7 @@ politique native retenue, de portée provider ou monde. Les réservations contin
 et le scheduler atomique de départ différé sont livrés comme services autonomes.
 La collecte automatique et l'exécution Engine/Studio restent ouvertes sous ARCH-001.
 LPA* inverse et les flow fields sont livrés sur le graphe de connectivité commun.
-D* Lite à racine mobile, formations et backend GPU ne sont pas livrés. CBS est
+D* Lite à racine mobile, exécution des formations et backend GPU ne sont pas livrés. L’affectation autonome des cibles de formation est disponible. CBS est
 livré comme service autonome grossier, avec les limites décrites ci-dessous. Theta*/Lazy Theta*,
 le funnel et le lissage ne remplacent pas une découpe géométrique dynamique.
 
@@ -1584,3 +1584,13 @@ cas réussis empêchent de confondre refus et arrivée. [Preuves](test/benchmark
 Restent les chemins physiques, capacités de portail par agent, consommateurs
 Engine/Studio, admission mémoire en octets, formations et mesures de charge.
 Le statut `success` ne certifie que la séparation des horaires grossiers fournis.
+
+### PLAN-001 — affectation des formations, 22 septembre 2026
+
+Le service autonome hongrois rectangulaire fournit six motifs, une matrice de
+coûts optionnelle, les capacités des emplacements et une pénalité de changement.
+C++/C ABI 1.74/Java, 171 contrats natifs, 21 benchmarks et Java complet/minimal
+passent ; [preuves](test/benchmarks/reports/formation-20260922/README.md).
+Restent ouverts : largeur déduite du terrain, chemins fins et mouvement du groupe,
+Engine/Studio, admission globale en octets et mesures de charge. Les refus
+congestion/CBS antérieurs restent conservés.

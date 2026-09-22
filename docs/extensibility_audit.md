@@ -145,3 +145,12 @@ est partagé avec les réservations. Garde : 433 fonctions, 35 configurations.
 Les adaptateurs fins, capacités par agent, admission mémoire globale, exécution,
 contrôles/persistance/rapports/rendu Engine/Studio restent ouverts. Une solution
 coarse n’est pas une certification physique. [Contrat](multi_agent_planning.md).
+
+### Extension formations — 22 septembre 2026
+
+Disposition et affectation sont autonomes, avec repère commun, statuts partagés,
+annulation et sérialisation des jobs mutualisées avec CBS. C++/C ABI 1.74/Java
+exposent neuf réglages, agents, slots, matrice de coûts et copie des résultats.
+Parité : 443 fonctions et 38 configurations. Les corps aux cibles sont vérifiés ;
+chemins fins, largeur terrain, exécution, contrôles/persistance/rapports/vues
+Engine/Studio restent ouverts sous ARCH-001. [Contrat](formations.md).
