@@ -268,6 +268,18 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, spatial_evaluate_segment);
         BTS_EMIT_OFFSET(BtsNativeApi, spatial_validate_path);
         BTS_EMIT_OFFSET(BtsNativeApi, spatial_process_path);
+        BTS_EMIT_OFFSET(BtsNativeApi, batch_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, batch_add);
+        BTS_EMIT_OFFSET(BtsNativeApi, batch_execute);
+        BTS_EMIT_OFFSET(BtsNativeApi, batch_cancel);
+        BTS_EMIT_OFFSET(BtsNativeApi, batch_count);
+        BTS_EMIT_OFFSET(BtsNativeApi, batch_result);
+        BTS_EMIT_OFFSET(BtsNativeApi, batch_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, ground_capture_provider);
+        BTS_EMIT_SIZE(BtsPathBatchSettings);
+        BTS_EMIT_OFFSET(BtsPathBatchSettings, maximum_queries);
+        BTS_EMIT_OFFSET(BtsPathBatchSettings, maximum_result_bytes);
+        BTS_EMIT_OFFSET(BtsPathBatchSettings, worker_count);
         BTS_EMIT_SIZE(BtsSemanticArea);
         BTS_EMIT_OFFSET(BtsSemanticArea, struct_size);
         BTS_EMIT_OFFSET(BtsSemanticArea, struct_version);

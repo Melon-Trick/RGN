@@ -4298,3 +4298,21 @@ et I invokers ; aucun bénéfice temporel n'est revendiqué. L'hystérésis cons
 résidents et ne constitue pas une éviction adaptative. Les loaders et publications
 restent propres aux domaines ; aucun changement ABI ni nouveau réglage public.
 [Contrats et preuves](test/benchmarks/reports/residency-admission-20260921/README.md).
+
+### Lots natifs — PLAN-001, 22 septembre 2026
+
+`NavigationPathBatch` orchestre les providers existants et retient leurs politiques.
+Une file atomique distribue les requêtes à un nombre borné de workers ; les résultats
+gardent leurs indices, indépendamment de l'ordre de fin. La révision du provider
+encadre le lot ; une mutation invalide tous ses résultats. Le quota de sortie est
+réparti également, pour une admission déterministe, et vérifié après le retour du
+backend : il ne constitue pas une limite de mémoire de pointe. Les budgets de
+recherche restent indépendants. Un seul worker par défaut, sans promesse de gain
+pour de courtes recherches. Les façades C/Java utilisent cette orchestration native.
+
+Ground loue son scratch existant par un drapeau atomique. Une requête concurrente
+ou réentrante alloue un scratch privé, après admission par le budget disponible.
+Les callbacks ne traversent aucun mutex bloquant et la reconstruction C++ reste
+à sérialiser contre les requêtes. L'intégration des lots aux commandes Engine et
+éditeur reste distincte du service autonome livré.
+[Contrat](docs/path_batches.md), [mesures et preuves](test/benchmarks/reports/path-batches-20260922/README.md).

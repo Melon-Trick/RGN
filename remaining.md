@@ -421,7 +421,8 @@ Le centrage près des bords relève de KIN-001. Il ne constitue pas un système 
 carving géométrique. Les cases ci-dessous restent ouvertes jusqu'à livraison et
 validation natives, C ABI, Java (configuration chaînée), éditeur/headless et rapports.
 
-- [ ] Ajouter des lots dédiés de requêtes de chemins : ordre des résultats, statuts individuels, annulation, quotas et snapshots cohérents ; comparer aux requêtes unitaires.
+- [x] Ajouter les lots autonomes de chemins C++/C/Java : ordre des résultats, statuts individuels, annulation, quota de résultats, workers bornés et contrôle de génération. Ground concurrent corrigé ; 736 comparaisons Recast, Windows, Linux ciblé et Java complet/minimal. [Preuves et limites](test/benchmarks/reports/path-batches-20260922/README.md).
+- [ ] Raccorder les lots aux requêtes groupées Engine et aux contrôles/rapports de l'éditeur ; mesurer le débit selon la taille des lots et le nombre de workers. Le quota actuel ne garantit pas la mémoire de pointe du backend.
 - [ ] Ajouter une politique de résidence du terrain : priorité déterministe, proximité, anticipation, corridors retenus, coût de reconstruction et éviction sous budgets ; rejouer éditions et pression mémoire.
 - [x] Corriger l'admission Volume/Surface : priorité commune par distance des invokers demandeurs puis identifiant, quotas libérés après refus, hystérésis conservée ; 48 scénarios sur les deux domaines, Java, Linux ciblé et Windows 174/174. [Preuves et limites](test/benchmarks/reports/residency-admission-20260921/README.md). L'anticipation et l'éviction adaptative restent ouvertes ci-dessus.
 - [ ] Ajouter un coût natif de congestion pour les routes globales, avec expiration des observations et prévention des oscillations ; conserver l'avoidance locale indépendante.

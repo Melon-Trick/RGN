@@ -8,6 +8,7 @@ file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_PUBLIC_HEADERS CONFIGURE_DEPENDS
 file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/internal/*.h")
 set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_path_batch.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_core.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_movement_policy.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_dispatch.cpp"
@@ -126,6 +127,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/path_composer.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/navigation_corridor.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/navigation_planner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/queries/navigation_path_batch.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/queries/navigation_reachability_query.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/dynamic/navigation_dynamic_replanner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/following/navigation_path_follower.cpp"
@@ -250,6 +252,7 @@ set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_builder.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_provider.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_query.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_query_scratch.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_route_cost.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_surface_rounding.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_corridor_capture.cpp"

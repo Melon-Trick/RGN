@@ -1,10 +1,16 @@
 # Extensibilité transversale — ARCH-001
 
-État du 21 septembre 2026, ABI 1.67 : **387 fonctions C**, **27 familles de
+État du 22 septembre 2026, ABI 1.68 : **395 fonctions C**, **28 familles de
 configuration**. Les migrations et ports recensés ci-dessous sont livrés ;
 ARCH-001 est retiré des tickets actifs. Ce bilan décrit le périmètre audité,
 pas un pourcentage de couverture de tout comportement ou de toute plateforme.
 Le nombre de fonctions ne remplace pas les contrats comportementaux.
+
+PLAN-001 ajoute les [lots natifs de chemins](path_batches.md) sur provider retenu,
+avec quotas, workers, annulation et résultats ordonnés C++/C/Java. Le port standalone
+ne couvre pas les lots d'agents Engine ni de nouveaux contrôles du runner éditeur ;
+ces consommateurs restent suivis dans PLAN-001. Les autres nouveaux algorithmes
+demandés ne sont pas inclus dans la clôture historique ARCH-001.
 
 ## Règle
 

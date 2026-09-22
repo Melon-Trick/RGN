@@ -114,7 +114,7 @@ struct BtsMovementController {
 
 struct BtsGroundNavigation {
 #if defined(BEYONDTHESTARS_HAS_GROUND)
-    std::unique_ptr<beyond_the_stars::GroundNavigationProvider> value;
+    std::shared_ptr<beyond_the_stars::GroundNavigationProvider> value;
 #endif
 };
 

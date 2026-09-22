@@ -8,6 +8,7 @@
 #include <exception>
 #include <iomanip>
 #include <iostream>
+#include <memory>
 #include <random>
 #include <span>
 #include <stdexcept>
@@ -23,6 +24,35 @@ namespace {
 using namespace beyond_the_stars;
 
 using bts_scene::readObj;
+
+// The borrowed provider outlives this synchronous batch; production users retain an owning handle.
+void verifyBatch(INavigationProvider& source, const std::vector<std::pair<Vec3, Vec3>>& pairs) {
+    const auto provider = std::shared_ptr<const INavigationProvider>(&source, [](const auto*) {});
+    NavigationPathBatch batch(provider,
+                              NavigationPathBatchSettings{}.queries(pairs.size() * 2).workers(2));
+    QueryOptions options;
+    options.search.allowPartial = false;
+    for (const auto& [start, goal] : pairs) {
+        if (!batch.add(start, goal, options) || !batch.add(goal, start, options))
+            throw std::runtime_error("corpus batch admission failed");
+    }
+    if (!batch.execute())
+        throw std::runtime_error("corpus batch execution failed");
+    for (std::size_t i = 0; i < batch.size(); ++i) {
+        const auto& [a, b] = pairs[i / 2];
+        const auto single = source.findPath(i % 2 ? b : a, i % 2 ? a : b, options);
+        const auto* result = batch.result(i);
+        if (!result || result->status != single.status || result->path.length != single.path.length
+            || result->path.cost != single.path.cost
+            || result->path.points.size() != single.path.points.size()
+            || result->path.discontinuities.size() != single.path.discontinuities.size()
+            || result->path.topology.size() != single.path.topology.size())
+            throw std::runtime_error("corpus batch differs from single query");
+        for (std::size_t j = 0; j < single.path.points.size(); ++j)
+            if (single.path.points[j].position != result->path.points[j].position)
+                throw std::runtime_error("corpus batch changed route geometry");
+    }
+}
 
 bool wellFormed(const Path& path) {
     if (path.points.empty() || !std::isfinite(path.length) || path.length < 0)
@@ -240,6 +270,8 @@ bool run(const std::string& filename,
         } else if (published.rebuiltTileCount >= published.activeTileCount) {
             throw std::runtime_error("local corpus edit rebuilt the complete stream");
         }
+        verifyBatch(reference, queries);
+        verifyBatch(stream, queries);
         Counts counts;
         std::size_t index{};
         for (const auto& [start, goal] : queries) {

@@ -1,4 +1,4 @@
-ABI 1.67 appends three standalone post-processing entries at offsets 3104–3120; dispatch size 3128 bytes. Existing offsets and layouts are preserved. See [path post-processing](path_post_processing.md).
+ABI 1.68 appends eight path-batch and retained Ground provider entries at offsets 3128–3184; dispatch size 3192 bytes. Existing offsets and layouts are preserved. See [path batches](path_batches.md). ABI 1.67 added the [standalone post-processing](path_post_processing.md) entries at offsets 3104–3120.
 
 ABI 1.66 appends three host-service entries, dispatch size 3104 bytes. Optional provider/collision tails preserve their 40-byte legacy prefixes. See [host provider services](host_provider_services.md).
 

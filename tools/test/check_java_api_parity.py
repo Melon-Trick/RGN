@@ -60,6 +60,9 @@ def audit() -> dict:
         failures.extend(f"Use an import in {path.relative_to(JAVA)}: {name}" for name in matches)
 
     families = (
+        ("planning/queries/navigation_path_batch.h", "query", {
+            "NavigationPathBatchSettings": ("PathBatchConfig", "PathBatchSetup", "PathBatchSettings"),
+        }, {}),
         ("engine/agents/navigation_navigator.h", "navigator", {
             "NavigationMoveSettings": ("NavigationMoveConfig", "NavigationMoveSetup", "NavigationMoveSettings"),
         }, {"maximumQueryRuntime": "maximumQueryRuntimeMs"}),

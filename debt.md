@@ -1447,9 +1447,10 @@ Projection du tracker bornée avant conversion, quota de un sans division par z�
 
 ## PLAN-001 — Planification avancée et résidence du terrain
 
-Ouvert le 21 septembre 2026 à la demande de l'utilisateur. Le scheduler actuel
-parallélise des requêtes unitaires ; il ne fournit pas de lot public de chemins.
-Les batchs spatiaux et estimations de longueur ne remplacent pas ce contrat.
+Ouvert le 21 septembre 2026 à la demande de l'utilisateur. Le scheduler
+parallélise des requêtes unitaires ; le lot autonome public C++/C/Java est livré
+le 22 septembre. Son intégration aux requêtes groupées Engine et à l'éditeur reste
+ouverte. Les batchs spatiaux et estimations de longueur gardent leur propre contrat.
 La réparation locale suivie d'une recherche complète n'est pas LPA*/D* Lite.
 Le cache de chemins possède budgets, révisions et éviction ; le streaming possède
 rayons et hystérésis, sans politique commune anticipant les corridors ou le coût
@@ -1472,6 +1473,15 @@ Volume et Surface partagent la distance des seuls invokers demandeurs et un dép
 par identifiant stable. L'hystérésis reste inchangée. Windows 174/174, 21 benchmarks
 isolés, Linux ciblé, Java et clang-tidy des trois unités passent ;
 [preuves avant/après](test/benchmarks/reports/residency-admission-20260921/README.md).
-Prochaine livraison : vrais lots de chemins, puis politique publique de résidence
-anticipée, corridors retenus et coût d'éviction. Les budgets restent des estimations
-de l'hôte, sans garantie globale sur la mémoire physique ni nouveau gain revendiqué.
+Lots complets livrés le 22 septembre : ownership du provider et des politiques,
+ordre stable, annulation, échéances, quota des résultats et invalidation du lot
+sur changement de génération. La concurrence a révélé un pool de nœuds Ground
+partagé : scratch exclusif ou privé désormais admis avant allocation. Windows :
+175 tests distincts validés après correction du manifeste C ; Linux ciblé 4/4,
+Java complet/minimal et quatre comparatifs de performance passent. Les crashes,
+la régression avant correction et le coût mesuré sont conservés ;
+[preuves et limites](test/benchmarks/reports/path-batches-20260922/README.md).
+Le quota du lot borne le résultat retenu après retour du provider, pas la mémoire
+de pointe. Prochaine livraison : politique publique de résidence anticipée,
+corridors retenus et coût d'éviction. Les budgets restent des estimations de l'hôte,
+sans garantie globale sur la mémoire physique ni nouveau gain revendiqué.

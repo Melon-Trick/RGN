@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.67. */
+/** Canonical 64-bit memory contract for native ABI 1.68. */
 public final class NativeAbi {
     public static final class SegmentEvaluation {
         private SegmentEvaluation() {}
@@ -1161,7 +1161,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3128;
+        public static final int NATIVE_API = 3192;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1452,7 +1452,24 @@ public final class NativeAbi {
         private InspectionPrimitive() {}
     }
 
+    public static final class PathBatchSettings {
+        public static final int SIZE = 32;
+        public static final long MAXIMUM_QUERIES = 8;
+        public static final long MAXIMUM_RESULT_BYTES = 16;
+        public static final long WORKER_COUNT = 24;
+
+        private PathBatchSettings() {}
+    }
+
     public static final class Api {
+        public static final long BATCH_CREATE = 3128;
+        public static final long BATCH_ADD = 3136;
+        public static final long BATCH_EXECUTE = 3144;
+        public static final long BATCH_CANCEL = 3152;
+        public static final long BATCH_COUNT = 3160;
+        public static final long BATCH_RESULT = 3168;
+        public static final long BATCH_DESTROY = 3176;
+        public static final long GROUND_CAPTURE_PROVIDER = 3184;
         public static final long VOLUME_SPATIAL_QUERIES = 2656;
         public static final long PROVIDER_SPATIAL_QUERIES = 2664;
         public static final long SPATIAL_DESTROY = 2672;
@@ -2830,6 +2847,18 @@ public final class NativeAbi {
                 entry("BtsNativeApi.spatial_evaluate_segment", Api.SPATIAL_EVALUATE_SEGMENT),
                 entry("BtsNativeApi.spatial_validate_path", Api.SPATIAL_VALIDATE_PATH),
                 entry("BtsNativeApi.spatial_process_path", Api.SPATIAL_PROCESS_PATH),
+                entry("BtsNativeApi.batch_create", Api.BATCH_CREATE),
+                entry("BtsNativeApi.batch_add", Api.BATCH_ADD),
+                entry("BtsNativeApi.batch_execute", Api.BATCH_EXECUTE),
+                entry("BtsNativeApi.batch_cancel", Api.BATCH_CANCEL),
+                entry("BtsNativeApi.batch_count", Api.BATCH_COUNT),
+                entry("BtsNativeApi.batch_result", Api.BATCH_RESULT),
+                entry("BtsNativeApi.batch_destroy", Api.BATCH_DESTROY),
+                entry("BtsNativeApi.ground_capture_provider", Api.GROUND_CAPTURE_PROVIDER),
+                entry("BtsPathBatchSettings.size", PathBatchSettings.SIZE),
+                entry("BtsPathBatchSettings.maximum_queries", PathBatchSettings.MAXIMUM_QUERIES),
+                entry("BtsPathBatchSettings.maximum_result_bytes", PathBatchSettings.MAXIMUM_RESULT_BYTES),
+                entry("BtsPathBatchSettings.worker_count", PathBatchSettings.WORKER_COUNT),
                 entry("BtsSemanticArea.size", SemanticArea.SIZE),
                 entry("BtsSemanticArea.struct_size", SemanticArea.STRUCT_SIZE),
                 entry("BtsSemanticArea.struct_version", SemanticArea.STRUCT_VERSION),

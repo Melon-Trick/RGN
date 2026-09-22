@@ -114,6 +114,9 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `trajectory.fitting.maximumCurveDeviation` | float | `0.025` | 1e-06 .. 1000000 | world | setting | Maximum certified curve-to-chord deviation. |
 | `trajectory.fitting.maximumSamples` | uint64 | `65536` | 2 .. 1000000000 | samples | soft_limit | Trajectory sample allocation budget. |
 | `trajectory.fitting.maximumRepairIterations` | uint64 | `12` | 1 .. 1000000 | iterations | soft_limit | Maximum local tangent repairs. |
+| `pathfinding.batch.maximumQueries` | uint64 | `256` | - | count | setting | Maximum admitted path requests in one native batch. |
+| `pathfinding.batch.maximumResultBytes` | uint64 | `16777216` | - | bytes | setting | Retained batch payload budget, equally divided among requests; excludes backend scratch. |
+| `pathfinding.batch.workerCount` | uint64 | `1` | - | count | setting | Maximum simultaneous native batch queries; callbacks must support concurrency. |
 | `pathfinding.search.algorithm` | int32 | `3` | 1 .. 5 | enum | setting | Default global search algorithm (Lazy Theta*). |
 | `pathfinding.search.heuristic` | int32 | `1` | 1 .. 2 | enum | setting | Default built-in distance heuristic (Euclidean). |
 | `pathfinding.search.heuristicWeight` | float | `1.0` | 0.0 .. 64.0 | ratio | setting | Multiplier applied to the distance estimate. |

@@ -3,6 +3,7 @@
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 
+#include <atomic>
 #include <ground_query.h>
 #include <mutex>
 #include <vector>
@@ -37,6 +38,8 @@ struct GroundNavigationProvider::Implementation {
     btsGroundQueryNavMesh* mesh{};
     std::uint64_t source{};
     btsGroundQueryNavMeshQuery* query{};
+    // The cached query owns mutable node pools even for const path requests.
+    mutable std::atomic_flag queryInUse;
     GroundField field{};
     GroundBuildSettings settings{};
     std::vector<GroundDebugLink> rejectedLinks;

@@ -175,6 +175,12 @@ inline constexpr std::uint64_t maximumSamples = BTS_CONFIG_TRAJECTORY_FITTING_MA
 inline constexpr std::uint64_t maximumRepairIterations = BTS_CONFIG_TRAJECTORY_FITTING_MAXIMUM_REPAIR_ITERATIONS;
 } // namespace trajectory::fitting
 
+namespace pathfinding::batch {
+inline constexpr std::uint64_t maximumQueries = BTS_CONFIG_PATHFINDING_BATCH_MAXIMUM_QUERIES;
+inline constexpr std::uint64_t maximumResultBytes = BTS_CONFIG_PATHFINDING_BATCH_MAXIMUM_RESULT_BYTES;
+inline constexpr std::uint64_t workerCount = BTS_CONFIG_PATHFINDING_BATCH_WORKER_COUNT;
+} // namespace pathfinding::batch
+
 namespace pathfinding::search {
 inline constexpr int algorithm = BTS_CONFIG_PATHFINDING_SEARCH_ALGORITHM;
 inline constexpr int heuristic = BTS_CONFIG_PATHFINDING_SEARCH_HEURISTIC;

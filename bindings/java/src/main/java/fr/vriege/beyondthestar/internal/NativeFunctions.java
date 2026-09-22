@@ -23,6 +23,47 @@ import java.util.List;
 
 /** Strongly typed downcalls for ABI 1.58. */
 public final class NativeFunctions {
+    private final MethodHandle batchCreate;
+    private final MethodHandle batchAdd;
+    private final MethodHandle batchExecute;
+    private final MethodHandle batchCancel;
+    private final MethodHandle batchCount;
+    private final MethodHandle batchResult;
+    private final MethodHandle batchDestroy;
+    private final MethodHandle groundCaptureProvider;
+
+    public MemorySegment batchCreate(MemorySegment provider, MemorySegment settings, Arena arena) {
+        return outputHandle(batchCreate, "batch_create", arena, provider, settings);
+    }
+
+    public void batchAdd(MemorySegment value, MemorySegment query) {
+        check(intCall(batchAdd, value, query));
+    }
+
+    public void batchExecute(MemorySegment value) {
+        check(intCall(batchExecute, value));
+    }
+
+    public void batchCancel(MemorySegment value) {
+        voidCall(batchCancel, value);
+    }
+
+    public void batchCount(MemorySegment value, MemorySegment out) {
+        check(intCall(batchCount, value, out));
+    }
+
+    public void batchResult(MemorySegment value, long index, MemorySegment status, MemorySegment path) {
+        check(intCall(batchResult, value, index, status, path));
+    }
+
+    public void batchDestroy(MemorySegment value) {
+        voidCall(batchDestroy, value);
+    }
+
+    public MemorySegment groundCaptureProvider(MemorySegment value, Arena arena) {
+        return outputHandle(groundCaptureProvider, "ground_capture_provider", arena, value);
+    }
+
     private final MethodHandle volumeSpatialQueries;
 
     public MemorySegment volumeSpatialQueries(MemorySegment volume, Arena arena) {
@@ -981,7 +1022,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 67;
+    private static final int REQUIRED_ABI_MINOR = 68;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1546,6 +1587,14 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.CONSTRAINT_PREFERRED_ROOM,
                 ofInt(ADDRESS, ADDRESS, JAVA_FLOAT, JAVA_FLOAT, ADDRESS));
+        batchCreate = bind(linker, dispatch, NativeAbi.Api.BATCH_CREATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        batchAdd = bind(linker, dispatch, NativeAbi.Api.BATCH_ADD, ofInt(ADDRESS, ADDRESS));
+        batchExecute = bind(linker, dispatch, NativeAbi.Api.BATCH_EXECUTE, ofInt(ADDRESS));
+        batchCancel = bind(linker, dispatch, NativeAbi.Api.BATCH_CANCEL, ofVoid(ADDRESS));
+        batchCount = bind(linker, dispatch, NativeAbi.Api.BATCH_COUNT, ofInt(ADDRESS, ADDRESS));
+        batchResult = bind(linker, dispatch, NativeAbi.Api.BATCH_RESULT, ofInt(ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        batchDestroy = bind(linker, dispatch, NativeAbi.Api.BATCH_DESTROY, ofVoid(ADDRESS));
+        groundCaptureProvider = bind(linker, dispatch, NativeAbi.Api.GROUND_CAPTURE_PROVIDER, ofInt(ADDRESS, ADDRESS));
         providerEstimate = bind(linker, dispatch, NativeAbi.Api.PROVIDER_ESTIMATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
         estimateDestroy = bind(linker, dispatch, NativeAbi.Api.ESTIMATE_DESTROY, ofVoid(ADDRESS));
         estimateInfo = bind(linker, dispatch, NativeAbi.Api.ESTIMATE_INFO, ofInt(ADDRESS, ADDRESS));

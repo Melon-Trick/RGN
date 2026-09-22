@@ -47,6 +47,7 @@ public final class JavaBindingTestSuite {
         JavaTraversalCostsTest.run();
         JavaPathDataTest.run();
         JavaStreamingTest.run();
+        JavaPathBatchTest.run();
         JavaSurfaceStreamingTest.run();
         JavaImmutableProviderTest.run();
         JavaResolutionTest.run();

@@ -3,12 +3,14 @@ package fr.vriege.beyondthestar.navigation.ground;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGroundDebug;
 import fr.vriege.beyondthestar.internal.NativeGroundInfo;
+import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.navigation.inspection.InspectableNavigation;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
 import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
+import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryableNavigation;
@@ -27,6 +29,15 @@ import java.util.Objects;
  */
 @SuppressWarnings("exports")
 public final class GroundNavigation extends NativeResource implements InspectableNavigation, QueryableNavigation {
+    /** Retains this immutable mesh for generic provider services, including path batches.
+     * @return independently owned provider */
+    public NavigationProvider captureProvider() {
+        return withBorrowedHandle(source -> NativeHandles.create(
+                arena -> nativeFunctions().groundCaptureProvider(source, arena),
+                value -> new NavigationProvider(nativeFunctions(), value),
+                nativeFunctions()::providerDestroy));
+    }
+
     @Override
     public NavigationInspection inspect(InspectionConfig config) {
         return NativeInspection.capture(

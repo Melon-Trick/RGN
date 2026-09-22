@@ -410,6 +410,14 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.spatial_evaluate_segment = &bts_navigation_spatial_evaluate_segment;
     api.spatial_validate_path = &bts_navigation_spatial_validate_path;
     api.spatial_process_path = &bts_navigation_spatial_process_path;
+    api.batch_create = &bts_navigation_batch_create;
+    api.batch_add = &bts_navigation_batch_add;
+    api.batch_execute = &bts_navigation_batch_execute;
+    api.batch_cancel = &bts_navigation_batch_cancel;
+    api.batch_count = &bts_navigation_batch_count;
+    api.batch_result = &bts_navigation_batch_result;
+    api.batch_destroy = &bts_navigation_batch_destroy;
+    api.ground_capture_provider = &bts_navigation_ground_capture_provider;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

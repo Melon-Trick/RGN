@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 67,
+    BTS_NATIVE_ABI_VERSION_MINOR = 68,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4149,6 +4149,40 @@ bts_navigation_spatial_process_path(const BtsSpatialQueries* source,
                                     const BtsNavigationPathQuery* query,
                                     BtsNavigationPath** output);
 
+/** ABI 1.68: native one-shot path batches. Only cancellation may overlap execution.
+ * Each result receives an equal share of the payload quota, excluding query scratch.
+ * Query policies and the provider are retained. Destroy only after execution returns. */
+typedef struct BtsPathBatch BtsPathBatch;
+typedef struct BtsPathBatchSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t maximum_queries;
+    uint64_t maximum_result_bytes;
+    uint64_t worker_count;
+} BtsPathBatchSettings;
+#define BTS_PATH_BATCH_SETTINGS_INIT                                                               \
+    {sizeof(BtsPathBatchSettings),                                                                 \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_CONFIG_PATHFINDING_BATCH_MAXIMUM_QUERIES,                                                 \
+     BTS_CONFIG_PATHFINDING_BATCH_MAXIMUM_RESULT_BYTES,                                            \
+     BTS_CONFIG_PATHFINDING_BATCH_WORKER_COUNT}
+/** Result status uses BTS_PATH_*; a non-null returned path is independently owned. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_batch_create(
+    const BtsNavigationProvider*, const BtsPathBatchSettings*, BtsPathBatch**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_batch_add(BtsPathBatch*, const BtsNavigationPathQuery*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_batch_execute(BtsPathBatch*);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_batch_cancel(BtsPathBatch*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_batch_count(const BtsPathBatch*,
+                                                                              uint64_t*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_batch_result(const BtsPathBatch*,
+                                                                               uint64_t,
+                                                                               uint32_t*,
+                                                                               BtsNavigationPath**);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_batch_destroy(BtsPathBatch*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_ground_capture_provider(const BtsGroundNavigation*, BtsNavigationProvider**);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -5190,6 +5224,20 @@ typedef struct BtsNativeApi {
                                                                const BtsNavigationPath* path,
                                                                const BtsNavigationPathQuery* query,
                                                                BtsNavigationPath** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* batch_create)(const BtsNavigationProvider*,
+                                                       const BtsPathBatchSettings*,
+                                                       BtsPathBatch**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* batch_add)(BtsPathBatch*, const BtsNavigationPathQuery*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* batch_execute)(BtsPathBatch*);
+    void(BTS_NATIVE_CALL* batch_cancel)(BtsPathBatch*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* batch_count)(const BtsPathBatch*, uint64_t*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* batch_result)(const BtsPathBatch*,
+                                                       uint64_t,
+                                                       uint32_t*,
+                                                       BtsNavigationPath**);
+    void(BTS_NATIVE_CALL* batch_destroy)(BtsPathBatch*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* ground_capture_provider)(const BtsGroundNavigation*,
+                                                                  BtsNavigationProvider**);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

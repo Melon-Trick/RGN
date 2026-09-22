@@ -2,6 +2,7 @@
 #include <beyond_the_stars/navigation/ground/ground_corridor_capture.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_state.h>
+#include <beyond_the_stars/navigation/ground/ground_query_scratch.h>
 #include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
 #include <beyond_the_stars/navigation/ground/ground_route_cost.h>
 #include <beyond_the_stars/navigation/ground/ground_surface_rounding.h>
@@ -104,6 +105,14 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
     const bool materialize = estimate == nullptr;
     if (!valid() || !start.finite() || !goal.finite() || !options.valid())
         return {PathStatus::invalidRequest, {}, "invalid ground path request"};
+    ground::detail::QueryScratch scratch(
+        *implementation_->query,
+        *implementation_->mesh,
+        implementation_->queryInUse,
+        options.execution.memoryBudget ? options.execution.memoryBudget : retainedBudget_);
+    auto* query = scratch.get();
+    if (!query)
+        return {PathStatus::budgetExceeded, {}, "parallel Ground query scratch denied"};
     if (query_detail::unsupportedRequestedFeatures(queryCapabilities(), options) != 0)
         return {PathStatus::invalidRequest, {}, "requested ground query feature is unavailable"};
     if (options.search.algorithm == SearchAlgorithm::kinematicAStar)
@@ -170,8 +179,8 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
     btsGroundQueryPolyRef goalReference{};
     float nearestStart[3]{};
     float nearestGoal[3]{};
-    if (btsGroundQueryStatusFailed(implementation_->query->findNearestPoly(
-            startPosition, extent, &filter, &startReference, nearestStart))
+    if (btsGroundQueryStatusFailed(
+            query->findNearestPoly(startPosition, extent, &filter, &startReference, nearestStart))
         || startReference == 0) {
         commitTrace(GroundDebugQueryState::startProjectionFailed);
         return {PathStatus::noPath, {}, "start is outside the ground navmesh projection range"};
@@ -187,8 +196,8 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
         estimate->endpoint = trace.projectedStart;
         return {PathStatus::success, {}, {}};
     }
-    if (btsGroundQueryStatusFailed(implementation_->query->findNearestPoly(
-            goalPosition, extent, &filter, &goalReference, nearestGoal))
+    if (btsGroundQueryStatusFailed(
+            query->findNearestPoly(goalPosition, extent, &filter, &goalReference, nearestGoal))
         || goalReference == 0) {
         commitTrace(GroundDebugQueryState::goalProjectionFailed);
         return {PathStatus::noPath, {}, "goal is outside the ground navmesh projection range"};
@@ -204,20 +213,18 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
     filter.setMaximumExpandedNodes(static_cast<unsigned int>(
         std::min(options.search.maximumExpandedNodes,
                  static_cast<std::size_t>(std::numeric_limits<unsigned int>::max()))));
-    // Query kernels initialize their output prefix. Keep the configured capacities,
-    // but avoid zeroing the unused tails on every local route estimate.
+    // Query kernels initialize the output prefix; avoid zeroing unused tails on each estimate.
     auto corridorStorage = std::make_unique_for_overwrite<btsGroundQueryPolyRef[]>(polygonBudget);
     std::span corridor(corridorStorage.get(), polygonBudget);
     int corridorCount{};
-    const btsGroundQueryStatus corridorStatus =
-        implementation_->query->findPath(startReference,
-                                         goalReference,
-                                         nearestStart,
-                                         nearestGoal,
-                                         &filter,
-                                         corridor.data(),
-                                         &corridorCount,
-                                         static_cast<int>(corridor.size()));
+    const btsGroundQueryStatus corridorStatus = query->findPath(startReference,
+                                                                goalReference,
+                                                                nearestStart,
+                                                                nearestGoal,
+                                                                &filter,
+                                                                corridor.data(),
+                                                                &corridorCount,
+                                                                static_cast<int>(corridor.size()));
     if (btsGroundQueryStatusDetail(corridorStatus, BTS_GROUND_QUERY_QUERY_ABORTED)) {
         if (auto interruption = interruptedQuery(options))
             return *interruption;
@@ -226,10 +233,10 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
     float preferredCost = 0;
     if (routeCost && corridorCount > 0) {
         btsGroundQueryNode* nodes[BTS_GROUND_QUERY_MAX_STATES_PER_NODE]{};
-        const auto count = implementation_->query->getNodePool()->findNodes(
-            corridor[static_cast<std::size_t>(corridorCount - 1)],
-            nodes,
-            BTS_GROUND_QUERY_MAX_STATES_PER_NODE);
+        const auto count =
+            query->getNodePool()->findNodes(corridor[static_cast<std::size_t>(corridorCount - 1)],
+                                            nodes,
+                                            BTS_GROUND_QUERY_MAX_STATES_PER_NODE);
         preferredCost = std::numeric_limits<float>::infinity();
         for (unsigned int i = 0; i < count; ++i)
             preferredCost = std::min(preferredCost, nodes[i]->cost);
@@ -247,7 +254,7 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
             context, QueryPolicyOperation::traversalCost, distance(context.from, context.to));
     }
     const bool customCost = host && host->uses(QueryPolicyOperation::traversalCost);
-    const btsGroundQueryNodePool* exploredNodes = implementation_->query->getNodePool();
+    const btsGroundQueryNodePool* exploredNodes = query->getNodePool();
     if (collectQueryTrace && exploredNodes) {
         trace.explored.reserve(static_cast<std::size_t>(exploredNodes->getNodeCount()));
         for (int index = 1; index <= exploredNodes->getNodeCount(); ++index) {
@@ -289,16 +296,16 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
     std::span references(referencesStorage.get(), straightBudget);
     int straightCount{};
     const btsGroundQueryStatus straightStatus =
-        implementation_->query->findStraightPath(nearestStart,
-                                                 nearestGoal,
-                                                 corridor.data(),
-                                                 corridorCount,
-                                                 straight.data(),
-                                                 flags.data(),
-                                                 references.data(),
-                                                 &straightCount,
-                                                 static_cast<int>(straightBudget),
-                                                 BTS_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS);
+        query->findStraightPath(nearestStart,
+                                nearestGoal,
+                                corridor.data(),
+                                corridorCount,
+                                straight.data(),
+                                flags.data(),
+                                references.data(),
+                                &straightCount,
+                                static_cast<int>(straightBudget),
+                                BTS_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS);
     if (btsGroundQueryStatusFailed(straightStatus))
         return failExtraction(GroundPathExtractionFailure::straightPathQuery,
                               PathStatus::noPath,
@@ -321,8 +328,8 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
     // Restore the detailed origin before estimating or sampling: otherwise the first sample
     // invents a vertical step. This is one bounded polygon projection, not a relaxed climb limit.
     float surfaceStart[3]{};
-    if (btsGroundQueryStatusFailed(implementation_->query->closestPointOnPoly(
-            startReference, straight.data(), surfaceStart, nullptr)))
+    if (btsGroundQueryStatusFailed(
+            query->closestPointOnPoly(startReference, straight.data(), surfaceStart, nullptr)))
         return failExtraction(GroundPathExtractionFailure::surfaceProjection,
                               PathStatus::noPath,
                               "ground surface projection failed at the path origin");
@@ -451,12 +458,12 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
             Vec3 position;
             if (segmentReference != 0
                 && btsGroundQueryStatusSucceed(
-                    implementation_->query->getPolyHeight(segmentReference, probe, &nextHeight))) {
+                    query->getPolyHeight(segmentReference, probe, &nextHeight))) {
                 position = {probe[0], probe[2], nextHeight};
             } else {
                 bool overSurface{};
                 if (segmentReference == 0
-                    || btsGroundQueryStatusFailed(implementation_->query->closestPointOnPoly(
+                    || btsGroundQueryStatusFailed(query->closestPointOnPoly(
                         segmentReference, probe, projected, &overSurface)))
                     return failExtraction(
                         GroundPathExtractionFailure::surfaceProjection,
@@ -544,14 +551,13 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
         const float queryPosition[3]{position.x, position.z, position.y};
         float wallPosition[3]{};
         float wallNormal[3]{};
-        if (btsGroundQueryStatusFailed(
-                implementation_->query->findDistanceToWall(pointReferences[pointIndex],
-                                                           queryPosition,
-                                                           clearanceHorizon,
-                                                           &filter,
-                                                           &sampledClearances[sample],
-                                                           wallPosition,
-                                                           wallNormal)))
+        if (btsGroundQueryStatusFailed(query->findDistanceToWall(pointReferences[pointIndex],
+                                                                 queryPosition,
+                                                                 clearanceHorizon,
+                                                                 &filter,
+                                                                 &sampledClearances[sample],
+                                                                 wallPosition,
+                                                                 wallNormal)))
             sampledClearances[sample] = 0.0F;
     }
 

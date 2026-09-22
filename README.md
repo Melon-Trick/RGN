@@ -28,8 +28,9 @@ and physical link envelopes, with no terminal builder call. See
 ## Shared navigation contracts
 
 C++, the stable C ABI and Java share query policies, retained results, ownership,
-extension callbacks and configuration builders. ABI 1.67 exposes 387 functions;
-the parity guard checks 27 configuration families and editor policy codecs.
+extension callbacks and configuration builders. ABI 1.68 exposes 395 functions;
+the parity guard checks 28 configuration families and editor policy codecs.
+Native [path batches](docs/path_batches.md) retain complete queries and return ordered results.
 See the [contract inventory and validation limits](docs/extensibility_audit.md).
 
 Providers, planners, motion models, smoothing, avoidance, inspection and corridors

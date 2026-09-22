@@ -17,6 +17,9 @@ import fr.vriege.beyondthestar.navigation.inspection.InspectableNavigation;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
 import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
+import fr.vriege.beyondthestar.navigation.query.PathBatch;
+import fr.vriege.beyondthestar.navigation.query.PathBatchConfig;
+import fr.vriege.beyondthestar.navigation.query.PathBatchSetup;
 import fr.vriege.beyondthestar.navigation.query.PathEstimate;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
@@ -27,8 +30,10 @@ import fr.vriege.beyondthestar.navigation.world.VolumeQueryView;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.List;
 import java.util.Objects;
 import java.util.OptionalLong;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /** Retained native provider, queryable directly or registered in an Engine. */
@@ -136,6 +141,15 @@ public final class NavigationProvider extends NativeResource implements Queryabl
                 return reader.apply(NativeVolumeView.optional(data, guard).orElseThrow());
             }
         });
+    }
+
+    /** Prepares an owned native batch; execute it once, then read entries in input order.
+     * @param queries complete independent policies
+     * @param configure batch quotas and worker count
+     * @return prepared batch, to close explicitly */
+    public PathBatch batch(List<PathQuery> queries, Consumer<PathBatchSetup> configure) {
+        var config = PathBatchConfig.configure(configure);
+        return withBorrowedHandle(owner -> PathBatch.create(nativeFunctions(), owner, queries, config));
     }
 
     @Override

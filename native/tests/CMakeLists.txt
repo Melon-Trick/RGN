@@ -30,6 +30,8 @@ endfunction()
 
 beyond_the_stars_native_test(beyond-the-stars.inspection inspection_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.residency residency_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.path-batch path_batch_tests.cpp)
+set_tests_properties(beyond-the-stars.path-batch PROPERTIES TIMEOUT 60)
 beyond_the_stars_native_test(beyond-the-stars.query-policy query_policy_tests.cpp
     "${PROJECT_BINARY_DIR}/query-policy.csv")
 target_link_libraries(beyond-the-stars.query-policy PRIVATE BeyondTheStars::CAPI)

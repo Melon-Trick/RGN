@@ -297,6 +297,14 @@ public final class NavigationDefaults {
     public static final class Pathfinding {
         private Pathfinding() {}
 
+        public static final class Batch {
+            public static final long MAXIMUM_QUERIES = 256L;
+            public static final long MAXIMUM_RESULT_BYTES = 16_777_216L;
+            public static final long WORKER_COUNT = 1L;
+
+            private Batch() {}
+        }
+
         public static final class Search {
             public static final int ALGORITHM = 3;
             public static final int HEURISTIC = 1;
