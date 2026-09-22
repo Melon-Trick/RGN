@@ -58,7 +58,7 @@ class MovementController final {
 public:
     /// Constructs a controller for @p agent with validated tracking settings.
     explicit MovementController(NavigationAgentProfile agent = {},
-                                MovementControllerSettings settings = {});
+                                const MovementControllerSettings& settings = {});
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] bool setPath(Path path);

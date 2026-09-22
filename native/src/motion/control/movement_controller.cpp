@@ -1,5 +1,6 @@
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/following/arrival_speed.h>
 #include <beyond_the_stars/motion/following/navigation_path_follower.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/motion/following/steering_visibility.h>
@@ -7,6 +8,7 @@
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h>
+#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
@@ -209,15 +211,18 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
     // endpoint). Keep braking tied to the distance still separating the agent.
     result.remainingDistance = std::max(endpointDistance, length - cursor);
     const float slowdown =
-        std::clamp(result.remainingDistance / settings.slowdownDistance, 0.0F, 1.0F);
+        motion_detail::arrivalSpeedScale(result.remainingDistance, settings.slowdownDistance);
     float maximumSpeed = agent.maximumSpeed;
     // A visible terminal chord ends at rest: endpoint curvature must not impose
     // an arbitrarily low cruise speed while returning from a small overshoot.
     if (target->position != endpoint->position && target->curvature > 1.0e-6F)
         maximumSpeed =
             std::min(maximumSpeed, std::sqrt(agent.maximumAcceleration / target->curvature));
-    if (settings.motionPlan.smoothing.mode == SmoothingMode::comfort) {
+    if (smoothingOptimizer(settings.motionPlan.smoothing.mode) != SmoothingOptimizer::none
+        || result.remainingDistance <= settings.slowdownDistance) {
         // Account for bends BEFORE the look-ahead target, with enough distance to brake.
+        // A terminal look-ahead can already be on a straight final span while the body
+        // is still crossing a bend. Finite-time arrival must not bypass that bend's cap.
         // The sampling budget is fixed; safety remains enforced by the retained swept oracle.
         const float horizon =
             std::min(length,
@@ -269,7 +274,7 @@ bool MovementState::valid() const noexcept {
 }
 
 MovementController::MovementController(NavigationAgentProfile agent,
-                                       MovementControllerSettings settings)
+                                       const MovementControllerSettings& settings)
     : agent_(std::move(agent)), settings_(settings), follower_({settings.waypointTolerance,
                                                                 settings.lookAheadDistance,
                                                                 agent_.maximumSpeed,
@@ -394,21 +399,20 @@ MovementCommand MovementController::update(const MovementState& state, float del
     float requestedSpeed = pathMotion.speed;
     if (motionPlan_ && motionPlan_->constraint()) {
         const float targetDistance = distance(state.position, pathMotion.target);
-        requestedSpeed =
-            pathMotion.reachedPathEnd
-                ? 0.F
-                : pathMotion.speedLimit
-                      * std::clamp(
-                          pathMotion.remainingDistance / settings_.slowdownDistance, 0.F, 1.F);
+        requestedSpeed = pathMotion.reachedPathEnd
+                             ? 0.F
+                             : pathMotion.speedLimit
+                                   * motion_detail::arrivalSpeedScale(pathMotion.remainingDistance,
+                                                                      settings_.slowdownDistance);
         // A discrete fallback may retain an indispensable corner. A fitted curve
         // already supplies a curvature speed cap; its moving look-ahead is not a stop.
-        // The 3/4 power reaches zero distance in finite time while its ideal
-        // acceleration and jerk tend to zero. Actual dynamics remain bounded below.
+        // The finite-time arrival law also applies to indispensable corners.
+        // Actual acceleration and jerk remain bounded below.
         if (!hasTrajectory()) {
             requestedSpeed = std::min(
                 requestedSpeed,
                 pathMotion.speedLimit
-                    * std::pow(std::min(1.F, targetDistance / settings_.slowdownDistance), .75F));
+                    * motion_detail::arrivalSpeedScale(targetDistance, settings_.slowdownDistance));
         }
         requestedSpeed = std::min(requestedSpeed, targetDistance / deltaTime);
     }

@@ -58,11 +58,62 @@ bool terminalCurve() {
     return false;
 }
 
+bool preciseArrival() {
+    using namespace beyond_the_stars;
+    auto world = Volume::empty({{-24, -24, 0}, {24, 24, 32}}, {1.F, 0.F, 1000000});
+    if (!world)
+        return false;
+    auto constraint =
+        std::make_shared<VolumeTrajectoryConstraint>(world.volume->immutableSnapshot());
+    Path path;
+    path.points = {{{-20, 1, 13}}, {{-8, 1, 13}}};
+    NavigationAgentProfile agent;
+    agent.maximumSpeed = 3;
+    agent.maximumAcceleration = 8;
+    agent.maximumDeceleration = 12;
+    agent.maximumJerk = 64;
+    MovementControllerSettings settings;
+    settings.waypointTolerance = .025F; // Same precise takeoff requirement as the editor runner.
+    MovementController controller(agent, settings);
+    if (!controller.setMotionPlan(MotionPlan::buildConstrained(path, constraint, agent.radius)))
+        return false;
+    MovementState state;
+    state.position = path.points.front().position;
+    constexpr float dt = 1.F / 60;
+    float slow = 0;
+    for (int step = 0; step < 600; ++step) {
+        const auto command = controller.update(state, dt);
+        if (!command.valid || command.desiredSpeed > agent.maximumSpeed + .001F
+            || command.desiredJerk.length() > agent.maximumJerk + .001F
+            || command.desiredAcceleration.length() > agent.maximumDeceleration + .001F) {
+            std::cerr << "precise step=" << step << " valid=" << command.valid
+                      << " speed=" << command.desiredSpeed
+                      << " acceleration=" << command.desiredAcceleration.length()
+                      << " jerk=" << command.desiredJerk.length() << " x=" << state.position.x
+                      << "\n";
+            return false;
+        }
+        if (command.reachedPathEnd) {
+            std::cout << "precise_arrival_slow_s=" << slow << "\n";
+            return slow < 1.F;
+        }
+        if (state.position.x > -10 && command.desiredSpeed < .6F)
+            slow += dt;
+        state.acceleration = command.desiredAcceleration;
+        state.velocity = command.desiredVelocity;
+        state.position += state.velocity * dt;
+    }
+    return false;
+}
+
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+    ok &=
+        require(preciseArrival(),
+                "precise takeoff approach must not spend a second creeping, with bounded dynamics");
     ok &= require(
         terminalCurve(),
         "a sharp terminal curve must arrive without creep, overshoot stall or invalid commands");

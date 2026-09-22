@@ -38,6 +38,12 @@ void replay(Document& document, const std::filesystem::path& output) {
     bool arrived = false;
     for (int step = 0; step < 5400; ++step) {
         const auto command = controller.update(state, Runner::timeStep);
+        if (!command.valid)
+            std::cerr << "port invalid step=" << step << " position=" << state.position.x << ','
+                      << state.position.y << ',' << state.position.z
+                      << " velocity=" << state.velocity.x << ',' << state.velocity.y << ','
+                      << state.velocity.z << " acceleration=" << state.acceleration.x << ','
+                      << state.acceleration.y << ',' << state.acceleration.z << '\n';
         require(command.valid, "native port command");
         if (command.reachedPathEnd) {
             arrived = true;

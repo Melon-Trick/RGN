@@ -1,3 +1,4 @@
+#include <beyond_the_stars/motion/following/arrival_speed.h>
 #include <beyond_the_stars/motion/following/navigation_path_follower.h>
 #include <beyond_the_stars/motion/following/steering_visibility.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -216,7 +217,7 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
     const Vec3 direction = (target - position).normalized(0);
     result.remainingDistance = remainingDistance(position);
     const float slowdown =
-        std::clamp(result.remainingDistance / settings_.slowdownDistance, 0.0F, 1.0F);
+        motion_detail::arrivalSpeedScale(result.remainingDistance, settings_.slowdownDistance);
     const float trajectorySpeed = path().points[targetIndex].recommendedSpeed;
     const float maximumSpeed = trajectorySpeed > 0.0F
                                    ? std::min(settings_.maximumSpeed, trajectorySpeed)

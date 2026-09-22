@@ -129,11 +129,12 @@ void runnerContracts(const std::filesystem::path& output) {
                 && json.at("scene").at("editor_schema") == 3,
             "a geometrical pass must never certify physics; retain replayable source scene");
     const auto& effective = json.at("agents").at(0).at("effective_query");
-    require(effective.at("traversal").at("agentRadius")
+    require(
+        effective.at("traversal").at("agentRadius")
                 == bodyClearanceRadius(actor.body, actor.profile.radius, actor.profile.height, true)
-                && effective.at("trajectory").at("maximumSpeed") == actor.profile.maximumSpeed
-                && effective.contains("kinematic") && effective.contains("hierarchy"),
-            "report records the complete policy after body and motion overrides");
+            && effective.at("trajectory").at("maximumSpeed") == actor.profile.maximumSpeed
+            && effective.contains("kinematic") && effective.contains("hierarchy"),
+        "report records the complete policy after body and motion overrides");
     const auto replay = loadDocument(path);
     require(replay.triangles.size() == document.triangles.size()
                 && replay.actors.front().goal == document.actors.front().goal,
@@ -212,6 +213,7 @@ void corpusContracts(const std::filesystem::path& corpus, const std::filesystem:
     // NOLINTNEXTLINE(bugprone-random-generator-seed)
     std::mt19937 random(42);
     std::size_t executed{};
+    std::size_t succeeded{};
     for (int pair = 0; pair < 8; ++pair) {
         auto start = centers[random() % centers.size()];
         auto goal = centers[random() % centers.size()];
@@ -225,6 +227,7 @@ void corpusContracts(const std::filesystem::path& corpus, const std::filesystem:
                 require(runner.rebuild(document), "Recast corpus report build");
                 executed += runner.actors().front().runnable ? 1 : 0;
                 finish(runner, document);
+                succeeded += runner.report().navigation() == RunVerdict::succeeded ? 1 : 0;
                 const auto name = "recast-" + std::to_string(pair) + "-" + std::to_string(phase)
                                   + "-" + std::to_string(direction);
                 saveRunReport(document, runner, output / (name + ".json"));
@@ -232,6 +235,9 @@ void corpusContracts(const std::filesystem::path& corpus, const std::filesystem:
                         "external geometry must be checked");
                 std::cout << name << " navigation=" << verdictName(runner.report().navigation())
                           << " failed=" << runner.report().failed() << '\n';
+                if (pair == 1 && direction == 0)
+                    require(runner.report().navigation() == RunVerdict::succeeded,
+                            "terminal curvature must not invalidate the Recast arrival command");
                 std::swap(start, goal);
             }
             if (phase == 1)
@@ -239,6 +245,7 @@ void corpusContracts(const std::filesystem::path& corpus, const std::filesystem:
         }
     }
     require(executed > 0, "external cases must exercise executable native plans");
+    require(succeeded >= 22, "external corpus must preserve its 22 successful arrivals");
     std::cout << "External executable plans=" << executed << "/32\n";
 }
 } // namespace
