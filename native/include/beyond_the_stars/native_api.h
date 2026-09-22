@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 72,
+    BTS_NATIVE_ABI_VERSION_MINOR = 73,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4222,6 +4222,49 @@ BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_batch_destroy(BtsPathBatch*);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_ground_capture_provider(const BtsGroundNavigation*, BtsNavigationProvider**);
 
+/** ABI 1.73: bounded coarse CBS schedules. Only cancel may overlap execution;
+ * results remain immutable and generation-tagged. Fine terrain/execution need adapters. */
+typedef struct BtsNavigationMapf BtsNavigationMapf;
+typedef struct BtsTimedPoint BtsTimedPoint;
+typedef struct BtsMapfSettings {
+    uint32_t struct_size, struct_version;
+    uint64_t maximum_agents, maximum_nodes, maximum_portals, maximum_time_steps, maximum_high_level_nodes, maximum_low_level_states, maximum_expansions, maximum_retained_steps;
+    double time_step_seconds;
+} BtsMapfSettings;
+#define BTS_MAPF_SETTINGS_INIT {sizeof(BtsMapfSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_AGENTS, BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_NODES, BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_PORTALS, BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_TIME_STEPS, BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_HIGH_LEVEL_NODES, BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_LOW_LEVEL_STATES, BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_EXPANSIONS, BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_RETAINED_STEPS, BTS_CONFIG_PATHFINDING_MAPF_TIME_STEP_SECONDS}
+typedef struct BtsMapfAgent {
+    uint64_t id, start, goal;
+    float radius, maximum_speed;
+} BtsMapfAgent;
+typedef struct BtsMapfInfo {
+    uint32_t struct_size, struct_version, status, reserved;
+    uint64_t generation, high_level_nodes, expanded_states, conflicts, route_count;
+    double sum_arrival_seconds;
+} BtsMapfInfo;
+#define BTS_MAPF_INFO_INIT {sizeof(BtsMapfInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0}
+typedef struct BtsMapfStep {
+    uint64_t from, to, portal_index;
+    double begin_seconds, end_seconds;
+} BtsMapfStep;
+typedef struct BtsMapfRouteInfo {
+    uint32_t struct_size, struct_version;
+    uint64_t agent;
+    double arrival_seconds;
+    uint64_t point_count, step_count;
+} BtsMapfRouteInfo;
+#define BTS_MAPF_ROUTE_INFO_INIT {sizeof(BtsMapfRouteInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_mapf_create(const BtsNavigationConnectivityGraph* graph, const BtsMapfSettings* settings, BtsNavigationMapf** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_mapf_destroy(BtsNavigationMapf* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_mapf_add(BtsNavigationMapf* value, const BtsMapfAgent* agent);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_mapf_execute(BtsNavigationMapf* value, double timeout_seconds);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_mapf_cancel(BtsNavigationMapf* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_mapf_info(const BtsNavigationMapf* value, BtsMapfInfo* info);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_mapf_route_info(const BtsNavigationMapf* value, uint64_t route, BtsMapfRouteInfo* info);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_mapf_copy_points(const BtsNavigationMapf* value, uint64_t route, uint64_t first, uint64_t count, BtsTimedPoint* output);
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_mapf_copy_steps(const BtsNavigationMapf* value, uint64_t route, uint64_t first, uint64_t count, BtsMapfStep* output);
+
 /** ABI 1.72: coarse reverse LPA* and flow fields. Status in info uses BTS_PATH_* values.
  * Fine paths/body clearance remain the responsibility of the domain query. */
 typedef struct BtsNavigationIncremental BtsNavigationIncremental;
@@ -5409,6 +5452,17 @@ typedef struct BtsNativeApi {
     void(BTS_NATIVE_CALL* flow_destroy)(BtsNavigationFlowField* value);
     BtsNavigationStatus(BTS_NATIVE_CALL* flow_info)(const BtsNavigationFlowField* value, BtsIncrementalInfo* info);
     BtsNavigationStatus(BTS_NATIVE_CALL* flow_copy_entries)(const BtsNavigationFlowField* value, uint64_t first, uint64_t count, BtsFlowEntry* output);
+
+    BtsNavigationStatus(BTS_NATIVE_CALL* mapf_create)(const BtsNavigationConnectivityGraph* graph, const BtsMapfSettings* settings, BtsNavigationMapf** output);
+    void(BTS_NATIVE_CALL* mapf_destroy)(BtsNavigationMapf* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* mapf_add)(BtsNavigationMapf* value, const BtsMapfAgent* agent);
+    BtsNavigationStatus(BTS_NATIVE_CALL* mapf_execute)(BtsNavigationMapf* value, double timeout_seconds);
+    void(BTS_NATIVE_CALL* mapf_cancel)(BtsNavigationMapf* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* mapf_info)(const BtsNavigationMapf* value, BtsMapfInfo* info);
+    BtsNavigationStatus(BTS_NATIVE_CALL* mapf_route_info)(const BtsNavigationMapf* value, uint64_t route, BtsMapfRouteInfo* info);
+    BtsNavigationStatus(BTS_NATIVE_CALL* mapf_copy_points)(const BtsNavigationMapf* value, uint64_t route, uint64_t first, uint64_t count, BtsTimedPoint* output);
+
+    BtsNavigationStatus(BTS_NATIVE_CALL* mapf_copy_steps)(const BtsNavigationMapf* value, uint64_t route, uint64_t first, uint64_t count, BtsMapfStep* output);
 
 } BtsNativeApi;
 

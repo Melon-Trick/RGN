@@ -9,10 +9,10 @@ import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeTimedPoints;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BiConsumer;
@@ -115,7 +115,7 @@ public final class Reservations extends NativeResource {
                 var output = NativeMemory.structure(arena, NativeAbi.ReservationConflict.SIZE);
                 double delay = 0;
                 long attempts = 0;
-                var schedule = new ArrayList<TimedPoint>();
+                List<TimedPoint> schedule = List.of();
                 if (operation == 2 && count <= maximumPoints) {
                     long capacity = (long) count + 1;
                     var scheduled = arena.allocate(capacity * NativeAbi.TimedPoint.SIZE, 8);
@@ -138,12 +138,7 @@ public final class Reservations extends NativeResource {
                                     output);
                     delay = delaySeconds.get(JAVA_DOUBLE, 0);
                     attempts = tried.get(JAVA_LONG, 0);
-                    for (long i = 0; i < scheduledCount.get(JAVA_LONG, 0); ++i) {
-                        long at = i * NativeAbi.TimedPoint.SIZE;
-                        schedule.add(new TimedPoint(
-                                NativeMemory.readVec3(scheduled, at + NativeAbi.TimedPoint.POSITION),
-                                scheduled.get(JAVA_DOUBLE, at + NativeAbi.TimedPoint.SECONDS)));
-                    }
+                    schedule = NativeTimedPoints.read(scheduled, scheduledCount.get(JAVA_LONG, 0));
                 } else if (operation == 1)
                     nativeFunctions().reservationsReserve(value, revision, agent, radius, input, count, output);
                 else nativeFunctions().reservationsCheck(value, revision, agent, radius, input, count, output);

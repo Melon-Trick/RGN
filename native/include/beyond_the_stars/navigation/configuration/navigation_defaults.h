@@ -471,4 +471,16 @@ inline constexpr std::uint64_t maximumPortals = BTS_CONFIG_PATHFINDING_INCREMENT
 inline constexpr std::uint64_t maximumExpansions = BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_EXPANSIONS;
 } // namespace pathfinding::incremental
 
+namespace pathfinding::mapf {
+inline constexpr std::uint64_t maximumAgents = BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_AGENTS;
+inline constexpr std::uint64_t maximumNodes = BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_NODES;
+inline constexpr std::uint64_t maximumPortals = BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_PORTALS;
+inline constexpr std::uint64_t maximumTimeSteps = BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_TIME_STEPS;
+inline constexpr std::uint64_t maximumHighLevelNodes = BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_HIGH_LEVEL_NODES;
+inline constexpr std::uint64_t maximumLowLevelStates = BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_LOW_LEVEL_STATES;
+inline constexpr std::uint64_t maximumExpansions = BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_EXPANSIONS;
+inline constexpr std::uint64_t maximumRetainedSteps = BTS_CONFIG_PATHFINDING_MAPF_MAXIMUM_RETAINED_STEPS;
+inline constexpr double timeStepSeconds = BTS_CONFIG_PATHFINDING_MAPF_TIME_STEP_SECONDS;
+} // namespace pathfinding::mapf
+
 } // namespace beyond_the_stars::configuration::defaults

@@ -1,5 +1,13 @@
 ABI 1.71 adds 14 congestion/reservation functions (415 total), at offsets 3240–3344; dispatch size 3352 bytes. Existing offsets and structures are preserved. The new settings, timed points and result layouts are checked by the native/Java ABI test. See [coordination](navigation_coordination.md).
 
+## ABI 1.73 — CBS multi-agents
+
+Neuf fonctions ajoutées aux offsets 3 424 à 3 488 : 433 entrées et une table
+de 3 496 octets sur 64 bits. Le job retient son graphe ; les résultats contiennent
+les positions horodatées et les identifiants/horaires des transitions. Les layouts
+antérieurs sont conservés. Configuration et agents sont chaînables en C++/Java ;
+les 35 familles de configuration sont contrôlées. [Contrat](multi_agent_planning.md).
+
 ## ABI 1.72 — LPA* et flow fields
 
 Neuf fonctions ajoutées : 424 entrées, table de 3 424 octets sur 64 bits,

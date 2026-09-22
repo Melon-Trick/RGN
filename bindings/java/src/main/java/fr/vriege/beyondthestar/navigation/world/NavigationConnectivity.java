@@ -10,6 +10,9 @@ import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeTopology;
+import fr.vriege.beyondthestar.navigation.coordination.MapfConfig;
+import fr.vriege.beyondthestar.navigation.coordination.MapfJob;
+import fr.vriege.beyondthestar.navigation.coordination.MapfSetup;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -45,6 +48,15 @@ public final class NavigationConnectivity extends NativeResource {
             nativeFunctions().incrementalCreate(handle(), settings, out);
             return new IncrementalRoutes(nativeFunctions(), out.get(ADDRESS, 0));
         }
+    }
+
+    /** @param configure fluent CBS limits @return native one-shot job */
+    public MapfJob mapf(Consumer<MapfSetup> configure) {
+        return mapf(MapfConfig.configure(configure));
+    }
+    /** @param config CBS limits @return native one-shot job */
+    public MapfJob mapf(MapfConfig config) {
+        return MapfJob.create(nativeFunctions(), this, config);
     }
 
     @Override

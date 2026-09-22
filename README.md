@@ -27,12 +27,14 @@ and physical link envelopes, with no terminal builder call. See
 
 The SDK also exposes [incremental coarse routes and flow fields](docs/incremental_routes.md),
 sharing retained LPA* state across destination queries and graph revisions.
+The [bounded CBS service](docs/multi_agent_planning.md) jointly plans coarse
+multi-agent schedules with continuous sphere separation, waits and portal identities.
 
 ## Shared navigation contracts
 
 C++, the stable C ABI and Java share query policies, retained results, ownership,
-extension callbacks and configuration builders. ABI 1.72 exposes 424 functions;
-the parity guard checks 33 configuration families and editor policy codecs.
+extension callbacks and configuration builders. ABI 1.73 exposes 433 functions;
+the parity guard checks 35 configuration families and editor policy codecs.
 
 Volume and Surface share an optional [terrain residency policy](docs/terrain_residency.md)
 with motion prediction, corridor pins and eviction weighted by rebuild cost.
@@ -278,8 +280,8 @@ corridor construction and trajectory metadata.
 The short dynamic case also favors suffix repair at 165 expanded nodes versus
 513 for a complete replan. Suffix validity is computed once backwards and
 reused by every rejoin candidate instead of repeatedly scanning the same path.
-D* Lite/LPA* remain deferred until repeated-update benchmarks demonstrate a
-need beyond this bounded strategy.
+The standalone [LPA* service](docs/incremental_routes.md) now retains coarse graph
+search state. Its domain adapters and a moving-root D* Lite implementation remain open.
 
 The reproducible umbrella runner executes every native benchmark plus 20
 seeded reciprocal-avoidance scenarios, including true vertical flight,

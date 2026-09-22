@@ -37,6 +37,7 @@ public final class JavaBindingTestSuite {
         JavaQueryPolicyTest.run();
         JavaCoordinationTest.run();
         JavaIncrementalTest.run();
+        JavaMapfTest.run();
         JavaSmoothingStrategyTest.run();
         JavaMotionModelTest.run();
         JavaProviderTest.run();

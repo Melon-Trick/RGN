@@ -1,7 +1,6 @@
 #include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -9,7 +8,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <map>
 #include <memory>
 #include <random>
 #include <stdexcept>
@@ -20,6 +18,7 @@
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
+#include "connectivity_corpus_support.h"
 
 using namespace beyond_the_stars;
 namespace {
@@ -145,30 +144,9 @@ void boundaries() {
 }
 void corpus(const std::filesystem::path& file, const std::filesystem::path& output) {
     const auto mesh = bts_scene::readObj(file);
-    std::vector<NavigationConnectivityNode> nodes;
-    std::vector<NavigationPortal> portals;
-    using Point = std::array<float, 3>;
-    std::map<std::array<Point, 2>, std::vector<std::size_t>> adjacency;
-    for (const auto& triangle : mesh.triangles) {
-        nodes.push_back({nodes.size() + 1, triangle.bounds()});
-        const std::array vertices{triangle.a, triangle.b, triangle.c};
-        for (std::size_t edge = 0; edge < 3; ++edge) {
-            const auto a = vertices[edge], b = vertices[(edge + 1) % 3];
-            std::array<Point, 2> key{{{a.x, a.y, a.z}, {b.x, b.y, b.z}}};
-            if (key[1] < key[0])
-                std::swap(key[0], key[1]);
-            adjacency[key].push_back(nodes.size() - 1);
-        }
-    }
-    for (const auto& [key, faces] : adjacency) {
-        const Vec3 midpoint{(key[0][0] + key[1][0]) * .5F,
-                            (key[0][1] + key[1][1]) * .5F,
-                            (key[0][2] + key[1][2]) * .5F};
-        for (const auto from : faces)
-            for (const auto to : faces)
-                if (from != to)
-                    portals.push_back({nodes[from].id, nodes[to].id, midpoint, midpoint, 0, 0});
-    }
+    auto topology = topology_test::build(mesh.triangles);
+    auto& nodes = topology.nodes;
+    auto& portals = topology.portals;
     auto graph = std::make_shared<NavigationConnectivityGraph>();
     require(graph->rebuild(nodes, portals), "external topology build");
     NavigationIncrementalRoutes planner(graph);

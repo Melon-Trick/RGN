@@ -112,4 +112,6 @@
 #include <beyond_the_stars/world/volume/volume_build_settings.h>
 #include <beyond_the_stars/world/volume/volume_builder.h>
 
+#include <beyond_the_stars/planning/coordination/navigation_mapf.h>
+
 // IWYU pragma: end_exports

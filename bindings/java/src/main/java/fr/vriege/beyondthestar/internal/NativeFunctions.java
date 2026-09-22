@@ -24,6 +24,60 @@ import java.util.List;
 
 /** Strongly typed downcalls for ABI 1.58. */
 public final class NativeFunctions {
+    private final MethodHandle mapfCopySteps;
+
+    public void mapfCopySteps(MemorySegment value, long route, long first, long count, MemorySegment output) {
+        check(intCall(mapfCopySteps, value, route, first, count, output));
+    }
+
+    private final MethodHandle mapfCreate;
+
+    public void mapfCreate(MemorySegment graph, MemorySegment settings, MemorySegment output) {
+        check(intCall(mapfCreate, graph, settings, output));
+    }
+
+    private final MethodHandle mapfDestroy;
+
+    public void mapfDestroy(MemorySegment value) {
+        voidCall(mapfDestroy, value);
+    }
+
+    private final MethodHandle mapfAdd;
+
+    public void mapfAdd(MemorySegment value, MemorySegment agent) {
+        check(intCall(mapfAdd, value, agent));
+    }
+
+    private final MethodHandle mapfExecute;
+
+    public void mapfExecute(MemorySegment value, double timeoutSeconds) {
+        check(intCall(mapfExecute, value, timeoutSeconds));
+    }
+
+    private final MethodHandle mapfCancel;
+
+    public void mapfCancel(MemorySegment value) {
+        voidCall(mapfCancel, value);
+    }
+
+    private final MethodHandle mapfInfo;
+
+    public void mapfInfo(MemorySegment value, MemorySegment info) {
+        check(intCall(mapfInfo, value, info));
+    }
+
+    private final MethodHandle mapfRouteInfo;
+
+    public void mapfRouteInfo(MemorySegment value, long route, MemorySegment info) {
+        check(intCall(mapfRouteInfo, value, route, info));
+    }
+
+    private final MethodHandle mapfCopyPoints;
+
+    public void mapfCopyPoints(MemorySegment value, long route, long first, long count, MemorySegment output) {
+        check(intCall(mapfCopyPoints, value, route, first, count, output));
+    }
+
     private final MethodHandle incrementalCreate;
 
     public void incrementalCreate(MemorySegment graph, MemorySegment settings, MemorySegment output) {
@@ -1206,7 +1260,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 72;
+    private static final int REQUIRED_ABI_MINOR = 73;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1782,6 +1836,23 @@ public final class NativeFunctions {
                 linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_RESIDENCY_HINT, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
         surfaceStreamingInvokerVelocity = bind(
                 linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_INVOKER_VELOCITY, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        mapfCopySteps = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MAPF_COPY_STEPS,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_LONG, ADDRESS));
+        mapfCreate = bind(linker, dispatch, NativeAbi.Api.MAPF_CREATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        mapfDestroy = bind(linker, dispatch, NativeAbi.Api.MAPF_DESTROY, ofVoid(ADDRESS));
+        mapfAdd = bind(linker, dispatch, NativeAbi.Api.MAPF_ADD, ofInt(ADDRESS, ADDRESS));
+        mapfExecute = bind(linker, dispatch, NativeAbi.Api.MAPF_EXECUTE, ofInt(ADDRESS, JAVA_DOUBLE));
+        mapfCancel = bind(linker, dispatch, NativeAbi.Api.MAPF_CANCEL, ofVoid(ADDRESS));
+        mapfInfo = bind(linker, dispatch, NativeAbi.Api.MAPF_INFO, ofInt(ADDRESS, ADDRESS));
+        mapfRouteInfo = bind(linker, dispatch, NativeAbi.Api.MAPF_ROUTE_INFO, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        mapfCopyPoints = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MAPF_COPY_POINTS,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_LONG, ADDRESS));
         incrementalCreate = bind(linker, dispatch, NativeAbi.Api.INCREMENTAL_CREATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
         incrementalDestroy = bind(linker, dispatch, NativeAbi.Api.INCREMENTAL_DESTROY, ofVoid(ADDRESS));
         incrementalRefresh =

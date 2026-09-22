@@ -2,8 +2,75 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.72. */
+/** Canonical 64-bit memory contract for native ABI 1.73. */
 public final class NativeAbi {
+    public static final class MapfStep {
+        private MapfStep() {}
+
+        public static final int SIZE = 40;
+        public static final long FROM = 0;
+        public static final long TO = 8;
+        public static final long PORTAL_INDEX = 16;
+        public static final long BEGIN_SECONDS = 24;
+        public static final long END_SECONDS = 32;
+    }
+
+    public static final class MapfSettings {
+        private MapfSettings() {}
+
+        public static final int SIZE = 80;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_AGENTS = 8;
+        public static final long MAXIMUM_NODES = 16;
+        public static final long MAXIMUM_PORTALS = 24;
+        public static final long MAXIMUM_TIME_STEPS = 32;
+        public static final long MAXIMUM_HIGH_LEVEL_NODES = 40;
+        public static final long MAXIMUM_LOW_LEVEL_STATES = 48;
+        public static final long MAXIMUM_EXPANSIONS = 56;
+        public static final long MAXIMUM_RETAINED_STEPS = 64;
+        public static final long TIME_STEP_SECONDS = 72;
+    }
+
+    public static final class MapfAgent {
+        private MapfAgent() {}
+
+        public static final int SIZE = 32;
+        public static final long ID = 0;
+        public static final long START = 8;
+        public static final long GOAL = 16;
+        public static final long RADIUS = 24;
+        public static final long MAXIMUM_SPEED = 28;
+    }
+
+    public static final class MapfInfo {
+        private MapfInfo() {}
+
+        public static final int SIZE = 64;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long STATUS = 8;
+        public static final long RESERVED = 12;
+        public static final long GENERATION = 16;
+        public static final long HIGH_LEVEL_NODES = 24;
+        public static final long EXPANDED_STATES = 32;
+        public static final long CONFLICTS = 40;
+        public static final long ROUTE_COUNT = 48;
+        public static final long SUM_ARRIVAL_SECONDS = 56;
+    }
+
+    public static final class MapfRouteInfo {
+        private MapfRouteInfo() {}
+
+        public static final int SIZE = 40;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long AGENT = 8;
+        public static final long ARRIVAL_SECONDS = 16;
+        public static final long POINT_COUNT = 24;
+        public static final long STEP_COUNT = 32;
+    }
+
     public static final class IncrementalSettings {
         private IncrementalSettings() {}
 
@@ -1272,7 +1339,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3424;
+        public static final int NATIVE_API = 3496;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1591,6 +1658,16 @@ public final class NativeAbi {
     }
 
     public static final class Api {
+        public static final long MAPF_COPY_STEPS = 3488;
+        public static final long MAPF_CREATE = 3424;
+        public static final long MAPF_DESTROY = 3432;
+        public static final long MAPF_ADD = 3440;
+        public static final long MAPF_EXECUTE = 3448;
+        public static final long MAPF_CANCEL = 3456;
+        public static final long MAPF_INFO = 3464;
+        public static final long MAPF_ROUTE_INFO = 3472;
+        public static final long MAPF_COPY_POINTS = 3480;
+
         public static final long INCREMENTAL_CREATE = 3352;
         public static final long INCREMENTAL_DESTROY = 3360;
         public static final long INCREMENTAL_REFRESH = 3368;
@@ -2730,6 +2807,57 @@ public final class NativeAbi {
     /** Returns every native layout value directly consumed by the Java binding. */
     public static Map<String, Long> contract() {
         return Map.ofEntries(
+                entry("BtsNativeApi.mapf_copy_steps", Api.MAPF_COPY_STEPS),
+                entry("BtsMapfRouteInfo.step_count", MapfRouteInfo.STEP_COUNT),
+                entry("BtsMapfStep.size", MapfStep.SIZE),
+                entry("BtsMapfStep.from", MapfStep.FROM),
+                entry("BtsMapfStep.to", MapfStep.TO),
+                entry("BtsMapfStep.portal_index", MapfStep.PORTAL_INDEX),
+                entry("BtsMapfStep.begin_seconds", MapfStep.BEGIN_SECONDS),
+                entry("BtsMapfStep.end_seconds", MapfStep.END_SECONDS),
+                entry("BtsMapfSettings.size", MapfSettings.SIZE),
+                entry("BtsMapfSettings.struct_size", MapfSettings.STRUCT_SIZE),
+                entry("BtsMapfSettings.struct_version", MapfSettings.STRUCT_VERSION),
+                entry("BtsMapfSettings.maximum_agents", MapfSettings.MAXIMUM_AGENTS),
+                entry("BtsMapfSettings.maximum_nodes", MapfSettings.MAXIMUM_NODES),
+                entry("BtsMapfSettings.maximum_portals", MapfSettings.MAXIMUM_PORTALS),
+                entry("BtsMapfSettings.maximum_time_steps", MapfSettings.MAXIMUM_TIME_STEPS),
+                entry("BtsMapfSettings.maximum_high_level_nodes", MapfSettings.MAXIMUM_HIGH_LEVEL_NODES),
+                entry("BtsMapfSettings.maximum_low_level_states", MapfSettings.MAXIMUM_LOW_LEVEL_STATES),
+                entry("BtsMapfSettings.maximum_expansions", MapfSettings.MAXIMUM_EXPANSIONS),
+                entry("BtsMapfSettings.maximum_retained_steps", MapfSettings.MAXIMUM_RETAINED_STEPS),
+                entry("BtsMapfSettings.time_step_seconds", MapfSettings.TIME_STEP_SECONDS),
+                entry("BtsMapfAgent.size", MapfAgent.SIZE),
+                entry("BtsMapfAgent.id", MapfAgent.ID),
+                entry("BtsMapfAgent.start", MapfAgent.START),
+                entry("BtsMapfAgent.goal", MapfAgent.GOAL),
+                entry("BtsMapfAgent.radius", MapfAgent.RADIUS),
+                entry("BtsMapfAgent.maximum_speed", MapfAgent.MAXIMUM_SPEED),
+                entry("BtsMapfInfo.size", MapfInfo.SIZE),
+                entry("BtsMapfInfo.struct_size", MapfInfo.STRUCT_SIZE),
+                entry("BtsMapfInfo.struct_version", MapfInfo.STRUCT_VERSION),
+                entry("BtsMapfInfo.status", MapfInfo.STATUS),
+                entry("BtsMapfInfo.reserved", MapfInfo.RESERVED),
+                entry("BtsMapfInfo.generation", MapfInfo.GENERATION),
+                entry("BtsMapfInfo.high_level_nodes", MapfInfo.HIGH_LEVEL_NODES),
+                entry("BtsMapfInfo.expanded_states", MapfInfo.EXPANDED_STATES),
+                entry("BtsMapfInfo.conflicts", MapfInfo.CONFLICTS),
+                entry("BtsMapfInfo.route_count", MapfInfo.ROUTE_COUNT),
+                entry("BtsMapfInfo.sum_arrival_seconds", MapfInfo.SUM_ARRIVAL_SECONDS),
+                entry("BtsMapfRouteInfo.size", MapfRouteInfo.SIZE),
+                entry("BtsMapfRouteInfo.struct_size", MapfRouteInfo.STRUCT_SIZE),
+                entry("BtsMapfRouteInfo.struct_version", MapfRouteInfo.STRUCT_VERSION),
+                entry("BtsMapfRouteInfo.agent", MapfRouteInfo.AGENT),
+                entry("BtsMapfRouteInfo.arrival_seconds", MapfRouteInfo.ARRIVAL_SECONDS),
+                entry("BtsMapfRouteInfo.point_count", MapfRouteInfo.POINT_COUNT),
+                entry("BtsNativeApi.mapf_create", Api.MAPF_CREATE),
+                entry("BtsNativeApi.mapf_destroy", Api.MAPF_DESTROY),
+                entry("BtsNativeApi.mapf_add", Api.MAPF_ADD),
+                entry("BtsNativeApi.mapf_execute", Api.MAPF_EXECUTE),
+                entry("BtsNativeApi.mapf_cancel", Api.MAPF_CANCEL),
+                entry("BtsNativeApi.mapf_info", Api.MAPF_INFO),
+                entry("BtsNativeApi.mapf_route_info", Api.MAPF_ROUTE_INFO),
+                entry("BtsNativeApi.mapf_copy_points", Api.MAPF_COPY_POINTS),
                 entry("BtsIncrementalSettings.size", IncrementalSettings.SIZE),
                 entry("BtsIncrementalSettings.struct_size", IncrementalSettings.STRUCT_SIZE),
                 entry("BtsIncrementalSettings.struct_version", IncrementalSettings.STRUCT_VERSION),

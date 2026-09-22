@@ -287,3 +287,12 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `pathfinding.incremental.maximumNodes` | uint64 | `65536` | 1 .. 1000000000 | count | soft_limit | Maximum retained coarse nodes, checked before snapshot copying. |
 | `pathfinding.incremental.maximumPortals` | uint64 | `262144` | 1 .. 1000000000 | count | soft_limit | Maximum retained directed portals, checked before snapshot copying. |
 | `pathfinding.incremental.maximumExpansions` | uint64 | `65536` | 1 .. 1000000000 | count | soft_limit | Maximum LPA repair expansions per call; unfinished state is retained. |
+| `pathfinding.mapf.maximumAgents` | uint64 | `32` | 1 .. 1000000000 | count | soft_limit | CBS maximumAgents; coarse schedules require terrain and execution validation. |
+| `pathfinding.mapf.maximumNodes` | uint64 | `65536` | 1 .. 1000000000 | count | soft_limit | CBS maximumNodes; coarse schedules require terrain and execution validation. |
+| `pathfinding.mapf.maximumPortals` | uint64 | `262144` | 1 .. 1000000000 | count | soft_limit | CBS maximumPortals; coarse schedules require terrain and execution validation. |
+| `pathfinding.mapf.maximumTimeSteps` | uint64 | `256` | 1 .. 1000000000 | count | soft_limit | CBS maximumTimeSteps; coarse schedules require terrain and execution validation. |
+| `pathfinding.mapf.maximumHighLevelNodes` | uint64 | `1024` | 1 .. 1000000000 | count | soft_limit | CBS maximumHighLevelNodes; coarse schedules require terrain and execution validation. |
+| `pathfinding.mapf.maximumLowLevelStates` | uint64 | `65536` | 1 .. 1000000000 | count | soft_limit | CBS maximumLowLevelStates; coarse schedules require terrain and execution validation. |
+| `pathfinding.mapf.maximumExpansions` | uint64 | `262144` | 1 .. 1000000000 | count | soft_limit | CBS maximumExpansions; coarse schedules require terrain and execution validation. |
+| `pathfinding.mapf.maximumRetainedSteps` | uint64 | `262144` | 1 .. 1000000000 | count | soft_limit | CBS maximumRetainedSteps; coarse schedules require terrain and execution validation. |
+| `pathfinding.mapf.timeStepSeconds` | double | `0.25` | 1e-06 .. 1000000000 | seconds | soft_limit | CBS timeStepSeconds; coarse schedules require terrain and execution validation. |

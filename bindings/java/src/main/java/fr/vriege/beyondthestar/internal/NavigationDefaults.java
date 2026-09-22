@@ -406,6 +406,20 @@ public final class NavigationDefaults {
 
             private Incremental() {}
         }
+
+        public static final class Mapf {
+            public static final long MAXIMUM_AGENTS = 32L;
+            public static final long MAXIMUM_NODES = 65_536L;
+            public static final long MAXIMUM_PORTALS = 262_144L;
+            public static final long MAXIMUM_TIME_STEPS = 256L;
+            public static final long MAXIMUM_HIGH_LEVEL_NODES = 1_024L;
+            public static final long MAXIMUM_LOW_LEVEL_STATES = 65_536L;
+            public static final long MAXIMUM_EXPANSIONS = 262_144L;
+            public static final long MAXIMUM_RETAINED_STEPS = 262_144L;
+            public static final double TIME_STEP_SECONDS = 0.25;
+
+            private Mapf() {}
+        }
     }
 
     public static final class Ground {

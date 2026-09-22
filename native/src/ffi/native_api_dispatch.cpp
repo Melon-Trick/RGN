@@ -447,6 +447,15 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.flow_destroy = &bts_navigation_flow_destroy;
     api.flow_info = &bts_navigation_flow_info;
     api.flow_copy_entries = &bts_navigation_flow_copy_entries;
+    api.mapf_create = &bts_navigation_mapf_create;
+    api.mapf_destroy = &bts_navigation_mapf_destroy;
+    api.mapf_add = &bts_navigation_mapf_add;
+    api.mapf_execute = &bts_navigation_mapf_execute;
+    api.mapf_cancel = &bts_navigation_mapf_cancel;
+    api.mapf_info = &bts_navigation_mapf_info;
+    api.mapf_route_info = &bts_navigation_mapf_route_info;
+    api.mapf_copy_points = &bts_navigation_mapf_copy_points;
+    api.mapf_copy_steps = &bts_navigation_mapf_copy_steps;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;
