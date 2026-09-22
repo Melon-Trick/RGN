@@ -21,7 +21,15 @@ import java.util.Optional;
  * Routes and fields are coarse; resolve portals through domain queries for physical navigation. */
 @SuppressWarnings("exports")
 public final class IncrementalRoutes extends NativeResource {
-    /** @param runtime runtime @param handle native owned handle @hidden */
+    /**
+     * Owns a native reverse LPA* service.
+     *
+     * @param runtime runtime
+     *
+     * @param handle native owned handle
+     *
+     * @hidden
+     */
     public IncrementalRoutes(NativeFunctions runtime, MemorySegment handle) {
         super(runtime, handle);
     }
@@ -30,7 +38,13 @@ public final class IncrementalRoutes extends NativeResource {
     protected void destroy(MemorySegment current) {
         nativeFunctions().incrementalDestroy(current);
     }
-    /** @param goal destination ID @return snapshot admission result */
+    /**
+     * Captures the current graph generation for the requested destination.
+     *
+     * @param goal destination ID
+     *
+     * @return snapshot admission result
+     */
     public IncrementalInfo refresh(long goal) {
         try (var arena = Arena.ofConfined()) {
             var info = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
@@ -38,7 +52,13 @@ public final class IncrementalRoutes extends NativeResource {
             return readInfo(info);
         }
     }
-    /** @param start source ID @return bounded repair and route result */
+    /**
+     * Repairs retained costs and extracts a coarse route for this start.
+     *
+     * @param start source ID
+     *
+     * @return bounded repair and route result
+     */
     public IncrementalResult find(long start) {
         try (var arena = Arena.ofConfined()) {
             var info = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
@@ -51,7 +71,11 @@ public final class IncrementalRoutes extends NativeResource {
             return new IncrementalResult(readInfo(info), result);
         }
     }
-    /** @return current metadata, with stale status if the graph has changed */
+    /**
+     * Returns diagnostics after the native query completes.
+     *
+     * @return current metadata, with stale status if the graph has changed
+     */
     public IncrementalInfo info() {
         try (var arena = Arena.ofConfined()) {
             var info = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
@@ -59,7 +83,11 @@ public final class IncrementalRoutes extends NativeResource {
             return readInfo(info);
         }
     }
-    /** @return complete captured field; no entries on budget/stale refusal */
+    /**
+     * Repairs costs for all captured nodes and copies the shared-destination field.
+     *
+     * @return complete captured field; no entries on budget/stale refusal
+     */
     public FlowField flowField() {
         try (var arena = Arena.ofConfined()) {
             var out = arena.allocate(ADDRESS);

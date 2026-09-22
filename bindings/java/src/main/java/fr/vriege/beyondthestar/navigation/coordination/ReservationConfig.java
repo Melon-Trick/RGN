@@ -12,6 +12,7 @@ import java.util.function.Consumer;
  */
 public record ReservationConfig(
         long maximumAgents, long maximumPoints, double delayStepSeconds, long maximumDelaySteps) {
+    /** Validates and retains the supplied record components. */
     public ReservationConfig {
         if (maximumAgents <= 0
                 || maximumPoints < 2
@@ -19,7 +20,10 @@ public record ReservationConfig(
                 || delayStepSeconds <= 0
                 || maximumDelaySteps < 0) throw new IllegalArgumentException("invalid reservation settings");
     }
-    /** Shared native defaults. @return defaults */
+    /**
+     * Shared native defaults.
+     * @return defaults
+     */
     public static ReservationConfig defaults() {
         return new ReservationConfig(
                 NavigationDefaults.Pathfinding.Reservations.MAXIMUM_AGENTS,
@@ -27,7 +31,11 @@ public record ReservationConfig(
                 NavigationDefaults.Pathfinding.Reservations.DELAY_STEP_SECONDS,
                 NavigationDefaults.Pathfinding.Reservations.MAXIMUM_DELAY_STEPS);
     }
-    /** Applies fluent configuration. @param configure callback @return settings */
+    /**
+     * Applies fluent configuration.
+     * @param configure callback
+     * @return settings
+     */
     public static ReservationConfig configure(Consumer<ReservationSetup> configure) {
         var setup = new ReservationSetup();
         Objects.requireNonNull(configure).accept(setup);

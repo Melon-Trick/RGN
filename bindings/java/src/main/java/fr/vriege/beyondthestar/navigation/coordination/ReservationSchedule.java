@@ -10,6 +10,7 @@ import java.util.Objects;
  * @param points admitted occupancy schedule, empty on failure */
 public record ReservationSchedule(
         ReservationConflict conflict, double delaySeconds, long attempts, List<TimedPoint> points) {
+    /** Validates and retains the supplied record components. */
     public ReservationSchedule {
         Objects.requireNonNull(conflict);
         points = List.copyOf(points);

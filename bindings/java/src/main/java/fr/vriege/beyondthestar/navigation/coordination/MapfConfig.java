@@ -25,6 +25,7 @@ public record MapfConfig(
         long maximumExpansions,
         long maximumRetainedSteps,
         double timeStepSeconds) {
+    /** Validates and retains the supplied record components. */
     public MapfConfig {
         if (maximumAgents <= 0
                 || maximumNodes <= 0
@@ -42,7 +43,11 @@ public record MapfConfig(
                 || !Double.isFinite(timeStepSeconds * maximumTimeSteps))
             throw new IllegalArgumentException("invalid MAPF limits");
     }
-    /** @return shared defaults */
+    /**
+     * Returns the defaults generated from the shared native configuration schema.
+     *
+     * @return shared defaults
+     */
     public static MapfConfig defaults() {
         return new MapfConfig(
                 NavigationDefaults.Pathfinding.Mapf.MAXIMUM_AGENTS,
@@ -55,7 +60,12 @@ public record MapfConfig(
                 NavigationDefaults.Pathfinding.Mapf.MAXIMUM_RETAINED_STEPS,
                 NavigationDefaults.Pathfinding.Mapf.TIME_STEP_SECONDS);
     }
-    /** @param configure fluent settings @return immutable settings */
+    /**
+     * Creates an immutable configuration through fluent input.
+     *
+     * @param configure fluent settings
+     * @return immutable settings
+     */
     public static MapfConfig configure(Consumer<MapfSetup> configure) {
         var setup = new MapfSetup();
         Objects.requireNonNull(configure).accept(setup);

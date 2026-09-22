@@ -6,32 +6,63 @@ public final class MapfAgentSetup {
 
     private long id, start, goal;
     private float radius, maximumSpeed;
-    /** @param value owner @return this setup */
+    /**
+     * Sets the nonzero, caller-owned identity.
+     *
+     * @param value owner
+     * @return this setup
+     */
     public MapfAgentSetup id(long value) {
         id = value;
         return this;
     }
-    /** @param value source node @return this setup */
+    /**
+     * Sets the source node identity in the captured graph.
+     *
+     * @param value source node
+     *
+     * @return this setup
+     */
     public MapfAgentSetup start(long value) {
         start = value;
         return this;
     }
-    /** @param value destination node @return this setup */
+    /**
+     * Sets the destination node identity in the captured graph.
+     *
+     * @param value destination node
+     *
+     * @return this setup
+     */
     public MapfAgentSetup goal(long value) {
         goal = value;
         return this;
     }
-    /** @param value conservative sphere radius @return this setup */
+    /**
+     * Sets the spherical body radius in world units.
+     *
+     * @param value conservative sphere radius
+     * @return this setup
+     */
     public MapfAgentSetup radius(float value) {
         radius = value;
         return this;
     }
-    /** @param value maximum linear speed @return this setup */
+    /**
+     * Sets the positive speed used by default travel-time costs.
+     *
+     * @param value maximum linear speed
+     * @return this setup
+     */
     public MapfAgentSetup maximumSpeed(float value) {
         maximumSpeed = value;
         return this;
     }
-    /** @return immutable agent */
+    /**
+     * Returns validated immutable settings.
+     *
+     * @return immutable agent
+     */
     public MapfAgent settings() {
         return new MapfAgent(id, start, goal, radius, maximumSpeed);
     }

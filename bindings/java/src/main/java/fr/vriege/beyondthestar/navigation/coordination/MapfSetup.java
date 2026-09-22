@@ -13,52 +13,106 @@ public final class MapfSetup {
     private long maximumExpansions = MapfConfig.defaults().maximumExpansions();
     private long maximumRetainedSteps = MapfConfig.defaults().maximumRetainedSteps();
     private double timeStepSeconds = MapfConfig.defaults().timeStepSeconds();
-    /** @param value native limit @return this setup */
+    /**
+     * Limits the number of agents admitted by the query.
+     *
+     * @param value native limit
+     * @return this setup
+     */
     public MapfSetup maximumAgents(long value) {
         maximumAgents = value;
         return this;
     }
-    /** @param value native limit @return this setup */
+    /**
+     * Limits the captured node count.
+     *
+     * @param value native limit
+     * @return this setup
+     */
     public MapfSetup maximumNodes(long value) {
         maximumNodes = value;
         return this;
     }
-    /** @param value native limit @return this setup */
+    /**
+     * Limits the captured portal count.
+     *
+     * @param value native limit
+     * @return this setup
+     */
     public MapfSetup maximumPortals(long value) {
         maximumPortals = value;
         return this;
     }
-    /** @param value native limit @return this setup */
+    /**
+     * Sets the finite planning horizon in ticks.
+     *
+     * @param value native limit
+     *
+     * @return this setup
+     */
     public MapfSetup maximumTimeSteps(long value) {
         maximumTimeSteps = value;
         return this;
     }
-    /** @param value native limit @return this setup */
+    /**
+     * Bounds retained CBS constraint-tree nodes.
+     *
+     * @param value native limit
+     *
+     * @return this setup
+     */
     public MapfSetup maximumHighLevelNodes(long value) {
         maximumHighLevelNodes = value;
         return this;
     }
-    /** @param value native limit @return this setup */
+    /**
+     * Bounds temporal states in an individual agent search.
+     *
+     * @param value native limit
+     *
+     * @return this setup
+     */
     public MapfSetup maximumLowLevelStates(long value) {
         maximumLowLevelStates = value;
         return this;
     }
-    /** @param value native limit @return this setup */
+    /**
+     * Bounds expansions across the complete CBS execution.
+     *
+     * @param value native limit
+     * @return this setup
+     */
     public MapfSetup maximumExpansions(long value) {
         maximumExpansions = value;
         return this;
     }
-    /** @param value native limit @return this setup */
+    /**
+     * Bounds retained schedule steps across the search.
+     *
+     * @param value native limit
+     *
+     * @return this setup
+     */
     public MapfSetup maximumRetainedSteps(long value) {
         maximumRetainedSteps = value;
         return this;
     }
-    /** @param value native limit @return this setup */
+    /**
+     * Sets the duration of a planning tick in seconds.
+     *
+     * @param value native limit
+     *
+     * @return this setup
+     */
     public MapfSetup timeStepSeconds(double value) {
         timeStepSeconds = value;
         return this;
     }
-    /** @return immutable settings */
+    /**
+     * Returns validated immutable settings.
+     *
+     * @return immutable settings
+     */
     public MapfConfig settings() {
         return new MapfConfig(
                 maximumAgents,

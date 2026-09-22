@@ -34,11 +34,13 @@ public enum SmoothingMode {
 
     private final SmoothingCurve curve;
     private final SmoothingOptimizer optimizer;
-    /** Returns the geometric curve algorithm. @return curve algorithm */
+    /** Returns the geometric curve algorithm.
+     * @return curve algorithm */
     public SmoothingCurve curve() {
         return curve;
     }
-    /** Returns the knot optimization algorithm. @return optimizer */
+    /** Returns the knot optimization algorithm.
+     * @return optimizer */
     public SmoothingOptimizer optimizer() {
         return optimizer;
     }

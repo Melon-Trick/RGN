@@ -33,11 +33,19 @@ public final class NavigationConnectivity extends NativeResource {
         super(runtime, handle);
     }
 
-    /** @param configure fluent native limits @return retained LPA* service */
+    /**
+     * Creates an owned incremental service retaining this graph.
+     *
+     * @param configure fluent native limits
+     * @return retained LPA* service */
     public IncrementalRoutes incremental(Consumer<IncrementalSetup> configure) {
         return incremental(IncrementalConfig.configure(configure));
     }
-    /** @param config native limits @return retained LPA* service */
+    /**
+     * Creates an owned incremental service retaining this graph.
+     *
+     * @param config native limits
+     * @return retained LPA* service */
     public IncrementalRoutes incremental(IncrementalConfig config) {
         try (var arena = Arena.ofConfined()) {
             var settings = NativeMemory.structure(arena, NativeAbi.IncrementalSettings.SIZE);
@@ -50,11 +58,19 @@ public final class NavigationConnectivity extends NativeResource {
         }
     }
 
-    /** @param configure fluent CBS limits @return native one-shot job */
+    /**
+     * Creates a one-shot multi-agent CBS query retaining this graph.
+     *
+     * @param configure fluent CBS limits
+     * @return native one-shot job */
     public MapfJob mapf(Consumer<MapfSetup> configure) {
         return mapf(MapfConfig.configure(configure));
     }
-    /** @param config CBS limits @return native one-shot job */
+    /**
+     * Creates a one-shot multi-agent CBS query retaining this graph.
+     *
+     * @param config CBS limits
+     * @return native one-shot job */
     public MapfJob mapf(MapfConfig config) {
         return MapfJob.create(nativeFunctions(), this, config);
     }

@@ -21,6 +21,7 @@ public record CongestionConfig(
         float deadband,
         float maximumPenalty,
         CongestionScope scope) {
+    /** Validates and retains the supplied record components. */
     public CongestionConfig {
         Objects.requireNonNull(scope);
         if (maximumObservations <= 0
@@ -36,7 +37,10 @@ public record CongestionConfig(
                 || !Float.isFinite(maximumPenalty)
                 || maximumPenalty < 0) throw new IllegalArgumentException("invalid congestion settings");
     }
-    /** Shared native defaults. @return defaults */
+    /**
+     * Shared native defaults.
+     * @return defaults
+     */
     public static CongestionConfig defaults() {
         return new CongestionConfig(
                 NavigationDefaults.Pathfinding.Congestion.MAXIMUM_OBSERVATIONS,
@@ -47,7 +51,11 @@ public record CongestionConfig(
                 NavigationDefaults.Pathfinding.Congestion.MAXIMUM_PENALTY,
                 CongestionScope.values()[NavigationDefaults.Pathfinding.Congestion.SCOPE]);
     }
-    /** Applies fluent configuration. @param configure callback @return settings */
+    /**
+     * Applies fluent configuration.
+     * @param configure callback
+     * @return settings
+     */
     public static CongestionConfig configure(Consumer<CongestionSetup> configure) {
         var setup = new CongestionSetup();
         Objects.requireNonNull(configure).accept(setup);

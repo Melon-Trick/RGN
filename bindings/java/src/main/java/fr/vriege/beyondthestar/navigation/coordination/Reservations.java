@@ -28,7 +28,13 @@ public final class Reservations extends NativeResource {
         super(functions, handle);
         this.maximumPoints = maximumPoints;
     }
-    /** Infrastructure factory. @param functions runtime @param config settings @return owner @hidden */
+    /**
+     * Infrastructure factory.
+     * @param functions runtime
+     * @param config settings
+     * @return owner
+     * @hidden
+     */
     public static Reservations create(NativeFunctions functions, ReservationConfig config) {
         Objects.requireNonNull(config);
         return NativeHandles.create(
@@ -53,11 +59,19 @@ public final class Reservations extends NativeResource {
         nativeFunctions().reservationsDestroy(value);
     }
     /** Advances time; a newer revision invalidates all prior reservations.
-     * @param revision world/frame generation @param seconds simulation clock @return status */
+     *
+     * @param revision world/frame generation
+     * @param seconds simulation clock
+     * @return status */
     public ReservationStatus advance(long revision, double seconds) {
         return statusCall((value, result) -> nativeFunctions().reservationsAdvance(value, revision, seconds, result));
     }
-    /** Removes an owner in the expected generation. @param revision generation @param agent owner @return status */
+    /**
+     * Removes an owner in the expected generation.
+     * @param revision generation
+     * @param agent owner
+     * @return status
+     */
     public ReservationStatus release(long revision, long agent) {
         return statusCall((value, result) -> nativeFunctions().reservationsRelease(value, revision, agent, result));
     }
@@ -72,21 +86,36 @@ public final class Reservations extends NativeResource {
         });
     }
     /** Atomic replacement; failure preserves the old reservation.
-     * @param revision generation @param agent owner @param radius conservative sphere radius
-     * @param points timed occupancy @return admission or earliest conflict */
+     *
+     * @param revision generation
+     * @param agent owner
+     * @param radius conservative sphere radius
+     *
+     * @param points timed occupancy
+     * @return admission or earliest conflict */
     public ReservationConflict reserve(long revision, long agent, float radius, List<TimedPoint> points) {
         return evaluate(revision, agent, radius, points, 1).conflict();
     }
     /** Read-only check; a writer can change admission before reserve.
-     * @param revision generation @param agent owner @param radius conservative sphere radius
-     * @param points timed occupancy @return admission or earliest conflict */
+     *
+     * @param revision generation
+     * @param agent owner
+     * @param radius conservative sphere radius
+     *
+     * @param points timed occupancy
+     * @return admission or earliest conflict */
     public ReservationConflict check(long revision, long agent, float radius, List<TimedPoint> points) {
         return evaluate(revision, agent, radius, points, 0).conflict();
     }
 
     /** Reserves a fixed route with a bounded departure-delay search, including the starting wait.
-     * @param revision generation @param agent owner @param radius conservative body sphere
-     * @param points timed route, including goal dwell @return native admitted schedule or refusal */
+     *
+     * @param revision generation
+     * @param agent owner
+     * @param radius conservative body sphere
+     *
+     * @param points timed route, including goal dwell
+     * @return native admitted schedule or refusal */
     public ReservationSchedule schedule(long revision, long agent, float radius, List<TimedPoint> points) {
         return evaluate(revision, agent, radius, points, 2);
     }
@@ -150,7 +179,10 @@ public final class Reservations extends NativeResource {
             }
         });
     }
-    /** Returns one synchronized native snapshot. @return counts, clock and generation */
+    /**
+     * Returns one synchronized native snapshot.
+     * @return counts, clock and generation
+     */
     public ReservationInfo info() {
         return withBorrowedHandle(value -> {
             try (var arena = Arena.ofConfined()) {

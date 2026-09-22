@@ -31,7 +31,13 @@ public final class Congestion extends NativeResource {
         super(functions, handle);
         this.capacity = capacity;
     }
-    /** Infrastructure factory. @param functions runtime @param config settings @return owner @hidden */
+    /**
+     * Infrastructure factory.
+     * @param functions runtime
+     * @param config settings
+     * @return owner
+     * @hidden
+     */
     public static Congestion create(NativeFunctions functions, CongestionConfig config) {
         Objects.requireNonNull(config);
         return NativeHandles.create(
@@ -61,7 +67,9 @@ public final class Congestion extends NativeResource {
         nativeFunctions().congestionDestroy(value);
     }
     /** Advances the clock; a different provider stamp invalidates observations.
-     * @param stamp fixed-frame provider identity @param seconds simulation time */
+     *
+     * @param stamp fixed-frame provider identity
+     * @param seconds simulation time */
     public void advance(TrajectoryConstraintStamp stamp, double seconds) {
         Objects.requireNonNull(stamp);
         withBorrowedHandle(value -> {
@@ -69,7 +77,12 @@ public final class Congestion extends NativeResource {
             return null;
         });
     }
-    /** Updates one stable region. @param id host identity @param bounds region @param pressure added cost per world unit */
+    /**
+     * Updates one stable region.
+     * @param id host identity
+     * @param bounds region
+     * @param pressure added cost per world unit
+     */
     public void observe(long id, Bounds3 bounds, float pressure) {
         Objects.requireNonNull(bounds);
         withBorrowedHandle(value -> {
@@ -86,7 +99,11 @@ public final class Congestion extends NativeResource {
     public RetainedQueryPolicy capture() {
         return capture(null);
     }
-    /** Adds congestion after an existing native policy. @param base optional retained policy @return owned composition */
+    /**
+     * Adds congestion after an existing native policy.
+     * @param base optional retained policy
+     * @return owned composition
+     */
     public RetainedQueryPolicy capture(RetainedQueryPolicy base) {
         return withBorrowedHandle(value -> {
             if (base != null) requireSameLibrary(base);
@@ -107,7 +124,10 @@ public final class Congestion extends NativeResource {
                     nativeFunctions()::queryPolicyDestroy);
         });
     }
-    /** Returns one coherent list; pressure has decayed to the captured clock. @return immutable observations */
+    /**
+     * Returns one coherent list; pressure has decayed to the captured clock.
+     * @return immutable observations
+     */
     public List<CongestionObservation> observations() {
         return withBorrowedHandle(value -> {
             try (var arena = Arena.ofConfined()) {
