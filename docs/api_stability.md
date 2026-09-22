@@ -1,3 +1,5 @@
+ABI 1.71 adds 14 congestion/reservation functions (415 total), at offsets 3240–3344; dispatch size 3352 bytes. Existing offsets and structures are preserved. The new settings, timed points and result layouts are checked by the native/Java ABI test. See [coordination](navigation_coordination.md).
+
 ABI 1.70 adds named smoothing pipelines (IDs 3–11), preserving the 1.69 table size, 401 functions and structure layouts. IDs 0–2 retain their meaning; the old C/C++ names remain aliases. Java uses named curve/optimizer chaining and compatibility fields for the old names. See [smoothing algorithms](smoothing_algorithms.md).
 
 ABI 1.69 appends six shared residency setters at offsets 3192–3232; dispatch size 3240 bytes. Existing structures and table prefixes are preserved. See [terrain residency](terrain_residency.md).

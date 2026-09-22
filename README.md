@@ -28,12 +28,14 @@ and physical link envelopes, with no terminal builder call. See
 ## Shared navigation contracts
 
 C++, the stable C ABI and Java share query policies, retained results, ownership,
-extension callbacks and configuration builders. ABI 1.70 exposes 401 functions;
-the parity guard checks 30 configuration families and editor policy codecs.
+extension callbacks and configuration builders. ABI 1.71 exposes 415 functions;
+the parity guard checks 32 configuration families and editor policy codecs.
 
 Volume and Surface share an optional [terrain residency policy](docs/terrain_residency.md)
 with motion prediction, corridor pins and eviction weighted by rebuild cost.
 Native [path batches](docs/path_batches.md) retain complete queries and return ordered results.
+[Congestion and temporal reservations](docs/navigation_coordination.md) add retained cost policies
+and atomic departure scheduling. Automatic Engine/Studio execution remains tracked under PLAN-001.
 See the [contract inventory and validation limits](docs/extensibility_audit.md).
 
 Providers, planners, motion models, smoothing, avoidance, inspection and corridors

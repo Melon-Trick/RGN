@@ -1,8 +1,9 @@
 # Extensibilité transversale — ARCH-001
 
-État du 22 septembre 2026, ABI 1.70 : **401 fonctions C**, **30 familles de
+État du 22 septembre 2026, ABI 1.71 : **415 fonctions C**, **32 familles de
 configuration**. Les migrations et ports recensés ci-dessous sont livrés ;
-ARCH-001 est retiré des tickets actifs. Ce bilan décrit le périmètre audité,
+ARCH-001 est réouvert pour les nouveaux consommateurs de coordination Engine/Studio.
+Les clôtures précédentes conservent leurs preuves. Ce bilan décrit le périmètre audité,
 pas un pourcentage de couverture de tout comportement ou de toute plateforme.
 Le nombre de fonctions ne remplace pas les contrats comportementaux.
 
@@ -16,6 +17,11 @@ La [résidence adaptative](terrain_residency.md) partage politique, classement,
 anticipation et sélection des victimes Volume/Surface, avec C/Java et builders.
 Le cache de build Ground, les leases automatiques des corridors et les contrôles
 éditeur correspondants restent à raccorder sous PLAN-001.
+
+La [coordination](navigation_coordination.md) ajoute les services autonomes de congestion
+et réservations C++/C/Java. Les contrôles et exécuteurs Engine/Studio, la prévention
+des oscillations de routes et les budgets de recherche sous forte congestion restent
+ouverts dans PLAN-001. Cette livraison ne constitue pas MAPF/CBS.
 
 ## Règle
 

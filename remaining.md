@@ -436,6 +436,8 @@ validation natives, C ABI, Java (configuration chaînée), éditeur/headless et 
 - [x] Corriger l'admission Volume/Surface : priorité commune par distance des invokers demandeurs puis identifiant, quotas libérés après refus, hystérésis conservée ; 48 scénarios sur les deux domaines, Java, Linux ciblé et Windows 174/174. [Preuves et limites](test/benchmarks/reports/residency-admission-20260921/README.md). La politique adaptative est livrée dans le lot du 22 septembre ci-dessus ; ses raccordements restent ouverts.
 - [ ] Ajouter un coût natif de congestion pour les routes globales, avec expiration des observations et prévention des oscillations ; conserver l'avoidance locale indépendante.
 - [ ] Ajouter des réservations espace-temps avec libération, conflits de sommets/arêtes et invalidation sur mutation ; aucun passage réservé ne doit être présenté comme libre.
+- [x] Livrer les services autonomes de congestion et réservations C++/C/Java, avec départ différé atomique et attente réservée. Tests de séparation continue, mutations, parité des coûts sur corpus Recast édité/inversé et preuve visuelle : [lot du 22 septembre](test/benchmarks/reports/coordination-20260922/README.md).
+- [ ] Raccorder les observations et horaires aux agents Engine et au runner Studio, avec contrôles, persistance, rapports et vues ; suivre la parité de ces nouveaux consommateurs sous ARCH-001. Traiter les refus du budget high-level sous congestion et les oscillations de choix de route. La parité avec la politique hôte ne garantit pas l'arrivée.
 - [ ] Ajouter LPA* / D* Lite avec état retenu, mises à jour bornées, invalidation et comparaison à une recherche complète après éditions.
 - [ ] Ajouter des flow fields pour objectifs partagés, avec coûts/directions et invalidation des générations ; comparer les trajets au solveur de référence.
 - [ ] Ajouter un planner de formations : emplacements, affectation, passages étroits, dispersion et rassemblement, en réutilisant navigation et avoidance.
@@ -443,6 +445,7 @@ validation natives, C ABI, Java (configuration chaînée), éditeur/headless et 
 - [ ] Définir puis livrer la découpe géométrique dynamique des arêtes/polygones : topologie, rayons, générations et réversibilité ; distinguer carving, raccourcis et marge de confort.
 - [ ] Ajouter un backend GPU de construction/recherche après profilage des transferts et des workloads pertinents ; contrat CPU de référence, détection de capacité et résultat non supporté explicite sur les hôtes sans backend.
 
-Ordre retenu : correction du confort, lots/résidence, congestion/réservations,
-incrémental/flow fields, formations/MAPF, carving et GPU. Une API ou un enum sans
+Priorité demandée le 22 septembre : congestion/réservations, incrémental/flow fields,
+formations/MAPF, puis GPU après profilage ; reprendre ensuite les autres points
+de ce document, dont le carving et les consommateurs de la résidence. Une API ou un enum sans
 implémentation vérifiée ne satisfait aucune de ces cases.

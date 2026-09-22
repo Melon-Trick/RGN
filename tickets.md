@@ -1,6 +1,6 @@
 # État des tickets
 
-Mis à jour le **22 septembre 2026**. Synthèse des 10 tickets actifs identifiés dans
+Mis à jour le **22 septembre 2026**. Synthèse des 11 tickets actifs identifiés dans
 [debt.md](debt.md), selon [convention.md](convention.md). Les tickets clos sont
 retirés du suivi actif ; Git conserve leur historique. Les rapports détaillent
 les configurations et limites ; les chiffres d'une clôture sont ceux de son lot.
@@ -13,6 +13,11 @@ par version, 21 comparatifs, 29 variantes streaming et 20 scénarios de catalogu
 plus les régressions éditeur Windows/Linux ; [preuves](test/benchmarks/reports/editor-wall-20260914/README.md).
 
 ## Suite prioritaire
+
+Priorité utilisateur du 22 septembre : **PLAN-001**, congestion/réservations puis
+incrémental/flow fields, formations/MAPF et GPU après profilage, avant le reste de
+`remaining.md`. Les services autonomes de coordination sont livrés ; les refus
+de recherche sous congestion et les consommateurs Engine/Studio restent ouverts.
 
 Lot fluidité du 15 septembre : 24/24 cartes et 24 variantes passent sous Windows
 et Linux ARM64, avec une politique de durée/vitesse/ralentissement. Les cinq refus
@@ -35,12 +40,13 @@ ne résout pas rétroactivement ses écarts ni la dette d'horloge REG-002.
 
 | Ticket | Type | Statut | Acquis | Prochaine action / limite | Preuve |
 | --- | --- | --- | --- | --- | --- |
+| [ARCH-001](debt.md#arch-001) | architecture | Partiel | Nouveaux services de coordination C++/C/Java ; 415 fonctions et 32 configurations contrôlées | Raccorder ces services aux contrôles, persistance, rapports, rendu et exécution Engine/Studio ; cette extension ne remet pas en cause les preuves des anciennes clôtures | [Contrats](docs/navigation_coordination.md), [preuves](test/benchmarks/reports/coordination-20260922/README.md) |
 | [EDIT-001](debt.md#edit-001) | fonctionnalité | Partiel | 24/24 cartes et 24 variantes Windows/Linux ; vol par agent ; Chronologie et runner partagés ; saut hors portée corrigé, Windows 135/135 | Reprise Linux du saut ; décollage/atterrissage automatique ; coût des maillages détaillés, grands imports, physique/contact, confort global, alternatives, streaming/hiérarchie et macOS | [Saut](test/benchmarks/reports/jump-range-20260916/README.md), [fluidité](test/benchmarks/reports/map-fluidity-20260915/README.md), [Vol](test/benchmarks/reports/agent-flight-20260915/README.md) |
 | [STREAM-001](debt.md#stream-001) | bug | Partiel | 88 tests fonctionnels ; campagne globale du 14 septembre acceptée ; 1 536 comparaisons ; endpoints exacts préservés | Endpoints exacts corrigés ; audit strict refusé sur 2 110 points : plages de jonction et arrondis à examiner ; six extras, 49 écarts d’actions et campagne temporelle encore ouverts | [Audit et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md), [estimations](test/benchmarks/reports/ground-estimates-20260914/README.md) |
 | [LINT-002](debt.md#lint-002) | qualité | Ouvert | 254/270 unités passent ; 21 diagnostics sur 16 unités restent | Traiter les diagnostics, conserver les contrats des fixtures et refaire le scan global | [Dernier état](test/benchmarks/reports/morton-lut/README.md) |
 | [REG-002](debt.md#reg-002) | validation | Partiel | Isolation des 21 benchmarks CTest, Windows 173/173 et 45 tests du framework ; anciens pics et divergence Windows/WSL conservés | Établir une horloge de référence fiable ; ne pas déduire les attentes par CPU moins temps écoulé ni appliquer une correction empirique ; origine des pics non établie | [Mesures et expériences indépendantes](test/benchmarks/reports/stream-diagnostic-20260914/README.md), [catalogues](test/benchmarks/reports/catalog-controls-20260914/README.md) |
 | [SEM-001](debt.md#sem-001) | architecture | Ouvert | Contrat fermé et critères de remplacement identifiés | Identités extensibles, composition déterministe, migration C++/C/Java, coût sans allocation par expansion | [Diagnostic et critères](debt.md#sem-001) |
-| [PLAN-001](debt.md#plan-001) | fonctionnalité | Partiel | Lots complets C++/C/Java ; scratch concurrent Ground corrigé ; résidence Volume/Surface avec anticipation, pins et éviction ; 179 tests Windows distincts validés, Linux ciblé 10/10, Java complet/minimal | Leases/caches Ground et consommateurs Engine/éditeur ; mesures de charge ; congestion/réservations, incrémental, flow fields, formations/MAPF, carving et GPU | [Résidence](test/benchmarks/reports/adaptive-residency-20260922/README.md), [lots](test/benchmarks/reports/path-batches-20260922/README.md), [périmètre](remaining.md#planification-avancee) |
+| [PLAN-001](debt.md#plan-001) | fonctionnalité | Partiel | Lots et résidence C++/C/Java ; congestion native avec expiration ; réservations continues et départ différé atomique | Refus high-level sous congestion, observations automatiques et horaires Engine/Studio ; incrémental, flow fields, formations/MAPF, GPU après profilage ; leases/caches Ground et carving | [Coordination](test/benchmarks/reports/coordination-20260922/README.md), [résidence](test/benchmarks/reports/adaptive-residency-20260922/README.md), [périmètre](remaining.md#planification-avancee) |
 | [KIN-001](debt.md#kin-001) | validation | Partiel | 12 compositions de lissage C++/C/Java/éditeur ; subdivisions et courbure corrigées ; approche des sauts accélérée ; 216 replays et corpus Recast comparé | Conservation de l’élan aux transitions, réception/contact physique, gabarits non sphériques, mutations après publication et fluidité des routes externes incomplètes | [Lissage](test/benchmarks/reports/smoothing-algorithms-20260922/README.md), [contrats et lacunes](debt.md#kin-001) |
 | [PUB-001](debt.md#pub-001) | bug | Partiel | Rollback Ground, diagnostic Engine/C/Java, transactions Volume et remplacements streaming Volume/Surface vérifiés | Admission mémoire transversale, scratch et chevauchement des générations encore à couvrir | [Lots de publication](debt.md#pub-001), [actions mémoire](remaining.md#6-budget-mémoire-transversal-et-low-memory) |
 | [SURF-001](debt.md#surf-001) | fonctionnalité | Ouvert | Chemin intrinsèque et admission du scratch disponibles | Définir le contrat corporel, accepter les rayons positifs, fournir une contrainte retenue et valider plis/bords/trous | [Critères](debt.md#surf-001) |

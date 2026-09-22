@@ -4258,6 +4258,26 @@ copie de scène utilisent les mêmes données/configurations. La comptabilité g
 de publication reste PUB-001. [Preuves](test/benchmarks/reports/regions-20260916/README.md).
 
 
+### Congestion et réservations — PLAN-001, 22 septembre 2026
+
+La congestion ajoute des coûts via `NavigationQueryPolicy`. Les observations
+sont bornées, amorties puis expirées. Les captures sont immuables : portée
+publication locale ou portée monde avec génération partagée invalidable.
+Le corpus streaming interdit de confondre un monde avec une seule publication
+locale. L'hôte reste responsable d'avancer la génération du monde.
+
+Les réservations partagent des points temporisés et des sphères, avec collision
+relative continue sur les segments. L'admission, le remplacement et la recherche
+de départ différé sont atomiques ; l'attente au départ fait partie de l'occupation.
+Une recherche épuisée ne prouve pas une impossibilité. Ce scheduler prioritaire
+de route fixe prépare la coordination, sans être CBS ou MAPF.
+
+La congestion est comparée à une politique hôte indépendante appliquant la même
+densité, en conservant les budgets. Les refus high-level sous coûts augmentés
+restent visibles ; une parité de refus n'est pas une arrivée. Raccorder les
+exécuteurs et observations Engine/Studio avant de clore ces points.
+Voir [contrats et limites](docs/navigation_coordination.md).
+
 ### Planification avancée — 21 septembre 2026
 
 Les fonctionnalités demandées sont suivies dans PLAN-001. Composer les nouvelles

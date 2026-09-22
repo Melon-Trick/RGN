@@ -1466,6 +1466,21 @@ Lot ARCH-001 du 21 septembre : le service d’accessibilité refuse les succès 
 Projection du tracker bornée avant conversion, quota de un sans division par zéro ; Windows 169/169 et benchmark historique inchangé. [Preuves ARCH-001](test/benchmarks/reports/tracker-projection-20260921/README.md).
 
 
+## ARCH-001 — Consommateurs de la coordination
+
+Réouvert le 22 septembre 2026 pour les nouvelles fonctionnalités de PLAN-001.
+La clôture précédente conserve son périmètre et ses preuves. Les services autonomes
+de congestion et réservations ont leurs contrats C++/C/Java et configurations
+chaînées ; leur parité ne couvre pas encore les consommateurs Engine/Studio.
+
+Restent : observations produites par les agents, exécution physique des horaires,
+contrôles, persistance, rapports et visualisation des nouvelles politiques dans
+l'éditeur et son runner headless. Réutiliser les services natifs et vérifier le
+même comportement dans le GUI et le headless avant clôture. Ne pas présenter les
+réservations de segments sphériques comme un certificat de suivi physique.
+Voir [contrats](docs/navigation_coordination.md) et
+[preuves du service autonome](test/benchmarks/reports/coordination-20260922/README.md).
+
 ## PLAN-001 — Planification avancée et résidence du terrain
 
 Ouvert le 21 septembre 2026 à la demande de l'utilisateur. Le scheduler
@@ -1476,9 +1491,11 @@ La réparation locale suivie d'une recherche complète n'est pas LPA*/D* Lite.
 Le cache de chemins possède budgets, révisions et éviction ; Volume/Surface
 possèdent désormais la politique de résidence décrite ci-dessous. Les leases
 automatiques de corridors et le cache de build Ground restent ouverts.
-Les modificateurs de coût extensibles ne constituent pas un
-estimateur natif de congestion. Les flow fields, réservations, CBS/MAPF, formations
-et backend GPU de navigation/construction ne sont pas livrés. Theta*/Lazy Theta*,
+La congestion possède maintenant des observations amorties/expirées et une
+politique native retenue, de portée provider ou monde. Les réservations continues
+et le scheduler atomique de départ différé sont livrés comme services autonomes.
+La collecte automatique et l'exécution Engine/Studio restent ouvertes sous ARCH-001.
+Les flow fields, LPA*/D* Lite, CBS/MAPF, formations et backend GPU ne sont pas livrés. Theta*/Lazy Theta*,
 le funnel et le lissage ne remplacent pas une découpe géométrique dynamique.
 
 Critères : chaque module réutilise snapshots, statuts, budgets et contrats du SDK ;
@@ -1515,6 +1532,12 @@ initializer neutre et les publications sous refus d'allocation sont corrigés.
 [Preuves](test/benchmarks/reports/adaptive-residency-20260922/README.md).
 Restent les leases automatiques de corridors, le cache de build Ground, les
 consommateurs Engine/éditeur des lots/politiques et les mesures de charge dédiées.
-La suite algorithmique prioritaire est la congestion et les réservations temporelles.
+Le [lot de coordination](test/benchmarks/reports/coordination-20260922/README.md)
+conserve les refus du budget high-level observés sur `undulating`, reproduits par
+la politique hôte existante à densité identique : parité ne signifie pas arrivée.
+Traiter ces coûts de recherche et les oscillations de choix de route, puis les
+consommateurs des réservations, avant de considérer ce premier point complet.
+L'ordre demandé est ensuite incrémental/flow fields, formations/MAPF, GPU après
+profilage, puis les autres actions de `remaining.md`.
 Les budgets restent des estimations de l'hôte, sans garantie globale sur la mémoire
 physique ni nouveau gain revendiqué.
