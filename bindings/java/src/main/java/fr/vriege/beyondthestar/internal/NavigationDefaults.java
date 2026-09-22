@@ -9,6 +9,15 @@ public final class NavigationDefaults {
     public static final class Runtime {
         private Runtime() {}
 
+        public static final class Residency {
+            public static final float PREDICTION_SECONDS = 0.0F;
+            public static final float RETENTION_DISTANCE = 0.0F;
+            public static final float REBUILD_COST_WEIGHT = 0.0F;
+            public static final boolean EVICT_UNDER_PRESSURE = false;
+
+            private Residency() {}
+        }
+
         public static final class Navigator {
             public static final float MAXIMUM_INTER_VOLUME_GAP = 0.0F;
             public static final float ARRIVAL_DISTANCE = 0.25F;

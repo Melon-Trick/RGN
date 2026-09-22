@@ -36,6 +36,18 @@ BtsNavigationStatus accepted(bool value) {
 } // namespace
 
 extern "C" {
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_invoker_velocity(
+    BtsNavigationStreaming* stream, uint64_t id, const BtsVec3* value) {
+    return setInvokerVelocity(stream, id, value);
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_residency_hint(
+    BtsNavigationStreaming* stream, uint64_t id, const BtsNavigationResidencyHint* value) {
+    return setResidencyHint(stream, id, value);
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_residency(
+    BtsNavigationStreaming* stream, const BtsNavigationResidencySettings* value) {
+    return configureResidency(stream, value);
+}
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_streaming_route(const BtsNavigationStreaming* stream,
                                const BtsVec3* start,

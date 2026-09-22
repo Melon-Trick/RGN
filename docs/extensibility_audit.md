@@ -1,6 +1,6 @@
 # Extensibilité transversale — ARCH-001
 
-État du 22 septembre 2026, ABI 1.68 : **395 fonctions C**, **28 familles de
+État du 22 septembre 2026, ABI 1.69 : **401 fonctions C**, **30 familles de
 configuration**. Les migrations et ports recensés ci-dessous sont livrés ;
 ARCH-001 est retiré des tickets actifs. Ce bilan décrit le périmètre audité,
 pas un pourcentage de couverture de tout comportement ou de toute plateforme.
@@ -11,6 +11,11 @@ avec quotas, workers, annulation et résultats ordonnés C++/C/Java. Le port sta
 ne couvre pas les lots d'agents Engine ni de nouveaux contrôles du runner éditeur ;
 ces consommateurs restent suivis dans PLAN-001. Les autres nouveaux algorithmes
 demandés ne sont pas inclus dans la clôture historique ARCH-001.
+
+La [résidence adaptative](terrain_residency.md) partage politique, classement,
+anticipation et sélection des victimes Volume/Surface, avec C/Java et builders.
+Le cache de build Ground, les leases automatiques des corridors et les contrôles
+éditeur correspondants restent à raccorder sous PLAN-001.
 
 ## Règle
 

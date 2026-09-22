@@ -418,6 +418,12 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.batch_result = &bts_navigation_batch_result;
     api.batch_destroy = &bts_navigation_batch_destroy;
     api.ground_capture_provider = &bts_navigation_ground_capture_provider;
+    api.streaming_residency = &bts_navigation_streaming_residency;
+    api.streaming_residency_hint = &bts_navigation_streaming_residency_hint;
+    api.streaming_invoker_velocity = &bts_navigation_streaming_invoker_velocity;
+    api.surface_streaming_residency = &bts_surface_streaming_residency;
+    api.surface_streaming_residency_hint = &bts_surface_streaming_residency_hint;
+    api.surface_streaming_invoker_velocity = &bts_surface_streaming_invoker_velocity;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

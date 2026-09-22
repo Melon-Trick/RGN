@@ -14,7 +14,9 @@ import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeInvoker;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
+import fr.vriege.beyondthestar.internal.NativeResidency;
 import fr.vriege.beyondthestar.internal.NativeSurfaceStreaming;
+import fr.vriege.beyondthestar.internal.NativeTopology;
 import fr.vriege.beyondthestar.navigation.engine.SurfaceNavigationConfig;
 import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
@@ -25,6 +27,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /** Invoker-driven native Surface runtime. Serialize operations; callbacks cannot reenter this owner.
  * Retained tiles and paths survive unload, rebuild and close. Positive-radius queries remain unsupported. */
@@ -158,6 +161,30 @@ public final class SurfaceStreaming extends NativeResource implements QueryableN
                 nativeFunctions(),
                 query,
                 (request, arena) -> nativeFunctions().surfaceStreamingFindPath(stream, request, arena)));
+    }
+
+    /** Configures shared residency policy; takes effect on the next update.
+     * @param configure fluent options */
+    public void residency(Consumer<ResidencySetup> configure) {
+        NativeResidency.configure(
+                ResidencyConfig.configure(configure),
+                data -> nativeFunctions().surfaceStreamingResidency(handle(), data));
+    }
+    /** Sets corridor pinning and host rebuild cost for a registered terrain.
+     * @param id terrain identity
+     * @param configure fluent hint; defaults release pin and reset cost */
+    public void residencyHint(long id, Consumer<ResidencyHintSetup> configure) {
+        NativeResidency.hint(
+                ResidencyHint.configure(configure),
+                data -> nativeFunctions().surfaceStreamingResidencyHint(handle(), id, data));
+    }
+    /** Sets linear prediction velocity; updateInvoker resets it to zero.
+     * @param id invoker identity
+     * @param velocity world units per second */
+    public void invokerVelocity(long id, Vec3 velocity) {
+        try (var arena = Arena.ofConfined()) {
+            nativeFunctions().surfaceStreamingInvokerVelocity(handle(), id, NativeTopology.point(arena, velocity));
+        }
     }
 
     @Override

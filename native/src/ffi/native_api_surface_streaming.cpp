@@ -53,6 +53,18 @@ transitions(const BtsNavigationTransitionGenerationSettings& in) {
 }
 } // namespace
 extern "C" {
+BtsNavigationStatus BTS_NATIVE_CALL bts_surface_streaming_invoker_velocity(
+    BtsSurfaceStreaming* stream, uint64_t id, const BtsVec3* value) {
+    return setInvokerVelocity(stream, id, value);
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_surface_streaming_residency_hint(
+    BtsSurfaceStreaming* stream, uint64_t id, const BtsNavigationResidencyHint* value) {
+    return setResidencyHint(stream, id, value);
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_surface_streaming_residency(
+    BtsSurfaceStreaming* stream, const BtsNavigationResidencySettings* value) {
+    return configureResidency(stream, value);
+}
 BtsNavigationStatus BTS_NATIVE_CALL bts_surface_streaming_create(
     const BtsSurfaceStreamingSettings* settings, BtsSurfaceStreaming** output) {
     if (!output)

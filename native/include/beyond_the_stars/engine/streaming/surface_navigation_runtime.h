@@ -20,6 +20,7 @@ struct SurfaceTileDescriptor {
     std::function<std::shared_ptr<const GeometryProvider>()> loader;
     SurfaceBuildSettings build{};
     std::size_t estimatedBytes{};
+    NavigationResidencyHint residency{};
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -47,6 +48,7 @@ struct SurfaceNavigationRuntimeStats {
 /// Streamed runtime for tiled ground/surface navigation providers.
 /// New admissions prefer the nearest requesting invoker, then stable tile ID; loaded tiles
 /// retain unload-radius hysteresis. This is the same interest policy as Volume streaming.
+/// Optional anticipation, corridor pins and cost-aware eviction share Volume's residency policy.
 class SurfaceNavigationRuntime final {
 public:
     /// Constructs an empty runtime with bounded residency.
@@ -63,6 +65,9 @@ public:
     addInvoker(Vec3 position, float loadRadius, float unloadRadius);
     bool updateInvoker(NavigationInvoker invoker);
     bool removeInvoker(NavigationInvokerId id);
+    bool configureResidency(NavigationResidencySettings settings);
+    bool setResidencyHint(SurfaceTileId id, NavigationResidencyHint hint);
+    bool setInvokerVelocity(NavigationInvokerId id, Vec3 velocity);
     bool update();
     bool rebuildTile(SurfaceTileId id, const GeometryProvider& geometry);
     void clear();

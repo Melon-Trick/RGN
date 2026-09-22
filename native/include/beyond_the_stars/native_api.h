@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 68,
+    BTS_NATIVE_ABI_VERSION_MINOR = 69,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4149,6 +4149,34 @@ bts_navigation_spatial_process_path(const BtsSpatialQueries* source,
                                     const BtsNavigationPathQuery* query,
                                     BtsNavigationPath** output);
 
+/** ABI 1.69: shared opt-in Volume/Surface residency policy. Pins never bypass budgets. */
+typedef struct BtsNavigationResidencySettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    float prediction_seconds;
+    float retention_distance;
+    float rebuild_cost_weight;
+    uint32_t evict_under_pressure;
+} BtsNavigationResidencySettings;
+#define BTS_NAVIGATION_RESIDENCY_SETTINGS_INIT \
+    {sizeof(BtsNavigationResidencySettings), BTS_NATIVE_STRUCT_VERSION_1, \
+     BTS_CONFIG_RUNTIME_RESIDENCY_PREDICTION_SECONDS, BTS_CONFIG_RUNTIME_RESIDENCY_RETENTION_DISTANCE, \
+     BTS_CONFIG_RUNTIME_RESIDENCY_REBUILD_COST_WEIGHT, BTS_CONFIG_RUNTIME_RESIDENCY_EVICT_UNDER_PRESSURE}
+typedef struct BtsNavigationResidencyHint {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    float rebuild_cost_ms;
+    uint32_t pinned;
+} BtsNavigationResidencyHint;
+#define BTS_NAVIGATION_RESIDENCY_HINT_INIT \
+    {sizeof(BtsNavigationResidencyHint), BTS_NATIVE_STRUCT_VERSION_1, 0, 0}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_residency(BtsNavigationStreaming* stream, const BtsNavigationResidencySettings* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_residency_hint(BtsNavigationStreaming* stream, uint64_t id, const BtsNavigationResidencyHint* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_streaming_invoker_velocity(BtsNavigationStreaming* stream, uint64_t id, const BtsVec3* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_surface_streaming_residency(BtsSurfaceStreaming* stream, const BtsNavigationResidencySettings* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_surface_streaming_residency_hint(BtsSurfaceStreaming* stream, uint64_t id, const BtsNavigationResidencyHint* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_surface_streaming_invoker_velocity(BtsSurfaceStreaming* stream, uint64_t id, const BtsVec3* value);
+
 /** ABI 1.68: native one-shot path batches. Only cancellation may overlap execution.
  * Each result receives an equal share of the payload quota, excluding query scratch.
  * Query policies and the provider are retained. Destroy only after execution returns. */
@@ -5238,6 +5266,12 @@ typedef struct BtsNativeApi {
     void(BTS_NATIVE_CALL* batch_destroy)(BtsPathBatch*);
     BtsNavigationStatus(BTS_NATIVE_CALL* ground_capture_provider)(const BtsGroundNavigation*,
                                                                   BtsNavigationProvider**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* streaming_residency)(BtsNavigationStreaming* stream, const BtsNavigationResidencySettings* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* streaming_residency_hint)(BtsNavigationStreaming* stream, uint64_t id, const BtsNavigationResidencyHint* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* streaming_invoker_velocity)(BtsNavigationStreaming* stream, uint64_t id, const BtsVec3* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_residency)(BtsSurfaceStreaming* stream, const BtsNavigationResidencySettings* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_residency_hint)(BtsSurfaceStreaming* stream, uint64_t id, const BtsNavigationResidencyHint* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* surface_streaming_invoker_velocity)(BtsSurfaceStreaming* stream, uint64_t id, const BtsVec3* value);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

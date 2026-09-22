@@ -47,6 +47,7 @@ public final class JavaBindingTestSuite {
         JavaTraversalCostsTest.run();
         JavaPathDataTest.run();
         JavaStreamingTest.run();
+        JavaResidencyTest.run();
         JavaPathBatchTest.run();
         JavaSurfaceStreamingTest.run();
         JavaImmutableProviderTest.run();

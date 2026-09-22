@@ -508,6 +508,14 @@ d'arrivée universelle ; les cases générales de dynamique/confort restent ouve
 
 Statut : rollback Ground et diagnostic Engine/C/Java implémentés ; limites transversales ci-dessous.
 
+**Résidence Volume/Surface — 22 septembre :** un refus d'allocation après publication
+pouvait désynchroniser les résidents et le monde queryable pendant un remplacement.
+Le bookkeeping est désormais préparé avant publication ; Surface réutilise une
+transaction unique pour ajouter le nouveau provider et retirer les victimes.
+Échecs reproduits aux ordinaux 23/50, puis 25/50 refus scalaires et reprises cohérentes
+sous Windows ; Linux ciblé 10/10. [Preuves](test/benchmarks/reports/adaptive-residency-20260922/README.md).
+Les allocations transitoires et les garanties transversales restent ouvertes.
+
 **Volume — `volume-atomic` :** une injection pendant l'insertion d'une page pouvait laisser un
 pointeur nul dans l'occupation publiée ; la lecture suivante plantait (`build/volume-atomic-before-gdb.log`).
 La mutation commune prépare désormais une génération privée paginée, puis échange son pointeur
@@ -1452,9 +1460,10 @@ parallélise des requêtes unitaires ; le lot autonome public C++/C/Java est liv
 le 22 septembre. Son intégration aux requêtes groupées Engine et à l'éditeur reste
 ouverte. Les batchs spatiaux et estimations de longueur gardent leur propre contrat.
 La réparation locale suivie d'une recherche complète n'est pas LPA*/D* Lite.
-Le cache de chemins possède budgets, révisions et éviction ; le streaming possède
-rayons et hystérésis, sans politique commune anticipant les corridors ou le coût
-de reconstruction. Les modificateurs de coût extensibles ne constituent pas un
+Le cache de chemins possède budgets, révisions et éviction ; Volume/Surface
+possèdent désormais la politique de résidence décrite ci-dessous. Les leases
+automatiques de corridors et le cache de build Ground restent ouverts.
+Les modificateurs de coût extensibles ne constituent pas un
 estimateur natif de congestion. Les flow fields, réservations, CBS/MAPF, formations
 et backend GPU de navigation/construction ne sont pas livrés. Theta*/Lazy Theta*,
 le funnel et le lissage ne remplacent pas une découpe géométrique dynamique.
@@ -1482,6 +1491,17 @@ Java complet/minimal et quatre comparatifs de performance passent. Les crashes,
 la régression avant correction et le coût mesuré sont conservés ;
 [preuves et limites](test/benchmarks/reports/path-batches-20260922/README.md).
 Le quota du lot borne le résultat retenu après retour du provider, pas la mémoire
-de pointe. Prochaine livraison : politique publique de résidence anticipée,
-corridors retenus et coût d'éviction. Les budgets restent des estimations de l'hôte,
-sans garantie globale sur la mémoire physique ni nouveau gain revendiqué.
+de pointe.
+
+Résidence publique Volume/Surface livrée le 22 septembre : anticipation par vitesse,
+pins explicites de terrains/corridors, biais de conservation et de coût de
+reconstruction, éviction opt-in et remplacements refusés sans perte des victimes.
+C++/ABI 1.69/Java partagent ces règles. Windows : 158/158 contrats fonctionnels et
+21/21 benchmarks ; Linux ciblé 10/10 et Java complet/minimal. Le garde du nouvel
+initializer neutre et les publications sous refus d'allocation sont corrigés.
+[Preuves](test/benchmarks/reports/adaptive-residency-20260922/README.md).
+Restent les leases automatiques de corridors, le cache de build Ground, les
+consommateurs Engine/éditeur des lots/politiques et les mesures de charge dédiées.
+La suite algorithmique prioritaire est la congestion et les réservations temporelles.
+Les budgets restent des estimations de l'hôte, sans garantie globale sur la mémoire
+physique ni nouveau gain revendiqué.

@@ -5,6 +5,8 @@
 #include <iostream>
 #include <stdexcept>
 
+#include "residency_api_contract.h"
+
 namespace {
 void check(bool value, const char* message) {
     if (!value)
@@ -58,6 +60,10 @@ void run() {
     Host host;
     check(bts_navigation_streaming_create(&settings, &host.stream) == BTS_NAVIGATION_SUCCESS,
           "stream");
+    verifyResidencyApi(host.stream,
+                       bts_navigation_streaming_residency,
+                       bts_navigation_streaming_residency_hint,
+                       bts_navigation_streaming_invoker_velocity);
     BtsNavigationChunkLoaderSettings loader{};
     loader.struct_size = sizeof(loader);
     loader.struct_version = 1;

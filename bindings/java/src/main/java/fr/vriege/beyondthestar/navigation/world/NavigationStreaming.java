@@ -10,11 +10,13 @@ import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeInvoker;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeResidency;
 import fr.vriege.beyondthestar.internal.NativeTopology;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
+import java.util.function.Consumer;
 
 /** Native invoker-driven Volume streaming. Serialize host operations; callbacks must not mutate
  * this system. Captured snapshots remain usable after unload/close. Individual load failures are
@@ -135,6 +137,29 @@ public final class NavigationStreaming extends NativeResource {
                                 NativeTopology.point(arena, start),
                                 NativeTopology.point(arena, goal),
                                 arena));
+    }
+
+    /** Configures shared residency policy; takes effect on the next update.
+     * @param configure fluent options */
+    public void residency(Consumer<ResidencySetup> configure) {
+        NativeResidency.configure(
+                ResidencyConfig.configure(configure), data -> nativeFunctions().streamingResidency(handle(), data));
+    }
+    /** Sets corridor pinning and host rebuild cost for a registered terrain.
+     * @param id terrain identity
+     * @param configure fluent hint; defaults release pin and reset cost */
+    public void residencyHint(long id, Consumer<ResidencyHintSetup> configure) {
+        NativeResidency.hint(
+                ResidencyHint.configure(configure),
+                data -> nativeFunctions().streamingResidencyHint(handle(), id, data));
+    }
+    /** Sets linear prediction velocity; updateInvoker resets it to zero.
+     * @param id invoker identity
+     * @param velocity world units per second */
+    public void invokerVelocity(long id, Vec3 velocity) {
+        try (var arena = Arena.ofConfined()) {
+            nativeFunctions().streamingInvokerVelocity(handle(), id, NativeTopology.point(arena, velocity));
+        }
     }
 
     @Override

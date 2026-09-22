@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/events/navigation_event_stream.h>
 #include <beyond_the_stars/engine/streaming/chunk_world_assembler.h>
+#include <beyond_the_stars/engine/streaming/navigation_residency.h>
 #include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
 #include <beyond_the_stars/engine/streaming/residency_interest.h>
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
@@ -10,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -22,8 +24,8 @@
 
 namespace beyond_the_stars {
 bool NavigationInvoker::valid() const noexcept {
-    return id != 0 && position.finite() && std::isfinite(loadRadius) && std::isfinite(unloadRadius)
-           && loadRadius >= 0.0F && unloadRadius >= loadRadius;
+    return id != 0 && position.finite() && velocity.finite() && std::isfinite(loadRadius)
+           && std::isfinite(unloadRadius) && loadRadius >= 0.0F && unloadRadius >= loadRadius;
 }
 
 NavigationStreamingSystem::NavigationStreamingSystem(NavigationStreamingSettings settings,
@@ -111,6 +113,37 @@ bool NavigationStreamingSystem::removeInvoker(NavigationInvokerId id) {
     return invokers_.erase(id) != 0;
 }
 
+bool NavigationStreamingSystem::configureResidency(NavigationResidencySettings settings) {
+    if (!settings.valid())
+        return false;
+    std::lock_guard operationLock(operationMutex_);
+    std::unique_lock lock(mutex_);
+    residency_ = settings;
+    return true;
+}
+bool NavigationStreamingSystem::setResidencyHint(std::uint64_t id, NavigationResidencyHint hint) {
+    if (!hint.valid())
+        return false;
+    std::lock_guard operationLock(operationMutex_);
+    std::unique_lock lock(mutex_);
+    const auto found = descriptors_.find(id);
+    if (found == descriptors_.end())
+        return false;
+    found->second.residency = hint;
+    return true;
+}
+bool NavigationStreamingSystem::setInvokerVelocity(NavigationInvokerId id, Vec3 velocity) {
+    if (!velocity.finite())
+        return false;
+    std::lock_guard operationLock(operationMutex_);
+    std::unique_lock lock(mutex_);
+    const auto found = invokers_.find(id);
+    if (found == invokers_.end())
+        return false;
+    found->second.velocity = velocity;
+    return true;
+}
+
 bool NavigationStreamingSystem::update() {
     if (!valid())
         return false;
@@ -118,27 +151,35 @@ bool NavigationStreamingSystem::update() {
     std::vector<NavigationChunkEvent> emitted;
     std::vector<NavigationChunkId> unloads;
     std::vector<streaming_detail::ResidencyCandidate> loads;
-    std::size_t residentCount{}, residentBytes{};
+    std::vector<streaming_detail::ResidencyCandidate> residents;
+    std::size_t residentBytes{};
     {
         std::shared_lock lock(mutex_);
+        residents.reserve(std::min(descriptors_.size(), settings_.maximumLoadedChunks));
         for (const auto& [id, descriptor] : descriptors_) {
             const auto loaded = loaded_.find(id);
             const bool isLoaded = loaded != loaded_.end();
-            const auto priority =
-                streaming_detail::residencyDistance(descriptor.bounds, invokers_, isLoaded);
+            const auto priority = streaming_detail::residencyCandidate(descriptor.bounds,
+                                                                       invokers_,
+                                                                       isLoaded,
+                                                                       id,
+                                                                       descriptor.estimatedBytes,
+                                                                       residency_,
+                                                                       descriptor.residency);
             if (isLoaded) {
                 if (priority) {
-                    ++residentCount;
-                    residentBytes += loaded->second.estimatedBytes;
+                    residents.push_back(*priority);
+                    residentBytes += priority->bytes;
                 } else {
                     unloads.push_back(id);
                 }
             } else if (priority) {
-                loads.push_back({id, *priority});
+                loads.push_back(*priority);
             }
         }
         std::ranges::sort(loads, {}, &streaming_detail::ResidencyCandidate::priority);
         std::ranges::sort(unloads);
+        emitted.reserve(unloads.size() + loads.size() + residents.size());
     }
 
     if (!unloads.empty()) {
@@ -160,15 +201,16 @@ bool NavigationStreamingSystem::update() {
         NavigationChunkDescriptor descriptor;
         {
             std::shared_lock lock(mutex_);
-            if (residentCount >= settings_.maximumLoadedChunks)
-                break;
-            const auto& registered = descriptors_.at(candidate.id);
-            if (registered.estimatedBytes
-                > settings_.memoryBudgetBytes
-                      - std::min(residentBytes, settings_.memoryBudgetBytes))
-                continue;
-            descriptor = registered;
+            descriptor = descriptors_.at(candidate.id);
         }
+        const auto victims = streaming_detail::residencyVictims(residents,
+                                                                candidate,
+                                                                residentBytes,
+                                                                settings_.maximumLoadedChunks,
+                                                                settings_.memoryBudgetBytes,
+                                                                residency_.evictUnderPressure);
+        if (!victims)
+            continue;
         std::shared_ptr<NavigationChunk> chunk;
         try {
             chunk = descriptor.loader();
@@ -185,17 +227,37 @@ bool NavigationStreamingSystem::update() {
         if (loaded_.contains(descriptor.id)) {
             continue;
         }
-        if (!publishLoadedWorldLocked({}, chunk)) {
+        bool published{};
+        try {
+            // Stage bookkeeping before publishing: a map allocation must not orphan a world.
+            loaded_.emplace(descriptor.id, LoadedChunk{chunk, descriptor.estimatedBytes});
+            published = publishLoadedWorldLocked(*victims);
+        } catch (...) {
+            loaded_.erase(descriptor.id);
+            throw;
+        }
+        if (!published) {
+            loaded_.erase(descriptor.id);
             ++failedLoadCount_;
             emitted.push_back(
                 {descriptor.id, NavigationChunkEventPhase::loadFailed, chunk->volumes().size()});
             continue;
         }
+        for (const auto victim : *victims) {
+            const auto count = loaded_.at(victim).chunk->volumes().size();
+            residentBytes -= loaded_.at(victim).estimatedBytes;
+            loaded_.erase(victim);
+            ++unloadCount_;
+            emitted.push_back({victim, NavigationChunkEventPhase::unloaded, count});
+        }
+        if (!victims->empty())
+            std::erase_if(residents, [&](const auto& resident) {
+                return std::ranges::find(*victims, resident.id) != victims->end();
+            });
+        residents.push_back(candidate);
+        residentBytes += candidate.bytes;
         const std::size_t volumeCount = chunk->volumes().size();
-        loaded_.emplace(descriptor.id, LoadedChunk{std::move(chunk), descriptor.estimatedBytes});
         ++loadCount_;
-        ++residentCount;
-        residentBytes += descriptor.estimatedBytes;
         emitted.push_back({descriptor.id, NavigationChunkEventPhase::loaded, volumeCount});
     }
     operationLock.unlock();
@@ -267,14 +329,12 @@ NavigationRoute NavigationStreamingSystem::routeRegisteredChunks(Vec3 start, Vec
 }
 
 bool NavigationStreamingSystem::publishLoadedWorldLocked(
-    std::span<const NavigationChunkId> excluded, std::shared_ptr<NavigationChunk> addition) {
+    std::span<const NavigationChunkId> excluded) {
     std::vector<std::shared_ptr<NavigationChunk>> chunks;
-    chunks.reserve(loaded_.size() + (addition ? 1U : 0U));
+    chunks.reserve(loaded_.size());
     for (const auto& [id, loaded] : loaded_)
         if (std::find(excluded.begin(), excluded.end(), id) == excluded.end())
             chunks.push_back(loaded.chunk);
-    if (addition)
-        chunks.push_back(std::move(addition));
     const auto world = detail::assembleChunkWorld(chunks, settings_.maximumConnectionGap);
     return world && registry_.publishWorld(world->volumes, world->portals);
 }

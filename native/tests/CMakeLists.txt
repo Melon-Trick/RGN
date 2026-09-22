@@ -30,6 +30,10 @@ endfunction()
 
 beyond_the_stars_native_test(beyond-the-stars.inspection inspection_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.residency residency_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.residency-publication residency_publication_tests.cpp)
+target_sources(beyond-the-stars.residency-publication PRIVATE src/allocation_failure.cpp)
+target_include_directories(beyond-the-stars.residency-publication PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+set_tests_properties(beyond-the-stars.residency-publication PROPERTIES TIMEOUT 60)
 beyond_the_stars_native_test(beyond-the-stars.path-batch path_batch_tests.cpp)
 set_tests_properties(beyond-the-stars.path-batch PROPERTIES TIMEOUT 60)
 beyond_the_stars_native_test(beyond-the-stars.query-policy query_policy_tests.cpp
@@ -354,6 +358,10 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     target_include_directories(beyond-the-stars.ground-regions PRIVATE
         "${PROJECT_SOURCE_DIR}/native/internal/beyond_the_stars/navigation/ground/build")
     foreach(mesh dungeon nav_test undulating)
+        add_test(NAME beyond-the-stars.residency-corpus.${mesh}
+            COMMAND beyond-the-stars.residency "${recast_corpus}/${mesh}.obj")
+        set_tests_properties(beyond-the-stars.residency-corpus.${mesh} PROPERTIES
+            LABELS "corpus;residency" TIMEOUT 600)
         add_test(NAME beyond-the-stars.ground-regions.${mesh}
             COMMAND beyond-the-stars.ground-regions "${recast_corpus}/${mesh}.obj")
         set_tests_properties(beyond-the-stars.ground-regions.${mesh} PROPERTIES

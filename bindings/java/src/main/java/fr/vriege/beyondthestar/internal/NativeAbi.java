@@ -1161,7 +1161,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3192;
+        public static final int NATIVE_API = 3240;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1461,7 +1461,32 @@ public final class NativeAbi {
         private PathBatchSettings() {}
     }
 
+    public static final class NavigationResidencySettings {
+        private NavigationResidencySettings() {}
+
+        public static final int SIZE = 24;
+        public static final long PREDICTION_SECONDS = 8;
+        public static final long RETENTION_DISTANCE = 12;
+        public static final long REBUILD_COST_WEIGHT = 16;
+        public static final long EVICT_UNDER_PRESSURE = 20;
+    }
+
+    public static final class NavigationResidencyHint {
+        private NavigationResidencyHint() {}
+
+        public static final int SIZE = 16;
+        public static final long REBUILD_COST_MS = 8;
+        public static final long PINNED = 12;
+    }
+
     public static final class Api {
+        public static final long STREAMING_RESIDENCY = 3192;
+        public static final long STREAMING_RESIDENCY_HINT = 3200;
+        public static final long STREAMING_INVOKER_VELOCITY = 3208;
+        public static final long SURFACE_STREAMING_RESIDENCY = 3216;
+        public static final long SURFACE_STREAMING_RESIDENCY_HINT = 3224;
+        public static final long SURFACE_STREAMING_INVOKER_VELOCITY = 3232;
+
         public static final long BATCH_CREATE = 3128;
         public static final long BATCH_ADD = 3136;
         public static final long BATCH_EXECUTE = 3144;
@@ -4031,6 +4056,28 @@ public final class NativeAbi {
                 entry("BtsNativeApi.inspection_destroy", Api.INSPECTION_DESTROY),
                 entry("BtsNativeApi.inspection_get_info", Api.INSPECTION_GET_INFO),
                 entry("BtsNativeApi.inspection_get_primitive", Api.INSPECTION_GET_PRIMITIVE),
+                entry("BtsNativeApi.streaming_residency", Api.STREAMING_RESIDENCY),
+                entry("BtsNativeApi.streaming_residency_hint", Api.STREAMING_RESIDENCY_HINT),
+                entry("BtsNativeApi.streaming_invoker_velocity", Api.STREAMING_INVOKER_VELOCITY),
+                entry("BtsNativeApi.surface_streaming_residency", Api.SURFACE_STREAMING_RESIDENCY),
+                entry("BtsNativeApi.surface_streaming_residency_hint", Api.SURFACE_STREAMING_RESIDENCY_HINT),
+                entry("BtsNativeApi.surface_streaming_invoker_velocity", Api.SURFACE_STREAMING_INVOKER_VELOCITY),
+                entry("BtsNavigationResidencySettings.size", NavigationResidencySettings.SIZE),
+                entry(
+                        "BtsNavigationResidencySettings.prediction_seconds",
+                        NavigationResidencySettings.PREDICTION_SECONDS),
+                entry(
+                        "BtsNavigationResidencySettings.retention_distance",
+                        NavigationResidencySettings.RETENTION_DISTANCE),
+                entry(
+                        "BtsNavigationResidencySettings.rebuild_cost_weight",
+                        NavigationResidencySettings.REBUILD_COST_WEIGHT),
+                entry(
+                        "BtsNavigationResidencySettings.evict_under_pressure",
+                        NavigationResidencySettings.EVICT_UNDER_PRESSURE),
+                entry("BtsNavigationResidencyHint.size", NavigationResidencyHint.SIZE),
+                entry("BtsNavigationResidencyHint.rebuild_cost_ms", NavigationResidencyHint.REBUILD_COST_MS),
+                entry("BtsNavigationResidencyHint.pinned", NavigationResidencyHint.PINNED),
                 entry("BtsNativeApi.size", Size.NATIVE_API),
                 entry("BtsNativeApi.abi_major", Api.ABI_MAJOR),
                 entry("BtsNativeApi.abi_minor", Api.ABI_MINOR),

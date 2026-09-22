@@ -1,6 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/engine/events/navigation_event_stream.h>
+#include <beyond_the_stars/engine/streaming/navigation_residency.h>
 #include <beyond_the_stars/engine/world/volume_registry.h>
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/world/streaming/navigation_chunk.h>
@@ -29,9 +30,10 @@ struct NavigationChunkDescriptor {
     Aabb bounds{};
     std::function<std::shared_ptr<NavigationChunk>()> loader;
     std::size_t estimatedBytes{};
+    NavigationResidencyHint residency{};
 
     [[nodiscard]] bool valid() const noexcept {
-        return id != 0 && bounds.valid() && static_cast<bool>(loader);
+        return id != 0 && bounds.valid() && static_cast<bool>(loader) && residency.valid();
     }
 };
 
@@ -41,6 +43,7 @@ struct NavigationInvoker {
     Vec3 position{};
     float loadRadius{};
     float unloadRadius{};
+    Vec3 velocity{};
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -74,6 +77,8 @@ struct NavigationStreamingStats {
 ///
 /// New admissions prefer the nearest requesting invoker, then stable chunk ID. Existing chunks
 /// retain unload-radius hysteresis. Failed loads do not reserve count or byte quota.
+/// configureResidency opts into velocity prediction and pressure eviction; hints pin corridor
+/// chunks and weight known rebuild costs. Pinning cannot bypass residency limits.
 /// Loader callbacks may perform I/O. update() serializes load/unload transactions and publishes
 /// either a complete new VolumeRegistry generation or leaves the previous world untouched.
 class NavigationStreamingSystem final {
@@ -89,6 +94,9 @@ public:
     addInvoker(Vec3 position, float loadRadius, float unloadRadius);
     bool updateInvoker(NavigationInvoker invoker);
     bool removeInvoker(NavigationInvokerId id);
+    bool configureResidency(NavigationResidencySettings settings);
+    bool setResidencyHint(NavigationChunkId id, NavigationResidencyHint hint);
+    bool setInvokerVelocity(NavigationInvokerId id, Vec3 velocity);
     [[nodiscard]] bool update();
     void clear();
 
@@ -106,11 +114,11 @@ private:
         std::size_t estimatedBytes{};
     };
 
-    [[nodiscard]] bool publishLoadedWorldLocked(std::span<const NavigationChunkId> excluded,
-                                                std::shared_ptr<NavigationChunk> addition = {});
+    [[nodiscard]] bool publishLoadedWorldLocked(std::span<const NavigationChunkId> excluded);
     void rebuildConnectivityLocked();
 
     NavigationStreamingSettings settings_;
+    NavigationResidencySettings residency_;
     mutable std::mutex operationMutex_;
     mutable std::shared_mutex mutex_;
     std::unordered_map<NavigationChunkId, NavigationChunkDescriptor> descriptors_;

@@ -23,6 +23,7 @@
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNativeVersionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNavigationActionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNavigationPathInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0}",
+  "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNavigationResidencyHint), BTS_NATIVE_STRUCT_VERSION_1, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNavigationSchedulerStats), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNavigationSnapshotInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNavigationTrajectoryInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}",

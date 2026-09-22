@@ -11,6 +11,8 @@
 #include <stdexcept>
 #include <utility>
 
+#include "residency_api_contract.h"
+
 namespace {
 void check(bool accepted, const char* message) {
     if (!accepted)
@@ -86,6 +88,10 @@ void run() {
           "invalid transition bool");
     check(bts_surface_streaming_create(&settings, &host.stream) == BTS_NAVIGATION_SUCCESS,
           "create");
+    verifyResidencyApi(host.stream,
+                       bts_surface_streaming_residency,
+                       bts_surface_streaming_residency_hint,
+                       bts_surface_streaming_invoker_velocity);
     BtsSurfaceTileSettings tile = BTS_SURFACE_TILE_SETTINGS_INIT;
     tile.id = 1;
     tile.bounds = {{0, 0, 0}, {8, 8, 0}};

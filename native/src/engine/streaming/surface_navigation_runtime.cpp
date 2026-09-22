@@ -1,3 +1,4 @@
+#include <beyond_the_stars/engine/streaming/navigation_residency.h>
 #include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
 #include <beyond_the_stars/engine/streaming/residency_interest.h>
 #include <beyond_the_stars/engine/streaming/surface_navigation_runtime.h>
@@ -23,7 +24,8 @@
 
 namespace beyond_the_stars {
 bool SurfaceTileDescriptor::valid() const noexcept {
-    return id != 0 && bounds.valid() && static_cast<bool>(loader) && build.valid();
+    return id != 0 && bounds.valid() && static_cast<bool>(loader) && build.valid()
+           && residency.valid();
 }
 bool SurfaceNavigationRuntimeSettings::valid() const noexcept {
     return maximumLoadedTiles > 0 && memoryBudgetBytes > 0 && transitions.valid();
@@ -38,6 +40,7 @@ struct SurfaceNavigationRuntime::Implementation {
         : settings(selected), planner(selected.transitions) {}
     mutable std::mutex mutex;
     SurfaceNavigationRuntimeSettings settings;
+    NavigationResidencySettings residency;
     std::unordered_map<SurfaceTileId, SurfaceTileDescriptor> descriptors;
     std::unordered_map<SurfaceTileId, Loaded> loaded;
     std::unordered_map<NavigationInvokerId, NavigationInvoker> invokers;
@@ -99,17 +102,58 @@ bool SurfaceNavigationRuntime::removeInvoker(NavigationInvokerId id) {
     std::lock_guard lock(implementation_->mutex);
     return implementation_->invokers.erase(id) != 0;
 }
+bool SurfaceNavigationRuntime::configureResidency(NavigationResidencySettings settings) {
+    if (!implementation_ || !settings.valid())
+        return false;
+    std::lock_guard lock(implementation_->mutex);
+    implementation_->residency = settings;
+    return true;
+}
+bool SurfaceNavigationRuntime::setResidencyHint(std::uint64_t id, NavigationResidencyHint hint) {
+    if (!implementation_ || !hint.valid())
+        return false;
+    std::lock_guard lock(implementation_->mutex);
+    const auto found = implementation_->descriptors.find(id);
+    if (found == implementation_->descriptors.end())
+        return false;
+    found->second.residency = hint;
+    return true;
+}
+bool SurfaceNavigationRuntime::setInvokerVelocity(NavigationInvokerId id, Vec3 velocity) {
+    if (!implementation_ || !velocity.finite())
+        return false;
+    std::lock_guard lock(implementation_->mutex);
+    const auto found = implementation_->invokers.find(id);
+    if (found == implementation_->invokers.end())
+        return false;
+    found->second.velocity = velocity;
+    return true;
+}
+
 bool SurfaceNavigationRuntime::update() {
     if (!implementation_)
         return false;
     std::lock_guard lock(implementation_->mutex);
     std::vector<SurfaceTileId> unload;
+    std::vector<streaming_detail::ResidencyCandidate> residents;
+    residents.reserve(std::min(implementation_->descriptors.size(),
+                               implementation_->settings.maximumLoadedTiles));
+    std::size_t residentBytes{};
     for (const auto& [id, value] : implementation_->loaded) {
         const auto& descriptor = implementation_->descriptors.at(id);
-        const auto retained =
-            streaming_detail::residencyDistance(descriptor.bounds, implementation_->invokers, true);
+        const auto retained = streaming_detail::residencyCandidate(descriptor.bounds,
+                                                                   implementation_->invokers,
+                                                                   true,
+                                                                   id,
+                                                                   value.bytes,
+                                                                   implementation_->residency,
+                                                                   descriptor.residency);
         if (!retained)
             unload.push_back(id);
+        else {
+            residents.push_back(*retained);
+            residentBytes += retained->bytes;
+        }
     }
     std::ranges::sort(unload);
     for (const auto id : unload) {
@@ -121,39 +165,74 @@ bool SurfaceNavigationRuntime::update() {
     for (const auto& [id, descriptor] : implementation_->descriptors) {
         if (implementation_->loaded.contains(id))
             continue;
-        const auto nearest = streaming_detail::residencyDistance(
-            descriptor.bounds, implementation_->invokers, false);
+        const auto nearest = streaming_detail::residencyCandidate(descriptor.bounds,
+                                                                  implementation_->invokers,
+                                                                  false,
+                                                                  id,
+                                                                  descriptor.estimatedBytes,
+                                                                  implementation_->residency,
+                                                                  descriptor.residency);
         if (nearest)
-            candidates.push_back({id, *nearest});
+            candidates.push_back(*nearest);
     }
     std::ranges::sort(candidates, {}, &streaming_detail::ResidencyCandidate::priority);
-    std::size_t bytes{};
-    for (const auto& [id, loaded] : implementation_->loaded) {
-        (void)id;
-        bytes += loaded.bytes;
-    }
     for (const auto candidate : candidates) {
-        if (implementation_->loaded.size() >= implementation_->settings.maximumLoadedTiles)
-            break;
         const auto& descriptor = implementation_->descriptors.at(candidate.id);
-        if (descriptor.estimatedBytes
-            > implementation_->settings.memoryBudgetBytes
-                  - std::min(bytes, implementation_->settings.memoryBudgetBytes))
+        const auto victims =
+            streaming_detail::residencyVictims(residents,
+                                               candidate,
+                                               residentBytes,
+                                               implementation_->settings.maximumLoadedTiles,
+                                               implementation_->settings.memoryBudgetBytes,
+                                               implementation_->residency.evictUnderPressure);
+        if (!victims)
             continue;
-        const auto geometry = descriptor.loader();
+        std::shared_ptr<const GeometryProvider> geometry;
+        try {
+            geometry = descriptor.loader();
+        } catch (...) {
+            ++implementation_->failed;
+            continue;
+        }
         auto provider = std::make_shared<SurfaceNavigationProvider>();
         if (!geometry || !provider->build(*geometry, descriptor.build)) {
             ++implementation_->failed;
             continue;
         }
-        const auto providerId = implementation_->planner.registerProvider(provider);
+        std::optional<NavProviderId> providerId;
+        try {
+            // Allocate bookkeeping first, then publish addition and removals in one transaction.
+            implementation_->loaded.emplace(
+                candidate.id, Implementation::Loaded{provider, 0, descriptor.estimatedBytes});
+            auto transaction = implementation_->planner.beginGraphTransaction();
+            providerId = implementation_->planner.registerProvider(provider);
+            if (providerId) {
+                for (const auto victim : *victims)
+                    implementation_->planner.unregisterProvider(
+                        implementation_->loaded.at(victim).providerId);
+                transaction.commit();
+            }
+        } catch (...) {
+            implementation_->loaded.erase(candidate.id);
+            throw;
+        }
         if (!providerId) {
+            implementation_->loaded.erase(candidate.id);
             ++implementation_->failed;
             continue;
         }
-        implementation_->loaded.emplace(
-            candidate.id, Implementation::Loaded{provider, *providerId, descriptor.estimatedBytes});
-        bytes += descriptor.estimatedBytes;
+        implementation_->loaded.at(candidate.id).providerId = *providerId;
+        for (const auto victim : *victims) {
+            residentBytes -= implementation_->loaded.at(victim).bytes;
+            implementation_->loaded.erase(victim);
+            ++implementation_->unloads;
+        }
+        if (!victims->empty())
+            std::erase_if(residents, [&](const auto& resident) {
+                return std::ranges::find(*victims, resident.id) != victims->end();
+            });
+        residents.push_back(candidate);
+        residentBytes += candidate.bytes;
         ++implementation_->loads;
     }
     return true;

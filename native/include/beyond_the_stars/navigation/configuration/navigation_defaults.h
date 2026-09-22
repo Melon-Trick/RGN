@@ -11,6 +11,13 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace runtime::residency {
+inline constexpr float predictionSeconds = BTS_CONFIG_RUNTIME_RESIDENCY_PREDICTION_SECONDS;
+inline constexpr float retentionDistance = BTS_CONFIG_RUNTIME_RESIDENCY_RETENTION_DISTANCE;
+inline constexpr float rebuildCostWeight = BTS_CONFIG_RUNTIME_RESIDENCY_REBUILD_COST_WEIGHT;
+inline constexpr bool evictUnderPressure = BTS_CONFIG_RUNTIME_RESIDENCY_EVICT_UNDER_PRESSURE != 0;
+} // namespace runtime::residency
+
 namespace runtime::navigator {
 inline constexpr float maximumInterVolumeGap = BTS_CONFIG_RUNTIME_NAVIGATOR_MAXIMUM_INTER_VOLUME_GAP;
 inline constexpr float arrivalDistance = BTS_CONFIG_RUNTIME_NAVIGATOR_ARRIVAL_DISTANCE;

@@ -4316,3 +4316,22 @@ Les callbacks ne traversent aucun mutex bloquant et la reconstruction C++ reste
 à sérialiser contre les requêtes. L'intégration des lots aux commandes Engine et
 éditeur reste distincte du service autonome livré.
 [Contrat](docs/path_batches.md), [mesures et preuves](test/benchmarks/reports/path-batches-20260922/README.md).
+
+### Résidence adaptative — PLAN-001, 22 septembre 2026
+
+Volume et Surface utilisent la même politique publique opt-in. Les pins précèdent
+la demande courante, qui précède la prédiction ; distance corrigée et identifiant
+stable départagent chaque classe. Une boîte balayée couvre le déplacement prévu,
+avec surchargement possible dans les diagonales. Les résidents soustraient une
+distance de conservation et un poids de coût de reconstruction fourni par l'hôte.
+Ce biais freine les permutations pour de petits gains. Les pins ne dépassent
+jamais les quotas et restent libérés par l'hôte, sans lease automatique.
+
+Le plan d'éviction ne modifie aucun résident avant le chargement réussi du
+remplaçant. Le bookkeeping est préparé avant toute publication. Volume publie le
+monde résultant en une transaction ; Surface groupe ajout du provider et retrait
+des victimes dans la transaction existante du planner. Les snapshots
+retenus restent indépendants. Les limites portent sur les estimations résidentes,
+pas sur le pic transitoire. Les codecs C/Java et les deux runtimes réutilisent
+les contrats communs ; les algorithmes de recherche restent inchangés.
+[API et complexité](docs/terrain_residency.md), [preuves](test/benchmarks/reports/adaptive-residency-20260922/README.md).

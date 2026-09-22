@@ -23,6 +23,12 @@ import java.util.List;
 
 /** Strongly typed downcalls for ABI 1.58. */
 public final class NativeFunctions {
+    private final MethodHandle streamingResidency;
+    private final MethodHandle streamingResidencyHint;
+    private final MethodHandle streamingInvokerVelocity;
+    private final MethodHandle surfaceStreamingResidency;
+    private final MethodHandle surfaceStreamingResidencyHint;
+    private final MethodHandle surfaceStreamingInvokerVelocity;
     private final MethodHandle batchCreate;
     private final MethodHandle batchAdd;
     private final MethodHandle batchExecute;
@@ -1022,7 +1028,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 68;
+    private static final int REQUIRED_ABI_MINOR = 69;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1587,6 +1593,17 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.CONSTRAINT_PREFERRED_ROOM,
                 ofInt(ADDRESS, ADDRESS, JAVA_FLOAT, JAVA_FLOAT, ADDRESS));
+        streamingResidency = bind(linker, dispatch, NativeAbi.Api.STREAMING_RESIDENCY, ofInt(ADDRESS, ADDRESS));
+        streamingResidencyHint =
+                bind(linker, dispatch, NativeAbi.Api.STREAMING_RESIDENCY_HINT, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        streamingInvokerVelocity =
+                bind(linker, dispatch, NativeAbi.Api.STREAMING_INVOKER_VELOCITY, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        surfaceStreamingResidency =
+                bind(linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_RESIDENCY, ofInt(ADDRESS, ADDRESS));
+        surfaceStreamingResidencyHint = bind(
+                linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_RESIDENCY_HINT, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        surfaceStreamingInvokerVelocity = bind(
+                linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_INVOKER_VELOCITY, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
         batchCreate = bind(linker, dispatch, NativeAbi.Api.BATCH_CREATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
         batchAdd = bind(linker, dispatch, NativeAbi.Api.BATCH_ADD, ofInt(ADDRESS, ADDRESS));
         batchExecute = bind(linker, dispatch, NativeAbi.Api.BATCH_EXECUTE, ofInt(ADDRESS));
@@ -1936,6 +1953,30 @@ public final class NativeFunctions {
                     + " is incompatible with Java binding " + REQUIRED_ABI_MAJOR + "."
                     + REQUIRED_ABI_MINOR);
         }
+    }
+
+    public void streamingResidency(MemorySegment owner, MemorySegment data) {
+        check(intCall(streamingResidency, owner, data));
+    }
+
+    public void streamingResidencyHint(MemorySegment owner, long id, MemorySegment data) {
+        check(intCall(streamingResidencyHint, owner, id, data));
+    }
+
+    public void streamingInvokerVelocity(MemorySegment owner, long id, MemorySegment data) {
+        check(intCall(streamingInvokerVelocity, owner, id, data));
+    }
+
+    public void surfaceStreamingResidency(MemorySegment owner, MemorySegment data) {
+        check(intCall(surfaceStreamingResidency, owner, data));
+    }
+
+    public void surfaceStreamingResidencyHint(MemorySegment owner, long id, MemorySegment data) {
+        check(intCall(surfaceStreamingResidencyHint, owner, id, data));
+    }
+
+    public void surfaceStreamingInvokerVelocity(MemorySegment owner, long id, MemorySegment data) {
+        check(intCall(surfaceStreamingInvokerVelocity, owner, id, data));
     }
 
     public Path library() {
