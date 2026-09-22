@@ -118,6 +118,17 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `trajectory.fitting.maximumCurveDeviation` | float | `0.025` | 1e-06 .. 1000000 | world | setting | Maximum certified curve-to-chord deviation. |
 | `trajectory.fitting.maximumSamples` | uint64 | `65536` | 2 .. 1000000000 | samples | soft_limit | Trajectory sample allocation budget. |
 | `trajectory.fitting.maximumRepairIterations` | uint64 | `12` | 1 .. 1000000 | iterations | soft_limit | Maximum local tangent repairs. |
+| `pathfinding.reservations.maximumAgents` | uint64 | `1024` | - | count | setting | Maximum simultaneously reserved agents. |
+| `pathfinding.reservations.maximumPoints` | uint64 | `65536` | - | count | setting | Maximum retained space-time points. |
+| `pathfinding.reservations.delayStepSeconds` | double | `0.05` | - | seconds | setting | Bounded departure-delay scheduling delayStepSeconds. |
+| `pathfinding.reservations.maximumDelaySteps` | uint64 | `100` | - | count | setting | Bounded departure-delay scheduling maximumDelaySteps. |
+| `pathfinding.congestion.scope` | int32 | `0` | 0 .. 1 | enum | setting | Provider publication (0) or host-invalidated fixed world (1). |
+| `pathfinding.congestion.maximumObservations` | uint64 | `4096` | - | count | setting | Maximum active congestion regions. |
+| `pathfinding.congestion.halfLifeSeconds` | double | `2` | - | s | setting | Half-life of unrefreshed congestion pressure. |
+| `pathfinding.congestion.expirySeconds` | double | `10` | - | s | setting | Expiration of unrefreshed congestion observations. |
+| `pathfinding.congestion.blendFactor` | float | `0.25` | - | ratio | setting | EWMA update fraction for repeated observations. |
+| `pathfinding.congestion.deadband` | float | `0.05` | - | cost/m | setting | Ignore smaller pressure variations. |
+| `pathfinding.congestion.maximumPenalty` | float | `16` | - | cost/m | setting | Maximum pressure per observation. |
 | `pathfinding.batch.maximumQueries` | uint64 | `256` | - | count | setting | Maximum admitted path requests in one native batch. |
 | `pathfinding.batch.maximumResultBytes` | uint64 | `16777216` | - | bytes | setting | Retained batch payload budget, equally divided among requests; excludes backend scratch. |
 | `pathfinding.batch.workerCount` | uint64 | `1` | - | count | setting | Maximum simultaneous native batch queries; callbacks must support concurrency. |

@@ -182,6 +182,23 @@ inline constexpr std::uint64_t maximumSamples = BTS_CONFIG_TRAJECTORY_FITTING_MA
 inline constexpr std::uint64_t maximumRepairIterations = BTS_CONFIG_TRAJECTORY_FITTING_MAXIMUM_REPAIR_ITERATIONS;
 } // namespace trajectory::fitting
 
+namespace pathfinding::reservations {
+inline constexpr std::uint64_t maximumAgents = BTS_CONFIG_PATHFINDING_RESERVATIONS_MAXIMUM_AGENTS;
+inline constexpr std::uint64_t maximumPoints = BTS_CONFIG_PATHFINDING_RESERVATIONS_MAXIMUM_POINTS;
+inline constexpr double delayStepSeconds = BTS_CONFIG_PATHFINDING_RESERVATIONS_DELAY_STEP_SECONDS;
+inline constexpr std::uint64_t maximumDelaySteps = BTS_CONFIG_PATHFINDING_RESERVATIONS_MAXIMUM_DELAY_STEPS;
+} // namespace pathfinding::reservations
+
+namespace pathfinding::congestion {
+inline constexpr int scope = BTS_CONFIG_PATHFINDING_CONGESTION_SCOPE;
+inline constexpr std::uint64_t maximumObservations = BTS_CONFIG_PATHFINDING_CONGESTION_MAXIMUM_OBSERVATIONS;
+inline constexpr double halfLifeSeconds = BTS_CONFIG_PATHFINDING_CONGESTION_HALF_LIFE_SECONDS;
+inline constexpr double expirySeconds = BTS_CONFIG_PATHFINDING_CONGESTION_EXPIRY_SECONDS;
+inline constexpr float blendFactor = BTS_CONFIG_PATHFINDING_CONGESTION_BLEND_FACTOR;
+inline constexpr float deadband = BTS_CONFIG_PATHFINDING_CONGESTION_DEADBAND;
+inline constexpr float maximumPenalty = BTS_CONFIG_PATHFINDING_CONGESTION_MAXIMUM_PENALTY;
+} // namespace pathfinding::congestion
+
 namespace pathfinding::batch {
 inline constexpr std::uint64_t maximumQueries = BTS_CONFIG_PATHFINDING_BATCH_MAXIMUM_QUERIES;
 inline constexpr std::uint64_t maximumResultBytes = BTS_CONFIG_PATHFINDING_BATCH_MAXIMUM_RESULT_BYTES;

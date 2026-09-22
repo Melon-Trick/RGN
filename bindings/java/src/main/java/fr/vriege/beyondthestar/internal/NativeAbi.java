@@ -2,8 +2,79 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.68. */
+/** Canonical 64-bit memory contract for native ABI 1.71. */
 public final class NativeAbi {
+    public static final class CongestionSettings {
+        private CongestionSettings() {}
+
+        public static final int SIZE = 48;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_OBSERVATIONS = 8;
+        public static final long HALF_LIFE_SECONDS = 16;
+        public static final long EXPIRY_SECONDS = 24;
+        public static final long BLEND_FACTOR = 32;
+        public static final long DEADBAND = 36;
+        public static final long MAXIMUM_PENALTY = 40;
+        public static final long SCOPE = 44;
+    }
+
+    public static final class ReservationSettings {
+        private ReservationSettings() {}
+
+        public static final int SIZE = 40;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_AGENTS = 8;
+        public static final long MAXIMUM_POINTS = 16;
+        public static final long DELAY_STEP_SECONDS = 24;
+        public static final long MAXIMUM_DELAY_STEPS = 32;
+    }
+
+    public static final class TimedPoint {
+        private TimedPoint() {}
+
+        public static final int SIZE = 24;
+        public static final long POSITION = 0;
+        public static final long RESERVED = 12;
+        public static final long SECONDS = 16;
+    }
+
+    public static final class CongestionObservation {
+        private CongestionObservation() {}
+
+        public static final int SIZE = 48;
+        public static final long ID = 0;
+        public static final long BOUNDS = 8;
+        public static final long PRESSURE = 32;
+        public static final long RESERVED = 36;
+        public static final long SECONDS = 40;
+    }
+
+    public static final class ReservationConflict {
+        private ReservationConflict() {}
+
+        public static final int SIZE = 32;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long STATUS = 8;
+        public static final long RESERVED = 12;
+        public static final long OTHER_AGENT = 16;
+        public static final long SECONDS = 24;
+    }
+
+    public static final class ReservationInfo {
+        private ReservationInfo() {}
+
+        public static final int SIZE = 40;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long REVISION = 8;
+        public static final long SECONDS = 16;
+        public static final long AGENTS = 24;
+        public static final long POINTS = 32;
+    }
+
     public static final class SegmentEvaluation {
         private SegmentEvaluation() {}
 
@@ -1161,7 +1232,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3240;
+        public static final int NATIVE_API = 3352;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1893,6 +1964,21 @@ public final class NativeAbi {
         public static final long MOTION_MODEL_REGISTRY_CLEAR = 1288;
 
         private Api() {}
+
+        public static final long CONGESTION_CREATE = 3240;
+        public static final long CONGESTION_DESTROY = 3248;
+        public static final long CONGESTION_ADVANCE = 3256;
+        public static final long CONGESTION_OBSERVE = 3264;
+        public static final long CONGESTION_CAPTURE = 3272;
+        public static final long CONGESTION_OBSERVATIONS = 3280;
+        public static final long RESERVATIONS_CREATE = 3288;
+        public static final long RESERVATIONS_DESTROY = 3296;
+        public static final long RESERVATIONS_ADVANCE = 3304;
+        public static final long RESERVATIONS_RELEASE = 3312;
+        public static final long RESERVATIONS_CHECK = 3320;
+        public static final long RESERVATIONS_RESERVE = 3328;
+        public static final long RESERVATIONS_INFO = 3336;
+        public static final long RESERVATIONS_SCHEDULE = 3344;
     }
 
     public static final class VersionInfo {
@@ -2881,6 +2967,61 @@ public final class NativeAbi {
                 entry("BtsNativeApi.batch_destroy", Api.BATCH_DESTROY),
                 entry("BtsNativeApi.ground_capture_provider", Api.GROUND_CAPTURE_PROVIDER),
                 entry("BtsPathBatchSettings.size", PathBatchSettings.SIZE),
+                entry("BtsCongestionSettings.size", CongestionSettings.SIZE),
+                entry("BtsCongestionSettings.struct_size", CongestionSettings.STRUCT_SIZE),
+                entry("BtsCongestionSettings.struct_version", CongestionSettings.STRUCT_VERSION),
+                entry("BtsCongestionSettings.maximum_observations", CongestionSettings.MAXIMUM_OBSERVATIONS),
+                entry("BtsCongestionSettings.half_life_seconds", CongestionSettings.HALF_LIFE_SECONDS),
+                entry("BtsCongestionSettings.expiry_seconds", CongestionSettings.EXPIRY_SECONDS),
+                entry("BtsCongestionSettings.blend_factor", CongestionSettings.BLEND_FACTOR),
+                entry("BtsCongestionSettings.deadband", CongestionSettings.DEADBAND),
+                entry("BtsCongestionSettings.maximum_penalty", CongestionSettings.MAXIMUM_PENALTY),
+                entry("BtsCongestionSettings.scope", CongestionSettings.SCOPE),
+                entry("BtsReservationSettings.size", ReservationSettings.SIZE),
+                entry("BtsReservationSettings.delay_step_seconds", ReservationSettings.DELAY_STEP_SECONDS),
+                entry("BtsReservationSettings.maximum_delay_steps", ReservationSettings.MAXIMUM_DELAY_STEPS),
+                entry("BtsNativeApi.reservations_schedule", Api.RESERVATIONS_SCHEDULE),
+                entry("BtsReservationSettings.struct_size", ReservationSettings.STRUCT_SIZE),
+                entry("BtsReservationSettings.struct_version", ReservationSettings.STRUCT_VERSION),
+                entry("BtsReservationSettings.maximum_agents", ReservationSettings.MAXIMUM_AGENTS),
+                entry("BtsReservationSettings.maximum_points", ReservationSettings.MAXIMUM_POINTS),
+                entry("BtsTimedPoint.size", TimedPoint.SIZE),
+                entry("BtsTimedPoint.position", TimedPoint.POSITION),
+                entry("BtsTimedPoint.reserved", TimedPoint.RESERVED),
+                entry("BtsTimedPoint.seconds", TimedPoint.SECONDS),
+                entry("BtsCongestionObservation.size", CongestionObservation.SIZE),
+                entry("BtsCongestionObservation.id", CongestionObservation.ID),
+                entry("BtsCongestionObservation.bounds", CongestionObservation.BOUNDS),
+                entry("BtsCongestionObservation.pressure", CongestionObservation.PRESSURE),
+                entry("BtsCongestionObservation.reserved", CongestionObservation.RESERVED),
+                entry("BtsCongestionObservation.seconds", CongestionObservation.SECONDS),
+                entry("BtsReservationConflict.size", ReservationConflict.SIZE),
+                entry("BtsReservationConflict.struct_size", ReservationConflict.STRUCT_SIZE),
+                entry("BtsReservationConflict.struct_version", ReservationConflict.STRUCT_VERSION),
+                entry("BtsReservationConflict.status", ReservationConflict.STATUS),
+                entry("BtsReservationConflict.reserved", ReservationConflict.RESERVED),
+                entry("BtsReservationConflict.other_agent", ReservationConflict.OTHER_AGENT),
+                entry("BtsReservationConflict.seconds", ReservationConflict.SECONDS),
+                entry("BtsReservationInfo.size", ReservationInfo.SIZE),
+                entry("BtsReservationInfo.struct_size", ReservationInfo.STRUCT_SIZE),
+                entry("BtsReservationInfo.struct_version", ReservationInfo.STRUCT_VERSION),
+                entry("BtsReservationInfo.revision", ReservationInfo.REVISION),
+                entry("BtsReservationInfo.seconds", ReservationInfo.SECONDS),
+                entry("BtsReservationInfo.agents", ReservationInfo.AGENTS),
+                entry("BtsReservationInfo.points", ReservationInfo.POINTS),
+                entry("BtsNativeApi.congestion_create", Api.CONGESTION_CREATE),
+                entry("BtsNativeApi.congestion_destroy", Api.CONGESTION_DESTROY),
+                entry("BtsNativeApi.congestion_advance", Api.CONGESTION_ADVANCE),
+                entry("BtsNativeApi.congestion_observe", Api.CONGESTION_OBSERVE),
+                entry("BtsNativeApi.congestion_capture", Api.CONGESTION_CAPTURE),
+                entry("BtsNativeApi.congestion_observations", Api.CONGESTION_OBSERVATIONS),
+                entry("BtsNativeApi.reservations_create", Api.RESERVATIONS_CREATE),
+                entry("BtsNativeApi.reservations_destroy", Api.RESERVATIONS_DESTROY),
+                entry("BtsNativeApi.reservations_advance", Api.RESERVATIONS_ADVANCE),
+                entry("BtsNativeApi.reservations_release", Api.RESERVATIONS_RELEASE),
+                entry("BtsNativeApi.reservations_check", Api.RESERVATIONS_CHECK),
+                entry("BtsNativeApi.reservations_reserve", Api.RESERVATIONS_RESERVE),
+                entry("BtsNativeApi.reservations_info", Api.RESERVATIONS_INFO),
                 entry("BtsPathBatchSettings.maximum_queries", PathBatchSettings.MAXIMUM_QUERIES),
                 entry("BtsPathBatchSettings.maximum_result_bytes", PathBatchSettings.MAXIMUM_RESULT_BYTES),
                 entry("BtsPathBatchSettings.worker_count", PathBatchSettings.WORKER_COUNT),

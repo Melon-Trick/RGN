@@ -29,6 +29,10 @@ function(beyond_the_stars_kernel_test name source)
 endfunction()
 
 beyond_the_stars_native_test(beyond-the-stars.inspection inspection_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.coordination coordination_tests.cpp "${PROJECT_BINARY_DIR}/coordination.csv")
+target_link_libraries(beyond-the-stars.coordination PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.coordination PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>" LABELS "coordination;regression")
 beyond_the_stars_native_test(beyond-the-stars.residency residency_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.residency-publication residency_publication_tests.cpp)
 target_sources(beyond-the-stars.residency-publication PRIVATE src/allocation_failure.cpp)

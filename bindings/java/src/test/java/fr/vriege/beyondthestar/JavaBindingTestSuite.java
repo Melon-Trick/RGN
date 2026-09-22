@@ -35,6 +35,7 @@ public final class JavaBindingTestSuite {
         JavaVolumeCorridorTest.run();
         JavaQuerySourceTest.run();
         JavaQueryPolicyTest.run();
+        JavaCoordinationTest.run();
         JavaSmoothingStrategyTest.run();
         JavaMotionModelTest.run();
         JavaProviderTest.run();

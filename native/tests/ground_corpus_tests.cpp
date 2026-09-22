@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "../../tools/scene/obj_mesh.h"
+#include "coordination_path_support.h"
 #include "ground_path_evidence.h"
 #include "ground_path_support.h"
 
@@ -27,6 +28,15 @@ using bts_scene::readObj;
 
 // The borrowed provider outlives this synchronous batch; production users retain an owning handle.
 void verifyBatch(INavigationProvider& source, const std::vector<std::pair<Vec3, Vec3>>& pairs) {
+    std::size_t checked{};
+    for (const auto& [start, goal] : pairs) {
+        checked += coordination_test::verifyCongestion(source, start, goal) ? 1U : 0U;
+        checked += coordination_test::verifyCongestion(source, goal, start) ? 1U : 0U;
+        if (checked >= 8)
+            break;
+    }
+    if (checked == 0)
+        throw std::runtime_error("external congestion routes unavailable");
     const auto provider = std::shared_ptr<const INavigationProvider>(&source, [](const auto*) {});
     NavigationPathBatch batch(provider,
                               NavigationPathBatchSettings{}.queries(pairs.size() * 2).workers(2));

@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar.internal;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -29,6 +30,129 @@ public final class NativeFunctions {
     private final MethodHandle surfaceStreamingResidency;
     private final MethodHandle surfaceStreamingResidencyHint;
     private final MethodHandle surfaceStreamingInvokerVelocity;
+    private final MethodHandle congestionCreate;
+
+    public void congestionCreate(MemorySegment settings, MemorySegment output) {
+        check(intCall(congestionCreate, settings, output));
+    }
+
+    private final MethodHandle congestionDestroy;
+
+    public void congestionDestroy(MemorySegment value) {
+        voidCall(congestionDestroy, value);
+    }
+
+    private final MethodHandle congestionAdvance;
+
+    public void congestionAdvance(MemorySegment value, long domain, long source, long revision, double seconds) {
+        check(intCall(congestionAdvance, value, domain, source, revision, seconds));
+    }
+
+    private final MethodHandle congestionObserve;
+
+    public void congestionObserve(MemorySegment value, long id, MemorySegment bounds, float pressure) {
+        check(intCall(congestionObserve, value, id, bounds, pressure));
+    }
+
+    private final MethodHandle congestionCapture;
+
+    public void congestionCapture(MemorySegment value, MemorySegment base, MemorySegment output) {
+        check(intCall(congestionCapture, value, base, output));
+    }
+
+    private final MethodHandle congestionObservations;
+
+    public void congestionObservations(MemorySegment value, MemorySegment output, long capacity, MemorySegment count) {
+        check(intCall(congestionObservations, value, output, capacity, count));
+    }
+
+    private final MethodHandle reservationsCreate;
+
+    public void reservationsCreate(MemorySegment settings, MemorySegment output) {
+        check(intCall(reservationsCreate, settings, output));
+    }
+
+    private final MethodHandle reservationsDestroy;
+
+    public void reservationsDestroy(MemorySegment value) {
+        voidCall(reservationsDestroy, value);
+    }
+
+    private final MethodHandle reservationsAdvance;
+
+    public void reservationsAdvance(MemorySegment value, long revision, double seconds, MemorySegment status) {
+        check(intCall(reservationsAdvance, value, revision, seconds, status));
+    }
+
+    private final MethodHandle reservationsRelease;
+
+    public void reservationsRelease(MemorySegment value, long revision, long agent, MemorySegment status) {
+        check(intCall(reservationsRelease, value, revision, agent, status));
+    }
+
+    private final MethodHandle reservationsCheck;
+
+    public void reservationsCheck(
+            MemorySegment value,
+            long revision,
+            long agent,
+            float radius,
+            MemorySegment points,
+            long count,
+            MemorySegment output) {
+        check(intCall(reservationsCheck, value, revision, agent, radius, points, count, output));
+    }
+
+    private final MethodHandle reservationsReserve;
+
+    public void reservationsReserve(
+            MemorySegment value,
+            long revision,
+            long agent,
+            float radius,
+            MemorySegment points,
+            long count,
+            MemorySegment output) {
+        check(intCall(reservationsReserve, value, revision, agent, radius, points, count, output));
+    }
+
+    private final MethodHandle reservationsSchedule;
+
+    public void reservationsSchedule(
+            MemorySegment value,
+            long revision,
+            long agent,
+            float radius,
+            MemorySegment points,
+            long count,
+            MemorySegment scheduled,
+            long capacity,
+            MemorySegment scheduledCount,
+            MemorySegment delaySeconds,
+            MemorySegment attempts,
+            MemorySegment output) {
+        check(intCall(
+                reservationsSchedule,
+                value,
+                revision,
+                agent,
+                radius,
+                points,
+                count,
+                scheduled,
+                capacity,
+                scheduledCount,
+                delaySeconds,
+                attempts,
+                output));
+    }
+
+    private final MethodHandle reservationsInfo;
+
+    public void reservationsInfo(MemorySegment value, MemorySegment output) {
+        check(intCall(reservationsInfo, value, output));
+    }
+
     private final MethodHandle batchCreate;
     private final MethodHandle batchAdd;
     private final MethodHandle batchExecute;
@@ -1028,7 +1152,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 70;
+    private static final int REQUIRED_ABI_MINOR = 71;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1604,6 +1728,52 @@ public final class NativeFunctions {
                 linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_RESIDENCY_HINT, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
         surfaceStreamingInvokerVelocity = bind(
                 linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_INVOKER_VELOCITY, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        congestionCreate = bind(linker, dispatch, NativeAbi.Api.CONGESTION_CREATE, ofInt(ADDRESS, ADDRESS));
+        congestionDestroy = bind(linker, dispatch, NativeAbi.Api.CONGESTION_DESTROY, ofVoid(ADDRESS));
+        congestionAdvance = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.CONGESTION_ADVANCE,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_DOUBLE));
+        congestionObserve = bind(
+                linker, dispatch, NativeAbi.Api.CONGESTION_OBSERVE, ofInt(ADDRESS, JAVA_LONG, ADDRESS, JAVA_FLOAT));
+        congestionCapture = bind(linker, dispatch, NativeAbi.Api.CONGESTION_CAPTURE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        congestionObservations = bind(
+                linker, dispatch, NativeAbi.Api.CONGESTION_OBSERVATIONS, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        reservationsCreate = bind(linker, dispatch, NativeAbi.Api.RESERVATIONS_CREATE, ofInt(ADDRESS, ADDRESS));
+        reservationsDestroy = bind(linker, dispatch, NativeAbi.Api.RESERVATIONS_DESTROY, ofVoid(ADDRESS));
+        reservationsAdvance = bind(
+                linker, dispatch, NativeAbi.Api.RESERVATIONS_ADVANCE, ofInt(ADDRESS, JAVA_LONG, JAVA_DOUBLE, ADDRESS));
+        reservationsRelease = bind(
+                linker, dispatch, NativeAbi.Api.RESERVATIONS_RELEASE, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
+        reservationsCheck = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.RESERVATIONS_CHECK,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_FLOAT, ADDRESS, JAVA_LONG, ADDRESS));
+        reservationsReserve = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.RESERVATIONS_RESERVE,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_FLOAT, ADDRESS, JAVA_LONG, ADDRESS));
+        reservationsSchedule = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.RESERVATIONS_SCHEDULE,
+                ofInt(
+                        ADDRESS,
+                        JAVA_LONG,
+                        JAVA_LONG,
+                        JAVA_FLOAT,
+                        ADDRESS,
+                        JAVA_LONG,
+                        ADDRESS,
+                        JAVA_LONG,
+                        ADDRESS,
+                        ADDRESS,
+                        ADDRESS,
+                        ADDRESS));
+        reservationsInfo = bind(linker, dispatch, NativeAbi.Api.RESERVATIONS_INFO, ofInt(ADDRESS, ADDRESS));
         batchCreate = bind(linker, dispatch, NativeAbi.Api.BATCH_CREATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
         batchAdd = bind(linker, dispatch, NativeAbi.Api.BATCH_ADD, ofInt(ADDRESS, ADDRESS));
         batchExecute = bind(linker, dispatch, NativeAbi.Api.BATCH_EXECUTE, ofInt(ADDRESS));

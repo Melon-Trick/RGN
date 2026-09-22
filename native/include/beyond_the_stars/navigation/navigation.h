@@ -1,6 +1,9 @@
 #pragma once
+
 #include <beyond_the_stars/engine/configuration/navigation_move_setup.h>
 #include <beyond_the_stars/motion/trajectory/trajectory_tracking_setup.h>
+#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
+#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/tactical/tactical_setup.h>
 
 /// @file

@@ -14,6 +14,7 @@ module fr.vriege.beyondthestar {
     exports fr.vriege.beyondthestar.navigation.planners;
     exports fr.vriege.beyondthestar.navigation.steering;
     exports fr.vriege.beyondthestar.navigation.avoidance;
+    exports fr.vriege.beyondthestar.navigation.coordination;
     exports fr.vriege.beyondthestar.navigation.query;
     exports fr.vriege.beyondthestar.navigation.query.corridor;
     exports fr.vriege.beyondthestar.navigation.query.policy;

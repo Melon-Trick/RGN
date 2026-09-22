@@ -31,6 +31,12 @@ import fr.vriege.beyondthestar.navigation.avoidance.ContextSteering;
 import fr.vriege.beyondthestar.navigation.avoidance.OrcaAvoidance;
 import fr.vriege.beyondthestar.navigation.avoidance.OrcaConfig;
 import fr.vriege.beyondthestar.navigation.avoidance.OrcaSetup;
+import fr.vriege.beyondthestar.navigation.coordination.Congestion;
+import fr.vriege.beyondthestar.navigation.coordination.CongestionConfig;
+import fr.vriege.beyondthestar.navigation.coordination.CongestionSetup;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationConfig;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationSetup;
+import fr.vriege.beyondthestar.navigation.coordination.Reservations;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
 import fr.vriege.beyondthestar.navigation.events.NavigationEvents;
@@ -102,6 +108,23 @@ import java.util.function.Function;
  * @see #loadDefault()
  */
 public final class BeyondTheStars {
+    /** Creates the native congestion service. @param configure settings @return owned service */
+    public Congestion congestion(Consumer<CongestionSetup> configure) {
+        return congestion(CongestionConfig.configure(configure));
+    }
+    /** Creates the native congestion service. @param config settings @return owned service */
+    public Congestion congestion(CongestionConfig config) {
+        return Congestion.create(nativeFunctions, config);
+    }
+    /** Creates the native reservations service. @param configure settings @return owned service */
+    public Reservations reservations(Consumer<ReservationSetup> configure) {
+        return reservations(ReservationConfig.configure(configure));
+    }
+    /** Creates the native reservations service. @param config settings @return owned service */
+    public Reservations reservations(ReservationConfig config) {
+        return Reservations.create(nativeFunctions, config);
+    }
+
     /** Retains an immutable host/native collision oracle independently of its originating handle.
      * @param constraint immutable, thread-safe collision snapshot
      * @return owned oracle */

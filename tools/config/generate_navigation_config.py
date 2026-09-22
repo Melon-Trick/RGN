@@ -54,6 +54,9 @@ def c_literal(item: dict[str, object]) -> str:
     value = item["default"]
     if kind == "bool":
         return "1" if value else "0"
+    if kind == "double":
+        literal = repr(float(value))
+        return f"({literal})" if float(value) < 0 else literal
     if kind == "float":
         literal = f"{float(value):.9g}"
         if "." not in literal and "e" not in literal.lower():
@@ -65,7 +68,7 @@ def c_literal(item: dict[str, object]) -> str:
 
 
 def cpp_type(item: dict[str, object]) -> str:
-    return {"bool": "bool", "float": "float", "int32": "int", "uint64": "std::uint64_t"}[
+    return {"bool": "bool", "float": "float", "double": "double", "int32": "int", "uint64": "std::uint64_t"}[
         str(item["type"])
     ]
 
@@ -75,6 +78,8 @@ def java_literal(item: dict[str, object]) -> str:
     value = item["default"]
     if kind == "bool":
         return "true" if value else "false"
+    if kind == "double":
+        return repr(float(value))
     if kind == "float":
         literal = f"{float(value):.9g}"
         if "." not in literal and "e" not in literal.lower():
@@ -101,7 +106,7 @@ def load_schema() -> dict[str, object]:
         seen.add(key)
         if item["classification"] not in {"setting", "soft_limit", "hard_limit"}:
             raise ValueError(f"{key}: invalid classification")
-        if item["type"] not in {"bool", "float", "int32", "uint64"}:
+        if item["type"] not in {"bool", "float", "double", "int32", "uint64"}:
             raise ValueError(f"{key}: invalid type")
         if "minimum" in item and item["default"] < item["minimum"]:
             raise ValueError(f"{key}: default is below its minimum")
@@ -176,7 +181,7 @@ def render_java(schema: dict[str, object]) -> str:
             group_name = pascal(group)
             lines.extend(["", f"        public static final class {group_name} {{"])
             for item in items:
-                java_type = {"bool": "boolean", "float": "float", "int32": "int", "uint64": "long"}[
+                java_type = {"bool": "boolean", "float": "float", "double": "double", "int32": "int", "uint64": "long"}[
                     str(item["type"])
                 ]
                 lines.append(

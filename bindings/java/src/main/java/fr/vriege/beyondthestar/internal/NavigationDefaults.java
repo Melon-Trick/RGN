@@ -306,6 +306,27 @@ public final class NavigationDefaults {
     public static final class Pathfinding {
         private Pathfinding() {}
 
+        public static final class Reservations {
+            public static final long MAXIMUM_AGENTS = 1_024L;
+            public static final long MAXIMUM_POINTS = 65_536L;
+            public static final double DELAY_STEP_SECONDS = 0.05;
+            public static final long MAXIMUM_DELAY_STEPS = 100L;
+
+            private Reservations() {}
+        }
+
+        public static final class Congestion {
+            public static final int SCOPE = 0;
+            public static final long MAXIMUM_OBSERVATIONS = 4_096L;
+            public static final double HALF_LIFE_SECONDS = 2.0;
+            public static final double EXPIRY_SECONDS = 10.0;
+            public static final float BLEND_FACTOR = 0.25F;
+            public static final float DEADBAND = 0.05F;
+            public static final float MAXIMUM_PENALTY = 16.0F;
+
+            private Congestion() {}
+        }
+
         public static final class Batch {
             public static final long MAXIMUM_QUERIES = 256L;
             public static final long MAXIMUM_RESULT_BYTES = 16_777_216L;

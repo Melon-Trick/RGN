@@ -1,0 +1,93 @@
+#pragma once
+
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
+#include <beyond_the_stars/planning/core/navigation_query_policy.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+
+#include <atomic>
+#include <cstddef>
+#include <memory>
+#include <shared_mutex>
+#include <vector>
+
+namespace beyond_the_stars {
+enum class CongestionScope : std::uint32_t {
+    provider,
+    world
+};
+struct NavigationCongestionSettings {
+    std::size_t maximumObservations{
+        configuration::defaults::pathfinding::congestion::maximumObservations};
+    double halfLifeSeconds{configuration::defaults::pathfinding::congestion::halfLifeSeconds};
+    double expirySeconds{configuration::defaults::pathfinding::congestion::expirySeconds};
+    float blendFactor{configuration::defaults::pathfinding::congestion::blendFactor};
+    float deadband{configuration::defaults::pathfinding::congestion::deadband};
+    float maximumPenalty{configuration::defaults::pathfinding::congestion::maximumPenalty};
+    CongestionScope scope{
+        static_cast<CongestionScope>(configuration::defaults::pathfinding::congestion::scope)};
+    NavigationCongestionSettings& appliesTo(CongestionScope value) noexcept {
+        scope = value;
+        return *this;
+    }
+    NavigationCongestionSettings& capacity(std::size_t value) noexcept {
+        maximumObservations = value;
+        return *this;
+    }
+    NavigationCongestionSettings& halfLife(double value) noexcept {
+        halfLifeSeconds = value;
+        return *this;
+    }
+    NavigationCongestionSettings& expiry(double value) noexcept {
+        expirySeconds = value;
+        return *this;
+    }
+    NavigationCongestionSettings& blend(float value) noexcept {
+        blendFactor = value;
+        return *this;
+    }
+    NavigationCongestionSettings& hysteresis(float value) noexcept {
+        deadband = value;
+        return *this;
+    }
+    NavigationCongestionSettings& penalty(float value) noexcept {
+        maximumPenalty = value;
+        return *this;
+    }
+    [[nodiscard]] bool valid() const noexcept;
+};
+
+/// An application-defined spatial region, independent of navmesh/voxel identifiers.
+/// Pressure is a nonnegative cost per world unit. Use stable IDs for repeated observations.
+struct NavigationCongestionObservation {
+    std::uint64_t id{};
+    Aabb bounds{};
+    float pressure{};
+    double seconds{};
+};
+
+/// Cost observations do not block geometry and do not replace local avoidance.
+/// Updates are synchronized; capture() produces an immutable query/cache identity.
+/// Provider scope matches one publication stamp. World scope spans providers in the same
+/// fixed world frame; advance() must receive the host world's identity/generation on mutation.
+/// Changing that stamp invalidates all earlier world-scoped policies, even already retained ones.
+class NavigationCongestion final {
+public:
+    explicit NavigationCongestion(NavigationCongestionSettings settings = {});
+    /// Monotonic time. A different provider stamp invalidates observations atomically.
+    [[nodiscard]] bool advance(TrajectoryConstraintStamp stamp, double seconds);
+    /// EWMA + deadband bound changes to repeated observations; expiry prevents ghost traffic.
+    /// An older observation or an exhausted capacity is refused without dropping an entry.
+    [[nodiscard]] bool observe(std::uint64_t id, Aabb bounds, float pressure);
+    [[nodiscard]] std::shared_ptr<const NavigationQueryPolicy>
+    capture(std::shared_ptr<const NavigationQueryPolicy> base = {}) const;
+    [[nodiscard]] std::vector<NavigationCongestionObservation> observations() const;
+
+private:
+    NavigationCongestionSettings settings_;
+    mutable std::shared_mutex mutex_;
+    TrajectoryConstraintStamp stamp_;
+    double seconds_{};
+    std::vector<NavigationCongestionObservation> observations_;
+    std::shared_ptr<std::atomic_uint64_t> epoch_{std::make_shared<std::atomic_uint64_t>(0)};
+};
+} // namespace beyond_the_stars

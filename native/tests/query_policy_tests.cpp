@@ -17,6 +17,8 @@
 #include <fstream>
 #include <thread>
 #include <utility>
+
+#include "coordination_path_support.h"
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #endif
@@ -40,6 +42,8 @@ TriangleSoup floor(float s) {
 }
 bool contract(const INavigationProvider& provider, Vec3 start, Vec3 goal) {
     bool ok = true;
+    ok &= coordination_test::verifyCongestion(provider, start, goal);
+    ok &= coordination_test::verifyCongestion(provider, goal, start);
     auto callbacks = std::make_shared<NavigationQueryCallbacks>();
     std::array<unsigned, 3> calls{};
     callbacks
@@ -55,7 +59,8 @@ bool contract(const INavigationProvider& provider, Vec3 start, Vec3 goal) {
         })
         .heuristic([&](const QueryPolicyContext& c) {
             ++calls[2];
-            ok &= require(c.defaultValue != 0.F || c.from == c.to, "terminal heuristic must describe the goal position");
+            ok &= require(c.defaultValue != 0.F || c.from == c.to,
+                          "terminal heuristic must describe the goal position");
             return 0.F;
         });
     QueryOptions options;
