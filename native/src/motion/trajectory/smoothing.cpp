@@ -1,4 +1,5 @@
 #include <beyond_the_stars/motion/trajectory/smoothing.h>
+#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
 #include <beyond_the_stars/motion/trajectory/smoothing_strategy.h>
 
 #include <algorithm>
@@ -56,11 +57,15 @@ float score(const std::vector<Vec3>& points,
     }
     return cost;
 }
-void smoothComfortKnots(std::vector<Vec3>& points,
-                        const TrajectoryConstraint& constraint,
-                        float radius,
-                        const SmoothingSettings& s) {
-    if (s.mode != SmoothingMode::comfort || points.size() < 2)
+void optimizeKnots(std::vector<Vec3>& points,
+                   const TrajectoryConstraint& constraint,
+                   float radius,
+                   const SmoothingSettings& s) {
+    const auto optimizer = smoothingOptimizer(s.mode);
+    if (points.size() < 2
+        || (optimizer == SmoothingOptimizer::none
+            && (smoothingCurve(s.mode) == SmoothingCurve::polyline
+                || smoothingCurve(s.mode) == SmoothingCurve::cubicHermite)))
         return;
     // Remove only collinear subdivisions whose replacement chord is permitted. This prevents
     // tessellation density from freezing a corner between two arbitrarily close neighbours.
@@ -86,9 +91,11 @@ void smoothComfortKnots(std::vector<Vec3>& points,
         flush(i);
     }
     flush(points.size() - 1);
-    if (compact.size() == 2)
+    if (compact.size() == 2 && optimizer != SmoothingOptimizer::none)
         compact.insert(compact.begin() + 1, (compact.front() + compact.back()) * .5F);
     points = std::move(compact);
+    if (optimizer == SmoothingOptimizer::none)
+        return;
     const auto anchors = points;
     for (std::size_t pass = 0; pass < s.iterations; ++pass) {
         // Both sweep directions use the same step before the next reduction.
@@ -120,6 +127,34 @@ void smoothComfortKnots(std::vector<Vec3>& points,
                     best = candidate;
                 }
             };
+            if (optimizer == SmoothingOptimizer::gradientDescent) {
+                // Central finite differences of the shared geometric objective. Normalize
+                // the descent direction, project onto the source envelope, then backtrack.
+                // Neither differentiability nor feasibility of the proposal is assumed.
+                const float h = s.maximumKnotOffset / 128;
+                Vec3 gradient{};
+                for (const auto basis : {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}}) {
+                    const float plus = score(points, i, current + basis * h, constraint, radius, s);
+                    const float minus =
+                        score(points, i, current - basis * h, constraint, radius, s);
+                    gradient += basis * ((plus - minus) / (2 * h));
+                }
+                if (gradient.finite() && gradient.lengthSquared() > 0) {
+                    float rate = s.maximumKnotOffset * .5F;
+                    const auto direction = -gradient.normalized(0);
+                    for (int search = 0; search < 8; ++search) {
+                        auto offset = current + direction * rate - anchors[i];
+                        if (offset.length() > s.maximumKnotOffset)
+                            offset = offset.normalized(0) * s.maximumKnotOffset;
+                        consider(anchors[i] + offset);
+                        if (best != current)
+                            break;
+                        rate *= .5F;
+                    }
+                }
+                points[i] = best;
+                continue;
+            }
             for (const auto direction : directions)
                 if (direction.lengthSquared() >= .5F)
                     consider(current + direction * step);
@@ -144,7 +179,7 @@ bool smoothKnots(std::vector<Vec3>& points,
                  float radius,
                  const SmoothingSettings& settings) {
     if (!settings.strategy) {
-        smoothComfortKnots(points, constraint, radius, settings);
+        optimizeKnots(points, constraint, radius, settings);
         return true;
     }
     const auto original = points;

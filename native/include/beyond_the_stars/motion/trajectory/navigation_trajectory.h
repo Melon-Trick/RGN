@@ -66,15 +66,15 @@ enum class NavigationTrajectoryBuildStatus {
 /// @par Resource and failure policy
 /// maximumSamples and maximumRepairIterations bound memory/work. Invalid tangents are reduced
 /// locally. An interior fitting knot may try two opposite bisector candidates defined by the
-/// midpoint of equal-length incident legs, at most once, to leave a corridor boundary. Each
-/// displacement is bounded by the shorter source leg; endpoints and the complete source Path remain
-/// unchanged. Both incident chords must pass the oracle before the candidate is retained, and all
-/// cubic spans are then recertified with shared knot tangents. There is no new provider search.
-/// Forward and reverse visits propagate repairs through aligned subdivisions. Coordinate-rounding
-/// offsets do not consume a knot's single candidate pair; no collision tolerance is changed.
-/// Scratch remains O(source points + samples); knot repair adds at most four swept-chord checks
-/// per interior source point over the whole build, within the existing repair iterations.
-/// Failure returns a NavigationTrajectoryBuildStatus and never publishes a partially
+/// midpoint of equal-length incident legs, with at most eight halving trials, to leave a corridor
+/// boundary. Each displacement is bounded by the shorter source leg; endpoints and the complete
+/// source Path remain unchanged. Both incident chords must pass the oracle before the candidate is
+/// retained, and all cubic spans are then recertified with shared knot tangents. There is no new
+/// provider search. Forward and reverse visits propagate repairs through aligned subdivisions.
+/// Coordinate-rounding offsets do not consume a knot's single candidate pair; no collision
+/// tolerance is changed. Scratch remains O(source points + samples); knot repair adds at most 32
+/// swept-chord checks per interior source point over the whole build, within the existing repair
+/// iterations. Failure returns a NavigationTrajectoryBuildStatus and never publishes a partially
 /// validated curve. Samples are addressed by arc length so look-ahead is independent of mesh point
 /// density. TrajectoryConstraint supplies the swept-chord oracle for each domain without
 /// duplicating the fitting algorithm. Its snapshot stamp is checked before publication.

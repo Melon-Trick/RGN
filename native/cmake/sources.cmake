@@ -169,6 +169,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/motion_route_layout.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/navigation_trajectory.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/smoothing.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/curve_tangents.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/intent/steering_intent.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/navigation_trajectory_tracker.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine.cpp"

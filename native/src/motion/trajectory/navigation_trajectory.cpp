@@ -1,5 +1,6 @@
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/motion/trajectory/smoothing.h>
+#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -124,40 +125,6 @@ NavigationTrajectoryBuildStatus appendFlattened(const CurveSegment& segment,
     return appendFlattened(segment, middleT, middle, t1, p1, settings, constraint, output);
 }
 
-std::vector<Vec3> baseTangents(const std::vector<Vec3>& points, float tangentScale) {
-    std::vector<Vec3> result(points.size());
-    if (points.size() < 2)
-        return result;
-    result.front() = (points[1] - points[0]) * tangentScale;
-    result.back() = (points.back() - points[points.size() - 2]) * tangentScale;
-    for (std::size_t index = 1; index + 1 < points.size(); ++index) {
-        const auto incoming = points[index] - points[index - 1];
-        const auto outgoing = points[index + 1] - points[index];
-        const float shorter = std::min(incoming.length(), outgoing.length());
-        // A long neighbouring chord must not make a short segment loop backwards.
-        // Keep the existing interpolation unless its tangent exceeds twice the shorter
-        // chord; both sides share the same bound, preserving tangent continuity.
-        auto tangent = (incoming + outgoing) * (.5F * tangentScale);
-        const float maximumLength = 2 * shorter;
-        if (tangent.length() > maximumLength)
-            tangent = tangent.normalized(0) * maximumLength;
-        result[index] = tangent;
-    }
-    return result;
-}
-
-CurveSegment makeSegment(const std::vector<Vec3>& points,
-                         const std::vector<Vec3>& tangents,
-                         const std::vector<float>& tangentFactors,
-                         std::size_t index,
-                         bool linear = false) {
-    return {points[index],
-            points[index + 1],
-            tangents[index] * tangentFactors[index],
-            tangents[index + 1] * tangentFactors[index + 1],
-            linear};
-}
-
 // A uniform swept tube cannot certify a curved span touching an allowed boundary: any positive
 // curve-to-chord inflation rejects its endpoint. Leave/approach that endpoint on a certified
 // straight span, then start bending inside. The inserted knot is collinear with its neighbours,
@@ -192,7 +159,8 @@ bool repairBoundaryKnots(const Path& source,
                          const std::vector<std::uint8_t>& invalid,
                          std::vector<std::uint8_t>& attempted,
                          const TrajectoryConstraint& constraint,
-                         float radius) {
+                         float radius,
+                         float maximumOffset) {
     bool changed = false;
     // Visit both directions: a repaired corner can free a preceding straight run
     // in the same iteration. Each nonzero candidate pair is still attempted once.
@@ -211,14 +179,16 @@ bool repairBoundaryKnots(const Path& source,
             // The midpoint of equal-length incident legs defines two opposite bisector candidates,
             // each at most the shorter leg away. Prefer the outside of a concave turn, then try the
             // inside for a convex boundary. No world-scale tolerance or new search is involved.
-            // Try this pair once per interior knot; endpoints and diagnostic Path stay fixed.
+            // Backtrack the pair when a long source leg would leave a narrow corridor.
+            // Endpoints and diagnostic Path stay fixed; work remains bounded per knot.
             // Tangent shrinking alone cannot free a knot sitting on a corridor boundary.
             const float legLength = std::min({previousLength,
                                               nextLength,
                                               distance(source.points[index - 1].position, origin),
                                               distance(source.points[index + 1].position, origin)});
-            const Vec3 offset =
-                (previous / previousLength + next / nextLength) * (0.5F * legLength);
+            Vec3 offset = (previous / previousLength + next / nextLength) * (0.5F * legLength);
+            if (offset.length() > maximumOffset)
+                offset = offset.normalized(0) * maximumOffset;
             // Densified straight boundary runs have no bisector until a neighboring corner moves.
             // Do not consume their one attempt on a numerically zero offset.
             // Subdivision introduces coordinate-rounding bends on a straight run.
@@ -233,14 +203,18 @@ bool repairBoundaryKnots(const Path& source,
             if (offset.lengthSquared() <= rounding * rounding)
                 continue;
             attempted[index] = 1;
-            for (const Vec3 candidate : {origin - offset, origin + offset}) {
-                if (candidate.finite() && constraint.contains(candidate)
-                    && constraint.permitsSegment(points[index - 1], candidate, radius)
-                    && constraint.permitsSegment(candidate, points[index + 1], radius)) {
-                    points[index] = candidate;
-                    changed = true;
-                    break;
+            bool repaired = false;
+            for (int reduction = 0; reduction < 8 && !repaired; ++reduction) {
+                for (const Vec3 candidate : {origin - offset, origin + offset}) {
+                    if (candidate.finite() && constraint.contains(candidate)
+                        && constraint.permitsSegment(points[index - 1], candidate, radius)
+                        && constraint.permitsSegment(candidate, points[index + 1], radius)) {
+                        points[index] = candidate;
+                        changed = repaired = true;
+                        break;
+                    }
                 }
+                offset *= .5F;
             }
         }
     }
@@ -340,15 +314,14 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
     };
     const auto quality = [&](const NavigationTrajectory& curve) {
         // One common objective evaluates the actual fitted curve, not only its knots.
-        // Fixed arc samples bound comparison work independently of tessellation density.
-        double bending = 0, roomPenalty = 0;
+        // Clearance uses uniform arc samples. Bending integrates inside adaptive spans
+        // so a fixed grid cannot systematically skip short turns. Work is sample-budget bounded.
+        double roomPenalty = 0;
         constexpr std::size_t checks = 128;
         for (std::size_t i = 0; i <= checks; ++i) {
             const auto sample = curve.sampleNormalized(static_cast<float>(i) / checks);
             if (!sample)
                 return std::numeric_limits<double>::infinity();
-            bending +=
-                static_cast<double>(sample->curvature) * static_cast<double>(sample->curvature);
             if (smoothing.clearanceWeight > 0 && smoothing.preferredClearance > 0) {
                 const float deficit = 1
                                       - constraint.preferredRoom(sample->position,
@@ -360,17 +333,35 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
         }
         const double scale = static_cast<double>(smoothing.maximumKnotOffset);
         const double length = static_cast<double>(curve.length());
+        double bendingIntegral = 0, previousSquared = 0;
+        float previousDistance = 0;
+        if (smoothing.curvatureWeight > 0) {
+            for (const auto& knot : curve.implementation_->samples) {
+                const float interval = (knot.distance - previousDistance) / 4;
+                for (int part = 1; part <= 4; ++part) {
+                    const auto sample =
+                        curve.sample(previousDistance + interval * static_cast<float>(part));
+                    if (!sample)
+                        return std::numeric_limits<double>::infinity();
+                    const double squared = static_cast<double>(sample->curvature)
+                                           * static_cast<double>(sample->curvature);
+                    bendingIntegral +=
+                        .5 * (squared + previousSquared) * static_cast<double>(interval);
+                    previousSquared = squared;
+                }
+                previousDistance = knot.distance;
+            }
+        }
         return length / scale
-               + static_cast<double>(smoothing.curvatureWeight) * scale * length * bending
-                     / (checks + 1)
+               + static_cast<double>(smoothing.curvatureWeight) * scale * bendingIntegral
                + static_cast<double>(smoothing.clearanceWeight) * length / scale * roomPenalty
                      / (checks + 1);
     };
     NavigationTrajectoryBuildResult baseline;
     double baselineScore = std::numeric_limits<double>::infinity();
-    if (!smoothing.strategy && smoothing.mode == SmoothingMode::comfort) {
+    if (!smoothing.strategy && smoothingOptimizer(smoothing.mode) != SmoothingOptimizer::none) {
         auto rounded = smoothing;
-        rounded.mode = SmoothingMode::rounded;
+        rounded.mode = smoothingMode(smoothingCurve(smoothing.mode), SmoothingOptimizer::none);
         baseline = build(path, constraint, settings, rounded);
         if (baseline) {
             baseline.trajectory->implementation_->smoothing = smoothing;
@@ -397,13 +388,14 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
         return {{},
                 NavigationTrajectoryBuildStatus::customSmoothingFailed,
                 "custom smoothing proposal rejected"};
-    const auto boundaryRuns = !smoothing.strategy && smoothing.mode == SmoothingMode::comfort
+    const auto boundaryRuns = !smoothing.strategy
+                                      && smoothingCurve(smoothing.mode) != SmoothingCurve::polyline
+                                      && smoothing.mode != SmoothingMode::cubicHermite
                                   ? addBoundaryRuns(points, constraint, settings)
                                   : std::array<bool, 2>{};
     Path fittingPath;
-    if (smoothing.mode == SmoothingMode::comfort)
-        for (const auto point : points)
-            fittingPath.points.push_back({point});
+    for (const auto point : points)
+        fittingPath.points.push_back({point});
     std::vector<std::uint8_t> knotRepairAttempted(points.size(), 0);
     if (boundaryRuns[0])
         knotRepairAttempted[1] = 1;
@@ -415,8 +407,8 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
 
     for (std::size_t repair = 0; repair <= settings.maximumRepairIterations; ++repair) {
         refreshBoundaryRuns(points, boundaryRuns);
-        const auto tangents = baseTangents(
-            points, smoothing.mode == SmoothingMode::linear ? 0.F : settings.tangentScale);
+        const auto tangents = trajectory_detail::curveTangents(
+            points, smoothingCurve(smoothing.mode), settings.tangentScale);
         implementation->segments.clear();
         implementation->samples.clear();
         implementation->length = 0.0F;
@@ -426,8 +418,12 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
         for (std::size_t index = 0; index + 1 < points.size(); ++index) {
             const bool boundaryRun =
                 (boundaryRuns[0] && index == 0) || (boundaryRuns[1] && index + 2 == points.size());
-            const CurveSegment segment =
-                makeSegment(points, tangents, tangentFactors, index, boundaryRun);
+            const CurveSegment segment = CurveSegment{
+                points[index],
+                points[index + 1],
+                tangents[index].second * tangentFactors[index],
+                tangents[index + 1].first * tangentFactors[index + 1],
+                boundaryRun || smoothingCurve(smoothing.mode) == SmoothingCurve::polyline};
             const auto status = validateAndFlatten(segment, constraint, settings, flattened);
             if (status != NavigationTrajectoryBuildStatus::success) {
                 allValid = false;
@@ -470,13 +466,16 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
         }
         if (repair == settings.maximumRepairIterations)
             break;
-        if (!smoothing.strategy && smoothing.mode != SmoothingMode::linear
-            && repairBoundaryKnots(smoothing.mode == SmoothingMode::comfort ? fittingPath : path,
+        if (!smoothing.strategy && smoothingCurve(smoothing.mode) != SmoothingCurve::polyline
+            && repairBoundaryKnots(fittingPath,
                                    points,
                                    invalid,
                                    knotRepairAttempted,
                                    constraint,
-                                   settings.agentRadius))
+                                   settings.agentRadius,
+                                   smoothing.mode == SmoothingMode::cubicHermite
+                                       ? std::numeric_limits<float>::infinity()
+                                       : smoothing.maximumKnotOffset))
             continue;
         for (std::size_t index = 0; index < tangentFactors.size(); ++index)
             if (invalid[index])

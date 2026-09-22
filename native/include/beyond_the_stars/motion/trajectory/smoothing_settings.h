@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
 #include <beyond_the_stars/motion/trajectory/smoothing_strategy.h>
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 
@@ -9,11 +10,6 @@
 #include <memory>
 
 namespace beyond_the_stars {
-enum class SmoothingMode : std::uint32_t {
-    linear,
-    rounded,
-    comfort
-};
 
 /// Optional, bounded knot optimization before collision-certified curve fitting.
 /// Clearance is a soft preference; narrow passages remain available. Endpoints stay fixed.
@@ -29,7 +25,8 @@ struct SmoothingSettings {
     std::shared_ptr<const SmoothingStrategy> strategy = nullptr;
 
     [[nodiscard]] bool valid() const noexcept {
-        return (!strategy || static_cast<bool>(*strategy)) && mode <= SmoothingMode::comfort
+        return (!strategy || static_cast<bool>(*strategy))
+               && mode <= SmoothingMode::gradientDescentNaturalSpline
                && std::isfinite(maximumKnotOffset) && maximumKnotOffset > 0
                && std::isfinite(preferredClearance) && preferredClearance >= 0
                && std::isfinite(curvatureWeight) && curvatureWeight >= 0

@@ -4,6 +4,14 @@
 namespace beyond_the_stars {
 class SmoothingSetup final {
 public:
+    SmoothingSetup& curve(SmoothingCurve value) {
+        value_.mode = smoothingMode(value, smoothingOptimizer(value_.mode));
+        return *this;
+    }
+    SmoothingSetup& optimizer(SmoothingOptimizer value) {
+        value_.mode = smoothingMode(smoothingCurve(value_.mode), value);
+        return *this;
+    }
     SmoothingSetup& mode(SmoothingMode value) {
         value_.mode = value;
         return *this;

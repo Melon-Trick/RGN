@@ -25,6 +25,13 @@ int main(void) {
     const BtsMovementControllerSettings defaults = BTS_MOVEMENT_CONTROLLER_SETTINGS_INIT;
     int ok = accepts(&defaults, 1);
     BtsMovementControllerSettings settings = defaults;
+    for (uint32_t mode = BTS_SMOOTHING_LINEAR;
+         mode <= BTS_SMOOTHING_GRADIENT_DESCENT_NATURAL_SPLINE;
+         ++mode) {
+        settings.motion_plan.smoothing.mode = mode;
+        bts_test_accumulate(&ok, accepts(&settings, 1));
+    }
+    settings = defaults;
     settings.motion_plan.maximum_corridor_triangles = 0;
     bts_test_accumulate(&ok, accepts(&settings, 0));
     settings = defaults;

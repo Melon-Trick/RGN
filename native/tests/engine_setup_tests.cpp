@@ -12,7 +12,7 @@
 #include "../../tools/scene/obj_mesh.h"
 #include "beyond_the_stars/engine/configuration/navigation_link_setup.h"
 #include "beyond_the_stars/engine/navigation_engine_settings.h"
-#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
+#include "beyond_the_stars/motion/trajectory/smoothing_mode.h"
 #include "beyond_the_stars/navigation/foundation/navigation_domain.h"
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
 #include "beyond_the_stars/planning/core/navigation_domain_route.h"
@@ -77,7 +77,10 @@ void factories() {
             .height(1)
             .flight()
             .smoothing([](auto& s) {
-                s.mode(SmoothingMode::comfort).maximumKnotOffset(.5F).curvatureWeight(4);
+                s.curve(SmoothingCurve::centripetalCatmullRom)
+                    .optimizer(SmoothingOptimizer::gradientDescent)
+                    .maximumKnotOffset(.5F)
+                    .curvatureWeight(4);
             })
             .routing([](auto& r) {
                 r.extraClearance(.1F).clearanceWeight(2).slopeWeight(1).actionWeight(3);

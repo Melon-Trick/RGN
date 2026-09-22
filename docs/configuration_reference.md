@@ -103,7 +103,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `avoidance.pair.cohesionWeight` | float | `0.0` | 0 .. 1000000 | ratio | setting | pair native avoidance cohesionWeight; copied by its Java configuration. |
 | `avoidance.pair.repulsionDistance` | float | `2.0` | 0 .. 1000000 | world | setting | pair native avoidance repulsionDistance; copied by its Java configuration. |
 | `avoidance.pair.cohesionDistance` | float | `6.0` | 0 .. 1000000 | world | setting | pair native avoidance cohesionDistance; copied by its Java configuration. |
-| `trajectory.smoothing.mode` | int32 | `1` | 0 .. 2 | enum | setting | Optional smoothing mode; physical collision constraints remain mandatory. |
+| `trajectory.smoothing.mode` | int32 | `1` | 0 .. 11 | enum | setting | Optional smoothing mode; physical collision constraints remain mandatory. |
 | `trajectory.smoothing.maximumKnotOffset` | float | `1.5` | 1e-06 .. 1000000 | world | setting | Optional smoothing maximumKnotOffset; physical collision constraints remain mandatory. |
 | `trajectory.smoothing.preferredClearance` | float | `0.5` | 0 .. 1000000 | world | setting | Optional smoothing preferredClearance; physical collision constraints remain mandatory. |
 | `trajectory.smoothing.curvatureWeight` | float | `2` | 0 .. 1000000 | ratio | setting | Optional smoothing curvatureWeight; physical collision constraints remain mandatory. |

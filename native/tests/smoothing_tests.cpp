@@ -1,8 +1,10 @@
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <exception>
 #include <iostream>
@@ -66,9 +68,113 @@ float bending(const NavigationTrajectory& curve) {
     }
     return result;
 }
+void pipelines() {
+    Space space;
+    for (const auto curve : {SmoothingCurve::polyline,
+                             SmoothingCurve::cubicHermite,
+                             SmoothingCurve::centripetalCatmullRom,
+                             SmoothingCurve::naturalCubicSpline}) {
+        for (const auto optimizer : {SmoothingOptimizer::none,
+                                     SmoothingOptimizer::coordinateSearch,
+                                     SmoothingOptimizer::gradientDescent}) {
+            SmoothingSettings smoothing;
+            smoothing.mode = smoothingMode(curve, optimizer);
+            check(smoothingCurve(smoothing.mode) == curve
+                      && smoothingOptimizer(smoothing.mode) == optimizer,
+                  "pipeline composition lost an algorithm");
+            for (const float scale : {.1F, 1.F, 100.F}) {
+                for (const bool reverse : {false, true}) {
+                    Path path;
+                    for (Vec3 point : {Vec3{0, 0, 0}, {4, 3, 1}, {5, -2, 2}, {10, 0, 3}})
+                        path.points.push_back({point * scale});
+                    if (reverse)
+                        std::reverse(path.points.begin(), path.points.end());
+                    NavigationTrajectorySettings fitting;
+                    fitting.maximumChordLength *= scale;
+                    fitting.maximumCurveDeviation *= scale;
+                    smoothing.maximumKnotOffset = 1.5F * scale;
+                    const auto built = NavigationTrajectory::build(path, space, fitting, smoothing);
+                    check(static_cast<bool>(built), "pipeline rejected an open 3D route");
+                    check(built.trajectory->sourcePath().points.size() == path.points.size(),
+                          "pipeline changed source");
+                    check(built.trajectory->sampleNormalized(0)->position
+                                  == path.points.front().position
+                              && built.trajectory->sampleNormalized(1)->position
+                                     == path.points.back().position,
+                          "pipeline moved action endpoints");
+                    for (int i = 0; i <= 1024; ++i)
+                        check(built.trajectory->sampleNormalized(static_cast<float>(i) / 1024)
+                                  ->valid(),
+                              "pipeline returned nonfinite differential geometry");
+                    fitting.maximumSamples = 2;
+                    check(!NavigationTrajectory::build(path, space, fitting, smoothing),
+                          "pipeline ignored sample budget");
+                }
+            }
+        }
+    }
+}
+void subdivisionInvariant() {
+    Space space;
+    Path sparse, dense;
+    for (Vec3 point : {Vec3{0, 0, 0}, {8, 4, 0}, {16, -4, 0}, {24, 0, 0}})
+        sparse.points.push_back({point});
+    for (std::size_t i = 1; i < sparse.points.size(); ++i)
+        for (int part = 0; part < 32; ++part)
+            dense.points.push_back({lerp(sparse.points[i - 1].position,
+                                         sparse.points[i].position,
+                                         static_cast<float>(part) / 32)});
+    dense.points.push_back(sparse.points.back());
+    for (auto mode : {SmoothingMode::coordinateSearchHermite,
+                      SmoothingMode::centripetalCatmullRom,
+                      SmoothingMode::naturalCubicSpline}) {
+        SmoothingSettings settings;
+        settings.mode = mode;
+        const auto first = NavigationTrajectory::build(sparse, space, {}, settings);
+        const auto second = NavigationTrajectory::build(dense, space, {}, settings);
+        check(first && second, "subdivision fit failed");
+        for (int i = 0; i <= 1024; ++i) {
+            const float t = static_cast<float>(i) / 1024;
+            check(distance(first.trajectory->sampleNormalized(t)->position,
+                           second.trajectory->sampleNormalized(t)->position)
+                      < 1.e-4F,
+                  "collinear subdivisions must not freeze a curve into a sharp corner");
+        }
+    }
+}
+void naturalBoundaryConditions() {
+    Space space;
+    Path path;
+    path.points = {{{0, 0, 0}}, {{2, 1, 0}}, {{4, 0, 0}}};
+    SmoothingSettings smoothing;
+    smoothing.mode = SmoothingMode::naturalCubicSpline;
+    auto curve = NavigationTrajectory::build(path, space, {}, smoothing);
+    check(static_cast<bool>(curve), "natural spline build failed");
+    check(curve.trajectory->sampleNormalized(0)->curvature < 1.e-5F
+              && curve.trajectory->sampleNormalized(1)->curvature < 1.e-5F,
+          "unlimited natural spline must have zero endpoint second derivatives");
+    const auto left = curve.trajectory->sampleNormalized(.49999F);
+    const auto right = curve.trajectory->sampleNormalized(.50001F);
+    check(std::abs(left->curvature - right->curvature) < .001F
+              && dot(left->tangent, right->tangent) > .999F,
+          "natural spline lost curvature/tangent continuity at its interior knot");
+}
 } // namespace
 int main() {
     try {
+        subdivisionInvariant();
+        pipelines();
+        naturalBoundaryConditions();
+        {
+            Space space;
+            Path path;
+            for (Vec3 point : {Vec3{0, 0, 0}, {4, 3, 1}, {5, -2, 2}, {10, 0, 3}})
+                path.points.push_back({point});
+            SmoothingSettings settings;
+            settings.mode = static_cast<SmoothingMode>(3);
+            check(static_cast<bool>(NavigationTrajectory::build(path, space, {}, settings)),
+                  "centripetal Catmull-Rom must be available through the common fitter");
+        }
         nonuniformKnots();
         Space space;
         for (float scale : {.1F, 1.F, 100.F}) {
