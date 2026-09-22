@@ -1,17 +1,19 @@
+#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
+#include <beyond_the_stars/motion/trajectory/smoothing_strategy.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+
+#include <atomic>
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
-#include <atomic>
-#include <fstream>
-#include <nlohmann/json.hpp>
 #include <stdexcept>
-#include <beyond_the_stars/motion/trajectory/smoothing_strategy.h>
 
 #include <bts_editor/document.h>
 #include <bts_editor/runner.h>
+#include <nlohmann/json.hpp>
 
 #include "assertions.h"
 #include "behavior_contracts.h"
@@ -50,6 +52,17 @@ int main(int argc, char* argv[]) {
         document.view.selectedActorOnly = false;
         bts_editor::saveDocument(document, path);
         auto restored = bts_editor::loadDocument(path);
+        for (unsigned mode = 0; mode <= 11; ++mode) {
+            auto configured = document;
+            configured.actors.front().controller.motionPlan.smoothing.mode =
+                static_cast<beyond_the_stars::SmoothingMode>(mode);
+            bts_editor::saveDocument(configured, path);
+            require(
+                bts_editor::loadDocument(path).actors.front().controller.motionPlan.smoothing.mode
+                    == configured.actors.front().controller.motionPlan.smoothing.mode,
+                "smoothing pipeline scene roundtrip");
+        }
+        bts_editor::saveDocument(document, path);
         require(restored.triangles.size() == document.triangles.size()
                     && restored.view.visible == document.view.visible
                     && !restored.view.selectedActorOnly,
@@ -59,9 +72,13 @@ int main(int argc, char* argv[]) {
             std::make_shared<beyond_the_stars::SmoothingStrategy>(
                 [](const auto&, auto) { return true; });
         bool refused = false;
-        try { bts_editor::saveDocument(custom, path); }
-        catch (const std::runtime_error&) { refused = true; }
-        require(refused && bts_editor::loadDocument(path).triangles.size() == document.triangles.size(),
+        try {
+            bts_editor::saveDocument(custom, path);
+        } catch (const std::runtime_error&) {
+            refused = true;
+        }
+        require(refused
+                    && bts_editor::loadDocument(path).triangles.size() == document.triangles.size(),
                 "host smoother must not be silently dropped or overwrite a saved scene");
         auto policies = document;
         auto& query = policies.actors.front().query;
@@ -73,8 +90,8 @@ int main(int argc, char* argv[]) {
         query.hierarchy.enabled = false;
         query.hierarchy.minimumDistanceVoxels = 71;
         query.hierarchy.maximumExpandedNodes = 809;
-        query.kinematic.initialDirection = {0,1,0};
-        query.kinematic.goalDirection = {0,-1,0};
+        query.kinematic.initialDirection = {0, 1, 0};
+        query.kinematic.goalDirection = {0, -1, 0};
         query.kinematic.minimumTurningRadius = .75F;
         query.kinematic.maximumTurnRadiansPerStep = .8F;
         query.kinematic.maximumPitchRadians = .6F;
@@ -84,21 +101,36 @@ int main(int argc, char* argv[]) {
         query.kinematic.requireGoalDirection = true;
         query.kinematic.goalDirectionToleranceRadians = .4F;
         bts_editor::saveDocument(policies, path);
-        require(bts_editor::loadDocument(path).actors.front().query.pathPolicy() == query.pathPolicy(),
+        require(bts_editor::loadDocument(path).actors.front().query.pathPolicy()
+                    == query.pathPolicy(),
                 "complete query policy must survive scene persistence");
         query.execution.cancellationFlag = std::make_shared<std::atomic_bool>(false);
         refused = false;
-        try { bts_editor::saveDocument(policies, path); }
-        catch (const std::runtime_error&) { refused = true; }
-        require(refused && bts_editor::loadDocument(path).actors.front().query.pathPolicy() == query.pathPolicy(),
+        try {
+            bts_editor::saveDocument(policies, path);
+        } catch (const std::runtime_error&) {
+            refused = true;
+        }
+        require(refused
+                    && bts_editor::loadDocument(path).actors.front().query.pathPolicy()
+                           == query.pathPolicy(),
                 "session query controls must not be dropped or overwrite a scene");
         nlohmann::json injected;
-        { std::ifstream input(path); input >> injected; }
+        {
+            std::ifstream input(path);
+            input >> injected;
+        }
         injected["actors"][0]["query"]["policies"] = {{"generic", "unregistered-callback"}};
-        { std::ofstream output(path); output << injected; }
+        {
+            std::ofstream output(path);
+            output << injected;
+        }
         refused = false;
-        try { static_cast<void>(bts_editor::loadDocument(path)); }
-        catch (const std::runtime_error&) { refused = true; }
+        try {
+            static_cast<void>(bts_editor::loadDocument(path));
+        } catch (const std::runtime_error&) {
+            refused = true;
+        }
         require(refused, "serialized executable query policies must be refused");
         std::filesystem::remove(path);
         bts_editor::Runner runner;

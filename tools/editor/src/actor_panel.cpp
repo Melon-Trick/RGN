@@ -1,5 +1,5 @@
-
 #include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
 #include <beyond_the_stars/planning/core/query_capabilities.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
@@ -207,15 +207,29 @@ void drawActorInspector(Application& app) {
     }
     if (ImGui::CollapsingHeader("Lissage")) {
         auto& smoothing = actor->controller.motionPlan.smoothing;
-        int mode = static_cast<int>(smoothing.mode);
-        if (ImGui::Combo("Mode de courbe", &mode, "Lineaire\0Arrondi\0Confort\0")) {
-            smoothing.mode = static_cast<beyond_the_stars::SmoothingMode>(mode);
+        using namespace beyond_the_stars;
+        int curve = static_cast<int>(smoothingCurve(smoothing.mode));
+        int optimizer = static_cast<int>(smoothingOptimizer(smoothing.mode));
+        if (ImGui::Combo(
+                "Courbe",
+                &curve,
+                "Polyligne\0Hermite cubique\0Catmull-Rom centripete\0Spline cubique naturelle\0")) {
+            smoothing.mode = smoothingMode(static_cast<SmoothingCurve>(curve),
+                                           static_cast<SmoothingOptimizer>(optimizer));
             app.changed();
         }
-        if (mode == 2) {
-            if (ImGui::DragFloat(
-                    "Amplitude", &smoothing.maximumKnotOffset, .05F, .01F, 100, "%.2f m"))
-                app.changed();
+        if (ImGui::Combo("Optimiseur",
+                         &optimizer,
+                         "Aucun\0Recherche directionnelle\0Descente de gradient\0")) {
+            smoothing.mode = smoothingMode(static_cast<SmoothingCurve>(curve),
+                                           static_cast<SmoothingOptimizer>(optimizer));
+            app.changed();
+        }
+        if ((optimizer != 0 || curve >= 2)
+            && ImGui::DragFloat(
+                "Deplacement maximal", &smoothing.maximumKnotOffset, .05F, .01F, 100, "%.2f m"))
+            app.changed();
+        if (optimizer != 0) {
             if (ImGui::DragFloat(
                     "Marge souhaitee", &smoothing.preferredClearance, .05F, 0, 100, "%.2f m"))
                 app.changed();

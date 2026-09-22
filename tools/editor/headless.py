@@ -13,6 +13,14 @@ from pathlib import Path
 
 from campaign.quality import evaluate
 
+SMOOTHING_MODES = {
+    "linear": 0, "hermite": 1, "coordinate-hermite": 2, "catmull-rom": 3,
+    "gradient-hermite": 4, "gradient-catmull-rom": 5, "coordinate-catmull-rom": 6,
+    "coordinate-polyline": 7, "gradient-polyline": 8,
+    "natural-spline": 9, "coordinate-natural-spline": 10, "gradient-natural-spline": 11,
+    "rounded": 1, "comfort": 2,  # Historical CLI aliases.
+}
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -56,7 +64,7 @@ def main():
     parser.add_argument("--steps", type=int, default=18000)
     parser.add_argument("--timeout", type=float, default=180)
     parser.add_argument("--quality-policy", type=Path)
-    parser.add_argument("--smoothing", choices=("linear", "rounded", "comfort"),
+    parser.add_argument("--smoothing", choices=tuple(SMOOTHING_MODES),
                         help="Override every actor's smoothing mode and retain the editable input")
     args = parser.parse_args()
     if bool(args.scene) == args.all:
@@ -133,7 +141,7 @@ def main():
         ]
         if args.smoothing is not None:
             document = json.loads(source.read_text(encoding="utf-8"))
-            mode = ("linear", "rounded", "comfort").index(args.smoothing)
+            mode = SMOOTHING_MODES[args.smoothing]
             for actor in document["actors"]:
                 actor.setdefault("controller", {}).setdefault("motionPlan", {}).setdefault("smoothing", {})["mode"] = mode
             inputs = args.output / "scenes"

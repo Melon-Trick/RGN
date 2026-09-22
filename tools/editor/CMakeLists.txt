@@ -111,6 +111,14 @@ add_test(NAME beyond-the-stars.editor-port COMMAND beyond-the-stars.editor-port-
 set_tests_properties(beyond-the-stars.editor-port PROPERTIES LABELS "editor;navigation;collision;regression" TIMEOUT 240)
 add_executable(beyond-the-stars.editor-job-tests tests/scene_job_tests.cpp)
 add_executable(beyond-the-stars.editor-fluidity-tests tests/fluidity_tests.cpp)
+add_executable(beyond-the-stars.editor-smoothing-tests tests/smoothing_replay_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-smoothing-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-smoothing-tests)
+add_test(NAME beyond-the-stars.editor-smoothing COMMAND beyond-the-stars.editor-smoothing-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
+    "${CMAKE_CURRENT_BINARY_DIR}/smoothing-contracts")
+set_tests_properties(beyond-the-stars.editor-smoothing PROPERTIES
+    LABELS "editor;navigation;smoothing;collision;regression" TIMEOUT 240)
 add_executable(beyond-the-stars.editor-domain-tests tests/domain_tests.cpp)
 target_link_libraries(beyond-the-stars.editor-domain-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-domain-tests)

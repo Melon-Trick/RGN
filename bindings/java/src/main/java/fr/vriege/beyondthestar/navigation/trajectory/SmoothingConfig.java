@@ -46,6 +46,35 @@ public record SmoothingConfig(
                 mode, maximumKnotOffset, preferredClearance, curvatureWeight, clearanceWeight, iterations, value);
     }
 
+    /** Replaces the curve algorithm, preserving the optimizer and all budgets.
+     * @param value curve algorithm
+     * @return immutable configuration
+     */
+    public SmoothingConfig withCurve(SmoothingCurve value) {
+        return new SmoothingConfig(
+                SmoothingMode.compose(value, mode.optimizer()),
+                maximumKnotOffset,
+                preferredClearance,
+                curvatureWeight,
+                clearanceWeight,
+                iterations,
+                strategy);
+    }
+    /** Replaces the knot optimizer, preserving the curve and all budgets.
+     * @param value optimizer
+     * @return immutable configuration
+     */
+    public SmoothingConfig withOptimizer(SmoothingOptimizer value) {
+        return new SmoothingConfig(
+                SmoothingMode.compose(mode.curve(), value),
+                maximumKnotOffset,
+                preferredClearance,
+                curvatureWeight,
+                clearanceWeight,
+                iterations,
+                strategy);
+    }
+
     /** Validates all preferences before they cross the ABI. */
     public SmoothingConfig {
         Objects.requireNonNull(mode, "mode");
@@ -61,7 +90,7 @@ public record SmoothingConfig(
                 || iterations > 64) throw new IllegalArgumentException("invalid smoothing preferences");
     }
     /** Returns the shared default policy.
-     * @return rounded fitting with optional comfort defaults */
+     * @return cubic Hermite fitting with optional optimization defaults */
     public static SmoothingConfig defaults() {
         return new SmoothingConfig(
                 SmoothingMode.fromNative(NavigationDefaults.Trajectory.Smoothing.MODE),

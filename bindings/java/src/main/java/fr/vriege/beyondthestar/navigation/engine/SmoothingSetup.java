@@ -1,7 +1,9 @@
 package fr.vriege.beyondthestar.navigation.engine;
 
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
+import fr.vriege.beyondthestar.navigation.trajectory.SmoothingCurve;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingMode;
+import fr.vriege.beyondthestar.navigation.trajectory.SmoothingOptimizer;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingStrategy;
 
 /** Callback-local smoothing preferences, validated by the owning agent call. */
@@ -29,6 +31,22 @@ public final class SmoothingSetup {
      */
     public SmoothingSetup mode(SmoothingMode value) {
         mode = value;
+        return this;
+    }
+    /** Selects the curve while retaining its optimizer.
+     * @param value curve algorithm
+     * @return this configuration
+     */
+    public SmoothingSetup curve(SmoothingCurve value) {
+        mode = SmoothingMode.compose(value, mode.optimizer());
+        return this;
+    }
+    /** Selects knot optimization while retaining the curve.
+     * @param value optimization algorithm
+     * @return this configuration
+     */
+    public SmoothingSetup optimizer(SmoothingOptimizer value) {
+        mode = SmoothingMode.compose(mode.curve(), value);
         return this;
     }
     /** Sets maximumKnotOffset.

@@ -8,7 +8,8 @@ import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.engine.NavigationAgentSetup;
 import fr.vriege.beyondthestar.navigation.engine.NavigationTransitionMotion;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
-import fr.vriege.beyondthestar.navigation.trajectory.SmoothingMode;
+import fr.vriege.beyondthestar.navigation.trajectory.SmoothingCurve;
+import fr.vriege.beyondthestar.navigation.trajectory.SmoothingOptimizer;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
 import fr.vriege.beyondthestar.runtime.NativeException;
@@ -32,8 +33,10 @@ final class JavaSetupTest {
             var left = engine.geometry().volume(empty, leftBounds, v -> v.voxelSize(0.5F));
             var right = engine.geometry().volume(empty, rightBounds, v -> v.voxelSize(0.5F));
             try (var comfortable = engine.agent(a -> a.flight()
-                    .smoothing(s ->
-                            s.mode(SmoothingMode.COMFORT).maximumKnotOffset(.5F).curvatureWeight(4))
+                    .smoothing(s -> s.curve(SmoothingCurve.CENTRIPETAL_CATMULL_ROM)
+                            .optimizer(SmoothingOptimizer.GRADIENT_DESCENT)
+                            .maximumKnotOffset(.5F)
+                            .curvatureWeight(4))
                     .routing(r -> r.extraClearance(.1F)
                             .clearanceWeight(2)
                             .slopeWeight(1)
