@@ -11,8 +11,10 @@
 #include <beyond_the_stars/planning/multi_domain/provider_query_read_set.h>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstddef>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -28,12 +30,22 @@ constexpr std::size_t invalidIndex = std::numeric_limits<std::size_t>::max();
 struct SearchNode {
     NavProviderId provider{};
     Vec3 position{};
-    std::size_t orientation{invalidIndex};
+    bool operator==(const SearchNode&) const noexcept = default;
+};
+
+struct SearchNodeHash {
+    std::size_t operator()(const SearchNode& node) const noexcept {
+        return std::hash<NavProviderId>{}(node.provider)
+               ^ std::rotl(std::hash<float>{}(node.position.x), 1)
+               ^ std::rotl(std::hash<float>{}(node.position.y), 2)
+               ^ std::rotl(std::hash<float>{}(node.position.z), 3);
+    }
 };
 
 struct SearchRecord {
     float cost{std::numeric_limits<float>::infinity()};
     std::size_t parent{invalidIndex};
+    std::size_t incomingOrientation{invalidIndex};
     std::optional<Path> incomingPath;
     bool closed{};
 };
@@ -188,12 +200,35 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
                   });
     };
 
+    const auto maximumIndexCapacity = (std::numeric_limits<std::size_t>::max() - 1) / 2;
+    if (graph.providers().size() > maximumIndexCapacity
+        || graph.orientations().size() > maximumIndexCapacity - graph.providers().size())
+        return {
+            PathStatus::budgetExceeded, "multi-domain state index capacity exceeded", {}, 0, {}};
+    const auto maximumNodes = graph.providers().size() + graph.orientations().size();
     foundation_detail::BudgetVector<SearchNode> nodes{memory};
-    nodes.reserve(graph.providers().size() + graph.orientations().size());
+    nodes.reserve(maximumNodes);
+    // At most half full, with indices into the already admitted node array. One allocation
+    // avoids per-state hash-map nodes on every path query; exact equality resolves collisions.
+    foundation_detail::BudgetVector<std::size_t> nodeBuckets(
+        maximumNodes * 2 + 1, invalidIndex, memory);
+    const auto nodeAt = [&](NavProviderId provider, Vec3 position) {
+        const SearchNode key{provider, position};
+        auto bucket = SearchNodeHash{}(key) % nodeBuckets.size();
+        while (nodeBuckets[bucket] != invalidIndex) {
+            if (nodes[nodeBuckets[bucket]] == key)
+                return nodeBuckets[bucket];
+            if (++bucket == nodeBuckets.size())
+                bucket = 0;
+        }
+        nodeBuckets[bucket] = nodes.size();
+        nodes.push_back(key);
+        return nodeBuckets[bucket];
+    };
     for (const ProviderEntry& entry : graph.providers()) {
         if (providerAllowed(entry.provider) && entry.provider->bounds().contains(start)
             && admitsProjection(entry.id, startProjections))
-            nodes.push_back({entry.id, start, invalidIndex});
+            (void)nodeAt(entry.id, start);
     }
     const std::size_t seedCount = nodes.size();
     if (seedCount == 0)
@@ -209,8 +244,9 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
             || !providerAllowed(graph.provider(orientation.from))
             || !providerAllowed(graph.provider(orientation.to)))
             continue;
-        orientationNodes[index] = nodes.size();
-        nodes.push_back({orientation.to, orientation.exit, index});
+        // Future provider queries depend on provider and position, not the incoming link.
+        // Compare exact coordinates: nearby portal endpoints must remain distinct states.
+        orientationNodes[index] = nodeAt(orientation.to, orientation.exit);
     }
 
     foundation_detail::BudgetVector<SearchRecord> records(nodes.size(), memory);
@@ -349,6 +385,7 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
                 continue;
             nextRecord.cost = candidate;
             nextRecord.parent = current.node;
+            nextRecord.incomingOrientation = orientationIndex;
             nextRecord.incomingPath = std::move(segment.materializedPath);
             pending.push(
                 {candidate + distance(nodes[nextNode].position, goal), candidate, nextNode});
@@ -449,7 +486,8 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
         const std::size_t parent = records[node].parent;
         std::optional<Path>& cachedPath = records[node].incomingPath;
         if (!cachedPath) {
-            const OrientedTransition& orientation = graph.orientations()[nodes[node].orientation];
+            const OrientedTransition& orientation =
+                graph.orientations()[records[node].incomingOrientation];
             const auto& sourceProvider = graph.provider(nodes[parent].provider);
             PathResult materializedSegment = readSet.find(nodes[parent].provider,
                                                           sourceProvider,
@@ -466,9 +504,11 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
                         {}};
             cachedPath = std::move(materializedSegment.path);
         }
-        const auto& orientation = graph.orientations()[nodes[node].orientation];
-        route.steps.push_back(
-            {nodes[node].orientation, std::move(*cachedPath), orientation.entry, orientation.exit});
+        const auto& orientation = graph.orientations()[records[node].incomingOrientation];
+        route.steps.push_back({records[node].incomingOrientation,
+                               std::move(*cachedPath),
+                               orientation.entry,
+                               orientation.exit});
     }
     return {routeStatus, std::move(routeMessage), std::move(route), expansions, std::move(readSet)};
 }

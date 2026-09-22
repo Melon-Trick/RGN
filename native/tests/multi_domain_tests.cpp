@@ -343,11 +343,68 @@ bool retainedLinkSnapshots() {
     reader.reset();
     return require(budget->used() == 0, "last reader must release the retained rail") && ok;
 }
+bool coincidentTransitionStates() {
+    using namespace beyond_the_stars;
+    MultiDomainPlanner planner;
+    planner.disableAutomaticTransitions();
+    const auto a = planner.registerProvider(std::make_shared<BoxProvider>(
+        navigation_domains::ground, Aabb{{0, -1, -1}, {3, 1, 1}}, 1, 1, 1));
+    const auto b = planner.registerProvider(std::make_shared<BoxProvider>(
+        navigation_domains::ground, Aabb{{10, -1, -1}, {12, 1, 1}}, 2, 1, 1));
+    const auto c = planner.registerProvider(std::make_shared<BoxProvider>(
+        navigation_domains::ground, Aabb{{100, -1, -1}, {103, 1, 1}}, 3, 1, 1));
+    if (!a || !b || !c)
+        return false;
+    auto transaction = planner.beginGraphTransaction();
+    for (int i = 0; i < 32; ++i) {
+        NavDomainTransition link;
+        link.fromProvider = *a;
+        link.toProvider = *b;
+        link.entry = {2, 0, 0};
+        link.exit = {10, 0, 0};
+        link.bidirectional = false;
+        if (!planner.addTransition(link))
+            return false;
+    }
+    NavDomainTransition onward;
+    onward.fromProvider = *b;
+    onward.toProvider = *c;
+    onward.entry = {11, 0, 0};
+    onward.exit = {100, 0, 0};
+    onward.bidirectional = false;
+    if (!planner.addTransition(onward))
+        return false;
+    transaction.commit();
+    MultiDomainSettings limits;
+    limits.maximumHighLevelExpansions = 3;
+    QueryOptions options;
+    options.search.allowPartial = false;
+    const auto result = planner.findPath({1, 0, 0}, {101, 0, 0}, options, limits);
+    bool ok = require(result.query.status == PathStatus::success && result.highLevelExpansions == 3
+                          && result.transitions.size() == 2,
+                      "coincident transitions must share one provider-position search state");
+    auto alternatives = planner.transitions();
+    auto replacement = planner.beginGraphTransaction();
+    for (std::size_t i = 0; i < 32; ++i) {
+        alternatives[i].traversalCost = i == 31 ? 0.F : 1.F;
+        alternatives[i].userData = i + 100;
+        if (!planner.updateTransition(alternatives[i]))
+            return false;
+    }
+    replacement.commit();
+    const auto cheaper = planner.findPath({1, 0, 0}, {101, 0, 0}, options, limits);
+    ok &= require(cheaper.query.status == PathStatus::success && cheaper.transitions.size() == 2
+                      && cheaper.transitions.front().transition == alternatives[31].id
+                      && cheaper.transitions.front().userData == 131,
+                  "a cheaper relaxation must retain its actual incoming link and payload");
+    return ok;
+}
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = linkPayloadAdmission();
+    ok &= coincidentTransitionStates();
     ok &= nearestProjectionPrecedesReachability();
     ok &= require(retainedLinkSnapshots(),
                   "link snapshots must share lifetime, capacity accounting and rollback");
@@ -385,8 +442,8 @@ int main() {
     try {
         [[maybe_unused]] auto transaction = transactionalPlanner.beginGraphTransaction();
         static_cast<void>(transactionalPlanner.unregisterProvider(originalIds.front()));
-        throw 1; // A later publication preparation step fails after the first mutation.
-    } catch (int) {
+        throw std::runtime_error("injected failure after the first mutation");
+    } catch (const std::runtime_error&) {
         rollbackExceptionReceived = true;
     }
     ok &= require(rollbackExceptionReceived && transactionalPlanner.providerIds() == originalIds,
