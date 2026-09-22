@@ -24,7 +24,16 @@ class Report:
     def save(self):
         temporary = self.path.with_suffix(".tmp")
         temporary.write_text(json.dumps(self.data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-        temporary.replace(self.path)
+        # Windows readers can temporarily deny deletion/rename while reading the previous report.
+        # Keep that complete version intact; retry only this atomic replacement, never a benchmark.
+        for attempt in range(8):
+            try:
+                temporary.replace(self.path)
+                break
+            except PermissionError as error:
+                if getattr(error, "winerror", None) not in (5, 32, 33) or attempt == 7:
+                    raise
+                time.sleep(0.01 * (2 ** attempt))
 
     def run(self, name, command, timeout):
         if not re.fullmatch(r"[A-Za-z0-9_.-]+", name) or any(s["name"] == name for s in self.data["stages"]):

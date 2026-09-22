@@ -279,3 +279,16 @@ On WSL, prefer a Linux output directory such as `/tmp/native-timing-calibration`
 and copy the completed report afterward. Reading an active `regression.json`
 through Windows can prevent its atomic replacement on a `/mnt/c` filesystem;
 that remains an infrastructure failure, never a successful timing result.
+
+## Report readers on Windows
+
+The JSON report is replaced atomically. A Windows reader can temporarily deny
+replacement while its file handle is open. The writer retries only that rename
+for Windows errors 5/32/33, at most eight attempts and 1.27 seconds of backoff.
+The previous complete JSON remains available; permanent locks and unrelated I/O
+errors still fail the run. This does not retry benchmarks or alter their verdicts.
+Concurrent writers must use distinct output directories.
+
+`test_regression_report.py` exercises an actual Windows handle without delete
+sharing, persistent refusal and unrelated filesystem failures. Keep the initial
+interrupted campaign when restarting after a report-publication fix.

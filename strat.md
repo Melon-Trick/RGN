@@ -4404,3 +4404,9 @@ sur les connexions gratuites. D* Lite à racine mobile n'est pas livré.
 Les directions restent grossières : les providers assurent encore la géométrie,
 le corps et les transitions. Les adaptateurs Engine/Studio et le profilage restent
 à faire. Voir [contrat](docs/incremental_routes.md) et les preuves du lot.
+
+### Publication des rapports — REG-002, 22 septembre 2026
+
+La publication JSON du framework garde l'ancien rapport complet pendant une
+reprise bornée du renommage refusé par un lecteur Windows. Un refus permanent
+reste fatal ; les benchmarks eux-mêmes ne sont pas relancés par ce mécanisme.

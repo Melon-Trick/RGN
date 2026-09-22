@@ -1169,6 +1169,14 @@ convexes, bords, trous, étages voisins, gabarits positifs et passage Engine/C/J
 
 ## REG-002 — Variabilité du chronométrage sur la machine WSL — ouverte
 
+Publication des rapports corrigée le 22 septembre : un lecteur Windows pouvait
+faire échouer le remplacement atomique du JSON. La reprise bornée ne concerne
+que ce renommage ; 48 tests du framework passent, dont un vrai verrou Win32,
+un refus persistant et les mutations historiques. Aucun seuil ni verdict de
+benchmark ne change. Cette correction ne ferme pas la dette d'horloge.
+[Échec conservé et preuve](test/benchmarks/reports/report-publication-20260922/README.md).
+
+
 Défaut d’isolation CTest corrigé le 21 septembre : les 21 contrats temporels
 excluent maintenant les autres tests de la même invocation. Garde rouge/vert,
 63 chevauchements avant, zéro après ; Windows 173/173, streaming 203,375 ms

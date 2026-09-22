@@ -278,6 +278,8 @@ ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 
 ## 7. Algorithmes et performances mesurÃ©es
 
+- [x] Rendre la publication des rapports de régression robuste aux lecteurs Windows transitoires : renommage atomique avec reprise bornée, refus permanents conservés ; 48 tests du framework. [Preuve](test/benchmarks/reports/report-publication-20260922/README.md). REG-002 reste ouvert pour l'horloge et l'isolation.
+
 - [ ] VÃ©rifier l'Ã©tat rÃ©el du full build SVO Morton/radix prÃ©vu ; conserver les rÃ©parations incrÃ©mentales et comparer les rÃ©sultats sur le mÃªme corpus.
 - [ ] VÃ©rifier binning spatial, buffers rÃ©utilisÃ©s, rejet par rÃ©vision/hash et travail limitÃ© aux tuiles sales, sans Ã©liminer de gÃ©omÃ©trie nÃ©cessaire.
 - [ ] Auditer les prÃ©dicats topologiques sensibles aux epsilon ; introduire le repli adaptatif/exact lÃ  oÃ¹ une reproduction le justifie.
