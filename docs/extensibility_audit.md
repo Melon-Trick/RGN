@@ -135,3 +135,13 @@ C++/ABI 1.72/Java exposent les plafonds, résultats, statuts et durées de vie.
 Le garde contrôle 424 fonctions et 33 configurations. Les nouveaux consommateurs
 Engine/Studio, leurs contrôles/persistance/rapports/rendu et les adaptateurs des
 graphes fins restent ouverts sous ARCH-001. [Contrat](incremental_routes.md).
+
+### Extension CBS — 22 septembre 2026
+
+Le job CBS partage capture de graphe, statuts, interruption et collision continue
+avec les services existants. C++/ABI 1.73/Java exposent limites, corps individuels,
+annulation, diagnostics et étapes identifiées ; le codec Java des points temporels
+est partagé avec les réservations. Garde : 433 fonctions, 35 configurations.
+Les adaptateurs fins, capacités par agent, admission mémoire globale, exécution,
+contrôles/persistance/rapports/rendu Engine/Studio restent ouverts. Une solution
+coarse n’est pas une certification physique. [Contrat](multi_agent_planning.md).

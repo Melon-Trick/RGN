@@ -446,6 +446,8 @@ validation natives, C ABI, Java (configuration chaînée), éditeur/headless et 
 - [ ] Raccorder les flow fields aux objectifs partagés des agents Engine/Studio, aux contrôles/persistance/rapports/vues et au cheminement fin ; profiler les charges multi-agents. Les coûts/directions du service autonome sont validés contre la recherche complète.
 - [ ] Ajouter un planner de formations : emplacements, affectation, passages étroits, dispersion et rassemblement, en réutilisant navigation et avoidance.
 - [ ] Ajouter MAPF / CBS sous limites explicites de temps, mémoire et agents ; ne jamais annoncer une solution sans vérifier ses conflits espace-temps.
+- [x] Livrer le CBS autonome C++/C/Java sur graphe commun : corps/vitesses par agent, attentes, détection continue, horaires et portails identifiés, quotas et annulation. 63 comparaisons en espace joint, 25 solutions Recast vérifiées et 15 refus conservés ; [preuves](test/benchmarks/reports/mapf-20260922/README.md).
+- [ ] Raccorder CBS aux chemins physiques et capacités de chaque agent, à Engine/Studio et aux réservations exécutées ; compléter l'admission mémoire globale et les mesures de charge. Les 13 refus CBS sur plafond restent à analyser ; les 2 `noPath` concernent l'horizon configuré.
 - [ ] Définir puis livrer la découpe géométrique dynamique des arêtes/polygones : topologie, rayons, générations et réversibilité ; distinguer carving, raccourcis et marge de confort.
 - [ ] Ajouter un backend GPU de construction/recherche après profilage des transferts et des workloads pertinents ; contrat CPU de référence, détection de capacité et résultat non supporté explicite sur les hôtes sans backend.
 

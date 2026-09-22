@@ -1504,7 +1504,8 @@ politique native retenue, de portée provider ou monde. Les réservations contin
 et le scheduler atomique de départ différé sont livrés comme services autonomes.
 La collecte automatique et l'exécution Engine/Studio restent ouvertes sous ARCH-001.
 LPA* inverse et les flow fields sont livrés sur le graphe de connectivité commun.
-D* Lite à racine mobile, CBS/MAPF, formations et backend GPU ne sont pas livrés. Theta*/Lazy Theta*,
+D* Lite à racine mobile, formations et backend GPU ne sont pas livrés. CBS est
+livré comme service autonome grossier, avec les limites décrites ci-dessous. Theta*/Lazy Theta*,
 le funnel et le lissage ne remplacent pas une découpe géométrique dynamique.
 
 Critères : chaque module réutilise snapshots, statuts, budgets et contrats du SDK ;
@@ -1571,3 +1572,15 @@ un état de recherche, sans perdre le lien gagnant. Index compact, budgets incha
 clang-tidy et audit des deux fichiers. [Preuves](test/benchmarks/reports/coincident-states-20260922/README.md).
 Les 16 refus high-level Recast sous congestion restent à traiter, ainsi que les
 consommateurs Engine/Studio et les autres algorithmes listés dans remaining.md.
+
+### PLAN-001 — CBS autonome du 22 septembre 2026
+
+CBS sur graphe commun, rayons/vitesses individuels, horaires et portails identifiés,
+annulation et quotas C++/C/Java. Windows 167/167 contrats, 21 benchmarks historiques,
+Java complet/minimal et six unités clang-tidy passent. Les corpus coordonnent
+25/40 paires : 13 plafonds atteints et 2 absences d'horaire dans l'horizon restent
+visibles. Les 63 comparaisons avec une recherche en espace joint et les anciens
+cas réussis empêchent de confondre refus et arrivée. [Preuves](test/benchmarks/reports/mapf-20260922/README.md).
+Restent les chemins physiques, capacités de portail par agent, consommateurs
+Engine/Studio, admission mémoire en octets, formations et mesures de charge.
+Le statut `success` ne certifie que la séparation des horaires grossiers fournis.

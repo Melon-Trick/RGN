@@ -4419,3 +4419,16 @@ appartient au meilleur prédécesseur, pas à l’identité du nœud. Un index c
 les collisions comparent les clés complètes. Les coordonnées proches ne sont
 pas fusionnées. [Validation et coût mesuré](test/benchmarks/reports/coincident-states-20260922/README.md) ; les refus sous congestion
 ne sont pas résolus par cette équivalence exacte.
+
+### CBS borné — PLAN-001, 22 septembre 2026
+
+Un arbre de contraintes CBS orchestre les recherches A* temporelles par agent.
+La capture de connectivité, les statuts, l'interruption et le prédicat continu
+de collision sont partagés avec les autres services. Les étapes conservent
+l'index du portail publié et sa génération pour éviter une reconstruction ambiguë
+par l'hôte. Les corps sphériques et vitesses diffèrent par agent ; départs et
+attentes utilisent des ticks, avec occupation du but jusqu'à l'horizon.
+Les quotas d'étapes sont admis avant allocation, sans prétendre couvrir la mémoire
+globale en octets. CBS produit des horaires grossiers ; les adaptateurs fins et
+Engine/Studio restent nécessaires. [Contrat](docs/multi_agent_planning.md) et
+[preuves positives/négatives](test/benchmarks/reports/mapf-20260922/README.md).
