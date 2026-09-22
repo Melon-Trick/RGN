@@ -424,6 +424,19 @@ certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 ## KIN-001 — Certification cinématique et exécution encore partielles
 
+**Lot lissage — 22 septembre :** courbes et optimiseurs composables, source et
+endpoints conservés, contrôles communs. Le gradient local n'est pas CHOMP et
+n'offre pas d'optimum global. Le slalom passe de 32,94 à 10,77 m⁻¹ d'énergie de
+courbure ; le parkour de 23,02 à 17,90 s de temps simulé. La comparaison du corpus
+externe a révélé deux refus de commande introduits près de l'arrivée :
+anticipation terminale ajoutée, 22 réussites restaurées et assertées. Six routes
+indisponibles et quatre trajets incomplets préexistaient et restent tels quels.
+[Preuves et limites](test/benchmarks/reports/smoothing-algorithms-20260922/README.md), [algorithmes](docs/smoothing_algorithms.md).
+La continuité de vitesse à l'entrée/sortie des actions et la réception physique
+restent ouvertes ; le runner réinitialise encore la vitesse après une réception.
+Ce lot n'établit pas une garantie globale d'accélération/jerk après avoidance et
+exécution d'actions par l'hôte.
+
 Lot **21 septembre, confort aux bords** : marge latérale Ground séparée du support
 vertical ; court segment droit certifié pour quitter/rejoindre un endpoint au
 bord exact, puis arrondi intérieur. Les cas rouges natifs et Java passent, avec

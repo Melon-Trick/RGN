@@ -1,6 +1,6 @@
 # Extensibilité transversale — ARCH-001
 
-État du 22 septembre 2026, ABI 1.69 : **401 fonctions C**, **30 familles de
+État du 22 septembre 2026, ABI 1.70 : **401 fonctions C**, **30 familles de
 configuration**. Les migrations et ports recensés ci-dessous sont livrés ;
 ARCH-001 est retiré des tickets actifs. Ce bilan décrit le périmètre audité,
 pas un pourcentage de couverture de tout comportement ou de toute plateforme.
@@ -116,3 +116,7 @@ Pour chaque migration : préserver modes, unités, valeurs, erreurs et durées d
 rejouer les contrats historiques, corpus externes, mondes modifiés et directions
 inversées selon le périmètre. Les modifications de comportement ou performance
 des benchmarks passent par le framework de non-régression.
+
+### Lissage explicite — KIN-001, 22 septembre 2026
+
+Quatre courbes et trois optimiseurs se composent en 12 modes ABI stables. Le fitter, l’oracle, les budgets, la conservation des endpoints et le suivi de vitesse sont partagés. C++, C, Java, popup, scènes et headless consomment ces modes ; les callbacks hôtes restent une étape distincte non sérialisable. Le correctif d’approche ne constitue pas un raccord dynamique complet des actions : conservation de l’élan, contacts et atterrissage restent KIN-001. [Contrats](smoothing_algorithms.md).

@@ -28,7 +28,7 @@ and physical link envelopes, with no terminal builder call. See
 ## Shared navigation contracts
 
 C++, the stable C ABI and Java share query policies, retained results, ownership,
-extension callbacks and configuration builders. ABI 1.69 exposes 401 functions;
+extension callbacks and configuration builders. ABI 1.70 exposes 401 functions;
 the parity guard checks 30 configuration families and editor policy codecs.
 
 Volume and Surface share an optional [terrain residency policy](docs/terrain_residency.md)
@@ -902,3 +902,5 @@ Imported-source attribution and licences are centralized in
 [`development_plan.md`](development_plan.md) define the longer roadmap.
 
 Commits follow Conventional Commits. Breaking API changes use `!`.
+
+Trajectory smoothing now composes explicit curve algorithms (cubic Hermite, centripetal Catmull–Rom, natural cubic spline or polyline) with optional coordinate search or gradient descent. The same settings reach C++, C, Java and Navigation Studio. See [algorithms, chaining examples and limits](docs/smoothing_algorithms.md).

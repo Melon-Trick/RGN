@@ -1,8 +1,8 @@
 # Travail restant — BeyondTheStars
 
-État au **21 septembre 2026**. L’unification recensée est livrée ; la suite Windows
-passe **173/173** après isolation des benchmarks. [Preuves](test/benchmarks/reports/benchmark-isolation-20260921/README.md).
-Il reste **98 cases non cochées** et **10 tickets actifs** : ce fichier reste la
+État au **22 septembre 2026**. L’unification recensée est livrée ; le lot lissage
+et ses validations sont détaillés dans les [preuves](test/benchmarks/reports/smoothing-algorithms-20260922/README.md).
+Il reste **93 cases non cochées** et **10 tickets actifs** : ce fichier reste la
 checklist de l’objectif complet, au-delà de la seule unification.
 
 Une case non cochée signifie non terminé ou non démontré, pas nécessairement
@@ -24,6 +24,13 @@ fluiditÃ© dâ€™exÃ©cution, la paritÃ© Mercuna ou un plafond mÃ©moire
 
 - [x] Séparer la marge latérale Ground de la tolérance verticale ; tester murs, coin intérieur, trous, pente et raccords, dans les deux sens et à trois échelles. Vérifier le vol avec son oracle natif. [Preuves](test/benchmarks/reports/edge-comfort-20260921/README.md).
 - [x] Permettre au lissage comfort de quitter un endpoint exactement sur un bord par un segment droit certifié ; conserver endpoints, source, continuité de direction et refus du rayon supplémentaire. Cas natif et Java initialement rouges, puis verts ; Windows 173/173, Linux ciblé 3/3 et trois comparatifs passent. [Preuves](test/benchmarks/reports/edge-comfort-20260921/README.md).
+
+### Algorithmes de lissage et approche des actions — KIN-001, 22 septembre 2026
+
+- [x] Composer Hermite cubique, Catmull–Rom centripète, spline cubique naturelle et polyligne avec recherche directionnelle ou descente de gradient ; fitter/oracle/endpoints/budgets partagés. C++, ABI 1.70, Java, popup et persistance couvrent les 12 combinaisons. [Contrats](docs/smoothing_algorithms.md), [preuves](test/benchmarks/reports/smoothing-algorithms-20260922/README.md).
+- [x] Corriger les subdivisions qui figent les coins, le sous-échantillonnage de la courbure et les réparations qui font de trop grands détours ; rejouer 9 pipelines courbes sur les 24 scènes et 48 variantes éditées/inversées. [Preuves](test/benchmarks/reports/smoothing-algorithms-20260922/README.md).
+- [x] Réduire l'approche lente des points de saut avec la loi d'arrivée en puissance 2/3, en anticipant aussi la courbure terminale ; conserver les 22 réussites du corpus Recast externe et ses autres verdicts. Les seuils de la campagne restent inchangés. [Preuves](test/benchmarks/reports/smoothing-algorithms-20260922/README.md).
+- [ ] Assurer la continuité dynamique entre déplacement, lancement et réception d'une action : le runner réinitialise encore la vitesse à la réception ; les contacts et la conservation de l'élan restent à traiter. Étendre les mesures de fluidité aux routes Recast encore incomplètes.
 
 ### Lissage Ground sur un virage en L
 

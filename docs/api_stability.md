@@ -1,3 +1,5 @@
+ABI 1.70 adds named smoothing pipelines (IDs 3–11), preserving the 1.69 table size, 401 functions and structure layouts. IDs 0–2 retain their meaning; the old C/C++ names remain aliases. Java uses named curve/optimizer chaining and compatibility fields for the old names. See [smoothing algorithms](smoothing_algorithms.md).
+
 ABI 1.69 appends six shared residency setters at offsets 3192–3232; dispatch size 3240 bytes. Existing structures and table prefixes are preserved. See [terrain residency](terrain_residency.md).
 
 ABI 1.68 appends eight path-batch and retained Ground provider entries at offsets 3128–3184; dispatch size 3192 bytes. Existing offsets and layouts are preserved. See [path batches](path_batches.md). ABI 1.67 added the [standalone post-processing](path_post_processing.md) entries at offsets 3104–3120.

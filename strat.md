@@ -4335,3 +4335,40 @@ retenus restent indépendants. Les limites portent sur les estimations résident
 pas sur le pic transitoire. Les codecs C/Java et les deux runtimes réutilisent
 les contrats communs ; les algorithmes de recherche restent inchangés.
 [API et complexité](docs/terrain_residency.md), [preuves](test/benchmarks/reports/adaptive-residency-20260922/README.md).
+
+### Algorithmes de lissage et approche précise — KIN-001, 22 septembre 2026
+
+Séparer l’optimisation des points, le choix de courbe, la certification et la loi
+temporelle. Les 12 compositions sont encodées dans le champ de mode existant,
+sans agrandir les structures ABI. Les builders C++/Java exposent des choix
+indépendants ; l’éditeur utilise les mêmes identifiants dans ses scènes.
+
+Catmull–Rom emploie le paramétrage centripète. La spline naturelle résout un
+système tridiagonal paramétré par longueur de corde ; ses limiteurs gardent les
+tangentes orientées vers l’avant et évitent les dépassements sur intervalles
+courts. Les ajustements de collision peuvent réduire la continuité à G1 :
+aucune garantie universelle de C2 après réparation. La descente de gradient
+locale utilise des différences centrales, une projection bornée et un pas
+décroissant. Elle ne se présente pas comme CHOMP.
+
+Les nouveaux interpolateurs et les pipelines optimisés compactent les points
+collinéaires seulement avec accord de l’oracle. Les réparations de bord essaient
+huit amplitudes au maximum et respectent l’enveloppe de déplacement ; Hermite
+seul conserve son contrat historique. La sélection compare une référence et
+une candidate certifiées, en intégrant la courbure dans les spans adaptatifs.
+
+L’approche des endpoints emploie d^(2/3), à la place d’une loi proportionnelle à
+d qui rampait vers un décollage précis. Cette loi idéale atteint la destination
+en temps fini avec accélération tendant vers zéro et jerk fini ; le contrôleur
+conserve ses limites discrètes et son oracle. L’éditeur garde pour l’instant
+son arrêt cinématique à l’atterrissage : le transfert d’élan entre actions n’est
+pas livré par ce correctif. Les routes d’actions restent découpées.
+
+[Choix, algorithmes étudiés et exemples](docs/smoothing_algorithms.md).
+
+La comparaison explicite des 32 verdicts Recast détecte ce que l'ancien contrat
+« corps vérifié » ne garantissait pas : conserver les arrivées réussies. Deux
+refus introduits par l'approche plus rapide sont corrigés en anticipant les
+courbures terminales, même pour Hermite seul. Le test impose les deux cas ciblés
+et au moins les 22 réussites de référence. Les six routes indisponibles et quatre
+replays incomplets restent visibles. [Preuves du lot](test/benchmarks/reports/smoothing-algorithms-20260922/README.md).

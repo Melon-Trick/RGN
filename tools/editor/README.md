@@ -1,5 +1,10 @@
 # Navigation Studio
 
+La popup agent expose **Courbe** et **Optimiseur** : Hermite, Catmull–Rom
+centripète, spline cubique naturelle ou polyligne, avec recherche directionnelle
+ou descente de gradient optionnelle. Les [réglages de lissage](../../docs/smoothing_algorithms.md)
+sont conservés dans les scènes et utilisés à l'identique en headless.
+
 Les [modèles dynamiques par agent](../../docs/editor_dynamics.md) partagent le runner
 GUI/headless : paramètres natifs, registres hôtes retenus, contrôles de poses,
 chronologie et rapports. Popup agent → Modèle dynamique ; Chronologie → Dynamique.
