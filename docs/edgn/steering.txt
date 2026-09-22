@@ -1,0 +1,504 @@
+public enum SteeringMode {
+    // -------------------------------------------------------------------------
+    // Existing primitive intents — keep native IDs unchanged
+    // -------------------------------------------------------------------------
+
+    /** Request zero preferred velocity. */
+    STOP(0),
+
+    /** Approach the observed target at cruising speed. */
+    SEEK(1),
+
+    /** Approach and brake within the configured distance. */
+    ARRIVE(2),
+
+    /** Move away until the safe distance is reached. */
+    FLEE(3),
+
+    /** Approach a bounded prediction of the moving target. */
+    PURSUE(4),
+
+    /** Flee from a bounded prediction of the moving threat. */
+    EVADE(5),
+
+    /** Circle in the configured plane while correcting radial error. */
+    ORBIT(6),
+
+    /** Match target velocity up to the configured speed cap. */
+    MATCH_VELOCITY(7),
+
+
+    // -------------------------------------------------------------------------
+    // Range / combat positioning
+    // -------------------------------------------------------------------------
+
+    /** Maintain a preferred distance from a target. */
+    MAINTAIN_RANGE(8),
+
+    /** Remain inside a minimum/maximum distance band without unnecessary correction. */
+    MAINTAIN_BAND(9),
+
+    /** Move laterally relative to a target. */
+    STRAFE(10),
+
+    /** Strafe around a target while maintaining a configured radius. */
+    CIRCLE_STRAFE(11),
+
+    /** Preserve facing toward a target while allowing translational movement. */
+    KEEP_FACING(12),
+
+    /** Move backward while preserving facing toward a target. */
+    BACKPEDAL(13),
+
+    /** Approach a target while remaining oriented toward it. */
+    APPROACH_FACING(14),
+
+    /** Retreat from a target while remaining oriented toward it. */
+    RETREAT_FACING(15),
+
+
+    // -------------------------------------------------------------------------
+    // Prediction / interception
+    // -------------------------------------------------------------------------
+
+    /** Compute and approach a feasible interception point. */
+    INTERCEPT(16),
+
+    /** Lead a moving target using bounded velocity/acceleration prediction. */
+    LEAD_TARGET(17),
+
+    /** Converge toward a predicted meeting point with a moving target. */
+    RENDEZVOUS(18),
+
+
+    // -------------------------------------------------------------------------
+    // Following / escort
+    // -------------------------------------------------------------------------
+
+    /** Follow a moving target while maintaining a desired distance. */
+    FOLLOW(19),
+
+    /** Maintain a configurable position offset relative to a target. */
+    FOLLOW_OFFSET(20),
+
+    /** Follow behind a target along its recent movement direction. */
+    TRAIL(21),
+
+    /** Maintain a position ahead of a moving target. */
+    LEAD(22),
+
+    /** Remain near and move with a target. */
+    ESCORT(23),
+
+    /** Remain within a configured defensive radius of a target or location. */
+    GUARD(24),
+
+    /** Stay near a fixed anchor point. */
+    ANCHOR(25),
+
+    /** Allow movement only within a maximum distance of an anchor. */
+    LEASH(26),
+
+    /** Return toward the configured home position. */
+    RETURN_HOME(27),
+
+    /** Remain inside a configured radius around a center. */
+    HOLD_RADIUS(28),
+
+
+    // -------------------------------------------------------------------------
+    // Spatial attraction / repulsion
+    // -------------------------------------------------------------------------
+
+    /** Move away from a fixed point. */
+    AVOID_POINT(29),
+
+    /** Move out of or around a forbidden spatial region. */
+    AVOID_REGION(30),
+
+    /** Move toward any acceptable point inside a region. */
+    SEEK_REGION(31),
+
+
+    // -------------------------------------------------------------------------
+    // Autonomous roaming
+    // -------------------------------------------------------------------------
+
+    /** Produce continuous smooth pseudo-random movement. */
+    WANDER(32),
+
+    /** Wander while remaining inside a bounded region. */
+    ROAM(33),
+
+    /** Follow an ordered cyclic set of waypoints. */
+    PATROL(34),
+
+    /** Move back and forth through an ordered waypoint sequence. */
+    PING_PONG(35),
+
+    /** Select and approach reachable random destinations. */
+    RANDOM_POINT(36),
+
+
+    // -------------------------------------------------------------------------
+    // Flocking / group-local steering
+    // -------------------------------------------------------------------------
+
+    /** Move away from nearby members to maintain spacing. */
+    SEPARATE(37),
+
+    /** Move toward the local center of a group. */
+    COHERE(38),
+
+    /** Align velocity and/or heading with nearby group members. */
+    ALIGN(39),
+
+    /** Combine separation, cohesion and alignment. */
+    FLOCK(40),
+
+    /** Form an ordered local queue behind preceding agents. */
+    QUEUE(41),
+
+    /** Follow a dynamically assigned formation slot. */
+    SLOT_FOLLOW(42),
+
+    /** Follow the computed center of a formation. */
+    FORMATION_CENTER(43),
+
+    /** Maintain a particular slot in a formation. */
+    FORMATION_SLOT(44),
+
+
+    // -------------------------------------------------------------------------
+    // Traffic / right-of-way
+    // -------------------------------------------------------------------------
+
+    /** Reduce or alter motion to yield to another agent. */
+    YIELD(45),
+
+    /** Make room for an agent with higher right-of-way. */
+    GIVE_WAY(46),
+
+    /** Prefer passing on the left side of traffic or obstacles. */
+    PASS_LEFT(47),
+
+    /** Prefer passing on the right side of traffic or obstacles. */
+    PASS_RIGHT(48),
+
+    /** Pass a slower moving agent when sufficient space exists. */
+    OVERTAKE(49),
+
+    /** Enter an existing traffic stream while matching its motion. */
+    MERGE(50),
+
+    /** Follow the longitudinal direction of a lane. */
+    LANE_FOLLOW(51),
+
+    /** Correct toward the centerline of a lane. */
+    LANE_CENTER(52),
+
+    /** Maintain a preferred side or lateral offset inside a corridor. */
+    KEEP_SIDE(53),
+
+
+    // -------------------------------------------------------------------------
+    // Navigation-field following
+    // -------------------------------------------------------------------------
+
+    /** Follow an explicit path or polyline. */
+    PATH_FOLLOW(54),
+
+    /** Follow the usable free-space corridor rather than a single centerline. */
+    CORRIDOR_FOLLOW(55),
+
+    /** Follow a shared destination flow field. */
+    FLOW_FIELD(56),
+
+    /** Follow a general application-provided vector field. */
+    VECTOR_FIELD(57),
+
+    /** Follow a vector field constrained to a navigable surface. */
+    SURFACE_FLOW(58),
+
+
+    // -------------------------------------------------------------------------
+    // 3D / flying / swimming / arbitrary-surface movement
+    // -------------------------------------------------------------------------
+
+    /** Move in a desired direction while constrained to a climbable surface. */
+    CLIMB_DIRECTION(59),
+
+    /** Reduce altitude or depth in a controlled manner. */
+    DESCEND(60),
+
+    /** Increase altitude in a controlled manner. */
+    ASCEND(61),
+
+    /** Maintain a configured world or reference-frame altitude. */
+    MAINTAIN_ALTITUDE(62),
+
+    /** Maintain a configured depth. */
+    MAINTAIN_DEPTH(63),
+
+    /** Remain near an arbitrary plane. */
+    MAINTAIN_PLANE(64),
+
+    /** Maintain a configured distance from an arbitrary surface. */
+    FOLLOW_SURFACE(65),
+
+    /** Follow terrain while preserving relative clearance. */
+    TERRAIN_FOLLOW(66),
+
+    /** Hold approximately constant position in 3D space. */
+    HOVER(67),
+
+    /** Approach an exact position and orientation suitable for docking. */
+    DOCK(68),
+
+    /** Approach and settle onto a valid support surface. */
+    LAND(69),
+
+    /** Depart a support surface using a configured takeoff profile. */
+    TAKEOFF(70),
+
+
+    // -------------------------------------------------------------------------
+    // Orientation-only steering
+    // -------------------------------------------------------------------------
+
+    /** Rotate toward a desired orientation without requiring translation. */
+    ALIGN_ORIENTATION(71),
+
+    /** Face a target position. */
+    FACE_TARGET(72),
+
+    /** Face along the current velocity vector. */
+    FACE_VELOCITY(73),
+
+    /** Face along a bounded prediction of future movement. */
+    LOOK_AHEAD(74),
+
+    /** Match a target orientation. */
+    MATCH_ORIENTATION(75),
+
+    /** Match a target angular velocity. */
+    MATCH_ANGULAR_VELOCITY(76),
+
+
+    // -------------------------------------------------------------------------
+    // Orbital movement
+    // -------------------------------------------------------------------------
+
+    /** Orbit a stationary world-space point. */
+    ORBIT_POINT(77),
+
+    /** Orbit a moving target. */
+    ORBIT_TARGET(78),
+
+    /** Orbit while progressively reducing radius. */
+    SPIRAL_IN(79),
+
+    /** Orbit while progressively increasing radius. */
+    SPIRAL_OUT(80),
+
+    /** Follow an elliptical orbit around a target or point. */
+    ELLIPTIC_ORBIT(81),
+
+    /** Orbit in a target-relative moving reference frame. */
+    RELATIVE_ORBIT(82),
+
+
+    // -------------------------------------------------------------------------
+    // Tactical positioning / visibility
+    // -------------------------------------------------------------------------
+
+    /** Seek a position providing cover from a threat. */
+    TAKE_COVER(83),
+
+    /** Move just far enough from cover to expose a desired firing/view angle. */
+    PEEK(84),
+
+    /** Seek a position hidden from a threat. */
+    HIDE(85),
+
+    /** Reposition until line of sight from a threat is broken. */
+    BREAK_LINE_OF_SIGHT(86),
+
+    /** Reposition until line of sight to a target is acquired. */
+    GAIN_LINE_OF_SIGHT(87),
+
+    /** Reposition as necessary to preserve line of sight to a target. */
+    MAINTAIN_LINE_OF_SIGHT(88),
+
+    /** Approach a target from a configured lateral angle. */
+    FLANK(89),
+
+    /** Seek a position behind a target's facing direction. */
+    BEHIND_TARGET(90),
+
+    /** Seek a position in front of a target's facing direction. */
+    FRONT_TARGET(91),
+
+    /** Occupy a free angular slot around a target with other agents. */
+    SURROUND(92),
+
+    /** Maintain a distributed group ring around a target. */
+    ENCIRCLE(93),
+
+
+    // -------------------------------------------------------------------------
+    // Combat movement
+    // -------------------------------------------------------------------------
+
+    /** Maintain weapon range while retreating from excessive proximity. */
+    KITE(94),
+
+    /** Aggressively pursue a target without arrival-style braking. */
+    CHASE(95),
+
+    /** Increase separation until a safe disengagement range is reached. */
+    DISENGAGE(96),
+
+    /** Perform high-priority escape movement from a threat. */
+    PANIC(97),
+
+    /** Perform a short predictive avoidance manoeuvre against an incoming threat. */
+    DODGE(98),
+
+    /** Perform a bounded lateral displacement. */
+    SIDESTEP(99),
+
+    /** Make a short deceptive or rapidly changing evasive movement. */
+    JUKE(100),
+
+    /** Place the agent between a threat and a protected target. */
+    BLOCK(101),
+
+    /** Maintain a defensive screen between protected targets and threats. */
+    SCREEN(102),
+
+    /** Escort a target while intercepting nearby threats. */
+    BODYGUARD(103),
+
+    /** Move to obstruct a target's predicted route. */
+    CUT_OFF(104),
+
+    /** Position relative to a target to influence it toward a desired direction. */
+    HERD(105),
+
+    /** Cooperatively surround and constrain a target's available movement. */
+    CORRAL(106),
+
+    /** Advance toward a target while maintaining forward pressure. */
+    PUSH(107),
+
+    /** Retreat from a threat while biased toward a specified destination. */
+    RETREAT_TO(108),
+
+
+    // -------------------------------------------------------------------------
+    // Multi-object / composite positional intents
+    // -------------------------------------------------------------------------
+
+    /** Seek one target while explicitly maintaining separation from another. */
+    SEEK_WHILE_AVOIDING(109),
+
+    /** Follow one target while facing another. */
+    FOLLOW_WHILE_FACING(110),
+
+    /** Orbit one target while facing an independently selected target. */
+    ORBIT_WHILE_FACING(111),
+
+    /** Approach a transform-relative positional offset. */
+    MOVE_TO_OFFSET(112),
+
+    /** Maintain both relative position and orientation to a target transform. */
+    MAINTAIN_RELATIVE_POSE(113),
+
+
+    // -------------------------------------------------------------------------
+    // Soft / physically inspired following
+    // -------------------------------------------------------------------------
+
+    /** Follow a target using spring-and-damper behavior. */
+    SPRING(114),
+
+    /** Maintain a soft elastic preferred distance rather than a hard range. */
+    ELASTIC_FOLLOW(115),
+
+
+    // -------------------------------------------------------------------------
+    // Direct motion control
+    // -------------------------------------------------------------------------
+
+    /** Reduce speed toward zero using available deceleration limits. */
+    BRAKE(116),
+
+    /** Preserve heading while allowing velocity to decay naturally. */
+    COAST(117),
+
+    /** Accelerate along a configured direction. */
+    ACCELERATE(118),
+
+    /** Move continuously in a desired direction. */
+    MOVE_DIRECTION(119),
+
+    /** Track an explicit desired velocity vector. */
+    MOVE_VELOCITY(120),
+
+    /** Track an explicit desired acceleration vector. */
+    MATCH_ACCELERATION(121),
+
+    /** Preserve current intent while enforcing a speed ceiling. */
+    LIMIT_SPEED(122),
+
+
+    // -------------------------------------------------------------------------
+    // Temporal / coordination states
+    // -------------------------------------------------------------------------
+
+    /** Intentionally remain stationary while preserving navigation context. */
+    WAIT(123),
+
+    /** Remain stopped until a specified region or conflict becomes clear. */
+    YIELD_UNTIL_CLEAR(124),
+
+    /** Resume following a previously suspended route. */
+    RESUME_PATH(125);
+
+
+    private final int nativeValue;
+
+    SteeringMode(int nativeValue) {
+        this.nativeValue = nativeValue;
+    }
+
+    /**
+     * Returns the stable C identifier independently of declaration order.
+     *
+     * @return native intent identifier
+     */
+    public int nativeValue() {
+        return nativeValue;
+    }
+}
+
+Il y a 126 modes au total, dont leurs 8 existants + 118 idées supplémentaires.
+
+Par contre, je leur transmettrais aussi une remarque importante : certaines de ces entrées ne devraient probablement pas toutes devenir des valeurs de SteeringMode. Des choses comme KITE, BODYGUARD, TAKE_COVER, FORMATION_SLOT ou FOLLOW_WHILE_FACING sont plutôt des compositions de primitives.
+
+L'évolution encore plus intéressante pour leur architecture serait donc un système où on peut combiner plusieurs axes simultanément, par exemple :
+
+simulation.setIntent(actor, i -> i
+        .distance(d -> d
+                .mode(DistanceMode.MAINTAIN_RANGE)
+                .target(enemy)
+                .minimum(6)
+                .preferred(7)
+                .maximum(8))
+        .tangential(t -> t
+                .mode(TangentialMode.STRAFE)
+                .speed(2.5f))
+        .facing(f -> f
+                .mode(FacingMode.FACE_TARGET)
+                .target(enemy)));
