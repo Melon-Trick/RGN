@@ -1562,3 +1562,12 @@ rejeux après édition et limites : [preuves](test/benchmarks/reports/incrementa
 Restent la connexion aux graphes fins, Engine/Studio, contrôles et persistance,
 D* Lite à racine mobile et les mesures de charge ; la préparation d'une génération
 scanne encore tout le graphe et peut retenir les deux états simultanément.
+
+### PLAN-001 — états coïncidents du 22 septembre 2026
+
+Les liens arrivant exactement au même état provider/position partagent désormais
+un état de recherche, sans perdre le lien gagnant. Index compact, budgets inchangés :
+144 tests référence, 163 candidat et 21 comparatifs passent ; Java complet/minimal,
+clang-tidy et audit des deux fichiers. [Preuves](test/benchmarks/reports/coincident-states-20260922/README.md).
+Les 16 refus high-level Recast sous congestion restent à traiter, ainsi que les
+consommateurs Engine/Studio et les autres algorithmes listés dans remaining.md.

@@ -4410,3 +4410,12 @@ le corps et les transitions. Les adaptateurs Engine/Studio et le profilage reste
 La publication JSON du framework garde l'ancien rapport complet pendant une
 reprise bornée du renommage refusé par un lecteur Windows. Un refus permanent
 reste fatal ; les benchmarks eux-mêmes ne sont pas relancés par ce mécanisme.
+
+### Identité des états high-level — PLAN-001, 22 septembre 2026
+
+La continuation dépend du provider et de la position exacte. Le lien entrant
+appartient au meilleur prédécesseur, pas à l’identité du nœud. Un index compact
+à sondage linéaire, chargé au plus à moitié, évite une allocation par état ;
+les collisions comparent les clés complètes. Les coordonnées proches ne sont
+pas fusionnées. [Validation et coût mesuré](test/benchmarks/reports/coincident-states-20260922/README.md) ; les refus sous congestion
+ne sont pas résolus par cette équivalence exacte.
