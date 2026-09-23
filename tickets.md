@@ -14,6 +14,11 @@ plus les régressions éditeur Windows/Linux ; [preuves](test/benchmarks/reports
 
 ## Suite prioritaire
 
+Demande du 23 septembre : appliquer la règle d’extensibilité aux familles
+d’algorithmes et auditer le projet. Steering/lissage/recherche sont découpés ;
+les autres extractions identifiées sont suivies sous ARCH-001 dans
+[l’inventaire](docs/algorithm_strategies.md), avant de reprendre PLAN-001.
+
 Priorité utilisateur du 22 septembre : **PLAN-001**, congestion/réservations puis
 incrémental/flow fields, formations/MAPF et GPU après profilage, avant le reste de
 `remaining.md`. Les services autonomes de coordination sont livrés ; les
@@ -80,3 +85,13 @@ corrigée est retirée sur preuve ; quatre doublons sont regroupés et une case
 parent redondante devient un intitulé. Builds asynchrones, retrait Rerun et
 collecte Engine/Studio sont reconnus comme acquis ; leurs limites restent suivies.
 Aucun ticket ni refus de validation n'est clos par ce nettoyage.
+
+La demande suivante ouvre un axe ARCH-001 de croissance des catalogues : steering,
+courbes, optimiseurs et dispatch de recherche sont séparés, avec garde des
+inscriptions natives et des enums C/Java. L'[audit transversal](docs/algorithm_strategies.md)
+recense les extractions formation/Ground/Studio/modèles encore à faire dans
+`remaining.md` ; elles ne sont pas confondues avec les intégrations PLAN-001.
+Cela porte le suivi à **97 actions ouvertes**, toujours 11 tickets.
+Validation : 176 contrats natifs, Java et 21 contrats de benchmark passent ;
+le contrôle temporel référence `snapshot-cow` est inconclusif.
+[Preuves du découpage](test/benchmarks/reports/algorithm-strategies-20260923/README.md).

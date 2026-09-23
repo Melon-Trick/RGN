@@ -1,5 +1,6 @@
 package fr.vriege.beyondthestar.navigation.steering;
-/** Stable native intent identifiers. */
+/** Stable native intent identifiers. Each selects a native strategy; Java does not implement
+ * the steering algorithms. Native registrations and C/Java identities are checked together. */
 public enum SteeringMode {
     /** Request zero preferred velocity. */
     STOP(0),

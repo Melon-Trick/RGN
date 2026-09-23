@@ -1477,6 +1477,18 @@ Projection du tracker bornée avant conversion, quota de un sans division par z�
 
 ## ARCH-001 — Consommateurs de la coordination
 
+La demande du 23 septembre étend aussi l'audit aux catalogues d'algorithmes.
+Steering, courbes, optimiseurs et sélection de recherche ont des unités séparées
+avec dispatch immuable commun ; Java conserve les IDs et appelle le natif.
+Restent les extractions identifiées des dispositions de formation, partitions
+Ground, générateurs d'objets/programmes Studio et unités des modèles physiques.
+Voir [contrats, extension et inventaire](docs/algorithm_strategies.md). Ne pas
+clore cet axe sur la seule suppression de `switch` : budgets, validation et
+algorithmes réellement partagés doivent rester communs.
+Le lot passe 176 contrats natifs, Java, 21 contrats de benchmark et les 22 unités
+Clang-tidy modifiées. Le contrôle temporel référence `snapshot-cow` reste
+inconclusif ; [preuves](test/benchmarks/reports/algorithm-strategies-20260923/README.md).
+
 Réouvert le 22 septembre 2026 pour les nouvelles fonctionnalités de PLAN-001.
 La clôture précédente conserve son périmètre et ses preuves. Les services autonomes
 de congestion et réservations ont leurs contrats C++/C/Java et configurations

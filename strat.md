@@ -13,14 +13,18 @@ sont partagés. Les scènes refusent les callbacks de session ; les rapports
 conservent les options effectives. Les frontières de compilation et les audits
 de duplication continuent à protéger cette architecture.
 
-Dernier contrôle Windows : 176/176 fonctionnels, Java complet, minimal ciblé 5/5 ;
-20/21 contrats de benchmark. Streaming refuse le plafond à 329,531 / 320 ms,
-même après l'isolation CTest livrée ; les comparaisons temporelles globales ne
-sont pas exécutées. [Preuves](test/benchmarks/reports/reservation-execution-20260923/README.md).
+Dernier contrôle Windows, lot de stratégies : 176/176 fonctionnels, Java complet,
+minimal ciblé 5/5 et 21/21 contrats de benchmark. La comparaison temporelle globale
+reste inconclusive sur le contrôle du même binaire référence `snapshot-cow`, après
+six comparatifs acceptés. [Preuves](test/benchmarks/reports/algorithm-strategies-20260923/README.md).
+L’ancien refus streaming à 329,531 / 320 ms reste conservé ; ce passage des contrats
+ne résout pas sa cause. [Lot précédent](test/benchmarks/reports/reservation-execution-20260923/README.md).
 Le lot d’unification précédent valide Linux ciblé 5/5 et Java Windows/Linux/minimal ;
 la campagne Linux globale reste à reprendre. La cause des pics REG-002 reste ouverte.
 
-Priorité utilisateur : PLAN-001, horaires physiquement réalisables et récupération
+Priorité du 23 septembre : catalogues extensibles et extractions ARCH-001 identifiées
+par l’[audit transversal](docs/algorithm_strategies.md). Reprendre ensuite
+PLAN-001, horaires physiquement réalisables et récupération
 coordonnée, consommateur Studio, puis incrémental/flow fields, formations/CBS et
 GPU après profilage. Reprendre ensuite REG-002, STREAM-001, LINT-002 et SEM-001
 selon [tickets.md](tickets.md). Mémoire PUB-001, support
@@ -29,6 +33,13 @@ Les sections datées ci-dessous conservent les décisions techniques et leurs
 preuves ; leur ancienne « prochaine étape » ne remplace pas le suivi courant.
 
 ## Ambition
+
+Pour les familles appelées à accueillir beaucoup d'algorithmes, séparer le contrat,
+le catalogue et les implémentations. Les choix intégrés utilisent un dispatch
+immuable indexé par des IDs explicites ; les extensions hôtes gardent leurs
+registres retenus et callbacks existants. Les primitives, objectifs, budgets et
+oracles ne sont pas recopiés par stratégie. Les identités et inscriptions sont
+contrôlées jusqu'à C/Java. [Découpage et audit transversal](docs/algorithm_strategies.md).
 
 BeyondTheStars doit fournir une navigation plus simple Ã  intÃ©grer que les middlewares spÃ©cialisÃ©s,
 sans sacrifier la qualitÃ© des chemins, la diversitÃ© des domaines ni le passage Ã  l'Ã©chelle. Le

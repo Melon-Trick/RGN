@@ -7,6 +7,11 @@ Les clôtures précédentes conservent leurs preuves. Ce bilan décrit le périm
 pas un pourcentage de couverture de tout comportement ou de toute plateforme.
 Le nombre de fonctions ne remplace pas les contrats comportementaux.
 
+L'[audit des catalogues d'algorithmes](algorithm_strategies.md) distingue les
+implémentations, le dispatch et les conversions d'ABI. Steering, courbes,
+optimiseurs et recherche Volume utilisent désormais des stratégies séparées ;
+les extractions formation/Ground/Studio/modèles identifiées restent sous ARCH-001.
+
 PLAN-001 ajoute les [lots natifs de chemins](path_batches.md) sur provider retenu,
 avec quotas, workers, annulation et résultats ordonnés C++/C/Java. Le port standalone
 ne couvre pas les lots d'agents Engine ni de nouveaux contrôles du runner éditeur ;

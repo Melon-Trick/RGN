@@ -1,0 +1,88 @@
+# Ajouter des algorithmes sans agrandir un dispatch monolithique
+
+Les familles de comportements doivent pouvoir accueillir de nombreux algorithmes.
+Le contrat décrit leurs entrées/sorties ; le catalogue choisit l'implémentation ;
+chaque implémentation possède son fichier. Validation, budgets, certification,
+ownership et publication restent partagés. Ce découpage ne demande ni classe
+virtuelle ni allocation pour chaque calcul.
+
+## Catalogues natifs
+
+`StaticAlgorithmTable` est une table interne construite à la compilation, avec des
+clés d'enum explicites. Son accès est O(1), sans allocation ni ordre d'initialisation
+global. Les doublons, trous internes et indices invalides sont rejetés à la
+compilation. Le garde de parité détecte aussi un enum ajouté sans inscription.
+
+| Famille | Dispatch | Implémentations et parties partagées |
+| --- | --- | --- |
+| Steering | `motion/intent/steering_algorithms.cpp` | Huit fichiers dans `motion/intent/algorithms/`. Pursue/evade partagent la prédiction, puis délèguent à arrive/flee. Validation et refus numériques dans `steering_intent.cpp`. |
+| Courbes | `motion/trajectory/smoothing_algorithms.cpp` | Polyligne, Hermite, Catmull–Rom et spline naturelle dans `curves/`. Les dérivées locales partagent la gestion des endpoints ; le solveur naturel conserve son système tridiagonal. |
+| Optimiseurs | Même catalogue, contrat `KnotStep` | Recherche directionnelle et descente de gradient dans `optimizers/`. Objectif, oracle d'acceptation, limites de déplacement et certification restent communs. L'orchestrateur conserve compaction, ordre des balayages et budgets. |
+| Recherche Volume | `planning/search/search_strategy.cpp` | A*, Theta*, Lazy Theta*, A* cinématique et Dijkstra dans leurs unités. Dijkstra adapte la politique vers le moteur A* partagé, sans copier la recherche. |
+
+Les chemins de ce tableau sont relatifs à `native/src/`. Les contrats de stratégie
+et la table générique sont dans `native/internal/beyond_the_stars/`.
+Les IDs publics, ABI, scènes sauvegardées et réglages chaînés restent inchangés.
+Les mappings de `SmoothingMode` décrivent les compositions ; ils ne contiennent
+pas les algorithmes de lissage.
+
+## Ajouter un mode intégré
+
+1. Écrire son implémentation dans la famille concernée, en réutilisant ses primitives.
+2. Ajouter un ID public stable, son inscription avec clé explicite et sa source CMake.
+3. Transporter cet ID/configuration par C et Java, et actualiser les consommateurs
+   concernés : capacités, validation, UI, persistance, rapports. Une entrée d'enum
+   seule ne rend pas une implémentation disponible.
+4. Rejouer les contrats communs et ajouter les cas propres à l'algorithme, y compris
+   refus, quotas, terrain modifié et directions inverses lorsque pertinents.
+
+Exemple d'inscription interne :
+
+```cpp
+std::pair{SteeringMode::pursue, &pursue}
+```
+
+`pursue` reçoit le même `steering_detail::Context` que les autres intentions.
+Sa sortie reste soumise à la validation commune. Le SDK Java sélectionne le mode
+dans `SteeringSetup` ; il ne réimplémente pas sa prédiction ou son mouvement.
+
+```sh
+python tools/test/check_java_api_parity.py
+python -m unittest discover -s tools/test -p test_java_api_parity.py
+```
+
+Ce catalogue concerne les algorithmes **compilés dans le SDK**. Les extensions
+chargées par l'hôte gardent leurs contrats existants : `SmoothingStrategy`,
+providers/planners et modèles physiques retenus. Le steering n'acquiert pas de
+callback hôte arbitraire dans ce refactoring.
+
+## Audit transversal du 23 septembre 2026
+
+L'inspection porte sur les dispatchs `switch`, les sélections `if/else` et les
+familles déclarées dans les sources C++/Java propriétaires, y compris Studio.
+Les sources tierces, sorties générées et fixtures restent distinctes. Ce relevé
+ne prétend pas déduire toute la sémantique du projet d'une recherche textuelle.
+
+| Famille inspectée | État et décision |
+| --- | --- |
+| Steering, courbes, optimiseurs, recherche Volume | Découpage décrit ci-dessus. |
+| ORCA et ContextSteering | Solveurs séparés, contrat `ISteeringAgents` partagé ; pas de duplication à créer pour chaque intention. |
+| Ground/Surface/Volume, requêtes et inspection | Providers et adaptateurs séparés. Garder leurs sémantiques de domaine derrière les contrats communs. |
+| Modèles physiques | Contrat polymorphe et registre retenu déjà disponibles. Véhicule et six degrés de liberté cohabitent encore dans `navigation_motion_model.cpp` : séparation physique des unités à poursuivre, sans second registre. |
+| LPA* inverse / D* Lite | Solveur incrémental commun ; sélection du foyer mobile et de l'heuristique. Conserver cette politique partagée, ne pas recopier l'algorithme. |
+| CBS | Orchestration, recherche de conflits et recherche de paires déjà séparées. Les stratégies futures doivent préserver les mêmes contraintes et budgets. |
+| Formations | `navigation_formation.cpp` contient les dispositions et leur adaptation à la largeur. Extraire ensemble préparation des dimensions et placement ; conserver affectation hongroise, quotas et validation des corps communs. |
+| Construction Ground | Le wrapper sélectionne watershed/monotone/layers ; l'implémentation des partitions reste regroupée dans le backend dérivé de Recast. Prévoir un contrat de partition séparé avant d'étendre cette famille ; préserver provenance et tests externes. |
+| Objets Studio | `scene_object.cpp` regroupe rampe, escaliers, échelle, colonne, pont et boîtes. Extraire les générateurs derrière un contrat géométrique, garder transformations et validation communes. |
+| Programmes Studio | `behavior.cpp` sélectionne trajet, aller-retour, cercle, patrouille et boucle par `if/else`. Extraire la production de cibles ; conserver le runner et ses règles de progression. |
+| Formes corporelles | `navigation_shape.cpp` sélectionne des primitives géométriques. Conserver les invariants des bounds ; toute nouvelle famille de collision doit avoir son adaptateur propre. |
+| FFI, noms/statuts/enums, événements, affichage de debug | Conversions ou adaptation de données, pas de moteurs d'algorithmes embarqués. Les couvrir par parité/layouts et contrats consommateurs ; un fichier par valeur ne remplace pas ces contrôles. |
+| Actions, cycle de vie Engine et runner | Machines à états et orchestration. Les exécuteurs d'action sont déjà extensibles ; ne pas dissocier les transitions transactionnelles pour imiter un catalogue d'algorithmes. |
+
+Les extractions encore identifiées sont suivies sous ARCH-001 dans `remaining.md`.
+Elles ne sont pas déclarées terminées par le découpage steering/lissage/recherche.
+
+[Preuves et limites de validation](../test/benchmarks/reports/algorithm-strategies-20260923/README.md) :
+176 contrats natifs, Java, équivalence numérique exacte sur 6 144 cas et garde
+des identités. La campagne temporelle globale reste inconclusive sur le contrôle
+référence de `snapshot-cow` ; aucune garantie générale de performance n’en est déduite.

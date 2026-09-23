@@ -112,6 +112,7 @@ verts (`build/ground-obstacle-padding-{native,java-abi,valgrind,tidy}.log`).
 
 ## 5. Architecture, configuration et suppression de dette
 
+- [ ] Poursuivre les extractions de stratégies identifiées par l'[audit transversal](docs/algorithm_strategies.md) : dispositions de formation (dimensions et placement), partitions Ground, générateurs d'objets/programmes Studio et unités des modèles physiques. Conserver contrats partagés, IDs C/Java, budgets, persistance et validations comportementales ; steering, courbes, optimiseurs et dispatch de recherche sont désormais séparés.
 - [ ] Confirmer la validation Linux globale après les anomalies WSL, y compris le correctif du saut de l'éditeur : dernier lot ciblé 5/5 et Java réussi ; le refus antérieur 137/140 reste sous REG-002. Ubuntu a depuis redémarré pour ces tests ciblés ; ils ne remplacent pas la campagne complète. [Preuves](test/benchmarks/reports/postprocess-api-20260921/README.md).
 - [ ] Auditer les chemins de production qui reconstruiraient encore tout le monde ou un Engine par requête ; garder le monolithique comme oracle de test.
 - [ ] Finir l'audit des valeurs de politique : budgets, subdivisions, réparations, coutures, batches et tolérances configurables ; laisser locales les constantes mathématiques et de format.
