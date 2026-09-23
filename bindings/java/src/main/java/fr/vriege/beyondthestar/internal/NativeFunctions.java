@@ -22,7 +22,7 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.77. */
+/** Strongly typed downcalls for ABI 1.78. */
 public final class NativeFunctions {
     private final MethodHandle engineAgentCreateConfigured;
 
@@ -36,6 +36,31 @@ public final class NativeFunctions {
     }
 
     private final MethodHandle engineSetCongestion;
+    private final MethodHandle congestionCollect;
+    private final MethodHandle engineCollectCongestion;
+
+    public void congestionCollect(
+            MemorySegment source,
+            long domain,
+            long identity,
+            long revision,
+            double seconds,
+            MemorySegment rows,
+            long count) {
+        check(intCall(congestionCollect, source, domain, identity, revision, seconds, rows, count));
+    }
+
+    public void engineCollectCongestion(
+            MemorySegment engine,
+            MemorySegment source,
+            long domain,
+            long identity,
+            long revision,
+            double seconds,
+            float padding,
+            float pressure) {
+        check(intCall(engineCollectCongestion, engine, source, domain, identity, revision, seconds, padding, pressure));
+    }
 
     public void engineSetCongestion(MemorySegment engine, MemorySegment congestion) {
         check(intCall(engineSetCongestion, engine, congestion));
@@ -289,6 +314,30 @@ public final class NativeFunctions {
     }
 
     private final MethodHandle reservationsReserve;
+    private final MethodHandle reservationsReserveAll;
+    private final MethodHandle reservationsSample;
+    private final MethodHandle reservationsCheckStep;
+
+    public void reservationsSample(
+            MemorySegment value, long revision, long agent, double seconds, MemorySegment output) {
+        check(intCall(reservationsSample, value, revision, agent, seconds, output));
+    }
+
+    public void reservationsCheckStep(
+            MemorySegment value,
+            long revision,
+            long agent,
+            float radius,
+            MemorySegment from,
+            MemorySegment to,
+            MemorySegment output) {
+        check(intCall(reservationsCheckStep, value, revision, agent, radius, from, to, output));
+    }
+
+    public void reservationsReserveAll(
+            MemorySegment value, long revision, MemorySegment requests, long count, MemorySegment output) {
+        check(intCall(reservationsReserveAll, value, revision, requests, count, output));
+    }
 
     public void reservationsReserve(
             MemorySegment value,
@@ -1337,7 +1386,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 77;
+    private static final int REQUIRED_ABI_MINOR = 78;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1920,6 +1969,16 @@ public final class NativeFunctions {
                 NativeAbi.Api.ENGINE_AGENT_CREATE_CONFIGURED,
                 ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
         engineSetCongestion = bind(linker, dispatch, NativeAbi.Api.ENGINE_SET_CONGESTION, ofInt(ADDRESS, ADDRESS));
+        congestionCollect = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.CONGESTION_COLLECT,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_DOUBLE, ADDRESS, JAVA_LONG));
+        engineCollectCongestion = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_COLLECT_CONGESTION,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_DOUBLE, JAVA_FLOAT, JAVA_FLOAT));
         formationDestroy = bind(linker, dispatch, NativeAbi.Api.FORMATION_DESTROY, ofVoid(ADDRESS));
         formationFrame = bind(linker, dispatch, NativeAbi.Api.FORMATION_FRAME, ofInt(ADDRESS, ADDRESS));
         formationAdd = bind(linker, dispatch, NativeAbi.Api.FORMATION_ADD, ofInt(ADDRESS, ADDRESS));
@@ -1975,6 +2034,21 @@ public final class NativeFunctions {
         congestionObservations = bind(
                 linker, dispatch, NativeAbi.Api.CONGESTION_OBSERVATIONS, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
         reservationsCreate = bind(linker, dispatch, NativeAbi.Api.RESERVATIONS_CREATE, ofInt(ADDRESS, ADDRESS));
+        reservationsSample = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.RESERVATIONS_SAMPLE,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_DOUBLE, ADDRESS));
+        reservationsCheckStep = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.RESERVATIONS_CHECK_STEP,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_FLOAT, ADDRESS, ADDRESS, ADDRESS));
+        reservationsReserveAll = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.RESERVATIONS_RESERVE_ALL,
+                ofInt(ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS));
         reservationsDestroy = bind(linker, dispatch, NativeAbi.Api.RESERVATIONS_DESTROY, ofVoid(ADDRESS));
         reservationsAdvance = bind(
                 linker, dispatch, NativeAbi.Api.RESERVATIONS_ADVANCE, ofInt(ADDRESS, JAVA_LONG, JAVA_DOUBLE, ADDRESS));

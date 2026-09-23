@@ -512,11 +512,39 @@ void corpus(const std::filesystem::path& source, const std::filesystem::path& ou
             NavigationReservations reserved;
             require(reserved.advance(graph->generation(), 0) == ReservationStatus::success,
                     "external reservation generation");
-            for (const auto& path : result.routes) {
-                require(
-                    reserved.reserve(graph->generation(), path.agent, radius, path.points).status
+            std::vector<NavigationReservationRequest> requests;
+            requests.reserve(result.routes.size());
+            for (const auto& path : result.routes)
+                requests.push_back({path.agent, radius, path.points});
+            require(reserved.reserveAll(graph->generation(), requests).status
                         == ReservationStatus::success,
-                    "external schedule conflict");
+                    "external atomic schedule publication");
+            for (const auto& path : result.routes) {
+                for (std::size_t knot = 1; knot < path.points.size(); ++knot) {
+                    const auto& fromPoint = path.points[knot - 1];
+                    const auto& toPoint = path.points[knot];
+                    require(reserved.checkStep(
+                                        graph->generation(), path.agent, radius, fromPoint, toPoint)
+                                    .status
+                                == ReservationStatus::success,
+                            "external full segment tracking");
+                    const auto time = (fromPoint.seconds + toPoint.seconds) * .5;
+                    const auto sampled = reserved.sample(graph->generation(), path.agent, time);
+                    require(sampled.status == ReservationStatus::success
+                                && sampled.position.finite()
+                                && sampled.nextSeconds == toPoint.seconds,
+                            "external schedule interpolation");
+                    // Admission radius remains unchanged. A slightly smaller observed sphere leaves
+                    // room for float interpolation error; the original full segment above is exact.
+                    require(reserved.checkStep(graph->generation(),
+                                               path.agent,
+                                               radius * .99F,
+                                               fromPoint,
+                                               {sampled.position, time})
+                                    .status
+                                == ReservationStatus::success,
+                            "external subframe tracking");
+                }
                 for (const auto& step : path.steps) {
                     if (step.portalIndex == std::numeric_limits<std::uint64_t>::max()) {
                         require(step.from == step.to, "invalid wait");

@@ -1,3 +1,16 @@
+## ABI 1.78 — Collecte du trafic et réservations de groupe
+
+`congestion_collect` et `engine_collect_congestion` sont ajoutés aux offsets
+3 592 et 3 600 ; `reservations_reserve_all`, `reservations_sample` et
+`reservations_check_step` suivent aux offsets 3 608, 3 616 et 3 624 : table de
+**3 632 octets** sur 64 bits. Aucun layout ni offset
+antérieur ne change. La première fonction publie un échantillon complet ; la seconde
+le construit depuis les dernières positions observées des agents Engine.
+La suite Java vérifie les layouts et les appels réels, notamment le refus atomique.
+Les nouveaux layouts `BtsReservationRequest` (32 octets) et
+`BtsReservationSample` (56 octets) sont contrôlés par l'émetteur natif.
+Le contrôle continu du suivi ne remplace ni les collisions terrain ni la physique.
+
 ## ABI 1.75 — Congestion dans les requêtes Engine
 
 `engine_set_congestion` est ajouté à l’offset 3 576 : **444 entrées**, table de

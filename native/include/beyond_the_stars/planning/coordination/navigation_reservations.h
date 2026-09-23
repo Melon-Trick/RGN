@@ -72,6 +72,19 @@ struct NavigationReservationSchedule {
     std::vector<NavigationTimedPoint> points;
 };
 
+/// Borrowed input for an atomic group publication. Points must outlive reserveAll().
+struct NavigationReservationRequest {
+    std::uint64_t agent{};
+    float radius{};
+    std::span<const NavigationTimedPoint> points;
+};
+struct NavigationReservationSample {
+    ReservationStatus status{ReservationStatus::invalidRequest};
+    Vec3 position{}, velocity{};
+    double nextSeconds{};
+    float radius{};
+};
+
 /// Native continuous space-time reservations in one fixed world frame. Thread-safe.
 /// An accepted reservation certifies separation from other accepted reservations, not
 /// terrain collision or execution fidelity. Callers must reserve waits and goal dwell,
@@ -88,6 +101,26 @@ public:
             std::uint64_t agent,
             float radius,
             std::span<const NavigationTimedPoint> points);
+    /// Replaces every supplied identity together. New schedules are checked against each other
+    /// and untouched reservations, never against their superseded schedules. Failure (including
+    /// allocation failure) preserves the whole table. Empty input is a no-op for a current
+    /// revision.
+    [[nodiscard]] NavigationReservationConflict
+    reserveAll(std::uint64_t revision, std::span<const NavigationReservationRequest> requests);
+    /// Sample the currently published linear schedule, including waits. nextSeconds is the next
+    /// knot (or the final timestamp). Refuses missing, expired, future or stale reservations.
+    [[nodiscard]] NavigationReservationSample
+    sample(std::uint64_t revision, std::uint64_t agent, double seconds) const;
+    /// Certifies that a proposed constant-velocity spherical step stays inside this owner's
+    /// reserved space-time tube over the ENTIRE interval, including intermediate schedule knots.
+    /// The reserved radius minus radius is the permitted tracking error. A conflict with owner 0
+    /// reports a witnessed tube violation; it is not an earliest inter-agent collision time.
+    /// Terrain and acceleration limits remain the caller's independent movement contracts.
+    [[nodiscard]] NavigationReservationConflict checkStep(std::uint64_t revision,
+                                                          std::uint64_t agent,
+                                                          float radius,
+                                                          NavigationTimedPoint from,
+                                                          NavigationTimedPoint to) const;
     /// Read-only admission check; a concurrent writer may change admission before reserve().
     [[nodiscard]] NavigationReservationConflict
     check(std::uint64_t revision,

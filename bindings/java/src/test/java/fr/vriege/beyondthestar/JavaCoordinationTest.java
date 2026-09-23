@@ -4,7 +4,9 @@ import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
+import fr.vriege.beyondthestar.navigation.coordination.CongestionObservation;
 import fr.vriege.beyondthestar.navigation.coordination.CongestionScope;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationRequest;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationStatus;
 import fr.vriege.beyondthestar.navigation.coordination.TimedPoint;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
@@ -53,6 +55,20 @@ final class JavaCoordinationTest {
                     check(expected.status() == NativeStatus.INVALID_ARGUMENT, "attachment refusal");
                 }
                 var stamp = new TrajectoryConstraintStamp(NavigationDomains.VOLUME, 51, 1);
+                engine.collectCongestion(traffic, stamp, 0, 1, 2);
+                check(traffic.observations().size() == 1, "native Engine body collection");
+                check(traffic.observations().getFirst().pressure() == 2, "native collection pressure");
+                var body = traffic.observations().getFirst();
+                try {
+                    traffic.collect(stamp, 0, List.of(body, body));
+                    throw new AssertionError("duplicate traffic frame accepted");
+                } catch (NativeException expected) {
+                    check(expected.status() == NativeStatus.INVALID_ARGUMENT, "atomic duplicate rejection");
+                }
+                check(traffic.observations().size() == 1, "rejected collection preserved body");
+                traffic.collect(stamp, 0, List.of(new CongestionObservation(1, bounds, 2, 0)));
+                traffic.collect(stamp, 0, List.of());
+                check(traffic.observations().isEmpty(), "complete empty frame clears missing agents");
                 traffic.advance(stamp, 0);
                 traffic.observe(1, bounds, 2);
                 check(engine.congestion(traffic) == engine, "fluent attachment");
@@ -88,6 +104,59 @@ final class JavaCoordinationTest {
 
     static void run() {
         var sdk = BeyondTheStars.loadDefault();
+        try (var table = sdk.reservations(s -> s.maximumAgents(2).maximumPoints(4))) {
+            var left = List.of(new TimedPoint(new Vec3(-2, 0, 0), 0), new TimedPoint(new Vec3(-2, 0, 0), 4));
+            var right = List.of(new TimedPoint(new Vec3(2, 0, 0), 0), new TimedPoint(new Vec3(2, 0, 0), 4));
+            table.advance(1, 0);
+            var first = new ReservationRequest(1, .2F, left);
+            var second = new ReservationRequest(2, .2F, right);
+            check(
+                    table.reserveAll(1, List.of(first, second)).status() == ReservationStatus.SUCCESS,
+                    "atomic group publication");
+            check(
+                    table.reserveAll(1, List.of(first, new ReservationRequest(2, .2F, left)))
+                                    .status()
+                            == ReservationStatus.CONFLICT,
+                    "group conflict refused");
+            check(table.check(1, 1, .2F, right).otherAgent() == 2, "refused group preserves old peer");
+            var sample = table.sample(1, 1, 2);
+            check(
+                    sample.status() == ReservationStatus.SUCCESS
+                            && sample.position().x() == -2
+                            && sample.velocity().x() == 0
+                            && sample.radius() == .2F
+                            && sample.nextSeconds() == 4,
+                    "native schedule sample");
+            check(
+                    table.checkStep(1, 1, .2F, left.get(0), left.get(1)).status() == ReservationStatus.SUCCESS,
+                    "native schedule tracking");
+            check(
+                    table.checkStep(1, 1, .2F, left.get(0), right.get(1)).status() == ReservationStatus.CONFLICT,
+                    "native tracking deviation");
+            check(
+                    table.sample(2, 1, 2).status() == ReservationStatus.STALE
+                            && table.sample(1, 1, 9).status() == ReservationStatus.INVALID_REQUEST,
+                    "native sample invalidation");
+            check(
+                    table.reserveAll(
+                                            1,
+                                            List.of(
+                                                    new ReservationRequest(1, .2F, right),
+                                                    new ReservationRequest(2, .2F, left)))
+                                    .status()
+                            == ReservationStatus.SUCCESS,
+                    "atomic owner replacement");
+            check(
+                    table.reserveAll(1, List.of(first, second, first)).status() == ReservationStatus.BUDGET_EXCEEDED,
+                    "group capacity before payload allocation");
+            var oversized = new ReservationRequest(1, .2F, Collections.nCopies(5, left.getFirst()));
+            check(
+                    table.reserveAll(1, List.of(oversized)).status() == ReservationStatus.BUDGET_EXCEEDED,
+                    "group point quota");
+            check(
+                    table.reserveAll(2, List.of(oversized)).status() == ReservationStatus.STALE,
+                    "group stale precedence");
+        }
         var a = List.of(new TimedPoint(new Vec3(-1, 0, 0), 0), new TimedPoint(new Vec3(1, 0, 0), 2));
         var b = List.of(new TimedPoint(new Vec3(0, -1, 0), 0), new TimedPoint(new Vec3(0, 1, 0), 2));
         try (var table = sdk.reservations(

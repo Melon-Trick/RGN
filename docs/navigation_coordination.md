@@ -128,6 +128,31 @@ Les points, agents et essais sont bornés. Le coût d'un contrôle dépend des s
 des réservations en présence ; ce premier index parcourt les réservations actives.
 Les budgets ne constituent pas encore une admission mémoire globale de l'Engine.
 
+## Publication de groupe et contrôle du suivi
+
+`reserveAll(revision, requests)` remplace les identités fournies dans une seule
+transaction. Les nouveaux horaires sont contrôlés entre eux et contre les agents
+inchangés ; un refus conserve intégralement la table précédente. Les identités
+dupliquées sont refusées. La copie candidate est bornée par les plafonds existants,
+mais sa coexistence avec l'ancienne table n'est pas un budget d'octets global.
+
+`sample(revision, agent, seconds)` interpole la position et donne la vitesse du
+segment ainsi que l'instant du prochain point. Une attente renvoie une vitesse
+nulle ; à un virage, la vitesse est celle du segment suivant. L'instant final est
+échantillonnable tant que `advance` n'a pas expiré la réservation.
+
+`checkStep(revision, agent, radius, from, to)` vérifie **tout** le déplacement
+linéaire proposé, y compris les points intermédiaires de l'horaire. La tolérance
+est la différence entre le rayon réservé et le rayon réel. Cela interdit de
+couper un virage réservé même si les deux extrémités du pas correspondent.
+Un conflit avec `otherAgent == 0` désigne une sortie observée du volume réservé,
+pas l'instant du premier contact avec un autre corps. Une nouvelle génération,
+une réservation absente ou un pas hors de sa durée sont refusés.
+
+Ces opérations sont identiques en C++, C et Java. Le consommateur doit préserver
+la génération pendant l'exécution et vérifier terrain, accélération et corps
+indépendamment ; interpoler des points ne constitue pas une simulation physique.
+
 ## Limites suivies
 
 Une source réutilise sa capture tant que les observations, l'horloge et la
@@ -137,20 +162,48 @@ qu'une référence faible pour éviter les cycles de propriétaires. Cette écon
 de copies n'active pas le cache de chemins Engine pour les politiques personnalisées.
 Les snapshots antérieurs restent immuables et une nouvelle génération les invalide.
 
-La congestion est raccordée aux requêtes Engine ; les réservations restent
-autonomes. La production automatique des observations par les
-foules, les arbitrages durables de priorité, les détours spatiaux, le raccordement
-au temps réel du contrôleur Engine et les contrôles/rapports Studio restent ouverts
-dans PLAN-001. Les corps non sphériques doivent être enveloppés conservativement.
-Le contrat ne certifie ni le terrain ni le suivi physique des horaires. Une
-trajectoire courbe doit fournir une enveloppe conservatrice entre points avant
-d'utiliser ce certificat de séparation linéaire.
+La collecte complète est atomique depuis l’ABI 1.78. `Congestion.collect(stamp,
+seconds, observations)` remplace toutes les observations : les identités absentes
+sont retirées immédiatement, les identités répétées conservent EWMA/deadband.
+Un timestamp différent, un doublon, une génération ancienne ou une capacité
+insuffisante conserve l’ancien échantillon et son horloge. Une génération nouvelle
+invalide également les anciennes politiques déjà capturées.
 
-Le corpus `undulating` révèle des épuisements du budget de recherche high-level
-avec une pression uniforme de 2. Ils sont également reproduits par la politique
-hôte de référence à coût identique. Le garde compare les statuts sans relever
-le budget ; ces refus restent une limite de routage à traiter.
+```cpp
+// Une source par monde, configurée avec les réglages chaînés existants.
+auto traffic = std::make_shared<NavigationCongestion>(NavigationCongestionSettings{}
+    .appliesTo(CongestionScope::world).capacity(4096).halfLife(1).hysteresis(.05F));
+// Après les update() de tous les agents : leurs dernières positions acceptées.
+const bool accepted = engine.collectCongestion(traffic, worldStamp, now, 1.F, 2.F);
+```
+
+```java
+try (var traffic = sdk.congestion(s -> s.scope(CongestionScope.WORLD)
+        .maximumObservations(4096).halfLifeSeconds(1).deadband(.05F))) {
+    engine.collectCongestion(traffic, worldStamp, now, 1, 2);
+}
+```
+
+La collecte Engine attache la source et survit à la fermeture du handle Java.
+Elle ignore les agents jamais observés et retirés ; la génération de leur handle
+évite de réutiliser l’identité d’un agent détruit. Les boîtes d’influence sont
+centrées sur l’ancre de navigation, avec rayon + padding sur chaque axe : elles
+expriment un coût, pas un volume de collision. Les observations incluent l’agent
+requérant. Les hôtes peuvent fournir leurs propres volumes via `collect`.
+
+Studio collecte les bornes des corps à intervalle simulé configurable ; les
+prochains calculs consomment ce même service natif. Contrôles, persistance, rapport
+et calque du dernier échantillon utilisent le même runner GUI/headless. Les routes
+actives ne sont pas automatiquement remplacées : arbitrage/hystérésis des replans
+et réservations exécutées restent à raccorder sous PLAN-001. Les corps non
+sphériques doivent être enveloppés conservativement pour les réservations. Leur
+certificat concerne des segments temporels linéaires et ne certifie ni le terrain
+ni une courbe qui s’en écarte.
+
+Les 16 refus high-level du corpus `undulating` sont corrigés aux quotas inchangés :
+96/96 demandes initiales/éditées, deux directions, sans hausse des anciens coûts.
+[Preuves](../test/benchmarks/reports/congestion-recovery-20260923/README.md).
 
 Le scheduler de départ différé n'est pas CBS, LPA*, D* Lite ou un flow field.
 Ces algorithmes et leurs consommateurs restent des lots distincts dans
-[remaining.md](../remaining.md#planification-avancée--plan-001-demande-du-21-septembre-2026).
+[remaining.md](../remaining.md#planification-avancee).

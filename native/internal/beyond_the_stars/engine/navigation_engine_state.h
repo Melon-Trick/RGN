@@ -64,6 +64,7 @@ struct AgentRuntime {
     NavigationRequestSettings requestSettings;
     runtime_detail::DestinationQueue destinations;
     Vec3 lastPosition{};
+    bool hasObservation{};
     foundation_detail::AtomicSharedPtr<AsyncRequestState> asyncRequest{nullptr};
     bool pendingRepath{};
 };

@@ -21,6 +21,7 @@
   "native/include/beyond_the_stars/native_api.h: #define BTS_QUERY_POLICY_SETTINGS_INIT {sizeof(BtsQueryPolicySettings), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, NULL, NULL, NULL, NULL}",
   "native/include/beyond_the_stars/native_api.h: #define BTS_RESERVATION_CONFLICT_INIT {sizeof(BtsReservationConflict), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: #define BTS_RESERVATION_INFO_INIT {sizeof(BtsReservationInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}",
+  "native/include/beyond_the_stars/native_api.h: #define BTS_RESERVATION_SAMPLE_INIT {sizeof(BtsReservationSample), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, {0, 0, 0}, {0, 0, 0}, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: #define BTS_RESOLUTION_INFO_INIT {sizeof(BtsResolutionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsErrorInfo), BTS_NATIVE_STRUCT_VERSION_1, BTS_NAVIGATION_SUCCESS, {0}}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsGroundDebugLink), BTS_NATIVE_STRUCT_VERSION_1, {0, 0, 0}, {0, 0, 0}, 0, 0, 0, 0}",

@@ -94,6 +94,38 @@ public final class Congestion extends NativeResource {
             }
         });
     }
+    /** Publishes a complete traffic frame atomically; absent identities disappear immediately.
+     * Repeated identities retain native filtering. Rejection preserves the previous frame.
+     * @param stamp world or provider identity
+     * @param seconds absolute simulation time
+     * @param observations complete frame; each timestamp must equal seconds
+     * @return this source
+     */
+    public Congestion collect(
+            TrajectoryConstraintStamp stamp, double seconds, List<CongestionObservation> observations) {
+        Objects.requireNonNull(stamp);
+        var rows = List.copyOf(observations);
+        if (rows.size() > capacity) throw new IllegalArgumentException("Traffic frame exceeds capacity");
+        return withBorrowedHandle(value -> {
+            try (var arena = Arena.ofConfined()) {
+                var data = rows.isEmpty()
+                        ? MemorySegment.NULL
+                        : arena.allocate(Math.multiplyExact(rows.size(), NativeAbi.CongestionObservation.SIZE), 8);
+                for (int i = 0; i < rows.size(); ++i) {
+                    var row = rows.get(i);
+                    long at = (long) i * NativeAbi.CongestionObservation.SIZE;
+                    data.set(JAVA_LONG, at + NativeAbi.CongestionObservation.ID, row.id());
+                    NativeMemory.writeBounds(data, at + NativeAbi.CongestionObservation.BOUNDS, row.bounds());
+                    data.set(JAVA_FLOAT, at + NativeAbi.CongestionObservation.PRESSURE, row.pressure());
+                    data.set(JAVA_DOUBLE, at + NativeAbi.CongestionObservation.SECONDS, row.seconds());
+                }
+                nativeFunctions()
+                        .congestionCollect(
+                                value, stamp.domain(), stamp.source(), stamp.revision(), seconds, data, rows.size());
+                return this;
+            }
+        });
+    }
     /** Captures costs at the current clock. Refresh this identity before new planning batches.
      * @return independently owned native policy */
     public RetainedQueryPolicy capture() {

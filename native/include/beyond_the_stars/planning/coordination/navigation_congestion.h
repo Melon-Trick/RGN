@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <memory>
 #include <shared_mutex>
+#include <span>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -81,6 +82,12 @@ public:
     /// EWMA + deadband bound changes to repeated observations; expiry prevents ghost traffic.
     /// An older observation or an exhausted capacity is refused without dropping an entry.
     [[nodiscard]] bool observe(std::uint64_t id, Aabb bounds, float pressure);
+    /// Atomically replaces a complete body/region observation frame. Missing identities disappear
+    /// immediately; repeated identities retain EWMA/deadband filtering. All timestamps must equal
+    /// seconds. Invalid, duplicate or oversized inputs preserve the clock, stamp and old capture.
+    [[nodiscard]] bool collect(TrajectoryConstraintStamp stamp,
+                               double seconds,
+                               std::span<const NavigationCongestionObservation> observations);
     [[nodiscard]] std::shared_ptr<const NavigationQueryPolicy>
     capture(std::shared_ptr<const NavigationQueryPolicy> base = {}) const;
     [[nodiscard]] std::vector<NavigationCongestionObservation> observations() const;

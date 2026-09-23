@@ -18,6 +18,11 @@
 #include <beyond_the_stars/navigation/surface/surface_query_capabilities.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/planning/core/query_capabilities.h>
+
+#include <cstdint>
+
+#include "beyond_the_stars/navigation/foundation/memory/budget_allocator.h"
+#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/ground/ground_query_capabilities.h>
 #endif
@@ -143,6 +148,37 @@ bool NavigationEngine::setCongestion(std::shared_ptr<const NavigationCongestion>
             && (congestion->scope() != CongestionScope::world || !congestion->capture())))
         return false;
     std::scoped_lock lock(implementation_->operationMutex);
+    implementation_->congestion = std::move(congestion);
+    return true;
+}
+
+bool NavigationEngine::collectCongestion(std::shared_ptr<NavigationCongestion> congestion,
+                                         TrajectoryConstraintStamp stamp,
+                                         double seconds,
+                                         float padding,
+                                         float pressure) {
+    if (!implementation_ || !congestion || congestion->scope() != CongestionScope::world
+        || !std::isfinite(padding) || padding < 0 || !std::isfinite(pressure) || pressure < 0)
+        return false;
+    std::scoped_lock lock(implementation_->operationMutex);
+    foundation_detail::BudgetVector<NavigationCongestionObservation> observations{
+        implementation_->registryMemory.get()};
+    observations.reserve(implementation_->liveAgents.size());
+    for (const auto agent : implementation_->liveAgents) {
+        const auto binding = implementation_->agents.resolve(agent);
+        if (!binding || !binding->runtime || !binding->runtime->hasObservation)
+            continue;
+        const auto& runtime = *binding->runtime;
+        const float radius = runtime.settings.body.radius + padding;
+        const Vec3 extent{radius, radius, radius};
+        const auto id = (static_cast<std::uint64_t>(agent.generation()) << 32U) | agent.index();
+        observations.push_back({id,
+                                {runtime.lastPosition - extent, runtime.lastPosition + extent},
+                                pressure,
+                                seconds});
+    }
+    if (!congestion->collect(stamp, seconds, observations))
+        return false;
     implementation_->congestion = std::move(congestion);
     return true;
 }

@@ -11,6 +11,7 @@
 #include <memory>
 #include <mutex>
 #include <shared_mutex>
+#include <span>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -136,6 +137,51 @@ bool NavigationCongestion::observe(std::uint64_t id, Aabb bounds, float pressure
             return false;
         observations_.insert(found, {id, bounds, pressure, seconds_});
     }
+    invalidateCapture();
+    return true;
+}
+bool NavigationCongestion::collect(TrajectoryConstraintStamp stamp,
+                                   double seconds,
+                                   std::span<const NavigationCongestionObservation> observations) {
+    if (observations.size() > settings_.maximumObservations || !stamp.domain.valid()
+        || !std::isfinite(seconds))
+        return false;
+    // Prepare and validate outside the publication lock. Rejection cannot partially update traffic.
+    std::vector<NavigationCongestionObservation> prepared(observations.begin(), observations.end());
+    std::ranges::sort(prepared, {}, &NavigationCongestionObservation::id);
+    std::uint64_t previousId{};
+    for (const auto& observation : prepared) {
+        if (observation.id == 0 || observation.id == previousId || !observation.bounds.valid()
+            || !std::isfinite(observation.pressure) || observation.pressure < 0
+            || observation.seconds != seconds)
+            return false;
+        previousId = observation.id;
+    }
+    std::unique_lock lock(mutex_);
+    if (seconds < seconds_
+        || (stamp.domain == stamp_.domain && stamp.source == stamp_.source
+            && stamp.revision < stamp_.revision)
+        || (stamp != stamp_ && epoch_->load() == std::numeric_limits<std::uint64_t>::max()))
+        return false;
+    auto previous = observations_.begin();
+    for (auto& observation : prepared) {
+        observation.pressure = std::min(observation.pressure, settings_.maximumPenalty);
+        while (previous != observations_.end() && previous->id < observation.id)
+            ++previous;
+        if (stamp == stamp_ && previous != observations_.end() && previous->id == observation.id
+            && seconds - previous->seconds < settings_.expirySeconds) {
+            const float pressure = decayed(*previous, seconds, settings_);
+            observation.pressure =
+                std::abs(observation.pressure - pressure) <= settings_.deadband
+                    ? pressure
+                    : std::lerp(pressure, observation.pressure, settings_.blendFactor);
+        }
+    }
+    if (stamp != stamp_)
+        ++*epoch_;
+    observations_.swap(prepared);
+    stamp_ = stamp;
+    seconds_ = seconds;
     invalidateCapture();
     return true;
 }

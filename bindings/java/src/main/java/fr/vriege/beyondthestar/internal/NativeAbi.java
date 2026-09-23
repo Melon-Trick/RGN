@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.76. */
+/** Canonical 64-bit memory contract for native ABI 1.78. */
 public final class NativeAbi {
     public static final class ObservationSettings {
         public static final int SIZE = 24;
@@ -205,6 +205,32 @@ public final class NativeAbi {
         public static final long DEADBAND = 36;
         public static final long MAXIMUM_PENALTY = 40;
         public static final long SCOPE = 44;
+    }
+
+    public static final class ReservationRequest {
+        private ReservationRequest() {}
+
+        public static final int SIZE = 32;
+        public static final long AGENT = 0;
+        public static final long RADIUS = 8;
+        public static final long RESERVED = 12;
+        public static final long POINTS = 16;
+        public static final long POINT_COUNT = 24;
+    }
+
+    public static final class ReservationSample {
+        private ReservationSample() {}
+
+        public static final int SIZE = 56;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long STATUS = 8;
+        public static final long RESERVED = 12;
+        public static final long POSITION = 16;
+        public static final long VELOCITY = 28;
+        public static final long NEXT_SECONDS = 40;
+        public static final long RADIUS = 48;
+        public static final long RESERVED2 = 52;
     }
 
     public static final class ReservationSettings {
@@ -1420,7 +1446,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3592;
+        public static final int NATIVE_API = 3632;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1752,6 +1778,11 @@ public final class NativeAbi {
         public static final long FORMATION_COPY_ASSIGNMENTS = 3568;
         public static final long ENGINE_SET_CONGESTION = 3576;
         public static final long ENGINE_AGENT_CREATE_CONFIGURED = 3584;
+        public static final long CONGESTION_COLLECT = 3592;
+        public static final long ENGINE_COLLECT_CONGESTION = 3600;
+        public static final long RESERVATIONS_RESERVE_ALL = 3608;
+        public static final long RESERVATIONS_SAMPLE = 3616;
+        public static final long RESERVATIONS_CHECK_STEP = 3624;
         public static final long MAPF_CREATE = 3424;
         public static final long MAPF_DESTROY = 3432;
         public static final long MAPF_ADD = 3440;
@@ -2955,6 +2986,27 @@ public final class NativeAbi {
                         "BtsNavigationObservationSettings.replan_interval_seconds",
                         ObservationSettings.REPLAN_INTERVAL_SECONDS),
                 entry("BtsNativeApi.engine_set_congestion", Api.ENGINE_SET_CONGESTION),
+                entry("BtsNativeApi.congestion_collect", Api.CONGESTION_COLLECT),
+                entry("BtsNativeApi.engine_collect_congestion", Api.ENGINE_COLLECT_CONGESTION),
+                entry("BtsNativeApi.reservations_reserve_all", Api.RESERVATIONS_RESERVE_ALL),
+                entry("BtsNativeApi.reservations_sample", Api.RESERVATIONS_SAMPLE),
+                entry("BtsNativeApi.reservations_check_step", Api.RESERVATIONS_CHECK_STEP),
+                entry("BtsReservationSample.size", ReservationSample.SIZE),
+                entry("BtsReservationSample.struct_size", ReservationSample.STRUCT_SIZE),
+                entry("BtsReservationSample.struct_version", ReservationSample.STRUCT_VERSION),
+                entry("BtsReservationSample.status", ReservationSample.STATUS),
+                entry("BtsReservationSample.reserved", ReservationSample.RESERVED),
+                entry("BtsReservationSample.position", ReservationSample.POSITION),
+                entry("BtsReservationSample.velocity", ReservationSample.VELOCITY),
+                entry("BtsReservationSample.next_seconds", ReservationSample.NEXT_SECONDS),
+                entry("BtsReservationSample.radius", ReservationSample.RADIUS),
+                entry("BtsReservationSample.reserved2", ReservationSample.RESERVED2),
+                entry("BtsReservationRequest.size", ReservationRequest.SIZE),
+                entry("BtsReservationRequest.agent", ReservationRequest.AGENT),
+                entry("BtsReservationRequest.radius", ReservationRequest.RADIUS),
+                entry("BtsReservationRequest.reserved", ReservationRequest.RESERVED),
+                entry("BtsReservationRequest.points", ReservationRequest.POINTS),
+                entry("BtsReservationRequest.point_count", ReservationRequest.POINT_COUNT),
                 entry("BtsNativeApi.formation_create", Api.FORMATION_CREATE),
                 entry("BtsNativeApi.formation_destroy", Api.FORMATION_DESTROY),
                 entry("BtsNativeApi.formation_frame", Api.FORMATION_FRAME),

@@ -42,6 +42,7 @@ import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeResource;
@@ -76,6 +77,34 @@ public final class NavigationEngine extends NativeResource {
                 });
             return this;
         });
+    }
+
+    /** Collects observed live agents and attaches the resulting native traffic snapshot.
+     * Call once per frame after observing every agent. Unobserved and destroyed agents are absent.
+     * @param source world-scoped source, initialized atomically by this call
+     * @param stamp authoritative world identity and generation
+     * @param seconds absolute simulation time
+     * @param padding additional influence around each agent radius
+     * @param pressure added traversal cost per world unit and agent
+     * @return this engine
+     */
+    public NavigationEngine collectCongestion(
+            Congestion source, TrajectoryConstraintStamp stamp, double seconds, float padding, float pressure) {
+        Objects.requireNonNull(source);
+        Objects.requireNonNull(stamp);
+        return withBorrowedHandle(engine -> source.borrow(nativeFunctions(), congestion -> {
+            nativeFunctions()
+                    .engineCollectCongestion(
+                            engine,
+                            congestion,
+                            stamp.domain(),
+                            stamp.source(),
+                            stamp.revision(),
+                            seconds,
+                            padding,
+                            pressure);
+            return this;
+        }));
     }
 
     /** Returns controls for host-executed native actions.

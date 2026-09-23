@@ -206,6 +206,7 @@ NavigationStartResult NavigationEngine::navigateThrough(NavigationEngineAgentHan
             static_cast<void>(previous->cancel());
         binding->runtime->asyncRequest.store({});
         binding->runtime->lastPosition = currentPosition;
+        binding->runtime->hasObservation = true;
         binding->runtime->requestSettings = std::move(preparedSettings);
         binding->runtime->pendingRepath = false;
         binding->runtime->destinations.swap(preparedDestinations);
@@ -268,6 +269,7 @@ NavigationEngine::navigateThroughAsync(NavigationEngineAgentHandle agent,
     binding->runtime->requestSettings = std::move(preparedSettings);
     binding->runtime->destinations.swap(preparedDestinations);
     binding->runtime->lastPosition = currentPosition;
+    binding->runtime->hasObservation = true;
     binding->runtime->pendingRepath = false;
     if (previous && !previous->ready())
         static_cast<void>(previous->cancel());
@@ -332,6 +334,7 @@ NavigationEngineFrame NavigationEngine::update(NavigationEngineAgentHandle agent
         return failedFrame(agent, "unknown or stale navigation agent");
     if (binding->runtime) {
         binding->runtime->lastPosition = state.position;
+        binding->runtime->hasObservation = true;
         const auto request = binding->runtime->asyncRequest.load();
         if (request) {
             if (!request->ready() || request->state() != NavigationEngineRequestState::succeeded) {

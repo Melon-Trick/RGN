@@ -83,8 +83,8 @@ inline bool verifyCongestion(const beyond_the_stars::INavigationProvider& provid
     const auto expectedRoute = engine.route(*agent);
     auto attached = std::make_shared<NavigationCongestion>(
         NavigationCongestionSettings{}.appliesTo(CongestionScope::world));
-    if (!attached->advance(stamp, 0) || !attached->observe(1, provider.bounds(), 2)
-        || !engine.setCongestion(attached))
+    const NavigationCongestionObservation collected{1, provider.bounds(), 2, 0};
+    if (!attached->collect(stamp, 0, {&collected, 1}) || !engine.setCongestion(attached))
         throw std::runtime_error("congestion engine attachment");
     query.pathfinding.customPolicy(nullptr);
     const auto actualStart = engine.navigate(*agent, start, goal, query);

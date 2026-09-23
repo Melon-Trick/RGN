@@ -73,6 +73,16 @@ public:
     /// Hosts supply observations and advance the clock/world stamp on authoritative mutations.
     /// This changes routing costs only: it neither reserves space nor replaces local avoidance.
     [[nodiscard]] bool setCongestion(std::shared_ptr<const NavigationCongestion> congestion);
+    /// Publish one complete traffic frame from the last accepted positions of live agents, then
+    /// attach that source. Call once after observing all agents, using absolute simulation time.
+    /// Unobserved/destroyed agents are absent. Each influence box is centred on the navigation
+    /// anchor, with radius + padding on every axis; pressure is added cost per world unit/body.
+    /// This is a routing influence, not a collision body or a reservation. Refusal is atomic.
+    [[nodiscard]] bool collectCongestion(std::shared_ptr<NavigationCongestion> congestion,
+                                         TrajectoryConstraintStamp stamp,
+                                         double seconds,
+                                         float padding = 0,
+                                         float pressure = 1);
 
     /// Configure locally, then validate/publish once. A throwing callback publishes nothing here.
     /// Callbacks must not mutate this engine themselves and must not retain setup references.

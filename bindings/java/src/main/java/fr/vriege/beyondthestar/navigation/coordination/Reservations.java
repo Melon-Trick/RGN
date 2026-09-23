@@ -2,6 +2,7 @@ package fr.vriege.beyondthestar.navigation.coordination;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
@@ -23,10 +24,12 @@ import java.util.function.BiConsumer;
 @SuppressWarnings("exports")
 public final class Reservations extends NativeResource {
     private final long maximumPoints;
+    private final long maximumAgents;
 
-    private Reservations(NativeFunctions functions, MemorySegment handle, long maximumPoints) {
+    private Reservations(NativeFunctions functions, MemorySegment handle, long maximumPoints, long maximumAgents) {
         super(functions, handle);
         this.maximumPoints = maximumPoints;
+        this.maximumAgents = maximumAgents;
     }
     /**
      * Infrastructure factory.
@@ -50,7 +53,7 @@ public final class Reservations extends NativeResource {
                     functions.reservationsCreate(settings, output);
                     return output.get(ADDRESS, 0);
                 },
-                handle -> new Reservations(functions, handle, config.maximumPoints()),
+                handle -> new Reservations(functions, handle, config.maximumPoints(), config.maximumAgents()),
                 functions::reservationsDestroy);
     }
 
@@ -96,6 +99,101 @@ public final class Reservations extends NativeResource {
     public ReservationConflict reserve(long revision, long agent, float radius, List<TimedPoint> points) {
         return evaluate(revision, agent, radius, points, 1).conflict();
     }
+
+    /** Atomically replaces an entire group, checking new schedules against one another and
+     * untouched reservations. Failure preserves every old reservation.
+     * @param revision current world generation
+     * @param requests complete schedules for the identities to replace
+     * @return native admission or conflict
+     */
+    public ReservationConflict reserveAll(long revision, List<ReservationRequest> requests) {
+        var copy = List.copyOf(requests);
+        return withBorrowedHandle(value -> {
+            try (var arena = Arena.ofConfined()) {
+                var input = arena.allocate(
+                        copy.size() > maximumAgents
+                                ? 1
+                                : Math.max(
+                                        1L, Math.multiplyExact((long) copy.size(), NativeAbi.ReservationRequest.SIZE)),
+                        8);
+                long total = 0;
+                if (copy.size() <= maximumAgents) {
+                    for (var request : copy)
+                        total = Math.addExact(total, request.points().size());
+                    for (int i = 0; i < copy.size(); ++i) {
+                        var request = copy.get(i);
+                        long at = (long) i * NativeAbi.ReservationRequest.SIZE;
+                        input.set(JAVA_LONG, at + NativeAbi.ReservationRequest.AGENT, request.agent());
+                        input.set(JAVA_FLOAT, at + NativeAbi.ReservationRequest.RADIUS, request.radius());
+                        // Oversized groups reach native admission without allocating their payload.
+                        var points = total > maximumPoints ? input : NativeTimedPoints.write(arena, request.points());
+                        input.set(ADDRESS, at + NativeAbi.ReservationRequest.POINTS, points);
+                        input.set(
+                                JAVA_LONG,
+                                at + NativeAbi.ReservationRequest.POINT_COUNT,
+                                request.points().size());
+                    }
+                }
+                var output = NativeMemory.structure(arena, NativeAbi.ReservationConflict.SIZE);
+                nativeFunctions().reservationsReserveAll(value, revision, input, copy.size(), output);
+                return readConflict(output);
+            }
+        });
+    }
+
+    private static ReservationConflict readConflict(MemorySegment output) {
+        return new ReservationConflict(
+                ReservationStatus.fromNative(output.get(JAVA_INT, NativeAbi.ReservationConflict.STATUS)),
+                output.get(JAVA_LONG, NativeAbi.ReservationConflict.OTHER_AGENT),
+                output.get(JAVA_DOUBLE, NativeAbi.ReservationConflict.SECONDS));
+    }
+    /** Samples the published linear schedule, including waits. Missing, expired, future and
+     * stale schedules are refused.
+     * @param revision current world generation
+     * @param agent reservation owner
+     * @param seconds absolute simulation time
+     * @return native schedule sample or refusal */
+    public ReservationSample sample(long revision, long agent, double seconds) {
+        return withBorrowedHandle(value -> {
+            try (var arena = Arena.ofConfined()) {
+                var output = NativeMemory.structure(arena, NativeAbi.ReservationSample.SIZE);
+                nativeFunctions().reservationsSample(value, revision, agent, seconds, output);
+                return new ReservationSample(
+                        ReservationStatus.fromNative(output.get(JAVA_INT, NativeAbi.ReservationSample.STATUS)),
+                        NativeMemory.readVec3(output, NativeAbi.ReservationSample.POSITION),
+                        NativeMemory.readVec3(output, NativeAbi.ReservationSample.VELOCITY),
+                        output.get(JAVA_DOUBLE, NativeAbi.ReservationSample.NEXT_SECONDS),
+                        output.get(JAVA_FLOAT, NativeAbi.ReservationSample.RADIUS));
+            }
+        });
+    }
+    /** Checks a proposed constant-velocity spherical step against the owner's entire reserved
+     * tube, including intermediate schedule knots. Reserved radius minus actual radius is
+     * the allowed tracking error. Terrain and acceleration require independent validation.
+     * @param revision current world generation
+     * @param agent reservation owner
+     * @param radius actual conservative body sphere
+     * @param from observed step start
+     * @param to proposed step end
+     * @return refusal or success; conflict owner zero denotes a witnessed tracking violation */
+    public ReservationConflict checkStep(long revision, long agent, float radius, TimedPoint from, TimedPoint to) {
+        return withBorrowedHandle(value -> {
+            try (var arena = Arena.ofConfined()) {
+                var points = NativeTimedPoints.write(arena, List.of(from, to));
+                var output = NativeMemory.structure(arena, NativeAbi.ReservationConflict.SIZE);
+                nativeFunctions()
+                        .reservationsCheckStep(
+                                value,
+                                revision,
+                                agent,
+                                radius,
+                                points,
+                                points.asSlice(NativeAbi.TimedPoint.SIZE),
+                                output);
+                return readConflict(output);
+            }
+        });
+    }
     /** Read-only check; a writer can change admission before reserve.
      *
      * @param revision generation
@@ -129,18 +227,7 @@ public final class Reservations extends NativeResource {
         int count = requested > maximumPoints ? requested : copy.size();
         return withBorrowedHandle(value -> {
             try (var arena = Arena.ofConfined()) {
-                var input = arena.allocate(Math.max(1L, (long) copy.size() * NativeAbi.TimedPoint.SIZE), 8);
-                for (int i = 0; i < copy.size(); ++i) {
-                    long offset = (long) i * NativeAbi.TimedPoint.SIZE;
-                    NativeMemory.writeVec3(
-                            input,
-                            offset + NativeAbi.TimedPoint.POSITION,
-                            copy.get(i).position());
-                    input.set(
-                            JAVA_DOUBLE,
-                            offset + NativeAbi.TimedPoint.SECONDS,
-                            copy.get(i).seconds());
-                }
+                var input = NativeTimedPoints.write(arena, copy);
                 var output = NativeMemory.structure(arena, NativeAbi.ReservationConflict.SIZE);
                 double delay = 0;
                 long attempts = 0;
@@ -171,10 +258,7 @@ public final class Reservations extends NativeResource {
                 } else if (operation == 1)
                     nativeFunctions().reservationsReserve(value, revision, agent, radius, input, count, output);
                 else nativeFunctions().reservationsCheck(value, revision, agent, radius, input, count, output);
-                var conflict = new ReservationConflict(
-                        ReservationStatus.fromNative(output.get(JAVA_INT, NativeAbi.ReservationConflict.STATUS)),
-                        output.get(JAVA_LONG, NativeAbi.ReservationConflict.OTHER_AGENT),
-                        output.get(JAVA_DOUBLE, NativeAbi.ReservationConflict.SECONDS));
+                var conflict = readConflict(output);
                 return new ReservationSchedule(conflict, delay, attempts, schedule);
             }
         });

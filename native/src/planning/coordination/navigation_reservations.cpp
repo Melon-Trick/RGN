@@ -1,10 +1,12 @@
 #include <beyond_the_stars/planning/coordination/continuous_reservation_collision.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <limits>
 #include <mutex>
 #include <optional>
@@ -128,6 +130,56 @@ void NavigationReservations::commitLocked(std::uint64_t agent,
     }
     pointCount_ += points.size();
 }
+NavigationReservationConflict
+NavigationReservations::reserveAll(std::uint64_t revision,
+                                   std::span<const NavigationReservationRequest> requests) {
+    std::unique_lock lock(mutex_);
+    if (revision == 0 || revision != revision_)
+        return {ReservationStatus::stale};
+    if (requests.size() > settings_.maximumAgents)
+        return {ReservationStatus::budgetExceeded};
+    if (requests.empty())
+        return {};
+    std::vector<std::uint64_t> identities;
+    identities.reserve(requests.size());
+    std::size_t points{};
+    for (const auto& request : requests) {
+        if (request.points.size() > settings_.maximumPoints - points)
+            return {ReservationStatus::budgetExceeded};
+        if (request.agent == 0 || !std::isfinite(request.radius) || request.radius < 0
+            || !validPoints(request.points, seconds_))
+            return {ReservationStatus::invalidRequest};
+        points += request.points.size();
+        identities.push_back(request.agent);
+    }
+    std::ranges::sort(identities);
+    if (std::adjacent_find(identities.begin(), identities.end()) != identities.end())
+        return {ReservationStatus::invalidRequest};
+    // Own the entire candidate before publication. The extra copy is bounded by the existing
+    // retained-point limit; unlike sequential reserve(), no partial group can become visible.
+    NavigationReservations candidate(settings_);
+    candidate.revision_ = revision_;
+    candidate.seconds_ = seconds_;
+    candidate.reservations_ = reservations_;
+    candidate.pointCount_ = pointCount_;
+    for (const auto id : identities) {
+        const auto old = candidate.reservations_.find(id);
+        if (old != candidate.reservations_.end()) {
+            candidate.pointCount_ -= old->second.points.size();
+            candidate.reservations_.erase(old);
+        }
+    }
+    for (const auto& request : requests) {
+        const auto result =
+            candidate.checkLocked(revision, request.agent, request.radius, request.points);
+        if (result.status != ReservationStatus::success)
+            return result;
+        candidate.commitLocked(request.agent, request.radius, request.points);
+    }
+    reservations_.swap(candidate.reservations_);
+    pointCount_ = candidate.pointCount_;
+    return {};
+}
 NavigationReservationSchedule
 NavigationReservations::schedule(std::uint64_t revision,
                                  std::uint64_t agent,
@@ -184,5 +236,89 @@ ReservationStatus NavigationReservations::release(std::uint64_t revision, std::u
 NavigationReservationInfo NavigationReservations::info() const {
     std::shared_lock lock(mutex_);
     return {revision_, seconds_, reservations_.size(), pointCount_};
+}
+NavigationReservationSample
+NavigationReservations::sample(std::uint64_t revision, std::uint64_t agent, double seconds) const {
+    std::shared_lock lock(mutex_);
+    if (revision == 0 || revision != revision_)
+        return {ReservationStatus::stale};
+    const auto found = reservations_.find(agent);
+    if (found == reservations_.end() || !std::isfinite(seconds) || seconds < seconds_
+        || seconds < found->second.points.front().seconds
+        || seconds > found->second.points.back().seconds)
+        return {};
+    const auto& points = found->second.points;
+    const auto next =
+        std::upper_bound(points.begin(), points.end(), seconds, [](double t, const auto& point) {
+            return t < point.seconds;
+        });
+    if (next == points.end())
+        return {
+            ReservationStatus::success, points.back().position, {}, seconds, found->second.radius};
+    const auto& previous = *std::prev(next);
+    const auto position = coordination_detail::position(previous, *next, seconds);
+    const double duration = next->seconds - previous.seconds;
+    const Vec3 velocity{static_cast<float>((static_cast<double>(next->position.x)
+                                            - static_cast<double>(previous.position.x))
+                                           / duration),
+                        static_cast<float>((static_cast<double>(next->position.y)
+                                            - static_cast<double>(previous.position.y))
+                                           / duration),
+                        static_cast<float>((static_cast<double>(next->position.z)
+                                            - static_cast<double>(previous.position.z))
+                                           / duration)};
+    if (!velocity.finite())
+        return {};
+    return {ReservationStatus::success,
+            {static_cast<float>(position[0]),
+             static_cast<float>(position[1]),
+             static_cast<float>(position[2])},
+            velocity,
+            next->seconds,
+            found->second.radius};
+}
+NavigationReservationConflict NavigationReservations::checkStep(std::uint64_t revision,
+                                                                std::uint64_t agent,
+                                                                float radius,
+                                                                NavigationTimedPoint from,
+                                                                NavigationTimedPoint to) const {
+    std::shared_lock lock(mutex_);
+    if (revision == 0 || revision != revision_)
+        return {ReservationStatus::stale};
+    const std::array step{from, to};
+    const auto found = reservations_.find(agent);
+    if (found == reservations_.end() || !std::isfinite(radius) || radius < 0
+        || !validPoints(step, seconds_) || from.seconds < found->second.points.front().seconds
+        || to.seconds > found->second.points.back().seconds)
+        return {ReservationStatus::invalidRequest};
+    const double margin = static_cast<double>(found->second.radius) - static_cast<double>(radius);
+    if (margin < 0)
+        return {ReservationStatus::conflict, 0, from.seconds};
+    const auto& points = found->second.points;
+    auto next = std::upper_bound(points.begin(),
+                                 points.end(),
+                                 from.seconds,
+                                 [](double t, const auto& point) { return t < point.seconds; });
+    for (; next != points.end(); ++next) {
+        const auto& previous = *std::prev(next);
+        const double begin = std::max(from.seconds, previous.seconds);
+        const double end = std::min(to.seconds, next->seconds);
+        for (const double time : {begin, end}) {
+            const auto actual = coordination_detail::position(from, to, time);
+            const auto expected = coordination_detail::position(previous, *next, time);
+            double distanceSquared{};
+            for (std::size_t axis = 0; axis < 3; ++axis) {
+                const double offset = actual[axis] - expected[axis];
+                distanceSquared += offset * offset;
+            }
+            if (distanceSquared > margin * margin)
+                return {ReservationStatus::conflict, 0, time};
+        }
+        // Squared separation is convex on each pair of linear segments: checking its interval
+        // endpoints bounds the whole step, unlike checking only the observed frame endpoints.
+        if (end == to.seconds)
+            return {};
+    }
+    return {ReservationStatus::invalidRequest};
 }
 } // namespace beyond_the_stars

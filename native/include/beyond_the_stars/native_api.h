@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 77,
+    BTS_NATIVE_ABI_VERSION_MINOR = 78,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4406,6 +4406,24 @@ typedef struct BtsTimedPoint {
     uint32_t reserved;
     double seconds;
 } BtsTimedPoint;
+/** ABI 1.78. Borrowed schedule for atomic group publication; reserved must be zero. */
+typedef struct BtsReservationRequest {
+    uint64_t agent;
+    float radius;
+    uint32_t reserved;
+    const BtsTimedPoint* points;
+    uint64_t point_count;
+} BtsReservationRequest;
+/** ABI 1.78. Linear schedule sample; velocity is right-continuous, zero at the final knot. */
+typedef struct BtsReservationSample {
+    uint32_t struct_size, struct_version;
+    uint32_t status, reserved;
+    BtsVec3 position, velocity;
+    double next_seconds;
+    float radius;
+    uint32_t reserved2;
+} BtsReservationSample;
+#define BTS_RESERVATION_SAMPLE_INIT {sizeof(BtsReservationSample), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, {0, 0, 0}, {0, 0, 0}, 0, 0, 0}
 typedef struct BtsCongestionObservation {
     uint64_t id;
     BtsAabb bounds;
@@ -4435,6 +4453,14 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_congestion_cre
  * Applies when a request begins planning; does not trigger replanning existing routes. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_set_congestion(BtsNavigationEngine* engine, const BtsCongestion* congestion);
+/** ABI 1.78. Atomic complete observation frame; timestamps must equal seconds. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_congestion_collect(
+    BtsCongestion*, uint64_t domain, uint64_t source, uint64_t revision, double seconds,
+    const BtsCongestionObservation*, uint64_t count);
+/** ABI 1.78. Collect last accepted Engine agent anchors and attach the world-scoped source. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_collect_congestion(
+    BtsNavigationEngine*, BtsCongestion*, uint64_t domain, uint64_t source, uint64_t revision,
+    double seconds, float padding, float pressure);
 BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_congestion_destroy(BtsCongestion* value);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_congestion_advance(BtsCongestion* value, uint64_t domain, uint64_t source, uint64_t revision, double seconds);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_congestion_observe(BtsCongestion* value, uint64_t id, const BtsAabb* bounds, float pressure);
@@ -4445,6 +4471,12 @@ BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_reservations_destroy(BtsReser
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_advance(BtsReservations* value, uint64_t revision, double seconds, uint32_t* status);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_release(BtsReservations* value, uint64_t revision, uint64_t agent, uint32_t* status);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_check(BtsReservations* value, uint64_t revision, uint64_t agent, float radius, const BtsTimedPoint* points, uint64_t count, BtsReservationConflict* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_reserve_all(BtsReservations*, uint64_t revision, const BtsReservationRequest*, uint64_t count, BtsReservationConflict*);
+/** ABI 1.78. Sample a published schedule, or check the entire proposed linear step against its tube.
+ * check_step uses reserved radius minus actual radius as tracking tolerance. A conflict with
+ * other_agent zero is a witnessed tracking violation, not an earliest inter-agent collision. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_sample(const BtsReservations*, uint64_t revision, uint64_t agent, double seconds, BtsReservationSample*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_check_step(const BtsReservations*, uint64_t revision, uint64_t agent, float radius, const BtsTimedPoint* from, const BtsTimedPoint* to, BtsReservationConflict*);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_reserve(BtsReservations* value, uint64_t revision, uint64_t agent, float radius, const BtsTimedPoint* points, uint64_t count, BtsReservationConflict* output);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_info(const BtsReservations* value, BtsReservationInfo* output);
 
@@ -5566,6 +5598,11 @@ typedef struct BtsNativeApi {
         const BtsMovementControllerSettings*,
         const BtsNavigationObservationSettings*,
         BtsNavigationEngineHandle*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* congestion_collect)(BtsCongestion*, uint64_t, uint64_t, uint64_t, double, const BtsCongestionObservation*, uint64_t);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_collect_congestion)(BtsNavigationEngine*, BtsCongestion*, uint64_t, uint64_t, uint64_t, double, float, float);
+    BtsNavigationStatus(BTS_NATIVE_CALL* reservations_reserve_all)(BtsReservations*, uint64_t, const BtsReservationRequest*, uint64_t, BtsReservationConflict*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* reservations_sample)(const BtsReservations*, uint64_t, uint64_t, double, BtsReservationSample*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* reservations_check_step)(const BtsReservations*, uint64_t, uint64_t, float, const BtsTimedPoint*, const BtsTimedPoint*, BtsReservationConflict*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.
