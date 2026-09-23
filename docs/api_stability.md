@@ -1,3 +1,11 @@
+## ABI 1.75 — Congestion dans les requêtes Engine
+
+`engine_set_congestion` est ajouté à l’offset 3 576 : **444 entrées**, table de
+**3 584 octets** sur 64 bits. Les offsets et structures antérieurs sont conservés.
+L’Engine retient le service après destruction du handle C/Java. Le détachement
+utilise NULL ; le refus d’une source locale/non initialisée conserve l’ancienne.
+[Contrat et durée de vie](navigation_coordination.md#raccordement-au-moteur).
+
 ## ABI 1.74 — Formations
 
 Dix fonctions ajoutées aux offsets 3 496 à 3 568 : **443 entrées**, table de

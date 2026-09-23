@@ -50,6 +50,42 @@ try (var traffic = sdk.congestion(c -> c.scope(CongestionScope.WORLD)
 correspondants sont `NavigationCongestionSettings{}.appliesTo(...).capacity(...)
 .halfLife(...).expiry(...).blend(...).hysteresis(...).penalty(...)`.
 
+## Raccordement au moteur
+
+Depuis l’ABI **1.75**, `NavigationEngine::setCongestion(source)` et
+`engine.congestion(source)` en Java retiennent un service initialisé de portée
+`WORLD`. Chaque début de planification capture les observations au temps de
+simulation fourni par l’hôte : requêtes synchrones, workers asynchrones, étapes
+suivantes et recalculs automatiques passent par la même composition native.
+La capture conserve la politique personnalisée de la requête comme base.
+
+```java
+try (var traffic = sdk.congestion(c -> c.scope(CongestionScope.WORLD)
+        .maximumObservations(256).halfLifeSeconds(2).expirySeconds(10))) {
+    traffic.advance(worldStamp, simulationSeconds);
+    traffic.observe(doorId, doorBounds, pressure);
+    engine.congestion(traffic);
+    agent.navigate(start, goal);
+    // Les prochains navigate / navigateAsync capturent les observations mises à jour.
+}
+engine.congestion(null); // Désactive la source pour les prochaines requêtes.
+```
+
+En C++, partager un `std::shared_ptr<NavigationCongestion>` et vérifier le booléen
+renvoyé par `setCongestion`. En C : `bts_navigation_engine_set_congestion`.
+L’Engine conserve la propriété native après fermeture du handle hôte. Le refus
+d’une source non initialisée ou limitée à un provider préserve la précédente.
+Le réglage ne provoque pas un recalcul des routes déjà publiées. Un travail en
+file prend la source présente lorsqu’il commence sa planification ; un travail
+déjà préparé conserve sa capture. Une liste d’observations vide conserve les
+raccourcis et le cache ordinaires du provider, sans politique vide supplémentaire.
+
+L’hôte reste responsable des observations, du temps et du stamp de monde lors
+des mutations. Ce raccordement ne produit pas encore de densité depuis les corps,
+ne détecte pas seul les bouchons et n’exécute aucun horaire réservé. Les sources
+actives créent une nouvelle identité de politique à chaque capture ; la
+mutualisation des captures inchangées entre requêtes reste une optimisation future.
+
 ## Réservations et départ différé
 
 `NavigationReservations` / `Reservations` réserve des trajectoires linéaires
@@ -94,7 +130,8 @@ Les budgets ne constituent pas encore une admission mémoire globale de l'Engine
 
 ## Limites suivies
 
-Ces services sont autonomes. La production automatique des observations par les
+La congestion est raccordée aux requêtes Engine ; les réservations restent
+autonomes. La production automatique des observations par les
 foules, les arbitrages durables de priorité, les détours spatiaux, le raccordement
 au temps réel du contrôleur Engine et les contrôles/rapports Studio restent ouverts
 dans PLAN-001. Les corps non sphériques doivent être enveloppés conservativement.

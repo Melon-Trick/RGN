@@ -1604,3 +1604,19 @@ Les nouveaux cas réussis sont des obligations de régression et l’ancienne
 version échoue avec ces obligations. L’index retient les contraintes rencontrées
 pendant la requête et reste borné par le plafond des nœuds CBS ; la mémoire
 transversale en octets demeure ouverte. [Preuves](test/benchmarks/reports/cbs-dedup-20260922/README.md).
+
+### PLAN-001 / ARCH-001 — congestion Engine, 23 septembre 2026
+
+Une source WORLD initialisée peut être attachée en C++/C/Java. La capture commune
+aux demandes synchrones, asynchrones et recalculs compose la politique hôte sans
+la réinjecter dans les réglages des demandes suivantes. L’expiration restaure
+les optimisations ordinaires au lieu de conserver une politique vide. La durée
+de vie native est indépendante du handle C/Java ; une attache refusée conserve
+l’ancienne source. Replays Ground monolithique/streaming du corpus édité et inversé
+comparés à une politique hôte indépendante ; les refus historiques sont conservés.
+
+Restent : collecte de densité depuis les corps, replans déclenchés par congestion,
+mutualisation des captures inchangées, arbitrage/hystérésis de choix de route,
+horaires physiques des réservations et contrôles/persistance/rapports Studio.
+Le stamp et l’horloge restent fournis par l’hôte. Une route weighted validée ne
+prouve ni absence de bouchon ni respect d’un horaire. [Preuves](test/benchmarks/reports/engine-congestion-20260923/README.md).

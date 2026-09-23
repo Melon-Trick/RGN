@@ -4453,3 +4453,19 @@ soit l’ordre d’insertion. L’index conserve aussi les sous-problèmes épui
 et refuse les duplications avant de consommer un nouveau nœud ou de recalculer
 un chemin. Le plafond existant s’applique aux ensembles distincts.
 [Régression externe avant/après](test/benchmarks/reports/cbs-dedup-20260922/README.md).
+
+### Capture de congestion par Engine — PLAN-001, 23 septembre 2026
+
+L’Engine retient le service existant au lieu de recopier son algorithme. Une seule
+préparation compose la capture avec la politique de requête pour sync, async et
+replan. La configuration originale conserve uniquement la politique hôte, évitant
+l’empilement de pénalités aux recalculs. Une source vide conserve le chemin rapide
+sans politique et ses identités de cache. L’observation de vide est synchronisée ;
+une mise à jour ultérieure est prise en compte par une prochaine demande.
+
+Le choix porte sur les coûts au début de planification, pas sur une boucle de
+replan à chaque changement de pression. Le monde et son horloge restent sous
+l’autorité de l’hôte. Raccorder ensuite collecte, hystérésis de routes et Studio,
+puis les horaires aux contrôleurs physiques. Aucune conversion arbitraire d’un
+chemin en temps constants ne certifierait l’exécution des sauts/courbes/attentes.
+[Validation et limites](test/benchmarks/reports/engine-congestion-20260923/README.md).

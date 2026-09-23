@@ -154,3 +154,11 @@ exposent neuf réglages, agents, slots, matrice de coûts et copie des résultat
 Parité : 443 fonctions et 38 configurations. Les corps aux cibles sont vérifiés ;
 chemins fins, largeur terrain, exécution, contrôles/persistance/rapports/vues
 Engine/Studio restent ouverts sous ARCH-001. [Contrat](formations.md).
+
+### Congestion Engine — 23 septembre 2026
+
+La même capture compose coûts hôtes et congestion pour les requêtes synchrones,
+asynchrones et les recalculs. C++/C ABI 1.75/Java partagent la durée de vie retenue
+et le détachement. Le garde couvre 444 fonctions et 38 configurations. La collecte
+automatique depuis les corps, les réservations exécutées et les consommateurs
+Studio restent ouverts ; ce lot ne ferme ni ARCH-001 ni PLAN-001.
