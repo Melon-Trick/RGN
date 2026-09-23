@@ -4561,3 +4561,23 @@ C++/C/Java ; le branchement physique doit ajouter les contraintes terrain et
 cinématiques et arrêter/replanifier le groupe en cas de déviation.
 
 [Contrats du lot](test/benchmarks/reports/traffic-runtime-20260923/README.md).
+
+### Consommation des réservations — PLAN-001, 23 septembre 2026
+
+Contrôler le déplacement après le calcul du contrôleur ordinaire, jamais en
+remplaçant ses dérivées pour rejoindre artificiellement un horaire. Partager
+`checkStep` avec le service autonome pour vérifier tout l’intervalle et ses
+ruptures. Le centre de la sphère enveloppante est fourni par l’hôte avec un
+écart fixe à l’ancre ; il ne dépend pas d’une convention de pieds ou de pelvis.
+
+Conserver la réservation après erreur, annulation et destruction logique :
+aucune de ces opérations ne prouve l’absence du corps physique. Le contrôle
+s’exécute avant publication de la commande, et les routes à actions sont refusées
+avant activation d’un exécuteur. Les identités sont exclusives au sein du service.
+L’hôte sérialise horloge, publication et application des commandes, et préserve
+l’unicité des propriétaires entre services.
+
+Prochain lot : produire des horaires compatibles avec la dynamique réelle,
+organiser attentes/freinages et récupération coordonnée, puis raccorder ces
+consommateurs au runner Studio commun au GUI/headless. L’incrémental fin, les
+flow fields, les formations/CBS physiques et le GPU restent distincts de ce garde.

@@ -155,6 +155,65 @@ indépendamment ; interpoler des points ne constitue pas une simulation physique
 
 ## Limites suivies
 
+### Contrôle d’exécution Engine — ABI 1.79
+
+`NavigationReservationExecution` raccorde une réservation au contrôleur natif.
+Le contrôle conserve les commandes ordinaires, avec leurs limites d’accélération,
+de jerk et leur vérification du terrain. Avant publication de la commande, il
+vérifie le déplacement `position + vitesse * dt` sur **tout** l’intervalle réservé.
+Il inclut la position observée au début : une déviation de l’hôte est donc refusée.
+
+```cpp
+auto agent = engine.agent([&](auto& a) {
+    a.flight().radius(.3F).reservations(NavigationReservationExecution{}
+        .source(reservations).owner(worldRevision, reservationId)
+        .body(1.F, {0, 0, .9F}));
+});
+// Publier auparavant un horaire réalisable, pour le centre de cette sphère.
+// Une seule avance de l’horloge, puis les update() de tous les agents du groupe.
+const auto advanced = reservations->advance(worldRevision, now);
+const auto frame = engine.update(*agent, observed, dt);
+```
+
+```java
+var agent = engine.agent(a -> a.flight().radius(.3F).reservations(
+    ReservationExecution.of(reservations, worldRevision, reservationId)
+        .body(1, new Vec3(0, 0, .9F))));
+reservations.advance(worldRevision, now);
+var frame = agent.update(observed, dt);
+```
+
+Le rayon est celui d’une **sphère enveloppant le corps**, pas simplement le rayon
+du chemin. Son centre est l’ancre plus un décalage fixe dans le repère du monde.
+La table peut réserver un rayon supérieur pour autoriser une erreur de suivi.
+Le moteur retient la table après fermeture du handle C/Java. La même identité ne
+peut pas être attachée à deux agents d’un service ; l’hôte préserve aussi cette
+unicité entre moteurs distincts.
+
+Un refus termine la requête avec une commande invalide ;
+`reservationExecutionStatus()` distingue conflit, réservation absente/hors durée
+et génération périmée. Avant le premier contrôle d’une nouvelle requête, aucun
+résultat n’est disponible. Un refus, une arrivée ou la destruction de l’agent
+ne libèrent **pas** la réservation : le corps physique ne disparaît pas.
+Le détachement explicite utilise `setReservationExecution(agent, std::nullopt)`
+en C++, une table NULL en C et `agent.withoutReservations()` en Java.
+
+Ce contrôle ne recale pas les horaires. Un départ différé incompatible avec le
+contrôleur est refusé ; la commande n’est ni accélérée ni téléportée pour rattraper
+le créneau. Les routes à plusieurs segments/actions et `noLocomotion` sont
+explicitement refusés. L’arrêt physique après refus, la génération d’horaires
+réalisables, leur remplacement coordonné et le raccordement Studio restent
+ouverts. Sérialiser publication de la table, mises à jour et application des
+commandes ; une modification concurrente ultérieure ne peut pas révoquer une
+commande déjà retournée. L’hôte avance la génération après mutation du monde.
+
+Le test natif rejoue un vol complet sous réservation et compare exactement
+vitesse, accélération et jerk avec le contrôleur ordinaire. Le corpus externe
+compare aussi le premier pas des routes exécutables, dans les deux directions
+et après édition ; il distingue les routes que le contrôleur refuse déjà.
+
+### Autres consommateurs
+
 Une source réutilise sa capture tant que les observations, l'horloge et la
 politique composée ne changent pas. Le cache est borné à une capture ; sans
 politique hôte il la conserve entre appels, avec une politique hôte il ne retient

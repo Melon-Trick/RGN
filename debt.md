@@ -1712,3 +1712,38 @@ supplémentaire passe ; elle ne résout pas la cause du premier écart. Aucun
 seuil modifié ni rejeu candidat jusqu’au vert. Les vingt autres comparatifs
 ne sont pas validés par ce lot.
 [Preuves](test/benchmarks/reports/traffic-runtime-20260923/README.md).
+
+### PLAN-001 / ARCH-001 — contrôle d’exécution Engine, 23 septembre 2026
+
+L’ABI 1.79 raccorde les commandes ordinaires Engine aux tubes réservés : sphère
+corporelle/décalage configurables, propriété retenue, identités exclusives dans le
+service et statut du dernier contrôle. Les chaînes C++/Java exposent le réglage ;
+le garde couvre 452 entrées et 40 configurations. Aucun succès n’est déclaré
+avant le premier contrôle. Refus, annulation et destruction ne libèrent pas
+l’occupation. Les actions/multiples segments et `noLocomotion` sont refusés.
+
+Windows : 176/176 contrats fonctionnels, suite Java complète, 5/5 contrats du
+profil minimal et clang-tidy ciblé. Un vol reproduit les 148 commandes natives
+avec les mêmes vitesse/accélération/jerk ; le premier pas des routes externes
+exécutables est comparé, avec classement des refus préexistants et des actions
+non supportées. L’arrivée à la tolérance conserve une vitesse de 0,398 m/s dans
+cette fixture : ce lot ne certifie pas un arrêt physique. Les oscillations du
+freinage sont celles de la référence et restent à examiner sous KIN-001.
+
+Le recalage temporel, les attentes/freinages physiques, la récupération coordonnée,
+les actions et le consommateur Studio restent ouverts. Incrémental fin/flow fields,
+formations/CBS physiques et GPU restent aussi ouverts.
+[Preuves et périmètre](test/benchmarks/reports/reservation-execution-20260923/README.md).
+
+### REG-002 — pic streaming confirmé, 23 septembre 2026
+
+Le lot précédent ne clôt pas le diagnostic temporel. La nouvelle campagne passe
+20/21 contrats de benchmark ; `ground-streaming` atteint 329,531 ms au plafond
+inchangé de 320 ms. Les 21 comparaisons temporelles globales ne sont donc pas
+exécutées. Un seul diagnostic indépendant de huit paires avec contrôle référence
+mesure 211,4135 / 212,5205 ms de médiane (référence/candidat), mais conserve un pic
+candidat à 325,912 ms. Les contrôles médians passent ; le plafond reste refusé.
+Le benchmark appelle directement GroundNavigationStream, sans agent Engine ni
+réservation ; sa source et ses seuils sont inchangés. La cause du pic n’est pas
+établie, aucune mesure n’est supprimée et aucun rejeu jusqu’au vert n’est admis.
+[Rapports bruts](test/benchmarks/reports/reservation-execution-20260923/README.md).

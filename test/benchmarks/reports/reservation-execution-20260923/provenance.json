@@ -1,0 +1,138 @@
+{
+  "implementation_commit": "0a852555aae62153096390bbdbd9e64d681026e1",
+  "campaign_base": "653e08e3",
+  "reference_commit": "441c3faa4078ad1d3e95e114dcd9fd730608aebd",
+  "note": "Campaign ran on the dirty worktree. Native implementation is committed in implementation_commit; test-only body fixture was rebuilt before candidate functional tests. Final Java offset test and declaration-mutation guard were also run separately after that campaign. No threshold or benchmark workload was changed.",
+  "sources": {
+    "bindings/java/README.md": {
+      "sha256": "ce8b301d8111b4b46508e4e46f0248caf8cd6d82889dec53f0cde1f0c16e28c7",
+      "sha256_lf": "79f69d2534173996c6c3a87aa5500dcef9c9fdf94e80b9962df6e6f1f658583b"
+    },
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java": {
+      "sha256": "2641fbcc66ba3e84f94459a9b3a9673f48e8e1ca245e149c05d6fc0a93a391bb",
+      "sha256_lf": "2641fbcc66ba3e84f94459a9b3a9673f48e8e1ca245e149c05d6fc0a93a391bb"
+    },
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java": {
+      "sha256": "dfac491d5314f2b4d546fea13e5d37d4b014456767725f50338a3a38b487b505",
+      "sha256_lf": "dfac491d5314f2b4d546fea13e5d37d4b014456767725f50338a3a38b487b505"
+    },
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeReservation.java": {
+      "sha256": "f6976a76982f1f9fa400f0e1b06cf6f2583a0696691896b03de5f74ae8654643",
+      "sha256_lf": "f6976a76982f1f9fa400f0e1b06cf6f2583a0696691896b03de5f74ae8654643"
+    },
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/coordination/ReservationExecution.java": {
+      "sha256": "dd9e9b6c06c1cf928c1cf27625f44f2ff4326030765229782a30fe7f1180d0e1",
+      "sha256_lf": "dd9e9b6c06c1cf928c1cf27625f44f2ff4326030765229782a30fe7f1180d0e1"
+    },
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/coordination/Reservations.java": {
+      "sha256": "0c52c29f60b96d8e5b0532c149d209b0abab4892420b17248e636eadd88ca330",
+      "sha256_lf": "0c52c29f60b96d8e5b0532c149d209b0abab4892420b17248e636eadd88ca330"
+    },
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationAgentSetup.java": {
+      "sha256": "9823a647d39c9e0b635cc055b2af0b22d5ce91d611435089401d0b92f644f34c",
+      "sha256_lf": "9823a647d39c9e0b635cc055b2af0b22d5ce91d611435089401d0b92f644f34c"
+    },
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngine.java": {
+      "sha256": "ae009c0cbf4ba5ad788715f6bbf82e9b0f109b52dcd4bc810bef20c924a5f096",
+      "sha256_lf": "ae009c0cbf4ba5ad788715f6bbf82e9b0f109b52dcd4bc810bef20c924a5f096"
+    },
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/engine/NavigationEngineAgent.java": {
+      "sha256": "ede445e030c4c6a30074033fb98fd47edb7a4ed33bdbd4998ca3f50dd710f92d",
+      "sha256_lf": "ede445e030c4c6a30074033fb98fd47edb7a4ed33bdbd4998ca3f50dd710f92d"
+    },
+    "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaCoordinationTest.java": {
+      "sha256": "6d11dd979f5b3cf81bd15209fcb5720685b98f9216babedeae4d06079b662e1f",
+      "sha256_lf": "6d11dd979f5b3cf81bd15209fcb5720685b98f9216babedeae4d06079b662e1f"
+    },
+    "native/abi/native_api_1.exports": {
+      "sha256": "209535a2d48efb6a9f5d2e57a966d7a4fb8e8cbbe586e16ff89772e4353f72ea",
+      "sha256_lf": "715049c0fa253cd519f8a280a2c4af50919bb10ec60fb3c273dbb15b2e9c3929"
+    },
+    "native/include/beyond_the_stars/engine/agents/navigation_reservation_execution.h": {
+      "sha256": "4da02b0947c5d60d352588a55850f2b88b427848793a9c7655f91254280db9b4",
+      "sha256_lf": "4da02b0947c5d60d352588a55850f2b88b427848793a9c7655f91254280db9b4"
+    },
+    "native/include/beyond_the_stars/engine/configuration/navigation_agent_setup.h": {
+      "sha256": "6b3ca6c9b7879add662274b1c6f02ce02b0977de0c1422ff32d595edc8f1a259",
+      "sha256_lf": "a82c73f5e0b11899f0fc2edc1ebe086aef175e5fda8a72ecb23f9a26237282ce"
+    },
+    "native/include/beyond_the_stars/engine/navigation_engine.h": {
+      "sha256": "9ad3b6ea23fe89946781cefec8ae2c2e0bdc03be5bc118c2cb01661239ddb76e",
+      "sha256_lf": "303abb0bcddbe078737a70457e70fe4d6b1547f669601b27ed6cb9d150aadcab"
+    },
+    "native/include/beyond_the_stars/engine/session/navigation_service.h": {
+      "sha256": "f1064cd254584aecdc637b293f3803174a3d3f76c938eefd1e4828ed3c447131",
+      "sha256_lf": "89ac530ad5b957205fd6680d10fd54767f669e01faed3268da5f2bc03444c23b"
+    },
+    "native/include/beyond_the_stars/native_api.h": {
+      "sha256": "90281301c89e871a32427e6759be374de6f9174c7bd32bdd2d86a1269cae2307",
+      "sha256_lf": "13f682625864fcb24cb38c42ec8b8b19822e1d4f1defcba09fc0133b46c7bb38"
+    },
+    "native/internal/beyond_the_stars/engine/session/navigation_service_state.h": {
+      "sha256": "08d7e5a9aeb203ba4a6681e4a8154f5f7a8bd1b7018343d43ee2d6ec04c62cb8",
+      "sha256_lf": "2a392604b83ff168eba3be0190e4dd7e9442c020389b1f2623b572e9d0dd825b"
+    },
+    "native/src/engine/navigation_engine_agents.cpp": {
+      "sha256": "6d858673d65f641df254b68656d6c518532aa01fdf6c634e5f17a2e4dbbf5086",
+      "sha256_lf": "37bc11b6e07337aeefd9b6a33f2069c6ce082865f7c94eac334f34a88f87c3e1"
+    },
+    "native/src/engine/navigation_engine_setup.cpp": {
+      "sha256": "acf643218efa39d2dac0bddb8a22bde23c6d1a7b81caf9b4d7f1199fac609e26",
+      "sha256_lf": "ef3d06fe9f99d10b3bf3f419cc97842e9a32ad420abf043c26a9381884ca02e8"
+    },
+    "native/src/engine/session/navigation_service.cpp": {
+      "sha256": "73a091bc67de72623ae6657757368ea91b4d56a8b4de05744ab4911f28166010",
+      "sha256_lf": "546788eec98455446fe95a1ec3905307dd25a206e96e4cdd1f98c20994399922"
+    },
+    "native/src/ffi/native_api_coordination.cpp": {
+      "sha256": "a8e6ca959c695fe518c55a9fc114eb125eaf5dfed8864ba5a7a10d86762d7d99",
+      "sha256_lf": "cc479b9c284d236f6aa07dcc01bdbdb4c49fe1b016ca4887d112f62d68fba23a"
+    },
+    "native/src/ffi/native_api_dispatch.cpp": {
+      "sha256": "265a3b02d1649619b9cddeac1238fb07ea71aa5e2f963afd44c4bca27ae860a2",
+      "sha256_lf": "80b7b4e566e1ed8e79648443fe712251d663cd699e4cb641b0ef48d1c92880fb"
+    },
+    "native/tests/CMakeLists.txt": {
+      "sha256": "f0588362f7e46d1631fb91c4c697be3e84ea17c27d8440ba6b5ac12ff87fbca2",
+      "sha256_lf": "52dd301cbb2f04e22442745c0c6f073faed756e9f2ce7ff7cb2bd7e8f1e5f98d"
+    },
+    "native/tests/coordination_path_support.h": {
+      "sha256": "85bcb449ace0f09d2247d54afd99479af7da2aca73df6c00b7dd00d10399dba7",
+      "sha256_lf": "9f4351aed5a79ae945fc3f1cc0411c077fca1339830d1f8ca8ce8f75e3a7ab49"
+    },
+    "native/tests/java_abi_layout.cpp": {
+      "sha256": "bce634984cc1041b6ca34d003f9589c08613bf1296af7fded4c0cc7ca17f1602",
+      "sha256_lf": "3c3ccd87012f6bc6146b926f2739307b1b7eada9f91a3c40f16a66e424dbb96f"
+    },
+    "native/tests/reservation_execution_tests.cpp": {
+      "sha256": "0e12e3a49e56a5fbedc4f9f465d067aef9accf63dbc420a9c3c74738d1431d51",
+      "sha256_lf": "c2936a6dac419a4ffddd86b20af377e1974eefa8c0df75c58da925a951a62140"
+    },
+    "tools/test/check_java_api_parity.py": {
+      "sha256": "5b876795d5fa85a9cad4d876c48d9a22becb02b0a2bc29187824b74110f011d9",
+      "sha256_lf": "e0dcd296f10216b91ab7452abfb8bb29b7c4a4b0e251b8588d4fddbe8796d593"
+    },
+    "tools/test/test_java_api_parity.py": {
+      "sha256": "61a5fe0a08a250a36c0d651eb3ec6d764478adba8d7a67b05b1ff2dda42f5cf4",
+      "sha256_lf": "61a5fe0a08a250a36c0d651eb3ec6d764478adba8d7a67b05b1ff2dda42f5cf4"
+    },
+    "tools/visualization/render_reservation_execution.py": {
+      "sha256": "579cbeb5dce1f843c24d59d3d1396fe6c57cd7bb89245620e5f07be979b2f736",
+      "sha256_lf": "579cbeb5dce1f843c24d59d3d1396fe6c57cd7bb89245620e5f07be979b2f736"
+    }
+  },
+  "binaries": {
+    "build/Windows/native-dev/native/libbeyond_the_stars_c.dll": {
+      "sha256": "bb822a60b98e92c0e3a9b8bfba1eac93ba1be17a86f5261ce93132af3610b5c0",
+      "sha256_lf": "1b8aaf93279ac28c4b32b4f7c4e4c8315b160f2ec83fd963945befbf6b57a297"
+    },
+    "build/Windows/native-dev/native/tests/beyond-the-stars.reservation-execution.exe": {
+      "sha256": "fcf7497763fe233104d3b7f48d88dd361947afea49ec9da0e925e68d3bfee60e",
+      "sha256_lf": "698147a6b0b097feaa29533d1b5d37121790f986a851afdc896e5c6861ec028e"
+    },
+    "build/Windows/native-dev/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe": {
+      "sha256": "95bec95b6bff1da2f40477d63fa8ae05987e00fa0cb83953a1a617def2c3e79d",
+      "sha256_lf": "688a83e1745f8f57dd492cac474e7922693e449c6b30855b829be37cf4f02e65"
+    }
+  }
+}

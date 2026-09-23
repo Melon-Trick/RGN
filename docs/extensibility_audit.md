@@ -200,3 +200,20 @@ horaires, adaptateurs fins incrémentaux/flow fields et formations/CBS. Une mét
 d’un agent soumis au terrain et à sa dynamique.
 
 [Contrats du lot](../test/benchmarks/reports/traffic-runtime-20260923/README.md).
+
+### Contrôle d’exécution Engine — ABI 1.79, 23 septembre 2026
+
+Le réglage `NavigationReservationExecution` est exposé dans les chaînes C++/Java,
+ainsi que par deux fonctions C. Les 452 entrées et 40 familles de configuration
+passent le garde déclaratif ; ses mutations détectent aussi la disparition d’un
+champ/d’un paramètre ou du setter de réservation. Les tests Java appellent le
+même moteur, avec propriété native de la source après fermeture du handle.
+Le résultat absent avant contrôle ne devient pas un succès implicite.
+
+Le contrôle refuse une commande hors de son intervalle réservé, une génération
+périmée, les actions et l’observation seule. Il conserve les dérivées du contrôleur
+et ne libère pas le volume occupé après refus. Le recalage d’horaires physiquement
+réalisables, l’arrêt/récupération du groupe et le consommateur Studio restent
+ouverts ; cette livraison ne clôture ni PLAN-001 ni ARCH-001.
+
+[Preuves du contrôle Engine](../test/benchmarks/reports/reservation-execution-20260923/README.md).

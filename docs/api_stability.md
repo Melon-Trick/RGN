@@ -1,3 +1,15 @@
+## ABI 1.79 — Contrôle des réservations dans Engine
+
+`engine_set_reservation_execution` et `engine_reservation_execution_status`
+sont ajoutés aux offsets **3 632** et **3 640** ; la table mesure **3 648 octets**
+sur 64 bits. Les layouts et offsets antérieurs restent inchangés. La source de
+réservations est retenue par propriété partagée native, indépendamment du handle
+C/Java. Le second appel réutilise `BtsReservationConflict` ; aucun nouveau layout
+de données n’est nécessaire. Le SDK Java requiert cette version et expose le
+réglage dans la configuration chaînée des agents.
+
+[Périmètre du contrôle](navigation_coordination.md#contrôle-dexécution-engine--abi-179).
+
 ## ABI 1.78 — Collecte du trafic et réservations de groupe
 
 `congestion_collect` et `engine_collect_congestion` sont ajoutés aux offsets

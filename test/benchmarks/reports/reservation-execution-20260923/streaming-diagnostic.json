@@ -1,0 +1,972 @@
+{
+  "passed": false,
+  "stages": [
+    {
+      "name": "warmup-ground-streaming-1-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 340.8812999841757,
+      "exit_code": 0
+    },
+    {
+      "name": "warmup-ground-streaming-1-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 322.41319998865947,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-1-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 322.34180002706125,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-1-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 315.73590001789853,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-1-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 317.4231000011787,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-2-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 354.5011999667622,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-2-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 369.29900001268834,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-2-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 360.08150002453476,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-3-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 370.8154000341892,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-3-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 462.4076999607496,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-3-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 417.8958000265993,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-4-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 331.94970001932234,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-4-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 328.9970000041649,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-4-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 335.7481000130065,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-5-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 327.2821999853477,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-5-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 337.5575999962166,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-5-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 336.61579998442903,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-6-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 318.3807999594137,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-6-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 325.8584000286646,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-6-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 326.1478000204079,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-7-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 329.58389999112114,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-7-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 326.273399987258,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-7-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 327.61780003784224,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-8-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 338.85979995829985,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-8-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 330.95430000685155,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-ground-streaming-8-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 319.27139998879284,
+      "exit_code": 0
+    }
+  ],
+  "purpose": "bounded-streaming-diagnostic-not-campaign-approval",
+  "timing_environment": {
+    "system": "Windows",
+    "release": "11",
+    "machine": "ARM64",
+    "processor": "ARMv8 (64-bit) Family 8 Model 1 Revision 201, Qualcomm Technologies Inc",
+    "logical_cpus": 8,
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:31:18) [MSC v.1943 64 bit (ARM64)]",
+    "clock": {
+      "implementation": "QueryPerformanceCounter()",
+      "monotonic": true,
+      "adjustable": false,
+      "resolution": 1e-07
+    }
+  },
+  "commands": {
+    "reference": [
+      "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+    ],
+    "candidate": [
+      "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.ground-streaming-benchmark.exe"
+    ]
+  },
+  "policy": {
+    "sha256": "b2194004841980ba3fab8a7af8d8dfcd1e63fb02bd4332e7ad51c0593edad6f1",
+    "effective": {
+      "version": 1,
+      "name": "native-common",
+      "systems": [
+        "Linux",
+        "Windows"
+      ],
+      "build": {
+        "configuration": "Release",
+        "required_cache": {
+          "BUILD_TESTING": "ON",
+          "BEYONDTHESTARS_NATIVE_BUILD_TESTS": "ON",
+          "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": "ON",
+          "BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS": "ON",
+          "BEYONDTHESTARS_ENABLE_PROFILING": "OFF"
+        },
+        "equal_cache": [
+          "CMAKE_C_COMPILER",
+          "CMAKE_CXX_COMPILER",
+          "CMAKE_C_FLAGS",
+          "CMAKE_C_FLAGS_RELEASE",
+          "CMAKE_CXX_FLAGS",
+          "CMAKE_CXX_FLAGS_RELEASE",
+          "CMAKE_EXE_LINKER_FLAGS",
+          "CMAKE_EXE_LINKER_FLAGS_RELEASE"
+        ],
+        "manifest": "native/benchmarks/benchmark-manifest-{configuration}.txt",
+        "additional_benchmarks": {
+          "link-publication": {
+            "from": "multi-domain",
+            "arguments": [
+              "--link-publication"
+            ]
+          }
+        }
+      },
+      "tests": {
+        "benchmark_pattern": "benchmark-contract",
+        "required_patterns": [
+          "benchmark-contract[.]"
+        ]
+      },
+      "protected_files": {
+        "baselines": [
+          "test/benchmarks/baselines/native/*.txt"
+        ],
+        "workloads": [
+          "native/benchmarks/*.cpp",
+          "native/benchmarks/*.h",
+          "native/benchmarks/*.hpp"
+        ]
+      },
+      "metrics": {
+        "timing_pattern": "(^|_)(ms|us|ns|seconds|time|speed|speedup|ratio|rate)(_|$)",
+        "resource_pattern": "(^|_)(allocations|allocated_bytes|retained_bytes|bytes)$"
+      },
+      "timing": {
+        "rounds": 8,
+        "warmups": 1,
+        "maximum_regression_percent": 10,
+        "jitter_ms": 5,
+        "reference_controls": true
+      },
+      "timeouts": {
+        "build": 1800,
+        "tests": 1800,
+        "benchmark": 180,
+        "check": 1800
+      },
+      "checks": {}
+    }
+  },
+  "binaries_sha256": {
+    "reference": "f3de3b1a83ad366ca88dc8de60bc280a7087a03d25f7279863883132e2f005f4",
+    "candidate": "95bec95b6bff1da2f40477d63fa8ae05987e00fa0cb83953a1a617def2c3e79d"
+  },
+  "benchmarks": {
+    "ground-streaming": {
+      "warmups": [
+        {
+          "reference": {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "26.3764",
+            "cold_partition_ms": "10.9981",
+            "cold_coarse_build_ms": "10.3209",
+            "cold_graph_publication_ms": "4.9256",
+            "refinement_ms": "23.8164",
+            "warm_sync_ms": "10.4271",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "19.458",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "208.42",
+            "query_average_ms": "6.51313",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          "candidate": {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "24.6154",
+            "cold_partition_ms": "11.0297",
+            "cold_coarse_build_ms": "9.0509",
+            "cold_graph_publication_ms": "4.4626",
+            "refinement_ms": "22.4147",
+            "warm_sync_ms": "10.484",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "18.5882",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "206.38",
+            "query_average_ms": "6.44937",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          }
+        }
+      ],
+      "samples": {
+        "reference": [
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "25.953",
+            "cold_partition_ms": "12.1781",
+            "cold_coarse_build_ms": "9.1352",
+            "cold_graph_publication_ms": "4.5387",
+            "refinement_ms": "22.2435",
+            "warm_sync_ms": "10.8545",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "20.5603",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "204.371",
+            "query_average_ms": "6.38661",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "26.8047",
+            "cold_partition_ms": "11.1568",
+            "cold_coarse_build_ms": "10.3449",
+            "cold_graph_publication_ms": "5.2391",
+            "refinement_ms": "24.9518",
+            "warm_sync_ms": "10.5921",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "21.7961",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "238.387",
+            "query_average_ms": "7.44961",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "28.0127",
+            "cold_partition_ms": "11.1308",
+            "cold_coarse_build_ms": "11.4391",
+            "cold_graph_publication_ms": "5.3645",
+            "refinement_ms": "32.9544",
+            "warm_sync_ms": "14.7886",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "22.6713",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "234.65",
+            "query_average_ms": "7.33282",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "28.3426",
+            "cold_partition_ms": "11.8986",
+            "cold_coarse_build_ms": "11.5675",
+            "cold_graph_publication_ms": "4.8104",
+            "refinement_ms": "24.441",
+            "warm_sync_ms": "10.2135",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "20.3197",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "212.348",
+            "query_average_ms": "6.63588",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "25.4377",
+            "cold_partition_ms": "11.3919",
+            "cold_coarse_build_ms": "8.9545",
+            "cold_graph_publication_ms": "5.0174",
+            "refinement_ms": "22.8477",
+            "warm_sync_ms": "10.5985",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "19.2142",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "212.648",
+            "query_average_ms": "6.64526",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "25.5118",
+            "cold_partition_ms": "10.7725",
+            "cold_coarse_build_ms": "9.9552",
+            "cold_graph_publication_ms": "4.727",
+            "refinement_ms": "24.6643",
+            "warm_sync_ms": "10.4049",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "20.9808",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "209.106",
+            "query_average_ms": "6.53456",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "27.727",
+            "cold_partition_ms": "11.9403",
+            "cold_coarse_build_ms": "10.7405",
+            "cold_graph_publication_ms": "4.9863",
+            "refinement_ms": "23.8158",
+            "warm_sync_ms": "11.2961",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "21.0094",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "210.479",
+            "query_average_ms": "6.57747",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "25.8859",
+            "cold_partition_ms": "11.3039",
+            "cold_coarse_build_ms": "9.7162",
+            "cold_graph_publication_ms": "4.803",
+            "refinement_ms": "22.8753",
+            "warm_sync_ms": "10.8295",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "19.0935",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "201.571",
+            "query_average_ms": "6.29908",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          }
+        ],
+        "candidate": [
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "25.6951",
+            "cold_partition_ms": "11.2922",
+            "cold_coarse_build_ms": "9.3621",
+            "cold_graph_publication_ms": "4.9725",
+            "refinement_ms": "21.9921",
+            "warm_sync_ms": "10.6182",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "19.6299",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "202.355",
+            "query_average_ms": "6.32358",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "29.1997",
+            "cold_partition_ms": "12.8318",
+            "cold_coarse_build_ms": "9.969",
+            "cold_graph_publication_ms": "6.3147",
+            "refinement_ms": "30.18",
+            "warm_sync_ms": "11.9202",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "25.4569",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "232.963",
+            "query_average_ms": "7.2801",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "32.6602",
+            "cold_partition_ms": "11.7718",
+            "cold_coarse_build_ms": "15.0998",
+            "cold_graph_publication_ms": "5.7078",
+            "refinement_ms": "27.5256",
+            "warm_sync_ms": "11.4879",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "19.3421",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "325.912",
+            "query_average_ms": "10.1847",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "25.3007",
+            "cold_partition_ms": "11.3548",
+            "cold_coarse_build_ms": "9.0165",
+            "cold_graph_publication_ms": "4.8676",
+            "refinement_ms": "25.1293",
+            "warm_sync_ms": "10.6995",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "20.2415",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "212.842",
+            "query_average_ms": "6.6513",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "27.5474",
+            "cold_partition_ms": "12.1733",
+            "cold_coarse_build_ms": "9.9882",
+            "cold_graph_publication_ms": "5.3096",
+            "refinement_ms": "22.9753",
+            "warm_sync_ms": "10.9506",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "19.7782",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "219.469",
+            "query_average_ms": "6.85839",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "26.1233",
+            "cold_partition_ms": "11.4167",
+            "cold_coarse_build_ms": "9.912",
+            "cold_graph_publication_ms": "4.743",
+            "refinement_ms": "22.0679",
+            "warm_sync_ms": "10.9751",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "20.0051",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "212.155",
+            "query_average_ms": "6.62984",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "26.3434",
+            "cold_partition_ms": "12.1193",
+            "cold_coarse_build_ms": "8.8801",
+            "cold_graph_publication_ms": "5.2847",
+            "refinement_ms": "22.1102",
+            "warm_sync_ms": "11.4186",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "20.8489",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "209.127",
+            "query_average_ms": "6.53523",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "26.344",
+            "cold_partition_ms": "11.6944",
+            "cold_coarse_build_ms": "9.9679",
+            "cold_graph_publication_ms": "4.6126",
+            "refinement_ms": "25.4513",
+            "warm_sync_ms": "11.2717",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "19.9073",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "212.199",
+            "query_average_ms": "6.63123",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          }
+        ],
+        "reference_control": [
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "24.4583",
+            "cold_partition_ms": "10.8031",
+            "cold_coarse_build_ms": "9.3815",
+            "cold_graph_publication_ms": "4.2144",
+            "refinement_ms": "22.1997",
+            "warm_sync_ms": "10.4365",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "18.7584",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "203.829",
+            "query_average_ms": "6.36967",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "25.1579",
+            "cold_partition_ms": "11.2433",
+            "cold_coarse_build_ms": "9.218",
+            "cold_graph_publication_ms": "4.6418",
+            "refinement_ms": "30.279",
+            "warm_sync_ms": "11.365",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "20.2505",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "229.658",
+            "query_average_ms": "7.17682",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "39.9671",
+            "cold_partition_ms": "11.7188",
+            "cold_coarse_build_ms": "22.5353",
+            "cold_graph_publication_ms": "5.6352",
+            "refinement_ms": "50.9549",
+            "warm_sync_ms": "11.5032",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "19.8737",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "226.484",
+            "query_average_ms": "7.07763",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "26.8416",
+            "cold_partition_ms": "10.97",
+            "cold_coarse_build_ms": "10.9355",
+            "cold_graph_publication_ms": "4.8773",
+            "refinement_ms": "23.8631",
+            "warm_sync_ms": "10.282",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "19.8691",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "210.982",
+            "query_average_ms": "6.5932",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "27.0327",
+            "cold_partition_ms": "12.2592",
+            "cold_coarse_build_ms": "9.4555",
+            "cold_graph_publication_ms": "5.2537",
+            "refinement_ms": "23.2493",
+            "warm_sync_ms": "11.3152",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "20.8133",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "213.667",
+            "query_average_ms": "6.6771",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "25.3727",
+            "cold_partition_ms": "11.5007",
+            "cold_coarse_build_ms": "8.8577",
+            "cold_graph_publication_ms": "4.9509",
+            "refinement_ms": "22.0107",
+            "warm_sync_ms": "10.2995",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "20.178",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "204.4",
+            "query_average_ms": "6.3875",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "26.4343",
+            "cold_partition_ms": "11.9303",
+            "cold_coarse_build_ms": "9.4647",
+            "cold_graph_publication_ms": "4.9776",
+            "refinement_ms": "25.5555",
+            "warm_sync_ms": "10.9996",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "20.03",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "208.402",
+            "query_average_ms": "6.51256",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          },
+          {
+            "triangles": "250000",
+            "tiles": "128",
+            "cold_publish_ms": "25.0505",
+            "cold_partition_ms": "11.3105",
+            "cold_coarse_build_ms": "8.6956",
+            "cold_graph_publication_ms": "4.9874",
+            "refinement_ms": "23.142",
+            "warm_sync_ms": "10.4277",
+            "warm_rebuilt_tiles": "0",
+            "dirty_sync_ms": "24.1115",
+            "dirty_rebuilt_tiles": "1",
+            "query_repetitions": "32",
+            "query_total_ms": "219.513",
+            "query_average_ms": "6.85979",
+            "path_points": "1140",
+            "query_checksum": "38496"
+          }
+        ]
+      },
+      "elapsed_ms": {
+        "reference": [
+          322.34180002706125,
+          360.08150002453476,
+          370.8154000341892,
+          335.7481000130065,
+          327.2821999853477,
+          326.1478000204079,
+          329.58389999112114,
+          319.27139998879284
+        ],
+        "candidate": [
+          315.73590001789853,
+          369.29900001268834,
+          462.4076999607496,
+          328.9970000041649,
+          337.5575999962166,
+          325.8584000286646,
+          326.273399987258,
+          330.95430000685155
+        ],
+        "reference_control": [
+          317.4231000011787,
+          354.5011999667622,
+          417.8958000265993,
+          331.94970001932234,
+          336.61579998442903,
+          318.3807999594137,
+          327.61780003784224,
+          338.85979995829985
+        ]
+      },
+      "checked_metrics": 7,
+      "timing": {
+        "passed": true,
+        "reference_median_ms": 328.4330499882344,
+        "candidate_median_ms": 329.9756500055082,
+        "maximum_allowed_median_ms": 361.2763549870579,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 319.27139998879284,
+            "median_ms": 328.4330499882344,
+            "max_ms": 370.8154000341892,
+            "median_absolute_deviation_ms": 6.703149992972612
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 315.73590001789853,
+            "median_ms": 329.9756500055082,
+            "max_ms": 462.4076999607496,
+            "median_absolute_deviation_ms": 5.849599983775988
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 317.4231000011787,
+            "median_ms": 334.2827500018757,
+            "max_ms": 417.8958000265993,
+            "median_absolute_deviation_ms": 11.283450003247708
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 328.4330499882344,
+            "candidate_median_ms": 334.2827500018757,
+            "maximum_allowed_median_ms": 361.2763549870579,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 334.2827500018757,
+            "candidate_median_ms": 328.4330499882344,
+            "maximum_allowed_median_ms": 367.7110250020633,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      },
+      "internal_timing": {
+        "passed": false,
+        "reference_median_ms": 211.4135,
+        "candidate_median_ms": 212.52050000000003,
+        "maximum_allowed_median_ms": 232.55485000000002,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 201.571,
+            "median_ms": 211.4135,
+            "max_ms": 238.387,
+            "median_absolute_deviation_ms": 4.674999999999997
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 202.355,
+            "median_ms": 212.52050000000003,
+            "max_ms": 325.912,
+            "median_absolute_deviation_ms": 5.170999999999992
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 203.829,
+            "median_ms": 212.3245,
+            "max_ms": 229.658,
+            "median_absolute_deviation_ms": 7.5565
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 211.4135,
+            "candidate_median_ms": 212.3245,
+            "maximum_allowed_median_ms": 232.55485000000002,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 212.3245,
+            "candidate_median_ms": 211.4135,
+            "maximum_allowed_median_ms": 233.55695000000003,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "ceiling_exceeded",
+        "metric": "query_total_ms",
+        "ceiling_ms": 320,
+        "ceiling_violations": [
+          {
+            "phase": "sample",
+            "role": "candidate",
+            "iteration": 3,
+            "value_ms": 325.912
+          }
+        ]
+      }
+    }
+  },
+  "diagnostic_passed": false
+}
