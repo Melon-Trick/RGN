@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <new>
@@ -35,6 +36,7 @@ namespace beyond_the_stars {
 namespace {
 using geometry_detail::distanceDouble;
 constexpr auto absent = std::numeric_limits<std::size_t>::max();
+constexpr std::size_t pairMergeConflicts = 8;
 using Failure = query_detail::QueryFailure;
 struct Move {
     std::size_t from{}, to{}, portal{absent}, begin{}, end{};
@@ -266,6 +268,25 @@ public:
                && !forbidden(
                    {node, node, absent, tick, settings.maximumTimeSteps}, agent, constraints);
     }
+    template <class Visit>
+    std::shared_ptr<const Plan>
+    retainPlan(std::size_t arrival, std::size_t goal, const Visit& reversed) {
+        auto count = settings.maximumTimeSteps - arrival;
+        reversed([&](const Move&) { ++count; });
+        if (count > retained->maximum - retained->used)
+            throw Failure(PathStatus::budgetExceeded);
+        auto plan = std::make_shared<Plan>();
+        plan->arrival = arrival;
+        plan->charge = count;
+        plan->retention = retained;
+        retained->used += count;
+        plan->moves.reserve(count);
+        reversed([&](const Move& move) { plan->moves.push_back(move); });
+        std::reverse(plan->moves.begin(), plan->moves.end());
+        for (auto tick = arrival; tick < settings.maximumTimeSteps; ++tick)
+            plan->moves.push_back({goal, goal, absent, tick, tick + 1});
+        return plan;
+    }
     std::shared_ptr<const Plan> path(std::size_t agent,
                                      const std::vector<Constraint>& constraints) {
         check();
@@ -301,27 +322,13 @@ public:
             open.pop();
             const auto state = states[current];
             if (state.node == goal && canHold(goal, state.tick, agent, constraints)) {
-                auto count = settings.maximumTimeSteps - state.tick;
-                for (auto i = current; states[i].parent != absent; i = states[i].parent)
-                    ++count;
-                if (count > retained->maximum - retained->used)
-                    throw Failure(PathStatus::budgetExceeded);
-                auto plan = std::make_shared<Plan>();
-                plan->arrival = state.tick;
-                plan->charge = count;
-                plan->retention = retained;
-                retained->used += count;
-                plan->moves.reserve(count);
-                for (auto i = current; states[i].parent != absent; i = states[i].parent) {
-                    const auto& child = states[i];
-                    const auto& parent = states[child.parent];
-                    plan->moves.push_back(
-                        {parent.node, child.node, child.portal, parent.tick, child.tick});
-                }
-                std::reverse(plan->moves.begin(), plan->moves.end());
-                for (auto t = state.tick; t < settings.maximumTimeSteps; ++t)
-                    plan->moves.push_back({goal, goal, absent, t, t + 1});
-                return plan;
+                return retainPlan(state.tick, goal, [&](const auto& emit) {
+                    for (auto i = current; states[i].parent != absent; i = states[i].parent) {
+                        const auto& child = states[i];
+                        const auto& parent = states[child.parent];
+                        emit(Move{parent.node, child.node, child.portal, parent.tick, child.tick});
+                    }
+                });
             }
             if (state.tick == settings.maximumTimeSteps)
                 continue;
@@ -363,6 +370,156 @@ public:
                 }
             }
         return result;
+    }
+    std::shared_ptr<TreeNode> pairSearch() {
+        // Merge-and-restart for a two-agent problem. Each state retains the motions
+        // currently in flight; only agents reaching a motion endpoint choose again.
+        // Charging complete motion durations makes g the sum of planned arrivals.
+        std::vector<std::vector<std::size_t>> incoming(snapshot.nodes.size());
+        for (std::size_t portal = 0; portal < snapshot.portals.size(); ++portal) {
+            check();
+            incoming[indices.at(snapshot.portals[portal].to)].push_back(portal);
+        }
+        std::array<std::vector<std::size_t>, 2> lowerBounds;
+        for (std::size_t agent = 0; agent < 2; ++agent) {
+            auto& lower = lowerBounds[agent];
+            lower.assign(snapshot.nodes.size(), absent);
+            using Entry = std::pair<std::size_t, std::size_t>;
+            std::priority_queue<Entry, std::vector<Entry>, std::greater<>> pending;
+            const auto goal = indices.at(agents[agent].goal);
+            lower[goal] = 0;
+            pending.emplace(0, goal);
+            while (!pending.empty()) {
+                check();
+                const auto [cost, node] = pending.top();
+                pending.pop();
+                if (lower[node] != cost)
+                    continue;
+                if (info.expandedStates >= settings.maximumExpansions)
+                    throw Failure(PathStatus::budgetExceeded);
+                ++info.expandedStates;
+                for (const auto portal : incoming[node]) {
+                    const auto from = indices.at(snapshot.portals[portal].from);
+                    const auto steps = duration({from, node, portal, 0, 0}, agent);
+                    if (steps <= settings.maximumTimeSteps - cost && cost + steps < lower[from]) {
+                        lower[from] = cost + steps;
+                        pending.emplace(cost + steps, from);
+                    }
+                }
+            }
+        }
+        struct State {
+            std::array<Move, 2> moves;
+            unsigned finished{};
+            std::size_t parent{absent};
+        };
+        using Key = std::array<std::size_t, 9>;
+        std::vector<State> states;
+        std::set<Key> discovered;
+        std::priority_queue<SearchEntry, std::vector<SearchEntry>, SearchGreater> open;
+        const auto add = [&](const State& state) {
+            const auto& a = state.moves[0];
+            const auto& b = state.moves[1];
+            const Key key{
+                a.from, a.portal, a.begin, a.end, b.from, b.portal, b.begin, b.end, state.finished};
+            if (discovered.contains(key))
+                return;
+            std::size_t cost{}, estimate{};
+            for (std::size_t agent = 0; agent < 2; ++agent) {
+                const auto& move = state.moves[agent];
+                if ((state.finished & (1U << agent)) != 0) {
+                    cost += move.begin;
+                    continue;
+                }
+                cost += move.end;
+                const auto lower = lowerBounds[agent][move.to];
+                if (lower > settings.maximumTimeSteps - move.end)
+                    return;
+                estimate += lower;
+            }
+            if (states.size() >= settings.maximumLowLevelStates)
+                throw Failure(PathStatus::budgetExceeded);
+            const auto index = states.size();
+            states.push_back(state);
+            discovered.insert(key);
+            open.push({cost + estimate, cost, index});
+        };
+        State initial;
+        for (std::size_t agent = 0; agent < 2; ++agent) {
+            const auto start = indices.at(agents[agent].start);
+            initial.moves[agent] = {start, start, absent, 0, 0};
+        }
+        add(initial);
+        std::array<std::vector<std::pair<Move, bool>>, 2> options;
+        while (!open.empty()) {
+            check();
+            if (info.expandedStates >= settings.maximumExpansions)
+                throw Failure(PathStatus::budgetExceeded);
+            ++info.expandedStates;
+            const auto current = open.top().index;
+            open.pop();
+            const auto state = states[current];
+            if (state.finished == 3) {
+                auto result = std::make_shared<TreeNode>();
+                for (std::size_t agent = 0; agent < 2; ++agent) {
+                    auto plan = retainPlan(
+                        state.moves[agent].begin,
+                        indices.at(agents[agent].goal),
+                        [&](const auto& emit) {
+                            for (auto i = current; states[i].parent != absent; i = states[i].parent)
+                                if ((states[i].finished & (1U << agent)) == 0
+                                    && states[i].moves[agent].end
+                                           != states[states[i].parent].moves[agent].end)
+                                    emit(states[i].moves[agent]);
+                        });
+                    result->cost += plan->arrival;
+                    result->plans.push_back(std::move(plan));
+                }
+                return result;
+            }
+            std::size_t tick = settings.maximumTimeSteps;
+            for (std::size_t agent = 0; agent < 2; ++agent)
+                if ((state.finished & (1U << agent)) == 0)
+                    tick = std::min(tick, state.moves[agent].end);
+            for (auto& choices : options)
+                choices.clear();
+            for (std::size_t agent = 0; agent < 2; ++agent) {
+                const auto& move = state.moves[agent];
+                const bool finished = (state.finished & (1U << agent)) != 0;
+                if (finished || move.end > tick) {
+                    options[agent].emplace_back(move, finished);
+                    continue;
+                }
+                if (move.to == indices.at(agents[agent].goal))
+                    options[agent].emplace_back(
+                        Move{move.to, move.to, absent, tick, settings.maximumTimeSteps}, true);
+                if (tick == settings.maximumTimeSteps)
+                    continue;
+                const auto next = [&](std::size_t portal, std::size_t to) {
+                    Move candidate{move.to, to, portal, tick, 0};
+                    const auto steps = portal == absent ? 1 : duration(candidate, agent);
+                    if (steps <= settings.maximumTimeSteps - tick) {
+                        candidate.end = tick + steps;
+                        options[agent].emplace_back(candidate, false);
+                    }
+                };
+                for (const auto portal : outgoing[move.to]) {
+                    check();
+                    next(portal, indices.at(snapshot.portals[portal].to));
+                }
+                next(absent, move.to);
+            }
+            for (const auto& a : options[0])
+                for (const auto& b : options[1]) {
+                    check();
+                    if (!collide(a.first, 0, b.first, 1))
+                        add({{a.first, b.first},
+                             static_cast<unsigned>(a.second)
+                                 | (static_cast<unsigned>(b.second) << 1U),
+                             current});
+                }
+        }
+        return {};
     }
     NavigationMapfResult run(const NavigationConnectivityGraph& graph) {
         prepare(graph);
@@ -424,6 +581,20 @@ public:
                 return result;
             }
             ++info.conflicts;
+            if (agents.size() == 2 && info.conflicts == pairMergeConflicts) {
+                if (info.highLevelNodes >= settings.maximumHighLevelNodes)
+                    throw Failure(PathStatus::budgetExceeded);
+                ++info.highLevelNodes;
+                // Retire the tree before admitting the merged search. Expansion counters
+                // are cumulative; the joint state table uses the same low-level quota.
+                open = {};
+                current.reset();
+                auto merged = pairSearch();
+                if (!merged)
+                    throw Failure(PathStatus::noPath);
+                open.push(std::move(merged));
+                continue;
+            }
             // Disjoint split: either the selected move occurs, or it does not.
             // A positive move constrains every other body, including goal holds.
             for (bool positive : {false, true}) {

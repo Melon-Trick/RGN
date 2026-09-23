@@ -117,6 +117,8 @@ struct NavigationMapfResult {
 /// Minimizes sum of final arrival ticks within the finite horizon. Spheres hold their
 /// goals until the horizon. This certifies mutual separation of these schedules only;
 /// fine terrain clearance, acceleration and domain action execution need an adapter.
+/// Two-agent jobs merge after repeated conflicts into exact joint A*: durations and
+/// continuous collision checks are shared, expansion quotas include both searches.
 /// noPath means no schedule inside this finite horizon. Quotas bound counts, not exact heap bytes.
 /// Portal traversalCost/userData do not define travel time: speed and polyline length do.
 /// An accepted route holds its goal through horizon*timeStepSeconds, measured from time zero.

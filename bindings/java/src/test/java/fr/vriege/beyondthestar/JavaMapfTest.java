@@ -99,7 +99,62 @@ final class JavaMapfTest {
         } finally {
             graph.close();
         }
+        mergedPairs(sdk);
         System.out.println("Java MAPF contracts passed");
+    }
+
+    private static void mergedPairs(BeyondTheStars sdk) {
+        var positions = List.of(Vec3.ZERO, new Vec3(1, 0, 0), new Vec3(1, 1, 0), new Vec3(0, 1, 0));
+        var nodes = new ArrayList<TopologyNode>();
+        var portals = new ArrayList<TopologyPortal>();
+        for (int i = 0; i < positions.size(); ++i) {
+            int next = (i + 1) % positions.size();
+            nodes.add(new TopologyNode(i + 1, new Bounds3(positions.get(i), positions.get(i))));
+            portals.add(new TopologyPortal(i + 1, next + 1, positions.get(i), positions.get(next), 0, 0));
+            portals.add(new TopologyPortal(next + 1, i + 1, positions.get(next), positions.get(i), 0, 0));
+        }
+        try (var graph = sdk.connectivity()) {
+            graph.rebuild(nodes, portals);
+            try (var job = graph.mapf(c -> c.timeStepSeconds(1).maximumTimeSteps(12))) {
+                job.add(MapfAgent.configure(
+                                a -> a.id(1).start(1).goal(2).radius(.1F).maximumSpeed(.5F)))
+                        .add(MapfAgent.configure(
+                                a -> a.id(2).start(2).goal(1).radius(.2F).maximumSpeed(1.F / 3)));
+                var info = job.execute(10);
+                check(
+                        info.status() == PathResultStatus.SUCCESS && info.sumArrivalSeconds() == 9,
+                        "unequal-speed ring optimum through Java/C");
+                try (var reservations = sdk.reservations(c -> c.maximumAgents(2).maximumPoints(256))) {
+                    check(reservations.advance(info.generation(), 0) == ReservationStatus.SUCCESS, "ring clock");
+                    for (var route : job.result().routes())
+                        check(
+                                reservations
+                                                .reserve(
+                                                        info.generation(),
+                                                        route.agent(),
+                                                        route.agent() == 1 ? .1F : .2F,
+                                                        route.points())
+                                                .status()
+                                        == ReservationStatus.SUCCESS,
+                                "ring body clearance");
+                }
+            }
+            graph.rebuild(nodes.subList(0, 2), portals.subList(0, 2));
+            for (boolean limited : new boolean[] {false, true}) {
+                try (var job = graph.mapf(
+                        c -> c.timeStepSeconds(1).maximumTimeSteps(128).maximumLowLevelStates(limited ? 64 : 4096))) {
+                    job.add(MapfAgent.configure(
+                                    a -> a.id(1).start(1).goal(2).radius(.1F).maximumSpeed(1)))
+                            .add(MapfAgent.configure(
+                                    a -> a.id(2).start(2).goal(1).radius(.1F).maximumSpeed(1)));
+                    var expected = limited ? PathResultStatus.BUDGET_EXCEEDED : PathResultStatus.NO_PATH;
+                    check(
+                            job.execute(10).status() == expected
+                                    && job.result().routes().isEmpty(),
+                            "merged refusal publishes no partial result through Java/C");
+                }
+            }
+        }
     }
 
     private static void check(boolean condition, String message) {

@@ -17,6 +17,7 @@
 #include <map>
 #include <memory>
 #include <queue>
+#include <ratio>
 #include <span>
 #include <stdexcept>
 #include <utility>
@@ -143,42 +144,46 @@ int jointSpace() {
     for (int a = 0; a < 9; ++a)
         for (int b = 0; b < 9; ++b)
             if (a != b) {
-                const int c = (b + 3) % 9, d = (a + 6) % 9;
-                if (c == d)
-                    continue;
-                const std::array<NavigationMapfAgent, 2> agents{{{1,
-                                                                  static_cast<std::uint64_t>(a + 1),
-                                                                  static_cast<std::uint64_t>(c + 1),
-                                                                  .1F,
-                                                                  1},
-                                                                 {2,
-                                                                  static_cast<std::uint64_t>(b + 1),
-                                                                  static_cast<std::uint64_t>(d + 1),
-                                                                  .1F,
-                                                                  1}}};
-                const auto expected = oracle<2>({a, b}, {c, d});
-                const auto actual = solve(graph, agents, settings);
-                if (actual.info.status != PathStatus::success
-                    || actual.info.sumArrivalSeconds != expected) {
-                    std::cerr << a << ',' << b << " -> " << c << ',' << d
-                              << " expected=" << expected
-                              << " actual=" << actual.info.sumArrivalSeconds
-                              << " status=" << static_cast<int>(actual.info.status) << '\n';
-                    return 2;
-                }
-                NavigationReservations reservations;
-                if (reservations.advance(graph.generation(), 0) != ReservationStatus::success)
-                    return 3;
-                for (std::size_t i = 0; i < agents.size(); ++i)
-                    if (reservations
-                            .reserve(graph.generation(),
-                                     agents[i].id,
-                                     agents[i].radius,
-                                     actual.routes[i].points)
-                            .status
-                        != ReservationStatus::success)
-                        return 4;
-                ++checked;
+                for (int c = 0; c < 9; ++c)
+                    for (int d = 0; d < 9; ++d) {
+                        if (c == d)
+                            continue;
+                        const std::array<NavigationMapfAgent, 2> agents{
+                            {{1,
+                              static_cast<std::uint64_t>(a + 1),
+                              static_cast<std::uint64_t>(c + 1),
+                              .1F,
+                              1},
+                             {2,
+                              static_cast<std::uint64_t>(b + 1),
+                              static_cast<std::uint64_t>(d + 1),
+                              .1F,
+                              1}}};
+                        const auto expected = oracle<2>({a, b}, {c, d});
+                        const auto actual = solve(graph, agents, settings);
+                        if (actual.info.status != PathStatus::success
+                            || actual.info.sumArrivalSeconds != expected) {
+                            std::cerr << a << ',' << b << " -> " << c << ',' << d
+                                      << " expected=" << expected
+                                      << " actual=" << actual.info.sumArrivalSeconds
+                                      << " status=" << static_cast<int>(actual.info.status) << '\n';
+                            return 2;
+                        }
+                        NavigationReservations reservations;
+                        if (reservations.advance(graph.generation(), 0)
+                            != ReservationStatus::success)
+                            return 3;
+                        for (std::size_t i = 0; i < agents.size(); ++i)
+                            if (reservations
+                                    .reserve(graph.generation(),
+                                             agents[i].id,
+                                             agents[i].radius,
+                                             actual.routes[i].points)
+                                    .status
+                                != ReservationStatus::success)
+                                return 4;
+                        ++checked;
+                    }
             }
     for (const auto& start : {std::array{0, 2, 7}, std::array{1, 4, 8}, std::array{0, 4, 8}})
         for (const auto& goal : {std::array{8, 6, 1}, std::array{2, 4, 6}, std::array{7, 0, 2}}) {
@@ -332,6 +337,57 @@ void spatialBodies() {
         }
     }
 }
+void mergedPairs() {
+    NavigationConnectivityGraph graph;
+    const std::array<Vec3, 4> points{{{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}}};
+    std::vector<NavigationConnectivityNode> nodes;
+    std::vector<NavigationPortal> portals;
+    for (std::size_t i = 0; i < points.size(); ++i) {
+        nodes.push_back({i + 1, {points[i], points[i]}});
+        const auto next = (i + 1) % points.size();
+        portals.push_back({i + 1, next + 1, points[i], points[next], 0, 0});
+        portals.push_back({next + 1, i + 1, points[next], points[i], 0, 0});
+    }
+    require(graph.rebuild(nodes, portals), "ring graph");
+    const auto config = NavigationMapfSettings{}.horizon(12).timeStep(1).highLevelNodes(512);
+    for (const bool reverse : {false, true}) {
+        const std::array<NavigationMapfAgent, 2> agents{
+            {{1, reverse ? 2U : 1U, reverse ? 1U : 2U, .1F, .5F},
+             {2, reverse ? 1U : 2U, reverse ? 2U : 1U, .2F, 1.F / 3}}};
+        const auto result = solve(graph, agents, config);
+        // One body must traverse the other three edges. The faster one takes six
+        // ticks while the slower crosses directly in three; a wait cannot do better.
+        require(result.info.status == PathStatus::success && result.info.sumArrivalSeconds == 9,
+                "asynchronous unequal-speed ring optimum");
+        NavigationReservations reservations;
+        require(reservations.advance(graph.generation(), 0) == ReservationStatus::success,
+                "ring clock");
+        for (std::size_t a = 0; a < agents.size(); ++a)
+            require(reservations
+                            .reserve(graph.generation(),
+                                     agents[a].id,
+                                     agents[a].radius,
+                                     result.routes[a].points)
+                            .status
+                        == ReservationStatus::success,
+                    "merged schedules retain continuous body clearance");
+    }
+    require(graph.rebuild(std::span(nodes).first(2), std::span(portals).first(2)),
+            "sealed passage");
+    const std::array<NavigationMapfAgent, 2> trapped{{{1, 1, 2, .1F, 1}, {2, 2, 1, .1F, 1}}};
+    const auto impossible = solve(graph, trapped, config);
+    require(impossible.info.status == PathStatus::noPath && impossible.routes.empty(),
+            "joint search proves an unswappable passage has no schedule");
+    require(impossible.info.conflicts == 8, "exercise merged search after repeated conflicts");
+    for (const auto& limited :
+         {NavigationMapfSettings(config).expansions(impossible.info.expandedStates - 1),
+          NavigationMapfSettings(config).horizon(128).lowLevelStates(64)}) {
+        const auto refusal = solve(graph, trapped, limited);
+        require(refusal.info.status == PathStatus::budgetExceeded && refusal.routes.empty()
+                    && refusal.info.conflicts == 8,
+                "merged search must honor cumulative work and state quotas");
+    }
+}
 void concurrentCancellation() {
     auto graph = std::make_shared<NavigationConnectivityGraph>();
     std::vector<NavigationConnectivityNode> nodes;
@@ -363,25 +419,9 @@ namespace {
 void corpus(const std::filesystem::path& source, const std::filesystem::path& output) {
     // Retained successful cases may not regress into a quota/no-path refusal.
     // Previously refused cases may improve without changing these expectations.
-    constexpr auto dungeon = std::to_array<std::pair<int, std::size_t>>({{0, 0},
-                                                                         {0, 1},
-                                                                         {0, 2},
-                                                                         {0, 3},
-                                                                         {0, 4},
-                                                                         {0, 6},
-                                                                         {0, 7},
-                                                                         {0, 8},
-                                                                         {0, 10},
-                                                                         {1, 0},
-                                                                         {1, 1},
-                                                                         {1, 2},
-                                                                         {1, 3},
-                                                                         {1, 4},
-                                                                         {1, 6},
-                                                                         {1, 7},
-                                                                         {1, 8},
-                                                                         {1, 10},
-                                                                         {1, 11}});
+    constexpr auto dungeon = std::to_array<std::pair<int, std::size_t>>(
+        {{0, 0}, {0, 1}, {0, 2}, {0, 3}, {0, 4}, {0, 6}, {0, 7}, {0, 8}, {0, 10}, {0, 11},
+         {1, 0}, {1, 1}, {1, 2}, {1, 3}, {1, 4}, {1, 6}, {1, 7}, {1, 8}, {1, 10}, {1, 11}});
     constexpr auto undulating = std::to_array<std::pair<int, std::size_t>>({{0, 0},
                                                                             {0, 1},
                                                                             {0, 2},
@@ -411,7 +451,8 @@ void corpus(const std::filesystem::path& source, const std::filesystem::path& ou
     std::size_t arrived{}, refused{}, conflicts{};
     std::ofstream csv(output);
     require(static_cast<bool>(csv), "external CSV");
-    csv << "phase,case,agent,time,x,y,z,status,arrival,conflicts,expansions\n"
+    csv << "phase,case,agent,time,x,y,z,status,arrival,conflicts,expansions,high_level_nodes,solve_"
+           "ms\n"
         << std::setprecision(9);
     const auto originals = topology.portals;
     const auto stride = std::max<std::size_t>(1, originals.size() / 12);
@@ -440,13 +481,19 @@ void corpus(const std::filesystem::path& source, const std::filesystem::path& ou
                 });
             require(graph->rebuild(topology.nodes, topology.portals), "external edited graph");
             const auto publishedPortals = graph->portals();
+            const auto started = std::chrono::steady_clock::now();
             const auto result =
                 solve(*graph, agents, NavigationMapfSettings{}.horizon(32).highLevelNodes(512));
+            const auto elapsed = std::chrono::duration<double, std::milli>(
+                                     std::chrono::steady_clock::now() - started)
+                                     .count();
             conflicts += result.info.conflicts;
             if (result.info.status != PathStatus::success) {
-                require(std::find(successful.begin(), successful.end(), std::pair{phase, trial})
-                            == successful.end(),
-                        "previously coordinated external case regressed");
+                std::cerr << "refused phase=" << phase << " case=" << trial
+                          << " status=" << static_cast<int>(result.info.status)
+                          << " nodes=" << result.info.highLevelNodes
+                          << " expanded=" << result.info.expandedStates
+                          << " conflicts=" << result.info.conflicts << '\n';
                 require(result.routes.empty()
                             && (result.info.status == PathStatus::noPath
                                 || result.info.status == PathStatus::budgetExceeded),
@@ -454,7 +501,11 @@ void corpus(const std::filesystem::path& source, const std::filesystem::path& ou
                 ++refused;
                 csv << phase << ',' << trial << ",0,0,0,0,0,"
                     << static_cast<int>(result.info.status) << ",0," << result.info.conflicts << ','
-                    << result.info.expandedStates << '\n';
+                    << result.info.expandedStates << ',' << result.info.highLevelNodes << ','
+                    << elapsed << '\n';
+                require(std::find(successful.begin(), successful.end(), std::pair{phase, trial})
+                            == successful.end(),
+                        "previously coordinated external case regressed");
                 continue;
             }
             ++arrived;
@@ -481,7 +532,8 @@ void corpus(const std::filesystem::path& source, const std::filesystem::path& ou
                     csv << phase << ',' << trial << ',' << path.agent << ',' << point.seconds << ','
                         << point.position.x << ',' << point.position.y << ',' << point.position.z
                         << ",0," << path.arrivalSeconds << ',' << result.info.conflicts << ','
-                        << result.info.expandedStates << '\n';
+                        << result.info.expandedStates << ',' << result.info.highLevelNodes << ','
+                        << elapsed << '\n';
             }
         }
     }
@@ -492,12 +544,15 @@ void corpus(const std::filesystem::path& source, const std::filesystem::path& ou
 } // namespace
 int main(int argc, char** argv) {
     try {
-        boundaries();
-        spatialBodies();
-        concurrentCancellation();
-        require(jointSpace() == 0, "CBS differs from joint search");
         if (argc == 3)
             corpus(argv[1], argv[2]);
+        else {
+            boundaries();
+            spatialBodies();
+            mergedPairs();
+            concurrentCancellation();
+            require(jointSpace() == 0, "CBS differs from joint search");
+        }
         std::cout << "MAPF contracts passed\n";
         return 0;
     } catch (const std::exception& error) {

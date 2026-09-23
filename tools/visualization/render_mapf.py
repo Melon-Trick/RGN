@@ -46,10 +46,12 @@ def render(source: Path, output: Path, phase: int, case: int) -> None:
                  title="Paliers horizontaux : attente ou maintien à l’arrivée")
     progress.grid(alpha=.2)
     progress.legend(fontsize=10)
+    measured = (f" · calcul {rows['solve_ms'][0]:.2f} ms"
+                if "solve_ms" in rows.dtype.names else "")
     fig.suptitle(f"CBS natif · {source.stem.removeprefix('mapf-')} · cas {case} · "
                  f"{'après édition' if phase else 'avant édition'}\n"
                  f"{int(rows['conflicts'][0])} conflits traités · "
-                 f"{int(rows['expansions'][0])} états explorés", fontsize=15)
+                 f"{int(rows['expansions'][0])} états explorés{measured}", fontsize=15)
     fig.supxlabel("Couleurs : agents distincts · rond : départ · étoile : destination", fontsize=10)
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=150)
