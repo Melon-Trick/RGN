@@ -47,8 +47,8 @@ ne constituent pas une configuration d’agent.
 ## Modèle et garanties
 
 La recherche suit [Conflict-Based Search, Sharon et al.](https://ojs.aaai.org/index.php/AAAI/article/view/8140) :
-un arbre de contraintes sépare les deux actions d’un conflit et une recherche A*
-recalcule seulement le chemin de l’agent concerné. Notre modèle utilise des corps
+un arbre de contraintes sépare les solutions incompatibles et une recherche A*
+recalcule les chemins affectés. Notre modèle utilise des corps
 sphériques et des trajectoires continues ; il diffère du modèle de sommets/arêtes
 unitaires de la publication. Les départs ont lieu sur une grille temporelle.
 
@@ -59,6 +59,21 @@ Le but reste occupé jusqu’à `maximumTimeSteps * timeStepSeconds`, à partir 
 Le solveur minimise la somme des arrivées finales dans cet horizon fini. Les
 contraintes de conflit portent sur l’action et son instant de départ ; elles
 s’appliquent aussi aux attentes au but.
+
+Le découpage disjoint impose soit la présence d'un mouvement, soit son absence.
+La branche positive interdit à **tous** les autres agents de le croiser, avec
+leurs rayons propres. Pour une attente finale, les branches séparent une arrivée
+au plus tard au tick du conflit d'une arrivée ultérieure ; la première réserve
+le but jusqu'à la fin de l'horizon. Cela évite de redécouvrir chaque attente au but
+comme une interdiction indépendante. Une route de même coût avec moins de
+conflits peut remplacer celle du parent sans ajouter la contrainte d'essai
+(bypass). Les essais consomment toujours les budgets. Références :
+[disjoint splitting](https://harabor.net/data/papers/lhsfmk-dsfmapfwcbs-icaps19.pdf),
+[bypass CBS](https://www.ijcai.org/Proceedings/15/Papers/110.pdf).
+
+Le départage à coût total égal privilégie moins de conflits, puis l'ordre stable
+de création. Le choix du mouvement privilégie l'occupation finale, puis la durée
+la plus longue. Ces départages ne modifient pas l'objectif de coût du solveur.
 
 Le prédicat de collision continue est partagé avec `NavigationReservations`.
 Il couvre les croisements entre portails sans sommet commun, les échanges de

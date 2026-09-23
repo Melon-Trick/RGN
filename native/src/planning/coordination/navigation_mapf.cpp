@@ -41,11 +41,15 @@ struct Move {
 };
 struct Constraint {
     std::size_t agent{}, from{}, portal{absent}, begin{};
+    bool positive{};
+    // Goal constraints partition final arrival: <= begin (positive), > begin (negative).
+    // A positive goal occupies the target continuously through the whole horizon.
+    bool goal{};
 };
 struct ConstraintLess {
     bool operator()(const Constraint& a, const Constraint& b) const {
-        return std::tie(a.agent, a.from, a.portal, a.begin)
-               < std::tie(b.agent, b.from, b.portal, b.begin);
+        return std::tie(a.agent, a.from, a.portal, a.begin, a.positive, a.goal)
+               < std::tie(b.agent, b.from, b.portal, b.begin, b.positive, b.goal);
     }
 };
 struct ConstraintSetLess {
@@ -74,11 +78,14 @@ struct Plan {
 struct TreeNode {
     std::vector<Constraint> constraints;
     std::vector<std::shared_ptr<const Plan>> plans;
-    std::size_t cost{}, serial{};
+    std::size_t cost{}, collisions{}, serial{};
 };
 struct TreeGreater {
     bool operator()(const std::shared_ptr<TreeNode>& a, const std::shared_ptr<TreeNode>& b) const {
-        return a->cost != b->cost ? a->cost > b->cost : a->serial > b->serial;
+        if (a->cost != b->cost)
+            return a->cost > b->cost;
+        return a->collisions != b->collisions ? a->collisions > b->collisions
+                                              : a->serial > b->serial;
     }
 };
 struct SearchState {
@@ -99,6 +106,10 @@ struct SearchGreater {
 struct Conflict {
     std::size_t a{}, b{};
     Move first, second;
+};
+struct ConflictSummary {
+    std::optional<Conflict> first;
+    std::size_t count{};
 };
 struct TimedMove {
     std::array<NavigationTimedPoint, 4> points;
@@ -200,20 +211,60 @@ public:
         result.points[result.count++] = {points[3], end};
         return result;
     }
+    bool collide(const Move& first, std::size_t a, const Move& second, std::size_t b) const {
+        if (first.end < second.begin || second.end < first.begin)
+            return false;
+        const auto p = timed(first), q = timed(second);
+        for (std::size_t u = 0; u + 1 < p.count; ++u)
+            for (std::size_t v = 0; v + 1 < q.count; ++v)
+                if (coordination_detail::firstConflict(p.points[u],
+                                                       p.points[u + 1],
+                                                       q.points[v],
+                                                       q.points[v + 1],
+                                                       static_cast<double>(agents[a].radius)
+                                                           + static_cast<double>(agents[b].radius)))
+                    return true;
+        return false;
+    }
+    Move requiredMove(const Constraint& c) const {
+        Move m{c.from, c.from, c.portal, c.begin, c.begin + 1};
+        if (c.goal)
+            m.end = settings.maximumTimeSteps;
+        if (c.portal != absent) {
+            m.to = indices.at(snapshot.portals[c.portal].to);
+            m.end = m.begin + duration(m, c.agent);
+        }
+        return m;
+    }
     bool
     forbidden(const Move& m, std::size_t agent, const std::vector<Constraint>& constraints) const {
         return std::any_of(constraints.begin(), constraints.end(), [&](const auto& c) {
-            return c.agent == agent && c.from == m.from && c.portal == m.portal
-                   && c.begin == m.begin;
+            if (!c.positive)
+                return !c.goal && c.agent == agent && c.from == m.from && c.portal == m.portal
+                       && c.begin == m.begin;
+            const auto required = requiredMove(c);
+            if (c.agent != agent)
+                return collide(m, agent, required, c.agent);
+            if (m.end <= required.begin || required.end <= m.begin)
+                return false;
+            // A goal hold can cover several required unit waits. Every moving
+            // interval must match exactly, including its departure time.
+            return m.from != required.from || m.portal != required.portal
+                   || (m.portal != absent && m.begin != required.begin);
         });
     }
     bool canHold(std::size_t node,
                  std::size_t tick,
                  std::size_t agent,
                  const std::vector<Constraint>& constraints) const {
-        return std::none_of(constraints.begin(), constraints.end(), [&](const auto& c) {
-            return c.agent == agent && c.from == node && c.portal == absent && c.begin >= tick;
-        });
+        return std::none_of(constraints.begin(),
+                            constraints.end(),
+                            [&](const auto& c) {
+                                return !c.positive && c.agent == agent && c.from == node
+                                       && c.portal == absent && c.begin >= tick;
+                            })
+               && !forbidden(
+                   {node, node, absent, tick, settings.maximumTimeSteps}, agent, constraints);
     }
     std::shared_ptr<const Plan> path(std::size_t agent,
                                      const std::vector<Constraint>& constraints) {
@@ -291,7 +342,8 @@ public:
         }
         return {};
     }
-    std::optional<Conflict> conflict(const TreeNode& node) const {
+    ConflictSummary conflicts(const TreeNode& node) const {
+        ConflictSummary result;
         for (std::size_t a = 0; a < agents.size(); ++a)
             for (std::size_t b = a + 1; b < agents.size(); ++b) {
                 const auto& first = node.plans[a]->moves;
@@ -299,25 +351,18 @@ public:
                 std::size_t i{}, j{};
                 while (i < first.size() && j < second.size()) {
                     check();
-                    const auto p = timed(first[i]), q = timed(second[j]);
-                    for (std::size_t u = 0; u + 1 < p.count; ++u)
-                        for (std::size_t v = 0; v + 1 < q.count; ++v) {
-                            if (coordination_detail::firstConflict(
-                                    p.points[u],
-                                    p.points[u + 1],
-                                    q.points[v],
-                                    q.points[v + 1],
-                                    static_cast<double>(agents[a].radius)
-                                        + static_cast<double>(agents[b].radius)))
-                                return Conflict{a, b, first[i], second[j]};
-                        }
+                    if (collide(first[i], a, second[j], b)) {
+                        if (!result.first)
+                            result.first = Conflict{a, b, first[i], second[j]};
+                        ++result.count;
+                    }
                     if (first[i].end < second[j].end)
                         ++i;
                     else
                         ++j;
                 }
             }
-        return {};
+        return result;
     }
     NavigationMapfResult run(const NavigationConnectivityGraph& graph) {
         prepare(graph);
@@ -333,6 +378,7 @@ public:
                             std::vector<std::shared_ptr<TreeNode>>,
                             TreeGreater>
             open;
+        root->collisions = conflicts(*root).count;
         open.push(std::move(root));
         // Constraint order does not change admissible schedules. Retain canonical
         // sets, including exhausted branches, so each is admitted at most once.
@@ -343,7 +389,8 @@ public:
             check();
             auto current = open.top();
             open.pop();
-            const auto collision = conflict(*current);
+            const auto collisions = conflicts(*current);
+            const auto& collision = collisions.first;
             if (!collision) {
                 NavigationMapfResult result;
                 for (std::size_t a = 0; a < agents.size(); ++a) {
@@ -377,10 +424,24 @@ public:
                 return result;
             }
             ++info.conflicts;
-            for (const auto& [agent, move] : {std::pair{collision->a, collision->first},
-                                              std::pair{collision->b, collision->second}}) {
+            // Disjoint split: either the selected move occurs, or it does not.
+            // A positive move constrains every other body, including goal holds.
+            for (bool positive : {false, true}) {
+                const bool firstGoal =
+                    collision->first.portal == absent
+                    && collision->first.begin >= current->plans[collision->a]->arrival;
+                const bool secondGoal =
+                    collision->second.portal == absent
+                    && collision->second.begin >= current->plans[collision->b]->arrival;
+                const bool second = !firstGoal
+                                    && (secondGoal
+                                        || collision->second.end - collision->second.begin
+                                               > collision->first.end - collision->first.begin);
+                const auto agent = second ? collision->b : collision->a;
+                const auto move = second ? collision->second : collision->first;
                 auto constraints = current->constraints;
-                const Constraint extra{agent, move.from, move.portal, move.begin};
+                const Constraint extra{
+                    agent, move.from, move.portal, move.begin, positive, firstGoal || secondGoal};
                 constraints.insert(
                     std::lower_bound(
                         constraints.begin(), constraints.end(), extra, ConstraintLess{}),
@@ -393,11 +454,40 @@ public:
                 auto child = std::make_shared<TreeNode>(*current);
                 child->serial = info.highLevelNodes++;
                 child->constraints = std::move(constraints);
-                const auto replacement = path(agent, child->constraints);
-                if (!replacement)
+                bool feasible = true;
+                for (std::size_t a = 0; a < agents.size(); ++a) {
+                    if (canHold(indices.at(agents[a].goal),
+                                child->plans[a]->arrival,
+                                a,
+                                child->constraints)
+                        && !std::any_of(
+                            child->plans[a]->moves.begin(),
+                            child->plans[a]->moves.end(),
+                            [&](const auto& m) { return forbidden(m, a, child->constraints); }))
+                        continue;
+                    const auto replacement = path(a, child->constraints);
+                    if (!replacement) {
+                        feasible = false;
+                        break;
+                    }
+                    child->cost = child->cost - child->plans[a]->arrival + replacement->arrival;
+                    child->plans[a] = replacement;
+                }
+                if (!feasible)
                     continue;
-                child->cost = child->cost - child->plans[agent]->arrival + replacement->arrival;
-                child->plans[agent] = replacement;
+                child->collisions = conflicts(*child).count;
+                if (child->cost == current->cost && child->collisions < collisions.count) {
+                    // CBS bypass: adopt an equally short path with fewer conflicts, WITHOUT
+                    // adding its trial constraint. The parent's feasible solution set stays
+                    // unchanged. Strictly decreasing conflict count prevents bypass cycles.
+                    // The trial still consumes work/node budgets; its constraint set was not
+                    // explored and must remain available to a later genuine split.
+                    seen.erase(child->constraints);
+                    current->plans = std::move(child->plans);
+                    current->collisions = child->collisions;
+                    open.push(std::move(current));
+                    break;
+                }
                 open.push(std::move(child));
             }
         }

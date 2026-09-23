@@ -19,7 +19,6 @@
 #include <queue>
 #include <span>
 #include <stdexcept>
-#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -45,12 +44,12 @@ NavigationMapfResult solve(NavigationConnectivityGraph& graph,
     return *job.result();
 }
 
-using State = std::array<int, 4>; // two positions, finished mask, time
 int gridRow(int position) {
     return position / 3;
 }
-bool finished(const State& state, std::size_t agent) {
-    return (static_cast<unsigned>(state[2]) & (1U << agent)) != 0;
+template <std::size_t N>
+bool finished(const std::array<int, N>& state, std::size_t agent) {
+    return (static_cast<unsigned>(state[N - 2]) & (1U << agent)) != 0;
 }
 std::vector<int> choices(int p, bool finished) {
     std::vector<int> out{p};
@@ -67,7 +66,9 @@ bool separated(int a, int b, int c, int d) {
     const double t = speed > 0 ? std::clamp(-(x * dx + y * dy) / speed, 0., 1.) : 0.;
     return (x + t * dx) * (x + t * dx) + (y + t * dy) * (y + t * dy) > .04;
 }
-int oracle(std::array<int, 2> start, std::array<int, 2> goal) {
+template <std::size_t N>
+int oracle(std::array<int, N> start, std::array<int, N> goal) {
+    using State = std::array<int, N + 2>; // positions, finished mask, time
     using Entry = std::pair<int, State>;
     std::priority_queue<Entry, std::vector<Entry>, std::greater<>> open;
     std::map<State, int> best;
@@ -78,27 +79,45 @@ int oracle(std::array<int, 2> start, std::array<int, 2> goal) {
             open.push({cost, s});
         }
     };
-    add({start[0], start[1], 0, 0}, 0);
+    State initial{};
+    std::copy(start.begin(), start.end(), initial.begin());
+    add(initial, 0);
     while (!open.empty()) {
         auto [cost, s] = open.top();
         open.pop();
         if (cost != best.at(s))
             continue;
-        if (s[2] == 3)
+        if (s[N] == static_cast<int>((1U << N) - 1))
             return cost;
-        for (std::size_t a = 0; a < 2; ++a)
+        for (std::size_t a = 0; a < N; ++a)
             if (!finished(s, a) && s[a] == goal[a]) {
                 auto done = s;
-                done[2] = static_cast<int>(static_cast<unsigned>(done[2]) | (1U << a));
+                done[N] = static_cast<int>(static_cast<unsigned>(done[N]) | (1U << a));
                 add(done, cost);
             }
-        if (s[3] == 8)
+        if (s[N + 1] == 8)
             continue;
-        for (int a : choices(s[0], finished(s, 0)))
-            for (int b : choices(s[1], finished(s, 1)))
-                if (separated(s[0], s[1], a, b))
-                    add({a, b, s[2], s[3] + 1},
-                        cost + (finished(s, 0) ? 0 : 1) + (finished(s, 1) ? 0 : 1));
+        auto next = s;
+        ++next[N + 1];
+        int stepCost{};
+        for (std::size_t a = 0; a < N; ++a)
+            stepCost += finished(s, a) ? 0 : 1;
+        const auto enumerate = [&](auto&& self, std::size_t a) -> void {
+            if (a == N) {
+                add(next, cost + stepCost);
+                return;
+            }
+            for (int p : choices(s[a], finished(s, a))) {
+                bool clear = true;
+                for (std::size_t b = 0; b < a; ++b)
+                    clear = clear && separated(s[a], s[b], p, next[b]);
+                if (clear) {
+                    next[a] = p;
+                    self(self, a + 1);
+                }
+            }
+        };
+        enumerate(enumerate, 0);
     }
     return -1;
 }
@@ -137,7 +156,7 @@ int jointSpace() {
                                                                   static_cast<std::uint64_t>(d + 1),
                                                                   .1F,
                                                                   1}}};
-                const auto expected = oracle({a, b}, {c, d});
+                const auto expected = oracle<2>({a, b}, {c, d});
                 const auto actual = solve(graph, agents, settings);
                 if (actual.info.status != PathStatus::success
                     || actual.info.sumArrivalSeconds != expected) {
@@ -161,6 +180,30 @@ int jointSpace() {
                         return 4;
                 ++checked;
             }
+    for (const auto& start : {std::array{0, 2, 7}, std::array{1, 4, 8}, std::array{0, 4, 8}})
+        for (const auto& goal : {std::array{8, 6, 1}, std::array{2, 4, 6}, std::array{7, 0, 2}}) {
+            std::array<NavigationMapfAgent, 3> agents{};
+            for (std::size_t a = 0; a < agents.size(); ++a)
+                agents[a] = {a + 1,
+                             static_cast<std::uint64_t>(start[a] + 1),
+                             static_cast<std::uint64_t>(goal[a] + 1),
+                             .1F,
+                             1};
+            const auto expected = oracle(start, goal);
+            const auto actual = solve(graph, agents, settings);
+            if (expected < 0 ? actual.info.status != PathStatus::noPath
+                             : actual.info.status != PathStatus::success
+                                   || actual.info.sumArrivalSeconds != expected)
+                return 5;
+            NavigationReservations reservations;
+            if (reservations.advance(graph.generation(), 0) != ReservationStatus::success)
+                return 6;
+            for (const auto& route : actual.routes)
+                if (reservations.reserve(graph.generation(), route.agent, .1F, route.points).status
+                    != ReservationStatus::success)
+                    return 7;
+            ++checked;
+        }
     std::cout << "joint-space comparisons=" << checked << '\n';
     return 0;
 }
@@ -320,15 +363,19 @@ namespace {
 void corpus(const std::filesystem::path& source, const std::filesystem::path& output) {
     // Retained successful cases may not regress into a quota/no-path refusal.
     // Previously refused cases may improve without changing these expectations.
-    constexpr auto dungeon = std::to_array<std::pair<int, std::size_t>>({{0, 1},
+    constexpr auto dungeon = std::to_array<std::pair<int, std::size_t>>({{0, 0},
+                                                                         {0, 1},
                                                                          {0, 2},
+                                                                         {0, 3},
                                                                          {0, 4},
                                                                          {0, 6},
                                                                          {0, 7},
+                                                                         {0, 8},
                                                                          {0, 10},
                                                                          {1, 0},
                                                                          {1, 1},
                                                                          {1, 2},
+                                                                         {1, 3},
                                                                          {1, 4},
                                                                          {1, 6},
                                                                          {1, 7},
@@ -337,8 +384,11 @@ void corpus(const std::filesystem::path& source, const std::filesystem::path& ou
                                                                          {1, 11}});
     constexpr auto undulating = std::to_array<std::pair<int, std::size_t>>({{0, 0},
                                                                             {0, 1},
+                                                                            {0, 2},
+                                                                            {0, 3},
                                                                             {0, 5},
                                                                             {0, 6},
+                                                                            {0, 8},
                                                                             {0, 9},
                                                                             {0, 10},
                                                                             {0, 11},
