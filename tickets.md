@@ -73,3 +73,10 @@ mémoire global, matrice ABI, objectifs p95/p99 et essais produit, notamment.
 Ce tableau ne transforme pas ces obligations en tickets clos et n'est pas une
 mesure de maturité. Actualiser la ligne du ticket à chaque lot, conserver les
 preuves antérieures et indiquer précisément ce qui reste à démontrer.
+
+Audit du 23 septembre : `remaining.md` conserve 96 actions ouvertes (102 avant
+revue, malgré l'ancien compteur à 103). La campagne historique sur projection
+corrigée est retirée sur preuve ; quatre doublons sont regroupés et une case
+parent redondante devient un intitulé. Builds asynchrones, retrait Rerun et
+collecte Engine/Studio sont reconnus comme acquis ; leurs limites restent suivies.
+Aucun ticket ni refus de validation n'est clos par ce nettoyage.

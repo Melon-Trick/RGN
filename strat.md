@@ -1,10 +1,10 @@
 # Stratégie de navigation
 
-## État courant — 21 septembre 2026
+## État courant — 23 septembre 2026
 
 L'unification recensée est livrée : contrats, stratégies et adaptateurs partagés,
-API C++/C/Java, builders, services autonomes et consommateurs. ABI 1.67, 387 fonctions
-C et 27 familles contrôlées. L'[inventaire des contrats](docs/extensibility_audit.md)
+API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.79,
+452 fonctions C et 40 familles contrôlées. L'[inventaire des contrats](docs/extensibility_audit.md)
 décrit le périmètre et les refus explicites ; les ports n'imposent pas une
 représentation unique à Ground, Surface et Volume.
 
@@ -13,15 +13,17 @@ sont partagés. Les scènes refusent les callbacks de session ; les rapports
 conservent les options effectives. Les frontières de compilation et les audits
 de duplication continuent à protéger cette architecture.
 
-Dernier contrôle Windows : 173/173 après isolation des benchmarks CTest ; les
-contrats temporels ne partagent plus leur créneau avec les tests fonctionnels.
-Streaming 203,375 ms sous 320 ms, même binaire ; aucun gain algorithmique revendiqué.
-Linux ciblé 2/2 et framework 45/45 Windows/Linux ; [preuves](test/benchmarks/reports/benchmark-isolation-20260921/README.md).
-Le lot d’unification précédent valide Linux ciblé 5/5 et Java Windows/Linux/minimal.
-Les anciens refus restent visibles ; les causes système de REG-002 restent ouvertes.
+Dernier contrôle Windows : 176/176 fonctionnels, Java complet, minimal ciblé 5/5 ;
+20/21 contrats de benchmark. Streaming refuse le plafond à 329,531 / 320 ms,
+même après l'isolation CTest livrée ; les comparaisons temporelles globales ne
+sont pas exécutées. [Preuves](test/benchmarks/reports/reservation-execution-20260923/README.md).
+Le lot d’unification précédent valide Linux ciblé 5/5 et Java Windows/Linux/minimal ;
+la campagne Linux globale reste à reprendre. La cause des pics REG-002 reste ouverte.
 
-Suite : diagnostic REG-002 et jonctions STREAM-001, diagnostics globaux LINT-002,
-puis identités SEM-001 selon [tickets.md](tickets.md). Mémoire PUB-001, support
+Priorité utilisateur : PLAN-001, horaires physiquement réalisables et récupération
+coordonnée, consommateur Studio, puis incrémental/flow fields, formations/CBS et
+GPU après profilage. Reprendre ensuite REG-002, STREAM-001, LINT-002 et SEM-001
+selon [tickets.md](tickets.md). Mémoire PUB-001, support
 corporel SURF-001 et exécution/contact KIN-001 restent des garanties distinctes.
 Les sections datées ci-dessous conservent les décisions techniques et leurs
 preuves ; leur ancienne « prochaine étape » ne remplace pas le suivi courant.

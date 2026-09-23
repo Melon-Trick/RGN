@@ -1435,7 +1435,8 @@ d'objet suivent ses transformations. Les départs de chute obstrués restent ref
 Reste : streaming/chunks et hiérarchie complète, dynamique Jolt, support/prises
 physiques et dégagement des départs de chute, inspection temporelle des télémétries et obstacles mobiles ;
 Rerun et son lanceur sont retirés à la demande de l'utilisateur. Restent packaging et exécution macOS, caméra/picking sur
-très grands mondes et builds asynchrones. ORCA peut bloquer deux acteurs symétriques :
+très grands mondes, annulation des jobs et coût de copie des scènes. Import et build
+sont déjà asynchrones via `SceneJob` depuis le lot port du 15 septembre. ORCA peut bloquer deux acteurs symétriques :
 le test retient le blocage et la séparation, sans valider une arrivée inexistante.
 Le runner refuse un pas sortant du support, ce qui ne constitue pas une certification
 physique du corps entier. Les tests moteur et rapports restent indispensables.
@@ -1479,11 +1480,13 @@ Projection du tracker bornée avant conversion, quota de un sans division par z�
 Réouvert le 22 septembre 2026 pour les nouvelles fonctionnalités de PLAN-001.
 La clôture précédente conserve son périmètre et ses preuves. Les services autonomes
 de congestion et réservations ont leurs contrats C++/C/Java et configurations
-chaînées ; leur parité ne couvre pas encore les consommateurs Engine/Studio.
+chaînées. La collecte des observations est désormais raccordée aux agents Engine
+et Studio, avec contrôles, persistance, rapports et calque Trafic dans Studio.
+Le contrôle des commandes ordinaires Engine est exposé en C++/C/Java (ABI 1.79).
 
-Restent : observations produites par les agents, exécution physique des horaires,
-contrôles, persistance, rapports et visualisation des nouvelles politiques dans
-l'éditeur et son runner headless. Réutiliser les services natifs et vérifier le
+Restent : horaires physiquement réalisables et récupération coordonnée, suivi
+des réservations et consommateurs des autres services dans Studio, avec contrôles,
+persistance, rapports et visualisation. Réutiliser les services natifs et vérifier le
 même comportement dans le GUI et le headless avant clôture. Ne pas présenter les
 réservations de segments sphériques comme un certificat de suivi physique.
 Voir [contrats](docs/navigation_coordination.md) et
@@ -1508,7 +1511,9 @@ automatiques de corridors et le cache de build Ground restent ouverts.
 La congestion possède maintenant des observations amorties/expirées et une
 politique native retenue, de portée provider ou monde. Les réservations continues
 et le scheduler atomique de départ différé sont livrés comme services autonomes.
-La collecte automatique et l'exécution Engine/Studio restent ouvertes sous ARCH-001.
+La collecte automatique Engine/Studio est livrée ; Engine contrôle les commandes
+ordinaires dans leur tube réservé. Horaires physiques, récupération et suivi Studio
+restent ouverts sous ARCH-001.
 LPA* inverse et les flow fields sont livrés sur le graphe de connectivité commun.
 D* Lite à racine mobile est livré le 23 septembre ; exécution des formations et backend GPU ne sont pas livrés. L’affectation autonome des cibles de formation est disponible. CBS est
 livré comme service autonome grossier, avec les limites décrites ci-dessous. Theta*/Lazy Theta*,
@@ -1678,8 +1683,9 @@ les contrats de budget/mémoire/annulation, Java et le build minimal passent.
 Voir les [preuves](test/benchmarks/reports/congestion-recovery-20260923/README.md). Une route connue rendue au plafond n’est pas
 certifiée optimale ; les autres workloads restent soumis à leurs budgets.
 
-Restent la collecte automatique du trafic, l’arbitrage/hystérésis, l’exécution des
-réservations et les consommateurs Studio. Ce correctif ne clôt pas PLAN-001.
+Au terme de ce correctif, la collecte automatique du trafic restait ouverte ; elle
+est livrée dans le lot suivant. Arbitrage/hystérésis, horaires physiquement réalisables
+et suivi Studio restent ouverts. Ce correctif ne clôt pas PLAN-001.
 
 ### PLAN-001 / ARCH-001 — collecte et réservations de groupe, 23 septembre 2026
 

@@ -1,6 +1,6 @@
 # Extensibilité transversale — ARCH-001
 
-État du 22 septembre 2026, ABI 1.71 : **415 fonctions C**, **32 familles de
+État du 23 septembre 2026, ABI 1.79 : **452 fonctions C**, **40 familles de
 configuration**. Les migrations et ports recensés ci-dessous sont livrés ;
 ARCH-001 est réouvert pour les nouveaux consommateurs de coordination Engine/Studio.
 Les clôtures précédentes conservent leurs preuves. Ce bilan décrit le périmètre audité,
@@ -19,9 +19,10 @@ Le cache de build Ground, les leases automatiques des corridors et les contrôle
 éditeur correspondants restent à raccorder sous PLAN-001.
 
 La [coordination](navigation_coordination.md) ajoute les services autonomes de congestion
-et réservations C++/C/Java. Les contrôles et exécuteurs Engine/Studio, la prévention
-des oscillations de routes et les budgets de recherche sous forte congestion restent
-ouverts dans PLAN-001. Cette livraison ne constitue pas MAPF/CBS.
+et réservations C++/C/Java. La collecte Engine/Studio et le contrôle des commandes
+ordinaires Engine sont raccordés. Les horaires physiquement réalisables, leur suivi
+Studio et la prévention des oscillations restent ouverts dans PLAN-001. CBS est
+disponible comme service autonome ; ses chemins physiques restent à raccorder.
 
 ## Règle
 
@@ -51,7 +52,7 @@ Les chemins abrégés partent de `native/include/beyond_the_stars/`.
 | Régions | `engine/navigation_engine_runtime.h`, registre de providers ; `navigation/foundation/navigation_inspection.h` | Politique Engine commune de sélection/cache. Inspection commune des régions Recast, composantes Surface et cellules libres Volume ; identités source/génération. Leurs topologies gardent leurs sémantiques et ne certifient pas le passage d'un corps. |
 | Corridors | `planning/core/navigation_corridor.h` | Ground/Surface/Volume partagent cellules/sommets/faces, géométrie typée, source/révision et repère/révision jusque C/Java. Capture volumique bornée du trajet retenu et transformations des snapshots validées. Un volume de passage n'est pas un certificat corporel ; admission globale de mémoire/scratch encore ouverte. [Contrat](navigation_corridors.md). |
 | Recherche, coût, heuristique | `planning/core/query_options.h`, `planning/search/` | 26 groupes déclarés C++/C/Java ; validation des refus partagée Ground/Surface. Budget d'expansion Ground et coût fixe corrigés. Politiques spatiales communes, callbacks C/Java et adaptateurs historiques Volume ; [contrat](query_policies.md). |
-| Lissage et certification | `motion/trajectory/navigation_trajectory.h`, `world/geometry/trajectory_constraint.h` | Fitter et oracle partagés ; modes linear/rounded/comfort, budgets et bindings validés dans le lot du 16 septembre. Comfort compare deux courbes certifiées avec le même objectif. Le port `SmoothingStrategy` expose les propositions hôtes bornées via C/Java, avec le même fitter/oracle ; [contrat](smoothing_strategies.md). |
+| Lissage et certification | `motion/trajectory/navigation_trajectory.h`, `world/geometry/trajectory_constraint.h` | Fitter et oracle partagés ; quatre courbes et trois optimiseurs composables, budgets et bindings validés dans le lot du 22 septembre ; [algorithmes](smoothing_algorithms.md). Le port `SmoothingStrategy` expose les propositions hôtes bornées via C/Java, avec le même fitter/oracle ; [contrat](smoothing_strategies.md). |
 | Suivi et contrôle | `motion/following/`, `motion/control/`, `motion/trajectory/motion_plan.h` | Observation, plan retenu, progression et résultats partagés. Calcul de direction/courbure/vitesse consolidé pour les trois providers. Tests path-following, movement-controller, volume-motion et runner rejoués. Contact/support physique reste KIN-001. |
 | Actions et modèles physiques | `motion/actions/navigation_action_system.h`, `motion/models/navigation_motion_model.h` | `INavigationActionHandler` produit un état isolé par exécution ; C/Java utilisent les actions externes possédées, acquittées avec support d'arrivée. `INavigationMotionModel` est stateless ; modèles intégrés/personnalisés et registres retenus sont exposés C++/C/Java (ABI 1.39), avec validation et adaptateur de plugin partagés. [Contrat](motion_models.md). Le runner éditeur consomme maintenant ce registre ; les contacts restent KIN-001. |
 | Avoidance | `motion/intent/steering_agents.h`, `motion/avoidance/avoidance_settings.h`, solveurs ORCA/Context | Port d'intention C++ commun, handle C et propriétaire Java partagés ; politiques typées et paramètres transmis. Tests FFM et contrôle de parité ajoutés. L'intégration libre ORCA et l'intégration sur Volume de Context restent différentes ; ORCA expose un plan de vitesse par agent, utilisé par le suivi Ground et testé en Java ; la physique de contact complète reste distincte. |
@@ -103,7 +104,12 @@ conservés. Ce bilan ne revendique pas zéro duplication dans tout le dépôt.
 
 ## Preuves et obligations distinctes
 
-Dernier lot : Windows **171/172**, minimal ciblé **2/2**, Linux ciblé **5/5** ;
+Dernier lot : Windows **176/176** fonctionnels, minimal ciblé **5/5**, Java complet,
+452 entrées et 40 configurations contrôlées ; **20/21** contrats de benchmark,
+plafond streaming refusé à 329,531 / 320 ms. Les comparaisons temporelles globales
+ne sont pas exécutées après ce refus. [Preuves](../test/benchmarks/reports/reservation-execution-20260923/README.md).
+
+Lot post-traitement du 21 septembre : Windows **171/172**, minimal ciblé **2/2**, Linux ciblé **5/5** ;
 Java complet Windows/Linux et minimal Windows, layouts, Spotless/Javadoc et quatre
 unités clang-tidy sans diagnostic. [Preuves](../test/benchmarks/reports/postprocess-api-20260921/README.md).
 Le seul refus Windows est temporel : streaming 369,384 ms > 320 ms en parallèle.
@@ -159,9 +165,10 @@ Engine/Studio restent ouverts sous ARCH-001. [Contrat](formations.md).
 
 La même capture compose coûts hôtes et congestion pour les requêtes synchrones,
 asynchrones et les recalculs. C++/C ABI 1.75/Java partagent la durée de vie retenue
-et le détachement. Le garde couvre 444 fonctions et 38 configurations. La collecte
-automatique depuis les corps, les réservations exécutées et les consommateurs
-Studio restent ouverts ; ce lot ne ferme ni ARCH-001 ni PLAN-001.
+et le détachement. Le garde couvre 444 fonctions et 38 configurations. À ce stade,
+la collecte automatique depuis les corps, les réservations exécutées et les
+consommateurs Studio restaient ouverts ; les deux dernières sections décrivent
+leurs raccordements ultérieurs et leurs limites. Ce lot ne ferme ni ARCH-001 ni PLAN-001.
 
 ### Observation sans locomotion — 23 septembre 2026
 
