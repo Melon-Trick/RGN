@@ -3,12 +3,13 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
+#include <beyond_the_stars/planning/core/navigation_query_policy.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_route_search.h>
 #include <beyond_the_stars/planning/multi_domain/provider_query_read_set.h>
+#include <beyond_the_stars/planning/multi_domain/route_search_support.h>
 
 #include <algorithm>
 #include <bit>
@@ -25,14 +26,6 @@
 namespace beyond_the_stars::multi_domain_detail {
 namespace {
 
-constexpr std::size_t invalidIndex = std::numeric_limits<std::size_t>::max();
-
-struct SearchNode {
-    NavProviderId provider{};
-    Vec3 position{};
-    bool operator==(const SearchNode&) const noexcept = default;
-};
-
 struct SearchNodeHash {
     std::size_t operator()(const SearchNode& node) const noexcept {
         return std::hash<NavProviderId>{}(node.provider)
@@ -41,62 +34,6 @@ struct SearchNodeHash {
                ^ std::rotl(std::hash<float>{}(node.position.z), 3);
     }
 };
-
-struct SearchRecord {
-    float cost{std::numeric_limits<float>::infinity()};
-    std::size_t parent{invalidIndex};
-    std::size_t incomingOrientation{invalidIndex};
-    std::optional<Path> incomingPath;
-    bool closed{};
-};
-
-struct QueueEntry {
-    float priority{};
-    float pathCost{};
-    std::size_t node{};
-};
-
-struct QueueGreater {
-    bool operator()(const QueueEntry& lhs, const QueueEntry& rhs) const noexcept {
-        if (lhs.priority != rhs.priority)
-            return lhs.priority > rhs.priority;
-        if (lhs.pathCost != rhs.pathCost)
-            return lhs.pathCost > rhs.pathCost;
-        return lhs.node > rhs.node;
-    }
-};
-
-std::optional<PathStatus> interrupted(const QueryOptions& options) {
-    const auto status = query_detail::interruptionStatus(options.execution);
-    return status == PathStatus::success ? std::nullopt : std::optional{status};
-}
-
-DomainRouteSearchResult interruptionResult(PathStatus status, std::size_t expansions) {
-    return {status,
-            status == PathStatus::cancelled ? "multi-domain query cancelled"
-                                            : "multi-domain query deadline exceeded",
-            {},
-            expansions,
-            {}};
-}
-
-bool usable(const PathEstimate& result) {
-    return result && std::isfinite(result.cost) && result.cost >= 0.0F;
-}
-
-bool reachesRequestedEndpoint(const PathEstimate& result) {
-    return result.status == PathStatus::success && std::isfinite(result.cost)
-           && result.cost >= 0.0F;
-}
-
-bool usable(const PathResult& result) {
-    return result && std::isfinite(result.path.cost) && result.path.cost >= 0.0F;
-}
-
-bool reachesRequestedEndpoint(const PathResult& result) {
-    return result.status == PathStatus::success && std::isfinite(result.path.cost)
-           && result.path.cost >= 0.0F;
-}
 
 } // namespace
 
@@ -247,6 +184,26 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
         // Future provider queries depend on provider and position, not the incoming link.
         // Compare exact coordinates: nearby portal endpoints must remain distinct states.
         orientationNodes[index] = nodeAt(orientation.to, orientation.exit);
+    }
+
+    if (!queryOptions.search.allowPartial && queryOptions.policies.generic
+        && (queryOptions.policies.generic->operations()
+            & queryPolicyOperation(QueryPolicyOperation::traversalCost))) {
+        foundation_detail::BudgetVector<NavProviderId> goalProviders{memory};
+        for (const auto& entry : graph.providers())
+            if (providerAllowed(entry.provider) && entry.provider->bounds().contains(goal)
+                && admitsProjection(entry.id, goalProjections))
+                goalProviders.push_back(entry.id);
+        return bidirectionalRouteSearch(graph,
+                                        nodes,
+                                        orientationNodes,
+                                        seedCount,
+                                        goal,
+                                        goalProviders,
+                                        queryOptions,
+                                        settings,
+                                        std::move(readSet),
+                                        memory);
     }
 
     foundation_detail::BudgetVector<SearchRecord> records(nodes.size(), memory);
@@ -450,67 +407,24 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
                 {}};
     }
 
-    DomainRoute route{memory};
-    route.goalProvider = nodes[bestGoalNode].provider;
-    route.goalRequest = bestGoalRequest;
-    const auto& goalProvider = graph.provider(route.goalProvider);
-    if (bestGoalPath) {
-        route.goalPath = std::move(*bestGoalPath);
-    } else {
-        PathResult materializedGoal = readSet.find(route.goalProvider,
-                                                   goalProvider,
-                                                   nodes[bestGoalNode].position,
-                                                   route.goalRequest,
-                                                   queryOptions);
-        const bool validMaterialization = routeStatus == PathStatus::success
-                                              ? reachesRequestedEndpoint(materializedGoal)
-                                              : usable(materializedGoal);
-        if (!validMaterialization)
-            return {materializedGoal.status,
-                    materializedGoal.message.empty()
-                        ? "selected goal path could not be materialized"
-                        : std::move(materializedGoal.message),
-                    {},
-                    expansions,
-                    {}};
-        route.goalPath = std::move(materializedGoal.path);
-    }
-
-    foundation_detail::BudgetVector<std::size_t> selectedNodes{memory};
+    foundation_detail::BudgetVector<RouteLeg> legs{memory};
     for (std::size_t node = bestGoalNode; records[node].parent != invalidIndex;
-         node = records[node].parent)
-        selectedNodes.push_back(node);
-    std::reverse(selectedNodes.begin(), selectedNodes.end());
-    route.steps.reserve(selectedNodes.size());
-    for (const std::size_t node : selectedNodes) {
-        const std::size_t parent = records[node].parent;
-        std::optional<Path>& cachedPath = records[node].incomingPath;
-        if (!cachedPath) {
-            const OrientedTransition& orientation =
-                graph.orientations()[records[node].incomingOrientation];
-            const auto& sourceProvider = graph.provider(nodes[parent].provider);
-            PathResult materializedSegment = readSet.find(nodes[parent].provider,
-                                                          sourceProvider,
-                                                          nodes[parent].position,
-                                                          orientation.entry,
-                                                          queryOptions);
-            if (!reachesRequestedEndpoint(materializedSegment))
-                return {materializedSegment.status,
-                        materializedSegment.message.empty()
-                            ? "selected provider segment could not be materialized"
-                            : std::move(materializedSegment.message),
-                        {},
-                        expansions,
-                        {}};
-            cachedPath = std::move(materializedSegment.path);
-        }
-        const auto& orientation = graph.orientations()[records[node].incomingOrientation];
-        route.steps.push_back({records[node].incomingOrientation,
-                               std::move(*cachedPath),
-                               orientation.entry,
-                               orientation.exit});
+         node = records[node].parent) {
+        auto& record = records[node];
+        legs.push_back({nodes[record.parent], record.incomingOrientation, &record.incomingPath});
     }
-    return {routeStatus, std::move(routeMessage), std::move(route), expansions, std::move(readSet)};
+    std::ranges::reverse(legs);
+    return materializeRoute(graph,
+                            legs,
+                            nodes[bestGoalNode],
+                            bestGoalRequest,
+                            std::move(bestGoalPath),
+                            routeStatus,
+                            std::move(routeMessage),
+                            expansions,
+                            std::move(readSet),
+                            queryOptions,
+                            memory);
 }
 
 } // namespace beyond_the_stars::multi_domain_detail

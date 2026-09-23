@@ -6,8 +6,10 @@
 #include <cstddef>
 #include <cstdlib>
 #include <exception>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <random>
 #include <span>
@@ -27,16 +29,56 @@ using namespace beyond_the_stars;
 using bts_scene::readObj;
 
 // The borrowed provider outlives this synchronous batch; production users retain an owning handle.
-void verifyBatch(INavigationProvider& source, const std::vector<std::pair<Vec3, Vec3>>& pairs) {
+void verifyBatch(INavigationProvider& source,
+                 const std::vector<std::pair<Vec3, Vec3>>& pairs,
+                 std::span<const Triangle> triangles,
+                 const std::string& evidence) {
+    std::ofstream report;
+    if (!evidence.empty()) {
+        report.open(evidence + ".csv");
+        if (!report)
+            throw std::runtime_error("cannot open congestion evidence");
+        report << "case,start_x,start_y,start_z,goal_x,goal_y,goal_z,baseline_cost,status,cost,"
+                  "expanded,query_ms\n";
+        report << std::setprecision(std::numeric_limits<float>::max_digits10);
+    }
+    std::size_t caseIndex{};
+    const auto verify = [&](Vec3 start, Vec3 goal) {
+        const auto id = caseIndex++;
+        return coordination_test::verifyCongestion(
+            source,
+            start,
+            goal,
+            [&](const PathResult& baseline, const PathResult& actual, double elapsed) {
+                if (evidence.empty())
+                    return;
+                report << id << ',' << start.x << ',' << start.y << ',' << start.z << ',' << goal.x
+                       << ',' << goal.y << ',' << goal.z << ',' << baseline.path.cost << ','
+                       << static_cast<unsigned>(actual.status) << ',' << actual.path.cost << ','
+                       << actual.path.expandedNodes << ',' << elapsed << '\n';
+                ground_test::Timings times;
+                times.streamQueryMs = elapsed;
+                const std::array endpoints{start, goal};
+                ground_test::writeEvidence(evidence + "-" + std::to_string(id) + ".json",
+                                           triangles,
+                                           baseline.path,
+                                           actual.path,
+                                           16,
+                                           {},
+                                           times,
+                                           endpoints);
+            });
+    };
     std::size_t checked{};
     for (const auto& [start, goal] : pairs) {
-        checked += coordination_test::verifyCongestion(source, start, goal) ? 1U : 0U;
-        checked += coordination_test::verifyCongestion(source, goal, start) ? 1U : 0U;
+        checked += verify(start, goal) ? 1U : 0U;
+        checked += verify(goal, start) ? 1U : 0U;
         if (checked >= 8)
             break;
     }
     if (checked == 0)
         throw std::runtime_error("external congestion routes unavailable");
+    std::cout << "congestion_arrivals=" << checked << '\n';
     const auto provider = std::shared_ptr<const INavigationProvider>(&source, [](const auto*) {});
     NavigationEngine observerEngine;
     if (!observerEngine.registerProvider(provider))
@@ -327,8 +369,16 @@ bool run(const std::string& filename,
         } else if (published.rebuiltTileCount >= published.activeTileCount) {
             throw std::runtime_error("local corpus edit rebuilt the complete stream");
         }
-        verifyBatch(reference, queries);
-        verifyBatch(stream, queries);
+        const auto congestionPrefix =
+            evidence.empty() ? "" : evidence + "-congestion-phase" + std::to_string(phase);
+        verifyBatch(reference,
+                    queries,
+                    mesh.triangles,
+                    congestionPrefix.empty() ? "" : congestionPrefix + "-monolithic");
+        verifyBatch(stream,
+                    queries,
+                    mesh.triangles,
+                    congestionPrefix.empty() ? "" : congestionPrefix + "-streaming");
         Counts counts;
         std::size_t index{};
         for (const auto& [start, goal] : queries) {

@@ -18,6 +18,8 @@ class RetainedMemoryBudget;
 
 /// Budgets and capability constraints for high-level provider search.
 struct MultiDomainSettings {
+    /// Shared by all search fronts and any initial feasible-route probe. A complete incumbent
+    /// may be returned at the limit; its cost is not then certified globally minimal.
     std::size_t maximumHighLevelExpansions{1'024};
     std::size_t maximumTransitions{4'096};
     NavigationDomainSet allowedDomains{NavigationDomainSet::all()};
@@ -41,6 +43,10 @@ struct MultiDomainSettings {
 /// A high-level search chooses provider segments and explicit transitions, then delegates each
 /// segment to its owning provider. Composition preserves segment order, transition actions and
 /// provider-local corridors. A geometric proximity never changes locomotion domain implicitly.
+/// Complete queries with a generic traversal-cost policy use directed bidirectional Dijkstra;
+/// large graphs first seek a feasible route within a bounded part of the same expansion quota.
+/// Geometric guidance is used only for that initial route, never as a claimed cost lower bound.
+/// Partial queries retain their forward frontier search. Provider-local algorithms are unchanged.
 ///
 /// @par Publication and budgets
 /// GraphTransaction batches mutations into one reader snapshot. MultiDomainSettings bounds the

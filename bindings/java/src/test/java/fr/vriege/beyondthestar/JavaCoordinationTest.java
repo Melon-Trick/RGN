@@ -59,6 +59,14 @@ final class JavaCoordinationTest {
                 agent.navigate(start, goal);
                 float busy = routeCost(agent);
                 check(busy > 2 * baseline, "C/Java automatic query capture");
+                for (var complete : List.of(
+                        PathQuery.between(start, goal).withPartialResults(false),
+                        PathQuery.between(goal, start).withPartialResults(false))) {
+                    check(
+                            agent.navigate(complete).pathStatus() == NativeStatus.SUCCESS,
+                            "C/Java complete congestion query in both directions");
+                    check(routeCost(agent) > 2 * baseline, "C/Java complete route keeps congestion costs");
+                }
                 traffic.observe(1, bounds, 4);
                 try (var request = agent.navigateAsync(start, goal)) {
                     check(request.await(Duration.ofSeconds(10)), "async completion");

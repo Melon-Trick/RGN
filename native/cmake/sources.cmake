@@ -128,6 +128,8 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/multi_domain/multi_domain_path_assembler.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/multi_domain/multi_domain_portal_refinement.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/multi_domain/multi_domain_route_search.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/multi_domain/bidirectional_route_search.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/multi_domain/route_search_support.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/multi_domain/multi_domain_store.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/navigation_path.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/navigation_domain_route.cpp"

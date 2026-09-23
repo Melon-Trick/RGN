@@ -4,17 +4,21 @@
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 
+#include <chrono>
 #include <cmath>
-#include <iostream>
+#include <functional>
 #include <memory>
 #include <stdexcept>
 #include <string>
 
 namespace coordination_test {
+using CongestionEvidence = std::function<void(
+    const beyond_the_stars::PathResult&, const beyond_the_stars::PathResult&, double)>;
 // The same retained-policy contract is replayed on synthetic and external, edited worlds.
 inline bool verifyCongestion(const beyond_the_stars::INavigationProvider& provider,
                              beyond_the_stars::Vec3 start,
-                             beyond_the_stars::Vec3 goal) {
+                             beyond_the_stars::Vec3 goal,
+                             const CongestionEvidence& evidence = {}) {
     using namespace beyond_the_stars;
     TrajectoryConstraintStamp stamp;
     auto identity = std::make_shared<NavigationQueryCallbacks>();
@@ -24,30 +28,37 @@ inline bool verifyCongestion(const beyond_the_stars::INavigationProvider& provid
     });
     QueryOptions options;
     options.search.allowPartial = false;
+    // Select samples without a custom cost. A changed search must not silently replace a
+    // previously reachable sample when even its identity-policy query starts exhausting budget.
+    if (!provider.findPath(start, goal, options))
+        return false;
     options.customPolicy(identity);
     const auto reference = provider.findPath(start, goal, options);
     if (!reference)
-        return false;
+        throw std::runtime_error("identity policy lost a reachable congestion sample");
     NavigationCongestion congestion(
         NavigationCongestionSettings{}.appliesTo(CongestionScope::world));
     if (!congestion.advance(stamp, 0) || !congestion.observe(1, provider.bounds(), 2))
         throw std::runtime_error("congestion provider setup");
-    // Independent uniform-density host oracle. An increased cost can exhaust the existing
-    // high-level search budget; compare with the SAME policy, not an unpenalized search.
+    // Independent uniform-density host oracle. Both implementations must arrive under the
+    // existing search budget, including edited worlds and both route directions.
     auto oracle = std::make_shared<NavigationQueryCallbacks>();
     oracle->traversalCost(
         [](const QueryPolicyContext& c) { return c.defaultValue + 2 * distance(c.from, c.to); });
     options.customPolicy(oracle);
     const auto expected = provider.findPath(start, goal, options);
     options.customPolicy(congestion.capture());
+    const auto begun = std::chrono::steady_clock::now();
     const auto rerouted = provider.findPath(start, goal, options);
-    if (rerouted.status != expected.status
+    const auto elapsed =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count();
+    if (evidence)
+        evidence(reference, rerouted, elapsed);
+    if (rerouted.status != PathStatus::success || rerouted.status != expected.status
         || (rerouted
             && (rerouted.path.cost <= reference.path.cost
                 || std::abs(rerouted.path.cost - expected.path.cost)
-                       > 1.0e-5F * expected.path.cost))
-        || (!rerouted
-            && (!rerouted.path.points.empty() || rerouted.status != PathStatus::budgetExceeded)))
+                       > 1.0e-5F * expected.path.cost)))
         throw std::runtime_error("global congestion must influence domain search costs: baseline="
                                  + std::to_string(reference.path.cost)
                                  + " actual=" + std::to_string(rerouted.path.cost)
@@ -90,9 +101,6 @@ inline bool verifyCongestion(const beyond_the_stars::INavigationProvider& provid
         for (std::size_t i = 0; i < actualRoute->path.points.size(); ++i)
             if (actualRoute->path.points[i].position != expectedRoute->path.points[i].position)
                 throw std::runtime_error("congestion engine changes host policy geometry");
-    if (!rerouted)
-        std::cout << "congestion: native and uniform host oracle both exhaust the unchanged search "
-                     "budget\n";
     if (!congestion.advance(stamp, 20))
         throw std::runtime_error("expire provider observations");
     options.customPolicy(congestion.capture());
