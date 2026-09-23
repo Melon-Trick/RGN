@@ -11,6 +11,7 @@
 #include <memory>
 #include <random>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 #include "../../tools/scene/obj_mesh.h"
@@ -43,7 +44,7 @@ void compare(NavigationIncrementalRoutes& planner,
                 "cost differs from full graph search");
     }
 }
-void mutations() {
+void mutations(IncrementalAlgorithm algorithm) {
     auto graph = std::make_shared<NavigationConnectivityGraph>();
     // Repeatable graph mutations are necessary to reproduce failures.
     // NOLINTNEXTLINE(bugprone-random-generator-seed)
@@ -62,7 +63,8 @@ void mutations() {
                 if (a.id != b.id && random() % 20 == 0)
                     portals.push_back({a.id, b.id, a.bounds.center(), b.bounds.center(), 0, 0});
         require(graph->rebuild(nodes, portals), "graph build");
-        NavigationIncrementalRoutes planner(graph);
+        NavigationIncrementalRoutes planner(graph,
+                                            NavigationIncrementalSettings{}.strategy(algorithm));
         for (const std::uint64_t goal : {1ULL, 80ULL}) {
             require(planner.refresh(goal) == PathStatus::success, "refresh");
             for (int edit = 0; edit < 12; ++edit) {
@@ -106,14 +108,15 @@ void mutations() {
     }
     std::cout << "full-search comparisons=" << comparisons << '\n';
 }
-void boundaries() {
+void boundaries(IncrementalAlgorithm algorithm) {
     auto graph = std::make_shared<NavigationConnectivityGraph>();
     const Aabb bounds{{0, 0, 0}, {0, 0, 0}};
     std::vector<NavigationConnectivityNode> nodes{{1, bounds}, {2, bounds}, {3, bounds}};
     std::vector<NavigationPortal> portals{
         {1, 2, {}, {}, 0, 0}, {2, 1, {}, {}, 0, 0}, {2, 3, {}, {}, 0, 0}};
     require(graph->rebuild(nodes, portals), "zero graph");
-    NavigationIncrementalRoutes planner(graph, NavigationIncrementalSettings{}.expansions(1));
+    NavigationIncrementalRoutes planner(
+        graph, NavigationIncrementalSettings{}.expansions(1).strategy(algorithm));
     require(planner.refresh(3) == PathStatus::success, "zero refresh");
     require(planner.flowField().info.status == PathStatus::budgetExceeded, "bounded repair");
     auto field = planner.flowField();
@@ -142,14 +145,16 @@ void boundaries() {
     require(planner.refresh(999) == PathStatus::invalidRequest, "unknown goal");
     compare(planner, *graph, 3, 3);
 }
-void corpus(const std::filesystem::path& file, const std::filesystem::path& output) {
+void corpus(const std::filesystem::path& file,
+            const std::filesystem::path& output,
+            IncrementalAlgorithm algorithm) {
     const auto mesh = bts_scene::readObj(file);
     auto topology = topology_test::build(mesh.triangles);
     auto& nodes = topology.nodes;
     auto& portals = topology.portals;
     auto graph = std::make_shared<NavigationConnectivityGraph>();
     require(graph->rebuild(nodes, portals), "external topology build");
-    NavigationIncrementalRoutes planner(graph);
+    NavigationIncrementalRoutes planner(graph, NavigationIncrementalSettings{}.strategy(algorithm));
     // Select the farthest reachable node in this component, then replay both directions.
     require(planner.refresh(1) == PathStatus::success, "external initial goal");
     const auto initial = planner.flowField();
@@ -166,6 +171,12 @@ void corpus(const std::filesystem::path& file, const std::filesystem::path& outp
     for (const auto goal : {std::uint64_t{1}, far}) {
         require(planner.refresh(goal) == PathStatus::success, "external goal refresh");
         for (int edit = 0; edit < 4; ++edit) {
+            // Exercise moving-source searches before full-field repair can solve every node.
+            for (std::size_t i = 0; i < nodes.size();
+                 i += std::max<std::size_t>(1, nodes.size() / 16)) {
+                compare(planner, *graph, nodes[i].id, goal);
+                expanded += planner.info().expandedNodes;
+            }
             const auto field = planner.flowField();
             require(field.info.status == PathStatus::success, "external repaired field");
             expanded += field.info.expandedNodes;
@@ -199,17 +210,71 @@ void corpus(const std::filesystem::path& file, const std::filesystem::path& outp
             require(planner.refresh(goal) == PathStatus::success, "external changed costs refresh");
         }
     }
-    std::cout << file.filename().string() << ": nodes=" << nodes.size()
-              << " portals=" << portals.size() << " arrivals=" << arrivals << " noPath=" << refusals
-              << " expansions=" << expanded << " reused=" << reused << '\n';
+    std::cout << file.filename().string() << " algorithm=" << static_cast<int>(algorithm)
+              << ": nodes=" << nodes.size() << " portals=" << portals.size()
+              << " arrivals=" << arrivals << " noPath=" << refusals << " expansions=" << expanded
+              << " reused=" << reused << '\n';
+}
+
+void focusedSearch() {
+    auto graph = std::make_shared<NavigationConnectivityGraph>();
+    std::vector<NavigationConnectivityNode> nodes;
+    constexpr std::uint64_t side = 40;
+    for (std::uint64_t y = 0; y < side; ++y)
+        for (std::uint64_t x = 0; x < side; ++x) {
+            const Vec3 p{static_cast<float>(x), static_cast<float>(y), 0};
+            nodes.push_back({1 + x + y * side, {p, p}});
+        }
+    std::vector<NavigationPortal> portals;
+    for (const auto& node : nodes) {
+        const auto index = node.id - 1;
+        for (const auto next : {index % side + 1 < side ? node.id + 1 : 0,
+                                index / side + 1 < side ? node.id + side : 0}) {
+            if (!next)
+                continue;
+            const auto a = node.bounds.center(), b = nodes[next - 1].bounds.center();
+            portals.push_back({node.id, next, a, b, 0, 0});
+            portals.push_back({next, node.id, b, a, 0, 0});
+        }
+    }
+    require(graph->rebuild(nodes, portals), "moving-root grid");
+    NavigationIncrementalRoutes lpa(graph);
+    NavigationIncrementalRoutes dstar(
+        graph, NavigationIncrementalSettings{}.strategy(IncrementalAlgorithm::dStarLite));
+    require(lpa.refresh(side) == PathStatus::success && dstar.refresh(side) == PathStatus::success,
+            "focused initialization");
+    const auto wide = lpa.find(1), focused = dstar.find(1);
+    require(wide.route && focused.route && wide.route.estimatedCost == focused.route.estimatedCost
+                && focused.info.expandedNodes < wide.info.expandedNodes / 2,
+            "D* Lite must focus its first repair without changing optimal cost");
+    std::cout << "moving-root first repair: LPA=" << wide.info.expandedNodes
+              << " D*=" << focused.info.expandedNodes << '\n';
+    for (std::uint64_t start = 2; start < side; ++start)
+        compare(dstar, *graph, start, side);
+    // A changed graph can both lower costs and disconnect the previously selected edge.
+    std::erase_if(portals, [](const auto& edge) { return edge.from == 20 && edge.to == 21; });
+    require(graph->rebuild(nodes, portals) && dstar.refresh(side) == PathStatus::success,
+            "moving-root changed edge");
+    for (const auto start : {19ULL, 10ULL, 81ULL, 1599ULL, 1ULL})
+        compare(dstar, *graph, start, side);
+    require(dstar.flowField().info.status == PathStatus::success, "focused to full field");
+    compare(dstar, *graph, 1, side);
 }
 } // namespace
 int main(int argc, char** argv) {
     try {
-        boundaries();
-        mutations();
-        if (argc == 3)
-            corpus(argv[1], argv[2]);
+        focusedSearch();
+        for (const auto algorithm :
+             {IncrementalAlgorithm::reverseLpa, IncrementalAlgorithm::dStarLite}) {
+            boundaries(algorithm);
+            mutations(algorithm);
+            if (argc == 3) {
+                const auto output =
+                    std::string(argv[2])
+                    + (algorithm == IncrementalAlgorithm::dStarLite ? ".dstar.csv" : "");
+                corpus(argv[1], output, algorithm);
+            }
+        }
         std::cout << "incremental contracts passed\n";
         return 0;
     } catch (const std::exception& e) {

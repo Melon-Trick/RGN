@@ -1,7 +1,8 @@
 package fr.vriege.beyondthestar.navigation.world;
-/** Fluent native LPA* limits. */
+/** Fluent native incremental search settings. */
 public final class IncrementalSetup {
     private long maximumNodes, maximumPortals, maximumExpansions;
+    private IncrementalAlgorithm algorithm;
 
     /** Starts with defaults from the shared configuration schema. */
     public IncrementalSetup() {
@@ -9,6 +10,14 @@ public final class IncrementalSetup {
         maximumNodes = defaults.maximumNodes();
         maximumPortals = defaults.maximumPortals();
         maximumExpansions = defaults.maximumExpansions();
+        algorithm = defaults.algorithm();
+    }
+    /** Selects the native strategy.
+     * @param value incremental algorithm
+     * @return this */
+    public IncrementalSetup algorithm(IncrementalAlgorithm value) {
+        algorithm = value;
+        return this;
     }
     /**
      * Limits the captured node count.
@@ -46,6 +55,6 @@ public final class IncrementalSetup {
      * @return validated settings
      */
     public IncrementalConfig settings() {
-        return new IncrementalConfig(maximumNodes, maximumPortals, maximumExpansions);
+        return new IncrementalConfig(maximumNodes, maximumPortals, maximumExpansions, algorithm);
     }
 }

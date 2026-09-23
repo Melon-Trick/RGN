@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
+import fr.vriege.beyondthestar.navigation.world.IncrementalAlgorithm;
 import fr.vriege.beyondthestar.navigation.world.TopologyNode;
 import java.util.List;
 
@@ -10,6 +11,10 @@ final class JavaIncrementalTest {
     private JavaIncrementalTest() {}
 
     static void run() {
+        for (var algorithm : IncrementalAlgorithm.values()) run(algorithm);
+    }
+
+    private static void run(IncrementalAlgorithm algorithm) {
         var sdk = BeyondTheStars.loadDefault();
         var nodes = List.of(
                 new TopologyNode(1, new Bounds3(Vec3.ZERO, new Vec3(1, 1, 1))),
@@ -18,8 +23,8 @@ final class JavaIncrementalTest {
         var graph = sdk.connectivity();
         try {
             graph.rebuild(nodes, 0);
-            try (var planner =
-                    graph.incremental(s -> s.maximumNodes(3).maximumPortals(4).maximumExpansions(1))) {
+            try (var planner = graph.incremental(s ->
+                    s.algorithm(algorithm).maximumNodes(3).maximumPortals(4).maximumExpansions(1))) {
                 check(planner.refresh(3).status() == PathResultStatus.SUCCESS, "admitted graph");
                 var pending = planner.find(1);
                 check(

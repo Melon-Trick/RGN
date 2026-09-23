@@ -6,11 +6,21 @@
 #include <memory>
 
 namespace beyond_the_stars {
+enum class IncrementalAlgorithm : std::uint32_t {
+    reverseLpa,
+    dStarLite
+};
 struct NavigationIncrementalSettings {
     std::size_t maximumNodes{configuration::defaults::pathfinding::incremental::maximumNodes};
     std::size_t maximumPortals{configuration::defaults::pathfinding::incremental::maximumPortals};
     std::size_t maximumExpansions{
         configuration::defaults::pathfinding::incremental::maximumExpansions};
+    IncrementalAlgorithm algorithm{static_cast<IncrementalAlgorithm>(
+        configuration::defaults::pathfinding::incremental::algorithm)};
+    NavigationIncrementalSettings& strategy(IncrementalAlgorithm value) noexcept {
+        algorithm = value;
+        return *this;
+    }
     NavigationIncrementalSettings& nodes(std::size_t value) noexcept {
         maximumNodes = value;
         return *this;
@@ -46,7 +56,7 @@ struct NavigationIncrementalResult {
     NavigationIncrementalInfo info;
     NavigationRoute route;
 };
-/// Reverse LPA* (zero heuristic), sharing its retained cost-to-go state with flow fields.
+/// Reverse LPA* or D* Lite, sharing retained cost-to-go state with flow fields.
 /// Coarse connectivity only: routes/directions require fine pathfinding and body validation.
 /// Calls are serialized. Refresh admits one bounded snapshot before changing retained state.
 class NavigationIncrementalRoutes final {
@@ -60,7 +70,8 @@ public:
     NavigationIncrementalRoutes& operator=(NavigationIncrementalRoutes&&) = delete;
     /// Reuses cost-to-go values by stable node ID when the goal is unchanged. Scans O(V+E).
     [[nodiscard]] PathStatus refresh(NavigationTopologyNodeId goal);
-    /// Repairs until this source is consistent. Budget refusal retains work for the next call.
+    /// Repairs until this source is consistent. D* Lite moves its heuristic root to this source.
+    /// Budget refusal retains work for the next call, including lazy queue-key repairs.
     [[nodiscard]] NavigationIncrementalResult find(NavigationTopologyNodeId start);
     /// Repairs all reachable nodes. Refused calls publish no partial field.
     [[nodiscard]] NavigationFlowField flowField();

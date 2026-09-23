@@ -52,6 +52,10 @@ public final class NavigationConnectivity extends NativeResource {
             settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_NODES, config.maximumNodes());
             settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_PORTALS, config.maximumPortals());
             settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_EXPANSIONS, config.maximumExpansions());
+            settings.set(
+                    JAVA_INT,
+                    NativeAbi.IncrementalSettings.ALGORITHM,
+                    config.algorithm().ordinal());
             var out = arena.allocate(ADDRESS);
             nativeFunctions().incrementalCreate(handle(), settings, out);
             return new IncrementalRoutes(nativeFunctions(), out.get(ADDRESS, 0));

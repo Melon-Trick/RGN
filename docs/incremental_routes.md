@@ -2,7 +2,7 @@
 
 `NavigationIncrementalRoutes` conserve les coûts vers un objectif du
 `NavigationConnectivityGraph`. `find(start)` et `flowField()` partagent un seul
-solveur natif, exposé en C++20, ABI C 1.72 et Java 25. Ce sont des routes entre
+solveur natif, exposé en C++20, ABI C 1.77 et Java 25. Ce sont des routes entre
 régions : il faut encore interroger les domaines pour obtenir un chemin fin
 compatible avec le corps, les capacités et les liens de l'agent.
 
@@ -10,6 +10,7 @@ compatible avec le corps, les capacités et les liens de l'agent.
 auto graph = std::make_shared<NavigationConnectivityGraph>();
 // Publier les régions et leurs portails dirigés avec graph->rebuild(...).
 NavigationIncrementalRoutes routes(graph, NavigationIncrementalSettings{}
+    .strategy(IncrementalAlgorithm::dStarLite)
     .nodes(65536).portals(262144).expansions(4096));
 const auto admitted = routes.refresh(destinationRegion);
 const auto result = routes.find(startRegion);
@@ -21,6 +22,7 @@ const auto field = routes.flowField();
 try (var graph = sdk.connectivity()) {
     graph.rebuild(regions, portals);
     try (var routes = graph.incremental(s -> s
+            .algorithm(IncrementalAlgorithm.D_STAR_LITE)
             .maximumNodes(65536).maximumPortals(262144)
             .maximumExpansions(4096))) {
         var admission = routes.refresh(destinationRegion);
@@ -30,22 +32,37 @@ try (var graph = sdk.connectivity()) {
 }
 ```
 
+Importer `IncrementalAlgorithm` depuis `navigation.world`. LPA* inverse reste le
+défaut ; `.algorithm(IncrementalAlgorithm.REVERSE_LPA)` le sélectionne explicitement.
+Ce choix concerne un solveur conservé entre requêtes, distinct de `SearchAlgorithm`
+pour les recherches ponctuelles.
+
 La configuration vient du schéma commun. En C, utiliser
 `BTS_INCREMENTAL_SETTINGS_INIT`, `bts_navigation_incremental_create`, puis
 `incremental_refresh/find/flow`. Les erreurs de transport utilisent
 `BtsNavigationStatus` ; le résultat du calcul est `BtsIncrementalInfo.status`
 (`BTS_PATH_*`). Une recherche refusée ne produit pas de route ; un flow field
 refusé possède son rapport, mais aucune entrée. Détruire les handles retournés.
+Le champ `algorithm` accepte `BTS_INCREMENTAL_REVERSE_LPA` ou
+`BTS_INCREMENTAL_D_STAR_LITE`. Les anciens préfixes C de 32 octets restent acceptés
+avec LPA* ; les structures partielles et valeurs inconnues sont refusées.
 
 ## Réparation et générations
 
-Le solveur applique LPA* en sens inverse avec une heuristique nulle. Il maintient
+Les deux stratégies partagent l'état et la boucle de réparation. LPA* inverse
+emploie une heuristique nulle. Le solveur maintient
 `g`, `rhs` et les sommets incohérents ; un changement de coût propage uniquement
 les incohérences. Le coût et le nombre de passages forment une clé lexicographique,
 ce qui évite les cycles de reconstruction entre arêtes gratuites. Un tas indexé
 réserve au plus une entrée par sommet ; la boucle de réparation n'alloue pas.
 Référence : [Koenig, Likhachev et Furcy, LPA*](https://idm-lab.org/bib/abstracts/Koen04a.html).
-Ce lot n'implémente pas D* Lite avec déplacement de la racine et clé heuristique.
+D* Lite utilise la source mobile de `find(start)` et un décalage de clé `km` ;
+les anciennes clés sont recalculées à leur extraction, sans jeter les coûts
+retenus. L'heuristique géométrique est réduite selon le coût de **tous** les arcs
+dirigés : les liens bon marché ou gratuits ne la rendent pas inadmissible.
+Passer à `flowField()` désactive l'heuristique et réordonne seulement les sommets
+en attente. Reprendre `find` conserve les coûts ainsi calculés.
+Référence : [Koenig et Likhachev, D* Lite](https://idm-lab.org/bib/abstracts/Koen02e.html).
 
 Après publication d'un graphe modifié, appeler `refresh(goal)` avant de poursuivre.
 La capture des nœuds, portails et génération est atomique. Les plafonds de taille

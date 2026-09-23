@@ -674,7 +674,53 @@ static int test_observation_settings(void) {
     return ok;
 }
 
+static int test_incremental_modes(void) {
+    BtsNavigationConnectivityGraph* graph = NULL;
+    if (bts_navigation_connectivity_create(&graph) != BTS_NAVIGATION_SUCCESS)
+        return 0;
+    int ok = 1;
+    for (uint32_t mode = BTS_INCREMENTAL_REVERSE_LPA; mode <= BTS_INCREMENTAL_D_STAR_LITE; ++mode) {
+        BtsIncrementalSettings settings = BTS_INCREMENTAL_SETTINGS_INIT;
+        settings.algorithm = mode;
+        BtsNavigationIncremental* planner = NULL;
+        bts_test_accumulate(&ok,
+                            bts_navigation_incremental_create(graph, &settings, &planner)
+                                    == BTS_NAVIGATION_SUCCESS
+                                && planner != NULL);
+        bts_navigation_incremental_destroy(planner);
+    }
+    BtsIncrementalSettings settings = BTS_INCREMENTAL_SETTINGS_INIT;
+    settings.algorithm = UINT32_MAX;
+    BtsNavigationIncremental* planner = NULL;
+    bts_test_accumulate(&ok,
+                        bts_navigation_incremental_create(graph, &settings, &planner)
+                                == BTS_NAVIGATION_INVALID_ARGUMENT
+                            && planner == NULL);
+    // Allocate exactly the old ABI layout: the callee must not read the appended fields.
+    settings.struct_size = (uint32_t)offsetof(BtsIncrementalSettings, algorithm);
+    void* legacy = bts_test_copy_prefix(&settings, sizeof(settings), settings.struct_size);
+    if (legacy == NULL) {
+        bts_navigation_connectivity_destroy(graph);
+        return 0;
+    }
+    bts_test_accumulate(&ok,
+                        bts_navigation_incremental_create(graph, legacy, &planner)
+                                == BTS_NAVIGATION_SUCCESS
+                            && planner != NULL);
+    bts_navigation_incremental_destroy(planner);
+    free(legacy);
+    settings.struct_size++;
+    bts_test_accumulate(&ok,
+                        bts_navigation_incremental_create(graph, &settings, &planner)
+                                == BTS_NAVIGATION_INVALID_ARGUMENT
+                            && planner == NULL);
+    bts_navigation_connectivity_destroy(graph);
+    return ok;
+}
+
 int main(void) {
+    if (!test_incremental_modes())
+        return EXIT_FAILURE;
     if (!test_observation_settings())
         return EXIT_FAILURE;
     if (!test_check_accumulation()) {

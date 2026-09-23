@@ -153,12 +153,14 @@ public final class NativeAbi {
     public static final class IncrementalSettings {
         private IncrementalSettings() {}
 
-        public static final int SIZE = 32;
+        public static final int SIZE = 40;
         public static final long STRUCT_SIZE = 0;
         public static final long STRUCT_VERSION = 4;
         public static final long MAXIMUM_NODES = 8;
         public static final long MAXIMUM_PORTALS = 16;
         public static final long MAXIMUM_EXPANSIONS = 24;
+        public static final long ALGORITHM = 32;
+        public static final long RESERVED = 36;
     }
 
     public static final class IncrementalInfo {
@@ -3018,6 +3020,8 @@ public final class NativeAbi {
                 entry("BtsIncrementalSettings.maximum_nodes", IncrementalSettings.MAXIMUM_NODES),
                 entry("BtsIncrementalSettings.maximum_portals", IncrementalSettings.MAXIMUM_PORTALS),
                 entry("BtsIncrementalSettings.maximum_expansions", IncrementalSettings.MAXIMUM_EXPANSIONS),
+                entry("BtsIncrementalSettings.algorithm", IncrementalSettings.ALGORITHM),
+                entry("BtsIncrementalSettings.reserved", IncrementalSettings.RESERVED),
                 entry("BtsIncrementalInfo.size", IncrementalInfo.SIZE),
                 entry("BtsIncrementalInfo.struct_size", IncrementalInfo.STRUCT_SIZE),
                 entry("BtsIncrementalInfo.struct_version", IncrementalInfo.STRUCT_VERSION),

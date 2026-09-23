@@ -26,7 +26,8 @@ and physical link envelopes, with no terminal builder call. See
 [configuration examples and physics integration](docs/navigation_engine.md#configure-in-one-call).
 
 The SDK also exposes [incremental coarse routes and flow fields](docs/incremental_routes.md),
-sharing retained LPA* state across destination queries and graph revisions.
+sharing retained LPA*/D* Lite state across destination queries and graph revisions,
+with fluent strategy selection in C++ and Java.
 The [bounded CBS service](docs/multi_agent_planning.md) jointly plans coarse
 multi-agent schedules with continuous sphere separation, waits and portal identities.
 [Formation assignment](docs/formations.md) adds bounded minimum-cost target placement,
@@ -282,8 +283,8 @@ corridor construction and trajectory metadata.
 The short dynamic case also favors suffix repair at 165 expanded nodes versus
 513 for a complete replan. Suffix validity is computed once backwards and
 reused by every rejoin candidate instead of repeatedly scanning the same path.
-The standalone [LPA* service](docs/incremental_routes.md) now retains coarse graph
-search state. Its domain adapters and a moving-root D* Lite implementation remain open.
+The standalone [LPA*/D* Lite service](docs/incremental_routes.md) retains coarse graph
+search state, including moving sources. Its fine-domain and Engine/Studio adapters remain open.
 
 The reproducible umbrella runner executes every native benchmark plus 20
 seeded reciprocal-avoidance scenarios, including true vertical flight,

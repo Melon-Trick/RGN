@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/distance.h>
 #include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
 #include <beyond_the_stars/world/topology/connectivity_snapshot.h>
 
@@ -28,20 +29,34 @@ struct Edge {
     std::size_t from{}, to{};
     double cost{};
 };
+struct Key {
+    double estimate{};
+    Score value;
+    auto operator<=>(const Key&) const = default;
+};
 struct State {
     connectivity_detail::Snapshot snapshot;
     std::unordered_map<NavigationTopologyNodeId, std::size_t> indices;
     std::vector<Edge> edges;
     std::vector<std::vector<std::size_t>> outgoing, incoming;
     std::vector<Score> g, rhs;
+    std::vector<Key> keys;
     std::vector<std::size_t> best, heap, positions;
     std::size_t goal{}, reused{};
+    std::size_t focus{absent};
+    double distanceScale{}, keyOffset{};
 
-    Score key(std::size_t node) const {
-        return std::min(g[node], rhs[node]);
+    double heuristic(std::size_t from, std::size_t to) const {
+        return distanceScale
+               * geometry_detail::distanceDouble(snapshot.nodes[from].bounds.center(),
+                                                 snapshot.nodes[to].bounds.center());
+    }
+    Key key(std::size_t node) const {
+        const auto score = std::min(g[node], rhs[node]);
+        return {score.cost + (focus == absent ? 0.0 : heuristic(focus, node)) + keyOffset, score};
     }
     bool less(std::size_t a, std::size_t b) const {
-        const auto ka = key(a), kb = key(b);
+        const auto ka = keys[a], kb = keys[b];
         return ka < kb || (ka == kb && snapshot.nodes[a].id < snapshot.nodes[b].id);
     }
     void exchange(std::size_t a, std::size_t b) {
@@ -84,7 +99,27 @@ struct State {
             positions[node] = heap.size();
             heap.push_back(node);
         }
+        keys[node] = key(node);
         fix(positions[node]);
+    }
+    void moveFocus(std::size_t start) {
+        if (start == focus)
+            return;
+        if (start != absent && focus != absent) {
+            keyOffset += heuristic(focus, start);
+            focus = start;
+            if (std::isfinite(keyOffset))
+                return;
+        }
+        // Entering/leaving full-field mode changes the heuristic. Re-key only queued nodes;
+        // g/rhs and all solved costs remain retained. A topology refresh builds its own heap.
+        focus = start;
+        keyOffset = 0;
+        for (const auto node : heap)
+            keys[node] = key(node);
+        std::make_heap(heap.begin(), heap.end(), [this](auto a, auto b) { return less(b, a); });
+        for (std::size_t i = 0; i < heap.size(); ++i)
+            positions[heap[i]] = i;
     }
     void update(std::size_t node) {
         Score value;
@@ -109,10 +144,18 @@ struct State {
     std::size_t repair(std::size_t start, std::size_t budget) {
         std::size_t expanded{};
         while (!heap.empty() && expanded < budget) {
-            if (start != absent && !(key(heap.front()) < key(start)) && rhs[start] == g[start])
+            if (start != absent && !(keys[heap.front()] < key(start)) && rhs[start] == g[start])
                 break;
             const auto node = heap.front();
+            const auto previousKey = keys[node];
             erase(node);
+            ++expanded;
+            // D* Lite keeps old lower-bound keys after the source moves. Refresh them lazily;
+            // this work consumes the same budget as an ordinary expansion.
+            if (previousKey < key(node)) {
+                queue(node);
+                continue;
+            }
             if (g[node] > rhs[node])
                 g[node] = rhs[node];
             else {
@@ -121,14 +164,13 @@ struct State {
             }
             for (const auto edge : incoming[node])
                 update(edges[edge].from);
-            ++expanded;
         }
         return expanded;
     }
     bool ready(std::size_t start) const {
         if (start == absent)
             return heap.empty();
-        return g[start] == rhs[start] && (heap.empty() || !(key(heap.front()) < key(start)));
+        return g[start] == rhs[start] && (heap.empty() || !(keys[heap.front()] < key(start)));
     }
 };
 
@@ -142,6 +184,7 @@ std::unique_ptr<State> prepare(connectivity_detail::Snapshot snapshot,
     state->incoming.resize(count);
     state->g.resize(count);
     state->rhs.resize(count);
+    state->keys.resize(count);
     state->best.resize(count, absent);
     state->positions.resize(count, absent);
     state->heap.reserve(count);
@@ -159,6 +202,7 @@ std::unique_ptr<State> prepare(connectivity_detail::Snapshot snapshot,
         }
     }
     state->edges.reserve(state->snapshot.portals.size());
+    double scale = 1.0;
     for (const auto& portal : state->snapshot.portals) {
         const auto from = state->indices.at(portal.from), to = state->indices.at(portal.to);
         const double cost = static_cast<double>(connectivity_detail::edgeCost(
@@ -169,7 +213,15 @@ std::unique_ptr<State> prepare(connectivity_detail::Snapshot snapshot,
         state->edges.push_back({from, to, cost});
         state->outgoing[from].push_back(index);
         state->incoming[to].push_back(index);
+        const auto separation = geometry_detail::distanceDouble(
+            state->snapshot.nodes[from].bounds.center(), state->snapshot.nodes[to].bounds.center());
+        if (separation > 0)
+            scale = std::min(scale, cost / separation);
     }
+    // Costs are published as floats, while heuristic geometry uses doubles. Derive a
+    // conservative scale from EVERY directed edge, including free/teleport-like links.
+    state->distanceScale =
+        scale * (1.0 - 8.0 * static_cast<double>(std::numeric_limits<float>::epsilon()));
     for (std::size_t i = 0; i < count; ++i)
         state->update(i);
     return state;
@@ -205,6 +257,7 @@ struct NavigationIncrementalRoutes::Impl {
             describe(PathStatus::staleVolume);
             return report.status;
         }
+        state->moveFocus(settings.algorithm == IncrementalAlgorithm::dStarLite ? start : absent);
         const auto expanded = state->repair(start, settings.maximumExpansions);
         auto status = state->ready(start) ? PathStatus::success : PathStatus::budgetExceeded;
         if (graph->generation() != state->snapshot.generation)
@@ -219,7 +272,9 @@ struct NavigationIncrementalRoutes::Impl {
 };
 
 bool NavigationIncrementalSettings::valid() const noexcept {
-    return maximumNodes > 0 && maximumPortals > 0 && maximumExpansions > 0;
+    return maximumNodes > 0 && maximumPortals > 0 && maximumExpansions > 0
+           && (algorithm == IncrementalAlgorithm::reverseLpa
+               || algorithm == IncrementalAlgorithm::dStarLite);
 }
 NavigationIncrementalRoutes::NavigationIncrementalRoutes(
     std::shared_ptr<const NavigationConnectivityGraph> graph,

@@ -4,15 +4,25 @@ import fr.vriege.beyondthestar.internal.NavigationDefaults;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-/** Bounded native LPA* settings.
+/** Bounded native incremental search settings.
  * @param maximumNodes snapshot node cap
  * @param maximumPortals snapshot directed portal cap
- * @param maximumExpansions expansions per repair call */
-public record IncrementalConfig(long maximumNodes, long maximumPortals, long maximumExpansions) {
+ * @param maximumExpansions expansions per repair call
+ * @param algorithm native search strategy */
+public record IncrementalConfig(
+        long maximumNodes, long maximumPortals, long maximumExpansions, IncrementalAlgorithm algorithm) {
     /** Validates and retains the supplied record components. */
     public IncrementalConfig {
+        Objects.requireNonNull(algorithm);
         if (maximumNodes <= 0 || maximumPortals <= 0 || maximumExpansions <= 0)
             throw new IllegalArgumentException("positive incremental limits required");
+    }
+    /** Preserves the original reverse LPA* configuration constructor.
+     * @param maximumNodes node cap
+     * @param maximumPortals portal cap
+     * @param maximumExpansions expansion cap */
+    public IncrementalConfig(long maximumNodes, long maximumPortals, long maximumExpansions) {
+        this(maximumNodes, maximumPortals, maximumExpansions, IncrementalAlgorithm.REVERSE_LPA);
     }
     /**
      * Returns the defaults generated from the shared native configuration schema.
@@ -23,7 +33,8 @@ public record IncrementalConfig(long maximumNodes, long maximumPortals, long max
         return new IncrementalConfig(
                 NavigationDefaults.Pathfinding.Incremental.MAXIMUM_NODES,
                 NavigationDefaults.Pathfinding.Incremental.MAXIMUM_PORTALS,
-                NavigationDefaults.Pathfinding.Incremental.MAXIMUM_EXPANSIONS);
+                NavigationDefaults.Pathfinding.Incremental.MAXIMUM_EXPANSIONS,
+                IncrementalAlgorithm.values()[NavigationDefaults.Pathfinding.Incremental.ALGORITHM]);
     }
     /**
      * Creates an immutable configuration through fluent input.

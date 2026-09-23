@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 76,
+    BTS_NATIVE_ABI_VERSION_MINOR = 77,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4341,11 +4341,17 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_mapf_copy_step
  * Fine paths/body clearance remain the responsibility of the domain query. */
 typedef struct BtsNavigationIncremental BtsNavigationIncremental;
 typedef struct BtsNavigationFlowField BtsNavigationFlowField;
+enum {
+    BTS_INCREMENTAL_REVERSE_LPA = 0,
+    BTS_INCREMENTAL_D_STAR_LITE = 1
+};
 typedef struct BtsIncrementalSettings {
     uint32_t struct_size, struct_version;
     uint64_t maximum_nodes, maximum_portals, maximum_expansions;
+    /** ABI 1.77. Older 32-byte settings select reverse LPA*. */
+    uint32_t algorithm, reserved;
 } BtsIncrementalSettings;
-#define BTS_INCREMENTAL_SETTINGS_INIT {sizeof(BtsIncrementalSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_NODES, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_PORTALS, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_EXPANSIONS}
+#define BTS_INCREMENTAL_SETTINGS_INIT {sizeof(BtsIncrementalSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_NODES, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_PORTALS, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_EXPANSIONS, BTS_CONFIG_PATHFINDING_INCREMENTAL_ALGORITHM, 0}
 typedef struct BtsIncrementalInfo {
     uint32_t struct_size, struct_version, status, reserved;
     uint64_t generation, goal, node_count, portal_count, expanded_nodes, reused_nodes, queued_nodes;

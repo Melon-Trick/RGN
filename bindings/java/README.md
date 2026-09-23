@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.76. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.77. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -23,7 +23,7 @@ query policies and fluent usage/cost configuration.
 See [world archives](../../docs/world_archives.md) for native binary persistence,
 chunk boundaries, deltas and fluent preparation configuration.
 
-See [incremental routes and flow fields](../../docs/incremental_routes.md) for retained native LPA*, bounded repair and fluent limits.
+See [incremental routes and flow fields](../../docs/incremental_routes.md) for retained native LPA*/D* Lite, bounded repair and fluent algorithm selection.
 See [multi-agent CBS](../../docs/multi_agent_planning.md) for fluent per-agent bodies,
 bounded joint search, cancellation and copied schedules with portal identities.
 

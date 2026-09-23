@@ -45,12 +45,17 @@ bts_navigation_incremental_create(const BtsNavigationConnectivityGraph* graph,
     if (!output)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null planner output");
     *output = nullptr;
-    if (!validStructure(settings, sizeof(*settings)))
+    if (!validStructure(settings, offsetof(BtsIncrementalSettings, algorithm))
+        || (settings->struct_size != offsetof(BtsIncrementalSettings, algorithm)
+            && settings->struct_size < sizeof(*settings)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid incremental settings");
     const NavigationIncrementalSettings config{
         static_cast<std::size_t>(settings->maximum_nodes),
         static_cast<std::size_t>(settings->maximum_portals),
-        static_cast<std::size_t>(settings->maximum_expansions)};
+        static_cast<std::size_t>(settings->maximum_expansions),
+        settings->struct_size >= sizeof(*settings)
+            ? static_cast<IncrementalAlgorithm>(settings->algorithm)
+            : IncrementalAlgorithm::reverseLpa};
     if (!config.valid() || config.maximumNodes != settings->maximum_nodes
         || config.maximumPortals != settings->maximum_portals
         || config.maximumExpansions != settings->maximum_expansions)

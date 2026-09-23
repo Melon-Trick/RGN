@@ -147,6 +147,8 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsIncrementalSettings, maximum_nodes);
         BTS_EMIT_OFFSET(BtsIncrementalSettings, maximum_portals);
         BTS_EMIT_OFFSET(BtsIncrementalSettings, maximum_expansions);
+        BTS_EMIT_OFFSET(BtsIncrementalSettings, algorithm);
+        BTS_EMIT_OFFSET(BtsIncrementalSettings, reserved);
         BTS_EMIT_SIZE(BtsIncrementalInfo);
         BTS_EMIT_OFFSET(BtsIncrementalInfo, struct_size);
         BTS_EMIT_OFFSET(BtsIncrementalInfo, struct_version);
