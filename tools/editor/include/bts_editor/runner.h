@@ -85,11 +85,20 @@ public:
     [[nodiscard]] beyond_the_stars::QueryCapabilities queryCapabilities(std::size_t actor) const;
     double buildMs{}, stepMs{}, seconds{};
     BuildMetrics buildMetrics;
+    [[nodiscard]] std::vector<beyond_the_stars::NavigationCongestionObservation>
+    trafficObservations() const {
+        return traffic_ ? traffic_->observations()
+                        : std::vector<beyond_the_stars::NavigationCongestionObservation>{};
+    }
+    std::size_t trafficCollections{};
     float minimumSeparation{std::numeric_limits<float>::infinity()};
     std::size_t blockedSteps{};
     std::string message;
 
 private:
+    std::shared_ptr<beyond_the_stars::NavigationCongestion> traffic_;
+    double nextTrafficCollection_{};
+    bool collectTraffic(const Document& document, bool initial = false);
     struct AgentGround {
         std::shared_ptr<beyond_the_stars::GroundNavigationProvider> provider =
             std::make_shared<beyond_the_stars::GroundNavigationProvider>();

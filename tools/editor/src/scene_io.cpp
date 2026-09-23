@@ -135,6 +135,22 @@ Document loadDocument(const std::filesystem::path& path) {
             throw std::runtime_error("Parametres de relief invalides");
     }
     result.voxelSize = data.value("voxel_size", 1.F);
+    if (data.contains("traffic")) {
+        const auto& traffic = data.at("traffic");
+        result.trafficEnabled = traffic.value("enabled", false);
+        result.trafficPadding = traffic.value("padding", 1.F);
+        result.trafficPressure = traffic.value("pressure", 2.F);
+        result.trafficInterval = traffic.value("interval_seconds", .25);
+        if (traffic.contains("settings"))
+            result.trafficSettings =
+                traffic.at("settings").get<beyond_the_stars::NavigationCongestionSettings>();
+        if (!result.trafficSettings.valid()
+            || result.trafficSettings.scope != beyond_the_stars::CongestionScope::world
+            || !std::isfinite(result.trafficPadding) || result.trafficPadding < 0
+            || !std::isfinite(result.trafficPressure) || result.trafficPressure < 0
+            || !std::isfinite(result.trafficInterval) || result.trafficInterval <= 0)
+            throw std::runtime_error("Configuration de trafic invalide");
+    }
     const bool legacyFlight = data.at("editor_schema") != 3 && !data.value("ground_mode", true);
     result.ground.cellSize = data.value("cell_size", .3F);
     result.ground.cellHeight = data.value("cell_height", .2F);
@@ -241,6 +257,11 @@ Json documentJson(const Document& document) {
                  {"cell_height", document.ground.cellHeight},
                  {"maximum_links", document.ground.maximumGeneratedLinks}};
     data["ground"] = document.ground;
+    data["traffic"] = {{"enabled", document.trafficEnabled},
+                       {"padding", document.trafficPadding},
+                       {"pressure", document.trafficPressure},
+                       {"interval_seconds", document.trafficInterval},
+                       {"settings", document.trafficSettings}};
     data["inspection"] = {{"maximum_primitives", document.inspection.maximumPrimitives},
                           {"maximum_work_items", document.inspection.maximumWorkItems},
                           {"maximum_scratch_bytes", document.inspection.maximumScratchBytes}};
@@ -327,7 +348,9 @@ void writeJson(const Json& data, const std::filesystem::path& path) {
             temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
         const auto error = GetLastError();
         throw std::filesystem::filesystem_error(
-            "Remplacement atomique du fichier refuse", temporary, path,
+            "Remplacement atomique du fichier refuse",
+            temporary,
+            path,
             std::error_code(static_cast<int>(error), std::system_category()));
     }
 #else

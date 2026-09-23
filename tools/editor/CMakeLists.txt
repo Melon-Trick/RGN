@@ -11,7 +11,7 @@ target_include_directories(bts_editor_model PUBLIC include
 target_include_directories(bts_editor_model SYSTEM PUBLIC
     "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
 target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native PRIVATE Jolt)
-target_sources(bts_editor_model PRIVATE src/scene_job.cpp src/ground_motion.cpp src/actor_dynamics.cpp src/runner_dynamics.cpp)
+target_sources(bts_editor_model PRIVATE src/scene_job.cpp src/ground_motion.cpp src/actor_dynamics.cpp src/runner_dynamics.cpp src/runner_traffic.cpp)
 target_include_directories(bts_editor_model SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
 bts_enable_clang_tidy(bts_editor_model)
 
@@ -57,6 +57,12 @@ target_link_libraries(beyond-the-stars.editor PRIVATE bts_editor_interaction)
 bts_enable_clang_tidy(beyond-the-stars.editor)
 endif()
 add_executable(beyond-the-stars.editor-tests tests/editor_tests.cpp)
+add_executable(beyond-the-stars.editor-traffic-tests tests/traffic_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-traffic-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-traffic-tests)
+add_test(NAME beyond-the-stars.editor-traffic COMMAND beyond-the-stars.editor-traffic-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json" "${CMAKE_CURRENT_BINARY_DIR}/traffic-tests")
+set_tests_properties(beyond-the-stars.editor-traffic PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
 target_link_libraries(beyond-the-stars.editor-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-tests)
 add_test(NAME beyond-the-stars.editor-contracts COMMAND beyond-the-stars.editor-tests

@@ -138,6 +138,18 @@ bool Runner::reset(const Document& document) {
     minimumSeparation = std::numeric_limits<float>::infinity();
     blockedSteps = 0;
     halted_ = false;
+    traffic_.reset();
+    trafficCollections = 0;
+    nextTrafficCollection_ = 0;
+    if (document.trafficEnabled) {
+        if (!document.trafficSettings.valid()) {
+            message = "Configuration de trafic invalide";
+            return false;
+        }
+        traffic_ = std::make_shared<NavigationCongestion>(document.trafficSettings);
+        if (!collectTraffic(document, true))
+            return false;
+    }
     for (const auto& definition : document.actors) {
         ActorState state;
         state.groundProvider =
@@ -198,6 +210,8 @@ bool Runner::stepFrame(const Document& document) {
     if (halted_ || !current(document) || !avoidance_ || actors_.size() != document.actors.size())
         return false;
     const auto started = Clock::now();
+    if (traffic_ && seconds >= nextTrafficCollection_ && !collectTraffic(document))
+        return false;
     for (std::size_t index = 0; index < actors_.size(); ++index) {
         auto& actor = actors_[index];
         const auto& definition = document.actors[index];

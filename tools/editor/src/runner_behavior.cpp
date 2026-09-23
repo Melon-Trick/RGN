@@ -58,6 +58,8 @@ bool Runner::planLeg(ActorState& state,
     profile.radius = bodyClearanceRadius(
         definition.body, profile.radius, profile.height, static_cast<bool>(state.groundProvider));
     QueryOptions options = definition.query;
+    if (traffic_ && !traffic_->empty())
+        options.policies.generic = traffic_->capture(options.policies.generic);
     options.traversal.agentRadius = profile.radius;
     definition.controller.motionPlan.routing.apply(options, profile.radius);
     options.trajectory.maximumSpeed = profile.maximumSpeed;

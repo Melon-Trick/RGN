@@ -5,6 +5,7 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 
 #include <cstdint>
 #include <stdexcept>
@@ -34,6 +35,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AgentCapabilities,
 // Tool-local serialization of numeric policies. Runtime pointers and plugin registrations
 // belong to the host session and are never serialized as document data.
 namespace beyond_the_stars {
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationCongestionSettings,
+    maximumObservations, halfLifeSeconds, expirySeconds, blendFactor, deadband, maximumPenalty, scope)
 inline void to_json(nlohmann::json& output, const Vec3& value) { output = bts_editor::jsonValue(value); }
 inline void from_json(const nlohmann::json& input, Vec3& value) { bts_editor::readJsonValue(input, value); }
 

@@ -53,6 +53,25 @@ void drawRunnerControls(Application& app) {
         }
     }
     ImGui::EndDisabled();
+    if (ImGui::TreeNode("Trafic global")) {
+        auto& document = app.document;
+        bool changed = ImGui::Checkbox("Collecter les agents", &document.trafficEnabled);
+        changed |= ImGui::SliderFloat("Influence (m)", &document.trafficPadding, 0, 10);
+        changed |= ImGui::SliderFloat("Cout / metre / agent", &document.trafficPressure, 0, 20);
+        changed |=
+            ImGui::InputDouble("Intervalle (s)", &document.trafficInterval, .05, .25, "%.2f");
+        auto& settings = document.trafficSettings;
+        changed |= ImGui::InputDouble("Demi-vie (s)", &settings.halfLifeSeconds, .1, 1, "%.2f");
+        changed |= ImGui::InputDouble("Expiration (s)", &settings.expirySeconds, .1, 1, "%.2f");
+        changed |= ImGui::SliderFloat("Filtrage", &settings.blendFactor, .01F, 1);
+        changed |= ImGui::SliderFloat("Seuil de variation", &settings.deadband, 0, 5);
+        changed |= ImGui::InputFloat("Penalite maximale", &settings.maximumPenalty);
+        ImGui::Text("Collectes : %zu", app.runner.trafficCollections);
+        if (changed) {
+            app.changed();
+        }
+        ImGui::TreePop();
+    }
 }
 void drawRunnerReport(Application& app) {
     const auto& report = app.runner.report();

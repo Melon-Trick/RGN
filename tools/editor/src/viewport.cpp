@@ -251,6 +251,13 @@ void drawScene(Application& app, bool terrainEditor) {
         color(Layer::bounds);
         box(d.bounds());
     }
+    if (!terrainEditor && app.timelineIndex < 0 && app.runner.current(d)
+        && view.show(Layer::traffic)) {
+        color(Layer::traffic);
+        for (const auto& observation : app.runner.trafficObservations())
+            if (budget(24))
+                box(observation.bounds);
+    }
     if (terrainEditor && app.brushHit && budget(64)) {
         sgl_c3f(1.F, .85F, .3F);
         ring(*app.brushHit + lift, app.brushRadius);

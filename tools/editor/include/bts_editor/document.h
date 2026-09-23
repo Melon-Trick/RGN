@@ -3,6 +3,7 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/test_lab/scenario.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
@@ -48,6 +49,7 @@ enum class Layer : std::size_t {
     corridorDetails,
     curve,
     dynamics,
+    traffic,
     count
 };
 struct LayerDefinition {
@@ -76,7 +78,8 @@ inline constexpr std::array<LayerDefinition, static_cast<std::size_t>(Layer::cou
          {"Programme", "Objectifs demandes (pointilles)", {.8F, .45F, 1.F}, false},
          {"Detail corridor", "Triangles de la route retenue", {.16F, .83F, .62F}, false},
          {"Trajectoire", "Courbe native suivie", {.98F, .65F, .25F}, true},
-         {"Axes dynamiques", "Avant cyan, haut orange du modele", {.2F, .8F, 1.F}, false}}};
+         {"Axes dynamiques", "Avant cyan, haut orange du modele", {.2F, .8F, 1.F}, false},
+         {"Trafic", "Zones de cout des agents observes", {1.F, .35F, .1F}, false}}};
 
 enum class ViewPreset {
     navigation,
@@ -120,6 +123,12 @@ enum class InitialScene {
     empty
 };
 struct Document {
+    bool trafficEnabled{};
+    float trafficPadding{1}, trafficPressure{2};
+    double trafficInterval{.25};
+    beyond_the_stars::NavigationCongestionSettings trafficSettings =
+        beyond_the_stars::NavigationCongestionSettings{}.appliesTo(
+            beyond_the_stars::CongestionScope::world);
     std::string name{"Terrain"};
     std::vector<Triangle> triangles;
     std::vector<ActorDefinition> actors;

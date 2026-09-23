@@ -52,6 +52,18 @@ def draw(ax, report, compact=False, view="navigation", minimum_box_edge=0):
         Poly3DCollection(source, facecolor="#718496", edgecolor="none", alpha=0.22)
     )
     points = [source.reshape(-1, 3)]
+    traffic_edges = []
+    for observation in report.get("traffic", {}).get("observations", []):
+        lo, hi = np.asarray(observation["min"]), np.asarray(observation["max"])
+        corners = np.array([[hi[axis] if corner & (1 << axis) else lo[axis]
+                             for axis in range(3)] for corner in range(8)])
+        for corner in range(8):
+            for axis in (1, 2, 4):
+                if corner & axis == 0:
+                    traffic_edges.append(corners[[corner, corner | axis]])
+        points.append(corners)
+    if traffic_edges:
+        ax.add_collection3d(Line3DCollection(traffic_edges, colors="#c63b51", linewidths=1))
     if view == "regions":
         points.extend(draw_regions(ax, report, minimum_box_edge))
     for actor in report["agents"]:
@@ -91,7 +103,7 @@ def draw(ax, report, compact=False, view="navigation", minimum_box_edge=0):
     name = report["scene"]["name"]
     partial = view == "regions" and any(s["truncated_layers"] & 4 for s in report.get("inspections", []))
     ax.set_title(
-        f"{name}\n{'PASS' if success else 'FAIL'} · {report['simulation_s']:.1f} s"
+        f"{name}\nNavigation {'OK' if success else 'FAIL'} · {report['simulation_s']:.1f} s"
         + (" · capture partielle" if partial else ""),
         fontsize=9 if compact else 14,
         color="#177850" if success else "#c52e47",
@@ -134,6 +146,8 @@ def main():
             ("#ea9028", "Trace : mouvement execute"),
         ]
     ]
+    if any(report.get("traffic", {}).get("observations") for _, report in reports):
+        handles.append(Line2D([], [], color="#c63b51", label="Trafic : zones de cout observees", lw=2))
     for name, report in reports:
         fig = plt.figure(figsize=(12, 10), facecolor="#f4f6f8")
         ax = fig.add_subplot(projection="3d")

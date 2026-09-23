@@ -64,6 +64,11 @@ Document Document::snapshot() const {
     copy.inspection = inspection;
     copy.view = view;
     copy.voxelSize = voxelSize;
+    copy.trafficEnabled = trafficEnabled;
+    copy.trafficPadding = trafficPadding;
+    copy.trafficPressure = trafficPressure;
+    copy.trafficInterval = trafficInterval;
+    copy.trafficSettings = trafficSettings;
     copy.importedBounds = importedBounds;
     copy.revision = revision;
     copy.base_ = base_;

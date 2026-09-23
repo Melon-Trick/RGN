@@ -1,5 +1,12 @@
 # Navigation Studio
 
+Chronologie → **Trafic global** active la collecte des corps pour les prochains
+calculs de chemin. Influence, coût, fréquence et filtrage sont sauvegardés dans
+la scène et utilisés par le même runner headless. Le calque **Trafic** montre les
+zones de coût du dernier échantillon ; les rapports exportent leurs bornes,
+pressions et timestamps. Une modification des réglages demande une reconstruction.
+Cela n'active pas encore les réservations ni un recalcul automatique des routes actives.
+
 La popup agent expose **Courbe** et **Optimiseur** : Hermite, Catmull–Rom
 centripète, spline cubique naturelle ou polyligne, avec recherche directionnelle
 ou descente de gradient optionnelle. Les [réglages de lissage](../../docs/smoothing_algorithms.md)

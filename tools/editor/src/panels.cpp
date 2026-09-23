@@ -292,6 +292,7 @@ void layerPanel(Application& app) {
                        Layer::links,
                        Layer::velocity,
                        Layer::avoidance,
+                       Layer::traffic,
                        Layer::dynamics,
                        Layer::bounds,
                        Layer::voxels});

@@ -117,6 +117,15 @@ void saveRunReport(const Document& document,
         {"error", report.error},
         {"agents", nlohmann::json::array()}};
     const auto pointJson = [](Vec3 p) { return nlohmann::json::array({p.x, p.y, p.z}); };
+    data["traffic"] = {{"enabled", document.trafficEnabled},
+                       {"collections", runner.trafficCollections},
+                       {"observations", nlohmann::json::array()}};
+    for (const auto& row : runner.trafficObservations())
+        data["traffic"]["observations"].push_back({{"id", row.id},
+                                                   {"min", pointJson(row.bounds.min)},
+                                                   {"max", pointJson(row.bounds.max)},
+                                                   {"pressure", row.pressure},
+                                                   {"seconds", row.seconds}});
     if (includeGeometry) {
         data["inspections"] = nlohmann::json::array();
         for (const auto* snapshot : runner.inspections()) {
@@ -182,7 +191,8 @@ void saveRunReport(const Document& document,
             {"query_message", state.route.message},
             {"first_failure", nullptr},
             {"trail", nlohmann::json::array()}};
-        item["effective_query"] = state.effectiveQuery ? nlohmann::json(*state.effectiveQuery) : nlohmann::json(nullptr);
+        item["effective_query"] =
+            state.effectiveQuery ? nlohmann::json(*state.effectiveQuery) : nlohmann::json(nullptr);
         item["dynamics"] = document.actors[i].dynamics;
         item["motion_model"] =
             state.model ? nlohmann::json(state.model->name()) : nlohmann::json(nullptr);
