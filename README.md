@@ -913,3 +913,6 @@ Imported-source attribution and licences are centralized in
 Commits follow Conventional Commits. Breaking API changes use `!`.
 
 Trajectory smoothing now composes explicit curve algorithms (cubic Hermite, centripetal Catmull–Rom, natural cubic spline or polyline) with optional coordinate search or gradient descent. The same settings reach C++, C, Java and Navigation Studio. See [algorithms, chaining examples and limits](docs/smoothing_algorithms.md).
+
+Le SDK propose aussi un [suivi sans locomotion](docs/navigation_observation.md) :
+`noLocomotion()` par agent, positions observées et recalcul après déviation, en C++/C/Java.

@@ -162,3 +162,14 @@ asynchrones et les recalculs. C++/C ABI 1.75/Java partagent la durée de vie ret
 et le détachement. Le garde couvre 444 fonctions et 38 configurations. La collecte
 automatique depuis les corps, les réservations exécutées et les consommateurs
 Studio restent ouverts ; ce lot ne ferme ni ARCH-001 ni PLAN-001.
+
+### Observation sans locomotion — 23 septembre 2026
+
+`NavigationObservationSettings` sépare suivi spatial, recalcul et exécution.
+Le service partage la même route/provenance ; Engine réutilise son scheduler,
+sa file de destinations et ses politiques capturées. Les façades C++/C ABI 1.76/Java
+exposent `noLocomotion`, le seuil et l’intervalle de récupération ; 445 fonctions
+et 39 configurations sont contrôlées. Aucun contrôleur ni exécuteur d’action
+n’est avancé dans ce mode. [Contrat et limites](navigation_observation.md).
+Studio conserve son runner physique : contrôle et persistance de cette politique
+n’y sont pas livrés. ARCH-001 et les intégrations de coordination restent ouverts.

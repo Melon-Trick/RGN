@@ -4469,3 +4469,14 @@ l’autorité de l’hôte. Raccorder ensuite collecte, hystérésis de routes e
 puis les horaires aux contrôleurs physiques. Aucune conversion arbitraire d’un
 chemin en temps constants ne certifierait l’exécution des sauts/courbes/attentes.
 [Validation et limites](test/benchmarks/reports/engine-congestion-20260923/README.md).
+
+### Suivi sans locomotion — ARCH-001, 23 septembre 2026
+
+Les intégrations visuelles réutilisent la planification et l’invalidation de
+l’Engine, sans imiter un mouvement ni acquitter artificiellement une action.
+`noLocomotion()` supprime le fitting et l’exécution ; le suivi projette les positions
+observées sur le suffixe du chemin en O(N), sans allocation par mise à jour.
+La récupération géométrique réutilise la requête asynchrone existante. Les permissions
+et dimensions restent celles de l’agent. La simulation physique Studio reste un
+consommateur distinct ; cette option SDK ne certifie aucun déplacement externe.
+[Contrat et exemples](docs/navigation_observation.md).

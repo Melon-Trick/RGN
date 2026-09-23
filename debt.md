@@ -1489,6 +1489,12 @@ réservations de segments sphériques comme un certificat de suivi physique.
 Voir [contrats](docs/navigation_coordination.md) et
 [preuves du service autonome](test/benchmarks/reports/coordination-20260922/README.md).
 
+Lot observation SDK du 23 septembre : `noLocomotion()` expose le suivi sans
+commandes ni actions en C++/C/Java, avec récupération après déviation et terrain
+modifié. Les contrôles et la persistance de ce mode dans Studio restent absents ;
+[contrat](docs/navigation_observation.md). Cette option ne ferme pas les
+consommateurs de coordination listés ci-dessus.
+
 ## PLAN-001 — Planification avancée et résidence du terrain
 
 Ouvert le 21 septembre 2026 à la demande de l'utilisateur. Le scheduler

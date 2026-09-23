@@ -457,3 +457,12 @@ Priorité demandée le 22 septembre : congestion/réservations, incrémental/flo
 formations/MAPF, puis GPU après profilage ; reprendre ensuite les autres points
 de ce document, dont le carving et les consommateurs de la résidence. Une API ou un enum sans
 implémentation vérifiée ne satisfait aucune de ces cases.
+
+## Observation SDK sans locomotion — ARCH-001
+
+- [x] Livrer `noLocomotion()` par agent en C++/C/Java, sans commandes ni exécuteurs,
+  avec suivi des positions hôtes, boucles/destinations, annulation et recalcul sur
+  déviation ou modification du terrain. Recast édité/inversé, Java et contrôles
+  natifs ; [preuves et périmètre des mesures](test/benchmarks/reports/observation-20260923/README.md).
+- [ ] Si ce mode est exposé dans Studio, raccorder contrôle, persistance, rapport
+  et headless au même contrat ; aucune case GUI n’est livrée par le lot SDK.
