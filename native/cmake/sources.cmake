@@ -16,6 +16,8 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/navigation_congestion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/navigation_reservations.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/navigation_mapf.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/mapf_pair_search.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/mapf_conflict_search.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/navigation_formation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_path_batch.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_core.cpp"
