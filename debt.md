@@ -1680,3 +1680,35 @@ certifiée optimale ; les autres workloads restent soumis à leurs budgets.
 
 Restent la collecte automatique du trafic, l’arbitrage/hystérésis, l’exécution des
 réservations et les consommateurs Studio. Ce correctif ne clôt pas PLAN-001.
+
+### PLAN-001 / ARCH-001 — collecte et réservations de groupe, 23 septembre 2026
+
+L’ABI 1.78 expose une publication atomique des observations, un collecteur des
+ancres Engine, la publication atomique de groupes de réservations et leur
+échantillonnage/contrôle continu. Studio collecte les corps à intervalle simulé ;
+contrôles, scènes, snapshots worker, rapports et calque Trafic partagent le runner
+GUI/headless. Le test de scène importée arrive avec coût congestionné et
+observations mobiles. Les 96 requêtes externes consomment désormais le collecteur ;
+les horaires CBS externes sont publiés en groupe et vérifiés segment par segment.
+
+Les routes actives ne sont pas automatiquement arbitrées/replanifiées. Le contrôle
+d’un tube réservé ne remplace pas l’intégration physique : accélération, terrain,
+liens, capacités, déviations et invalidation commune restent à raccorder aux
+agents Engine/Studio. Incrémental/flow fields et formations/CBS restent des
+services autonomes ; le GPU n’est pas implémenté. La sonde Vulkan avec la couche D3D plante ; la sélection directe du pilote
+Qualcomm Adreno X1-45 réussit (Vulkan 1.3.295). Cela confirme la capacité de
+profilage, sans démontrer de gain ni livrer un backend GPU.
+
+[Contrats du lot](test/benchmarks/reports/traffic-runtime-20260923/README.md).
+
+### REG-002 — contrôle clearance inconclusif, 23 septembre 2026
+
+Le lot de collecte passe 175 contrats natifs, Java et les 21 contrats de benchmark.
+Le premier comparatif temporel s’arrête : référence 35,6884 ms, candidat
+36,2437 ms, second passage du même binaire référence 42,3925 ms ; plafond
+40,6884 ms. Les neuf métriques contrôlées concordent, mais la stabilité du
+contrôle n’est pas démontrée. Une unique calibration référence/référence
+supplémentaire passe ; elle ne résout pas la cause du premier écart. Aucun
+seuil modifié ni rejeu candidat jusqu’au vert. Les vingt autres comparatifs
+ne sont pas validés par ce lot.
+[Preuves](test/benchmarks/reports/traffic-runtime-20260923/README.md).

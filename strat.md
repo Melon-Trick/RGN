@@ -4545,3 +4545,19 @@ sous congestion et refuse une hausse de coût sur un ancien succès. Choisir les
 échantillons sans politique empêche une régression du chemin de référence de
 faire disparaître silencieusement un cas. Les captures et la validation finale
 sont conservées dans les [preuves](test/benchmarks/reports/congestion-recovery-20260923/README.md).
+
+### Publication temporelle commune — PLAN-001, 23 septembre 2026
+
+Publier chaque frame de densité en une transaction ; retirer les identités absentes
+et conserver la mémoire EWMA seulement dans la même génération. Engine fournit
+des boîtes d’influence autour de ses ancres ; Studio connaît les bornes des corps.
+Les deux alimentent le même service natif, sans dupliquer le calcul des coûts.
+
+Les horaires d’un groupe remplacent ensemble leurs versions précédentes, puis
+se contrôlent contre les autres groupes. Pour le suivi, borner la distance à
+l’horaire sur chaque intervalle linéaire : sa distance au carré est convexe, donc
+les extrémités et tous les points de rupture suffisent. Exposer ce contrat en
+C++/C/Java ; le branchement physique doit ajouter les contraintes terrain et
+cinématiques et arrêter/replanifier le groupe en cas de déviation.
+
+[Contrats du lot](test/benchmarks/reports/traffic-runtime-20260923/README.md).

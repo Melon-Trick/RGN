@@ -184,3 +184,19 @@ contraintes positives et l'occupation des buts, avec un oracle joint à trois
 agents. Les graphes fins, capacités des routes CBS, exécution et consommateurs
 Engine/Studio restent ouverts ; ce lot ne clôture pas ARCH-001.
 [Preuves](../test/benchmarks/reports/coordination-completion-20260923/README.md).
+
+### Collecte et contrôle des réservations — ABI 1.78, 23 septembre 2026
+
+Collecte complète, collecte Engine, publication de groupes, interpolation et
+contrôle continu partagent leurs implémentations C++/C/Java. Le codec temporel
+Java reste commun à CBS et aux réservations. Studio consomme la collecte via
+contrôles, persistance, snapshots, runner headless, rapport et calque Trafic.
+Le calque live est masqué pendant la lecture d’une frame historique, car les
+observations ne sont pas encore archivées dans la timeline.
+
+ARCH-001 reste ouvert : arbitrage de routes congestionnées, suivi physique des
+horaires, adaptateurs fins incrémentaux/flow fields et formations/CBS. Une méthode
+`checkStep` certifie un pas linéaire dans un tube réservé, pas le mouvement complet
+d’un agent soumis au terrain et à sa dynamique.
+
+[Contrats du lot](../test/benchmarks/reports/traffic-runtime-20260923/README.md).

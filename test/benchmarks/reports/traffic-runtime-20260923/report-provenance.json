@@ -1,0 +1,8 @@
+{
+  "source": "build/traffic-runtime/editor-evidence/traffic-report.json",
+  "source_sha256": "25459e83cd0416956db26200c6069be0babe497d8b9a727fb13fd7ac789bdf4e",
+  "omitted": [
+    "inspections"
+  ],
+  "reason": "Optional dense voxel debug data; scene, native path, corridor, trail, failures, metrics and traffic are retained."
+}
