@@ -151,6 +151,24 @@ def audit() -> dict:
         }, {}),
     )
     configurations = {"NavigationObservationSettings": {"java": "NavigationObservationConfig", "fields": sorted(observation_fields)}}
+    execution = block(source(NATIVE / "engine/agents/navigation_reservation_execution.h"),
+                      "struct NavigationReservationExecution {", "NavigationReservationExecution& source")
+    execution_fields = set(re.findall(r"\b(\w+)\s*(?:\{[^}]*\})?\s*[,;]", execution))
+    java_execution = block(source(JAVA / "navigation/coordination/ReservationExecution.java"),
+                           "public record ReservationExecution(", ")")
+    java_execution_fields = set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", java_execution))
+    if execution_fields != java_execution_fields:
+        failures.append("Reservation execution fields differ across C++/Java")
+    c_execution = block(header, "bts_navigation_engine_set_reservation_execution(", ");")
+    for field in execution_fields - {"table"}:
+        snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
+        if not re.search(r"\b" + snake + r"\b", c_execution):
+            failures.append(f"Reservation execution missing C parameter: {field}")
+    for setup in (source(NATIVE / "engine/configuration/navigation_agent_setup.h"),
+                  executable_java(source(JAVA / "navigation/engine/NavigationAgentSetup.java"))):
+        if not re.search(r"\breservations\s*\(", setup):
+            failures.append("Agent setup missing reservation execution setter")
+    configurations["NavigationReservationExecution"] = {"java": "ReservationExecution", "fields": sorted(execution_fields)}
     semantic_header = source(NATIVE / "planning/semantic/navigation_semantic.h")
     native_semantics = re.findall(r"^\s+(\w+),?$", block(semantic_header, "enum class NavSemantic : std::uint8_t {", "};"), re.MULTILINE)
     java_semantics = re.findall(r"^\s+([A-Z_]+)[,;]", source(JAVA / "navigation/world/SemanticKind.java"), re.MULTILINE)

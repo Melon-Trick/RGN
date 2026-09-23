@@ -4,9 +4,11 @@
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <functional>
+#include <iostream>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -14,6 +16,44 @@
 namespace coordination_test {
 using CongestionEvidence = std::function<void(
     const beyond_the_stars::PathResult&, const beyond_the_stars::PathResult&, double)>;
+inline void verifyReservationExecution(beyond_the_stars::NavigationEngine& engine,
+                                       beyond_the_stars::NavigationEngineAgentHandle agent,
+                                       beyond_the_stars::Vec3 start,
+                                       beyond_the_stars::Vec3 goal,
+                                       const beyond_the_stars::NavigationRequestSettings& query) {
+    using namespace beyond_the_stars;
+    const auto plan = engine.motionPlan(agent);
+    if (!plan || plan->segmentCount() != 1 || plan->departure(0)) {
+        std::cout << "reservation_gate=unsupported_route\n";
+        return;
+    }
+    MovementState state;
+    state.position = start;
+    constexpr float dt = .03125F;
+    const auto reference = engine.update(agent, state, dt);
+    if (!reference.movement.valid) {
+        std::cout << "reservation_gate=baseline_motion_refused\n";
+        return;
+    }
+    auto table = std::make_shared<NavigationReservations>();
+    const std::array step{NavigationTimedPoint{start, 0},
+                          NavigationTimedPoint{start + reference.movement.desiredVelocity * dt,
+                                               static_cast<double>(dt)}};
+    if (table->advance(1, 0) != ReservationStatus::success
+        || table->reserve(1, 1, .01F, step).status != ReservationStatus::success
+        || !engine.setReservationExecution(
+            agent, NavigationReservationExecution{}.source(table).owner(1, 1).body(0)))
+        throw std::runtime_error("corpus execution reservation binding");
+    if (engine.navigate(agent, start, goal, query).status != NavigationEngineStatus::success)
+        throw std::runtime_error("corpus execution replay planning");
+    const auto actual = engine.update(agent, state, dt);
+    if (!actual.movement.valid
+        || actual.movement.desiredVelocity != reference.movement.desiredVelocity
+        || actual.movement.desiredAcceleration != reference.movement.desiredAcceleration
+        || engine.reservationExecutionStatus(agent)->status != ReservationStatus::success)
+        throw std::runtime_error("reservation gate changes external controller motion");
+    std::cout << "reservation_gate=accepted\n";
+}
 // The same retained-policy contract is replayed on synthetic and external, edited worlds.
 inline bool verifyCongestion(const beyond_the_stars::INavigationProvider& provider,
                              beyond_the_stars::Vec3 start,
@@ -107,6 +147,7 @@ inline bool verifyCongestion(const beyond_the_stars::INavigationProvider& provid
     const auto expired = provider.findPath(start, goal, options);
     if (!expired || expired.path.cost != reference.path.cost)
         throw std::runtime_error("expired observations restore baseline routing cost");
+    verifyReservationExecution(engine, *agent, start, goal, query);
     return true;
 }
 } // namespace coordination_test

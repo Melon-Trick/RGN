@@ -1,6 +1,8 @@
 package fr.vriege.beyondthestar.navigation.engine;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationConflict;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
 import fr.vriege.beyondthestar.navigation.engine.actions.PendingNavigationAction;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
@@ -14,6 +16,32 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Stale-safe agent owned by one {@link NavigationEngine}. */
 public final class NavigationEngineAgent implements AutoCloseable {
+    /** Attaches an execution gate. Rejection preserves the previous binding.
+     * @param value reservation source and body configuration
+     * @return this agent
+     */
+    public NavigationEngineAgent reservations(ReservationExecution value) {
+        requireOpen();
+        engine.reservations(index, generation, Objects.requireNonNull(value));
+        return this;
+    }
+    /** Explicitly detaches the gate without releasing the reserved occupancy.
+     * @return this agent
+     */
+    public NavigationEngineAgent withoutReservations() {
+        requireOpen();
+        engine.reservations(index, generation, null);
+        return this;
+    }
+    /** Reads the last native gate result; requires an attached binding and an executed check.
+     * Attachment and new requests clear the result; it is not an invented success before update.
+     * @return result including a witnessed tube violation time when applicable
+     */
+    public ReservationConflict reservationExecutionStatus() {
+        requireOpen();
+        return engine.reservationExecutionStatus(index, generation);
+    }
+
     private final NavigationEngine engine;
     private final int index;
     private final int generation;

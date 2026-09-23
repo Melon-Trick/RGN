@@ -1,5 +1,6 @@
 package fr.vriege.beyondthestar.navigation.coordination;
 
+import static fr.vriege.beyondthestar.internal.NativeReservation.readConflict;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
@@ -141,12 +142,6 @@ public final class Reservations extends NativeResource {
         });
     }
 
-    private static ReservationConflict readConflict(MemorySegment output) {
-        return new ReservationConflict(
-                ReservationStatus.fromNative(output.get(JAVA_INT, NativeAbi.ReservationConflict.STATUS)),
-                output.get(JAVA_LONG, NativeAbi.ReservationConflict.OTHER_AGENT),
-                output.get(JAVA_DOUBLE, NativeAbi.ReservationConflict.SECONDS));
-    }
     /** Samples the published linear schedule, including waits. Missing, expired, future and
      * stale schedules are refused.
      * @param revision current world generation

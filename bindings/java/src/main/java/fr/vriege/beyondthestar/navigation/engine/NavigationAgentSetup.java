@@ -2,6 +2,7 @@ package fr.vriege.beyondthestar.navigation.engine;
 
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.RoutePreferences;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
@@ -13,6 +14,20 @@ import java.util.function.Consumer;
 
 /** Callback-local configuration. The owning API validates and publishes after the callback returns. */
 public final class NavigationAgentSetup {
+    private ReservationExecution reservationExecution;
+    /** Attaches a reservation execution gate after native agent creation.
+     * @param value complete binding
+     * @return this configuration
+     */
+    public NavigationAgentSetup reservations(ReservationExecution value) {
+        reservationExecution = Objects.requireNonNull(value);
+        return this;
+    }
+
+    ReservationExecution reservationExecution() {
+        return reservationExecution;
+    }
+
     private List<Long> domains;
     private List<Long> actions;
     private float radius;

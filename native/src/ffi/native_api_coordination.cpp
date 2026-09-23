@@ -1,3 +1,5 @@
+#include <beyond_the_stars/engine/agents/navigation_reservation_execution.h>
+#include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -15,7 +17,7 @@ struct BtsCongestion {
     std::size_t maximumObservations{};
 };
 struct BtsReservations {
-    NavigationReservations value;
+    std::shared_ptr<NavigationReservations> value;
     std::size_t maximumPoints{};
     std::size_t maximumAgents{};
 };
@@ -35,7 +37,7 @@ BtsNavigationStatus evaluateReservation(BtsReservations* value,
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation input/output");
     return protect([&]() -> BtsNavigationStatus {
         // Refuse oversized inputs before allocating the conversion buffer.
-        const auto info = value->value.info();
+        const auto info = value->value->info();
         if (revision != info.revision || revision == 0 || count > value->maximumPoints) {
             output->status = revision != info.revision || revision == 0
                                  ? BTS_RESERVATION_STALE
@@ -54,11 +56,11 @@ BtsNavigationStatus evaluateReservation(BtsReservations* value,
         }
         NavigationReservationConflict result;
         if (schedule) {
-            *schedule = value->value.schedule(revision, agent, radius, converted);
+            *schedule = value->value->schedule(revision, agent, radius, converted);
             result = schedule->conflict;
         } else {
-            result = commit ? value->value.reserve(revision, agent, radius, converted)
-                            : value->value.check(revision, agent, radius, converted);
+            result = commit ? value->value->reserve(revision, agent, radius, converted)
+                            : value->value->check(revision, agent, radius, converted);
         }
         output->status = static_cast<uint32_t>(result.status);
         output->reserved = 0;
@@ -69,6 +71,47 @@ BtsNavigationStatus evaluateReservation(BtsReservations* value,
 }
 } // namespace
 extern "C" {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_set_reservation_execution(BtsNavigationEngine* engine,
+                                                const BtsNavigationEngineHandle* agent,
+                                                const BtsReservations* table,
+                                                uint64_t revision,
+                                                uint64_t identity,
+                                                float radius,
+                                                const BtsVec3* center_offset) {
+    if (!engine || !engine->value || !agent || !agentHandle(*agent).valid()
+        || (table && !center_offset))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation execution binding");
+    return protect([&]() -> BtsNavigationStatus {
+        std::optional<NavigationReservationExecution> execution;
+        if (table)
+            execution = NavigationReservationExecution{}
+                            .source(table->value)
+                            .owner(revision, identity)
+                            .body(radius, convert(*center_offset));
+        return engine->value->setReservationExecution(agentHandle(*agent), std::move(execution))
+                   ? BTS_NAVIGATION_SUCCESS
+                   : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "reservation execution binding refused");
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_reservation_execution_status(const BtsNavigationEngine* engine,
+                                                   const BtsNavigationEngineHandle* agent,
+                                                   BtsReservationConflict* output) {
+    if (!engine || !engine->value || !agent || !validStructure(output, sizeof(*output)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation execution status");
+    return protect([&]() -> BtsNavigationStatus {
+        const auto result = engine->value->reservationExecutionStatus(agentHandle(*agent));
+        if (!result)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+                        "agent has no reservation execution result");
+        output->status = static_cast<uint32_t>(result->status);
+        output->reserved = 0;
+        output->other_agent = result->otherAgent;
+        output->seconds = result->seconds;
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_congestion_collect(BtsCongestion* value,
                                   uint64_t domain,
@@ -240,8 +283,9 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_create(
     if (!config.valid())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation limits");
     return protect([&] {
-        *output = new BtsReservations{
-            NavigationReservations{config}, config.maximumPoints, config.maximumAgents};
+        *output = new BtsReservations{std::make_shared<NavigationReservations>(config),
+                                      config.maximumPoints,
+                                      config.maximumAgents};
         return BTS_NAVIGATION_SUCCESS;
     });
 }
@@ -258,7 +302,7 @@ bts_navigation_reservations_reserve_all(BtsReservations* value,
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation group");
     return protect([&]() -> BtsNavigationStatus {
         NavigationReservationConflict result;
-        const auto current = value->value.info();
+        const auto current = value->value->info();
         std::size_t points{};
         if (revision == 0 || revision != current.revision)
             result.status = ReservationStatus::stale;
@@ -292,7 +336,7 @@ bts_navigation_reservations_reserve_all(BtsReservations* value,
                          std::span<const NavigationTimedPoint>{storage}.subspan(
                              first, static_cast<std::size_t>(request.point_count))});
                 }
-                result = value->value.reserveAll(revision, converted);
+                result = value->value->reserveAll(revision, converted);
             }
         }
         output->status = static_cast<uint32_t>(result.status);
@@ -309,7 +353,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_advance(BtsReser
     if (!value || !status)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation clock");
     return protect([&] {
-        *status = static_cast<uint32_t>(value->value.advance(revision, seconds));
+        *status = static_cast<uint32_t>(value->value->advance(revision, seconds));
         return BTS_NAVIGATION_SUCCESS;
     });
 }
@@ -322,7 +366,7 @@ bts_navigation_reservations_sample(const BtsReservations* value,
     if (!value || !validStructure(output, sizeof(*output)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation sample output");
     return protect([&] {
-        const auto result = value->value.sample(revision, agent, seconds);
+        const auto result = value->value->sample(revision, agent, seconds);
         output->status = static_cast<uint32_t>(result.status);
         output->reserved = output->reserved2 = 0;
         output->position = convert(result.position);
@@ -344,11 +388,11 @@ bts_navigation_reservations_check_step(const BtsReservations* value,
         || !validStructure(output, sizeof(*output)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation step");
     return protect([&] {
-        const auto result = value->value.checkStep(revision,
-                                                   agent,
-                                                   radius,
-                                                   {convert(from->position), from->seconds},
-                                                   {convert(to->position), to->seconds});
+        const auto result = value->value->checkStep(revision,
+                                                    agent,
+                                                    radius,
+                                                    {convert(from->position), from->seconds},
+                                                    {convert(to->position), to->seconds});
         output->status = static_cast<uint32_t>(result.status);
         output->reserved = 0;
         output->other_agent = result.otherAgent;
@@ -363,7 +407,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_release(BtsReser
     if (!value || !status)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation release");
     return protect([&] {
-        *status = static_cast<uint32_t>(value->value.release(revision, agent));
+        *status = static_cast<uint32_t>(value->value->release(revision, agent));
         return BTS_NAVIGATION_SUCCESS;
     });
 }
@@ -392,7 +436,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_info(const BtsRe
     if (!value || !validStructure(output, sizeof(*output)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation info output");
     return protect([&] {
-        const auto info = value->value.info();
+        const auto info = value->value->info();
         output->revision = info.revision;
         output->seconds = info.seconds;
         output->agents = info.agents;

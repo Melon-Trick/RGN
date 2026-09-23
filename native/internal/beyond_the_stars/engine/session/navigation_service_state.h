@@ -44,6 +44,8 @@ struct NavigationService::Implementation {
         std::mutex requestMutex;
         std::shared_ptr<std::atomic_bool> planningCancellation;
         MovementController controller;
+        std::optional<NavigationReservationExecution> reservationExecution;
+        std::optional<NavigationReservationConflict> reservationResult;
         MotionPlanSettings motionSettings;
         NavigationObservationSettings observation;
         NavigationProgressMonitor observedProgress;
@@ -113,6 +115,7 @@ struct NavigationService::Implementation {
     void resetRequest(Agent& agent) {
         stopAction(agent);
         agent.controller.clear();
+        agent.reservationResult.reset();
         agent.route = {};
         agent.plan.reset();
         agent.segmentIndex = 0;

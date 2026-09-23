@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar.navigation.engine;
 
 import static fr.vriege.beyondthestar.internal.NativeGeometry.writeTriangles;
+import static fr.vriege.beyondthestar.internal.NativeReservation.readConflict;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -21,6 +22,8 @@ import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.coordination.Congestion;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationConflict;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
@@ -151,7 +154,14 @@ public final class NavigationEngine extends NativeResource {
     public NavigationEngineAgent agent(Consumer<NavigationAgentSetup> configure) {
         NavigationAgentSetup setup = new NavigationAgentSetup();
         Objects.requireNonNull(configure, "configure").accept(setup);
-        return createAgent(setup.snapshot(), setup.movement(), setup.observation());
+        var agent = createAgent(setup.snapshot(), setup.movement(), setup.observation());
+        try {
+            if (setup.reservationExecution() != null) agent.reservations(setup.reservationExecution());
+            return agent;
+        } catch (RuntimeException | Error failure) {
+            agent.close();
+            throw failure;
+        }
     }
 
     /** Creates an agent with the existing SDK defaults.
@@ -746,6 +756,46 @@ public final class NavigationEngine extends NativeResource {
             return new NavigationEngineStart(
                     result.get(JAVA_LONG, NativeAbi.EngineStartInfo.REQUEST_ID),
                     NativeStatus.fromNative(result.get(JAVA_INT, NativeAbi.EngineStartInfo.PATH_STATUS)));
+        });
+    }
+
+    void reservations(int index, int generation, ReservationExecution execution) {
+        withBorrowedHandle(engine -> {
+            try (var arena = Arena.ofConfined()) {
+                var agent = writeHandle(arena, index, generation);
+                if (execution == null) {
+                    nativeFunctions()
+                            .engineSetReservationExecution(
+                                    engine, agent, MemorySegment.NULL, 0, 0, 0, MemorySegment.NULL);
+                } else {
+                    var offset = arena.allocate(NativeAbi.Size.VEC3, Float.BYTES);
+                    NativeMemory.writeVec3(offset, 0, execution.centerOffset());
+                    execution.table().borrow(nativeFunctions(), table -> {
+                        nativeFunctions()
+                                .engineSetReservationExecution(
+                                        engine,
+                                        agent,
+                                        table,
+                                        execution.revision(),
+                                        execution.identity(),
+                                        execution.radius(),
+                                        offset);
+                        return null;
+                    });
+                }
+                return null;
+            }
+        });
+    }
+
+    ReservationConflict reservationExecutionStatus(int index, int generation) {
+        return withBorrowedHandle(engine -> {
+            try (var arena = Arena.ofConfined()) {
+                var output = NativeMemory.structure(arena, NativeAbi.ReservationConflict.SIZE);
+                nativeFunctions()
+                        .engineReservationExecutionStatus(engine, writeHandle(arena, index, generation), output);
+                return readConflict(output);
+            }
         });
     }
 

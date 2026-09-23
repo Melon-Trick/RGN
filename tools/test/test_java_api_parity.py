@@ -16,6 +16,11 @@ class ConfigurationParityTest(unittest.TestCase):
             ("SixDofMotionSetup.java", " gravityScale(", " unknownScale("),
             ("motion_model_setup.h", "& gravityScale(", "& unknownScale("),
             ("native_api.h", "float gravity_scale;", "float unknown_scale;"),
+            ("ReservationExecution.java", "Vec3 centerOffset", "Vec3 unknownOffset"),
+            ("navigation_reservation_execution.h", "Vec3 centerOffset", "Vec3 unknownOffset"),
+            ("NavigationAgentSetup.java", " reservations(", " unknownReservations("),
+            ("navigation_agent_setup.h", " reservations(", " unknownReservations("),
+            ("native_api.h", "const BtsVec3* center_offset);", "const BtsVec3* unknown_offset);"),
         )
         for filename, before, after in mutations:
             with self.subTest(filename=filename):

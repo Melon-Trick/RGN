@@ -6,12 +6,15 @@ import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.coordination.CongestionObservation;
 import fr.vriege.beyondthestar.navigation.coordination.CongestionScope;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRequest;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationStatus;
 import fr.vriege.beyondthestar.navigation.coordination.TimedPoint;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgentState;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
@@ -240,6 +243,7 @@ final class JavaCoordinationTest {
             }
         }
         engineCongestion(sdk, bounds);
+        engineReservations(sdk, bounds);
         var closed = sdk.reservations(s -> s.maximumPoints(2));
         closed.close();
         try {
@@ -247,6 +251,78 @@ final class JavaCoordinationTest {
             throw new AssertionError("closed handle accepted");
         } catch (IllegalStateException expected) {
             /* checked ownership */
+        }
+    }
+
+    private static void engineReservations(BeyondTheStars sdk, Bounds3 bounds) {
+        var start = new Vec3(-2, 0, 0);
+        var goal = new Vec3(2, 0, 0);
+        var offset = new Vec3(0, 0, .5F);
+        var center = new Vec3(start.x(), start.y(), start.z() + offset.z());
+        var hold = List.of(new TimedPoint(center, 0), new TimedPoint(center, 10));
+        try (var engine = sdk.createNavigationEngine(NavigationEngineConfig.defaults());
+                var volume = sdk.createVolume(VolumeConfig.defaults(bounds, 1));
+                var table = sdk.reservations(s -> s.maximumAgents(2).maximumPoints(8))) {
+            engine.addVolume(volume);
+            table.advance(1, 0);
+            check(table.reserve(1, 71, 1.25F, hold).status() == ReservationStatus.SUCCESS, "gate occupancy");
+            var config = ReservationExecution.of(table, 1, 71).body(1, offset);
+            try (var agent = engine.agent(s -> s.flight().reservations(config))) {
+                agent.navigate(start, goal);
+                try {
+                    agent.reservationExecutionStatus();
+                    throw new AssertionError("unchecked reservation reported as accepted");
+                } catch (NativeException expected) {
+                    check(expected.status() == NativeStatus.INVALID_ARGUMENT, "no result before native check");
+                }
+                check(
+                        agent.update(MovementState.stationaryAt(start), .03125F)
+                                .movement()
+                                .valid(),
+                        "ABI Engine execution gate accepts a step within tracking margin");
+                check(agent.reservationExecutionStatus().status() == ReservationStatus.SUCCESS, "ABI gate result");
+                table.reserve(1, 71, 1, hold);
+                agent.navigate(start, goal);
+                var refused = agent.update(MovementState.stationaryAt(start), .03125F);
+                check(
+                        refused.state() == NavigationEngineAgentState.FAILED
+                                && !refused.movement().valid(),
+                        "ABI gate refuses an early departure without overriding dynamics");
+                check(agent.reservationExecutionStatus().status() == ReservationStatus.CONFLICT, "ABI typed conflict");
+                check(table.info().agents() == 1, "gate refusal retains occupied reservation");
+                table.advance(2, 0);
+                agent.navigate(start, goal);
+                check(
+                        !agent.update(MovementState.stationaryAt(start), .03125F)
+                                        .movement()
+                                        .valid()
+                                && agent.reservationExecutionStatus().status() == ReservationStatus.STALE,
+                        "ABI gate rejects world changes");
+                agent.withoutReservations();
+                agent.navigate(start, goal);
+                check(
+                        agent.update(MovementState.stationaryAt(start), .03125F)
+                                .movement()
+                                .valid(),
+                        "explicit detach restores ordinary locomotion");
+                try (var owned = sdk.reservations(s -> s.maximumPoints(2))) {
+                    owned.advance(1, 0);
+                    owned.reserve(1, 71, 1, hold);
+                    agent.reservations(ReservationExecution.of(owned, 1, 71).body(1, offset));
+                }
+                agent.navigate(start, goal);
+                check(
+                        !agent.update(MovementState.stationaryAt(start), .03125F)
+                                        .movement()
+                                        .valid()
+                                && agent.reservationExecutionStatus().status() == ReservationStatus.CONFLICT,
+                        "Engine retains the source after closing the Java table handle");
+            }
+            try (var ignored = engine.agent(s -> s.noLocomotion().reservations(config))) {
+                throw new AssertionError("observation-only binding accepted " + ignored);
+            } catch (NativeException expected) {
+                check(expected.status() == NativeStatus.INVALID_ARGUMENT, "unsupported mode refused atomically");
+            }
         }
     }
 }

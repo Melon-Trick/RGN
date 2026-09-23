@@ -1,11 +1,11 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.78. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.79. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
 
-See [congestion and temporal reservations](../../docs/navigation_coordination.md) for native cost policies and departure scheduling with fluent configurations.
+See [congestion and temporal reservations](../../docs/navigation_coordination.md) for native cost policies, departure scheduling and the per-agent execution gate with fluent configurations.
 
 See [reachability queries](../../docs/reachability_queries.md) for complete-route distances, connected samples and bounded Path sampling.
 

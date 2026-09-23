@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 78,
+    BTS_NATIVE_ABI_VERSION_MINOR = 79,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4475,6 +4475,15 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_r
 /** ABI 1.78. Sample a published schedule, or check the entire proposed linear step against its tube.
  * check_step uses reserved radius minus actual radius as tracking tolerance. A conflict with
  * other_agent zero is a witnessed tracking violation, not an earliest inter-agent collision. */
+/** ABI 1.79. Retains a reservation table as an execution gate for one engine agent.
+ * The table clock must be advanced before the frame. radius/offset describe a conservative
+ * world-space body sphere. Single-span locomotion only; no retiming or physical stopping.
+ * A rejected command is invalid and the reservation stays published. NULL table detaches;
+ * revision/identity/radius/offset are ignored in that case. Refusal preserves the old binding. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_set_reservation_execution(BtsNavigationEngine*, const BtsNavigationEngineHandle*, const BtsReservations*, uint64_t revision, uint64_t identity, float radius, const BtsVec3* center_offset);
+/** Last gate result; fails before a check, for an unknown agent or absent binding.
+ * Attachment and new requests clear the previous result. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_reservation_execution_status(const BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsReservationConflict*);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_sample(const BtsReservations*, uint64_t revision, uint64_t agent, double seconds, BtsReservationSample*);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_check_step(const BtsReservations*, uint64_t revision, uint64_t agent, float radius, const BtsTimedPoint* from, const BtsTimedPoint* to, BtsReservationConflict*);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_reserve(BtsReservations* value, uint64_t revision, uint64_t agent, float radius, const BtsTimedPoint* points, uint64_t count, BtsReservationConflict* output);
@@ -5603,6 +5612,8 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* reservations_reserve_all)(BtsReservations*, uint64_t, const BtsReservationRequest*, uint64_t, BtsReservationConflict*);
     BtsNavigationStatus(BTS_NATIVE_CALL* reservations_sample)(const BtsReservations*, uint64_t, uint64_t, double, BtsReservationSample*);
     BtsNavigationStatus(BTS_NATIVE_CALL* reservations_check_step)(const BtsReservations*, uint64_t, uint64_t, float, const BtsTimedPoint*, const BtsTimedPoint*, BtsReservationConflict*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_set_reservation_execution)(BtsNavigationEngine*, const BtsNavigationEngineHandle*, const BtsReservations*, uint64_t, uint64_t, float, const BtsVec3*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_reservation_execution_status)(const BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsReservationConflict*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

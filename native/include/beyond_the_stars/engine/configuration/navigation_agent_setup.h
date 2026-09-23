@@ -1,15 +1,21 @@
 #pragma once
+#include <beyond_the_stars/engine/agents/navigation_reservation_execution.h>
 #include <beyond_the_stars/engine/configuration/route_preferences_setup.h>
 #include <beyond_the_stars/engine/configuration/smoothing_setup.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 
 #include <functional>
+#include <optional>
 #include <utility>
 
 namespace beyond_the_stars {
 /// Callback-local values; existing engine operations own validation and publication.
 class NavigationAgentSetup final {
 public:
+    NavigationAgentSetup& reservations(NavigationReservationExecution value) {
+        reservationExecution_ = std::move(value);
+        return *this;
+    }
     NavigationAgentSetup& settings(NavigationAgentSettings value) {
         value_ = std::move(value);
         return *this;
@@ -115,5 +121,6 @@ public:
 private:
     friend class NavigationEngine;
     NavigationAgentSettings value_{};
+    std::optional<NavigationReservationExecution> reservationExecution_;
 };
 } // namespace beyond_the_stars

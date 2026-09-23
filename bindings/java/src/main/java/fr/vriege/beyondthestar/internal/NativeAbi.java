@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.78. */
+/** Canonical 64-bit memory contract for native ABI 1.79. */
 public final class NativeAbi {
     public static final class ObservationSettings {
         public static final int SIZE = 24;
@@ -1446,7 +1446,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3632;
+        public static final int NATIVE_API = 3648;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1783,6 +1783,8 @@ public final class NativeAbi {
         public static final long RESERVATIONS_RESERVE_ALL = 3608;
         public static final long RESERVATIONS_SAMPLE = 3616;
         public static final long RESERVATIONS_CHECK_STEP = 3624;
+        public static final long ENGINE_SET_RESERVATION_EXECUTION = 3632;
+        public static final long ENGINE_RESERVATION_EXECUTION_STATUS = 3640;
         public static final long MAPF_CREATE = 3424;
         public static final long MAPF_DESTROY = 3432;
         public static final long MAPF_ADD = 3440;
@@ -2991,6 +2993,8 @@ public final class NativeAbi {
                 entry("BtsNativeApi.reservations_reserve_all", Api.RESERVATIONS_RESERVE_ALL),
                 entry("BtsNativeApi.reservations_sample", Api.RESERVATIONS_SAMPLE),
                 entry("BtsNativeApi.reservations_check_step", Api.RESERVATIONS_CHECK_STEP),
+                entry("BtsNativeApi.engine_set_reservation_execution", Api.ENGINE_SET_RESERVATION_EXECUTION),
+                entry("BtsNativeApi.engine_reservation_execution_status", Api.ENGINE_RESERVATION_EXECUTION_STATUS),
                 entry("BtsReservationSample.size", ReservationSample.SIZE),
                 entry("BtsReservationSample.struct_size", ReservationSample.STRUCT_SIZE),
                 entry("BtsReservationSample.struct_version", ReservationSample.STRUCT_VERSION),

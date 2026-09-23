@@ -208,6 +208,14 @@ public:
     [[nodiscard]] std::optional<NavigationEngineAgentHandle>
     createAgent(const NavigationAgentSettings& settings = {});
     bool destroyAgent(NavigationEngineAgentHandle agent);
+    /// Gate the ordinary controller against one reservation at the table's current time.
+    /// Rejected commands publish no movement. The host must handle physical stopping/recovery;
+    /// cancellation/destruction does not release reservations or certify a stopped body.
+    /// Only single-span locomotion is supported; action routes and noLocomotion are refused.
+    bool setReservationExecution(NavigationEngineAgentHandle agent,
+                                 std::optional<NavigationReservationExecution> execution);
+    [[nodiscard]] std::optional<NavigationReservationConflict>
+    reservationExecutionStatus(NavigationEngineAgentHandle agent) const;
 
     /// Prepares inputs before replacing the current request. Accepted search/fitting failures
     /// return a terminal result with its request identity; error text is optional under pressure.

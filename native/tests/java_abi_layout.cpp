@@ -83,6 +83,8 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, reservations_reserve_all);
         BTS_EMIT_OFFSET(BtsNativeApi, reservations_sample);
         BTS_EMIT_OFFSET(BtsNativeApi, reservations_check_step);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_set_reservation_execution);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_reservation_execution_status);
         BTS_EMIT_SIZE(BtsReservationSample);
         BTS_EMIT_OFFSET(BtsReservationSample, struct_size);
         BTS_EMIT_OFFSET(BtsReservationSample, struct_version);

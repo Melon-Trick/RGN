@@ -1,4 +1,5 @@
 #include <beyond_the_stars/engine/agents/destination_queue.h>
+#include <beyond_the_stars/engine/agents/navigation_reservation_execution.h>
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_scheduler.h>
@@ -13,6 +14,7 @@
 #include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
 #include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <atomic>
@@ -94,6 +96,27 @@ NavigationEngineFrame requestFrame(NavigationEngineAgentHandle agent,
 }
 
 } // namespace
+
+bool NavigationEngine::setReservationExecution(
+    NavigationEngineAgentHandle agent, std::optional<NavigationReservationExecution> execution) {
+    if (!implementation_)
+        return false;
+    std::scoped_lock operationLock(implementation_->operationMutex);
+    const auto binding = implementation_->agents.resolve(agent);
+    return binding
+           && implementation_->service.setReservationExecution(binding->serviceAgent,
+                                                               std::move(execution));
+}
+
+std::optional<NavigationReservationConflict>
+NavigationEngine::reservationExecutionStatus(NavigationEngineAgentHandle agent) const {
+    if (!implementation_)
+        return std::nullopt;
+    std::scoped_lock operationLock(implementation_->operationMutex);
+    const auto binding = implementation_->agents.resolve(agent);
+    return binding ? implementation_->service.reservationExecutionStatus(binding->serviceAgent)
+                   : std::nullopt;
+}
 
 std::optional<NavigationEngineAgentHandle>
 NavigationEngine::createAgent(const NavigationAgentSettings& settings) {

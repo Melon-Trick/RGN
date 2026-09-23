@@ -1,6 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/engine/agents/navigation_observation_settings.h>
+#include <beyond_the_stars/engine/agents/navigation_reservation_execution.h>
 #include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
 #include <beyond_the_stars/engine/routing/agent_route_planner.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
@@ -114,6 +115,12 @@ public:
                   const MovementControllerSettings& movementSettings = {},
                   NavigationObservationSettings observation = {});
     bool unregisterAgent(NavigationAgentHandle agent);
+    /// Attach/detach the execution gate. Refusal preserves the previous binding. Passing an
+    /// empty optional detaches explicitly; cancellation never releases occupied reservations.
+    bool setReservationExecution(NavigationAgentHandle agent,
+                                 std::optional<NavigationReservationExecution> execution);
+    [[nodiscard]] std::optional<NavigationReservationConflict>
+    reservationExecutionStatus(NavigationAgentHandle agent) const;
 
     bool registerActionHandler(NavAction action, NavigationActionRegistration registration);
     bool registerTransitionHandler(NavTransitionId transition,

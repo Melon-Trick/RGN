@@ -6,6 +6,8 @@
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
+
+#include <utility>
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/engine/configuration/navigation_ground_setup.h>
     #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
@@ -27,7 +29,14 @@ Setup configured(const std::function<void(Setup&)>& configure) {
 
 std::optional<NavigationEngineAgentHandle>
 NavigationEngine::agent(const std::function<void(NavigationAgentSetup&)>& configure) {
-    return createAgent(configured(configure).value_);
+    auto setup = configured(configure);
+    const auto agent = createAgent(setup.value_);
+    if (agent && setup.reservationExecution_
+        && !setReservationExecution(*agent, std::move(setup.reservationExecution_))) {
+        static_cast<void>(destroyAgent(*agent));
+        return std::nullopt;
+    }
+    return agent;
 }
 NavigationRegionResult
 NavigationEngine::volume(const GeometryProvider& geometry,
