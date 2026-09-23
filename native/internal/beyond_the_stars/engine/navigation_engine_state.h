@@ -105,6 +105,7 @@ struct NavigationEngineState {
     foundation_detail::OwnedBudgetMemoryResource registryMemory;
     mutable std::mutex operationMutex;
     NavigationService service;
+    std::shared_ptr<const NavigationCongestion> congestion;
     registry_detail::SlotRegistry<RegionBinding, NavigationRegionHandle> regions;
     registry_detail::SlotRegistry<AgentBinding, NavigationEngineAgentHandle> agents;
     foundation_detail::BudgetVector<NavigationRegionHandle> liveRegions;
@@ -123,6 +124,11 @@ struct NavigationEngineState {
 };
 
 /// Caller holds operationMutex. The worker releases it for route search and motion fitting.
+[[nodiscard]] NavigationServiceRequestSettings
+captureRequestSettings(const NavigationEngineState& state,
+                       const NavigationRequestSettings& settings);
+
+/// Caller holds operationMutex.
 [[nodiscard]] std::shared_ptr<AsyncRequestState>
 scheduleAgentRequest(NavigationEngineState& state,
                      NavigationEngineAgentHandle agent,

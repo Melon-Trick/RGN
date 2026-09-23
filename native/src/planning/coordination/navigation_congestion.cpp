@@ -149,4 +149,8 @@ std::vector<NavigationCongestionObservation> NavigationCongestion::observations(
         item.pressure = decayed(item, seconds_, settings_);
     return copy;
 }
+bool NavigationCongestion::empty() const {
+    std::shared_lock lock(mutex_);
+    return observations_.empty();
+}
 } // namespace beyond_the_stars

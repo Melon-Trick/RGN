@@ -73,6 +73,9 @@ struct NavigationCongestionObservation {
 class NavigationCongestion final {
 public:
     explicit NavigationCongestion(NavigationCongestionSettings settings = {});
+    [[nodiscard]] CongestionScope scope() const noexcept {
+        return settings_.scope;
+    }
     /// Monotonic time. A different provider stamp invalidates observations atomically.
     [[nodiscard]] bool advance(TrajectoryConstraintStamp stamp, double seconds);
     /// EWMA + deadband bound changes to repeated observations; expiry prevents ghost traffic.
@@ -81,6 +84,8 @@ public:
     [[nodiscard]] std::shared_ptr<const NavigationQueryPolicy>
     capture(std::shared_ptr<const NavigationQueryPolicy> base = {}) const;
     [[nodiscard]] std::vector<NavigationCongestionObservation> observations() const;
+    /// Tests the current observation set without allocating a copy.
+    [[nodiscard]] bool empty() const;
 
 private:
     NavigationCongestionSettings settings_;

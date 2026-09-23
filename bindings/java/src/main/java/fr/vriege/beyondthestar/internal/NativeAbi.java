@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.74. */
+/** Canonical 64-bit memory contract for native ABI 1.75. */
 public final class NativeAbi {
     public static final class FormationSettings {
         public static final int SIZE = 72;
@@ -1406,7 +1406,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3576;
+        public static final int NATIVE_API = 3584;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1736,6 +1736,7 @@ public final class NativeAbi {
         public static final long FORMATION_CANCEL = 3552;
         public static final long FORMATION_INFO = 3560;
         public static final long FORMATION_COPY_ASSIGNMENTS = 3568;
+        public static final long ENGINE_SET_CONGESTION = 3576;
         public static final long MAPF_CREATE = 3424;
         public static final long MAPF_DESTROY = 3432;
         public static final long MAPF_ADD = 3440;
@@ -2928,6 +2929,7 @@ public final class NativeAbi {
                 entry("BtsFormationInfo.evaluations", FormationInfo.EVALUATIONS),
                 entry("BtsFormationInfo.assignment_count", FormationInfo.ASSIGNMENT_COUNT),
                 entry("BtsFormationInfo.total_cost", FormationInfo.TOTAL_COST),
+                entry("BtsNativeApi.engine_set_congestion", Api.ENGINE_SET_CONGESTION),
                 entry("BtsNativeApi.formation_create", Api.FORMATION_CREATE),
                 entry("BtsNativeApi.formation_destroy", Api.FORMATION_DESTROY),
                 entry("BtsNativeApi.formation_frame", Api.FORMATION_FRAME),

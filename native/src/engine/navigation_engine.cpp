@@ -16,6 +16,7 @@
 #include <beyond_the_stars/navigation/providers/volume_query_capabilities.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 #include <beyond_the_stars/navigation/surface/surface_query_capabilities.h>
+#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/planning/core/query_capabilities.h>
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/ground/ground_query_capabilities.h>
@@ -133,6 +134,16 @@ NavigationEngine& NavigationEngine::operator=(NavigationEngine&&) noexcept = def
 
 bool NavigationEngine::valid() const noexcept {
     return implementation_ && implementation_->service.valid();
+}
+
+bool NavigationEngine::setCongestion(std::shared_ptr<const NavigationCongestion> congestion) {
+    if (!implementation_
+        || (congestion
+            && (congestion->scope() != CongestionScope::world || !congestion->capture())))
+        return false;
+    std::scoped_lock lock(implementation_->operationMutex);
+    implementation_->congestion = std::move(congestion);
+    return true;
 }
 
 NavigationRegionResult

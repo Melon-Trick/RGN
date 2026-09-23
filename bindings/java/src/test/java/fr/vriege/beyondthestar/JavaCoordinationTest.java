@@ -2,14 +2,20 @@ package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.coordination.CongestionScope;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationStatus;
 import fr.vriege.beyondthestar.navigation.coordination.TimedPoint;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -19,6 +25,57 @@ final class JavaCoordinationTest {
 
     private static void check(boolean value, String message) {
         if (!value) throw new AssertionError(message);
+    }
+
+    private static float routeCost(NavigationEngineAgent agent) {
+        try (var route = agent.route()) {
+            return route.info().cost();
+        }
+    }
+
+    private static void engineCongestion(BeyondTheStars sdk, Bounds3 bounds) {
+        try (var volume = sdk.createVolume(VolumeConfig.defaults(bounds, 1));
+                var engine = sdk.createNavigationEngine(NavigationEngineConfig.defaults());
+                var agent = engine.createAgent(
+                        AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME)),
+                        MovementControllerConfig.defaults())) {
+            engine.addVolume(volume);
+            var start = new Vec3(-2, -1, 0);
+            var goal = new Vec3(2, 1, 0);
+            agent.navigate(start, goal);
+            float baseline = routeCost(agent);
+            try (var traffic = sdk.congestion(
+                    s -> s.scope(CongestionScope.WORLD).blendFactor(1).expirySeconds(2))) {
+                try {
+                    engine.congestion(traffic);
+                    throw new AssertionError("uninitialized source accepted");
+                } catch (NativeException expected) {
+                    check(expected.status() == NativeStatus.INVALID_ARGUMENT, "attachment refusal");
+                }
+                var stamp = new TrajectoryConstraintStamp(NavigationDomains.VOLUME, 51, 1);
+                traffic.advance(stamp, 0);
+                traffic.observe(1, bounds, 2);
+                check(engine.congestion(traffic) == engine, "fluent attachment");
+                agent.navigate(start, goal);
+                float busy = routeCost(agent);
+                check(busy > 2 * baseline, "C/Java automatic query capture");
+                traffic.observe(1, bounds, 4);
+                try (var request = agent.navigateAsync(start, goal)) {
+                    check(request.await(Duration.ofSeconds(10)), "async completion");
+                    request.result();
+                }
+                check(routeCost(agent) > busy, "C/Java fresh async costs");
+                traffic.advance(stamp, 2);
+                agent.navigate(start, goal);
+                check(routeCost(agent) == baseline, "C/Java expiry bypasses old cache");
+                traffic.observe(1, bounds, 2);
+            }
+            agent.navigate(start, goal);
+            check(routeCost(agent) > 2 * baseline, "Engine owns source after Java close");
+            engine.congestion(null);
+            agent.navigate(start, goal);
+            check(routeCost(agent) == baseline, "C/Java detach");
+        }
     }
 
     static void run() {
@@ -105,6 +162,7 @@ final class JavaCoordinationTest {
                 }
             }
         }
+        engineCongestion(sdk, bounds);
         var closed = sdk.reservations(s -> s.maximumPoints(2));
         closed.close();
         try {

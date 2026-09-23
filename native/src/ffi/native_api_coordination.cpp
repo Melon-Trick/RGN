@@ -10,7 +10,7 @@ using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
 
 struct BtsCongestion {
-    NavigationCongestion value;
+    std::shared_ptr<NavigationCongestion> value;
 };
 struct BtsReservations {
     NavigationReservations value;
@@ -67,6 +67,17 @@ BtsNavigationStatus evaluateReservation(BtsReservations* value,
 } // namespace
 extern "C" {
 BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_set_congestion(BtsNavigationEngine* engine, const BtsCongestion* congestion) {
+    if (!engine || !engine->value)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid congestion engine");
+    return protect([&]() -> BtsNavigationStatus {
+        return engine->value->setCongestion(congestion ? congestion->value : nullptr)
+                   ? BTS_NAVIGATION_SUCCESS
+                   : fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+                          "engine congestion requires an initialized world-scoped source");
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_congestion_create(const BtsCongestionSettings* settings, BtsCongestion** output) {
     if (!output)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null congestion output");
@@ -85,7 +96,7 @@ bts_navigation_congestion_create(const BtsCongestionSettings* settings, BtsConge
     if (!config.valid())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid congestion limits");
     return protect([&] {
-        *output = new BtsCongestion{NavigationCongestion{config}};
+        *output = new BtsCongestion{std::make_shared<NavigationCongestion>(config)};
         return BTS_NAVIGATION_SUCCESS;
     });
 }
@@ -97,7 +108,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_congestion_advance(
     if (!value)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null congestion");
     return protect([&]() -> BtsNavigationStatus {
-        return value->value.advance({NavDomain::fromValue(domain), source, revision}, seconds)
+        return value->value->advance({NavDomain::fromValue(domain), source, revision}, seconds)
                    ? BTS_NAVIGATION_SUCCESS
                    : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid congestion stamp/time");
     });
@@ -112,7 +123,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_congestion_observe(BtsCongest
     if (!box.valid())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid congestion bounds");
     return protect([&]() -> BtsNavigationStatus {
-        return value->value.observe(id, box, pressure)
+        return value->value->observe(id, box, pressure)
                    ? BTS_NAVIGATION_SUCCESS
                    : fail(BTS_NAVIGATION_NOT_READY,
                           "congestion uninitialized or capacity exhausted");
@@ -128,7 +139,7 @@ bts_navigation_congestion_capture(const BtsCongestion* value,
     if (!value || (base && !base->value))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid congestion/base policy");
     return protect([&]() -> BtsNavigationStatus {
-        auto policy = value->value.capture(base ? base->value : nullptr);
+        auto policy = value->value->capture(base ? base->value : nullptr);
         if (!policy)
             return fail(BTS_NAVIGATION_NOT_READY, "congestion not initialized");
         *output = new BtsNavigationQueryPolicy{std::move(policy)};
@@ -143,7 +154,7 @@ bts_navigation_congestion_observations(const BtsCongestion* value,
     if (!value || !count || (capacity > 0 && !output))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid congestion observation output");
     return protect([&]() -> BtsNavigationStatus {
-        const auto rows = value->value.observations();
+        const auto rows = value->value->observations();
         *count = rows.size();
         if (capacity == 0)
             return BTS_NAVIGATION_SUCCESS;

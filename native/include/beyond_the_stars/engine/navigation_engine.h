@@ -26,6 +26,7 @@
 
 namespace beyond_the_stars {
 class TrajectoryConstraint;
+class NavigationCongestion;
 
 class GeometryProvider;
 class Volume;
@@ -65,6 +66,13 @@ public:
     NavigationEngine& operator=(NavigationEngine&&) noexcept;
 
     [[nodiscard]] bool valid() const noexcept;
+
+    /// Retain a world-scoped observation source; nullptr detaches it. Requires initialization
+    /// through advance(). Each future synchronous/asynchronous request captures fresh costs,
+    /// composed after its custom policy. Existing routes and queued work are not replanned.
+    /// Hosts supply observations and advance the clock/world stamp on authoritative mutations.
+    /// This changes routing costs only: it neither reserves space nor replaces local avoidance.
+    [[nodiscard]] bool setCongestion(std::shared_ptr<const NavigationCongestion> congestion);
 
     /// Configure locally, then validate/publish once. A throwing callback publishes nothing here.
     /// Callbacks must not mutate this engine themselves and must not retain setup references.

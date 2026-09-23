@@ -178,7 +178,6 @@ NavigationStartResult NavigationEngine::navigateThrough(NavigationEngineAgentHan
                 PathStatus::invalidRequest,
                 "multi-waypoint request is empty or contains a non-finite destination"};
     NavigationRequestSettings preparedSettings = settings;
-    NavigationServiceRequestSettings requestSettings{settings.pathfinding, settings.routing};
     static_assert(std::is_nothrow_move_assignable_v<NavigationRequestSettings>);
     std::scoped_lock operationLock(implementation_->operationMutex);
     const auto binding = implementation_->agents.resolve(agent);
@@ -187,11 +186,12 @@ NavigationStartResult NavigationEngine::navigateThrough(NavigationEngineAgentHan
                 {},
                 PathStatus::invalidRequest,
                 "unknown or stale navigation agent"};
-    auto work = engine_detail::ServicePlanning::begin(implementation_->service,
-                                                      binding->serviceAgent,
-                                                      currentPosition,
-                                                      *preparedDestinations.current(),
-                                                      std::move(requestSettings));
+    auto work = engine_detail::ServicePlanning::begin(
+        implementation_->service,
+        binding->serviceAgent,
+        currentPosition,
+        *preparedDestinations.current(),
+        engine_detail::captureRequestSettings(*implementation_, settings));
     if (!work) {
         NavigationServiceOutput output = implementation_->service.status(binding->serviceAgent);
         return {NavigationEngineStatus::noRoute, {}, output.pathStatus, std::move(output.message)};

@@ -22,8 +22,14 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.74. */
+/** Strongly typed downcalls for ABI 1.75. */
 public final class NativeFunctions {
+    private final MethodHandle engineSetCongestion;
+
+    public void engineSetCongestion(MemorySegment engine, MemorySegment congestion) {
+        check(intCall(engineSetCongestion, engine, congestion));
+    }
+
     private final MethodHandle formationCreate;
 
     public void formationCreate(MemorySegment settings, MemorySegment output) {
@@ -1320,7 +1326,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 74;
+    private static final int REQUIRED_ABI_MINOR = 75;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1897,6 +1903,7 @@ public final class NativeFunctions {
         surfaceStreamingInvokerVelocity = bind(
                 linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_INVOKER_VELOCITY, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
         formationCreate = bind(linker, dispatch, NativeAbi.Api.FORMATION_CREATE, ofInt(ADDRESS, ADDRESS));
+        engineSetCongestion = bind(linker, dispatch, NativeAbi.Api.ENGINE_SET_CONGESTION, ofInt(ADDRESS, ADDRESS));
         formationDestroy = bind(linker, dispatch, NativeAbi.Api.FORMATION_DESTROY, ofVoid(ADDRESS));
         formationFrame = bind(linker, dispatch, NativeAbi.Api.FORMATION_FRAME, ofInt(ADDRESS, ADDRESS));
         formationAdd = bind(linker, dispatch, NativeAbi.Api.FORMATION_ADD, ofInt(ADDRESS, ADDRESS));

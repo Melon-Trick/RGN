@@ -68,6 +68,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsFormationInfo, evaluations);
         BTS_EMIT_OFFSET(BtsFormationInfo, assignment_count);
         BTS_EMIT_OFFSET(BtsFormationInfo, total_cost);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_set_congestion);
         BTS_EMIT_OFFSET(BtsNativeApi, formation_create);
         BTS_EMIT_OFFSET(BtsNativeApi, formation_destroy);
         BTS_EMIT_OFFSET(BtsNativeApi, formation_frame);

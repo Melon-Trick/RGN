@@ -1,12 +1,15 @@
+#include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/navigation.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_query_policy.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <beyond_the_stars/world/geometry/triangle_soup.h>
 
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -15,6 +18,7 @@
 #include <iostream>
 #include <memory>
 #include <stdexcept>
+#include <string>
 #include <thread>
 
 using namespace beyond_the_stars;
@@ -194,6 +198,85 @@ void schedules(const char* evidence) {
                 && blocked.info().agents == 1,
             "cannot teleport away the starting wait to hide a collision");
 }
+void engineCongestion(const char* evidence) {
+    std::ofstream csv;
+    if (evidence) {
+        csv.open(std::string(evidence) + ".engine.csv");
+        require(csv.good(), "open engine congestion evidence");
+        csv << "mode,cost,length,x,y,z\n";
+    }
+    NavigationEngine engine;
+    const Aabb bounds{{0, 0, 0}, {8, 8, 8}};
+    VolumeBuildSettings volumeSettings;
+    volumeSettings.voxelSize = 1;
+    require(static_cast<bool>(engine.buildVolume(TriangleSoup{}, bounds, volumeSettings)),
+            "engine congestion volume");
+    NavigationAgentSettings agentSettings;
+    agentSettings.domains = {navigation_domains::volume};
+    const auto agent = engine.createAgent(agentSettings);
+    require(agent.has_value(), "engine congestion agent");
+    const Vec3 start{2, 2, 2}, goal{6, 6, 6};
+    const auto request = [&](const NavigationRequestSettings& settings = {},
+                             const char* label = nullptr) {
+        require(static_cast<bool>(engine.navigate(*agent, start, goal, settings)), "engine route");
+        const auto route = engine.route(*agent);
+        require(route.has_value() && static_cast<bool>(*route), "engine route view");
+        if (csv && label)
+            for (const auto& point : route->path.points)
+                csv << label << ',' << route->path.cost << ',' << route->path.length << ','
+                    << point.position.x << ',' << point.position.y << ',' << point.position.z
+                    << '\n';
+        return route->path.cost;
+    };
+    const float baseline = request({}, "baseline");
+    auto traffic = std::make_shared<NavigationCongestion>(
+        NavigationCongestionSettings{}.appliesTo(CongestionScope::world).blend(1).expiry(2));
+    require(!engine.setCongestion(traffic), "uninitialized source rejected");
+    const TrajectoryConstraintStamp stamp{navigation_domains::volume, 81, 1};
+    require(traffic->advance(stamp, 0) && traffic->observe(1, bounds, 2)
+                && engine.setCongestion(traffic),
+            "attach initialized source");
+    const float busy = request({}, "busy");
+    require(busy > baseline * 2, "engine consumes attached congestion");
+    auto local = std::make_shared<NavigationCongestion>();
+    require(local->advance(stamp, 0) && !engine.setCongestion(local), "local scope rejected");
+    require(request() == busy, "failed attachment preserves source");
+    require(traffic->observe(1, bounds, 4), "update retained source");
+    auto async = engine.navigateAsync(*agent, start, goal);
+    require(async.waitFor(std::chrono::seconds(10)) && async.result()
+                && static_cast<bool>(*async.result()),
+            "async congestion route");
+    require(engine.route(*agent)->path.cost > busy, "async captures fresh observations");
+    NavigationRequestSettings custom;
+    custom.pathfinding.customPolicy(
+        std::make_shared<NavigationQueryCallbacks>(NavigationQueryCallbacks{}.traversalCost(
+            [](const QueryPolicyContext& c) { return c.defaultValue * 2; })));
+    const float composed = request(custom);
+    require(composed > engine.route(*agent)->path.length * 5, "base costs composed");
+    require(traffic->advance(stamp, 2), "expire current source");
+    const float expired = request({}, "expired");
+    std::cout << "engine_costs baseline=" << baseline << " busy=" << busy << " expired=" << expired
+              << "\n";
+    require(expired == baseline, "new request captures expiry, not old cache identity");
+    require(traffic->advance({stamp.domain, stamp.source, 2}, 3) && traffic->observe(1, bounds, 3),
+            "mutated world observation");
+    engine.notifyNavigationChanged(bounds);
+    MovementState observed;
+    observed.position = start;
+    static_cast<void>(engine.update(*agent, observed, .05F));
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (engine.status(*agent).state == NavigationEngineAgentState::awaitingPath
+           && std::chrono::steady_clock::now() < deadline)
+        std::this_thread::yield();
+    const auto replanned = engine.route(*agent);
+    require(engine.runtimeStats().automaticRepaths > 0 && replanned && *replanned
+                && replanned->path.cost > busy,
+            "automatic world-change replan captures current congestion");
+    traffic.reset();
+    require(request() > busy, "engine retains source ownership");
+    require(engine.setCongestion(nullptr) && request() == baseline, "detach restores costs");
+}
+
 void ffi() {
     BtsNativeApi api = BTS_NATIVE_API_INIT;
     require(bts_native_get_api(BTS_NATIVE_ABI_VERSION_MAJOR, &api) == BTS_NAVIGATION_SUCCESS,
@@ -222,6 +305,7 @@ int main(int argc, char** argv) {
     try {
         reservations();
         congestion();
+        engineCongestion(argc > 1 ? argv[1] : nullptr);
         schedules(argc > 1 ? argv[1] : nullptr);
         ffi();
         std::cout << "Coordination contracts passed\n";

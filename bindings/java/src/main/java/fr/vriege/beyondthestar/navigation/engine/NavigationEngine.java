@@ -20,6 +20,7 @@ import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
 import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.coordination.Congestion;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
@@ -58,6 +59,24 @@ public final class NavigationEngine extends NativeResource {
     private final NavigationGeometry geometry = new NavigationGeometry(this);
     private final NavigationLinks links = new NavigationLinks(this);
     private final NavigationActionControls actions = new NavigationActionControls(this);
+
+    /** Retains a world-scoped source and captures fresh costs when each request starts planning.
+     * Existing routes are unchanged. Hosts provide observations and advance the source clock and
+     * world generation. Closing the source wrapper does not invalidate the engine's ownership.
+     * @param congestion initialized source, or null to detach
+     * @return this engine
+     */
+    public NavigationEngine congestion(Congestion congestion) {
+        return withBorrowedHandle(engine -> {
+            if (congestion == null) nativeFunctions().engineSetCongestion(engine, MemorySegment.NULL);
+            else
+                congestion.borrow(nativeFunctions(), source -> {
+                    nativeFunctions().engineSetCongestion(engine, source);
+                    return null;
+                });
+            return this;
+        });
+    }
 
     /** Returns controls for host-executed native actions.
      * @return external action registration facade owned by this engine

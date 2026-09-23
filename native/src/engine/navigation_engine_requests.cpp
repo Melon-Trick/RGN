@@ -6,6 +6,7 @@
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/session/service_planning.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <memory>
@@ -14,6 +15,18 @@
 #include <utility>
 
 namespace beyond_the_stars::engine_detail {
+
+NavigationServiceRequestSettings captureRequestSettings(const NavigationEngineState& state,
+                                                        const NavigationRequestSettings& settings) {
+    NavigationServiceRequestSettings query{settings.pathfinding, settings.routing};
+    // No observations means no added policy: preserve the provider's ordinary shortcuts/cache.
+    // A concurrent update after empty() belongs to the next request, like any later observation.
+    const NavigationCongestion* congestion = state.congestion.get();
+    if (congestion && !congestion->empty())
+        query.pathfinding.policies.generic =
+            congestion->capture(query.pathfinding.policies.generic);
+    return query;
+}
 
 std::shared_ptr<AsyncRequestState> scheduleAgentRequest(NavigationEngineState& state,
                                                         NavigationEngineAgentHandle agent,
@@ -40,7 +53,7 @@ std::shared_ptr<AsyncRequestState> scheduleAgentRequest(NavigationEngineState& s
                     rejectCancelled();
                     return;
                 }
-                NavigationServiceRequestSettings query{settings.pathfinding, settings.routing};
+                auto query = captureRequestSettings(state, settings);
                 query.pathfinding.execution.addRuntimeCancellationFlag(async->cancellationFlag());
                 work = ServicePlanning::begin(
                     state.service, current->serviceAgent, start, destination, std::move(query));

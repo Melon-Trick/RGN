@@ -1,11 +1,12 @@
 #pragma once
 
+#include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 
-#include <memory>
 #include <cmath>
 #include <iostream>
+#include <memory>
 #include <stdexcept>
 #include <string>
 
@@ -34,24 +35,64 @@ inline bool verifyCongestion(const beyond_the_stars::INavigationProvider& provid
     // Independent uniform-density host oracle. An increased cost can exhaust the existing
     // high-level search budget; compare with the SAME policy, not an unpenalized search.
     auto oracle = std::make_shared<NavigationQueryCallbacks>();
-    oracle->traversalCost([](const QueryPolicyContext& c) {
-        return c.defaultValue + 2 * distance(c.from, c.to);
-    });
+    oracle->traversalCost(
+        [](const QueryPolicyContext& c) { return c.defaultValue + 2 * distance(c.from, c.to); });
     options.customPolicy(oracle);
     const auto expected = provider.findPath(start, goal, options);
     options.customPolicy(congestion.capture());
     const auto rerouted = provider.findPath(start, goal, options);
     if (rerouted.status != expected.status
-        || (rerouted && (rerouted.path.cost <= reference.path.cost
-                        || std::abs(rerouted.path.cost - expected.path.cost) > 1.0e-5F * expected.path.cost))
-        || (!rerouted && (!rerouted.path.points.empty() || rerouted.status != PathStatus::budgetExceeded)))
+        || (rerouted
+            && (rerouted.path.cost <= reference.path.cost
+                || std::abs(rerouted.path.cost - expected.path.cost)
+                       > 1.0e-5F * expected.path.cost))
+        || (!rerouted
+            && (!rerouted.path.points.empty() || rerouted.status != PathStatus::budgetExceeded)))
         throw std::runtime_error("global congestion must influence domain search costs: baseline="
                                  + std::to_string(reference.path.cost)
                                  + " actual=" + std::to_string(rerouted.path.cost)
                                  + " status=" + std::to_string(static_cast<int>(rerouted.status))
                                  + " " + rerouted.message);
+    // Exercise the product consumer against the independent host policy, on the same
+    // external/edited provider and both directions. Motion admission remains identical.
+    NavigationEngine engine;
+    const auto borrowed = std::shared_ptr<const INavigationProvider>(&provider, [](const auto*) {});
+    if (!engine.registerProvider(borrowed))
+        throw std::runtime_error("congestion engine provider admission");
+    NavigationAgentSettings body;
+    body.domains = {provider.domain()};
+    body.body.radius = 0;
+    const auto agent = engine.createAgent(body);
+    if (!agent)
+        throw std::runtime_error("congestion engine agent admission");
+    NavigationRequestSettings query;
+    query.pathfinding.search.allowPartial = false;
+    query.pathfinding.customPolicy(oracle);
+    const auto expectedStart = engine.navigate(*agent, start, goal, query);
+    const auto expectedRoute = engine.route(*agent);
+    auto attached = std::make_shared<NavigationCongestion>(
+        NavigationCongestionSettings{}.appliesTo(CongestionScope::world));
+    if (!attached->advance(stamp, 0) || !attached->observe(1, provider.bounds(), 2)
+        || !engine.setCongestion(attached))
+        throw std::runtime_error("congestion engine attachment");
+    query.pathfinding.customPolicy(nullptr);
+    const auto actualStart = engine.navigate(*agent, start, goal, query);
+    const auto actualRoute = engine.route(*agent);
+    if (actualStart.status != expectedStart.status
+        || actualStart.pathStatus != expectedStart.pathStatus
+        || actualRoute.has_value() != expectedRoute.has_value())
+        throw std::runtime_error("congestion engine differs from independent host policy status");
+    if (actualRoute
+        && (actualRoute->path.cost != expectedRoute->path.cost
+            || actualRoute->path.points.size() != expectedRoute->path.points.size()))
+        throw std::runtime_error("congestion engine differs from independent host policy route");
+    if (actualRoute)
+        for (std::size_t i = 0; i < actualRoute->path.points.size(); ++i)
+            if (actualRoute->path.points[i].position != expectedRoute->path.points[i].position)
+                throw std::runtime_error("congestion engine changes host policy geometry");
     if (!rerouted)
-        std::cout << "congestion: native and uniform host oracle both exhaust the unchanged search budget\n";
+        std::cout << "congestion: native and uniform host oracle both exhaust the unchanged search "
+                     "budget\n";
     if (!congestion.advance(stamp, 20))
         throw std::runtime_error("expire provider observations");
     options.customPolicy(congestion.capture());

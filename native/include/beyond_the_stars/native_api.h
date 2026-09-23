@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 74,
+    BTS_NATIVE_ABI_VERSION_MINOR = 75,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4400,6 +4400,12 @@ typedef struct BtsReservationInfo {
 #define BTS_RESERVATION_INFO_INIT {sizeof(BtsReservationInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}
 
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_congestion_create(const BtsCongestionSettings* settings, BtsCongestion** output);
+/** ABI 1.75: retain an initialized world-scoped source for fresh per-request costs.
+ * NULL detaches. The source handle may be destroyed after attachment. Hosts remain
+ * responsible for observations and advancing simulation time/world generations.
+ * Applies when a request begins planning; does not trigger replanning existing routes. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_set_congestion(BtsNavigationEngine* engine, const BtsCongestion* congestion);
 BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_congestion_destroy(BtsCongestion* value);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_congestion_advance(BtsCongestion* value, uint64_t domain, uint64_t source, uint64_t revision, double seconds);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_congestion_observe(BtsCongestion* value, uint64_t id, const BtsAabb* bounds, float pressure);
@@ -5523,6 +5529,7 @@ typedef struct BtsNativeApi {
     void(BTS_NATIVE_CALL* formation_cancel)(BtsNavigationFormation* value);
     BtsNavigationStatus(BTS_NATIVE_CALL* formation_info)(const BtsNavigationFormation* value, BtsFormationInfo* output);
     BtsNavigationStatus(BTS_NATIVE_CALL* formation_copy_assignments)(const BtsNavigationFormation* value, uint64_t first, uint64_t count, BtsFormationAssignment* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_set_congestion)(BtsNavigationEngine* engine, const BtsCongestion* congestion);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.
