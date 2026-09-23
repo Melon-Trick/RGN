@@ -25,6 +25,48 @@ public final class NavigationAgentSetup {
     private boolean moveOnlyInFacingDirection;
     private MovementControllerConfig movement = MovementControllerConfig.defaults();
 
+    private NavigationObservationConfig observation = NavigationObservationConfig.defaults();
+    /** Observes the host without movement commands or action calls. Enables deviation replanning.
+     * @return this configuration */
+    public NavigationAgentSetup noLocomotion() {
+        return noLocomotion(true);
+    }
+    /** Sets observation-only mode and its default deviation recovery.
+     * @param value whether locomotion is disabled
+     * @return this configuration */
+    public NavigationAgentSetup noLocomotion(boolean value) {
+        observation = new NavigationObservationConfig(
+                value, value, observation.maximumDeviation(), observation.replanIntervalSeconds());
+        return this;
+    }
+    /** Replaces the complete observation policy.
+     * @param value validated policy
+     * @return this configuration */
+    public NavigationAgentSetup observation(NavigationObservationConfig value) {
+        observation = Objects.requireNonNull(value);
+        return this;
+    }
+    /** Configures deviation recovery.
+     * @param distance maximum tolerated distance from the remaining path
+     * @param intervalSeconds minimum observation interval before replanning
+     * @return this configuration */
+    public NavigationAgentSetup replanOnDeviation(float distance, float intervalSeconds) {
+        observation = new NavigationObservationConfig(observation.noLocomotion(), true, distance, intervalSeconds);
+        return this;
+    }
+    /** Enables or disables deviation recovery.
+     * @param value enabled state
+     * @return this configuration */
+    public NavigationAgentSetup replanOnDeviation(boolean value) {
+        observation = new NavigationObservationConfig(
+                observation.noLocomotion(), value, observation.maximumDeviation(), observation.replanIntervalSeconds());
+        return this;
+    }
+
+    NavigationObservationConfig observation() {
+        return observation;
+    }
+
     NavigationAgentSetup() {
         settings(AgentProfile.defaults());
     }

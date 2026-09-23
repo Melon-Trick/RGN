@@ -637,7 +637,46 @@ static int test_check_accumulation(void) {
     return 1;
 }
 
+static int test_observation_settings(void) {
+    BtsNavigationEngineCreateInfo info = BTS_NAVIGATION_ENGINE_CREATE_INFO_INIT;
+    BtsNavigationEngine* engine = NULL;
+    if (bts_navigation_engine_create(&info, &engine) != BTS_NAVIGATION_SUCCESS)
+        return 0;
+    BtsNavigationAgentProfile profile = BTS_NAVIGATION_AGENT_PROFILE_INIT;
+    BtsMovementControllerSettings movement = BTS_MOVEMENT_CONTROLLER_SETTINGS_INIT;
+    BtsNavigationObservationSettings observation = BTS_NAVIGATION_OBSERVATION_SETTINGS_INIT;
+    BtsNavigationEngineHandle agent = BTS_NAVIGATION_ENGINE_HANDLE_INVALID;
+    observation.no_locomotion = 1;
+    observation.replan_on_deviation = 1;
+    int ok = bts_navigation_engine_agent_create_configured(
+                 engine, &profile, &movement, &observation, &agent)
+             == BTS_NAVIGATION_SUCCESS;
+    if (ok)
+        bts_test_accumulate(
+            &ok, bts_navigation_engine_agent_destroy(engine, &agent) == BTS_NAVIGATION_SUCCESS);
+    for (unsigned variant = 0; variant < 4; ++variant) {
+        BtsNavigationObservationSettings invalid = observation;
+        if (variant == 0)
+            invalid.no_locomotion = 2;
+        if (variant == 1)
+            invalid.replan_on_deviation = 2;
+        if (variant == 2)
+            invalid.maximum_deviation = -1;
+        if (variant == 3)
+            invalid.replan_interval_seconds = 0;
+        bts_test_accumulate(&ok,
+                            bts_navigation_engine_agent_create_configured(
+                                engine, &profile, &movement, &invalid, &agent)
+                                    == BTS_NAVIGATION_INVALID_ARGUMENT
+                                && agent.generation == 0);
+    }
+    bts_navigation_engine_destroy(engine);
+    return ok;
+}
+
 int main(void) {
+    if (!test_observation_settings())
+        return EXIT_FAILURE;
     if (!test_check_accumulation()) {
         fputs("C checks must run once after failures and preserve the accumulated result\n",
               stderr);

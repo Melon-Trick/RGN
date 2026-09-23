@@ -122,7 +122,7 @@ public final class NavigationEngine extends NativeResource {
     public NavigationEngineAgent agent(Consumer<NavigationAgentSetup> configure) {
         NavigationAgentSetup setup = new NavigationAgentSetup();
         Objects.requireNonNull(configure, "configure").accept(setup);
-        return createAgent(setup.snapshot(), setup.movement());
+        return createAgent(setup.snapshot(), setup.movement(), setup.observation());
     }
 
     /** Creates an agent with the existing SDK defaults.
@@ -509,6 +509,16 @@ public final class NavigationEngine extends NativeResource {
      * @return deterministic Java owner for the generation-safe native agent
      */
     public NavigationEngineAgent createAgent(AgentProfile agent, MovementControllerConfig movement) {
+        return createAgent(agent, movement, NavigationObservationConfig.defaults());
+    }
+    /** Creates an agent with an explicit observation/execution policy.
+     * @param agent physical footprint and allowed domains/actions
+     * @param movement movement and arrival tolerances
+     * @param observation host observation and deviation recovery policy
+     * @return registered agent owned by this engine */
+    public NavigationEngineAgent createAgent(
+            AgentProfile agent, MovementControllerConfig movement, NavigationObservationConfig observation) {
+        Objects.requireNonNull(observation, "observation");
         Objects.requireNonNull(agent, "agent");
         Objects.requireNonNull(movement, "movement");
         try (NativeSmoothingStrategy strategy = new NativeSmoothingStrategy(
@@ -520,7 +530,28 @@ public final class NavigationEngine extends NativeResource {
             NativeMemory.writeAgentProfile(arena, nativeAgent, agent);
             NativeMemory.writeControllerConfig(nativeMovement, movement);
             strategy.attachController(nativeMovement);
-            nativeFunctions().engineAgentCreate(handle(), nativeAgent, nativeMovement, output);
+            if (observation.equals(NavigationObservationConfig.defaults())) {
+                nativeFunctions().engineAgentCreate(handle(), nativeAgent, nativeMovement, output);
+            } else {
+                var nativeObservation = arena.allocate(NativeAbi.ObservationSettings.SIZE, Integer.BYTES);
+                nativeObservation.set(
+                        JAVA_INT, NativeAbi.ObservationSettings.STRUCT_SIZE, NativeAbi.ObservationSettings.SIZE);
+                nativeObservation.set(JAVA_INT, NativeAbi.ObservationSettings.STRUCT_VERSION, 1);
+                nativeObservation.set(
+                        JAVA_INT, NativeAbi.ObservationSettings.NO_LOCOMOTION, observation.noLocomotion() ? 1 : 0);
+                nativeObservation.set(
+                        JAVA_INT,
+                        NativeAbi.ObservationSettings.REPLAN_ON_DEVIATION,
+                        observation.replanOnDeviation() ? 1 : 0);
+                nativeObservation.set(
+                        JAVA_FLOAT, NativeAbi.ObservationSettings.MAXIMUM_DEVIATION, observation.maximumDeviation());
+                nativeObservation.set(
+                        JAVA_FLOAT,
+                        NativeAbi.ObservationSettings.REPLAN_INTERVAL_SECONDS,
+                        observation.replanIntervalSeconds());
+                nativeFunctions()
+                        .engineAgentCreateConfigured(handle(), nativeAgent, nativeMovement, nativeObservation, output);
+            }
             return new NavigationEngineAgent(
                     this,
                     output.get(JAVA_INT, NativeAbi.EngineHandle.INDEX),

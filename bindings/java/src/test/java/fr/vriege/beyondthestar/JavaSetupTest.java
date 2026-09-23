@@ -6,8 +6,10 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.engine.NavigationAgentSetup;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgentState;
 import fr.vriege.beyondthestar.navigation.engine.NavigationTransitionMotion;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingCurve;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingOptimizer;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
@@ -43,6 +45,54 @@ final class JavaSetupTest {
                             .actionWeight(3)))) {
                 if (comfortable.navigate(start, goal).pathStatus() != NativeStatus.SUCCESS)
                     throw new AssertionError("smoothing/routing callback did not cross the ABI");
+            }
+            try (var observer = engine.agent(a -> a.flight().noLocomotion().replanOnDeviation(.2F, .25F))) {
+                observer.navigate(start, goal);
+                try (var unexpected = observer.motionPlan()) {
+                    throw new AssertionError("observer fitted an executable plan: " + unexpected);
+                } catch (NativeException expected) {
+                    if (expected.status() != NativeStatus.NOT_READY) throw expected;
+                }
+                for (int i = 0; i < 100; i++) {
+                    var frame = observer.update(MovementState.stationaryAt(start), .1F);
+                    if (frame.movement().valid()
+                            || frame.state() != NavigationEngineAgentState.MOVING
+                            || frame.traversingTransition())
+                        throw new AssertionError("stationary observer emitted locomotion");
+                }
+                var deviated = new Vec3(1, 3, 1);
+                var frame = observer.update(MovementState.stationaryAt(deviated), .1F);
+                if (frame.state() != NavigationEngineAgentState.AWAITING_PATH)
+                    throw new AssertionError("observer failed to detect deviation");
+                long deadline = System.nanoTime() + 5_000_000_000L;
+                do {
+                    frame = observer.update(MovementState.stationaryAt(deviated), .01F);
+                    Thread.yield();
+                } while (frame.state() == NavigationEngineAgentState.AWAITING_PATH && System.nanoTime() < deadline);
+                if (frame.state() != NavigationEngineAgentState.MOVING
+                        || frame.movement().valid()) throw new AssertionError("observer recovery failed");
+                frame = observer.update(MovementState.stationaryAt(goal), .1F);
+                if (frame.state() != NavigationEngineAgentState.SUCCEEDED
+                        || frame.movement().valid()) throw new AssertionError("observer arrival failed");
+            }
+            try (var observer = engine.agent(a -> a.flight().noLocomotion().replanOnDeviation(false))) {
+                observer.navigate(start, goal);
+                var frame = observer.update(MovementState.stationaryAt(new Vec3(1, 3, 1)), 1);
+                if (frame.state() != NavigationEngineAgentState.MOVING
+                        || frame.movement().valid())
+                    throw new AssertionError("disabled deviation recovery changed observation mode");
+            }
+            try (var active = engine.agent(
+                    a -> a.flight().noLocomotion().noLocomotion(false).replanOnDeviation(.2F, .25F))) {
+                active.navigate(start, goal);
+                if (!active.update(MovementState.stationaryAt(start), .1F)
+                        .movement()
+                        .valid()) throw new AssertionError("locomotion could not be restored through the builder");
+                var frame = active.update(MovementState.stationaryAt(new Vec3(1, 3, 1)), .3F);
+                if (frame.state() != NavigationEngineAgentState.AWAITING_PATH
+                        || frame.movement().valid())
+                    throw new AssertionError("active agent deviation recovery did not suspend movement");
+                active.cancel();
             }
             var domains = new ArrayList<>(List.of(NavigationDomains.VOLUME));
             NavigationAgentSetup[] captured = new NavigationAgentSetup[1];

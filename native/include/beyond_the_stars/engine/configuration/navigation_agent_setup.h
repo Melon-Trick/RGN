@@ -14,6 +14,26 @@ public:
         value_ = std::move(value);
         return *this;
     }
+    /// Track host positions without movement commands or action execution.
+    NavigationAgentSetup& noLocomotion(bool value = true) {
+        value_.observation.noLocomotion = value;
+        value_.observation.replanOnDeviation = value;
+        return *this;
+    }
+    NavigationAgentSetup& observation(NavigationObservationSettings value) {
+        value_.observation = value;
+        return *this;
+    }
+    NavigationAgentSetup& replanOnDeviation(float distance, float intervalSeconds) {
+        value_.observation.replanOnDeviation = true;
+        value_.observation.maximumDeviation = distance;
+        value_.observation.replanIntervalSeconds = intervalSeconds;
+        return *this;
+    }
+    NavigationAgentSetup& replanOnDeviation(bool value) {
+        value_.observation.replanOnDeviation = value;
+        return *this;
+    }
     NavigationAgentSetup& radius(float value) {
         value_.body.radius = value;
         return *this;

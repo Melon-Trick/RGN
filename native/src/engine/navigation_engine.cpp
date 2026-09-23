@@ -94,7 +94,8 @@ bool NavigationTraversalCapabilities::valid() const noexcept {
 }
 
 bool NavigationAgentSettings::valid() const noexcept {
-    return body.valid() && motion.valid() && !domains.empty() && tracking.valid();
+    return body.valid() && motion.valid() && !domains.empty() && tracking.valid()
+           && observation.valid();
 }
 
 NavigationAgentProfile NavigationAgentSettings::profile() const {

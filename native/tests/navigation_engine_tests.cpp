@@ -1,9 +1,13 @@
+#include <beyond_the_stars/engine/configuration/navigation_agent_setup.h>
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
@@ -15,10 +19,12 @@
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #include <beyond_the_stars/world/volume/volume_build_settings.h>
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
+#include <fstream>
 #include <functional>
 #include <iostream>
 #include <memory>
@@ -86,6 +92,160 @@ public:
         return !blocked;
     }
 };
+
+bool observationOnly(const char* evidence) {
+    using namespace beyond_the_stars;
+    NavigationEngine engine;
+    const auto region =
+        engine.registerProvider(std::make_shared<BoxProvider>(Aabb{{-20, -20, -20}, {20, 20, 20}}));
+    const auto agent = engine.agent(
+        [](NavigationAgentSetup& a) { a.noLocomotion().replanOnDeviation(0.5F, 0.25F); });
+    if (!region || !agent)
+        return false;
+    bool ok = require(engine.navigate(*agent, {0, 0, 0}, {10, 0, 0}).status
+                          == NavigationEngineStatus::success,
+                      "observer must plan even without a provider motion constraint");
+    ok &= require(engine.route(*agent).has_value() && !engine.motionPlan(*agent),
+                  "observer retains a route without an executable motion plan");
+    std::ofstream csv;
+    if (evidence) {
+        csv.open(evidence);
+        csv << "route,x,y,z\n";
+        const auto initial = engine.route(*agent);
+        if (!csv || !initial)
+            return false;
+        for (const auto& point : initial->path.points)
+            csv << "initial," << point.position.x << ',' << point.position.y << ','
+                << point.position.z << '\n';
+    }
+    MovementState state;
+    for (int i = 0; i < 100; ++i) {
+        const auto frame = engine.update(*agent, state, 0.1F);
+        ok &= require(frame.state == NavigationEngineAgentState::moving && !frame.movement.valid
+                          && frame.movement.desiredSpeed == 0
+                          && frame.movement.desiredVelocity == Vec3{} && !frame.traversal
+                          && !engine.pendingAction(*agent)
+                          && frame.progress.status == NavigationProgressStatus::progressing,
+                      "stationary observer must emit no locomotion, action or false stall");
+    }
+    state.position = {5, 0, 0};
+    const auto advanced = engine.update(*agent, state, 0.1F);
+    ok &= require(advanced.progress.referenceRemainingDistance <= 5.01F,
+                  "host positions advance progress");
+    state.position = {5, 3, 0};
+    auto frame = engine.update(*agent, state, 0.1F);
+    ok &= require(frame.state == NavigationEngineAgentState::awaitingPath && !frame.movement.valid,
+                  "off-route host movement requests asynchronous recovery");
+    const auto oldRequest = frame.request;
+    for (int i = 0; i < 1000; ++i) {
+        frame = engine.update(*agent, state, 0.01F);
+        if (frame.state != NavigationEngineAgentState::awaitingPath)
+            break;
+        std::this_thread::sleep_for(std::chrono::milliseconds{1});
+    }
+    const auto replaced = engine.route(*agent);
+    ok &= require(frame.state == NavigationEngineAgentState::moving && frame.request != oldRequest
+                      && replaced && replaced->path.points.front().position == state.position
+                      && replaced->path.points.back().position == Vec3{10, 0, 0},
+                  "deviation replan starts at the observed position and preserves destination");
+    if (csv && replaced) {
+        for (const auto& point : replaced->path.points)
+            csv << "replanned," << point.position.x << ',' << point.position.y << ','
+                << point.position.z << '\n';
+        csv << "host,0,0,0\nhost,5,0,0\nhost,5,3,0\n";
+    }
+    state.position = {10, 0, 0};
+    frame = engine.update(*agent, state, 0.1F);
+    ok &= require(frame.state == NavigationEngineAgentState::succeeded && !frame.movement.valid,
+                  "arrival is observed, never executed");
+    ok &= require(static_cast<bool>(engine.navigate(*agent, {0, 0, 0}, {10, 0, 0})),
+                  "observer replacement accepted");
+    state.position = {0, 3, 0};
+    frame = engine.update(*agent, state, .1F);
+    ok &= require(frame.state == NavigationEngineAgentState::moving,
+                  "deviation recovery respects its interval");
+    engine.notifyNavigationChanged({{4, -1, -1}, {6, 1, 1}});
+    for (int i = 0; i < 1000; ++i) {
+        frame = engine.update(*agent, state, .01F);
+        if (frame.state != NavigationEngineAgentState::awaitingPath)
+            break;
+        std::this_thread::sleep_for(std::chrono::milliseconds{1});
+    }
+    const auto fresh = engine.route(*agent);
+    ok &= require(
+        frame.state == NavigationEngineAgentState::moving && fresh
+            && fresh->path.points.front().position == state.position,
+        "world invalidation preserves observation mode and replans from current host position");
+    const std::array<Vec3, 2> destinations{{{5, 0, 0}, {10, 0, 0}}};
+    ok &= require(static_cast<bool>(engine.navigateThrough(*agent, {0, 0, 0}, destinations)),
+                  "observer waypoint queue accepted");
+    state.position = {5, 0, 0};
+    frame = engine.update(*agent, state, .1F);
+    ok &= require(frame.state == NavigationEngineAgentState::awaitingPath
+                      && frame.destination == Vec3{10, 0, 0},
+                  "observed arrival advances destination queue");
+    ok &= require(engine.cancel(*agent), "observer cancellation must remain supported");
+    ok &= require(engine.update(*agent, state, .1F).state == NavigationEngineAgentState::cancelled,
+                  "cancelled observation must not replan");
+    ok &= require(static_cast<bool>(engine.navigate(*agent, {0, 0, 0}, {10, 0, 0})),
+                  "prepare deviation cancellation");
+    state.position = {0, 3, 0};
+    ok &=
+        require(engine.update(*agent, state, .3F).state == NavigationEngineAgentState::awaitingPath,
+                "prepare a pending deviation signal before cancelling");
+    ok &= require(engine.cancel(*agent) && engine.appendDestination(*agent, {10, 0, 0}),
+                  "cancelled agent can retain a new queued destination");
+    ok &= require(
+        engine.update(*agent, state, .1F).state == NavigationEngineAgentState::cancelled,
+        "a cancelled deviation signal must not resurrect navigation when appending a destination");
+    return ok;
+}
+
+bool observationActions() {
+    using namespace beyond_the_stars;
+    NavigationEngine engine;
+    auto left = engine.registerProvider(std::make_shared<BoxProvider>(Aabb{{0, 0, 0}, {2, 2, 2}}));
+    auto right = engine.registerProvider(std::make_shared<BoxProvider>(Aabb{{4, 0, 0}, {6, 2, 2}}));
+    if (!left || !right)
+        return false;
+    const auto action = NavAction::fromName("test.observed-teleport");
+    NavigationConnection link;
+    link.from = left.region;
+    link.to = right.region;
+    link.entry = {1, 1, 1};
+    link.exit = {5, 1, 1};
+    link.action = action;
+    int factories = 0;
+    NavigationActionRegistration registration;
+    registration.factory = [&]() -> std::unique_ptr<INavigationActionHandler> {
+        ++factories;
+        return {};
+    };
+    if (!engine.connectRegions(link) || !engine.registerTraversalAction(action, registration))
+        return false;
+    auto observer =
+        engine.agent([&](NavigationAgentSetup& a) { a.noLocomotion().actions({action}); });
+    auto forbidden = engine.agent([](NavigationAgentSetup& a) { a.noLocomotion(); });
+    if (!observer || !forbidden)
+        return false;
+    bool ok = require(!engine.navigate(*forbidden, link.entry, link.exit),
+                      "observation preserves action permissions");
+    ok &= require(static_cast<bool>(engine.navigate(*observer, link.entry, link.exit)),
+                  "observer plans permitted actions");
+    const auto route = engine.route(*observer);
+    ok &= require(route && route->transitionCount == 1, "observation retains link metadata");
+    MovementState state;
+    state.position = link.entry;
+    auto frame = engine.update(*observer, state, .1F);
+    ok &= require(!frame.traversal && !engine.pendingAction(*observer),
+                  "no external action is engaged");
+    state.position = link.exit;
+    frame = engine.update(*observer, state, .1F);
+    ok &= require(frame.state == NavigationEngineAgentState::succeeded && !frame.movement.valid
+                      && factories == 0,
+                  "host teleport arrival is observed without constructing an executor");
+    return ok;
+}
 
 bool guidedEngineConnection() {
     using namespace beyond_the_stars;
@@ -316,9 +476,32 @@ bool engineCacheCeiling() {
     return ok;
 }
 
+bool observationLoop() {
+    using namespace beyond_the_stars;
+    NavigationEngine engine;
+    auto region = engine.registerProvider(
+        std::make_shared<ObservableProvider>(Aabb{{-2, -2, -2}, {12, 2, 2}}, Vec3{10, 0, 0}, 20));
+    auto agent = engine.agent([](NavigationAgentSetup& a) { a.noLocomotion(); });
+    if (!region || !agent || !engine.navigate(*agent, {0, 0, 0}, {0, 0, 0}))
+        return false;
+    MovementState state;
+    bool ok = require(engine.update(*agent, state, .1F).state == NavigationEngineAgentState::moving,
+                      "coincident endpoints must not complete an unobserved loop");
+    state.position = {10, 0, 0};
+    ok &= require(engine.update(*agent, state, .1F).state == NavigationEngineAgentState::moving,
+                  "loop midpoint is not its destination");
+    state.position = {0, 0, 0};
+    ok &= require(engine.update(*agent, state, .1F).state == NavigationEngineAgentState::succeeded,
+                  "consumed edges must not prevent arrival after a loop");
+    return ok;
+}
+
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (!observationOnly(argc > 1 ? argv[1] : nullptr) || !observationActions()
+        || !observationLoop())
+        return EXIT_FAILURE;
     using namespace beyond_the_stars;
     bool ok = true;
 

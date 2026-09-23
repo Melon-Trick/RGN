@@ -25,6 +25,7 @@ struct ServicePlanning {
         NavigationMoveRequestId request{};
         AgentRouteQuery query;
         MotionPlanSettings motionSettings;
+        bool noLocomotion{};
         std::shared_ptr<std::atomic_bool> cancellation;
         MultiDomainPathResult route;
         std::optional<MotionPlan> plan;

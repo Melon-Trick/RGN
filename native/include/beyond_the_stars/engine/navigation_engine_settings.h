@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/engine/agents/navigation_observation_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
@@ -60,6 +61,7 @@ struct NavigationAgentSettings {
     NavigationDomainSet domains{navigation_domains::ground};
     NavigationActionSet actions;
     MovementControllerSettings tracking;
+    NavigationObservationSettings observation;
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] NavigationAgentProfile profile() const;

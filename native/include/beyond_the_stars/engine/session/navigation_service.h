@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/engine/agents/navigation_observation_settings.h>
 #include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
 #include <beyond_the_stars/engine/routing/agent_route_planner.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
@@ -72,6 +73,7 @@ struct NavigationServiceOutput {
     std::size_t segmentIndex{};
     std::size_t segmentCount{};
     std::string message;
+    bool replanRequired{};
 };
 
 /// Owning composition root for providers, multi-domain routes, agents, actions and diagnostics.
@@ -108,7 +110,9 @@ public:
     bool removeTransition(NavTransitionId transition);
 
     [[nodiscard]] std::optional<NavigationAgentHandle>
-    registerAgent(NavigationAgentProfile profile, MovementControllerSettings movementSettings = {});
+    registerAgent(NavigationAgentProfile profile,
+                  const MovementControllerSettings& movementSettings = {},
+                  NavigationObservationSettings observation = {});
     bool unregisterAgent(NavigationAgentHandle agent);
 
     bool registerActionHandler(NavAction action, NavigationActionRegistration registration);

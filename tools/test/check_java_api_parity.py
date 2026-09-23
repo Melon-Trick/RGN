@@ -59,6 +59,26 @@ def audit() -> dict:
         matches = sorted(set(qualified.findall(executable_java(source(path)))))
         failures.extend(f"Use an import in {path.relative_to(JAVA)}: {name}" for name in matches)
 
+    observation_fields = {"noLocomotion", "replanOnDeviation", "maximumDeviation", "replanIntervalSeconds"}
+    observation = block(source(NATIVE / "engine/agents/navigation_observation_settings.h"),
+                        "struct NavigationObservationSettings {", "[[nodiscard]]")
+    native_observation = set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*\{", observation, re.MULTILINE))
+    java_observation = block(source(JAVA / "navigation/engine/NavigationObservationConfig.java"),
+                             "public record NavigationObservationConfig(", ")")
+    java_observation_fields = set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", java_observation))
+    if native_observation != observation_fields or java_observation_fields != observation_fields:
+        failures.append("Observation policy fields differ across C++/Java")
+    c_observation = block(header, "typedef struct BtsNavigationObservationSettings {", "} BtsNavigationObservationSettings;")
+    for field in observation_fields:
+        snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
+        if not re.search(r"\b" + snake + r"\s*;", c_observation):
+            failures.append(f"Observation policy missing C field: {field}")
+    for setup in (source(NATIVE / "engine/configuration/navigation_agent_setup.h"),
+                  executable_java(source(JAVA / "navigation/engine/NavigationAgentSetup.java"))):
+        for method in ("noLocomotion", "replanOnDeviation", "observation"):
+            if not re.search(r"\b" + method + r"\s*\(", setup):
+                failures.append(f"Agent setup missing observation setter: {method}")
+
     families = (
         ("planning/coordination/navigation_formation.h", "coordination", {
             "NavigationFormationSettings": ("FormationConfig", "FormationSetup", "FormationSettings"),
@@ -130,7 +150,7 @@ def audit() -> dict:
             "NavigationTransitionGenerationSettings": ("TransitionGenerationConfig", "TransitionGenerationSetup", "NavigationTransitionGenerationSettings"),
         }, {}),
     )
-    configurations = {}
+    configurations = {"NavigationObservationSettings": {"java": "NavigationObservationConfig", "fields": sorted(observation_fields)}}
     semantic_header = source(NATIVE / "planning/semantic/navigation_semantic.h")
     native_semantics = re.findall(r"^\s+(\w+),?$", block(semantic_header, "enum class NavSemantic : std::uint8_t {", "};"), re.MULTILINE)
     java_semantics = re.findall(r"^\s+([A-Z_]+)[,;]", source(JAVA / "navigation/world/SemanticKind.java"), re.MULTILINE)

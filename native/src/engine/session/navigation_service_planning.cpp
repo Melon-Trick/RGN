@@ -101,6 +101,7 @@ engine_detail::ServicePlanning::begin(NavigationService& service,
         // Stage every owning copy before cancelling/resetting the live request. Returning Work
         // after the acceptance boundary is a non-allocating move, including its optional owner.
         query.agent = selected->profile;
+        work.noLocomotion = selected->observation.noLocomotion;
         work.motionSettings = selected->motionSettings;
         work.motionSettings.routing.apply(query.pathfinding, query.agent.radius);
         if (selected->planningCancellation)
@@ -131,7 +132,7 @@ void engine_detail::ServicePlanning::prepare(NavigationService& service, Work& w
         // Fitting may be expensive. Do not hold requestMutex: cancellation must remain callable
         // while preparing a plan, and the cancellation check below prevents publishing abandoned
         // work.
-        if (route && !route.segments.empty()
+        if (!work.noLocomotion && route && !route.segments.empty()
             && !query.pathfinding.execution.cancellationRequested())
             work.plan = MotionPlan::buildRoute(
                 route,
@@ -213,6 +214,11 @@ bool engine_detail::ServicePlanning::publish(NavigationService& service, Work wo
                                                  ? std::string_view{"navigation route failed"}
                                                  : selected->route.query.message;
             implementation_->fail(*selected, selected->route.query.status, message);
+            return true;
+        }
+        if (work.noLocomotion && !selected->route.query.path.points.empty()
+            && !selected->route.segments.empty()) {
+            selected->state = NavigationServiceState::followingPath;
             return true;
         }
         if (selected->route.segments.empty() || !implementation_->activateSegment(*selected, 0)) {

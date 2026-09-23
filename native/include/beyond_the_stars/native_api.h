@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 75,
+    BTS_NATIVE_ABI_VERSION_MINOR = 76,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -1982,6 +1982,29 @@ bts_navigation_engine_connect_guided_regions(BtsNavigationEngine* engine,
                                              const BtsTrajectoryConstraint* collision,
                                              float agent_radius,
                                              uint64_t* output_link);
+/** ABI 1.76: route observation independent of locomotion; flags are strict 0/1. */
+typedef struct BtsNavigationObservationSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint32_t no_locomotion;
+    uint32_t replan_on_deviation;
+    float maximum_deviation;
+    float replan_interval_seconds;
+} BtsNavigationObservationSettings;
+#define BTS_NAVIGATION_OBSERVATION_SETTINGS_INIT                                                   \
+    {sizeof(BtsNavigationObservationSettings),                                                     \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0,                                                                                            \
+     0,                                                                                            \
+     BTS_CONFIG_TRAJECTORY_TRACKING_MAXIMUM_DEVIATION,                                             \
+     BTS_CONFIG_RUNTIME_NAVIGATOR_REPLAN_CHECK_INTERVAL}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_agent_create_configured(BtsNavigationEngine* engine,
+                                              const BtsNavigationAgentProfile* agent,
+                                              const BtsMovementControllerSettings* movement,
+                                              const BtsNavigationObservationSettings* observation,
+                                              BtsNavigationEngineHandle* output_agent);
+
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_agent_create(BtsNavigationEngine* engine,
                                    const BtsNavigationAgentProfile* agent,
@@ -5530,6 +5553,13 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* formation_info)(const BtsNavigationFormation* value, BtsFormationInfo* output);
     BtsNavigationStatus(BTS_NATIVE_CALL* formation_copy_assignments)(const BtsNavigationFormation* value, uint64_t first, uint64_t count, BtsFormationAssignment* output);
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_set_congestion)(BtsNavigationEngine* engine, const BtsCongestion* congestion);
+    /** ABI 1.76: configured observation agents. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_agent_create_configured)(
+        BtsNavigationEngine*,
+        const BtsNavigationAgentProfile*,
+        const BtsMovementControllerSettings*,
+        const BtsNavigationObservationSettings*,
+        BtsNavigationEngineHandle*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

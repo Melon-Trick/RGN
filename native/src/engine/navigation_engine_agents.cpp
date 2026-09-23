@@ -16,6 +16,7 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <atomic>
+#include <cmath>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -112,8 +113,8 @@ NavigationEngine::createAgent(const NavigationAgentSettings& settings) {
     auto slots = implementation_->agents.beginInsertion(1);
     if (!slots.valid())
         return std::nullopt;
-    const auto serviceAgent =
-        implementation_->service.registerAgent(settings.profile(), settings.tracking);
+    const auto serviceAgent = implementation_->service.registerAgent(
+        settings.profile(), settings.tracking, settings.observation);
     if (!serviceAgent)
         return std::nullopt;
     const auto agent = slots.insert({*serviceAgent, std::move(runtime)});
@@ -323,6 +324,8 @@ NavigationEngineFrame NavigationEngine::update(NavigationEngineAgentHandle agent
                                                float deltaTime) {
     if (!implementation_)
         return failedFrame(agent, "navigation engine is invalid");
+    if (!state.valid() || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
+        return failedFrame(agent, "invalid observed state or update interval");
     std::scoped_lock operationLock(implementation_->operationMutex);
     const auto binding = implementation_->agents.resolve(agent);
     if (!binding)
@@ -366,9 +369,10 @@ NavigationEngineFrame NavigationEngine::update(NavigationEngineAgentHandle agent
     }
     NavigationServiceOutput output =
         implementation_->service.update(binding->serviceAgent, state, deltaTime);
-    if (output.state == NavigationServiceState::failed
-        && output.pathStatus == PathStatus::staleVolume && binding->runtime
-        && binding->runtime->destinations.current()) {
+    if ((output.replanRequired
+         || (output.state == NavigationServiceState::failed
+             && output.pathStatus == PathStatus::staleVolume))
+        && binding->runtime && binding->runtime->destinations.current()) {
         binding->runtime->pendingRepath = true;
         auto frame = facadeFrame(agent, std::move(output));
         frame.state = NavigationEngineAgentState::awaitingPath;

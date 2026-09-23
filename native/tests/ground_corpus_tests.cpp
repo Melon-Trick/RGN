@@ -38,6 +38,53 @@ void verifyBatch(INavigationProvider& source, const std::vector<std::pair<Vec3, 
     if (checked == 0)
         throw std::runtime_error("external congestion routes unavailable");
     const auto provider = std::shared_ptr<const INavigationProvider>(&source, [](const auto*) {});
+    NavigationEngine observerEngine;
+    if (!observerEngine.registerProvider(provider))
+        throw std::runtime_error("external observation provider registration");
+    NavigationAgentSettings observationSettings;
+    observationSettings.body.radius = 0;
+    observationSettings.observation.noLocomotion = true;
+    observationSettings.observation.replanOnDeviation = true;
+    const auto observer = observerEngine.createAgent(observationSettings);
+    if (!observer)
+        throw std::runtime_error("external observation agent registration");
+    std::size_t observedRoutes = 0;
+    for (const auto& pair : pairs) {
+        for (bool reverse : {false, true}) {
+            const Vec3 from = reverse ? pair.second : pair.first;
+            const Vec3 to = reverse ? pair.first : pair.second;
+            if (!observerEngine.navigate(*observer, from, to))
+                continue;
+            const auto route = observerEngine.route(*observer);
+            if (!route || route->path.points.empty() || observerEngine.motionPlan(*observer))
+                throw std::runtime_error("external observer must retain only its route");
+            MovementState state;
+            for (const auto& point : route->path.points) {
+                state.position = point.position;
+                const auto frame = observerEngine.update(*observer, state, .05F);
+                if (frame.movement.valid || frame.traversal
+                    || observerEngine.pendingAction(*observer)
+                    || frame.state == NavigationEngineAgentState::failed
+                    || frame.state == NavigationEngineAgentState::awaitingPath)
+                    throw std::runtime_error(
+                        "external route observation emitted motion or lost its trace");
+            }
+            if (observerEngine.status(*observer).state != NavigationEngineAgentState::succeeded) {
+                std::cerr << "observer endpoint projection=" << distance(state.position, to)
+                          << " remaining="
+                          << observerEngine.status(*observer).progress.referenceRemainingDistance
+                          << '\n';
+                throw std::runtime_error("external route observation did not observe arrival");
+            }
+            ++observedRoutes;
+        }
+        if (observedRoutes >= 8)
+            break;
+    }
+    if (observedRoutes == 0)
+        throw std::runtime_error("external observation routes unavailable");
+    std::cout << "observation_routes=" << observedRoutes << '\n';
+
     NavigationPathBatch batch(provider,
                               NavigationPathBatchSettings{}.queries(pairs.size() * 2).workers(2));
     QueryOptions options;

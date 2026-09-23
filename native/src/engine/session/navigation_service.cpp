@@ -1,3 +1,4 @@
+#include <beyond_the_stars/engine/agents/navigation_observation_settings.h>
 #include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
 #include <beyond_the_stars/engine/routing/navigation_kinematic_link_generator.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
@@ -25,6 +26,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -134,15 +136,16 @@ bool NavigationService::removeTransition(NavTransitionId transition) {
 
 std::optional<NavigationAgentHandle>
 NavigationService::registerAgent(NavigationAgentProfile profile,
-                                 MovementControllerSettings movementSettings) {
-    if (!implementation_ || !profile.valid() || !movementSettings.valid())
+                                 const MovementControllerSettings& movementSettings,
+                                 NavigationObservationSettings observation) {
+    if (!implementation_ || !profile.valid() || !movementSettings.valid() || !observation.valid())
         return std::nullopt;
     for (std::size_t index = 0; index < implementation_->agents.size(); ++index) {
         auto& slot = implementation_->agents[index];
         if (slot.value || slot.generation == 0)
             continue;
         slot.value = foundation_detail::makeBudgetUnique<Implementation::Agent>(
-            implementation_->agentMemory.get(), std::move(profile), movementSettings);
+            implementation_->agentMemory.get(), std::move(profile), movementSettings, observation);
         ++implementation_->liveAgents;
         return NavigationAgentHandle{static_cast<std::uint32_t>(index), slot.generation};
     }
@@ -151,7 +154,7 @@ NavigationService::registerAgent(NavigationAgentProfile profile,
         return std::nullopt;
     Implementation::AgentSlot slot;
     slot.value = foundation_detail::makeBudgetUnique<Implementation::Agent>(
-        implementation_->agentMemory.get(), std::move(profile), movementSettings);
+        implementation_->agentMemory.get(), std::move(profile), movementSettings, observation);
     implementation_->agents.push_back(std::move(slot));
     ++implementation_->liveAgents;
     const auto index = static_cast<std::uint32_t>(implementation_->agents.size() - 1);
@@ -231,6 +234,70 @@ void NavigationService::cancelAll() {
     }
 }
 
+void NavigationService::Implementation::observe(Agent& agent, Vec3 position, float deltaTime) {
+    const auto& points = agent.route.query.path.points;
+    if (points.empty()) {
+        fail(agent, PathStatus::invalidRequest, "observed route is empty");
+        return;
+    }
+    // Search only the unconsumed suffix; equal-distance crossings keep the earliest edge.
+    // Double intermediates avoid overflow for finite world coordinates. No per-frame allocation.
+    double nearest = std::numeric_limits<double>::infinity();
+    double remaining = 0;
+    double selectedRemaining = 0;
+    std::size_t edge = agent.observedEdge;
+    for (std::size_t i = points.size(); i-- > agent.observedEdge;) {
+        const Vec3 a = points[i].position;
+        const Vec3 b = points[std::min(i + 1, points.size() - 1)].position;
+        const double dx = static_cast<double>(b.x) - static_cast<double>(a.x);
+        const double dy = static_cast<double>(b.y) - static_cast<double>(a.y);
+        const double dz = static_cast<double>(b.z) - static_cast<double>(a.z);
+        const double px = static_cast<double>(position.x) - static_cast<double>(a.x);
+        const double py = static_cast<double>(position.y) - static_cast<double>(a.y);
+        const double pz = static_cast<double>(position.z) - static_cast<double>(a.z);
+        const double squaredLength = dx * dx + dy * dy + dz * dz;
+        const double fraction =
+            squaredLength > 0 ? std::clamp((px * dx + py * dy + pz * dz) / squaredLength, 0.0, 1.0)
+                              : 0;
+        const double x = px - fraction * dx, y = py - fraction * dy, z = pz - fraction * dz;
+        const double squaredDistance = x * x + y * y + z * z;
+        const double length = std::sqrt(squaredLength);
+        if (squaredDistance <= nearest) {
+            nearest = squaredDistance;
+            edge = fraction == 1.0 ? std::min(i + 1, points.size() - 1) : i;
+            selectedRemaining = remaining + (1.0 - fraction) * length;
+        }
+        remaining += length;
+    }
+    agent.observationSeconds =
+        std::min(agent.observationSeconds + deltaTime, agent.observation.replanIntervalSeconds);
+    const double deviation = static_cast<double>(agent.observation.maximumDeviation);
+    agent.replanRequired = agent.observation.replanOnDeviation && nearest > deviation * deviation
+                           && agent.observationSeconds >= agent.observation.replanIntervalSeconds;
+    // Off-route observations must not consume a distant future part of the route.
+    if (nearest <= deviation * deviation) {
+        agent.observedEdge = edge;
+        if (agent.observation.noLocomotion) {
+            while (agent.segmentIndex + 1 < agent.route.segments.size()
+                   && edge >= agent.route.segments[agent.segmentIndex + 1].firstPathPoint)
+                ++agent.segmentIndex;
+        }
+    }
+    if (!agent.observation.noLocomotion)
+        return;
+    static_cast<void>(agent.observedProgress.observe(
+        static_cast<float>(
+            std::min(selectedRemaining, static_cast<double>(std::numeric_limits<float>::max()))),
+        agent.observedEdge,
+        deltaTime,
+        false));
+    const double tolerance = static_cast<double>(agent.arrivalTolerance);
+    // Providers may project the requested goal onto navigable support. Match ordinary path
+    // following: arrival means the resolved endpoint; pathStatus still reports partial routes.
+    if (!agent.replanRequired && selectedRemaining <= tolerance && nearest <= tolerance * tolerance)
+        agent.state = NavigationServiceState::succeeded;
+}
+
 NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
                                                   const MovementState& state,
                                                   float deltaTime) {
@@ -297,6 +364,16 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
     if (selected->state != NavigationServiceState::followingPath)
         return implementation_->output(agent, selected);
 
+    if (selected->observation.noLocomotion || selected->observation.replanOnDeviation) {
+        if (!implementation_->routeCurrent(selected->route)) {
+            implementation_->fail(
+                *selected, PathStatus::staleVolume, "observed route publication changed");
+            return implementation_->output(agent, selected);
+        }
+        implementation_->observe(*selected, state.position, deltaTime);
+        if (selected->observation.noLocomotion || selected->replanRequired)
+            return implementation_->output(agent, selected);
+    }
     if (!implementation_->remainingRouteCurrent(*selected, selected->segmentIndex)) {
         implementation_->fail(*selected,
                               PathStatus::staleVolume,

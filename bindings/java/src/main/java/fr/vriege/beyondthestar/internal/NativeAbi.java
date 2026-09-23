@@ -2,8 +2,20 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.75. */
+/** Canonical 64-bit memory contract for native ABI 1.76. */
 public final class NativeAbi {
+    public static final class ObservationSettings {
+        public static final int SIZE = 24;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long NO_LOCOMOTION = 8;
+        public static final long REPLAN_ON_DEVIATION = 12;
+        public static final long MAXIMUM_DEVIATION = 16;
+        public static final long REPLAN_INTERVAL_SECONDS = 20;
+
+        private ObservationSettings() {}
+    }
+
     public static final class FormationSettings {
         public static final int SIZE = 72;
         public static final long STRUCT_SIZE = 0;
@@ -1406,7 +1418,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3584;
+        public static final int NATIVE_API = 3592;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1737,6 +1749,7 @@ public final class NativeAbi {
         public static final long FORMATION_INFO = 3560;
         public static final long FORMATION_COPY_ASSIGNMENTS = 3568;
         public static final long ENGINE_SET_CONGESTION = 3576;
+        public static final long ENGINE_AGENT_CREATE_CONFIGURED = 3584;
         public static final long MAPF_CREATE = 3424;
         public static final long MAPF_DESTROY = 3432;
         public static final long MAPF_ADD = 3440;
@@ -2929,6 +2942,16 @@ public final class NativeAbi {
                 entry("BtsFormationInfo.evaluations", FormationInfo.EVALUATIONS),
                 entry("BtsFormationInfo.assignment_count", FormationInfo.ASSIGNMENT_COUNT),
                 entry("BtsFormationInfo.total_cost", FormationInfo.TOTAL_COST),
+                entry("BtsNativeApi.engine_agent_create_configured", Api.ENGINE_AGENT_CREATE_CONFIGURED),
+                entry("BtsNavigationObservationSettings.size", ObservationSettings.SIZE),
+                entry("BtsNavigationObservationSettings.struct_size", ObservationSettings.STRUCT_SIZE),
+                entry("BtsNavigationObservationSettings.struct_version", ObservationSettings.STRUCT_VERSION),
+                entry("BtsNavigationObservationSettings.no_locomotion", ObservationSettings.NO_LOCOMOTION),
+                entry("BtsNavigationObservationSettings.replan_on_deviation", ObservationSettings.REPLAN_ON_DEVIATION),
+                entry("BtsNavigationObservationSettings.maximum_deviation", ObservationSettings.MAXIMUM_DEVIATION),
+                entry(
+                        "BtsNavigationObservationSettings.replan_interval_seconds",
+                        ObservationSettings.REPLAN_INTERVAL_SECONDS),
                 entry("BtsNativeApi.engine_set_congestion", Api.ENGINE_SET_CONGESTION),
                 entry("BtsNativeApi.formation_create", Api.FORMATION_CREATE),
                 entry("BtsNativeApi.formation_destroy", Api.FORMATION_DESTROY),

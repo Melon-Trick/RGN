@@ -30,9 +30,13 @@ namespace beyond_the_stars {
 // cancellation.
 struct NavigationService::Implementation {
     struct Agent {
-        Agent(NavigationAgentProfile selectedProfile, MovementControllerSettings movementSettings)
+        Agent(NavigationAgentProfile selectedProfile,
+              const MovementControllerSettings& movementSettings,
+              NavigationObservationSettings selectedObservation)
             : profile(std::move(selectedProfile)), controller(profile, movementSettings),
-              motionSettings(movementSettings.motionPlan) {}
+              motionSettings(movementSettings.motionPlan), observation(selectedObservation),
+              observedProgress(movementSettings.progress),
+              arrivalTolerance(movementSettings.waypointTolerance) {}
 
         NavigationAgentProfile profile;
         /// Serializes request publication against the one operation explicitly allowed from a
@@ -41,6 +45,12 @@ struct NavigationService::Implementation {
         std::shared_ptr<std::atomic_bool> planningCancellation;
         MovementController controller;
         MotionPlanSettings motionSettings;
+        NavigationObservationSettings observation;
+        NavigationProgressMonitor observedProgress;
+        float arrivalTolerance{};
+        float observationSeconds{};
+        std::size_t observedEdge{};
+        bool replanRequired{};
         NavigationServiceState state{NavigationServiceState::idle};
         NavigationMoveRequestId request{};
         Vec3 destination{};
@@ -106,6 +116,10 @@ struct NavigationService::Implementation {
         agent.route = {};
         agent.plan.reset();
         agent.segmentIndex = 0;
+        agent.observedEdge = 0;
+        agent.observationSeconds = 0;
+        agent.replanRequired = false;
+        agent.observedProgress.reset();
         agent.message.clear();
     }
 
@@ -161,6 +175,8 @@ struct NavigationService::Implementation {
         return true;
     }
 
+    void observe(Agent& agent, Vec3 position, float deltaTime);
+
     void fail(Agent& agent, PathStatus pathStatus, std::string_view message) {
         stopAction(agent);
         agent.controller.clear();
@@ -182,11 +198,16 @@ struct NavigationService::Implementation {
         }
         result.request = agent->request;
         result.state = agent->state;
-        result.progress = agent->controller.progress();
+        result.progress = agent->observation.noLocomotion ? agent->observedProgress.snapshot()
+                                                          : agent->controller.progress();
+        result.replanRequired =
+            agent->replanRequired && agent->state == NavigationServiceState::followingPath;
         result.pathStatus = agent->pathStatus;
         result.destination = agent->destination;
         result.segmentIndex = agent->segmentIndex;
-        result.segmentCount = agent->plan ? agent->plan->segmentCount() : 0;
+        result.segmentCount = agent->observation.noLocomotion ? agent->route.segments.size()
+                              : agent->plan                   ? agent->plan->segmentCount()
+                                                              : 0;
         setDiagnostic(result.message, agent->message);
         if (agent->state == NavigationServiceState::executingTransition && agent->plan)
             if (const auto* departure = agent->plan->departure(agent->segmentIndex))

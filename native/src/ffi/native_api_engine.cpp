@@ -82,6 +82,16 @@ bts_navigation_engine_agent_create(BtsNavigationEngine* engine,
                                    const BtsNavigationAgentProfile* agent,
                                    const BtsMovementControllerSettings* movement,
                                    BtsNavigationEngineHandle* output_agent) {
+    return bts_navigation_engine_agent_create_configured(
+        engine, agent, movement, nullptr, output_agent);
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_agent_create_configured(BtsNavigationEngine* engine,
+                                              const BtsNavigationAgentProfile* agent,
+                                              const BtsMovementControllerSettings* movement,
+                                              const BtsNavigationObservationSettings* observation,
+                                              BtsNavigationEngineHandle* output_agent) {
     using namespace beyond_the_stars::ffi_detail;
     if (!output_agent)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "output engine agent is null");
@@ -93,8 +103,19 @@ bts_navigation_engine_agent_create(BtsNavigationEngine* engine,
         const auto convertedMovement = convertMovementSettings(movement);
         if (!convertedAgent || !convertedMovement)
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine agent settings");
-        const auto handle =
-            engine->value->createAgent(engineAgentSettings(*convertedAgent, *convertedMovement));
+        auto settings = engineAgentSettings(*convertedAgent, *convertedMovement);
+        if (observation) {
+            if (!validStructure(observation, sizeof(BtsNavigationObservationSettings))
+                || observation->no_locomotion > 1 || observation->replan_on_deviation > 1)
+                return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid observation settings");
+            settings.observation = {observation->no_locomotion != 0,
+                                    observation->replan_on_deviation != 0,
+                                    observation->maximum_deviation,
+                                    observation->replan_interval_seconds};
+            if (!settings.observation.valid())
+                return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid observation limits");
+        }
+        const auto handle = engine->value->createAgent(settings);
         if (!handle)
             return fail(BTS_NAVIGATION_INTERNAL_ERROR, "engine agent creation failed");
         *output_agent = convertHandle(*handle);

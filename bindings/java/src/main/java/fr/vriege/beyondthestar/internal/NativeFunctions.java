@@ -22,8 +22,19 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.75. */
+/** Strongly typed downcalls for ABI 1.76. */
 public final class NativeFunctions {
+    private final MethodHandle engineAgentCreateConfigured;
+
+    public void engineAgentCreateConfigured(
+            MemorySegment engine,
+            MemorySegment agent,
+            MemorySegment movement,
+            MemorySegment observation,
+            MemorySegment output) {
+        check(intCall(engineAgentCreateConfigured, engine, agent, movement, observation, output));
+    }
+
     private final MethodHandle engineSetCongestion;
 
     public void engineSetCongestion(MemorySegment engine, MemorySegment congestion) {
@@ -1326,7 +1337,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 75;
+    private static final int REQUIRED_ABI_MINOR = 76;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1903,6 +1914,11 @@ public final class NativeFunctions {
         surfaceStreamingInvokerVelocity = bind(
                 linker, dispatch, NativeAbi.Api.SURFACE_STREAMING_INVOKER_VELOCITY, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
         formationCreate = bind(linker, dispatch, NativeAbi.Api.FORMATION_CREATE, ofInt(ADDRESS, ADDRESS));
+        engineAgentCreateConfigured = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_AGENT_CREATE_CONFIGURED,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
         engineSetCongestion = bind(linker, dispatch, NativeAbi.Api.ENGINE_SET_CONGESTION, ofInt(ADDRESS, ADDRESS));
         formationDestroy = bind(linker, dispatch, NativeAbi.Api.FORMATION_DESTROY, ofVoid(ADDRESS));
         formationFrame = bind(linker, dispatch, NativeAbi.Api.FORMATION_FRAME, ofInt(ADDRESS, ADDRESS));

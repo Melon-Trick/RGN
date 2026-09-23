@@ -456,6 +456,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.mapf_route_info = &bts_navigation_mapf_route_info;
     api.mapf_copy_points = &bts_navigation_mapf_copy_points;
     api.mapf_copy_steps = &bts_navigation_mapf_copy_steps;
+    api.engine_agent_create_configured = &bts_navigation_engine_agent_create_configured;
     api.engine_set_congestion = &bts_navigation_engine_set_congestion;
     api.formation_create = &bts_navigation_formation_create;
     api.formation_destroy = &bts_navigation_formation_destroy;

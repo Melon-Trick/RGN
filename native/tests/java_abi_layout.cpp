@@ -26,6 +26,15 @@ int main(int argumentCount, char** arguments) {
     emit("pointer.size", sizeof(void*));
 
     if (!abi17) {
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_agent_create_configured);
+        BTS_EMIT_SIZE(BtsNavigationObservationSettings);
+        BTS_EMIT_OFFSET(BtsNavigationObservationSettings, struct_size);
+        BTS_EMIT_OFFSET(BtsNavigationObservationSettings, struct_version);
+        BTS_EMIT_OFFSET(BtsNavigationObservationSettings, no_locomotion);
+        BTS_EMIT_OFFSET(BtsNavigationObservationSettings, replan_on_deviation);
+        BTS_EMIT_OFFSET(BtsNavigationObservationSettings, maximum_deviation);
+        BTS_EMIT_OFFSET(BtsNavigationObservationSettings, replan_interval_seconds);
+
         BTS_EMIT_SIZE(BtsFormationSettings);
         BTS_EMIT_OFFSET(BtsFormationSettings, struct_size);
         BTS_EMIT_OFFSET(BtsFormationSettings, struct_version);
