@@ -130,6 +130,13 @@ Les budgets ne constituent pas encore une admission mémoire globale de l'Engine
 
 ## Limites suivies
 
+Une source réutilise sa capture tant que les observations, l'horloge et la
+politique composée ne changent pas. Le cache est borné à une capture ; sans
+politique hôte il la conserve entre appels, avec une politique hôte il ne retient
+qu'une référence faible pour éviter les cycles de propriétaires. Cette économie
+de copies n'active pas le cache de chemins Engine pour les politiques personnalisées.
+Les snapshots antérieurs restent immuables et une nouvelle génération les invalide.
+
 La congestion est raccordée aux requêtes Engine ; les réservations restent
 autonomes. La production automatique des observations par les
 foules, les arbitrages durables de priorité, les détours spatiaux, le raccordement

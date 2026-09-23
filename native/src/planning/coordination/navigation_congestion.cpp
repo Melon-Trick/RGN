@@ -84,6 +84,10 @@ NavigationCongestion::NavigationCongestion(NavigationCongestionSettings settings
     if (!settings.valid())
         throw std::invalid_argument("invalid congestion settings");
 }
+void NavigationCongestion::invalidateCapture() const noexcept {
+    cachedPolicy_.reset();
+    ownedCapture_.reset();
+}
 bool NavigationCongestion::advance(TrajectoryConstraintStamp stamp, double seconds) {
     std::unique_lock lock(mutex_);
     if (!stamp.domain.valid() || !std::isfinite(seconds) || seconds < seconds_)
@@ -96,7 +100,10 @@ bool NavigationCongestion::advance(TrajectoryConstraintStamp stamp, double secon
             return false;
         ++*epoch_;
         observations_.clear();
+        invalidateCapture();
     }
+    if (seconds != seconds_ && !observations_.empty())
+        invalidateCapture();
     stamp_ = stamp;
     seconds_ = seconds;
     std::erase_if(observations_, [&](const auto& observation) {
@@ -120,27 +127,43 @@ bool NavigationCongestion::observe(std::uint64_t id, Aabb bounds, float pressure
             pressure = previous;
         else
             pressure = std::lerp(previous, pressure, settings_.blendFactor);
+        if (found->bounds.min == bounds.min && found->bounds.max == bounds.max
+            && found->pressure == pressure && found->seconds == seconds_)
+            return true;
         *found = {id, bounds, pressure, seconds_};
     } else {
         if (observations_.size() >= settings_.maximumObservations)
             return false;
         observations_.insert(found, {id, bounds, pressure, seconds_});
     }
+    invalidateCapture();
     return true;
 }
 std::shared_ptr<const NavigationQueryPolicy>
 NavigationCongestion::capture(std::shared_ptr<const NavigationQueryPolicy> base) const {
-    std::shared_lock lock(mutex_);
+    {
+        std::shared_lock lock(mutex_);
+        if (auto cached = cachedPolicy_.lock(); cached && cachedBase_ == base.get())
+            return cached;
+    }
+    std::unique_lock lock(mutex_);
     if (!stamp_.domain.valid())
         return {};
+    if (auto cached = cachedPolicy_.lock(); cached && cachedBase_ == base.get())
+        return cached;
     auto copy = observations_;
     for (auto& item : copy)
         item.pressure = decayed(item, seconds_, settings_);
-    return std::make_shared<CongestionPolicy>(stamp_,
-                                              std::move(copy),
-                                              std::move(base),
-                                              settings_.scope == CongestionScope::world ? epoch_
-                                                                                        : nullptr);
+    const auto* baseIdentity = base.get();
+    auto result = std::make_shared<CongestionPolicy>(
+        stamp_,
+        std::move(copy),
+        std::move(base),
+        settings_.scope == CongestionScope::world ? epoch_ : nullptr);
+    cachedBase_ = baseIdentity;
+    cachedPolicy_ = result;
+    ownedCapture_ = baseIdentity ? nullptr : result;
+    return result;
 }
 std::vector<NavigationCongestionObservation> NavigationCongestion::observations() const {
     std::shared_lock lock(mutex_);

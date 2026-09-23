@@ -66,7 +66,7 @@ struct NavigationCongestionObservation {
 };
 
 /// Cost observations do not block geometry and do not replace local avoidance.
-/// Updates are synchronized; capture() produces an immutable query/cache identity.
+/// Updates are synchronized; unchanged captures share an immutable query/cache identity.
 /// Provider scope matches one publication stamp. World scope spans providers in the same
 /// fixed world frame; advance() must receive the host world's identity/generation on mutation.
 /// Changing that stamp invalidates all earlier world-scoped policies, even already retained ones.
@@ -88,11 +88,19 @@ public:
     [[nodiscard]] bool empty() const;
 
 private:
+    void invalidateCapture() const noexcept;
     NavigationCongestionSettings settings_;
     mutable std::shared_mutex mutex_;
     TrajectoryConstraintStamp stamp_;
     double seconds_{};
     std::vector<NavigationCongestionObservation> observations_;
     std::shared_ptr<std::atomic_uint64_t> epoch_{std::make_shared<std::atomic_uint64_t>(0)};
+    // One weak cache entry bounds metadata and avoids owning cycles through a host policy.
+    // cachedBase_ is compared only while cachedPolicy_ is retained (it owns that base).
+    mutable std::weak_ptr<const NavigationQueryPolicy> cachedPolicy_;
+    mutable const NavigationQueryPolicy* cachedBase_{};
+    // A capture without a host base cannot form an owning cycle. Keep it across sequential
+    // Engine queries, which do not otherwise retain their policy after planning completes.
+    mutable std::shared_ptr<const NavigationQueryPolicy> ownedCapture_;
 };
 } // namespace beyond_the_stars

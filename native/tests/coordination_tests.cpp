@@ -300,11 +300,83 @@ void ffi() {
     require(api.reservations_release(table, 1, 1, &status) == 0 && status == 0, "C release");
     api.reservations_destroy(table);
 }
+
+void congestionCaptureReuse() {
+    NavigationCongestion traffic(NavigationCongestionSettings{}
+                                     .appliesTo(CongestionScope::world)
+                                     .capacity(1)
+                                     .blend(1)
+                                     .expiry(2));
+    const TrajectoryConstraintStamp stamp{navigation_domains::volume, 19, 1};
+    const Aabb bounds{{0, 0, 0}, {4, 4, 4}};
+    require(traffic.advance(stamp, 0) && traffic.observe(1, bounds, 2), "capture cache setup");
+    const auto first = traffic.capture();
+    require(traffic.capture() == first, "unchanged traffic must reuse its retained policy");
+    require(traffic.advance(stamp, 0) && traffic.observe(1, bounds, 2)
+                && traffic.capture() == first,
+            "identical observations and clock must preserve cache identity");
+    require(!traffic.observe(2, bounds, 3) && traffic.capture() == first,
+            "rejected observation must preserve cache identity");
+    std::weak_ptr<const NavigationQueryPolicy> retained;
+    {
+        NavigationCongestion sequential;
+        require(sequential.advance(stamp, 0), "sequential capture initialization");
+        retained = sequential.capture();
+        require(!retained.expired() && sequential.capture() == retained.lock(),
+                "base-free capture survives between sequential callers");
+    }
+    require(retained.expired(), "capture lifetime ends with its source and readers");
+    auto base = std::make_shared<NavigationQueryCallbacks>();
+    base->traversalCost([](const QueryPolicyContext& c) { return c.defaultValue * 2; });
+    const auto composed = traffic.capture(base);
+    require(composed != first && traffic.capture(base) == composed,
+            "composition identity includes the retained base policy");
+    {
+        NavigationCongestion transient;
+        require(transient.advance(stamp, 0), "composed capture initialization");
+        retained = transient.capture(base);
+        require(retained.expired(), "composed callbacks are not strongly retained by the source");
+    }
+    QueryPolicyContext context;
+    context.domain = stamp.domain;
+    context.source = stamp.source;
+    context.revision = stamp.revision;
+    context.from = {0, 1, 1};
+    context.to = {4, 1, 1};
+    context.operation = QueryPolicyOperation::traversalCost;
+    context.defaultValue = 4;
+    require(composed->evaluate(context) == 16 && first->evaluate(context) == 12,
+            "captures keep their own base costs");
+    require(traffic.advance(stamp, 1), "advance decay");
+    const auto decayed = traffic.capture(base);
+    require(decayed != composed && decayed->evaluate(context) < composed->evaluate(context)
+                && first->evaluate(context) == 12,
+            "clock advancement invalidates capture without mutating retained snapshots");
+    require(traffic.observe(1, bounds, 4) && traffic.capture(base) != decayed,
+            "changed pressure invalidates capture");
+    const auto beforeMutation = traffic.capture(base);
+    require(traffic.advance({stamp.domain, stamp.source, 2}, 1)
+                && traffic.capture(base) != beforeMutation
+                && std::isnan(beforeMutation->evaluate(context)),
+            "world mutation invalidates both cached and retained policies");
+    require(traffic.observe(1, bounds, 2) && traffic.advance({stamp.domain, stamp.source, 2}, 3)
+                && traffic.empty(),
+            "cache cannot retain expired observations");
+    std::array<std::shared_ptr<const NavigationQueryPolicy>, 8> captured;
+    std::array<std::thread, 8> readers;
+    for (std::size_t i = 0; i < readers.size(); ++i)
+        readers[i] = std::thread([&, i] { captured[i] = traffic.capture(base); });
+    for (auto& reader : readers)
+        reader.join();
+    for (const auto& policy : captured)
+        require(policy == captured.front(), "concurrent captures reuse one immutable policy");
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
         reservations();
         congestion();
+        congestionCaptureReuse();
         engineCongestion(argc > 1 ? argv[1] : nullptr);
         schedules(argc > 1 ? argv[1] : nullptr);
         ffi();
