@@ -1,0 +1,32 @@
+{
+  "baseline_revision": "327344d1",
+  "benchmark_reference": "441c3faa4078ad1d3e95e114dcd9fd730608aebd",
+  "configuration": "Release, Windows ARM64, LLVM MinGW 20260826, -O3",
+  "source_sha256": {
+    "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaCoordinationTest.java": "922717bb4281891aafcd8a64ca36a265f27920f0cda0e6759abd7fa2f64b35f8",
+    "native/cmake/sources.cmake": "f38e637757de4ff728afee0fd00f18aeb72516f62d4964ee648f77c931de80bd",
+    "native/include/beyond_the_stars/planning/multi_domain/multi_domain_planner.h": "b766a82628204531291b7f8e02da28a905ebd577cef58ac02a44761b323d702c",
+    "native/src/planning/coordination/navigation_mapf.cpp": "e7729bf34531ab1b3b43dd229329af0dfac9933455c86c12397a528d95be55cb",
+    "native/src/planning/multi_domain/multi_domain_route_search.cpp": "67cc1641a672ff3ec25c4c22ee0a0a6dc4ff62b3b1683f95b19843a12f25462b",
+    "native/tests/CMakeLists.txt": "3127d7f3466da902f13d3039d4f7e501f2d19759c9206582b9e8ef546caaf5df",
+    "native/tests/coordination_path_support.h": "ef323064b5d36bdcbc1494dbb85f1b0b885f3211ce5d8bd7d6b185033e18b3b4",
+    "native/tests/ground_corpus_tests.cpp": "2d5e1c6a72d8e7558d5769aa2f6b62e0f15b74fa12e31961fc1d5fcf31a42664",
+    "native/internal/beyond_the_stars/planning/coordination/mapf_solver.h": "af1b733447d340443738c632537d6b1337886ffe5912fd8e2899f6a2e2dfb1c4",
+    "native/src/planning/coordination/mapf_pair_search.cpp": "a005b809a81af4f342a95889bd8758dfe04b0a934e3a79c359f91c7979f716a7",
+    "native/src/planning/coordination/mapf_conflict_search.cpp": "edd480fb499c41c78c36b240a15b5a53e7ce0f23f2b018b18d7b4a267dc7d590",
+    "native/internal/beyond_the_stars/planning/multi_domain/route_search_support.h": "f0975ac218997c55dfbb2f8a268c7ab722cae909555ffaf1af994b06b87175fe",
+    "native/src/planning/multi_domain/bidirectional_route_search.cpp": "fca876d172f6def03b802e5f1cc5eed04ff50fa893342aa303e1f8880ba051d2",
+    "native/src/planning/multi_domain/route_search_support.cpp": "d5a6df5eed93c4551343ca81d89f9f21b1f603e0593c7b97614cc8a4c39ddff4",
+    "native/tests/multi_domain_cost_tests.cpp": "6d904faf00dd2478a41b3d791d1c791bbbd3803609cd923e2367adf8a23d5bf5",
+    "tools/test/compare_congestion_corpus.py": "1d6752bb774deb11a0cecf53018d5e0b0d231e34bf8dd6bb295ef351fac1c033",
+    "tools/test/test_compare_congestion_corpus.py": "849acb8e46c78cadeda6fd9f9803172396a056310b6ab2da21b8055a85799388",
+    "tools/visualization/render_congestion.py": "83d5288e87d632eabba96d06e1ca1f50fb8f15f29e1e0743cb7c38d74e6bb5e9"
+  },
+  "baseline_binary_sha256": "aa3eeae094c041ade926fd9d5d0c31778f14eb7fcd73bb48b25fbe849dece81a",
+  "full_gate_ground_corpus_source_sha256": "228ff5186627d56f6e66232189a24b0c9409df8d52345f07d03571fb3580e648",
+  "full_gate_candidate_binary_sha256": "1ad216c7aaeef68267c61ca1870333f3283b1f2312f52609089552a7921887f8",
+  "final_ground_corpus_binary_sha256": "38581e1a98f72ced754ba000026e640e25ec3b2675967731beb9ab9b298d4722",
+  "post_gate_test_only_change": "Restore checked == 0 availability guard for the existing one-pair CLI; all 12 full-corpus groups had 8 successful samples. Short CLI replay passes after this change; production sources unchanged.",
+  "implementation_revision": "10df06689c1e9db562901a9ea8f9629b55665205",
+  "source_hash_note": "SHA-256 of working-tree bytes, including local line endings; implementation revision records Git-normalized source."
+}

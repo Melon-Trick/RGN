@@ -1576,7 +1576,7 @@ Les liens arrivant exactement au même état provider/position partagent désorm
 un état de recherche, sans perdre le lien gagnant. Index compact, budgets inchangés :
 144 tests référence, 163 candidat et 21 comparatifs passent ; Java complet/minimal,
 clang-tidy et audit des deux fichiers. [Preuves](test/benchmarks/reports/coincident-states-20260922/README.md).
-Les 16 refus high-level Recast sous congestion restent à traiter, ainsi que les
+Les 16 refus high-level Recast sont corrigés par le lot du 23 septembre ; restent les
 consommateurs Engine/Studio et les autres algorithmes listés dans remaining.md.
 
 ### PLAN-001 — CBS autonome du 22 septembre 2026
@@ -1642,7 +1642,7 @@ résolus ; dungeon initial cas 11 dépasse encore 512 nœuds, deux autres cas
 restent sans chemin dans l'horizon de 32 ticks. Les 72 comparaisons avec l'oracle
 joint à deux/trois agents passent. Les captures de congestion inchangées sont
 réutilisées sans cycle de propriétaires ; cela n'active pas le cache de chemins
-Engine. Les 16 refus sous congestion restent à traiter.
+Engine. Les 16 refus sous congestion sont corrigés dans les [preuves](test/benchmarks/reports/congestion-recovery-20260923/README.md) du lot suivant.
 
 Les contrôles, limites et essais négatifs sont conservés dans les
 [preuves du lot](test/benchmarks/reports/coordination-completion-20260923/README.md).
@@ -1659,4 +1659,24 @@ Les vitesses différentes, les impasses et les quotas après fusion sont testés
 Voir les [preuves du lot](test/benchmarks/reports/mapf-pair-merge-20260923/README.md).
 Cette optimisation ne livre ni la fusion de sous-groupes de plus grands jobs,
 ni les adaptateurs fins/capacités/exécution Engine/Studio. Les 16 refus sous
-congestion restent à traiter ; PLAN-001 reste partiel.
+congestion sont corrigés dans le lot suivant ; PLAN-001 reste partiel.
+
+### PLAN-001 — récupération des refus sous congestion, 23 septembre 2026
+
+Les mêmes 96 demandes Recast passent de 80 à 96 chemins complets sous congestion,
+avec 1 024 expansions high-level et les budgets locaux inchangés. Les deux sens,
+les terrains modifiés, le mode marche et les liens sont couverts. Aucun des 80
+anciens succès ne coûte davantage ; deux coûts diminuent. La comparaison vérifie
+les identifiants et coordonnées des demandes, pas seulement un taux de succès.
+
+La recherche complète aux coûts génériques dispose de deux fronts dirigés et
+d’une première route bornée ; les expansions d’amélioration sont partagées
+également. L’extraction et le ledger mémoire restent communs. Les bindings C/Java
+utilisent le même moteur sans nouvelle option. Les 576 comparaisons indépendantes,
+les contrats de budget/mémoire/annulation, Java et le build minimal passent.
+172/172 contrats natifs et les 21 comparatifs historiques passent.
+Voir les [preuves](test/benchmarks/reports/congestion-recovery-20260923/README.md). Une route connue rendue au plafond n’est pas
+certifiée optimale ; les autres workloads restent soumis à leurs budgets.
+
+Restent la collecte automatique du trafic, l’arbitrage/hystérésis, l’exécution des
+réservations et les consommateurs Studio. Ce correctif ne clôt pas PLAN-001.

@@ -4513,3 +4513,35 @@ Ne pas généraliser cette livraison à la fusion arbitraire de sous-groupes ou 
 l'exécution physique : celles-ci restent distinctes. Le corpus atteint 38/40
 horaires aux quotas existants ; les deux refus restants sont des absences de
 chemin dans l'horizon après édition. [Preuves](test/benchmarks/reports/mapf-pair-merge-20260923/README.md).
+
+### Recherche globale sous coûts dirigés — PLAN-001, 23 septembre 2026
+
+Une politique de coût générique peut aussi diminuer un coût : la distance
+à vol d’oiseau ne constitue donc pas une borne inférieure générale. Les requêtes
+complètes avec cette politique utilisent désormais deux fronts de Dijkstra.
+L’expansion inverse énumère les prédécesseurs et interroge toujours le provider
+dans le sens réel du trajet ; elle n’inverse ni les actions ni les coûts locaux.
+La phase d’amélioration partage équitablement ses expansions entre les fronts,
+indépendamment de leurs densités, coûts et nombres d’entrées en attente.
+
+Sur un graphe trop grand pour pouvoir régler tous les états dans le quota,
+chercher d’abord un trajet réalisable par guidage géométrique. Cette préparation
+prend un quart du quota, avec un minimum de 1 et un plafond de 256 expansions,
+dans le même compteur global. Ses segments sont calculés avec la vraie politique ; sa distance
+géométrique ne sert jamais de borne de coût. Les états sont ensuite rouverts avec
+leurs coûts réels pour améliorer l’incumbent. Comme auparavant, une route complète
+connue peut être rendue quand le quota est atteint, sans certificat d’optimalité.
+Les requêtes partielles gardent leur recherche de frontière avant ; les algorithmes
+locaux des providers restent inchangés. L’extraction des segments est commune.
+
+Toutes les métadonnées des deux fronts utilisent le ledger de scratch existant.
+L’API ne gagne ni enum ni réglage à synchroniser : les configurations C++/C/Java
+existantes sélectionnent la même implémentation native. Le solveur CBS a aussi
+été réparti entre service, recherche de conflits et recherche de paires pour
+respecter la limite CMake existante de 600 lignes par unité, sans changer CBS.
+
+Le rejeu compare les identifiants et coordonnées des 96 demandes, exige l’arrivée
+sous congestion et refuse une hausse de coût sur un ancien succès. Choisir les
+échantillons sans politique empêche une régression du chemin de référence de
+faire disparaître silencieusement un cas. Les captures et la validation finale
+sont conservées dans les [preuves](test/benchmarks/reports/congestion-recovery-20260923/README.md).
