@@ -1,0 +1,574 @@
+{
+  "dungeon": {
+    "baseline": {
+      "0:0": {
+        "status": 0,
+        "conflicts": 25,
+        "expansions": 1520,
+        "cost": 3.75
+      },
+      "1:0": {
+        "status": 0,
+        "conflicts": 6,
+        "expansions": 1857,
+        "cost": 7.25
+      },
+      "0:1": {
+        "status": 0,
+        "conflicts": 6,
+        "expansions": 296,
+        "cost": 1.75
+      },
+      "1:1": {
+        "status": 0,
+        "conflicts": 9,
+        "expansions": 2410,
+        "cost": 3.75
+      },
+      "0:2": {
+        "status": 0,
+        "conflicts": 16,
+        "expansions": 1003,
+        "cost": 3.25
+      },
+      "1:2": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 314,
+        "cost": 5.25
+      },
+      "0:3": {
+        "status": 0,
+        "conflicts": 73,
+        "expansions": 14001,
+        "cost": 3.25
+      },
+      "1:3": {
+        "status": 0,
+        "conflicts": 60,
+        "expansions": 10843,
+        "cost": 3.25
+      },
+      "0:4": {
+        "status": 0,
+        "conflicts": 16,
+        "expansions": 564,
+        "cost": 1.5
+      },
+      "1:4": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 1812,
+        "cost": 3.75
+      },
+      "0:6": {
+        "status": 0,
+        "conflicts": 6,
+        "expansions": 407,
+        "cost": 2.5
+      },
+      "1:6": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 246,
+        "cost": 3.75
+      },
+      "0:7": {
+        "status": 0,
+        "conflicts": 12,
+        "expansions": 623,
+        "cost": 3.25
+      },
+      "1:7": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 244,
+        "cost": 5.25
+      },
+      "0:8": {
+        "status": 0,
+        "conflicts": 17,
+        "expansions": 1757,
+        "cost": 3.25
+      },
+      "1:8": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 183,
+        "cost": 3.25
+      },
+      "0:10": {
+        "status": 0,
+        "conflicts": 3,
+        "expansions": 251,
+        "cost": 2.25
+      },
+      "1:10": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 250,
+        "cost": 3.25
+      },
+      "0:11": {
+        "status": 4,
+        "conflicts": 256,
+        "expansions": 23865,
+        "cost": 0.0
+      },
+      "1:11": {
+        "status": 0,
+        "conflicts": 0,
+        "expansions": 438,
+        "cost": 12.5
+      }
+    },
+    "candidate": {
+      "0:0": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 1106,
+        "high_level_nodes": 16,
+        "solve_ms": 8.8019,
+        "cost": 3.75
+      },
+      "1:0": {
+        "status": 0,
+        "conflicts": 6,
+        "expansions": 1857,
+        "high_level_nodes": 12,
+        "solve_ms": 5.6433,
+        "cost": 7.25
+      },
+      "0:1": {
+        "status": 0,
+        "conflicts": 6,
+        "expansions": 296,
+        "high_level_nodes": 13,
+        "solve_ms": 6.4074,
+        "cost": 1.75
+      },
+      "1:1": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 3786,
+        "high_level_nodes": 16,
+        "solve_ms": 15.709,
+        "cost": 3.75
+      },
+      "0:2": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 1327,
+        "high_level_nodes": 16,
+        "solve_ms": 10.0127,
+        "cost": 3.25
+      },
+      "1:2": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 314,
+        "high_level_nodes": 3,
+        "solve_ms": 5.7509,
+        "cost": 5.25
+      },
+      "0:3": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 4044,
+        "high_level_nodes": 16,
+        "solve_ms": 15.077,
+        "cost": 3.25
+      },
+      "1:3": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 3731,
+        "high_level_nodes": 16,
+        "solve_ms": 11.0362,
+        "cost": 3.25
+      },
+      "0:4": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 1652,
+        "high_level_nodes": 15,
+        "solve_ms": 7.4155,
+        "cost": 1.5
+      },
+      "1:4": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 3109,
+        "high_level_nodes": 16,
+        "solve_ms": 9.2326,
+        "cost": 3.75
+      },
+      "0:6": {
+        "status": 0,
+        "conflicts": 6,
+        "expansions": 407,
+        "high_level_nodes": 13,
+        "solve_ms": 4.3997,
+        "cost": 2.5
+      },
+      "1:6": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 246,
+        "high_level_nodes": 3,
+        "solve_ms": 3.8676,
+        "cost": 3.75
+      },
+      "0:7": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 774,
+        "high_level_nodes": 16,
+        "solve_ms": 7.3826,
+        "cost": 3.25
+      },
+      "1:7": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 244,
+        "high_level_nodes": 3,
+        "solve_ms": 3.8056,
+        "cost": 5.25
+      },
+      "0:8": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 2585,
+        "high_level_nodes": 16,
+        "solve_ms": 10.1863,
+        "cost": 3.25
+      },
+      "1:8": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 183,
+        "high_level_nodes": 3,
+        "solve_ms": 4.0428,
+        "cost": 3.25
+      },
+      "0:10": {
+        "status": 0,
+        "conflicts": 3,
+        "expansions": 251,
+        "high_level_nodes": 7,
+        "solve_ms": 4.3853,
+        "cost": 2.25
+      },
+      "1:10": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 250,
+        "high_level_nodes": 3,
+        "solve_ms": 4.1902,
+        "cost": 3.25
+      },
+      "0:11": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 4150,
+        "high_level_nodes": 16,
+        "solve_ms": 20.3401,
+        "cost": 7.0
+      },
+      "1:11": {
+        "status": 0,
+        "conflicts": 0,
+        "expansions": 438,
+        "high_level_nodes": 1,
+        "solve_ms": 4.6223,
+        "cost": 12.5
+      }
+    }
+  },
+  "undulating": {
+    "baseline": {
+      "0:0": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 38,
+        "cost": 1.75
+      },
+      "1:0": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 59,
+        "cost": 2.25
+      },
+      "0:1": {
+        "status": 0,
+        "conflicts": 9,
+        "expansions": 532,
+        "cost": 3.25
+      },
+      "1:1": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 255,
+        "cost": 5.25
+      },
+      "0:2": {
+        "status": 0,
+        "conflicts": 252,
+        "expansions": 18282,
+        "cost": 8.5
+      },
+      "1:2": {
+        "status": 0,
+        "conflicts": 0,
+        "expansions": 300,
+        "cost": 16.0
+      },
+      "0:3": {
+        "status": 0,
+        "conflicts": 226,
+        "expansions": 15452,
+        "cost": 10.0
+      },
+      "1:3": {
+        "status": 2,
+        "conflicts": 0,
+        "expansions": 108,
+        "cost": 0.0
+      },
+      "0:5": {
+        "status": 0,
+        "conflicts": 7,
+        "expansions": 368,
+        "cost": 2.75
+      },
+      "1:5": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 198,
+        "cost": 4.25
+      },
+      "0:6": {
+        "status": 0,
+        "conflicts": 7,
+        "expansions": 320,
+        "cost": 2.75
+      },
+      "1:6": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 178,
+        "cost": 4.25
+      },
+      "0:8": {
+        "status": 0,
+        "conflicts": 170,
+        "expansions": 11721,
+        "cost": 9.0
+      },
+      "1:8": {
+        "status": 2,
+        "conflicts": 0,
+        "expansions": 119,
+        "cost": 0.0
+      },
+      "0:9": {
+        "status": 0,
+        "conflicts": 13,
+        "expansions": 642,
+        "cost": 3.25
+      },
+      "1:9": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 234,
+        "cost": 5.25
+      },
+      "0:10": {
+        "status": 0,
+        "conflicts": 7,
+        "expansions": 378,
+        "cost": 2.75
+      },
+      "1:10": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 207,
+        "cost": 4.25
+      },
+      "0:11": {
+        "status": 0,
+        "conflicts": 16,
+        "expansions": 993,
+        "cost": 3.25
+      },
+      "1:11": {
+        "status": 0,
+        "conflicts": 0,
+        "expansions": 135,
+        "cost": 5.0
+      }
+    },
+    "candidate": {
+      "0:0": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 38,
+        "high_level_nodes": 3,
+        "solve_ms": 2.2674,
+        "cost": 1.75
+      },
+      "1:0": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 59,
+        "high_level_nodes": 3,
+        "solve_ms": 1.9812,
+        "cost": 2.25
+      },
+      "0:1": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 1255,
+        "high_level_nodes": 16,
+        "solve_ms": 4.683,
+        "cost": 3.25
+      },
+      "1:1": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 255,
+        "high_level_nodes": 3,
+        "solve_ms": 1.9938,
+        "cost": 5.25
+      },
+      "0:2": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 3116,
+        "high_level_nodes": 16,
+        "solve_ms": 17.2339,
+        "cost": 8.5
+      },
+      "1:2": {
+        "status": 0,
+        "conflicts": 0,
+        "expansions": 300,
+        "high_level_nodes": 1,
+        "solve_ms": 2.0422,
+        "cost": 16.0
+      },
+      "0:3": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 4154,
+        "high_level_nodes": 16,
+        "solve_ms": 13.5726,
+        "cost": 10.0
+      },
+      "1:3": {
+        "status": 2,
+        "conflicts": 0,
+        "expansions": 108,
+        "high_level_nodes": 0,
+        "solve_ms": 2.3925,
+        "cost": 0.0
+      },
+      "0:5": {
+        "status": 0,
+        "conflicts": 7,
+        "expansions": 368,
+        "high_level_nodes": 15,
+        "solve_ms": 2.8607,
+        "cost": 2.75
+      },
+      "1:5": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 198,
+        "high_level_nodes": 3,
+        "solve_ms": 1.9761,
+        "cost": 4.25
+      },
+      "0:6": {
+        "status": 0,
+        "conflicts": 7,
+        "expansions": 320,
+        "high_level_nodes": 15,
+        "solve_ms": 3.2316,
+        "cost": 2.75
+      },
+      "1:6": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 178,
+        "high_level_nodes": 3,
+        "solve_ms": 2.0582,
+        "cost": 4.25
+      },
+      "0:8": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 3131,
+        "high_level_nodes": 16,
+        "solve_ms": 10.6311,
+        "cost": 9.0
+      },
+      "1:8": {
+        "status": 2,
+        "conflicts": 0,
+        "expansions": 119,
+        "high_level_nodes": 0,
+        "solve_ms": 2.3036,
+        "cost": 0.0
+      },
+      "0:9": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 1106,
+        "high_level_nodes": 16,
+        "solve_ms": 4.6801,
+        "cost": 3.25
+      },
+      "1:9": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 234,
+        "high_level_nodes": 3,
+        "solve_ms": 2.0097,
+        "cost": 5.25
+      },
+      "0:10": {
+        "status": 0,
+        "conflicts": 7,
+        "expansions": 378,
+        "high_level_nodes": 15,
+        "solve_ms": 2.9202,
+        "cost": 2.75
+      },
+      "1:10": {
+        "status": 0,
+        "conflicts": 1,
+        "expansions": 207,
+        "high_level_nodes": 3,
+        "solve_ms": 2.3605,
+        "cost": 4.25
+      },
+      "0:11": {
+        "status": 0,
+        "conflicts": 8,
+        "expansions": 1406,
+        "high_level_nodes": 16,
+        "solve_ms": 4.9866,
+        "cost": 3.25
+      },
+      "1:11": {
+        "status": 0,
+        "conflicts": 0,
+        "expansions": 135,
+        "high_level_nodes": 1,
+        "solve_ms": 2.2254,
+        "cost": 5.0
+      }
+    }
+  }
+}

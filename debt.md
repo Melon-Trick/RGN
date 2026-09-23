@@ -1646,3 +1646,17 @@ Engine. Les 16 refus sous congestion restent à traiter.
 
 Les contrôles, limites et essais négatifs sont conservés dans les
 [preuves du lot](test/benchmarks/reports/coordination-completion-20260923/README.md).
+
+### PLAN-001 — fusion des paires CBS, 23 septembre 2026
+
+Le dernier plafond du corpus Recast est résolu sans augmenter les limites :
+38/40 horaires, avec deux `NO_PATH` après édition dans l'horizon configuré.
+Après huit conflits, un job de deux agents redémarre en recherche jointe exacte ;
+les quotas de travail restent cumulés et aucun échec ne publie de route partielle.
+5 193 comparaisons avec l'oracle indépendant couvrent toutes les paires de
+positions distinctes sur la grille 3×3 et neuf problèmes à trois agents.
+Les vitesses différentes, les impasses et les quotas après fusion sont testés.
+Voir les [preuves du lot](test/benchmarks/reports/mapf-pair-merge-20260923/README.md).
+Cette optimisation ne livre ni la fusion de sous-groupes de plus grands jobs,
+ni les adaptateurs fins/capacités/exécution Engine/Studio. Les 16 refus sous
+congestion restent à traiter ; PLAN-001 reste partiel.

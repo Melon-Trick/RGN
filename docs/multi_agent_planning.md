@@ -2,7 +2,7 @@
 
 `NavigationMapf` cherche conjointement des horaires sans collision entre agents
 sur un `NavigationConnectivityGraph`. Le même solveur C++ est exposé par l’ABI C
-1.73 et Java 25. Il peut modifier les chemins et insérer des attentes ; l’avoidance
+et Java 25 (service introduit en ABI 1.73). Il peut modifier les chemins et insérer des attentes ; l’avoidance
 locale et le scheduler de départ différé restent des services distincts.
 
 ```cpp
@@ -75,6 +75,24 @@ Le départage à coût total égal privilégie moins de conflits, puis l'ordre s
 de création. Le choix du mouvement privilégie l'occupation finale, puis la durée
 la plus longue. Ces départages ne modifient pas l'objectif de coût du solveur.
 
+Pour un job de **deux agents**, huit conflits traités déclenchent une fusion
+avec redémarrage en A* joint exact, inspirée de [MA-CBS](https://ojs.aaai.org/index.php/SOCS/article/view/18244).
+Cette spécialisation évite d'énumérer les variantes d'attente d'un échange étroit.
+Elle ne fusionne pas encore des sous-groupes dans un job de trois agents ou plus.
+L'état joint conserve chaque mouvement en cours ; seuls les agents arrivés à une
+extrémité choisissent le suivant. Les durées peuvent différer. Une arrivée finale
+est un choix explicite qui réserve le but jusqu'à l'horizon, avec possibilité de
+le quitter temporairement avant cette arrivée. Une recherche inverse fournit les
+bornes de durée individuelles exactes ; elles ne supposent ni arêtes unitaires ni
+vitesses identiques. L'objectif reste la somme minimale des arrivées.
+
+Le seuil de fusion est une heuristique interne, sans nouveau mode public ni
+changement ABI. Les builders C++ et Java conservent les mêmes quotas : la fusion
+consomme un nœud high-level, les états joints respectent `maximumLowLevelStates`
+et les expansions (y compris la préparation des bornes) restent cumulées dans
+`maximumExpansions`. L'ancien arbre est libéré avant la recherche jointe. Les
+tables de bornes utilisent les mêmes limites de nœuds/portails que le snapshot.
+
 Le prédicat de collision continue est partagé avec `NavigationReservations`.
 Il couvre les croisements entre portails sans sommet commun, les échanges de
 positions, les attentes et les différences de rayon. Les sphères tangentes sont
@@ -126,3 +144,8 @@ l’annulation concurrente et protège les handles par emprunt.
 Les [preuves du lot](../test/benchmarks/reports/mapf-20260922/README.md) conservent
 les comparaisons avec une recherche indépendante en espace joint, les cas Recast
 avant/après édition, les refus et les vues des horaires natifs.
+
+Le lot [fusion des paires](../test/benchmarks/reports/mapf-pair-merge-20260923/README.md)
+résout le dernier plafond Recast : 38/40 horaires réussis, deux `NO_PATH` après
+édition dans l'horizon configuré. Les 5 193 comparaisons à un oracle indépendant,
+les vitesses hétérogènes et les quotas après fusion complètent les contrats.

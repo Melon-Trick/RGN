@@ -1,0 +1,46 @@
+UpdateCTestConfiguration  from :C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/DartConfiguration.tcl
+Parse Config file:C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/DartConfiguration.tcl
+Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 15
+    Start 15: beyond-the-stars.mapf.dungeon
+
+15: Test command: C:\Users\vriegert\v\BeyondTheStars\build\Windows\native-dev\native\tests\beyond-the-stars.mapf.exe "C:/Users/vriegert/v/BeyondTheStars/test/fixtures/recast-v1.6.0/dungeon.obj" "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/mapf-dungeon.csv"
+15: Working Directory: C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/tests
+15: Test timeout computed to be: 180
+15: refused phase=0 case=11 status=4 nodes=512 expanded=23865 conflicts=256
+15: previously coordinated external case regressed
+1/2 Test #15: beyond-the-stars.mapf.dungeon ......***Failed    0.31 sec
+test 16
+    Start 16: beyond-the-stars.mapf.undulating
+
+16: Test command: C:\Users\vriegert\v\BeyondTheStars\build\Windows\native-dev\native\tests\beyond-the-stars.mapf.exe "C:/Users/vriegert/v/BeyondTheStars/test/fixtures/recast-v1.6.0/undulating.obj" "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/mapf-undulating.csv"
+16: Working Directory: C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/tests
+16: Test timeout computed to be: 180
+16: refused phase=1 case=3 status=2 nodes=0 expanded=108 conflicts=0
+16: refused phase=1 case=8 status=2 nodes=0 expanded=119 conflicts=0
+16: undulating.obj: coordinated=18 refused=2 conflicts=714
+16: MAPF contracts passed
+2/2 Test #16: beyond-the-stars.mapf.undulating ...   Passed    0.20 sec
+
+The following tests passed:
+	beyond-the-stars.mapf.undulating
+
+50% tests passed, 1 tests failed out of 2
+
+Label Time Summary:
+corpus        =   0.51 sec*proc (2 tests)
+regression    =   0.51 sec*proc (2 tests)
+
+Total Test time (real) =   0.54 sec
+
+The following tests FAILED:
+	 15 - beyond-the-stars.mapf.dungeon (Failed)            corpus regression
+Errors while running CTest
+Output from these tests are in: C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.

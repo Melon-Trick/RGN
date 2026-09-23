@@ -4497,3 +4497,19 @@ sans réduire l'ensemble admissible du parent. Aucun budget n'est augmenté.
 La préparation de chemins physiques et l'exécution Engine/Studio restent séparées
 du contrat des horaires sur le graphe grossier. Voir les
 [preuves et limites](test/benchmarks/reports/coordination-completion-20260923/README.md).
+
+### Échanges CBS difficiles — PLAN-001, 23 septembre 2026
+
+Conserver CBS pour les problèmes faiblement couplés ; pour un job de deux agents
+qui produit huit conflits, fusionner la recherche et repartir sans contraintes
+artificielles. L'état joint garde les mouvements en cours et leurs durées propres.
+La somme des durées déjà engagées, plus les distances inverses exactes, fournit
+une borne admissible sur la somme des arrivées finales. Les buts ne sont occupés
+définitivement qu'après un choix explicite ; les départs temporaires restent
+possibles. Collision continue et admission des plans sont partagées avec CBS.
+
+Le redémarrage libère l'arbre mais ne réinitialise pas les compteurs de travail.
+Ne pas généraliser cette livraison à la fusion arbitraire de sous-groupes ou à
+l'exécution physique : celles-ci restent distinctes. Le corpus atteint 38/40
+horaires aux quotas existants ; les deux refus restants sont des absences de
+chemin dans l'horizon après édition. [Preuves](test/benchmarks/reports/mapf-pair-merge-20260923/README.md).
