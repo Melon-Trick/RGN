@@ -1,37 +1,24 @@
+#include <beyond_the_stars/navigation/foundation/static_algorithm_table.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/search/path_query.h>
 #include <beyond_the_stars/planning/search/search_strategy.h>
 
+#include <array>
+#include <cstddef>
+#include <utility>
 namespace beyond_the_stars::pathfinding_detail {
-
+namespace {
+constexpr foundation_detail::StaticAlgorithmTable algorithms{
+    std::array{std::pair{SearchAlgorithm::aStar, &runAStar},
+               std::pair{SearchAlgorithm::thetaStar, &runThetaStar},
+               std::pair{SearchAlgorithm::lazyThetaStar, &runLazyThetaStar},
+               std::pair{SearchAlgorithm::kinematicAStar, &runKinematicAStar},
+               std::pair{SearchAlgorithm::dijkstra, &runDijkstra}}};
+} // namespace
 PathResult executeSearch(const PreparedPathQuery& query, SearchAlgorithm algorithm) {
-    switch (algorithm) {
-        case SearchAlgorithm::dijkstra: {
-            auto policy = query.options;
-            policy.search.algorithm = SearchAlgorithm::dijkstra;
-            policy.search.heuristicWeight = 0;
-            const PreparedPathQuery uniform{query.volume,
-                                            query.requestedStart,
-                                            query.requestedGoal,
-                                            policy,
-                                            query.start,
-                                            query.goal,
-                                            query.revision,
-                                            nullptr,
-                                            query.scratch};
-            return runAStar(uniform);
-        }
-        case SearchAlgorithm::aStar:
-            return runAStar(query);
-        case SearchAlgorithm::thetaStar:
-            return runThetaStar(query);
-        case SearchAlgorithm::lazyThetaStar:
-            return runLazyThetaStar(query);
-        case SearchAlgorithm::kinematicAStar:
-            return runKinematicAStar(query);
-    }
-    return {PathStatus::invalidRequest, {}, "unknown search algorithm"};
+    const auto* selected = algorithms.find(algorithm);
+    if (!selected)
+        return {PathStatus::invalidRequest, {}, "unknown search algorithm"};
+    return (*selected)(query);
 }
-
 } // namespace beyond_the_stars::pathfinding_detail

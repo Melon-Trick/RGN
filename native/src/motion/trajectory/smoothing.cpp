@@ -1,12 +1,10 @@
 #include <beyond_the_stars/motion/trajectory/smoothing.h>
+#include <beyond_the_stars/motion/trajectory/smoothing_algorithms.h>
 #include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
 #include <beyond_the_stars/motion/trajectory/smoothing_strategy.h>
 
-#include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
-#include <limits>
 #include <utility>
 #include <vector>
 
@@ -16,47 +14,6 @@
 
 namespace beyond_the_stars::trajectory_detail {
 namespace {
-float bend(Vec3 a, Vec3 b, Vec3 c, float scale) {
-    const auto incoming = b - a, outgoing = c - b;
-    const float first = incoming.length(), second = outgoing.length();
-    if (first <= std::numeric_limits<float>::epsilon() * scale
-        || second <= std::numeric_limits<float>::epsilon() * scale)
-        return 0;
-    const float angle = std::acos(std::clamp(dot(incoming / first, outgoing / second), -1.F, 1.F));
-    return angle * angle * scale / (.5F * (first + second));
-}
-float score(const std::vector<Vec3>& points,
-            std::size_t index,
-            Vec3 candidate,
-            const TrajectoryConstraint& constraint,
-            float radius,
-            const SmoothingSettings& s,
-            float ceiling = std::numeric_limits<float>::infinity()) {
-    const auto at = [&](std::size_t i) { return i == index ? candidate : points[i]; };
-    float cost = (distance(at(index - 1), candidate) + distance(candidate, at(index + 1)))
-                 / s.maximumKnotOffset;
-    for (std::size_t i = std::max<std::size_t>(1, index - 1);
-         i <= std::min(points.size() - 2, index + 1);
-         ++i)
-        cost += s.curvatureWeight * bend(at(i - 1), at(i), at(i + 1), s.maximumKnotOffset);
-    if (cost >= ceiling)
-        return cost;
-    if (s.clearanceWeight > 0 && s.preferredClearance > 0) {
-        float deficit = 0;
-        for (const int sample : {0, -2, 2, -1, 1, -3, 3}) {
-            const auto neighbour = sample < 0 ? at(index - 1) : at(index + 1);
-            const auto point = lerp(candidate, neighbour, std::abs(static_cast<float>(sample)) / 4);
-            deficit = std::max(deficit,
-                               1
-                                   - constraint.preferredRoom(point, radius, s.preferredClearance)
-                                         / s.preferredClearance);
-            if (cost + s.clearanceWeight * deficit * deficit >= ceiling)
-                return ceiling;
-        }
-        cost += s.clearanceWeight * deficit * deficit;
-    }
-    return cost;
-}
 void optimizeKnots(std::vector<Vec3>& points,
                    const TrajectoryConstraint& constraint,
                    float radius,
@@ -64,8 +21,7 @@ void optimizeKnots(std::vector<Vec3>& points,
     const auto optimizer = smoothingOptimizer(s.mode);
     if (points.size() < 2
         || (optimizer == SmoothingOptimizer::none
-            && (smoothingCurve(s.mode) == SmoothingCurve::polyline
-                || smoothingCurve(s.mode) == SmoothingCurve::cubicHermite)))
+            && !curveAlgorithm(smoothingCurve(s.mode)).compactSubdivisions))
         return;
     // Remove only collinear subdivisions whose replacement chord is permitted. This prevents
     // tessellation density from freezing a corner between two arbitrarily close neighbours.
@@ -96,6 +52,7 @@ void optimizeKnots(std::vector<Vec3>& points,
     points = std::move(compact);
     if (optimizer == SmoothingOptimizer::none)
         return;
+    const auto algorithm = knotOptimizer(optimizer);
     const auto anchors = points;
     for (std::size_t pass = 0; pass < s.iterations; ++pass) {
         // Both sweep directions use the same step before the next reduction.
@@ -103,73 +60,11 @@ void optimizeKnots(std::vector<Vec3>& points,
         const float step = s.maximumKnotOffset * std::pow(.5F, static_cast<float>(reduction));
         for (std::size_t k = 1; k + 1 < points.size(); ++k) {
             const auto i = pass % 2 == 0 ? k : points.size() - 1 - k;
-            const auto current = points[i];
-            const auto previous = (points[i - 1] - current).normalized();
-            const auto next = (points[i + 1] - current).normalized();
-            const auto bisector = (previous + next).normalized();
-            const auto tangent = (next - previous).normalized();
-            const Vec3 axis = std::abs(tangent.z) < .9F ? Vec3{0, 0, 1} : Vec3{1, 0, 0};
-            const auto planeNormal = cross(previous, next).normalized();
-            const auto lateral =
-                cross(tangent, planeNormal.lengthSquared() > .5F ? planeNormal : axis).normalized();
-            const auto normal = cross(tangent, lateral).normalized();
-            const std::array directions{
-                bisector, -bisector, tangent, -tangent, lateral, -lateral, normal, -normal};
-            auto best = current;
-            float bestScore = score(points, i, current, constraint, radius, s);
-            const auto consider = [&](Vec3 candidate) {
-                if (!candidate.finite() || distance(candidate, anchors[i]) > s.maximumKnotOffset)
-                    return;
-                const float value = score(points, i, candidate, constraint, radius, s, bestScore);
-                if (value < bestScore && constraint.permitsSegment(points[i - 1], candidate, radius)
-                    && constraint.permitsSegment(candidate, points[i + 1], radius)) {
-                    bestScore = value;
-                    best = candidate;
-                }
-            };
-            if (optimizer == SmoothingOptimizer::gradientDescent) {
-                // Central finite differences of the shared geometric objective. Normalize
-                // the descent direction, project onto the source envelope, then backtrack.
-                // Neither differentiability nor feasibility of the proposal is assumed.
-                const float h = s.maximumKnotOffset / 128;
-                Vec3 gradient{};
-                for (const auto basis : {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}}) {
-                    const float plus = score(points, i, current + basis * h, constraint, radius, s);
-                    const float minus =
-                        score(points, i, current - basis * h, constraint, radius, s);
-                    gradient += basis * ((plus - minus) / (2 * h));
-                }
-                if (gradient.finite() && gradient.lengthSquared() > 0) {
-                    float rate = s.maximumKnotOffset * .5F;
-                    const auto direction = -gradient.normalized(0);
-                    for (int search = 0; search < 8; ++search) {
-                        auto offset = current + direction * rate - anchors[i];
-                        if (offset.length() > s.maximumKnotOffset)
-                            offset = offset.normalized(0) * s.maximumKnotOffset;
-                        consider(anchors[i] + offset);
-                        if (best != current)
-                            break;
-                        rate *= .5F;
-                    }
-                }
-                points[i] = best;
-                continue;
-            }
-            for (const auto direction : directions)
-                if (direction.lengthSquared() >= .5F)
-                    consider(current + direction * step);
-            // The exact local chord projection is not tied to the stencil's step grid.
-            // Bound its displacement by this pass's step and the original knot envelope.
-            const auto chord = points[i + 1] - points[i - 1];
-            if (chord.lengthSquared() > 0) {
-                const float fraction = std::clamp(
-                    dot(current - points[i - 1], chord) / chord.lengthSquared(), 0.F, 1.F);
-                auto offset = points[i - 1] + chord * fraction - current;
-                if (offset.length() > step)
-                    offset = offset.normalized(0) * step;
-                consider(current + offset);
-            }
-            points[i] = best;
+            KnotStep context{
+                points, i, anchors[i], constraint, radius, s, step, points[i], points[i], 0};
+            context.bestScore = context.score(context.current);
+            algorithm(context);
+            points[i] = context.best;
         }
     }
 }
