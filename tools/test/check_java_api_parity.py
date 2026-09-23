@@ -11,6 +11,8 @@ import json
 import re
 from pathlib import Path
 
+import algorithm_parity
+
 ROOT = Path(__file__).resolve().parents[2]
 JAVA = ROOT / "bindings/java/src/main/java/fr/vriege/beyondthestar"
 NATIVE = ROOT / "native/include/beyond_the_stars"
@@ -41,7 +43,7 @@ def executable_java(text: str) -> str:
 
 
 def audit() -> dict:
-    failures: list[str] = []
+    failures: list[str] = algorithm_parity.audit(ROOT, source)
     header = source(NATIVE / "native_api.h")
     functions = source(JAVA / "internal/NativeFunctions.java")
     dispatch = block(header, "typedef struct BtsNativeApi {", "} BtsNativeApi;")

@@ -33,6 +33,30 @@ class ConfigurationParityTest(unittest.TestCase):
                 with patch.object(parity, "source", changed):
                     self.assertFalse(parity.audit()["passed"])
 
+    def test_algorithm_registration_and_binding_drift(self):
+        read = parity.source
+        mutations = (
+            ("steering_algorithms.cpp", "SteeringMode::evade,", "SteeringMode::flee,"),
+            ("smoothing_algorithms.cpp", "SmoothingCurve::naturalCubicSpline,", "SmoothingCurve::polyline,"),
+            ("smoothing_algorithms.cpp", "SmoothingOptimizer::gradientDescent,", "SmoothingOptimizer::none,"),
+            ("search_strategy.cpp", "SearchAlgorithm::dijkstra,", "SearchAlgorithm::aStar,"),
+            ("SteeringMode.java", "EVADE(5)", "EVADE(9)"),
+            ("native_api.h", "BTS_STEERING_EVADE = 5", "BTS_STEERING_EVADE = 9"),
+            ("SearchAlgorithm.java", "DIJKSTRA", "UNREGISTERED"),
+            ("steering_intent.h", "    matchVelocity\n", "    matchVelocity,\n    unregistered\n"),
+            ("steering_intent.h", "    stop,", "    stop = 8,"),
+        )
+        for filename, before, after in mutations:
+            with self.subTest(filename=filename):
+                def changed(path):
+                    text = read(path)
+                    if path.name == filename:
+                        self.assertIn(before, text)
+                        return text.replace(before, after)
+                    return text
+                with patch.object(parity, "source", changed):
+                    self.assertFalse(parity.audit()["passed"])
+
 
 if __name__ == "__main__":
     unittest.main()
