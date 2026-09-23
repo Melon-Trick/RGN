@@ -1,0 +1,9 @@
+build-reference
+build-candidate
+revision-reference
+revision-candidate
+catalog-reference
+catalog-candidate
+functional-reference
+functional-candidate
+Regression gate FAILED: C:\Users\vriegert\v\BeyondTheStars\build\coordination-completion\regression\regression.json

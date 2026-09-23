@@ -173,3 +173,14 @@ et 39 configurations sont contrôlées. Aucun contrôleur ni exécuteur d’acti
 n’est avancé dans ce mode. [Contrat et limites](navigation_observation.md).
 Studio conserve son runner physique : contrôle et persistance de cette politique
 n’y sont pas livrés. ARCH-001 et les intégrations de coordination restent ouverts.
+
+### D* Lite et recherche CBS — 23 septembre 2026
+
+LPA* inverse et D* Lite sont deux stratégies du même solveur retenu, configurables
+par chaîne C++/Java et `BtsIncrementalSettings.algorithm` en C (ABI 1.77). Le
+préfixe historique reste accepté ; le garde conserve 445 fonctions et 39
+configurations. CBS partage le prédicat de collision des réservations pour les
+contraintes positives et l'occupation des buts, avec un oracle joint à trois
+agents. Les graphes fins, capacités des routes CBS, exécution et consommateurs
+Engine/Studio restent ouverts ; ce lot ne clôture pas ARCH-001.
+[Preuves](../test/benchmarks/reports/coordination-completion-20260923/README.md).

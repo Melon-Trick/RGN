@@ -4400,7 +4400,7 @@ graphe de connectivité. Le même état produit des routes individuelles et des
 champs vers un but commun. La capture bornée est cohérente ; g/rhs et le tas
 indexé se réparent après édition, avec reprise sur budget et refus des générations
 périmées. Le nombre de passages départage les coûts égaux et empêche les cycles
-sur les connexions gratuites. D* Lite à racine mobile n'est pas livré.
+sur les connexions gratuites. Depuis le 23 septembre, D* Lite partage cet état avec une source mobile, une heuristique géométrique admissible et des clés réévaluées paresseusement.
 Les directions restent grossières : les providers assurent encore la géométrie,
 le corps et les transitions. Les adaptateurs Engine/Studio et le profilage restent
 à faire. Voir [contrat](docs/incremental_routes.md) et les preuves du lot.
@@ -4480,3 +4480,20 @@ La récupération géométrique réutilise la requête asynchrone existante. Les
 et dimensions restent celles de l’agent. La simulation physique Studio reste un
 consommateur distinct ; cette option SDK ne certifie aucun déplacement externe.
 [Contrat et exemples](docs/navigation_observation.md).
+
+### Réparation mobile et séparation CBS — PLAN-001, 23 septembre 2026
+
+`IncrementalAlgorithm` reste distinct des recherches ponctuelles : LPA* inverse
+est le défaut, D* Lite conserve les coûts avec une source mobile et des clés
+paresseuses. L'heuristique est réduite selon tous les arcs dirigés, y compris les
+liens gratuits ; `flowField()` désactive l'heuristique et conserve le même état.
+Ce choix est exposé dans les configurations chaînées C++ et Java et dans l'ABI C.
+
+CBS partitionne la présence/absence d'un mouvement. Une contrainte positive
+s'applique aussi aux autres corps, avec collision continue partagée. Les attentes
+finales partitionnent la date d'arrivée et occupent le but jusqu'à l'horizon.
+Le bypass remplace seulement une route de même coût et moins conflictuelle,
+sans réduire l'ensemble admissible du parent. Aucun budget n'est augmenté.
+La préparation de chemins physiques et l'exécution Engine/Studio restent séparées
+du contrat des horaires sur le graphe grossier. Voir les
+[preuves et limites](test/benchmarks/reports/coordination-completion-20260923/README.md).

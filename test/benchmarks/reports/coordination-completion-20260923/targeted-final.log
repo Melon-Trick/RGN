@@ -1,0 +1,114 @@
+UpdateCTestConfiguration  from :C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/DartConfiguration.tcl
+Parse Config file:C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/DartConfiguration.tcl
+Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 13
+    Start 13: beyond-the-stars.mapf
+
+13: Test command: C:\Users\vriegert\v\BeyondTheStars\build\Windows\native-dev\native\tests\beyond-the-stars.mapf.exe
+13: Working Directory: C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/tests
+13: Test timeout computed to be: 1500
+13: joint-space comparisons=72
+13: MAPF contracts passed
+1/8 Test #13: beyond-the-stars.mapf .....................   Passed    0.06 sec
+test 15
+    Start 15: beyond-the-stars.mapf.dungeon
+
+15: Test command: C:\Users\vriegert\v\BeyondTheStars\build\Windows\native-dev\native\tests\beyond-the-stars.mapf.exe "C:/Users/vriegert/v/BeyondTheStars/test/fixtures/recast-v1.6.0/dungeon.obj" "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/mapf-dungeon.csv"
+15: Working Directory: C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/tests
+15: Test timeout computed to be: 180
+15: joint-space comparisons=72
+15: dungeon.obj: coordinated=19 refused=1 conflicts=518
+15: MAPF contracts passed
+2/8 Test #15: beyond-the-stars.mapf.dungeon .............   Passed    0.32 sec
+test 16
+    Start 16: beyond-the-stars.mapf.undulating
+
+16: Test command: C:\Users\vriegert\v\BeyondTheStars\build\Windows\native-dev\native\tests\beyond-the-stars.mapf.exe "C:/Users/vriegert/v/BeyondTheStars/test/fixtures/recast-v1.6.0/undulating.obj" "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/mapf-undulating.csv"
+16: Working Directory: C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/tests
+16: Test timeout computed to be: 180
+16: joint-space comparisons=72
+16: undulating.obj: coordinated=18 refused=2 conflicts=714
+16: MAPF contracts passed
+3/8 Test #16: beyond-the-stars.mapf.undulating ..........   Passed    0.21 sec
+test 17
+    Start 17: beyond-the-stars.incremental
+
+17: Test command: C:\Users\vriegert\v\BeyondTheStars\build\Windows\native-dev\native\tests\beyond-the-stars.incremental.exe
+17: Working Directory: C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/tests
+17: Test timeout computed to be: 1500
+17: moving-root first repair: LPA=781 D*=40
+17: full-search comparisons=5760
+17: full-search comparisons=5760
+17: incremental contracts passed
+4/8 Test #17: beyond-the-stars.incremental ..............   Passed    0.13 sec
+test 18
+    Start 18: beyond-the-stars.incremental.dungeon
+
+18: Test command: C:\Users\vriegert\v\BeyondTheStars\build\Windows\native-dev\native\tests\beyond-the-stars.incremental.exe "C:/Users/vriegert/v/BeyondTheStars/test/fixtures/recast-v1.6.0/dungeon.obj" "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/incremental-dungeon.csv"
+18: Working Directory: C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/tests
+18: Test timeout computed to be: 1500
+18: moving-root first repair: LPA=781 D*=40
+18: full-search comparisons=5760
+18: dungeon.obj algorithm=0: nodes=10133 portals=30174 arrivals=88 noPath=432 expansions=7027 reused=10294
+18: full-search comparisons=5760
+18: dungeon.obj algorithm=1: nodes=10133 portals=30174 arrivals=88 noPath=432 expansions=7345 reused=10294
+18: incremental contracts passed
+5/8 Test #18: beyond-the-stars.incremental.dungeon ......   Passed    0.78 sec
+test 19
+    Start 19: beyond-the-stars.incremental.undulating
+
+19: Test command: C:\Users\vriegert\v\BeyondTheStars\build\Windows\native-dev\native\tests\beyond-the-stars.incremental.exe "C:/Users/vriegert/v/BeyondTheStars/test/fixtures/recast-v1.6.0/undulating.obj" "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/incremental-undulating.csv"
+19: Working Directory: C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/tests
+19: Test timeout computed to be: 1500
+19: moving-root first repair: LPA=781 D*=40
+19: full-search comparisons=5760
+19: undulating.obj algorithm=0: nodes=5202 portals=15258 arrivals=480 noPath=40 expansions=36476 reused=28624
+19: full-search comparisons=5760
+19: undulating.obj algorithm=1: nodes=5202 portals=15258 arrivals=480 noPath=40 expansions=41300 reused=28624
+19: incremental contracts passed
+6/8 Test #19: beyond-the-stars.incremental.undulating ...   Passed    0.93 sec
+test 20
+    Start 20: beyond-the-stars.coordination
+
+20: Test command: C:\Users\vriegert\v\BeyondTheStars\build\Windows\native-dev\native\tests\beyond-the-stars.coordination.exe "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/coordination.csv"
+20: Working Directory: C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/tests
+20: Environment variable modifications: 
+20:  PATH=path_list_prepend:C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native
+20: Test timeout computed to be: 1500
+20: engine_costs baseline=6.9282 busy=36 expired=6.9282
+20: Coordination contracts passed
+7/8 Test #20: beyond-the-stars.coordination .............   Passed    0.22 sec
+test 83
+    Start 83: beyond-the-stars.c-api
+
+83: Test command: C:\Users\vriegert\v\BeyondTheStars\build\Windows\native-dev\native\tests\beyond-the-stars.c-api.exe
+83: Working Directory: C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/tests
+83: Environment variable modifications: 
+83:  PATH=path_list_prepend:C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native
+83: Test timeout computed to be: 1500
+8/8 Test #83: beyond-the-stars.c-api ....................   Passed    0.06 sec
+
+The following tests passed:
+	beyond-the-stars.mapf
+	beyond-the-stars.mapf.dungeon
+	beyond-the-stars.mapf.undulating
+	beyond-the-stars.incremental
+	beyond-the-stars.incremental.dungeon
+	beyond-the-stars.incremental.undulating
+	beyond-the-stars.coordination
+	beyond-the-stars.c-api
+
+100% tests passed out of 8
+
+Label Time Summary:
+coordination    =   0.22 sec*proc (1 test)
+corpus          =   2.23 sec*proc (4 tests)
+regression      =   2.45 sec*proc (5 tests)
+
+Total Test time (real) =   2.78 sec

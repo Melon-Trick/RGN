@@ -1510,7 +1510,7 @@ politique native retenue, de portée provider ou monde. Les réservations contin
 et le scheduler atomique de départ différé sont livrés comme services autonomes.
 La collecte automatique et l'exécution Engine/Studio restent ouvertes sous ARCH-001.
 LPA* inverse et les flow fields sont livrés sur le graphe de connectivité commun.
-D* Lite à racine mobile, exécution des formations et backend GPU ne sont pas livrés. L’affectation autonome des cibles de formation est disponible. CBS est
+D* Lite à racine mobile est livré le 23 septembre ; exécution des formations et backend GPU ne sont pas livrés. L’affectation autonome des cibles de formation est disponible. CBS est
 livré comme service autonome grossier, avec les limites décrites ci-dessous. Theta*/Lazy Theta*,
 le funnel et le lissage ne remplacent pas une découpe géométrique dynamique.
 
@@ -1567,7 +1567,7 @@ trajet physique n'est certifié par ces seuls champs. Les résultats refusés re
 vides et une réparation incomplète se reprend au prochain appel. Références,
 rejeux après édition et limites : [preuves](test/benchmarks/reports/incremental-20260922/README.md).
 Restent la connexion aux graphes fins, Engine/Studio, contrôles et persistance,
-D* Lite à racine mobile et les mesures de charge ; la préparation d'une génération
+les mesures de charge ; la préparation d'une génération
 scanne encore tout le graphe et peut retenir les deux états simultanément.
 
 ### PLAN-001 — états coïncidents du 22 septembre 2026
@@ -1626,3 +1626,23 @@ mutualisation des captures inchangées, arbitrage/hystérésis de choix de route
 horaires physiques des réservations et contrôles/persistance/rapports Studio.
 Le stamp et l’horloge restent fournis par l’hôte. Une route weighted validée ne
 prouve ni absence de bouchon ni respect d’un horaire. [Preuves](test/benchmarks/reports/engine-congestion-20260923/README.md).
+
+### PLAN-001 / ARCH-001 — D* Lite et CBS, 23 septembre 2026
+
+D* Lite à source mobile partage désormais le solveur retenu avec LPA* inverse,
+avec sélection chaînée C++/C ABI 1.77/Java. Les deux algorithmes passent les
+comparaisons de coût, racines mobiles, éditions et champs complets. Le gain de
+40 contre 781 expansions sur la grille ciblée ne se généralise pas aux replays
+Recast : leurs champs complets coûtent davantage avec D* Lite. La capture
+O(V + E), les adaptateurs fins et Engine/Studio restent ouverts.
+
+CBS atteint 37/40 horaires Recast aux plafonds inchangés grâce au découpage
+disjoint, au bypass et aux contraintes de but. Sept anciens plafonds sont
+résolus ; dungeon initial cas 11 dépasse encore 512 nœuds, deux autres cas
+restent sans chemin dans l'horizon de 32 ticks. Les 72 comparaisons avec l'oracle
+joint à deux/trois agents passent. Les captures de congestion inchangées sont
+réutilisées sans cycle de propriétaires ; cela n'active pas le cache de chemins
+Engine. Les 16 refus sous congestion restent à traiter.
+
+Les contrôles, limites et essais négatifs sont conservés dans les
+[preuves du lot](test/benchmarks/reports/coordination-completion-20260923/README.md).

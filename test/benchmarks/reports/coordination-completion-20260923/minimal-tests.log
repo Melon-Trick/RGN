@@ -1,0 +1,64 @@
+Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-minimal
+      Start  2: beyond-the-stars.java-parity-guard
+ 1/26 Test  #2: beyond-the-stars.java-parity-guard ........   Passed   13.45 sec
+      Start  4: beyond-the-stars.java-api-parity
+ 2/26 Test  #4: beyond-the-stars.java-api-parity ..........   Passed    2.45 sec
+      Start 13: beyond-the-stars.mapf
+ 3/26 Test #13: beyond-the-stars.mapf .....................   Passed    0.05 sec
+      Start 14: beyond-the-stars.mapf-api
+ 4/26 Test #14: beyond-the-stars.mapf-api .................   Passed    0.04 sec
+      Start 15: beyond-the-stars.mapf.dungeon
+ 5/26 Test #15: beyond-the-stars.mapf.dungeon .............   Passed    0.30 sec
+      Start 16: beyond-the-stars.mapf.undulating
+ 6/26 Test #16: beyond-the-stars.mapf.undulating ..........   Passed    0.19 sec
+      Start 17: beyond-the-stars.incremental
+ 7/26 Test #17: beyond-the-stars.incremental ..............   Passed    0.11 sec
+      Start 18: beyond-the-stars.incremental.dungeon
+ 8/26 Test #18: beyond-the-stars.incremental.dungeon ......   Passed    0.68 sec
+      Start 19: beyond-the-stars.incremental.undulating
+ 9/26 Test #19: beyond-the-stars.incremental.undulating ...   Passed    0.81 sec
+      Start 20: beyond-the-stars.coordination
+10/26 Test #20: beyond-the-stars.coordination .............   Passed    0.17 sec
+      Start 69: beyond-the-stars.incremental-topology
+11/26 Test #69: beyond-the-stars.incremental-topology .....   Passed    0.03 sec
+      Start 83: beyond-the-stars.c-api
+12/26 Test #83: beyond-the-stars.c-api ....................   Passed    0.05 sec
+      Start 84: beyond-the-stars.c-api-motion-policy
+13/26 Test #84: beyond-the-stars.c-api-motion-policy ......   Passed    0.03 sec
+      Start 85: beyond-the-stars.c-api-inspection
+14/26 Test #85: beyond-the-stars.c-api-inspection .........   Passed    0.03 sec
+      Start 86: beyond-the-stars.c-api-steering
+15/26 Test #86: beyond-the-stars.c-api-steering ...........   Passed    0.04 sec
+      Start 87: beyond-the-stars.c-api-avoidance
+16/26 Test #87: beyond-the-stars.c-api-avoidance ..........   Passed    0.03 sec
+      Start 88: beyond-the-stars.c-api-corridor
+17/26 Test #88: beyond-the-stars.c-api-corridor ...........   Passed    0.03 sec
+      Start 89: beyond-the-stars.c-api-volume-corridor
+18/26 Test #89: beyond-the-stars.c-api-volume-corridor ....   Passed    0.14 sec
+      Start 90: beyond-the-stars.c-api-guided-links
+19/26 Test #90: beyond-the-stars.c-api-guided-links .......   Passed    0.03 sec
+      Start 91: beyond-the-stars.c-api-engine-memory
+20/26 Test #91: beyond-the-stars.c-api-engine-memory ......   Passed    0.11 sec
+      Start 92: beyond-the-stars.c-api-exceptions
+21/26 Test #92: beyond-the-stars.c-api-exceptions .........   Passed    0.03 sec
+      Start 93: beyond-the-stars.c-api-ground-lod
+22/26 Test #93: beyond-the-stars.c-api-ground-lod .........   Passed    0.03 sec
+      Start 94: beyond-the-stars.c-api-v1-consumer
+23/26 Test #94: beyond-the-stars.c-api-v1-consumer ........   Passed    0.03 sec
+      Start 96: beyond-the-stars.c-api-v1-7-layout
+24/26 Test #96: beyond-the-stars.c-api-v1-7-layout ........   Passed    0.08 sec
+      Start 97: beyond-the-stars.c-api-signatures
+25/26 Test #97: beyond-the-stars.c-api-signatures .........   Passed    0.03 sec
+      Start 98: beyond-the-stars.c-api-exports
+26/26 Test #98: beyond-the-stars.c-api-exports ............   Passed    0.08 sec
+
+100% tests passed out of 26
+
+Label Time Summary:
+architecture    =   2.45 sec*proc (1 test)
+bindings        =  15.91 sec*proc (2 tests)
+coordination    =   0.17 sec*proc (1 test)
+corpus          =   1.98 sec*proc (4 tests)
+regression      =  15.60 sec*proc (6 tests)
+
+Total Test time (real) =  19.25 sec

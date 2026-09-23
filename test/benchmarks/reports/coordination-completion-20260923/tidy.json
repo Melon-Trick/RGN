@@ -1,0 +1,48 @@
+[
+  {
+    "file": "native/src/ffi/native_api_incremental.cpp",
+    "exit": 0,
+    "diagnostics": []
+  },
+  {
+    "file": "native/src/planning/coordination/navigation_congestion.cpp",
+    "exit": 0,
+    "diagnostics": []
+  },
+  {
+    "file": "native/src/planning/coordination/navigation_mapf.cpp",
+    "exit": 0,
+    "diagnostics": []
+  },
+  {
+    "file": "native/src/planning/incremental/navigation_incremental_routes.cpp",
+    "exit": 0,
+    "diagnostics": []
+  },
+  {
+    "file": "native/tests/c_api_tests.c",
+    "exit": 0,
+    "diagnostics": []
+  },
+  {
+    "file": "native/tests/coordination_tests.cpp",
+    "exit": 0,
+    "diagnostics": []
+  },
+  {
+    "file": "native/tests/incremental_tests.cpp",
+    "exit": 0,
+    "diagnostics": []
+  },
+  {
+    "file": "native/tests/java_abi_layout.cpp",
+    "exit": 0,
+    "diagnostics": []
+  },
+  {
+    "file": "native/tests/mapf_tests.cpp",
+    "exit": 0,
+    "diagnostics": [],
+    "followup": "mapf_tests.cpp.tidy.log; rerun after removing unused tuple header"
+  }
+]
