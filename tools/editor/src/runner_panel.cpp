@@ -111,6 +111,7 @@ void drawRunnerControls(Application& app) {
             std::size_t* value;
         } limits[]{{"Pas de prevision max", &document.reservationRecovery.maximumSteps},
                    {"Attente max (pas)", &document.reservationDelaySteps},
+                   {"Ordres de priorite max", &document.reservationRecovery.maximumPriorityOrders},
                    {"Agents reserves max", &document.reservationRecovery.maximumAgents},
                    {"Points reserves max", &document.reservationRecovery.maximumPoints}};
         for (const auto& limit : limits) {

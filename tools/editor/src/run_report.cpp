@@ -118,23 +118,25 @@ void saveRunReport(const Document& document,
         {"error", report.error},
         {"agents", nlohmann::json::array()}};
     const auto pointJson = [](Vec3 p) { return nlohmann::json::array({p.x, p.y, p.z}); };
-    data["reservations"] = {{"enabled", document.reservationsEnabled},
-                            {"tracking_margin", document.reservationRecovery.trackingMargin},
-                            {"delay_departure", document.reservationRecovery.delayDeparture},
-                            {"automatic_recovery", document.reservationAutomaticRecovery},
-                            {"brake_on_conflict", document.reservationBrakeOnConflict},
-                            {"configured_braking", document.reservationRecovery.braking},
-                            {"maximum_agents", document.reservationRecovery.maximumAgents},
-                            {"maximum_points", document.reservationRecovery.maximumPoints},
-                            {"maximum_steps", document.reservationRecovery.maximumSteps},
-                            {"goal_hold_seconds", document.reservationRecovery.goalHoldSeconds},
-                            {"maximum_delay_steps", document.reservationDelaySteps},
-                            {"recovery_attempts", runner.reservationRecoveryAttempts},
-                            {"recovery_successes", runner.reservationRecoverySuccesses},
-                            {"recovery_ms", runner.reservationRecoveryMs},
-                            {"recovery_seconds", runner.reservationRecoverySeconds},
-                            {"recovery_braking", runner.reservationRecoveryBraking},
-                            {"agents", nlohmann::json::array()}};
+    data["reservations"] = {
+        {"enabled", document.reservationsEnabled},
+        {"tracking_margin", document.reservationRecovery.trackingMargin},
+        {"delay_departure", document.reservationRecovery.delayDeparture},
+        {"maximum_priority_orders", document.reservationRecovery.maximumPriorityOrders},
+        {"automatic_recovery", document.reservationAutomaticRecovery},
+        {"brake_on_conflict", document.reservationBrakeOnConflict},
+        {"configured_braking", document.reservationRecovery.braking},
+        {"maximum_agents", document.reservationRecovery.maximumAgents},
+        {"maximum_points", document.reservationRecovery.maximumPoints},
+        {"maximum_steps", document.reservationRecovery.maximumSteps},
+        {"goal_hold_seconds", document.reservationRecovery.goalHoldSeconds},
+        {"maximum_delay_steps", document.reservationDelaySteps},
+        {"recovery_attempts", runner.reservationRecoveryAttempts},
+        {"recovery_successes", runner.reservationRecoverySuccesses},
+        {"recovery_ms", runner.reservationRecoveryMs},
+        {"recovery_seconds", runner.reservationRecoverySeconds},
+        {"recovery_braking", runner.reservationRecoveryBraking},
+        {"agents", nlohmann::json::array()}};
     for (std::size_t i = 0; i < runner.actors().size(); ++i) {
         const auto& actor = runner.actors()[i];
         if (!actor.reservation)

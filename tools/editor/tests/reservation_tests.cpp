@@ -37,16 +37,37 @@ int main(int argc, char** argv) {
         document.reservationRecovery.steps(3000).hold(2).delay();
         const std::filesystem::path output(argv[2]);
         std::filesystem::create_directories(output);
+        document.reservationRecovery.orders(2);
         const auto snapshot = document.snapshot();
         require(snapshot.reservationsEnabled && snapshot.reservationDelaySteps == 600
                     && snapshot.reservationRecovery.maximumSteps == 3000
-                    && snapshot.reservationRecovery.delayDeparture,
+                    && snapshot.reservationRecovery.delayDeparture
+                    && snapshot.reservationRecovery.maximumPriorityOrders == 2,
                 "worker snapshot retains reservation configuration");
         bts_editor::saveDocument(document, output / "crossing.json");
         document = bts_editor::loadDocument(output / "crossing.json");
         require(document.reservationsEnabled && document.reservationRecovery.goalHoldSeconds == 2
-                    && document.reservationRecovery.delayDeparture,
+                    && document.reservationRecovery.delayDeparture
+                    && document.reservationRecovery.maximumPriorityOrders == 2,
                 "reservation persistence round trip");
+        {
+            auto reordered = document.snapshot();
+            reordered.actors[1].start = {0, 0, 0};
+            reordered.reservationBrakeOnConflict = false;
+            bts_editor::Runner runner;
+            require(runner.rebuild(reordered), "reordered starting bodies admitted");
+            require(runner.reservationRecoverySuccesses == 1,
+                    "initial group uses shared priority scheduler");
+            for (std::size_t step = 0;
+                 step < 3000 && runner.report().navigation() != bts_editor::RunVerdict::succeeded;
+                 ++step)
+                require(runner.step(reordered), "reordered Studio execution");
+            require(runner.report().navigation() == bts_editor::RunVerdict::succeeded
+                        && !runner.report().failed(),
+                    "reordered Studio arrivals");
+            bts_editor::saveRunReport(reordered, runner, output / "priority-orders.json", true);
+        }
+        document.reservationRecovery.orders(1);
         for (bool temporal : {false, true}) {
             document.reservationRecovery.delay(temporal);
             bts_editor::Runner fallback;

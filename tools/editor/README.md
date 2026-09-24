@@ -492,6 +492,16 @@ explicitement sauvegardée. Aucun interrupteur global de déplacement n'est cons
 au-dessus des onglets **Timeline**, **Bilan** et **Mesures**. Les calques ne
 contiennent plus les commandes de simulation.
 
+### Priorités de départ
+
+Dans les réservations de la Chronologie, **Ordres de priorite max** borne les
+ordres d'allocation essayés si un corps au repos bloque un autre départ. Activer
+les départs différés et mettre une valeur supérieure à un pour admettre le
+groupe entier avec cette recherche. Un conserve l'ordre de la scène. La même
+configuration est sauvegardée, exportée dans les rapports et exécutée en
+headless. Les routes et capacités physiques restent celles des agents ; cette
+option ne remplace pas CBS et ne recalcule pas d'autres chemins.
+
 ### Rejouer un mode de lissage
 
 ```sh

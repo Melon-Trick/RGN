@@ -231,7 +231,9 @@ bool Runner::prepareReservations(const Document& document, bool continuation) {
                 i, "reservation_initial_overlap", "Corps initiaux non reservables");
         actor.reservedPoints.assign(wait.begin(), wait.end());
     }
-    if (continuation) {
+    if (continuation
+        || (document.reservationRecovery.delayDeparture
+            && document.reservationRecovery.maximumPriorityOrders > 1)) {
         const auto first = std::ranges::find_if(
             actors_, [](const auto& actor) { return actor.reservation.has_value(); });
         return first == actors_.end()

@@ -145,6 +145,8 @@ Document loadDocument(const std::filesystem::path& path) {
         result.reservationRecovery.braking = reservations.value("recovery_braking", false);
         result.reservationRecovery.delayDeparture =
             reservations.value("delay_departure", result.reservationRecovery.delayDeparture);
+        result.reservationRecovery.maximumPriorityOrders = reservations.value(
+            "maximum_priority_orders", result.reservationRecovery.maximumPriorityOrders);
         result.reservationRecovery.maximumAgents =
             reservations.value("maximum_agents", result.reservationRecovery.maximumAgents);
         result.reservationRecovery.maximumPoints =
@@ -332,17 +334,19 @@ Json documentJson(const Document& document) {
                        {"pressure", document.trafficPressure},
                        {"interval_seconds", document.trafficInterval},
                        {"settings", document.trafficSettings}};
-    data["reservations"] = {{"enabled", document.reservationsEnabled},
-                            {"tracking_margin", document.reservationRecovery.trackingMargin},
-                            {"delay_departure", document.reservationRecovery.delayDeparture},
-                            {"automatic_recovery", document.reservationAutomaticRecovery},
-                            {"brake_on_conflict", document.reservationBrakeOnConflict},
-                            {"recovery_braking", document.reservationRecovery.braking},
-                            {"maximum_agents", document.reservationRecovery.maximumAgents},
-                            {"maximum_points", document.reservationRecovery.maximumPoints},
-                            {"maximum_delay_steps", document.reservationDelaySteps},
-                            {"maximum_steps", document.reservationRecovery.maximumSteps},
-                            {"goal_hold_seconds", document.reservationRecovery.goalHoldSeconds}};
+    data["reservations"] = {
+        {"enabled", document.reservationsEnabled},
+        {"tracking_margin", document.reservationRecovery.trackingMargin},
+        {"delay_departure", document.reservationRecovery.delayDeparture},
+        {"maximum_priority_orders", document.reservationRecovery.maximumPriorityOrders},
+        {"automatic_recovery", document.reservationAutomaticRecovery},
+        {"brake_on_conflict", document.reservationBrakeOnConflict},
+        {"recovery_braking", document.reservationRecovery.braking},
+        {"maximum_agents", document.reservationRecovery.maximumAgents},
+        {"maximum_points", document.reservationRecovery.maximumPoints},
+        {"maximum_delay_steps", document.reservationDelaySteps},
+        {"maximum_steps", document.reservationRecovery.maximumSteps},
+        {"goal_hold_seconds", document.reservationRecovery.goalHoldSeconds}};
     data["inspection"] = {{"maximum_primitives", document.inspection.maximumPrimitives},
                           {"maximum_work_items", document.inspection.maximumWorkItems},
                           {"maximum_scratch_bytes", document.inspection.maximumScratchBytes}};
