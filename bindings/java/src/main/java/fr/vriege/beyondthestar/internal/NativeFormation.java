@@ -5,9 +5,11 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.geometry.NavigationTransform;
 import fr.vriege.beyondthestar.navigation.coordination.FormationAssignment;
 import fr.vriege.beyondthestar.navigation.coordination.FormationConfig;
 import fr.vriege.beyondthestar.navigation.coordination.FormationInfo;
+import fr.vriege.beyondthestar.navigation.coordination.FormationLayout;
 import fr.vriege.beyondthestar.navigation.coordination.FormationShape;
 import fr.vriege.beyondthestar.navigation.coordination.FormationSlot;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
@@ -19,6 +21,44 @@ import java.util.List;
 /** Shared formation codecs; algorithms remain native. */
 public final class NativeFormation {
     private NativeFormation() {}
+
+    public static FormationLayout layout(
+            NativeFunctions functions, FormationConfig config, NavigationTransform frame, int count, float radius) {
+        if (count <= 0
+                || count > config.maximumAgents()
+                || count > config.maximumSlots()
+                || !Float.isFinite(radius)
+                || radius < 0) throw new IllegalArgumentException("invalid formation layout dimensions");
+        try (var arena = Arena.ofConfined()) {
+            var info = NativeMemory.structure(arena, NativeAbi.FormationLayoutInfo.SIZE);
+            var slots = arena.allocate(Math.multiplyExact((long) count, NativeAbi.FormationSlot.SIZE), 8);
+            functions.formationLayout(
+                    writeSettings(arena, config),
+                    NativeGeometry.writeTransform(arena, frame),
+                    count,
+                    radius,
+                    info,
+                    slots,
+                    count);
+            long size = info.get(JAVA_LONG, NativeAbi.FormationLayoutInfo.SLOT_COUNT);
+            if (size < 0 || size > count) throw new IllegalStateException("invalid native layout size");
+            var targets = new ArrayList<FormationSlot>(Math.toIntExact(size));
+            for (long i = 0; i < size; ++i) {
+                long offset = i * NativeAbi.FormationSlot.SIZE;
+                targets.add(new FormationSlot(
+                        slots.get(JAVA_LONG, offset + NativeAbi.FormationSlot.ID),
+                        NativeMemory.readVec3(slots, offset + NativeAbi.FormationSlot.POSITION),
+                        slots.get(JAVA_FLOAT, offset + NativeAbi.FormationSlot.CLEARANCE)));
+            }
+            return new FormationLayout(
+                    PathResultStatus.values()[info.get(JAVA_INT, NativeAbi.FormationLayoutInfo.STATUS)],
+                    FormationShape.fromNative(info.get(JAVA_INT, NativeAbi.FormationLayoutInfo.SHAPE)),
+                    info.get(JAVA_LONG, NativeAbi.FormationLayoutInfo.COLUMNS),
+                    info.get(JAVA_LONG, NativeAbi.FormationLayoutInfo.EVALUATIONS),
+                    info.get(JAVA_INT, NativeAbi.FormationLayoutInfo.NARROWED) != 0,
+                    targets);
+        }
+    }
 
     public static MemorySegment writeSettings(Arena arena, FormationConfig config) {
         var settings = NativeMemory.structure(arena, NativeAbi.FormationSettings.SIZE);

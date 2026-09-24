@@ -2,8 +2,23 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.89. */
+/** Canonical 64-bit memory contract for native ABI 1.90. */
 public final class NativeAbi {
+    public static final class FormationLayoutInfo {
+        public static final int SIZE = 48;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long STATUS = 8;
+        public static final long SHAPE = 12;
+        public static final long NARROWED = 16;
+        public static final long RESERVED = 20;
+        public static final long COLUMNS = 24;
+        public static final long EVALUATIONS = 32;
+        public static final long SLOT_COUNT = 40;
+
+        private FormationLayoutInfo() {}
+    }
+
     public static final class TrafficSettings {
         public static final int SIZE = 64;
         public static final long STRUCT_SIZE = 0;
@@ -1545,7 +1560,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3720;
+        public static final int NATIVE_API = 3728;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1893,6 +1908,7 @@ public final class NativeAbi {
         public static final long ENGINE_NAVIGATE_FORMATION = 3696;
         public static final long ENGINE_SET_TRAFFIC = 3704;
         public static final long ENGINE_GET_TRAFFIC = 3712;
+        public static final long FORMATION_LAYOUT = 3720;
         public static final long MAPF_CREATE = 3424;
         public static final long MAPF_DESTROY = 3432;
         public static final long MAPF_ADD = 3440;
@@ -3075,7 +3091,18 @@ public final class NativeAbi {
                 entry("BtsFormationAssignment.position", FormationAssignment.POSITION),
                 entry("BtsFormationAssignment.reserved", FormationAssignment.RESERVED),
                 entry("BtsFormationAssignment.cost", FormationAssignment.COST),
+                entry("BtsFormationLayoutInfo.size", FormationLayoutInfo.SIZE),
                 entry("BtsFormationInfo.size", FormationInfo.SIZE),
+                entry("BtsFormationLayoutInfo.struct_size", FormationLayoutInfo.STRUCT_SIZE),
+                entry("BtsFormationLayoutInfo.struct_version", FormationLayoutInfo.STRUCT_VERSION),
+                entry("BtsFormationLayoutInfo.status", FormationLayoutInfo.STATUS),
+                entry("BtsFormationLayoutInfo.shape", FormationLayoutInfo.SHAPE),
+                entry("BtsFormationLayoutInfo.narrowed", FormationLayoutInfo.NARROWED),
+                entry("BtsFormationLayoutInfo.reserved", FormationLayoutInfo.RESERVED),
+                entry("BtsFormationLayoutInfo.columns", FormationLayoutInfo.COLUMNS),
+                entry("BtsFormationLayoutInfo.evaluations", FormationLayoutInfo.EVALUATIONS),
+                entry("BtsFormationLayoutInfo.slot_count", FormationLayoutInfo.SLOT_COUNT),
+                entry("BtsNativeApi.formation_layout", Api.FORMATION_LAYOUT),
                 entry("BtsFormationInfo.struct_size", FormationInfo.STRUCT_SIZE),
                 entry("BtsFormationInfo.struct_version", FormationInfo.STRUCT_VERSION),
                 entry("BtsFormationInfo.status", FormationInfo.STATUS),

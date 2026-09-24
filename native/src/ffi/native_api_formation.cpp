@@ -19,6 +19,44 @@ struct BtsNavigationFormation {
 };
 
 extern "C" {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_formation_layout(const BtsFormationSettings* settings,
+                                const BtsPluginTransform* frame,
+                                uint64_t count,
+                                float radius,
+                                BtsFormationLayoutInfo* output,
+                                BtsFormationSlot* slots,
+                                uint64_t capacity) {
+    if (!validStructure(settings, sizeof(*settings)) || !frame
+        || !validStructure(output, sizeof(*output)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid formation layout input");
+    const auto config = formationSettings(*settings);
+    if (!config || count > config->maximumAgents || count > config->maximumSlots || count > capacity
+        || !validBuffer(slots, count))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid formation layout capacity");
+    return protect([&] {
+        const auto result = generateFormationLayout(
+            static_cast<std::size_t>(count),
+            radius,
+            {convert(frame->translation), convert(frame->forward), convert(frame->up)},
+            *config);
+        *output = {sizeof(*output),
+                   BTS_NATIVE_STRUCT_VERSION_1,
+                   static_cast<uint32_t>(result.status),
+                   static_cast<uint32_t>(result.shape),
+                   result.narrowed ? 1U : 0U,
+                   0,
+                   result.columns,
+                   result.evaluations,
+                   result.slots.size()};
+        for (std::size_t i = 0; i < result.slots.size(); ++i) {
+            const auto& slot = result.slots[i];
+            slots[i] = {slot.id, convert(slot.position), slot.clearance};
+        }
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_create(
     const BtsFormationSettings* settings, BtsNavigationFormation** output) {
     if (!output)

@@ -66,6 +66,17 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsFormationAssignment, position);
         BTS_EMIT_OFFSET(BtsFormationAssignment, reserved);
         BTS_EMIT_OFFSET(BtsFormationAssignment, cost);
+        BTS_EMIT_SIZE(BtsFormationLayoutInfo);
+        BTS_EMIT_OFFSET(BtsFormationLayoutInfo, struct_size);
+        BTS_EMIT_OFFSET(BtsFormationLayoutInfo, struct_version);
+        BTS_EMIT_OFFSET(BtsFormationLayoutInfo, status);
+        BTS_EMIT_OFFSET(BtsFormationLayoutInfo, shape);
+        BTS_EMIT_OFFSET(BtsFormationLayoutInfo, narrowed);
+        BTS_EMIT_OFFSET(BtsFormationLayoutInfo, reserved);
+        BTS_EMIT_OFFSET(BtsFormationLayoutInfo, columns);
+        BTS_EMIT_OFFSET(BtsFormationLayoutInfo, evaluations);
+        BTS_EMIT_OFFSET(BtsFormationLayoutInfo, slot_count);
+        BTS_EMIT_OFFSET(BtsNativeApi, formation_layout);
         BTS_EMIT_SIZE(BtsFormationInfo);
         BTS_EMIT_OFFSET(BtsFormationInfo, struct_size);
         BTS_EMIT_OFFSET(BtsFormationInfo, struct_version);

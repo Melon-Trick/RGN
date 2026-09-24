@@ -1,6 +1,8 @@
 #include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/planning/coordination/navigation_formation.h>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <iostream>
@@ -11,6 +13,56 @@ namespace {
 void require(bool ok, const char* why) {
     if (!ok)
         throw std::runtime_error(why);
+}
+void layoutContracts() {
+    BtsFormationSettings settings = BTS_FORMATION_SETTINGS_INIT;
+    const BtsPluginTransform frame{{3, 5, 7}, {0, 1, 0}, {0, 0, 1}};
+    std::array<BtsFormationSlot, 5> slots;
+    BtsFormationLayoutInfo info = BTS_FORMATION_LAYOUT_INFO_INIT;
+    for (std::uint32_t shape = BTS_FORMATION_LINE; shape < BTS_FORMATION_CUSTOM; ++shape) {
+        settings.shape = shape;
+        settings.corridor_width = 3;
+        require(bts_navigation_formation_layout(
+                    &settings, &frame, slots.size(), .4F, &info, slots.data(), slots.size())
+                        == BTS_NAVIGATION_SUCCESS
+                    && info.status == BTS_PATH_SUCCESS && info.slot_count == slots.size(),
+                "generated bounded layout");
+        auto config = beyond_the_stars::NavigationFormationSettings{}
+                          .layout(static_cast<beyond_the_stars::NavigationFormationShape>(shape))
+                          .passageWidth(3);
+        const auto expected = beyond_the_stars::generateFormationLayout(
+            slots.size(), .4F, {{3, 5, 7}, {0, 1, 0}, {0, 0, 1}}, config);
+        require(info.shape == static_cast<std::uint32_t>(expected.shape)
+                    && bool(info.narrowed) == expected.narrowed && info.columns == expected.columns,
+                "C layout metadata parity");
+        for (std::size_t i = 0; i < slots.size(); ++i)
+            require(slots[i].id == expected.slots[i].id
+                        && slots[i].position.x == expected.slots[i].position.x
+                        && slots[i].position.y == expected.slots[i].position.y
+                        && slots[i].position.z == expected.slots[i].position.z,
+                    "C layout target order and transform parity");
+    }
+    slots[0].id = 911;
+    require(bts_navigation_formation_layout(&settings, &frame, 5, .4F, &info, slots.data(), 4)
+                    == BTS_NAVIGATION_INVALID_ARGUMENT
+                && slots[0].id == 911,
+            "short layout buffer is untouched");
+    settings.maximum_evaluations = 2;
+    require(bts_navigation_formation_layout(&settings, &frame, 5, .4F, &info, slots.data(), 5)
+                    == BTS_NAVIGATION_SUCCESS
+                && info.status == BTS_PATH_BUDGET_EXCEEDED && info.slot_count == 0
+                && slots[0].id == 911,
+            "layout budget never leaks partial targets");
+    settings = BTS_FORMATION_SETTINGS_INIT;
+    settings.shape = BTS_FORMATION_LINE;
+    settings.spacing = std::numeric_limits<float>::max() / 2;
+    const BtsPluginTransform overflowing{
+        {std::numeric_limits<float>::max(), 0, 0}, {0, 1, 0}, {0, 0, 1}};
+    require(bts_navigation_formation_layout(&settings, &overflowing, 5, .4F, &info, slots.data(), 5)
+                    == BTS_NAVIGATION_SUCCESS
+                && info.status == BTS_PATH_INVALID_REQUEST && info.slot_count == 0
+                && slots[0].id == 911,
+            "overflowing frame never publishes nonfinite or partial targets");
 }
 void contracts() {
     BtsFormationSettings settings = BTS_FORMATION_SETTINGS_INIT;
@@ -75,6 +127,7 @@ void contracts() {
 } // namespace
 int main() {
     try {
+        layoutContracts();
         contracts();
         std::cout << "Formation ABI contracts passed\n";
     } catch (const std::exception& error) {

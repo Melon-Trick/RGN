@@ -472,6 +472,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.engine_navigate_formation = &bts_navigation_engine_navigate_formation;
     api.engine_set_traffic = &bts_navigation_engine_set_traffic;
     api.engine_get_traffic = &bts_navigation_engine_get_traffic;
+    api.formation_layout = &bts_navigation_formation_layout;
     api.formation_create = &bts_navigation_formation_create;
     api.formation_destroy = &bts_navigation_formation_destroy;
     api.formation_frame = &bts_navigation_formation_frame;

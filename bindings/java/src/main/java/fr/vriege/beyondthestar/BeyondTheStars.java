@@ -6,12 +6,14 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.geometry.NavigationTransform;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeArchiveIO;
 import fr.vriege.beyondthestar.internal.NativeArchiveMemory;
 import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
+import fr.vriege.beyondthestar.internal.NativeFormation;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeLibraryLoader;
@@ -36,6 +38,7 @@ import fr.vriege.beyondthestar.navigation.coordination.CongestionConfig;
 import fr.vriege.beyondthestar.navigation.coordination.CongestionSetup;
 import fr.vriege.beyondthestar.navigation.coordination.FormationConfig;
 import fr.vriege.beyondthestar.navigation.coordination.FormationJob;
+import fr.vriege.beyondthestar.navigation.coordination.FormationLayout;
 import fr.vriege.beyondthestar.navigation.coordination.FormationSetup;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationSetup;
@@ -111,6 +114,29 @@ import java.util.function.Function;
  * @see #loadDefault()
  */
 public final class BeyondTheStars {
+    /** Generates native target geometry before querying per-agent terrain costs.
+     * @param count number of targets
+     * @param radius largest reserved body radius
+     * @param frame world-space placement
+     * @param configure shared formation settings; custom slots are supplied directly instead
+     * @return bounded layout result; this does not certify reachability
+     */
+    public FormationLayout formationLayout(
+            int count, float radius, NavigationTransform frame, Consumer<FormationSetup> configure) {
+        return formationLayout(count, radius, frame, FormationConfig.configure(configure));
+    }
+
+    /** Generates native target geometry before querying per-agent terrain costs.
+     * @param count number of targets
+     * @param radius largest reserved body radius
+     * @param frame world-space placement
+     * @param config shared formation settings
+     * @return bounded layout result
+     */
+    public FormationLayout formationLayout(int count, float radius, NavigationTransform frame, FormationConfig config) {
+        return NativeFormation.layout(
+                nativeFunctions, Objects.requireNonNull(config), Objects.requireNonNull(frame), count, radius);
+    }
     /**
      * Creates an independently owned formation placement job.
      *

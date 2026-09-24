@@ -22,7 +22,7 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.89. */
+/** Strongly typed downcalls for ABI 1.90. */
 public final class NativeFunctions {
     private final MethodHandle engineAgentCreateConfigured;
 
@@ -44,6 +44,19 @@ public final class NativeFunctions {
     private final MethodHandle engineReplanReservations;
     private final MethodHandle engineNavigateReservations;
     private final MethodHandle engineNavigateFormation;
+    private final MethodHandle formationLayout;
+
+    public void formationLayout(
+            MemorySegment settings,
+            MemorySegment frame,
+            long count,
+            float radius,
+            MemorySegment info,
+            MemorySegment slots,
+            long capacity) {
+        check(intCall(formationLayout, settings, frame, count, radius, info, slots, capacity));
+    }
+
     private final MethodHandle engineSetTraffic;
     private final MethodHandle engineGetTraffic;
 
@@ -1560,7 +1573,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 89;
+    private static final int REQUIRED_ABI_MINOR = 90;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -2182,6 +2195,11 @@ public final class NativeFunctions {
                 ofInt(
                         ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG,
                         ADDRESS));
+        formationLayout = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.FORMATION_LAYOUT,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, JAVA_FLOAT, ADDRESS, ADDRESS, JAVA_LONG));
         engineSetTraffic = bind(linker, dispatch, NativeAbi.Api.ENGINE_SET_TRAFFIC, ofInt(ADDRESS, ADDRESS, ADDRESS));
         engineGetTraffic = bind(linker, dispatch, NativeAbi.Api.ENGINE_GET_TRAFFIC, ofInt(ADDRESS, ADDRESS, ADDRESS));
         engineNavigateFormation = bind(

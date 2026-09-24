@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 89,
+    BTS_NATIVE_ABI_VERSION_MINOR = 90,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4285,6 +4285,16 @@ typedef struct BtsFormationInfo {
     double total_cost;
 } BtsFormationInfo;
 #define BTS_FORMATION_INFO_INIT {sizeof(BtsFormationInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0}
+/** ABI 1.90: generated layout only; no terrain or physical routing is implied.
+ * Supply count output slots. Failure leaves slots untouched and publishes no partial layout. */
+typedef struct BtsFormationLayoutInfo {
+    uint32_t struct_size, struct_version, status, shape, narrowed, reserved;
+    uint64_t columns, evaluations, slot_count;
+} BtsFormationLayoutInfo;
+#define BTS_FORMATION_LAYOUT_INFO_INIT {sizeof(BtsFormationLayoutInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_layout(
+    const BtsFormationSettings*, const BtsPluginTransform*, uint64_t count, float radius,
+    BtsFormationLayoutInfo*, BtsFormationSlot*, uint64_t capacity);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_create(const BtsFormationSettings* settings, BtsNavigationFormation** output);
 BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_formation_destroy(BtsNavigationFormation* value);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_frame(BtsNavigationFormation* value, const BtsPluginTransform* frame);
@@ -5782,6 +5792,8 @@ typedef struct BtsNativeApi {
     BtsReservationRecoveryInfo*);
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_set_traffic)(BtsNavigationEngine*, const BtsNavigationEngineHandle*, const BtsTrafficSettings*);
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_get_traffic)(const BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsTrafficInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* formation_layout)(const BtsFormationSettings*,
+        const BtsPluginTransform*, uint64_t, float, BtsFormationLayoutInfo*, BtsFormationSlot*, uint64_t);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

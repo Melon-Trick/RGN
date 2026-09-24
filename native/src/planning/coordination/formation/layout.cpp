@@ -4,7 +4,9 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <new>
 #include <numbers>
+#include <stdexcept>
 #include <vector>
 
 #include "beyond_the_stars/navigation/foundation/navigation_transform.h"
@@ -71,8 +73,46 @@ std::vector<NavigationFormationSlot> generateLayout(std::size_t count,
             || std::abs(x) > double(std::numeric_limits<float>::max())
             || std::abs(y) > double(std::numeric_limits<float>::max()))
             throw Failure{PathStatus::invalidRequest};
-        generated.push_back({i + 1, frame.transformPoint({float(x), float(y), 0}), bodyRadius});
+        const auto position = frame.transformPoint({float(x), float(y), 0});
+        if (!position.finite())
+            throw Failure{PathStatus::invalidRequest};
+        generated.push_back({i + 1, position, bodyRadius});
     }
     return generated;
 }
 } // namespace beyond_the_stars::formation_detail
+
+namespace beyond_the_stars {
+NavigationFormationLayout generateFormationLayout(std::size_t count,
+                                                  float radius,
+                                                  const NavigationTransform& frame,
+                                                  const NavigationFormationSettings& settings,
+                                                  const QueryControl& execution) {
+    NavigationFormationLayout result;
+    result.shape = settings.shape;
+    if (!count || !std::isfinite(radius) || radius < 0 || !frame.valid() || !settings.valid()
+        || settings.shape == NavigationFormationShape::custom)
+        return result;
+    if (count > settings.maximumAgents || count > settings.maximumSlots) {
+        result.status = PathStatus::budgetExceeded;
+        return result;
+    }
+    NavigationFormationResult diagnostics;
+    try {
+        result.slots = formation_detail::generateLayout(
+            count, radius, frame, settings, execution, diagnostics);
+        result.status = PathStatus::success;
+    } catch (const query_detail::QueryFailure& error) {
+        result.status = error.status;
+    } catch (const std::bad_alloc&) {
+        result.status = PathStatus::budgetExceeded;
+    } catch (const std::length_error&) {
+        result.status = PathStatus::budgetExceeded;
+    }
+    result.shape = diagnostics.shape;
+    result.columns = diagnostics.columns;
+    result.evaluations = diagnostics.evaluations;
+    result.narrowed = diagnostics.narrowed;
+    return result;
+}
+} // namespace beyond_the_stars

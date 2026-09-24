@@ -114,8 +114,36 @@ final class JavaCoordinationTest {
         }
     }
 
+    private static void formationLayout(BeyondTheStars sdk) {
+        var frame = NavigationTransform.at(new Vec3(3, 5, 7));
+        for (var shape : FormationShape.values()) {
+            if (shape == FormationShape.CUSTOM) continue;
+            var layout = sdk.formationLayout(
+                    5, .4F, frame, setup -> setup.shape(shape).corridorWidth(3));
+            check(
+                    layout.status() == PathResultStatus.SUCCESS
+                            && layout.slots().size() == 5,
+                    "native generated formation layout");
+            check(
+                    layout.slots().stream().allMatch(slot -> slot.position().z() == 7),
+                    "layout retains world frame height");
+            try {
+                layout.slots().clear();
+                throw new AssertionError("mutable formation targets");
+            } catch (UnsupportedOperationException expected) {
+                check(layout.slots().size() == 5, "immutable targets");
+            }
+        }
+        var refused = sdk.formationLayout(5, .4F, frame, setup -> setup.maximumEvaluations(2));
+        check(
+                refused.status() == PathResultStatus.BUDGET_EXCEEDED
+                        && refused.slots().isEmpty(),
+                "layout quota does not expose partial targets");
+    }
+
     static void run() {
         var sdk = BeyondTheStars.loadDefault();
+        formationLayout(sdk);
         trafficArbitration(sdk);
         try (var table = sdk.reservations(s -> s.maximumAgents(2).maximumPoints(4))) {
             var left = List.of(new TimedPoint(new Vec3(-2, 0, 0), 0), new TimedPoint(new Vec3(-2, 0, 0), 4));
