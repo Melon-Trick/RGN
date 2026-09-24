@@ -1,6 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/engine/session/navigation_service.h>
+#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_formation.h>
@@ -22,6 +23,13 @@ namespace beyond_the_stars::engine_detail {
 /// a terminal failure only if its identity is still current; cancelled/superseded work cannot
 /// overwrite another request. Error-message allocation is best effort, never required to stop.
 struct ServicePlanning {
+    [[nodiscard]] static NavigationTrafficResult
+    reconsiderTraffic(NavigationService& service,
+                      NavigationAgentHandle handle,
+                      const MovementState& observed,
+                      const NavigationTrafficSettings& settings,
+                      NavigationServiceRequestSettings query,
+                      const std::shared_ptr<const NavigationQueryPolicy>& traffic);
     [[nodiscard]] static bool usesReservations(const NavigationService& service,
                                                NavigationAgentHandle handle);
     struct ReservationReplan {

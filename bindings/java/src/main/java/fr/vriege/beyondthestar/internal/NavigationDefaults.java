@@ -9,6 +9,18 @@ public final class NavigationDefaults {
     public static final class Runtime {
         private Runtime() {}
 
+        public static final class Traffic {
+            public static final boolean ENABLED = false;
+            public static final double INTERVAL_SECONDS = 2.0;
+            public static final double COOLDOWN_SECONDS = 5.0;
+            public static final double MINIMUM_GAIN_SECONDS = 0.5;
+            public static final double MINIMUM_GAIN_RATIO = 0.1;
+            public static final float FORECAST_TIME_STEP = 0.05F;
+            public static final long MAXIMUM_FORECAST_STEPS = 4_096L;
+
+            private Traffic() {}
+        }
+
         public static final class Residency {
             public static final float PREDICTION_SECONDS = 0.0F;
             public static final float RETENTION_DISTANCE = 0.0F;

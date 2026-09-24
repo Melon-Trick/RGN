@@ -4,6 +4,13 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 
 | Key | Type | Default | Range | Unit | Class | Description |
 |---|---:|---:|---:|---|---|---|
+| `runtime.traffic.enabled` | bool | `False` | - | bool | setting | Route traffic arbitration enabled. |
+| `runtime.traffic.intervalSeconds` | double | `2.0` | - | seconds | setting | Route traffic arbitration intervalSeconds. |
+| `runtime.traffic.cooldownSeconds` | double | `5.0` | - | seconds | setting | Route traffic arbitration cooldownSeconds. |
+| `runtime.traffic.minimumGainSeconds` | double | `0.5` | - | seconds | setting | Route traffic arbitration minimumGainSeconds. |
+| `runtime.traffic.minimumGainRatio` | double | `0.1` | - | ratio | setting | Route traffic arbitration minimumGainRatio. |
+| `runtime.traffic.forecastTimeStep` | float | `0.05` | - | seconds | setting | Route traffic arbitration forecastTimeStep. |
+| `runtime.traffic.maximumForecastSteps` | uint64 | `4096` | - | count | setting | Route traffic arbitration maximumForecastSteps. |
 | `runtime.residency.predictionSeconds` | float | `0.0` | - | seconds | setting | Opt-in shared terrain residency predictionSeconds. |
 | `runtime.residency.retentionDistance` | float | `0.0` | - | policy | setting | Opt-in shared terrain residency retentionDistance. |
 | `runtime.residency.rebuildCostWeight` | float | `0.0` | - | policy | setting | Opt-in shared terrain residency rebuildCostWeight. |

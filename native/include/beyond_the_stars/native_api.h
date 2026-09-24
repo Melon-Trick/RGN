@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 88,
+    BTS_NATIVE_ABI_VERSION_MINOR = 89,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4604,6 +4604,33 @@ bts_movement_controller_set_braking(BtsMovementController*, uint32_t braking);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_movement_controller_get_braking(const BtsMovementController*, uint32_t* braking);
 
+typedef enum BtsTrafficDecision {
+    BTS_TRAFFIC_DEFERRED = 0, BTS_TRAFFIC_RETAINED = 1, BTS_TRAFFIC_REPLACED = 2,
+    BTS_TRAFFIC_UNSUPPORTED = 3, BTS_TRAFFIC_FAILED = 4
+} BtsTrafficDecision;
+typedef struct BtsTrafficSettings {
+    uint32_t struct_size, struct_version;
+    uint32_t enabled, reserved;
+    double interval_seconds, cooldown_seconds, minimum_gain_seconds, minimum_gain_ratio;
+    float forecast_time_step;
+    uint32_t reserved2;
+    uint64_t maximum_forecast_steps;
+} BtsTrafficSettings;
+#define BTS_TRAFFIC_SETTINGS_INIT {sizeof(BtsTrafficSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_RUNTIME_TRAFFIC_ENABLED, 0, BTS_CONFIG_RUNTIME_TRAFFIC_INTERVAL_SECONDS, BTS_CONFIG_RUNTIME_TRAFFIC_COOLDOWN_SECONDS, BTS_CONFIG_RUNTIME_TRAFFIC_MINIMUM_GAIN_SECONDS, BTS_CONFIG_RUNTIME_TRAFFIC_MINIMUM_GAIN_RATIO, BTS_CONFIG_RUNTIME_TRAFFIC_FORECAST_TIME_STEP, 0, BTS_CONFIG_RUNTIME_TRAFFIC_MAXIMUM_FORECAST_STEPS}
+typedef struct BtsTrafficInfo {
+    uint32_t struct_size, struct_version;
+    uint32_t decision, status;
+    double current_seconds, candidate_seconds;
+    uint64_t forecast_steps;
+} BtsTrafficInfo;
+#define BTS_TRAFFIC_INFO_INIT {sizeof(BtsTrafficInfo), BTS_NATIVE_STRUCT_VERSION_1, BTS_TRAFFIC_DEFERRED, BTS_PATH_SUCCESS, 0, 0, 0}
+/** Configure automatic bounded synchronous arbitration during Engine update. ABI 1.89. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_set_traffic(
+    BtsNavigationEngine*, const BtsNavigationEngineHandle*, const BtsTrafficSettings*);
+/** Last arbitration result. Ordinary movement state remains independent of candidate failure. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_get_traffic(
+    const BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsTrafficInfo*);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -5753,6 +5780,8 @@ typedef struct BtsNativeApi {
     const BtsReservationRecoverySettings*, BtsFormationInfo*, BtsFormationAssignment*, uint64_t assignment_capacity,
     BtsReservationRecoverySchedule*, uint64_t schedule_capacity, BtsTimedPoint*, uint64_t point_capacity,
     BtsReservationRecoveryInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_set_traffic)(BtsNavigationEngine*, const BtsNavigationEngineHandle*, const BtsTrafficSettings*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_get_traffic)(const BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsTrafficInfo*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

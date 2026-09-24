@@ -23,6 +23,7 @@ import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
 import fr.vriege.beyondthestar.internal.NativeReservationRecovery;
 import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
+import fr.vriege.beyondthestar.internal.NativeTraffic;
 import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.coordination.Congestion;
@@ -170,6 +171,7 @@ public final class NavigationEngine extends NativeResource {
         Objects.requireNonNull(configure, "configure").accept(setup);
         var agent = createAgent(setup.snapshot(), setup.movement(), setup.observation());
         try {
+            agent.traffic(setup.traffic());
             if (setup.reservationExecution() != null) agent.reservations(setup.reservationExecution());
             return agent;
         } catch (RuntimeException | Error failure) {
@@ -798,6 +800,27 @@ public final class NavigationEngine extends NativeResource {
                     });
                 }
                 return null;
+            }
+        });
+    }
+
+    void traffic(int index, int generation, TrafficConfig config) {
+        withBorrowedHandle(engine -> {
+            try (var arena = Arena.ofConfined()) {
+                nativeFunctions()
+                        .engineSetTraffic(
+                                engine, writeHandle(arena, index, generation), NativeTraffic.write(arena, config));
+                return null;
+            }
+        });
+    }
+
+    TrafficResult trafficStatus(int index, int generation) {
+        return withBorrowedHandle(engine -> {
+            try (var arena = Arena.ofConfined()) {
+                var info = NativeMemory.structure(arena, NativeAbi.TrafficInfo.SIZE);
+                nativeFunctions().engineGetTraffic(engine, writeHandle(arena, index, generation), info);
+                return NativeTraffic.read(info);
             }
         });
     }

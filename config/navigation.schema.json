@@ -1,6 +1,13 @@
 {
   "schemaVersion": 3,
   "values": [
+    {"key":"runtime.traffic.enabled","domain":"runtime","group":"traffic","name":"enabled","type":"bool","default":false,"unit":"bool","classification":"setting","description":"Route traffic arbitration enabled."},
+    {"key":"runtime.traffic.intervalSeconds","domain":"runtime","group":"traffic","name":"intervalSeconds","type":"double","default":2.0,"unit":"seconds","classification":"setting","description":"Route traffic arbitration intervalSeconds."},
+    {"key":"runtime.traffic.cooldownSeconds","domain":"runtime","group":"traffic","name":"cooldownSeconds","type":"double","default":5.0,"unit":"seconds","classification":"setting","description":"Route traffic arbitration cooldownSeconds."},
+    {"key":"runtime.traffic.minimumGainSeconds","domain":"runtime","group":"traffic","name":"minimumGainSeconds","type":"double","default":0.5,"unit":"seconds","classification":"setting","description":"Route traffic arbitration minimumGainSeconds."},
+    {"key":"runtime.traffic.minimumGainRatio","domain":"runtime","group":"traffic","name":"minimumGainRatio","type":"double","default":0.1,"unit":"ratio","classification":"setting","description":"Route traffic arbitration minimumGainRatio."},
+    {"key":"runtime.traffic.forecastTimeStep","domain":"runtime","group":"traffic","name":"forecastTimeStep","type":"float","default":0.05,"unit":"seconds","classification":"setting","description":"Route traffic arbitration forecastTimeStep."},
+    {"key":"runtime.traffic.maximumForecastSteps","domain":"runtime","group":"traffic","name":"maximumForecastSteps","type":"uint64","default":4096,"unit":"count","classification":"setting","description":"Route traffic arbitration maximumForecastSteps."},
 
     {"key":"runtime.residency.predictionSeconds","domain":"runtime","group":"residency","name":"predictionSeconds","type":"float","default":0.0,"unit":"seconds","classification":"setting","description":"Opt-in shared terrain residency predictionSeconds."},
     {"key":"runtime.residency.retentionDistance","domain":"runtime","group":"residency","name":"retentionDistance","type":"float","default":0.0,"unit":"policy","classification":"setting","description":"Opt-in shared terrain residency retentionDistance."},

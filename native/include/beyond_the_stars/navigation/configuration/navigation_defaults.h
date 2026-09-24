@@ -11,6 +11,16 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace runtime::traffic {
+inline constexpr bool enabled = BTS_CONFIG_RUNTIME_TRAFFIC_ENABLED != 0;
+inline constexpr double intervalSeconds = BTS_CONFIG_RUNTIME_TRAFFIC_INTERVAL_SECONDS;
+inline constexpr double cooldownSeconds = BTS_CONFIG_RUNTIME_TRAFFIC_COOLDOWN_SECONDS;
+inline constexpr double minimumGainSeconds = BTS_CONFIG_RUNTIME_TRAFFIC_MINIMUM_GAIN_SECONDS;
+inline constexpr double minimumGainRatio = BTS_CONFIG_RUNTIME_TRAFFIC_MINIMUM_GAIN_RATIO;
+inline constexpr float forecastTimeStep = BTS_CONFIG_RUNTIME_TRAFFIC_FORECAST_TIME_STEP;
+inline constexpr std::uint64_t maximumForecastSteps = BTS_CONFIG_RUNTIME_TRAFFIC_MAXIMUM_FORECAST_STEPS;
+} // namespace runtime::traffic
+
 namespace runtime::residency {
 inline constexpr float predictionSeconds = BTS_CONFIG_RUNTIME_RESIDENCY_PREDICTION_SECONDS;
 inline constexpr float retentionDistance = BTS_CONFIG_RUNTIME_RESIDENCY_RETENTION_DISTANCE;

@@ -68,6 +68,10 @@ struct AgentRuntime {
     foundation_detail::AtomicSharedPtr<AsyncRequestState> asyncRequest{nullptr};
     bool pendingRepath{};
     std::uint64_t formationSlot{};
+    NavigationTrafficSettings trafficSettings;
+    NavigationTrafficResult trafficResult;
+    NavigationMoveRequestId trafficRequest{};
+    double trafficElapsed{}, trafficSinceSwitch{};
 };
 
 struct AgentBinding {

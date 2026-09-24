@@ -110,6 +110,9 @@ def _audit(source) -> dict:
         ("planning/coordination/navigation_reservations.h", "coordination", {
             "NavigationReservationSettings": ("ReservationConfig", "ReservationSetup", "ReservationSettings"),
         }, {}),
+        ("motion/control/navigation_traffic_arbitration.h", "engine", {
+            "NavigationTrafficSettings": ("TrafficConfig", "TrafficSetup", "TrafficSettings"),
+        }, {}),
         ("motion/control/navigation_motion_schedule.h", "coordination", {
             "NavigationMotionScheduleSettings": ("MotionScheduleConfig", "MotionScheduleSetup", "MotionScheduleSettings"),
         }, {}),
@@ -230,6 +233,7 @@ def _audit(source) -> dict:
             failures.append(f"SemanticArea.{field}: missing C field")
     configurations["NavAreaMetadata"] = {"java": "SemanticArea", "fields": sorted(area_fields)}
     for native_file, native_enum, java_enum, c_prefix, package in (
+        ("motion/control/navigation_traffic_arbitration.h", "NavigationTrafficDecision", "TrafficDecision", "BTS_TRAFFIC_", "engine"),
         ("engine/agents/navigation_navigator.h", "NavigationMoveState", "NavigationMoveState", "BTS_MOVE_", "navigator"),
         ("engine/agents/navigation_navigator.h", "NavigationMoveEventType", "NavigationMoveEventType", "BTS_MOVE_EVENT_", "navigator"),
         ("motion/trajectory/navigation_trajectory_tracker.h", "NavigationTrajectoryTrackingStatus", "TrajectoryTrackingStatus", "BTS_TRACKING_", "trajectory"),
@@ -238,8 +242,12 @@ def _audit(source) -> dict:
         ("planning/tactical/navigation_tactical_data_converter.h", "TacticalBuildStatus", "TacticalBuildStatus", "BTS_TACTICAL_", "tactical"),
         ("planning/tactical/navigation_tactical_reasoning.h", "VisibilityPreference", "VisibilityPreference", "BTS_VISIBILITY_", "tactical"),
     ):
-        native_statuses = re.findall(r"^\s+(\w+)\s*,?\s*$", block(
-            source(NATIVE / native_file), f"enum class {native_enum} {{", "};"), re.MULTILINE)
+        declaration = re.search(r"enum class " + native_enum + r"\s*(?::[^{}]+)?\{([^}]+)\}",
+                                source(NATIVE / native_file))
+        if not declaration:
+            failures.append(f"Missing native enum: {native_enum}")
+            continue
+        native_statuses = re.findall(r"^\s+(\w+)\s*,?\s*$", declaration[1], re.MULTILINE)
         expected_statuses = [re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper() for name in native_statuses]
         java_statuses = re.findall(r"^\s+([A-Z_]+)\s*[,;]?\s*$",
             source(JAVA / f"navigation/{package}/{java_enum}.java"), re.MULTILINE)

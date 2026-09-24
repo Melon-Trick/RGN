@@ -10,7 +10,6 @@
 #include <limits>
 #include <optional>
 #include <span>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -161,24 +160,17 @@ ServicePlanning::replanReservations(NavigationService& service,
         result.failedAgent = invalidAgent;
     if (result.status != PathStatus::success)
         return result;
-    static_assert(std::is_nothrow_move_assignable_v<MovementController>);
-    static_assert(std::is_nothrow_move_assignable_v<MultiDomainPathResult>);
-    static_assert(std::is_nothrow_move_assignable_v<std::optional<MotionPlan>>);
     for (auto& prepared : replacements) {
         auto& agent = *prepared.agent;
         if (prepared.controller) {
             if (prepared.newRequest)
                 agent.request = prepared.work.request;
-            agent.controller = std::move(*prepared.controller);
-            agent.route = std::move(prepared.work.route);
-            agent.plan = std::move(prepared.work.plan);
+            beyond_the_stars::NavigationService::Implementation::installContinuousRoute(
+                agent,
+                std::move(*prepared.controller),
+                std::move(prepared.work.route),
+                std::move(prepared.work.plan));
             agent.destination = prepared.work.query.goal;
-            agent.segmentIndex = agent.observedEdge = 0;
-            agent.observationSeconds = 0;
-            agent.observedProgress.reset();
-            agent.replanRequired = false;
-            agent.state = NavigationServiceState::followingPath;
-            agent.pathStatus = PathStatus::success;
         }
         agent.reservationRecoverable = false;
         agent.reservationResult = result.conflict;

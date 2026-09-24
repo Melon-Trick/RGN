@@ -22,7 +22,7 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.88. */
+/** Strongly typed downcalls for ABI 1.89. */
 public final class NativeFunctions {
     private final MethodHandle engineAgentCreateConfigured;
 
@@ -44,6 +44,16 @@ public final class NativeFunctions {
     private final MethodHandle engineReplanReservations;
     private final MethodHandle engineNavigateReservations;
     private final MethodHandle engineNavigateFormation;
+    private final MethodHandle engineSetTraffic;
+    private final MethodHandle engineGetTraffic;
+
+    public void engineSetTraffic(MemorySegment engine, MemorySegment agent, MemorySegment config) {
+        check(intCall(engineSetTraffic, engine, agent, config));
+    }
+
+    public void engineGetTraffic(MemorySegment engine, MemorySegment agent, MemorySegment output) {
+        check(intCall(engineGetTraffic, engine, agent, output));
+    }
 
     public void engineRecoverReservations(
             MemorySegment engine,
@@ -1550,7 +1560,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 88;
+    private static final int REQUIRED_ABI_MINOR = 89;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -2172,6 +2182,8 @@ public final class NativeFunctions {
                 ofInt(
                         ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG,
                         ADDRESS));
+        engineSetTraffic = bind(linker, dispatch, NativeAbi.Api.ENGINE_SET_TRAFFIC, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineGetTraffic = bind(linker, dispatch, NativeAbi.Api.ENGINE_GET_TRAFFIC, ofInt(ADDRESS, ADDRESS, ADDRESS));
         engineNavigateFormation = bind(
                 linker,
                 dispatch,

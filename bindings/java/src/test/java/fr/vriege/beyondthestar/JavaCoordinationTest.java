@@ -19,6 +19,7 @@ import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgentState;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
 import fr.vriege.beyondthestar.navigation.engine.NavigationReservationObservation;
+import fr.vriege.beyondthestar.navigation.engine.TrafficDecision;
 import fr.vriege.beyondthestar.navigation.movement.MovementCommand;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
@@ -115,6 +116,7 @@ final class JavaCoordinationTest {
 
     static void run() {
         var sdk = BeyondTheStars.loadDefault();
+        trafficArbitration(sdk);
         try (var table = sdk.reservations(s -> s.maximumAgents(2).maximumPoints(4))) {
             var left = List.of(new TimedPoint(new Vec3(-2, 0, 0), 0), new TimedPoint(new Vec3(-2, 0, 0), 4));
             var right = List.of(new TimedPoint(new Vec3(2, 0, 0), 0), new TimedPoint(new Vec3(2, 0, 0), 4));
@@ -280,6 +282,48 @@ final class JavaCoordinationTest {
             throw new AssertionError("closed handle accepted");
         } catch (IllegalStateException expected) {
             /* checked ownership */
+        }
+    }
+
+    private static void trafficArbitration(BeyondTheStars sdk) {
+        var bounds = new Bounds3(new Vec3(-12, -8, -3), new Vec3(12, 8, 3));
+        try (var volume = sdk.createVolume(VolumeConfig.defaults(bounds, .5F));
+                var engine = sdk.createNavigationEngine(NavigationEngineConfig.defaults());
+                var traffic = sdk.congestion(
+                        s -> s.scope(CongestionScope.WORLD).blendFactor(1).maximumPenalty(100));
+                var agent = engine.agent(s -> s.flight()
+                        .radius(.2F)
+                        .height(.4F)
+                        .speed(4)
+                        .traffic(t -> t.enabled(true)
+                                .intervalSeconds(.03125)
+                                .cooldownSeconds(2)
+                                .minimumGainSeconds(.1)
+                                .minimumGainRatio(.01)
+                                .forecastTimeStep(.03125F)
+                                .maximumForecastSteps(2048)))) {
+            engine.addVolume(volume);
+            traffic.advance(new TrajectoryConstraintStamp(NavigationDomains.VOLUME, 91, 1), 0);
+            engine.congestion(traffic);
+            var start = new Vec3(-8, 0, 0);
+            agent.navigate(start, new Vec3(8, 0, 0));
+            check(agent.trafficStatus().decision() == TrafficDecision.DEFERRED, "no fabricated comparison");
+            traffic.observe(1, new Bounds3(new Vec3(-3, -1, -3), new Vec3(3, 1, 3)), 30);
+            var frame = agent.update(MovementState.stationaryAt(start), .03125F);
+            var result = agent.trafficStatus();
+            check(
+                    result.decision() == TrafficDecision.REPLACED
+                            && result.status() == PathResultStatus.SUCCESS
+                            && result.candidateSeconds() < result.currentSeconds()
+                            && result.forecastSteps() > 0,
+                    "native scored traffic replacement through Java");
+            check(frame.state() == NavigationEngineAgentState.MOVING, "replacement keeps movement active");
+            agent.traffic(t -> t.enabled(true).intervalSeconds(.03125).maximumForecastSteps(1));
+            frame = agent.update(MovementState.stationaryAt(start), .03125F);
+            check(
+                    agent.trafficStatus().status() == PathResultStatus.BUDGET_EXCEEDED
+                            && frame.state() == NavigationEngineAgentState.MOVING,
+                    "failed candidate preserves Java agent route");
         }
     }
 

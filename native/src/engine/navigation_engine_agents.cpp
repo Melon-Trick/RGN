@@ -4,6 +4,7 @@
 #include <beyond_the_stars/engine/navigation_engine_scheduler.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_state.h>
+#include <beyond_the_stars/engine/navigation_engine_traffic.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/session/service_planning.h>
@@ -407,6 +408,7 @@ NavigationEngineFrame NavigationEngine::update(NavigationEngineAgentHandle agent
         frame.message = "navigation scheduler at capacity; recovery pending";
         return frame;
     }
+    engine_detail::updateTraffic(*implementation_, *binding, state, deltaTime);
     NavigationServiceOutput output =
         implementation_->service.update(binding->serviceAgent, state, deltaTime);
     if ((output.replanRequired

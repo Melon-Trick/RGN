@@ -2,8 +2,38 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.88. */
+/** Canonical 64-bit memory contract for native ABI 1.89. */
 public final class NativeAbi {
+    public static final class TrafficSettings {
+        public static final int SIZE = 64;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long ENABLED = 8;
+        public static final long RESERVED = 12;
+        public static final long INTERVAL_SECONDS = 16;
+        public static final long COOLDOWN_SECONDS = 24;
+        public static final long MINIMUM_GAIN_SECONDS = 32;
+        public static final long MINIMUM_GAIN_RATIO = 40;
+        public static final long FORECAST_TIME_STEP = 48;
+        public static final long RESERVED2 = 52;
+        public static final long MAXIMUM_FORECAST_STEPS = 56;
+
+        private TrafficSettings() {}
+    }
+
+    public static final class TrafficInfo {
+        public static final int SIZE = 40;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long DECISION = 8;
+        public static final long STATUS = 12;
+        public static final long CURRENT_SECONDS = 16;
+        public static final long CANDIDATE_SECONDS = 24;
+        public static final long FORECAST_STEPS = 32;
+
+        private TrafficInfo() {}
+    }
+
     public static final class ReservationRecoverySettings {
         public static final int SIZE = 72;
         public static final long MAXIMUM_PRIORITY_ORDERS = 64;
@@ -1515,7 +1545,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3704;
+        public static final int NATIVE_API = 3720;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1861,6 +1891,8 @@ public final class NativeAbi {
         public static final long ENGINE_REPLAN_RESERVATIONS = 3680;
         public static final long ENGINE_NAVIGATE_RESERVATIONS = 3688;
         public static final long ENGINE_NAVIGATE_FORMATION = 3696;
+        public static final long ENGINE_SET_TRAFFIC = 3704;
+        public static final long ENGINE_GET_TRAFFIC = 3712;
         public static final long MAPF_CREATE = 3424;
         public static final long MAPF_DESTROY = 3432;
         public static final long MAPF_ADD = 3440;
@@ -3077,6 +3109,28 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_replan_reservations", Api.ENGINE_REPLAN_RESERVATIONS),
                 entry("BtsNativeApi.engine_navigate_reservations", Api.ENGINE_NAVIGATE_RESERVATIONS),
                 entry("BtsNativeApi.engine_navigate_formation", Api.ENGINE_NAVIGATE_FORMATION),
+                entry("BtsTrafficSettings.size", TrafficSettings.SIZE),
+                entry("BtsTrafficSettings.struct_size", TrafficSettings.STRUCT_SIZE),
+                entry("BtsTrafficSettings.struct_version", TrafficSettings.STRUCT_VERSION),
+                entry("BtsTrafficSettings.enabled", TrafficSettings.ENABLED),
+                entry("BtsTrafficSettings.reserved", TrafficSettings.RESERVED),
+                entry("BtsTrafficSettings.interval_seconds", TrafficSettings.INTERVAL_SECONDS),
+                entry("BtsTrafficSettings.cooldown_seconds", TrafficSettings.COOLDOWN_SECONDS),
+                entry("BtsTrafficSettings.minimum_gain_seconds", TrafficSettings.MINIMUM_GAIN_SECONDS),
+                entry("BtsTrafficSettings.minimum_gain_ratio", TrafficSettings.MINIMUM_GAIN_RATIO),
+                entry("BtsTrafficSettings.forecast_time_step", TrafficSettings.FORECAST_TIME_STEP),
+                entry("BtsTrafficSettings.reserved2", TrafficSettings.RESERVED2),
+                entry("BtsTrafficSettings.maximum_forecast_steps", TrafficSettings.MAXIMUM_FORECAST_STEPS),
+                entry("BtsTrafficInfo.size", TrafficInfo.SIZE),
+                entry("BtsTrafficInfo.struct_size", TrafficInfo.STRUCT_SIZE),
+                entry("BtsTrafficInfo.struct_version", TrafficInfo.STRUCT_VERSION),
+                entry("BtsTrafficInfo.decision", TrafficInfo.DECISION),
+                entry("BtsTrafficInfo.status", TrafficInfo.STATUS),
+                entry("BtsTrafficInfo.current_seconds", TrafficInfo.CURRENT_SECONDS),
+                entry("BtsTrafficInfo.candidate_seconds", TrafficInfo.CANDIDATE_SECONDS),
+                entry("BtsTrafficInfo.forecast_steps", TrafficInfo.FORECAST_STEPS),
+                entry("BtsNativeApi.engine_set_traffic", Api.ENGINE_SET_TRAFFIC),
+                entry("BtsNativeApi.engine_get_traffic", Api.ENGINE_GET_TRAFFIC),
                 entry("BtsNativeApi.movement_set_braking", Api.MOVEMENT_SET_BRAKING),
                 entry("BtsNativeApi.movement_get_braking", Api.MOVEMENT_GET_BRAKING),
                 entry("BtsReservationRecoverySettings.size", ReservationRecoverySettings.SIZE),

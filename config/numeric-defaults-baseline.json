@@ -23,6 +23,8 @@
   "native/include/beyond_the_stars/native_api.h: #define BTS_RESERVATION_INFO_INIT {sizeof(BtsReservationInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: #define BTS_RESERVATION_SAMPLE_INIT {sizeof(BtsReservationSample), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, {0, 0, 0}, {0, 0, 0}, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: #define BTS_RESOLUTION_INFO_INIT {sizeof(BtsResolutionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0}",
+  "native/include/beyond_the_stars/native_api.h: #define BTS_TRAFFIC_INFO_INIT {sizeof(BtsTrafficInfo), BTS_NATIVE_STRUCT_VERSION_1, BTS_TRAFFIC_DEFERRED, BTS_PATH_SUCCESS, 0, 0, 0}",
+  "native/include/beyond_the_stars/native_api.h: #define BTS_TRAFFIC_SETTINGS_INIT {sizeof(BtsTrafficSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_RUNTIME_TRAFFIC_ENABLED, 0, BTS_CONFIG_RUNTIME_TRAFFIC_INTERVAL_SECONDS, BTS_CONFIG_RUNTIME_TRAFFIC_COOLDOWN_SECONDS, BTS_CONFIG_RUNTIME_TRAFFIC_MINIMUM_GAIN_SECONDS, BTS_CONFIG_RUNTIME_TRAFFIC_MINIMUM_GAIN_RATIO, BTS_CONFIG_RUNTIME_TRAFFIC_FORECAST_TIME_STEP, 0, BTS_CONFIG_RUNTIME_TRAFFIC_MAXIMUM_FORECAST_STEPS}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsErrorInfo), BTS_NATIVE_STRUCT_VERSION_1, BTS_NAVIGATION_SUCCESS, {0}}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsGroundDebugLink), BTS_NATIVE_STRUCT_VERSION_1, {0, 0, 0}, {0, 0, 0}, 0, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsGroundStreamingUpdate), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}",

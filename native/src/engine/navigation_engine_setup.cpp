@@ -31,6 +31,10 @@ std::optional<NavigationEngineAgentHandle>
 NavigationEngine::agent(const std::function<void(NavigationAgentSetup&)>& configure) {
     auto setup = configured(configure);
     const auto agent = createAgent(setup.value_);
+    if (agent && !setTrafficSettings(*agent, setup.traffic_)) {
+        static_cast<void>(destroyAgent(*agent));
+        return std::nullopt;
+    }
     if (agent && setup.reservationExecution_
         && !setReservationExecution(*agent, std::move(setup.reservationExecution_))) {
         static_cast<void>(destroyAgent(*agent));

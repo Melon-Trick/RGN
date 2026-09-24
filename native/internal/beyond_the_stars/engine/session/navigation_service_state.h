@@ -20,6 +20,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -125,6 +126,26 @@ struct NavigationService::Implementation {
         agent.observationSeconds = 0;
         agent.replanRequired = false;
         agent.observedProgress.reset();
+        agent.message.clear();
+    }
+
+    /// Publication after candidate validation/admission. Preserve request identity and host state.
+    static void installContinuousRoute(Agent& agent,
+                                       MovementController controller,
+                                       MultiDomainPathResult route,
+                                       std::optional<MotionPlan> plan) noexcept {
+        static_assert(std::is_nothrow_move_assignable_v<MovementController>);
+        static_assert(std::is_nothrow_move_assignable_v<MultiDomainPathResult>);
+        static_assert(std::is_nothrow_move_assignable_v<std::optional<MotionPlan>>);
+        agent.controller = std::move(controller);
+        agent.route = std::move(route);
+        agent.plan = std::move(plan);
+        agent.segmentIndex = agent.observedEdge = 0;
+        agent.observationSeconds = 0;
+        agent.observedProgress.reset();
+        agent.replanRequired = false;
+        agent.state = NavigationServiceState::followingPath;
+        agent.pathStatus = PathStatus::success;
         agent.message.clear();
     }
 

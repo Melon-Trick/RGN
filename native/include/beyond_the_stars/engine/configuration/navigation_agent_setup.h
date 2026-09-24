@@ -3,6 +3,7 @@
 #include <beyond_the_stars/engine/configuration/route_preferences_setup.h>
 #include <beyond_the_stars/engine/configuration/smoothing_setup.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
+#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
 
 #include <functional>
 #include <optional>
@@ -12,6 +13,16 @@ namespace beyond_the_stars {
 /// Callback-local values; existing engine operations own validation and publication.
 class NavigationAgentSetup final {
 public:
+    NavigationAgentSetup& traffic(NavigationTrafficSettings value) {
+        traffic_ = value;
+        return *this;
+    }
+    template <class Configure>
+        requires std::invocable<Configure, NavigationTrafficSettings&>
+    NavigationAgentSetup& traffic(Configure&& configure) {
+        std::invoke(std::forward<Configure>(configure), traffic_);
+        return *this;
+    }
     NavigationAgentSetup& reservations(NavigationReservationExecution value) {
         reservationExecution_ = std::move(value);
         return *this;
@@ -121,6 +132,7 @@ public:
 private:
     friend class NavigationEngine;
     NavigationAgentSettings value_{};
+    NavigationTrafficSettings traffic_;
     std::optional<NavigationReservationExecution> reservationExecution_;
 };
 } // namespace beyond_the_stars

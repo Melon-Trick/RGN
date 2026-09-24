@@ -210,6 +210,12 @@ public:
 
     [[nodiscard]] std::optional<NavigationEngineAgentHandle>
     createAgent(const NavigationAgentSettings& settings = {});
+    /// Opt-in bounded synchronous reconsideration during update(). Reserved/action routes report
+    /// unsupported; they require coordinated execution. Failed candidates preserve the live route.
+    bool setTrafficSettings(NavigationEngineAgentHandle agent,
+                            const NavigationTrafficSettings& settings);
+    [[nodiscard]] std::optional<NavigationTrafficResult>
+    trafficStatus(NavigationEngineAgentHandle agent) const;
     bool destroyAgent(NavigationEngineAgentHandle agent);
     /// Gate the ordinary controller against one reservation at the table's current time.
     /// Rejected commands publish no movement. The host must handle physical stopping/recovery;

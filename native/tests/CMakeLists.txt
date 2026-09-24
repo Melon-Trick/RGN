@@ -69,6 +69,8 @@ foreach(corpus dungeon undulating)
 endforeach()
 beyond_the_stars_native_test(beyond-the-stars.coordination coordination_tests.cpp "${PROJECT_BINARY_DIR}/coordination.csv")
 beyond_the_stars_native_test(beyond-the-stars.traffic-collection traffic_collection_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.traffic-arbitration traffic_arbitration_tests.cpp
+    "${PROJECT_BINARY_DIR}/traffic-arbitration.csv")
 beyond_the_stars_native_test(beyond-the-stars.reservation-batch reservation_batch_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.reservation-execution reservation_execution_tests.cpp
     "${PROJECT_BINARY_DIR}/reservation-execution.csv")

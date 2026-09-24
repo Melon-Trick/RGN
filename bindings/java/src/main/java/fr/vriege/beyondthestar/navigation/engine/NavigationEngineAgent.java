@@ -22,6 +22,27 @@ import java.util.function.Consumer;
 
 /** Stale-safe agent owned by one {@link NavigationEngine}. */
 public final class NavigationEngineAgent implements AutoCloseable {
+    /** Configure automatic traffic reconsideration.
+     * @param config arbitration limits
+     * @return this */
+    public NavigationEngineAgent traffic(TrafficConfig config) {
+        requireOpen();
+        engine.traffic(index, generation, Objects.requireNonNull(config));
+        return this;
+    }
+    /** Configure traffic reconsideration through a chain.
+     * @param configure settings
+     * @return this */
+    public NavigationEngineAgent traffic(Consumer<TrafficSetup> configure) {
+        return traffic(TrafficConfig.configure(configure));
+    }
+    /** Last completed comparison, independent of active navigation failure/success.
+     * @return diagnostics */
+    public TrafficResult trafficStatus() {
+        requireOpen();
+        return engine.trafficStatus(index, generation);
+    }
+
     /** Previews the installed native controller through physical rest, without changing it.
      * @param initial observed state
      * @param settings fixed-step preview configuration

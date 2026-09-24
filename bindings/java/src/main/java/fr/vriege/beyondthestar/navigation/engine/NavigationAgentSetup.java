@@ -14,6 +14,25 @@ import java.util.function.Consumer;
 
 /** Callback-local configuration. The owning API validates and publishes after the callback returns. */
 public final class NavigationAgentSetup {
+    private TrafficConfig traffic = TrafficConfig.defaults();
+
+    TrafficConfig traffic() {
+        return traffic;
+    }
+    /** Configure automatic traffic reconsideration.
+     * @param config arbitration limits
+     * @return this */
+    public NavigationAgentSetup traffic(TrafficConfig config) {
+        traffic = Objects.requireNonNull(config);
+        return this;
+    }
+    /** Configure traffic reconsideration through a chain.
+     * @param configure settings
+     * @return this */
+    public NavigationAgentSetup traffic(Consumer<TrafficSetup> configure) {
+        return traffic(TrafficConfig.configure(configure));
+    }
+
     private ReservationExecution reservationExecution;
     /** Attaches a reservation execution gate after native agent creation.
      * @param value complete binding
