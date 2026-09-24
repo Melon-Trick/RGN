@@ -1,0 +1,37 @@
+{
+  "beyond-the-stars.ground-motion-corpus": {
+    "arrived": 27,
+    "motion_refused": 0,
+    "unsupported": 7,
+    "initial_refused": 2,
+    "projected_arrivals": 4
+  },
+  "beyond-the-stars.ground-corpus.dungeon": {
+    "arrived": 23,
+    "motion_refused": 0,
+    "unsupported": 7,
+    "initial_refused": 2,
+    "projected_arrivals": 0
+  },
+  "beyond-the-stars.query-policy": {
+    "arrived": 28,
+    "motion_refused": 0,
+    "unsupported": 0,
+    "initial_refused": 8,
+    "projected_arrivals": 0
+  },
+  "beyond-the-stars.ground-corpus.undulating-walk": {
+    "arrived": 8,
+    "motion_refused": 0,
+    "unsupported": 16,
+    "initial_refused": 8,
+    "projected_arrivals": 0
+  },
+  "beyond-the-stars.ground-corpus.undulating-links": {
+    "arrived": 10,
+    "motion_refused": 0,
+    "unsupported": 12,
+    "initial_refused": 10,
+    "projected_arrivals": 0
+  }
+}

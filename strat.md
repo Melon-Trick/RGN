@@ -4715,3 +4715,16 @@ et trois comparatifs bornés passent. Les quatre clones d'imports Java et 157
 erreurs AST restent visibles. Les autres chemins, actions/modèles, arbitrage de
 congestion, adaptateurs fins, formations/CBS et GPU restent ouverts ; aucun ticket
 clos. [Preuves](test/benchmarks/reports/priority-orders-20260924/README.md).
+
+Lot PLAN-001 ABI 1.86 : prévision physique courte, bornée par agent en
+C++/C/Java/Studio. La même loi de commande est projetée sans publier ses curseurs ;
+un refus futur déclenche l'anticipation de courbure. Dungeon arrive dans les deux
+sens, avant/après édition, sans assouplir support, dynamique ou budgets Studio.
+Windows 206/206 puis 16/16 contrats ciblés après optimisation ; minimal 132/132,
+Java/publication, neuf unités clang-tidy et trois comparatifs bornés passent.
+Le corpus historique passe de 40 à 41 arrivées sur 96 : zéro refus pendant le
+suivi, mais 20 refus initiaux et 35 routes à transitions non exécutées demeurent.
+Les quatre clones d'imports Java et 157 erreurs AST restent visibles. Prochaine
+action : compléter les consommateurs de coordination, actions/modèles, arbitrage,
+adaptateurs fins, formations/CBS et GPU ; aucun ticket clos.
+[Preuves](test/benchmarks/reports/motion-prediction-20260924/README.md).

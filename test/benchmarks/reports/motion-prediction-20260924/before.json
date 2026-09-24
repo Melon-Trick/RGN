@@ -1,0 +1,29 @@
+{
+  "reference": "a5fd1d2b",
+  "command": [
+    "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\toolchains\\llvm-mingw-20260826-ucrt-aarch64\\bin\\clang++.exe",
+    "-std=c++20",
+    "-O3",
+    "-static",
+    "-DBEYONDTHESTARS_HAS_GROUND=1",
+    "-IC:\\Users\\vriegert\\v\\BeyondTheStars\\native\\include",
+    "-IC:\\Users\\vriegert\\v\\BeyondTheStars\\native\\internal",
+    "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\dungeon-motion\\reference-controller.cpp",
+    "C:\\Users\\vriegert\\v\\BeyondTheStars\\native\\tests\\ground_corpus_tests.cpp",
+    "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev\\native\\libbeyond_the_stars_native.a",
+    "-lpthread",
+    "-o",
+    "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\dungeon-motion\\required-before.exe"
+  ],
+  "run": [
+    "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\dungeon-motion\\required-before.exe",
+    "C:\\Users\\vriegert\\v\\BeyondTheStars\\test\\fixtures\\recast-v1.6.0\\dungeon.obj",
+    "12",
+    "walk",
+    "42",
+    "",
+    "--audit-motion"
+  ],
+  "exit": 1,
+  "output": "required physical regression refuses its full motion\n"
+}
