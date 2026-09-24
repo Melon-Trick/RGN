@@ -1,0 +1,37 @@
+{
+  "files": 1420,
+  "methods": 8167,
+  "files_with_parse_errors": 157,
+  "groups": {
+    "exact": {
+      "production/cpp/empty": 1,
+      "production/cpp/short": 131,
+      "production/java/empty": 1,
+      "production/java/short": 53,
+      "support/cpp/empty": 1,
+      "support/cpp/short": 4,
+      "verification/cpp/empty": 1,
+      "verification/cpp/short": 30,
+      "verification/cpp/substantial": 4,
+      "verification/java/empty": 1,
+      "verification/java/short": 3
+    },
+    "normalized": {
+      "production/cpp/empty": 1,
+      "production/cpp/short": 164,
+      "production/cpp/substantial": 52,
+      "production/java/empty": 1,
+      "production/java/short": 108,
+      "production/java/substantial": 68,
+      "support/cpp/empty": 1,
+      "support/cpp/short": 9,
+      "support/cpp/substantial": 1,
+      "verification/cpp/empty": 1,
+      "verification/cpp/short": 22,
+      "verification/cpp/substantial": 8,
+      "verification/java/empty": 1,
+      "verification/java/short": 4,
+      "verification/java/substantial": 4
+    }
+  }
+}

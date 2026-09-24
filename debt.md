@@ -1480,7 +1480,7 @@ Projection du tracker bornée avant conversion, quota de un sans division par z�
 La demande du 23 septembre étend aussi l'audit aux catalogues d'algorithmes.
 Steering, courbes, optimiseurs et sélection de recherche ont des unités séparées
 avec dispatch immuable commun ; Java conserve les IDs et appelle le natif.
-Restent les extractions identifiées des dispositions de formation, partitions
+Restent les extractions identifiées des partitions
 Ground, générateurs d'objets/programmes Studio et unités des modèles physiques.
 Voir [contrats, extension et inventaire](docs/algorithm_strategies.md). Ne pas
 clore cet axe sur la seule suppression de `switch` : budgets, validation et
@@ -1530,8 +1530,10 @@ LPA* inverse et les flow fields sont livrés sur le graphe de connectivité comm
 D* Lite à racine mobile est livré le 23 septembre. L'affectation autonome des
 cibles de formation peut désormais alimenter `navigateReservations` C++/C/Java
 (ABI 1.87) : 40 arrivées physiques et retargeting en mouvement validés, sans
-publication partielle. La matrice de coûts fins automatique, les alternatives
-d'affectation, les formes maintenues en déplacement et Studio restent ouverts ;
+publication partielle. La matrice fine automatique et les durées physiques sont raccordées par
+`navigateFormation` (ABI 1.88), avec capacités individuelles et publication atomique.
+Son coût mesuré de 86–106 s à 16 agents doit être optimisé ; alternatives
+d'affectation, formes maintenues en déplacement et Studio restent ouverts ;
 le backend GPU n'est pas livré. [Preuves](test/benchmarks/reports/group-navigation-20260924/README.md). CBS est
 livré comme service autonome grossier, avec les limites décrites ci-dessous. Theta*/Lazy Theta*,
 le funnel et le lissage ne remplacent pas une découpe géométrique dynamique.

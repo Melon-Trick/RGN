@@ -1,0 +1,14 @@
+{
+  "formation-layouts": {
+    "rows": 27,
+    "equal_without_timings": true
+  },
+  "formation-dungeon": {
+    "rows": 19,
+    "equal_without_timings": true
+  },
+  "formation-undulating": {
+    "rows": 14,
+    "equal_without_timings": true
+  }
+}

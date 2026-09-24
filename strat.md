@@ -4738,3 +4738,14 @@ physique restent deux contrats : une affectation géométrique n'est pas une pre
 de chemin accessible. Raccorder ensuite les coûts fins et les consommateurs
 Studio sans contourner cette transaction. [Contrat](docs/group_navigation.md),
 [validation](test/benchmarks/reports/group-navigation-20260924/README.md).
+
+### PLAN-001 — affectation par coûts physiques, ABI 1.88
+
+Partager les dispositions et l'affectation hongroise entre service autonome et
+Engine. Chaque paire admissible reçoit une route fine et la durée de son contrôleur ;
+projection hors de la place, corps trop grand ou mouvement non exécutable interdisent
+la paire. Révisions, quotas et annulation encadrent tout le calcul ; seule une
+admission globale réussie publie les objectifs. Les plans sélectionnés sont recalculés
+pour éviter de retenir N×M plans. Ce calcul exact est actuellement trop lent
+(86–106 s à 16 agents) : profiler avant optimisation, conserver les preuves physiques.
+[Validation et limites](test/benchmarks/reports/formation-routing-20260924/README.md).

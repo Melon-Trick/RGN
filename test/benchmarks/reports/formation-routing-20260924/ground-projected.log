@@ -1,0 +1,88 @@
+UpdateCTestConfiguration  from :C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/DartConfiguration.tcl
+Parse Config file:C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/DartConfiguration.tcl
+Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 126
+    Start 126: beyond-the-stars.ground-motion-corpus
+
+126: Test command: C:\Users\vriegert\v\BeyondTheStars\build\Windows\native-dev\native\tests\beyond-the-stars.ground-corpus.exe "C:/Users/vriegert/v/BeyondTheStars/test/fixtures/recast-v1.6.0/dungeon.obj" "12" "walk" "42" "" "--audit-motion"
+126: Working Directory: C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/tests
+126: Test timeout computed to be: 120
+126: reserved_group_goals=admitted
+126: formation_projection_distance=0.466667
+126: reserved_fine_formation=admitted cost=9.03125
+126: reservation_gate=accepted reserved_replan_steps=257
+126: reserved_group_goals=admitted
+126: formation_projection_distance=9.67658e-07
+126: reserved_fine_formation=admitted cost=9.125
+126: reservation_gate=accepted reserved_replan_steps=260
+126: projected_motion_arrivals=2 phase=0
+126: reservation_gate=accepted reserved_replan_steps=82
+126: reservation_gate=accepted reserved_replan_steps=83
+126: reservation_gate=accepted reserved_replan_steps=253
+126: reservation_gate=accepted reserved_replan_steps=250
+126: reservation_gate=accepted reserved_replan_steps=4220
+126: reservation_gate=accepted reserved_replan_steps=4214
+126: reservation_gate=accepted reserved_replan_steps=748
+126: reservation_gate=accepted reserved_replan_steps=739
+126: congestion_arrivals=8
+126: observation_routes=8
+126: reservation_gate=accepted reserved_replan_steps=82
+126: reservation_gate=accepted reserved_replan_steps=82
+126: reservation_gate=accepted reserved_replan_steps=252
+126: reservation_gate=unsupported_route
+126: reservation_gate=unsupported_route
+126: reservation_gate=unsupported_route
+126: reservation_gate=unsupported_route
+126: reservation_gate=unsupported_route
+126: congestion_arrivals=8
+126: observation_routes=8
+126: mesh=C:/Users/vriegert/v/BeyondTheStars/test/fixtures/recast-v1.6.0/dungeon.obj phase=0 links=0 seed=42 triangles=10133 removed=0 tiles=24 rebuilt=26 queries=24 reference_success=20 lost_routes=0 extra_routes=0 action_differences=0 malformed_routes=0 unsupported_origins=0 checked_points=6065 unsupported_points=2 query_errors=0 max_length_ratio=1.02846
+126: reserved_group_goals=admitted
+126: formation_projection_distance=0.466667
+126: reserved_fine_formation=admitted cost=9.03125
+126: reservation_gate=accepted reserved_replan_steps=257
+126: reserved_group_goals=admitted
+126: formation_projection_distance=9.67658e-07
+126: reserved_fine_formation=admitted cost=9.125
+126: reservation_gate=accepted reserved_replan_steps=260
+126: projected_motion_arrivals=2 phase=1
+126: reservation_gate=accepted reserved_replan_steps=82
+126: reservation_gate=accepted reserved_replan_steps=83
+126: reservation_gate=accepted reserved_replan_steps=173
+126: reservation_gate=accepted reserved_replan_steps=180
+126: reservation_gate=accepted reserved_replan_steps=36
+126: reservation_gate=accepted reserved_replan_steps=36
+126: reservation_gate=accepted reserved_replan_steps=257
+126: reservation_gate=baseline_motion_refused
+126: congestion_arrivals=8
+126: observation_routes=8
+126: reservation_gate=accepted reserved_replan_steps=82
+126: reservation_gate=accepted reserved_replan_steps=82
+126: reservation_gate=baseline_motion_refused
+126: reservation_gate=accepted reserved_replan_steps=179
+126: reservation_gate=accepted reserved_replan_steps=37
+126: reservation_gate=accepted reserved_replan_steps=40
+126: reservation_gate=unsupported_route
+126: reservation_gate=unsupported_route
+126: congestion_arrivals=8
+126: observation_routes=8
+126: mesh=C:/Users/vriegert/v/BeyondTheStars/test/fixtures/recast-v1.6.0/dungeon.obj phase=1 links=0 seed=42 triangles=10078 removed=55 tiles=23 rebuilt=4 queries=24 reference_success=8 lost_routes=0 extra_routes=0 action_differences=0 malformed_routes=0 unsupported_origins=0 checked_points=780 unsupported_points=0 query_errors=0 max_length_ratio=1.02846
+1/1 Test #126: beyond-the-stars.ground-motion-corpus ...   Passed    2.45 sec
+
+The following tests passed:
+	beyond-the-stars.ground-motion-corpus
+
+100% tests passed out of 1
+
+Label Time Summary:
+corpus    =   2.45 sec*proc (1 test)
+ground    =   2.45 sec*proc (1 test)
+motion    =   2.45 sec*proc (1 test)
+
+Total Test time (real) =   2.48 sec

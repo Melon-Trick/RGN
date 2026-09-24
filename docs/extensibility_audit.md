@@ -1,6 +1,6 @@
 # Extensibilité transversale — ARCH-001
 
-État du 24 septembre 2026, ABI 1.81 : **454 fonctions C**, **42 familles de
+État du 24 septembre 2026, ABI 1.88 : **459 fonctions C**, **43 familles de
 configuration**. Les migrations et ports recensés ci-dessous sont livrés ;
 ARCH-001 est réouvert pour les nouveaux consommateurs de coordination Engine/Studio.
 Les clôtures précédentes conservent leurs preuves. Ce bilan décrit le périmètre audité,
@@ -9,8 +9,8 @@ Le nombre de fonctions ne remplace pas les contrats comportementaux.
 
 L'[audit des catalogues d'algorithmes](algorithm_strategies.md) distingue les
 implémentations, le dispatch et les conversions d'ABI. Steering, courbes,
-optimiseurs et recherche Volume utilisent désormais des stratégies séparées ;
-les extractions formation/Ground/Studio/modèles identifiées restent sous ARCH-001.
+optimiseurs, dispositions de formation et recherche Volume utilisent des stratégies séparées ;
+les extractions Ground/Studio/modèles identifiées restent sous ARCH-001.
 
 PLAN-001 ajoute les [lots natifs de chemins](path_batches.md) sur provider retenu,
 avec quotas, workers, annulation et résultats ordonnés C++/C/Java. Le port standalone
@@ -165,8 +165,10 @@ Disposition et affectation sont autonomes, avec repère commun, statuts partagé
 annulation et sérialisation des jobs mutualisées avec CBS. C++/C ABI 1.74/Java
 exposent neuf réglages, agents, slots, matrice de coûts et copie des résultats.
 Parité : 443 fonctions et 38 configurations. Les corps aux cibles sont vérifiés ;
-chemins fins, largeur terrain, exécution, contrôles/persistance/rapports/vues
-Engine/Studio restent ouverts sous ARCH-001. [Contrat](formations.md).
+`navigateFormation` ajoute les coûts fins et prévisions physiques Engine C++/C/Java
+(ABI 1.88), avec admission atomique. Coût N×M encore trop élevé à 16 agents ;
+largeur terrain, alternatives, forme en mouvement et consommateurs Studio restent
+ouverts. [Contrat](group_navigation.md), [preuves](../test/benchmarks/reports/formation-routing-20260924/README.md).
 
 ### Congestion Engine — 23 septembre 2026
 
