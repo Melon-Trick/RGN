@@ -61,6 +61,7 @@ public final class NavigationDefaults {
         }
 
         public static final class Controller {
+            public static final long MAXIMUM_PREDICTION_STEPS = 32L;
             public static final float WAYPOINT_TOLERANCE = 0.25F;
             public static final float LOOK_AHEAD_DISTANCE = 2.0F;
             public static final float SLOWDOWN_DISTANCE = 2.0F;

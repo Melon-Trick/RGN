@@ -10,6 +10,7 @@
 #include <optional>
 #include <utility>
 
+#include "beyond_the_stars/motion/trajectory/smoothing_mode.h"
 #include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
 
 namespace beyond_the_stars::ffi_detail {
@@ -142,6 +143,15 @@ convertMovementSettings(const BtsMovementControllerSettings* settings) noexcept 
             return std::nullopt;
         if (settings->custom_smoothing)
             converted.motionPlan.smoothing.strategy = settings->custom_smoothing->value;
+    }
+    if (settings->struct_size > offsetof(BtsMovementControllerSettings, maximum_prediction_steps)) {
+        if (!hasField(settings,
+                      offsetof(BtsMovementControllerSettings, maximum_prediction_steps),
+                      sizeof(settings->maximum_prediction_steps))
+            || settings->maximum_prediction_steps > std::numeric_limits<std::size_t>::max())
+            return std::nullopt;
+        converted.maximumPredictionSteps =
+            static_cast<std::size_t>(settings->maximum_prediction_steps);
     }
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }

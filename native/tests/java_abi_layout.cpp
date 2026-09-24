@@ -1525,6 +1525,8 @@ int main(int argumentCount, char** arguments) {
     emit("BtsMovementControllerSettings.size",
          abi17 ? offsetof(BtsMovementControllerSettings, minimum_progress_distance)
                : sizeof(BtsMovementControllerSettings));
+    if (!abi17)
+        BTS_EMIT_OFFSET(BtsMovementControllerSettings, maximum_prediction_steps);
     BTS_EMIT_OFFSET(BtsMovementControllerSettings, waypoint_tolerance);
     BTS_EMIT_OFFSET(BtsMovementControllerSettings, look_ahead_distance);
     BTS_EMIT_OFFSET(BtsMovementControllerSettings, slowdown_distance);

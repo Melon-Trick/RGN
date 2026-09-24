@@ -14,6 +14,7 @@ import java.util.Objects;
  * @param stallTimeoutSeconds duration without accepted progress before reporting a stall
  * @param maximumProgressSampleSeconds largest uninterrupted observation interval; longer host gaps
  *     establish a fresh baseline
+ * @param maximumPredictionSteps bounded physical forecast steps; zero disables anticipation
  * @param motionPlan policy used by the Engine when building and following its active Ground plan
  */
 public record MovementControllerConfig(
@@ -23,7 +24,8 @@ public record MovementControllerConfig(
         float minimumProgressDistance,
         float stallTimeoutSeconds,
         float maximumProgressSampleSeconds,
-        MotionPlanConfig motionPlan) {
+        MotionPlanConfig motionPlan,
+        long maximumPredictionSteps) {
     /**
      * Validates follower distances and progress timing policy.
      *
@@ -31,6 +33,9 @@ public record MovementControllerConfig(
      */
     public MovementControllerConfig {
         Objects.requireNonNull(motionPlan, "motionPlan");
+        if (maximumPredictionSteps < 0) {
+            throw new IllegalArgumentException("maximumPredictionSteps must not be negative");
+        }
         if (!Float.isFinite(waypointTolerance) || waypointTolerance < 0.0F) {
             throw new IllegalArgumentException("waypointTolerance must not be negative");
         }
@@ -49,6 +54,52 @@ public record MovementControllerConfig(
         if (!Float.isFinite(maximumProgressSampleSeconds) || !(maximumProgressSampleSeconds > 0.0F)) {
             throw new IllegalArgumentException("maximumProgressSampleSeconds must be positive");
         }
+    }
+
+    /**
+     * Creates a controller with the default physical forecast budget.
+     * @param waypointTolerance arrival tolerance
+     * @param lookAheadDistance steering distance
+     * @param slowdownDistance arrival braking distance
+     * @param minimumProgressDistance progress threshold
+     * @param stallTimeoutSeconds stall observation time
+     * @param maximumProgressSampleSeconds observation gap limit
+     * @param motionPlan motion planning policy
+     */
+    public MovementControllerConfig(
+            float waypointTolerance,
+            float lookAheadDistance,
+            float slowdownDistance,
+            float minimumProgressDistance,
+            float stallTimeoutSeconds,
+            float maximumProgressSampleSeconds,
+            MotionPlanConfig motionPlan) {
+        this(
+                waypointTolerance,
+                lookAheadDistance,
+                slowdownDistance,
+                minimumProgressDistance,
+                stallTimeoutSeconds,
+                maximumProgressSampleSeconds,
+                motionPlan,
+                NavigationDefaults.Runtime.Controller.MAXIMUM_PREDICTION_STEPS);
+    }
+
+    /**
+     * Sets the physical forecast work budget, preserving other controller settings.
+     * @param value maximum predicted steps; zero disables
+     * @return configured immutable policy
+     */
+    public MovementControllerConfig predictionSteps(long value) {
+        return new MovementControllerConfig(
+                waypointTolerance,
+                lookAheadDistance,
+                slowdownDistance,
+                minimumProgressDistance,
+                stallTimeoutSeconds,
+                maximumProgressSampleSeconds,
+                motionPlan,
+                value);
     }
 
     /**
@@ -90,7 +141,8 @@ public record MovementControllerConfig(
                 minimumProgressDistance,
                 stallTimeoutSeconds,
                 maximumProgressSampleSeconds,
-                value);
+                value,
+                maximumPredictionSteps);
     }
 
     /**

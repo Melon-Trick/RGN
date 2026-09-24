@@ -423,7 +423,14 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
         COMMAND beyond-the-stars.ground-corpus
             "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj" 64)
     set_tests_properties(beyond-the-stars.ground-corpus.dungeon PROPERTIES
-        LABELS "corpus;ground" TIMEOUT 600)
+            LABELS "corpus;ground" TIMEOUT 600)
+    # Seed 42, pair 11 descends into a tight rounded bend. Both directions start on the
+    # projected navigation surface; original off-support input refusals remain in ground-corpus.
+    add_test(NAME beyond-the-stars.ground-motion-corpus
+        COMMAND beyond-the-stars.ground-corpus
+            "${recast_corpus}/dungeon.obj" 12 walk 42 "" --audit-motion)
+    set_tests_properties(beyond-the-stars.ground-motion-corpus PROPERTIES
+        LABELS "corpus;ground;motion" TIMEOUT 120)
     # Seed 42, pair 13 starts on a nonplanar polygon boundary. The previous funnel height
     # caused an artificial vertical discontinuity; keep both traversal modes in regression.
     foreach(mode walk links)

@@ -20,10 +20,13 @@ inline void verifyReservationExecution(beyond_the_stars::NavigationEngine& engin
                                        beyond_the_stars::NavigationEngineAgentHandle agent,
                                        beyond_the_stars::Vec3 start,
                                        beyond_the_stars::Vec3 goal,
-                                       const beyond_the_stars::NavigationRequestSettings& query) {
+                                       const beyond_the_stars::NavigationRequestSettings& query,
+                                       bool requireArrival = false) {
     using namespace beyond_the_stars;
     const auto plan = engine.motionPlan(agent);
     if (!plan || plan->segmentCount() != 1 || plan->departure(0)) {
+        if (requireArrival)
+            throw std::runtime_error("required physical regression has no continuous route");
         std::cout << "reservation_gate=unsupported_route\n";
         return;
     }
@@ -32,6 +35,8 @@ inline void verifyReservationExecution(beyond_the_stars::NavigationEngine& engin
     constexpr float dt = .03125F;
     const auto reference = engine.update(agent, state, dt);
     if (!reference.movement.valid) {
+        if (requireArrival)
+            throw std::runtime_error("required physical regression refuses its first step");
         std::cout << "reservation_gate=baseline_motion_refused\n";
         return;
     }
@@ -73,6 +78,8 @@ inline void verifyReservationExecution(beyond_the_stars::NavigationEngine& engin
         // Do not report it as a physical arrival or delete the reachable geometric query.
         if (baselinePreview.status == PathStatus::noPath && replan.status == PathStatus::noPath
             && table->sample(1, 1, static_cast<double>(dt)).position == oldAllocation.position) {
+            if (requireArrival)
+                throw std::runtime_error("required physical regression refuses its full motion");
             std::cout << "reserved_replan=physical_refusal baseline_steps=" << baselinePreview.steps
                       << " start=" << start.x << ',' << start.y << ',' << start.z
                       << " goal=" << goal.x << ',' << goal.y << ',' << goal.z << '\n';
@@ -109,7 +116,8 @@ inline void verifyReservationExecution(beyond_the_stars::NavigationEngine& engin
 inline bool verifyCongestion(const beyond_the_stars::INavigationProvider& provider,
                              beyond_the_stars::Vec3 start,
                              beyond_the_stars::Vec3 goal,
-                             const CongestionEvidence& evidence = {}) {
+                             const CongestionEvidence& evidence = {},
+                             bool requireProjectedArrival = false) {
     using namespace beyond_the_stars;
     TrajectoryConstraintStamp stamp;
     auto identity = std::make_shared<NavigationQueryCallbacks>();
@@ -198,7 +206,15 @@ inline bool verifyCongestion(const beyond_the_stars::INavigationProvider& provid
     const auto expired = provider.findPath(start, goal, options);
     if (!expired || expired.path.cost != reference.path.cost)
         throw std::runtime_error("expired observations restore baseline routing cost");
-    verifyReservationExecution(engine, *agent, start, goal, query);
+    if (requireProjectedArrival && (!actualRoute || actualRoute->path.points.empty()))
+        throw std::runtime_error("required physical regression has no projected start");
+    verifyReservationExecution(engine,
+                               *agent,
+                               requireProjectedArrival ? actualRoute->path.points.front().position
+                                                       : start,
+                               goal,
+                               query,
+                               requireProjectedArrival);
     return true;
 }
 } // namespace coordination_test

@@ -1,3 +1,4 @@
+#include <beyond_the_stars/motion/control/command_application.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -45,11 +46,7 @@ NavigationMotionSchedule buildMotionSchedule(const MovementController& source,
             result.status = PathStatus::noPath;
             return result;
         }
-        state.position += command.desiredVelocity * settings.timeStep;
-        state.velocity = command.desiredVelocity;
-        state.acceleration = command.desiredAcceleration;
-        state.forward = command.desiredForward;
-        state.up = command.desiredUp;
+        motion_detail::applyCommand(state, command, settings.timeStep);
         const double seconds =
             settings.startSeconds
             + static_cast<double>(result.steps) * static_cast<double>(settings.timeStep);

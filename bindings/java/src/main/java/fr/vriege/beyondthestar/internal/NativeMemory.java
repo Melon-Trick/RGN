@@ -359,6 +359,7 @@ public final class NativeMemory {
     }
 
     public static void writeControllerConfig(MemorySegment target, MovementControllerConfig config) {
+        target.set(JAVA_LONG, NativeAbi.ControllerConfig.MAXIMUM_PREDICTION_STEPS, config.maximumPredictionSteps());
         target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.WAYPOINT_TOLERANCE, config.waypointTolerance());
         target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.LOOK_AHEAD_DISTANCE, config.lookAheadDistance());
         target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.SLOWDOWN_DISTANCE, config.slowdownDistance());

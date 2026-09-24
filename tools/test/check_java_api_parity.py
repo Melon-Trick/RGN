@@ -187,6 +187,24 @@ def _audit(source) -> dict:
         if not re.search(r"\breservations\s*\(", setup):
             failures.append("Agent setup missing reservation execution setter")
     configurations["NavigationReservationExecution"] = {"java": "ReservationExecution", "fields": sorted(execution_fields)}
+    controller = block(source(NATIVE / "motion/control/movement_controller.h"),
+                       "struct MovementControllerSettings {", "MovementControllerSettings&")
+    controller_fields = set(re.findall(r"^\s*[\w:<>]+\s+(\w+)\s*\{", controller, re.MULTILINE))
+    controller_fields.discard("progress")
+    controller_fields |= {"minimumProgressDistance", "stallTimeoutSeconds", "maximumProgressSampleSeconds"}
+    java_controller = source(JAVA / "navigation/movement/MovementControllerConfig.java")
+    components = block(java_controller, "public record MovementControllerConfig(", ")")
+    if controller_fields != set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", components)):
+        failures.append("Controller configuration differs across C++/Java")
+    c_controller = block(header, "typedef struct BtsMovementControllerSettings {", "} BtsMovementControllerSettings;")
+    for field in controller_fields:
+        snake = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower()
+        if not re.search(r"\b" + snake + r"\s*;", c_controller):
+            failures.append(f"Controller configuration missing C field: {field}")
+    for setup in (source(NATIVE / "motion/control/movement_controller.h"), executable_java(java_controller)):
+        if not re.search(r"\bpredictionSteps\s*\(", setup):
+            failures.append("Controller configuration missing prediction setter")
+    configurations["MovementControllerSettings"] = {"java": "MovementControllerConfig", "fields": sorted(controller_fields)}
     semantic_header = source(NATIVE / "planning/semantic/navigation_semantic.h")
     native_semantics = re.findall(r"^\s+(\w+),?$", block(semantic_header, "enum class NavSemantic : std::uint8_t {", "};"), re.MULTILINE)
     java_semantics = re.findall(r"^\s+([A-Z_]+)[,;]", source(JAVA / "navigation/world/SemanticKind.java"), re.MULTILINE)

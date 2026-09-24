@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 85,
+    BTS_NATIVE_ABI_VERSION_MINOR = 86,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -821,6 +821,8 @@ typedef struct BtsMovementControllerSettings {
     BtsMotionPlanSettings motion_plan;
     /** ABI 1.38 optional tail; retained by the created controller/agent. */
     const BtsSmoothingStrategy* custom_smoothing;
+    /** ABI 1.86: bounded physical forecast; zero disables, omitted tail uses native default. */
+    uint64_t maximum_prediction_steps;
 } BtsMovementControllerSettings;
 
 typedef int32_t BtsNavigationProgressStatus;
@@ -1478,7 +1480,7 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      BTS_CONFIG_RUNTIME_CONTROLLER_MINIMUM_PROGRESS_DISTANCE,                                      \
      BTS_CONFIG_RUNTIME_CONTROLLER_STALL_TIMEOUT_SECONDS,                                          \
      BTS_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PROGRESS_SAMPLE_SECONDS,                                \
-     BTS_MOTION_PLAN_SETTINGS_INIT, NULL}
+     BTS_MOTION_PLAN_SETTINGS_INIT, NULL, BTS_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PREDICTION_STEPS}
 #define BTS_MOVEMENT_PROGRESS_INIT                                                                 \
     {sizeof(BtsMovementProgress), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, BTS_NAVIGATION_PROGRESSING}
 #define BTS_MOVEMENT_STATE_INIT                                                                    \

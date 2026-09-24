@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.85. */
+/** Canonical 64-bit memory contract for native ABI 1.86. */
 public final class NativeAbi {
     public static final class ReservationRecoverySettings {
         public static final int SIZE = 72;
@@ -1544,7 +1544,7 @@ public final class NativeAbi {
         public static final int TRAJECTORY_INFO = 40;
         public static final int TRAJECTORY_SAMPLE = 64;
         public static final int MOTION_PLAN_CONFIG = 112;
-        public static final int CONTROLLER_CONFIG = 152;
+        public static final int CONTROLLER_CONFIG = 160;
         public static final int MOVEMENT_PROGRESS = 32;
         public static final int MOVEMENT_STATE = 72;
         public static final int MOVEMENT_COMMAND = 120;
@@ -2691,6 +2691,7 @@ public final class NativeAbi {
     }
 
     public static final class ControllerConfig {
+        public static final long MAXIMUM_PREDICTION_STEPS = 152;
         public static final long CUSTOM_SMOOTHING = 144;
         public static final long WAYPOINT_TOLERANCE = 8;
         public static final long LOOK_AHEAD_DISTANCE = 12;
@@ -4425,6 +4426,9 @@ public final class NativeAbi {
                 entry("BtsNavigationTrajectoryInfo.size", Size.TRAJECTORY_INFO),
                 entry("BtsNavigationTrajectorySample.size", Size.TRAJECTORY_SAMPLE),
                 entry("BtsMovementControllerSettings.size", Size.CONTROLLER_CONFIG),
+                entry(
+                        "BtsMovementControllerSettings.maximum_prediction_steps",
+                        ControllerConfig.MAXIMUM_PREDICTION_STEPS),
                 entry("BtsMotionPlanSettings.size", Size.MOTION_PLAN_CONFIG),
                 entry("BtsSteeringIntent.mode", SteeringIntent.MODE),
                 entry("BtsSteeringIntent.target", SteeringIntent.TARGET),

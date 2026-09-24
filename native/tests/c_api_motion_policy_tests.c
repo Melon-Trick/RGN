@@ -25,6 +25,20 @@ int main(void) {
     const BtsMovementControllerSettings defaults = BTS_MOVEMENT_CONTROLLER_SETTINGS_INIT;
     int ok = accepts(&defaults, 1);
     BtsMovementControllerSettings settings = defaults;
+    settings.maximum_prediction_steps = 0;
+    bts_test_accumulate(&ok, accepts(&settings, 1));
+    settings = defaults;
+    settings.struct_size =
+        (uint32_t)offsetof(BtsMovementControllerSettings, maximum_prediction_steps);
+    BtsMovementControllerSettings* previous =
+        bts_test_copy_prefix(&settings, sizeof(settings), settings.struct_size);
+    if (!previous)
+        return EXIT_FAILURE;
+    bts_test_accumulate(&ok, accepts(previous, 1));
+    free(previous);
+    settings.struct_size++;
+    bts_test_accumulate(&ok, accepts(&settings, 0));
+    settings = defaults;
     for (uint32_t mode = BTS_SMOOTHING_LINEAR;
          mode <= BTS_SMOOTHING_GRADIENT_DESCENT_NATURAL_SPLINE;
          ++mode) {

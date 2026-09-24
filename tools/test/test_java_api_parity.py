@@ -26,6 +26,9 @@ class ConfigurationParityTest(unittest.TestCase):
             ("ReservationRecoveryConfig.java", "float trackingMargin", "float missingMargin"),
             ("ReservationRecoverySetup.java", " agents(", " missingAgents("),
             ("navigation_reservation_recovery.h", "& points(", "& missingPoints("),
+            ("MovementControllerConfig.java", "long maximumPredictionSteps", "long missingPredictionSteps"),
+            ("movement_controller.h", "& predictionSteps(", "& missingPredictionSteps("),
+            ("native_api.h", "uint64_t maximum_prediction_steps;", "uint64_t missing_prediction_steps;"),
         )
         for filename, before, after in mutations:
             with self.subTest(filename=filename):

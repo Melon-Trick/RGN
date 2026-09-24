@@ -149,7 +149,8 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
                                          const MovementControllerSettings& settings,
                                          Vec3 position,
                                          Vec3 currentVelocity,
-                                         float deltaTime) {
+                                         float deltaTime,
+                                         bool anticipate) {
     NavigationDesiredMotion result;
     if (!trajectory.valid()
         || !motion_detail::steeringStartPermitted(
@@ -223,7 +224,7 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
         maximumSpeed =
             std::min(maximumSpeed, std::sqrt(agent.maximumAcceleration / target->curvature));
     if (smoothingOptimizer(settings.motionPlan.smoothing.mode) != SmoothingOptimizer::none
-        || result.remainingDistance <= settings.slowdownDistance) {
+        || result.remainingDistance <= settings.slowdownDistance || anticipate) {
         // Account for bends BEFORE the look-ahead target, with enough distance to brake.
         // A terminal look-ahead can already be on a straight final span while the body
         // is still crossing a bend. Finite-time arrival must not bypass that bend's cap.
@@ -365,7 +366,8 @@ void MovementController::clear() noexcept {
     progressMonitor_.reset();
 }
 
-MovementCommand MovementController::update(const MovementState& state, float deltaTime) {
+MovementCommand
+MovementController::updateStep(const MovementState& state, float deltaTime, bool anticipate) {
     MovementCommand result;
     if (!valid() || !state.valid() || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
         return result;
@@ -384,7 +386,8 @@ MovementCommand MovementController::update(const MovementState& state, float del
                                             settings_,
                                             state.position,
                                             state.velocity,
-                                            deltaTime)
+                                            deltaTime,
+                                            anticipate)
                          : follower_.follow(state.position,
                                             state.velocity,
                                             deltaTime,

@@ -23,6 +23,14 @@ struct MovementControllerSettings {
     float slowdownDistance{configuration::defaults::runtime::controller::slowdownDistance};
     NavigationProgressMonitorSettings progress{};
     MotionPlanSettings motionPlan{};
+    /// Maximum fixed steps in the short physical forecast; zero disables anticipation.
+    std::size_t maximumPredictionSteps{
+        configuration::defaults::runtime::controller::maximumPredictionSteps};
+    /// Set the short forecast budget; zero keeps ordinary reactive tracking.
+    MovementControllerSettings& predictionSteps(std::size_t value) noexcept {
+        maximumPredictionSteps = value;
+        return *this;
+    }
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -101,6 +109,10 @@ public:
     /// Proximity alone cannot consume a loop or a returning span's untraversed prefix.
     /// After shortening, arc progress is bounded by the new length; endpoint distance
     /// keeps steering active until the host observation satisfies arrival tolerance.
+    /// A support-risk trigger may forecast up to maximumPredictionSteps at this deltaTime,
+    /// using the same controller without advancing live progress. A predicted refusal enables
+    /// curvature anticipation; each actual command still passes the original dynamics/oracle.
+    /// The bounded forecast does not simulate host avoidance, contacts or traversal actions.
     [[nodiscard]] MovementCommand update(const MovementState& state, float deltaTime);
     /// Brake to rest under the ordinary acceleration/jerk and retained terrain constraints.
     /// Keeps route cursors and never reports destination arrival. Resuming retains the route;
@@ -119,6 +131,8 @@ public:
     }
 
 private:
+    [[nodiscard]] bool needsAnticipation(const MovementState& state, float deltaTime);
+    MovementCommand updateStep(const MovementState& state, float deltaTime, bool anticipate);
     friend class motion_detail::ControllerStepTransaction;
     friend NavigationMotionSchedule buildMotionSchedule(const MovementController&,
                                                         const MovementState&,

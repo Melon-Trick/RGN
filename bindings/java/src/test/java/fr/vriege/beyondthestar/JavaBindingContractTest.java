@@ -1,7 +1,11 @@
 package fr.vriege.beyondthestar;
 
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
@@ -17,6 +21,7 @@ import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryFittingStatus;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
+import java.lang.foreign.Arena;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -45,6 +50,17 @@ public final class JavaBindingContractTest {
                 NullPointerException.class,
                 () -> MovementControllerConfig.defaults().withMotionPlan(null));
         MovementControllerConfig follower = new MovementControllerConfig(0.1F, 4, 3, 0.2F, 5, 0.5F);
+        expectThrows(IllegalArgumentException.class, () -> follower.predictionSteps(-1));
+        require(
+                follower.predictionSteps(0).withMotionPlan(motion).maximumPredictionSteps() == 0,
+                "replacing a motion policy must preserve disabled physical prediction");
+        try (var arena = Arena.ofConfined()) {
+            var nativePolicy = arena.allocate(NativeAbi.Size.CONTROLLER_CONFIG, 8);
+            NativeMemory.writeControllerConfig(nativePolicy, follower.predictionSteps(17));
+            require(
+                    nativePolicy.get(JAVA_LONG, NativeAbi.ControllerConfig.MAXIMUM_PREDICTION_STEPS) == 17,
+                    "physical prediction budget must reach the native layout");
+        }
         MovementControllerConfig changed = follower.withMotionPlan(motion.withMaximumCorridorTriangles(1));
         require(
                 changed.waypointTolerance() == follower.waypointTolerance()

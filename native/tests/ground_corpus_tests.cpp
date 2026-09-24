@@ -298,7 +298,8 @@ bool run(const std::string& filename,
          bool links,
          std::mt19937::result_type seed,
          const std::string& evidence,
-         bool auditSupport) {
+         bool auditSupport,
+         bool auditMotion = false) {
     auto mesh = readObj(filename);
     GroundBuildSettings build;
     build.cellSize = 0.3F;
@@ -368,6 +369,13 @@ bool run(const std::string& filename,
             }
         } else if (published.rebuiltTileCount >= published.activeTileCount) {
             throw std::runtime_error("local corpus edit rebuilt the complete stream");
+        }
+        if (auditMotion) {
+            const auto& [start, goal] = queries.back();
+            if (!coordination_test::verifyCongestion(reference, start, goal, {}, true)
+                || !coordination_test::verifyCongestion(reference, goal, start, {}, true))
+                throw std::runtime_error("required projected physical route unavailable");
+            std::cout << "projected_motion_arrivals=2 phase=" << phase << '\n';
         }
         const auto congestionPrefix =
             evidence.empty() ? "" : evidence + "-congestion-phase" + std::to_string(phase);
@@ -439,9 +447,12 @@ bool run(const std::string& filename,
 
 int main(int argc, char** argv) {
     try {
-        if (argc < 2 || argc > 7 || (argc == 7 && std::string(argv[6]) != "--audit-support"))
-            throw std::runtime_error("expected OBJ path, optional query-pair count, links/walk, "
-                                     "seed, evidence output prefix and --audit-support");
+        if (argc < 2 || argc > 7
+            || (argc == 7 && std::string(argv[6]) != "--audit-support"
+                && std::string(argv[6]) != "--audit-motion"))
+            throw std::runtime_error(
+                "expected OBJ path, optional query-pair count, links/walk, "
+                "seed, evidence output prefix and --audit-support/--audit-motion");
         const auto count = argc >= 3 ? std::stoull(argv[2]) : 64ULL;
         const std::string mode = argc >= 4 ? argv[3] : "walk";
         const auto seed = argc >= 5 ? std::stoull(argv[4]) : 42ULL;
@@ -453,7 +464,8 @@ int main(int argc, char** argv) {
                    mode == "links",
                    static_cast<std::mt19937::result_type>(seed),
                    argc >= 6 ? argv[5] : "",
-                   argc == 7)
+                   argc == 7 && std::string(argv[6]) == "--audit-support",
+                   argc == 7 && std::string(argv[6]) == "--audit-motion")
                    ? EXIT_SUCCESS
                    : EXIT_FAILURE;
     } catch (const std::exception& failure) {

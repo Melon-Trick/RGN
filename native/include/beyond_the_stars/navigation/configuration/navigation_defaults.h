@@ -401,6 +401,7 @@ inline constexpr float maximumTurnRateRadians = BTS_CONFIG_RUNTIME_AGENT_MAXIMUM
 } // namespace runtime::agent
 
 namespace runtime::controller {
+inline constexpr std::uint64_t maximumPredictionSteps = BTS_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PREDICTION_STEPS;
 inline constexpr float waypointTolerance = BTS_CONFIG_RUNTIME_CONTROLLER_WAYPOINT_TOLERANCE;
 inline constexpr float lookAheadDistance = BTS_CONFIG_RUNTIME_CONTROLLER_LOOK_AHEAD_DISTANCE;
 inline constexpr float slowdownDistance = BTS_CONFIG_RUNTIME_CONTROLLER_SLOWDOWN_DISTANCE;

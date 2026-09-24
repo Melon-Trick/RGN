@@ -100,6 +100,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/routing/agent_route_policy_compiler.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/actions/navigation_action_system.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/movement_controller.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/movement_prediction.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/navigation_motion_schedule.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/navigation_reservation_recovery.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/navigation_reserved_movement.cpp"
