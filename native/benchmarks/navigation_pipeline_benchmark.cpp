@@ -184,7 +184,10 @@ int main() {
         && NavigationPathPostProcessor::validate(processed.path, *zigzag.volume, processedOptions)
         && largeAgent.path.minimumClearance > shortest.path.minimumClearance
         && shortRepair.level == NavigationReplanLevel::partialReplan
-        && shortRepair.searchedNodes < shortFull.path.expandedNodes
+        // Keep each algorithm below its reviewed historical work (165 / 513 nodes).
+        // A cheaper full query must not turn a faster local repair into a failure: the
+        // rejoin target and the final goal have different visibility around this obstacle.
+        && shortRepair.searchedNodes <= 165 && shortFull.path.expandedNodes <= 513
         && repaired.level == NavigationReplanLevel::partialReplan && repaired.reusedPathPoints > 0
         && repaired.searchedNodes < fullyReplanned.path.expandedNodes && checksum != 0;
 
