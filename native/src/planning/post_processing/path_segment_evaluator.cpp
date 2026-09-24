@@ -90,7 +90,13 @@ NavigationPathSegmentEvaluation PathSegmentEvaluator::evaluate(const Volume& vol
         result.minimumClearance = std::min(result.minimumClearance, conservativeClearance);
     }
 
-    if (hit.traversal.size() == 1) {
+    const bool geometricCost =
+        !options.policies.queryFilter && !options.policies.traversalCostCalculator
+        && !options.policies.generic && options.traversal.fixedTraversalCost == 0.0F
+        && options.traversal.clearanceWeight == 0.0F && options.traversal.slopeWeight == 0.0F;
+    // DDA visits cells for collision coverage; its center-to-center staircase is not the
+    // distance traveled along an any-angle edge. Keep explicit voxel cost policies intact.
+    if (geometricCost || hit.traversal.size() == 1) {
         result.cost = segmentLength;
     } else {
         for (std::size_t index = 1; index < hit.traversal.size(); ++index) {
