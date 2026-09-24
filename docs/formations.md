@@ -6,6 +6,11 @@ rectangulaire. Ils ne déplacent pas les agents. Les emplacements peuvent venir
 d'un motif natif ou du monde hôte. L'ABI C 1.74 transporte les mêmes réglages,
 corps, coûts, résultats et demandes d'annulation.
 
+L'ABI 1.90 expose aussi la génération des places avant le calcul des coûts :
+`generateFormationLayout` en C++, `bts_navigation_formation_layout` en C,
+`formationLayout` en Java avec la même chaîne `FormationSetup`.
+[Consommateur Studio, exemples et limites](studio_formations.md).
+
 ## Configuration et utilisation
 
 ```cpp

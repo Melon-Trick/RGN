@@ -4788,3 +4788,25 @@ Les évaluations comptent la matrice admise, y compris en cas de refus.
 Deux workers gagnent 10,4 % sur le scénario mesuré, sans changement du CSV exécuté.
 Ne pas augmenter le défaut ni promettre un facteur proportionnel aux threads.
 [Preuves](test/benchmarks/reports/formation-parallel-20260924/README.md).
+
+### PLAN-001 — dispositions et exécution Studio, ABI 1.90
+
+La génération des places est un service natif partagé, indépendant de leur
+accessibilité. Studio calcule les coûts avec les providers et contrôleurs des
+agents, puis réutilise l'affectation native et l'admission des réservations.
+Le worker prépare la scène candidate ; un refus de reprise conserve les poses,
+vitesses et affectations publiées. GUI et headless utilisent le même runner.
+Les lignes de la matrice portent les identifiants d'agents, même lorsque des
+agents désactivés ou immobiles sont exclus de l'affectation.
+
+Les endpoints exacts doivent rester exécutables : préserver les extrémités des
+portails lors de l'interpolation Ground et ajouter un connecteur Volume certifié
+lorsque le centre du voxel ne peut pas être remplacé directement. Une borne de
+clairance pessimiste ne prouve pas une collision ; une vérification continue peut
+lever ce doute. Inversement, un point effectivement en collision suffit à refuser
+immédiatement le segment, sans payer une deuxième preuve complète dans la recherche.
+L'arrêt exact des résidus flottants respecte les limites d'accélération et de jerk.
+
+La formation rejoint des places finales ; la forme rigide en mouvement, les
+alternatives après conflit, les actions et modèles réservés restent à intégrer.
+[Contrat du consommateur](docs/studio_formations.md).

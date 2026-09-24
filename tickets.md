@@ -226,10 +226,14 @@ autres métriques identiques) passent les mesures contrôlées. Arbitrage collec
 asynchrone, actions et modèles réservés, adaptateurs fins, formations/CBS et GPU
 restent ouverts. [Preuves](test/benchmarks/reports/traffic-arbitration-20260924/README.md).
 
-Lot PLAN-001 du 24 septembre : matrice fine des formations parallélisée avec les
-workers Engine, configuration chaînée C++/Java et publication atomique conservée.
-214/214 contrats complets, 139/139 minimaux, Java/publication et les comparatifs
-historiques passent (pipeline revu sur son écart Lazy Theta* déjà documenté).
-Gain contrôlé de 10,4 % sur le scénario complet ; affectation fine de 16 agents
-à environ 1,52 s, encore synchrone. Consommateur Studio et autres intégrations
-PLAN-001 restent ouverts. [Preuves](test/benchmarks/reports/formation-parallel-20260924/README.md).
+Lot courant PLAN-001, ABI 1.90 : formations Studio avec réservations, reprise,
+persistance et rapports ; génération des places partagée C++/C/Java. 216/216
+contrats complets, 139/139 minimaux, 48/48 scènes Studio et Java passent.
+20 benchmarks stricts et le pipeline après revue géométrique passent ; le
+ralentissement cinématique détecté puis corrigé reste dans les preuves.
+Le corpus Recast conserve six refus individuels sur 32 cas ; 26 formations arrivent.
+26 unités clang-tidy passent ; quatre clones d'imports Java et 160 fichiers avec
+erreurs AST empêchent de revendiquer un audit global sans réserve.
+Suite : arbitrage collectif, actions/modèles réservés, adaptateurs fins,
+alternatives/formations mobiles, CBS physique et GPU. Aucun ticket clos.
+[Preuves et limites](test/benchmarks/reports/studio-formations-20260924/README.md).

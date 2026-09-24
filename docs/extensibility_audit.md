@@ -1,6 +1,6 @@
 # Extensibilité transversale — ARCH-001
 
-État du 24 septembre 2026, ABI 1.89 : **461 fonctions C**, **44 familles de
+État du 24 septembre 2026, ABI 1.90 : **462 fonctions C**, **44 familles de
 configuration**. Les migrations et ports recensés ci-dessous sont livrés ;
 ARCH-001 est réouvert pour les nouveaux consommateurs de coordination Engine/Studio.
 Les clôtures précédentes conservent leurs preuves. Ce bilan décrit le périmètre audité,
@@ -166,9 +166,12 @@ annulation et sérialisation des jobs mutualisées avec CBS. C++/C ABI 1.74/Java
 exposent neuf réglages, agents, slots, matrice de coûts et copie des résultats.
 Parité : 443 fonctions et 38 configurations. Les corps aux cibles sont vérifiés ;
 `navigateFormation` ajoute les coûts fins et prévisions physiques Engine C++/C/Java
-(ABI 1.88), avec admission atomique. Coût N×M encore trop élevé à 16 agents ;
-largeur terrain, alternatives, forme en mouvement et consommateurs Studio restent
-ouverts. [Contrat](group_navigation.md), [preuves](../test/benchmarks/reports/formation-routing-20260924/README.md).
+(ABI 1.88), avec admission atomique. Deux workers ramènent le lot mesuré à environ
+1,52 s pour 16 agents. L'ABI 1.90 partage la génération des places ; Studio utilise
+ses providers et contrôleurs, puis l'affectation native et les réservations, avec
+reprise, persistance, rapports et worker de scène. Largeur mesurée sur le terrain,
+alternatives et forme en mouvement restent ouvertes. [Contrat](studio_formations.md),
+[preuves](../test/benchmarks/reports/studio-formations-20260924/README.md).
 
 ### Congestion Engine — 23 septembre 2026
 
