@@ -1532,7 +1532,8 @@ cibles de formation peut désormais alimenter `navigateReservations` C++/C/Java
 (ABI 1.87) : 40 arrivées physiques et retargeting en mouvement validés, sans
 publication partielle. La matrice fine automatique et les durées physiques sont raccordées par
 `navigateFormation` (ABI 1.88), avec capacités individuelles et publication atomique.
-Son coût mesuré de 86–106 s à 16 agents doit être optimisé ; alternatives
+Son coût mesuré passe de 86–106 s à environ 1,7 s à 16 agents après correction
+du coût géométrique any-angle ; il reste à optimiser ; alternatives
 d'affectation, formes maintenues en déplacement et Studio restent ouverts ;
 le backend GPU n'est pas livré. [Preuves](test/benchmarks/reports/group-navigation-20260924/README.md). CBS est
 livré comme service autonome grossier, avec les limites décrites ci-dessous. Theta*/Lazy Theta*,

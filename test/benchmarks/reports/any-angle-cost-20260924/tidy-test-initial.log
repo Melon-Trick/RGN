@@ -1,0 +1,46 @@
+44 warnings generated.
+C:\Users\vriegert\v\BeyondTheStars\native\tests\any_angle_cost_tests.cpp:22:11: error: no header providing "beyond_the_stars::Vec3" is directly included [misc-include-cleaner,-warnings-as-errors]
+Trying to resolve conflict: The new insertion has the same insert location as an existing replacement.
+New replacement: C:\Users\vriegert\v\BeyondTheStars\native\tests\any_angle_cost_tests.cpp: 333:+0:"#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+"
+Existing replacement: C:\Users\vriegert\v\BeyondTheStars\native\tests\any_angle_cost_tests.cpp: 333:+0:"#include "beyond_the_stars/navigation/foundation/navigation_types.h"
+"
+   10 | 
+   11 | using namespace beyond_the_stars;
+   12 | namespace {
+   13 | void require(bool condition, const char* message) {
+   14 |     if (!condition)
+   15 |         throw std::runtime_error(message);
+   16 | }
+   17 | void check(float scale) {
+   18 |     auto built = Volume::empty({{0, 0, 0}, {32 * scale, 32 * scale, 16 * scale}}, {scale, 0});
+   19 |     require(static_cast<bool>(built), "volume");
+   20 |     QueryOptions options;
+   21 |     options.traversal.agentRadius = scale * .2F;
+   22 |     const Vec3 start = Vec3{3.25F, 4.25F, 5.25F} * scale;
+      |           ^
+C:\Users\vriegert\v\BeyondTheStars\native\tests\any_angle_cost_tests.cpp:10:1: note: FIX-IT applied suggested code changes
+   10 | 
+      | ^
+C:\Users\vriegert\v\BeyondTheStars\native\tests\any_angle_cost_tests.cpp:30:29: error: no header providing "beyond_the_stars::lerp" is directly included [misc-include-cleaner,-warnings-as-errors]
+   30 |         const auto middle = lerp(start, goal, .37F);
+      |                             ^
+C:\Users\vriegert\v\BeyondTheStars\native\tests\any_angle_cost_tests.cpp:36:29: error: no header providing "beyond_the_stars::distance" is directly included [misc-include-cleaner,-warnings-as-errors]
+   36 |         const auto length = distance(start, goal);
+      |                             ^
+C:\Users\vriegert\v\BeyondTheStars\native\tests\any_angle_cost_tests.cpp:58:40: error: no header providing "beyond_the_stars::PathStatus" is directly included [misc-include-cleaner,-warnings-as-errors]
+   10 |                 require(path.status == PathStatus::success,
+      |                                        ^
+C:\Users\vriegert\v\BeyondTheStars\native\tests\any_angle_cost_tests.cpp:10:1: note: FIX-IT applied suggested code changes
+   10 | 
+      | ^
+C:\Users\vriegert\v\BeyondTheStars\native\tests\any_angle_cost_tests.cpp:74:25: error: no header providing "std::exception" is directly included [misc-include-cleaner,-warnings-as-errors]
+    8 |     } catch (const std::exception& error) {
+      |                         ^
+C:\Users\vriegert\v\BeyondTheStars\native\tests\any_angle_cost_tests.cpp:8:1: note: FIX-IT applied suggested code changes
+clang-tidy applied 3 of 3 suggested fixes.
+    8 | #include <iostream>
+      | ^
+Suppressed 39 warnings (39 in non-user code).
+Use -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.
+5 warnings treated as errors

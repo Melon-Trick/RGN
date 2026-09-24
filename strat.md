@@ -4749,3 +4749,11 @@ admission globale réussie publie les objectifs. Les plans sélectionnés sont r
 pour éviter de retenir N×M plans. Ce calcul exact est actuellement trop lent
 (86–106 s à 16 agents) : profiler avant optimisation, conserver les preuves physiques.
 [Validation et limites](test/benchmarks/reports/formation-routing-20260924/README.md).
+
+Correction du coût any-angle, 24 septembre : conserver DDA pour la couverture de
+collision, mais utiliser la longueur euclidienne pour un segment sans pondération.
+Ne pas ajouter un cache pour masquer cette incohérence de coût. Les politiques
+personnalisées gardent leur évaluation. Les formations conservent tous leurs états
+physiques ; leur affectation descend à environ 1,7 s pour 16 agents. Les deux
+algorithmes de réparation/recherche s'améliorent : surveiller leur travail propre,
+pas un classement relatif supposé invariant. [Preuves](test/benchmarks/reports/any-angle-cost-20260924/README.md).

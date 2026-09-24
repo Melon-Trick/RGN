@@ -206,3 +206,11 @@ aux groupes Engine C++/C/Java. 209/209 tests avant dernier contrôle d'endpoint,
 profiler/réduire les 86–106 s de calcul à 16 agents, puis poursuivre les
 consommateurs et limites PLAN-001. Aucun ticket clos.
 [Preuves](test/benchmarks/reports/formation-routing-20260924/README.md).
+
+Lot PLAN-001 coût any-angle : le segment non pondéré coûte sa longueur réelle,
+au lieu de l'escalier DDA. Formation de 16 agents : environ 1,7 s, traces physiques
+strictement conservées. 209/210 contrats puis 3/3 après revue du classement relatif
+réparation/recherche ; minimal 136/136, Java, trois unités clang-tidy passent.
+20 comparaisons strictes et une comparaison avec six changements fonctionnels
+explicitement revus passent. Suite : coût des lots et consommateurs PLAN-001.
+[Preuves et refus conservé](test/benchmarks/reports/any-angle-cost-20260924/README.md).
