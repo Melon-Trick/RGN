@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <chrono>
 #include <cstddef>
@@ -12,6 +13,19 @@
 namespace {
 
 using Clock = std::chrono::steady_clock;
+
+bool executable(const beyond_the_stars::Path& path,
+                const beyond_the_stars::Volume& volume,
+                float radius = 0) {
+    const beyond_the_stars::VolumeTrajectoryConstraint constraint(volume);
+    if (path.points.empty())
+        return false;
+    for (std::size_t i = 1; i < path.points.size(); ++i)
+        if (!constraint.permitsSegment(
+                path.points[i - 1].position, path.points[i].position, radius))
+            return false;
+    return true;
+}
 
 template <typename Operation>
 double meanMicroseconds(std::size_t iterations, Operation&& operation) {
@@ -182,6 +196,13 @@ int main() {
         && fullyReplanned && processed.path.points.size() < raw.path.points.size()
         && processed.path.length <= raw.path.length + 0.01F && !processed.path.corridor.empty()
         && NavigationPathPostProcessor::validate(processed.path, *zigzag.volume, processedOptions)
+        && executable(processed.path, *zigzag.volume)
+        && executable(shortest.path, *clearance.volume)
+        && executable(largeAgent.path, *clearance.volume, largeAgentOptions.traversal.agentRadius)
+        && executable(shortRepair.query.path, *shortDynamicWorld.volume)
+        && executable(shortFull.path, *shortDynamicWorld.volume)
+        && executable(repaired.query.path, *dynamicWorld.volume)
+        && executable(fullyReplanned.path, *dynamicWorld.volume)
         && largeAgent.path.minimumClearance > shortest.path.minimumClearance
         && shortRepair.level == NavigationReplanLevel::partialReplan
         // Keep each algorithm below its reviewed historical work (165 / 513 nodes).

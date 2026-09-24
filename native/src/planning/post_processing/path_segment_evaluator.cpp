@@ -7,6 +7,7 @@
 #include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
 #include <beyond_the_stars/planning/post_processing/path_segment_evaluator.h>
 #include <beyond_the_stars/planning/search/navigation_query_filter.h> // IWYU pragma: keep
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 #include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
@@ -59,8 +60,23 @@ NavigationPathSegmentEvaluation PathSegmentEvaluator::evaluate(const Volume& vol
         return result;
     }
 
-    const RaycastHit hit =
+    RaycastHit hit =
         NavigationRaycaster::trace(volume, start, end, options.traversal.agentRadius, true);
+    bool continuousCertificate = false;
+    if (hit.blocked) {
+        // A colliding point on the chord is already a sufficient rejection witness.
+        // Avoid the full swept proof for the many blocked neighbours of a search.
+        if (volume.clearanceAt(hit.position, options.traversal.agentRadius + volume.voxelSize())
+            <= options.traversal.agentRadius)
+            return result;
+        // The voxel-center radius test can reject an off-center chord whose swept body
+        // is clear. Retain DDA for policy traversal, with continuous body certification.
+        if (!VolumeTrajectoryConstraint(volume).permitsSegment(
+                start, end, options.traversal.agentRadius))
+            return result;
+        continuousCertificate = true;
+        hit = NavigationRaycaster::trace(volume, start, end, 0, true);
+    }
     if (hit.blocked || hit.traversal.empty())
         return result;
 
@@ -80,14 +96,26 @@ NavigationPathSegmentEvaluation PathSegmentEvaluator::evaluate(const Volume& vol
         const float centerBound = std::max(
             0.0F,
             volume.clearance(*coordinate, horizon + centerOffset + coverageMargin) - centerOffset);
-        const float conservativeClearance =
-            centerBound > options.traversal.agentRadius + coverageMargin
-                ? centerBound - coverageMargin
-                : std::max(0.0F,
-                           volume.clearanceAt(position, horizon + coverageMargin) - coverageMargin);
-        if (conservativeClearance <= options.traversal.agentRadius)
-            return result;
-        result.minimumClearance = std::min(result.minimumClearance, conservativeClearance);
+        float conservativeClearance = centerBound - coverageMargin;
+        if (centerBound <= options.traversal.agentRadius + coverageMargin) {
+            const float pointClearance = volume.clearanceAt(position, horizon + coverageMargin);
+            // Exact contact is a collision witness, unlike the conservative coverage margin.
+            if (pointClearance <= options.traversal.agentRadius)
+                return result;
+            conservativeClearance = std::max(0.0F, pointClearance - coverageMargin);
+        }
+        if (conservativeClearance <= options.traversal.agentRadius) {
+            // Sampling can under-estimate clearance near a valid endpoint. Use the same
+            // bounded swept-sphere proof as execution; never waive the body radius.
+            if (!continuousCertificate
+                && !VolumeTrajectoryConstraint(volume).permitsSegment(
+                    start, end, options.traversal.agentRadius))
+                return result;
+            continuousCertificate = true;
+        }
+        result.minimumClearance =
+            std::min(result.minimumClearance,
+                     std::max(options.traversal.agentRadius, conservativeClearance));
     }
 
     const bool geometricCost =

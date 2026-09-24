@@ -13,10 +13,36 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <utility>
 #include <vector>
 
 namespace beyond_the_stars::pathfinding_detail {
+namespace {
+void restoreEndpoint(
+    Path& path, const PreparedPathQuery& query, Vec3 requested, Int3 projected, bool first) {
+    const auto voxel = query.volume.worldToVoxel(requested);
+    if (!voxel || *voxel != projected
+        || !query.volume.traversable(projected, query.options.traversal.agentRadius))
+        return;
+    const auto endpoint = first ? std::size_t{0} : path.points.size() - 1;
+    const auto connects = [&](Vec3 adjacent) {
+        return NavigationPathPostProcessor::evaluateSegment(query.volume,
+                                                            first ? requested : adjacent,
+                                                            first ? adjacent : requested,
+                                                            query.options)
+            .valid;
+    };
+    if (path.points.size() == 1 || connects(path.points[first ? 1 : endpoint - 1].position)) {
+        path.points[endpoint].position = requested;
+    } else if (connects(path.points[endpoint].position)) {
+        // A direct replacement may cut a corner. Keep the searched voxel-center turn
+        // and certify the final connector instead of silently moving the host's target.
+        path.points.insert(first ? path.points.begin() : path.points.end(),
+                           {requested, query.volume.id(), projected});
+    }
+}
+} // namespace
 
 PathResult buildTrivialPath(const PreparedPathQuery& query) {
     const auto requestedStartVoxel = query.volume.worldToVoxel(query.requestedStart);
@@ -111,26 +137,9 @@ PathResult buildSearchResult(const PreparedPathQuery& query, SearchContext&& con
         path.points.push_back(
             {query.volume.voxelCenter(coordinate), query.volume.id(), coordinate});
 
-    const auto requestedStartVoxel = query.volume.worldToVoxel(query.requestedStart);
-    if (requestedStartVoxel && *requestedStartVoxel == query.start
-        && query.volume.traversable(query.start, query.options.traversal.agentRadius)
-        && (path.points.size() == 1
-            || NavigationPathPostProcessor::evaluateSegment(
-                   query.volume, query.requestedStart, path.points[1].position, query.options)
-                   .valid))
-        path.points.front().position = query.requestedStart;
-
-    const auto requestedGoalVoxel = query.volume.worldToVoxel(query.requestedGoal);
-    if (context.reachedGoal && requestedGoalVoxel && *requestedGoalVoxel == context.bestCoordinate
-        && query.volume.traversable(context.bestCoordinate, query.options.traversal.agentRadius)
-        && (path.points.size() == 1
-            || NavigationPathPostProcessor::evaluateSegment(
-                   query.volume,
-                   path.points[path.points.size() - 2].position,
-                   query.requestedGoal,
-                   query.options)
-                   .valid))
-        path.points.back().position = query.requestedGoal;
+    restoreEndpoint(path, query, query.requestedStart, query.start, true);
+    if (context.reachedGoal)
+        restoreEndpoint(path, query, query.requestedGoal, context.bestCoordinate, false);
 
     const bool hasTraversalPolicy = query.options.policies.queryFilter
                                     || query.options.policies.traversalCostCalculator

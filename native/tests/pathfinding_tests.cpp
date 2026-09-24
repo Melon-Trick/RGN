@@ -3,6 +3,7 @@
 #include <beyond_the_stars/planning/core/navigation_query_observer.h>
 #include <beyond_the_stars/planning/search/kinematic_search_context.h>
 #include <beyond_the_stars/planning/search/search_context.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <array>
@@ -237,9 +238,66 @@ bool blockedProjectionAdmission() {
 }
 } // namespace
 
+namespace {
+bool offCenterEndpoints() {
+    using namespace beyond_the_stars;
+    auto built = Volume::empty({{-16, -16, -2}, {16, 16, 14}}, {.5F});
+    if (!require(static_cast<bool>(built), "off-center endpoint fixture builds"))
+        return false;
+    auto& volume = *built.volume;
+    volume.setOccupied({{-1.49F, -1.99F, -.49F}, {1.49F, 1.99F, 6.49F}}, true);
+    const Vec3 target{2, 0, 3};
+    const auto cell = volume.worldToVoxel(target);
+    if (!require(cell.has_value(), "endpoint belongs to the fixture"))
+        return false;
+    const auto center = volume.voxelCenter(*cell);
+    QueryOptions options;
+    options.traversal.agentRadius = .4F;
+    bool ok = require(VolumeTrajectoryConstraint(volume).permitsSegment(center, target, .4F),
+                      "continuous body clears the off-center destination");
+    for (bool reverse : {false, true}) {
+        const auto a = reverse ? target : center, b = reverse ? center : target;
+        ok &= require(NavigationPathPostProcessor::evaluateSegment(volume, a, b, options).valid,
+                      "segment validation must accept a continuously certified endpoint");
+        auto oversized = options;
+        oversized.traversal.agentRadius = .6F;
+        ok &= require(!NavigationPathPostProcessor::evaluateSegment(volume, a, b, oversized).valid,
+                      "endpoint refinement must still reject actual body overlap");
+        for (const auto algorithm : {SearchAlgorithm::aStar,
+                                     SearchAlgorithm::thetaStar,
+                                     SearchAlgorithm::lazyThetaStar,
+                                     SearchAlgorithm::dijkstra}) {
+            options.search.algorithm = algorithm;
+            const Vec3 start = reverse ? target : Vec3{-7, -6, 3};
+            const Vec3 goal = reverse ? Vec3{-7, -6, 3} : target;
+            const auto path = NavigationPlanner::findPath(volume, start, goal, options);
+            ok &= require(path && path.path.points.front().position == start
+                              && path.path.points.back().position == goal,
+                          "both exact endpoints survive a turn around the obstacle");
+            if (path) {
+                ok &= require(NavigationPathPostProcessor::validate(path.path, volume, options),
+                              "the exact-endpoint route passes the public validator");
+                for (std::size_t i = 1; i < path.path.points.size(); ++i)
+                    ok &= require(
+                        VolumeTrajectoryConstraint(volume).permitsSegment(
+                            path.path.points[i - 1].position, path.path.points[i].position, .4F),
+                        "every restored chord is continuously body-safe");
+            }
+        }
+    }
+    volume.setOccupied(*cell, true);
+    ok &= require(
+        !NavigationPathPostProcessor::evaluateSegment(volume, center, target, options).valid,
+        "an edited occupied destination invalidates the connector");
+    return ok;
+}
+
+} // namespace
+
 int main() {
     using namespace beyond_the_stars;
     bool ok = volumeScratchAdmission();
+    ok &= offCenterEndpoints();
     ok &= frontierPriorityContract<pathfinding_detail::PendingSearchNode,
                                    pathfinding_detail::PendingSearchNodeOrder>();
     ok &= frontierPriorityContract<pathfinding_detail::PendingKinematicState,
