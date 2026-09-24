@@ -29,25 +29,11 @@ public final class NativeReservationRecovery {
             boolean replan,
             MemorySegment destinations) {
         try (var arena = Arena.ofConfined()) {
-            var settings = NativeMemory.structure(arena, NativeAbi.ReservationRecoverySettings.SIZE);
-            settings.set(JAVA_INT, NativeAbi.ReservationRecoverySettings.BRAKING, config.braking() ? 1 : 0);
-            settings.set(
-                    JAVA_INT, NativeAbi.ReservationRecoverySettings.DELAY_DEPARTURE, config.delayDeparture() ? 1 : 0);
-            settings.set(JAVA_FLOAT, NativeAbi.ReservationRecoverySettings.TIME_STEP, config.timeStep());
-            settings.set(JAVA_FLOAT, NativeAbi.ReservationRecoverySettings.TRACKING_MARGIN, config.trackingMargin());
-            settings.set(JAVA_LONG, NativeAbi.ReservationRecoverySettings.MAXIMUM_STEPS, config.maximumSteps());
-            settings.set(
-                    JAVA_DOUBLE, NativeAbi.ReservationRecoverySettings.GOAL_HOLD_SECONDS, config.goalHoldSeconds());
-            settings.set(JAVA_LONG, NativeAbi.ReservationRecoverySettings.MAXIMUM_AGENTS, config.maximumAgents());
-            settings.set(JAVA_LONG, NativeAbi.ReservationRecoverySettings.MAXIMUM_POINTS, config.maximumPoints());
-            settings.set(
-                    JAVA_LONG,
-                    NativeAbi.ReservationRecoverySettings.MAXIMUM_PRIORITY_ORDERS,
-                    config.maximumPriorityOrders());
-            var schedules =
-                    arena.allocate(Math.multiplyExact((long) count, NativeAbi.ReservationRecoverySchedule.SIZE), 8);
-            var points = arena.allocate(Math.multiplyExact(config.maximumPoints(), NativeAbi.TimedPoint.SIZE), 8);
-            var info = NativeMemory.structure(arena, NativeAbi.ReservationRecoveryInfo.SIZE);
+            var buffers = allocate(arena, count, config);
+            var settings = buffers.settings();
+            var schedules = buffers.schedules();
+            var points = buffers.points();
+            var info = buffers.info();
             if (!destinations.equals(MemorySegment.NULL)) {
                 functions.engineNavigateReservations(
                         engine,
@@ -86,32 +72,59 @@ public final class NativeReservationRecovery {
                         config.maximumPoints(),
                         info);
             }
-            int size = Math.toIntExact(info.get(JAVA_LONG, NativeAbi.ReservationRecoveryInfo.SCHEDULE_COUNT));
-            if (size < 0 || size > count) throw new IllegalStateException("invalid native recovery schedule count");
-            var result = new ArrayList<MotionSchedule>(size);
-            for (int i = 0; i < size; ++i) {
-                var schedule = schedules.asSlice(
-                        (long) i * NativeAbi.ReservationRecoverySchedule.SIZE,
-                        NativeAbi.ReservationRecoverySchedule.SIZE);
-                long offset = schedule.get(JAVA_LONG, NativeAbi.ReservationRecoverySchedule.POINT_OFFSET);
-                long pointCount = schedule.get(JAVA_LONG, NativeAbi.ReservationRecoverySchedule.POINT_COUNT);
-                result.add(new MotionSchedule(
-                        PathResultStatus.SUCCESS,
-                        NativeTimedPoints.read(
-                                points.asSlice(Math.multiplyExact(offset, NativeAbi.TimedPoint.SIZE)), pointCount),
-                        NativeMotionSchedules.readState(
-                                schedule.asSlice(NativeAbi.ReservationRecoverySchedule.TERMINAL)),
-                        schedule.get(JAVA_LONG, NativeAbi.ReservationRecoverySchedule.STEPS)));
-            }
-            return new ReservationRecovery(
-                    PathResultStatus.values()[info.get(JAVA_INT, NativeAbi.ReservationRecoveryInfo.PATH_STATUS)],
-                    new ReservationConflict(
-                            ReservationStatus.values()[
-                                    info.get(JAVA_INT, NativeAbi.ReservationRecoveryInfo.RESERVATION_STATUS)],
-                            info.get(JAVA_LONG, NativeAbi.ReservationRecoveryInfo.OTHER_AGENT),
-                            info.get(JAVA_DOUBLE, NativeAbi.ReservationRecoveryInfo.CONFLICT_SECONDS)),
-                    info.get(JAVA_LONG, NativeAbi.ReservationRecoveryInfo.FAILED_AGENT),
-                    result);
+            return read(buffers, count);
         }
+    }
+
+    public record Buffers(MemorySegment settings, MemorySegment schedules, MemorySegment points, MemorySegment info) {}
+
+    public static Buffers allocate(Arena arena, int count, ReservationRecoveryConfig config) {
+        var settings = NativeMemory.structure(arena, NativeAbi.ReservationRecoverySettings.SIZE);
+        settings.set(JAVA_INT, NativeAbi.ReservationRecoverySettings.BRAKING, config.braking() ? 1 : 0);
+        settings.set(JAVA_INT, NativeAbi.ReservationRecoverySettings.DELAY_DEPARTURE, config.delayDeparture() ? 1 : 0);
+        settings.set(JAVA_FLOAT, NativeAbi.ReservationRecoverySettings.TIME_STEP, config.timeStep());
+        settings.set(JAVA_FLOAT, NativeAbi.ReservationRecoverySettings.TRACKING_MARGIN, config.trackingMargin());
+        settings.set(JAVA_LONG, NativeAbi.ReservationRecoverySettings.MAXIMUM_STEPS, config.maximumSteps());
+        settings.set(JAVA_DOUBLE, NativeAbi.ReservationRecoverySettings.GOAL_HOLD_SECONDS, config.goalHoldSeconds());
+        settings.set(JAVA_LONG, NativeAbi.ReservationRecoverySettings.MAXIMUM_AGENTS, config.maximumAgents());
+        settings.set(JAVA_LONG, NativeAbi.ReservationRecoverySettings.MAXIMUM_POINTS, config.maximumPoints());
+        settings.set(
+                JAVA_LONG,
+                NativeAbi.ReservationRecoverySettings.MAXIMUM_PRIORITY_ORDERS,
+                config.maximumPriorityOrders());
+        var schedules = arena.allocate(Math.multiplyExact((long) count, NativeAbi.ReservationRecoverySchedule.SIZE), 8);
+        var points = arena.allocate(Math.multiplyExact(config.maximumPoints(), NativeAbi.TimedPoint.SIZE), 8);
+        var info = NativeMemory.structure(arena, NativeAbi.ReservationRecoveryInfo.SIZE);
+        return new Buffers(settings, schedules, points, info);
+    }
+
+    public static ReservationRecovery read(Buffers buffers, int count) {
+        var info = buffers.info();
+        var schedules = buffers.schedules();
+        var points = buffers.points();
+        int size = Math.toIntExact(info.get(JAVA_LONG, NativeAbi.ReservationRecoveryInfo.SCHEDULE_COUNT));
+        if (size < 0 || size > count) throw new IllegalStateException("invalid native recovery schedule count");
+        var result = new ArrayList<MotionSchedule>(size);
+        for (int i = 0; i < size; ++i) {
+            var schedule = schedules.asSlice(
+                    (long) i * NativeAbi.ReservationRecoverySchedule.SIZE, NativeAbi.ReservationRecoverySchedule.SIZE);
+            long offset = schedule.get(JAVA_LONG, NativeAbi.ReservationRecoverySchedule.POINT_OFFSET);
+            long pointCount = schedule.get(JAVA_LONG, NativeAbi.ReservationRecoverySchedule.POINT_COUNT);
+            result.add(new MotionSchedule(
+                    PathResultStatus.SUCCESS,
+                    NativeTimedPoints.read(
+                            points.asSlice(Math.multiplyExact(offset, NativeAbi.TimedPoint.SIZE)), pointCount),
+                    NativeMotionSchedules.readState(schedule.asSlice(NativeAbi.ReservationRecoverySchedule.TERMINAL)),
+                    schedule.get(JAVA_LONG, NativeAbi.ReservationRecoverySchedule.STEPS)));
+        }
+        return new ReservationRecovery(
+                PathResultStatus.values()[info.get(JAVA_INT, NativeAbi.ReservationRecoveryInfo.PATH_STATUS)],
+                new ReservationConflict(
+                        ReservationStatus.values()[
+                                info.get(JAVA_INT, NativeAbi.ReservationRecoveryInfo.RESERVATION_STATUS)],
+                        info.get(JAVA_LONG, NativeAbi.ReservationRecoveryInfo.OTHER_AGENT),
+                        info.get(JAVA_DOUBLE, NativeAbi.ReservationRecoveryInfo.CONFLICT_SECONDS)),
+                info.get(JAVA_LONG, NativeAbi.ReservationRecoveryInfo.FAILED_AGENT),
+                result);
     }
 }

@@ -1,8 +1,8 @@
 #include <beyond_the_stars/navigation/foundation/distance.h>
+#include <beyond_the_stars/planning/coordination/formation_layout.h>
 #include <beyond_the_stars/planning/coordination/navigation_formation.h>
 #include <beyond_the_stars/planning/core/one_shot_query.h>
 #include <beyond_the_stars/planning/core/query_failure.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
 
 #include <algorithm>
 #include <cmath>
@@ -10,7 +10,6 @@
 #include <limits>
 #include <memory>
 #include <new>
-#include <numbers>
 #include <numeric>
 #include <span>
 #include <stdexcept>
@@ -33,12 +32,7 @@ public:
               NavigationFormationResult& result)
         : agents(input), config(settings), execution(control), output(result) {}
     void check() {
-        const auto status = query_detail::interruptionStatus(execution);
-        if (status != PathStatus::success)
-            throw Failure{status};
-        if (output.evaluations >= config.maximumEvaluations)
-            throw Failure{PathStatus::budgetExceeded};
-        ++output.evaluations;
+        formation_detail::check(config, execution, output);
     }
     void validate(const NavigationTransform& frame,
                   std::span<const NavigationFormationSlot> supplied,
@@ -106,84 +100,8 @@ public:
         matrix = costs;
     }
     void generate(const NavigationTransform& frame) {
-        if (agents.size() > config.maximumSlots)
-            throw Failure{PathStatus::budgetExceeded};
-        const double spacing = std::max(double(config.spacing),
-                                        2 * double(bodyRadius) + double(config.clearanceMargin));
-        const auto n = agents.size();
-        output.shape = config.shape;
-        auto widthColumns = n;
-        if (config.corridorWidth > 0) {
-            const double available = double(config.corridorWidth) - 2 * double(bodyRadius);
-            if (available < 0)
-                throw Failure{PathStatus::noPath};
-            const double fits = std::floor(available / spacing) + 1;
-            if (fits < double(n))
-                widthColumns = static_cast<std::size_t>(fits);
-        }
-        std::size_t desiredColumns = config.shape == NavigationFormationShape::column ? 1
-                                     : config.shape == NavigationFormationShape::grid
-                                         ? std::min(n, config.columns)
-                                         : n;
-        auto selectedColumns = std::min(desiredColumns, widthColumns);
-        // Non-rectangular shapes switch to a bounded-width grid when necessary.
-        const double circleRadius =
-            n > 1 ? spacing / (2 * std::sin(std::numbers::pi / double(n))) : 0;
-        const double shapeWidth = config.shape == NavigationFormationShape::circle
-                                      ? 2 * circleRadius
-                                  : config.shape == NavigationFormationShape::wedge
-                                      ? 2 * std::ceil(double(n - 1) / 2) * spacing
-                                      : double(desiredColumns - 1) * spacing;
-        if (config.corridorWidth > 0
-            && shapeWidth + 2 * double(bodyRadius) > double(config.corridorWidth)) {
-            output.narrowed = true;
-            output.shape = selectedColumns == 1 ? NavigationFormationShape::column
-                                                : NavigationFormationShape::grid;
-        }
-        output.columns = output.shape == NavigationFormationShape::grid     ? selectedColumns
-                         : output.shape == NavigationFormationShape::column ? 1
-                         : output.shape == NavigationFormationShape::line   ? n
-                                                                            : 0;
-        generated.reserve(n);
-        for (std::size_t i = 0; i < n; ++i) {
-            check();
-            double x{}, y{};
-            switch (output.shape) {
-                case NavigationFormationShape::column:
-                    x = -double(i) * spacing;
-                    break;
-                case NavigationFormationShape::line:
-                    y = (double(i) - double(n - 1) / 2) * spacing;
-                    break;
-                case NavigationFormationShape::grid: {
-                    const auto row = i / selectedColumns;
-                    const auto count = std::min(selectedColumns, n - row * selectedColumns);
-                    x = -double(row) * spacing;
-                    y = (double(i % selectedColumns) - double(count - 1) / 2) * spacing;
-                    break;
-                }
-                case NavigationFormationShape::wedge:
-                    if (i) {
-                        const auto row = (i + 1) / 2;
-                        x = -double(row) * spacing;
-                        y = (i % 2 ? -1 : 1) * -x;
-                    }
-                    break;
-                case NavigationFormationShape::circle: {
-                    const double angle = 2 * std::numbers::pi * double(i) / double(n);
-                    x = circleRadius * std::cos(angle);
-                    y = circleRadius * std::sin(angle);
-                    break;
-                }
-                case NavigationFormationShape::custom:
-                    break;
-            }
-            if (!std::isfinite(x) || !std::isfinite(y)
-                || std::abs(x) > double(std::numeric_limits<float>::max())
-                || std::abs(y) > double(std::numeric_limits<float>::max()))
-                throw Failure{PathStatus::invalidRequest};
-            generated.push_back({i + 1, frame.transformPoint({float(x), float(y), 0}), bodyRadius});
-        }
+        generated = formation_detail::generateLayout(
+            agents.size(), bodyRadius, frame, config, execution, output);
     }
     double cost(std::size_t row, std::size_t column) {
         check();
@@ -273,12 +191,13 @@ public:
     std::span<const double> matrix;
     std::vector<std::size_t> rows, columns;
 };
-NavigationFormationResult placeFormation(std::span<const NavigationFormationAgent> agents,
-                                         const NavigationTransform& frame,
-                                         const NavigationFormationSettings& config,
-                                         std::span<const NavigationFormationSlot> slots,
-                                         std::span<const double> costs,
-                                         const QueryControl& control) {
+} // namespace
+NavigationFormationResult formation_detail::place(std::span<const NavigationFormationAgent> agents,
+                                                  const NavigationTransform& frame,
+                                                  const NavigationFormationSettings& config,
+                                                  std::span<const NavigationFormationSlot> slots,
+                                                  std::span<const double> costs,
+                                                  const QueryControl& control) {
     NavigationFormationResult result;
     result.shape = config.shape;
     try {
@@ -299,7 +218,6 @@ NavigationFormationResult placeFormation(std::span<const NavigationFormationAgen
     return result;
 }
 
-} // namespace
 bool NavigationFormationSettings::valid() const noexcept {
     return maximumAgents > 0 && maximumSlots > 0 && maximumEvaluations > 0 && columns > 0
            && maximumSlots < std::numeric_limits<std::size_t>::max()
@@ -362,7 +280,7 @@ bool NavigationFormation::costs(std::span<const double> values) {
 }
 bool NavigationFormation::execute(double timeoutSeconds) {
     return impl_->execution.execute(timeoutSeconds, [&](const QueryControl& control) {
-        impl_->output = placeFormation(
+        impl_->output = formation_detail::place(
             impl_->agents, impl_->frame, impl_->settings, impl_->slots, impl_->costs, control);
     });
 }

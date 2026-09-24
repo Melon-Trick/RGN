@@ -1,0 +1,72 @@
+package fr.vriege.beyondthestar.internal;
+
+import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+import fr.vriege.beyondthestar.navigation.coordination.FormationAssignment;
+import fr.vriege.beyondthestar.navigation.coordination.FormationConfig;
+import fr.vriege.beyondthestar.navigation.coordination.FormationInfo;
+import fr.vriege.beyondthestar.navigation.coordination.FormationShape;
+import fr.vriege.beyondthestar.navigation.coordination.FormationSlot;
+import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Shared formation codecs; algorithms remain native. */
+public final class NativeFormation {
+    private NativeFormation() {}
+
+    public static MemorySegment writeSettings(Arena arena, FormationConfig config) {
+        var settings = NativeMemory.structure(arena, NativeAbi.FormationSettings.SIZE);
+        settings.set(JAVA_LONG, NativeAbi.FormationSettings.MAXIMUM_AGENTS, config.maximumAgents());
+        settings.set(JAVA_LONG, NativeAbi.FormationSettings.MAXIMUM_SLOTS, config.maximumSlots());
+        settings.set(JAVA_LONG, NativeAbi.FormationSettings.MAXIMUM_EVALUATIONS, config.maximumEvaluations());
+        settings.set(JAVA_INT, NativeAbi.FormationSettings.SHAPE, config.shape().nativeValue());
+        settings.set(JAVA_LONG, NativeAbi.FormationSettings.COLUMNS, config.columns());
+        settings.set(JAVA_FLOAT, NativeAbi.FormationSettings.SPACING, config.spacing());
+        settings.set(JAVA_FLOAT, NativeAbi.FormationSettings.CORRIDOR_WIDTH, config.corridorWidth());
+        settings.set(JAVA_FLOAT, NativeAbi.FormationSettings.CLEARANCE_MARGIN, config.clearanceMargin());
+        settings.set(JAVA_DOUBLE, NativeAbi.FormationSettings.SWITCH_PENALTY, config.switchPenalty());
+        return settings;
+    }
+
+    public static MemorySegment writeSlots(Arena arena, List<FormationSlot> slots) {
+        var data = arena.allocate(Math.multiplyExact((long) slots.size(), NativeAbi.FormationSlot.SIZE), 8);
+        for (int i = 0; i < slots.size(); ++i) {
+            long offset = (long) i * NativeAbi.FormationSlot.SIZE;
+            var slot = slots.get(i);
+            data.set(JAVA_LONG, offset + NativeAbi.FormationSlot.ID, slot.id());
+            NativeMemory.writeVec3(data, offset + NativeAbi.FormationSlot.POSITION, slot.position());
+            data.set(JAVA_FLOAT, offset + NativeAbi.FormationSlot.CLEARANCE, slot.clearance());
+        }
+        return data;
+    }
+
+    public static FormationInfo readInfo(MemorySegment data) {
+        return new FormationInfo(
+                PathResultStatus.values()[data.get(JAVA_INT, NativeAbi.FormationInfo.STATUS)],
+                FormationShape.fromNative(data.get(JAVA_INT, NativeAbi.FormationInfo.SHAPE)),
+                data.get(JAVA_INT, NativeAbi.FormationInfo.NARROWED) != 0,
+                data.get(JAVA_LONG, NativeAbi.FormationInfo.COLUMNS),
+                data.get(JAVA_LONG, NativeAbi.FormationInfo.EVALUATIONS),
+                data.get(JAVA_LONG, NativeAbi.FormationInfo.ASSIGNMENT_COUNT),
+                data.get(JAVA_DOUBLE, NativeAbi.FormationInfo.TOTAL_COST));
+    }
+
+    public static List<FormationAssignment> readAssignments(MemorySegment data, long count) {
+        var assignments = new ArrayList<FormationAssignment>(Math.toIntExact(count));
+        for (long i = 0; i < count; ++i) {
+            long offset = i * NativeAbi.FormationAssignment.SIZE;
+            assignments.add(new FormationAssignment(
+                    data.get(JAVA_LONG, offset + NativeAbi.FormationAssignment.AGENT),
+                    data.get(JAVA_LONG, offset + NativeAbi.FormationAssignment.SLOT),
+                    NativeMemory.readVec3(data, offset + NativeAbi.FormationAssignment.POSITION),
+                    data.get(JAVA_DOUBLE, offset + NativeAbi.FormationAssignment.COST)));
+        }
+        return assignments;
+    }
+}

@@ -116,6 +116,31 @@ engine_detail::ServicePlanning::begin(NavigationService& service,
     return work;
 }
 
+engine_detail::ServicePlanning::Work
+engine_detail::ServicePlanning::prepareGoal(NavigationService& service,
+                                            NavigationAgentHandle handle,
+                                            Vec3 start,
+                                            Vec3 destination,
+                                            const NavigationServiceRequestSettings& settings) {
+    Work work;
+    const auto* agent =
+        service.implementation_ ? service.implementation_->resolve(handle) : nullptr;
+    if (!agent || !start.finite() || !destination.finite() || !settings.valid())
+        return work;
+    work.agent = handle;
+    work.request = agent->request;
+    work.query.agent = agent->profile;
+    work.query.start = start;
+    work.query.goal = destination;
+    work.query.pathfinding = settings.pathfinding;
+    work.query.routing = settings.routing;
+    work.noLocomotion = agent->observation.noLocomotion;
+    work.motionSettings = agent->controllerSettings.motionPlan;
+    work.motionSettings.routing.apply(work.query.pathfinding, work.query.agent.radius);
+    prepare(service, work);
+    return work;
+}
+
 void engine_detail::ServicePlanning::prepare(NavigationService& service, Work& work) {
     auto* implementation_ = service.implementation_.get();
     const auto& query = work.query;

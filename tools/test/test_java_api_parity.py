@@ -44,6 +44,7 @@ class ConfigurationParityTest(unittest.TestCase):
     def test_algorithm_registration_and_binding_drift(self):
         read = parity.source
         mutations = (
+            ("layout_algorithms.cpp", "NavigationFormationShape::circle,", "NavigationFormationShape::line,"),
             ("steering_algorithms.cpp", "SteeringMode::evade,", "SteeringMode::flee,"),
             ("smoothing_algorithms.cpp", "SmoothingCurve::naturalCubicSpline,", "SmoothingCurve::polyline,"),
             ("smoothing_algorithms.cpp", "SmoothingOptimizer::gradientDescent,", "SmoothingOptimizer::none,"),

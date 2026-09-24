@@ -46,6 +46,8 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
     java = root / "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation"
     header = source(native / "native_api.h")
     families = (
+        ("NavigationFormationShape", "planning/coordination/navigation_formation.h", "coordination/FormationShape.java",
+         "planning/coordination/formation/layout_algorithms.cpp", "BTS_FORMATION_", 0),
         ("SteeringMode", "motion/intent/steering_intent.h", "steering/SteeringMode.java",
          "motion/intent/steering_algorithms.cpp", "BTS_STEERING_", 0),
         ("SmoothingCurve", "motion/trajectory/smoothing_mode.h", "trajectory/SmoothingCurve.java",
@@ -61,12 +63,13 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
         native_values = _values(source(native / cpp), enum)
         if list(native_values.values()) != list(range(len(expected))):
             failures.append(f"{enum}: native enum IDs no longer match the dense dispatch contract")
-        actual = _names(source(java / binding), enum)
+        actual = _names(source(java / binding), "FormationShape" if enum == "NavigationFormationShape" else enum)
         if actual != [_upper(name) for name in expected]:
             failures.append(f"{enum}: C++/Java algorithm identities differ")
         registrations = re.findall(r"std::pair\s*\{\s*" + enum + r"::(\w+)\s*,",
                                    source(root / "native/src" / implementation))
-        if sorted(registrations) != sorted(expected):
+        registered_modes = [mode for mode in expected if not (enum == "NavigationFormationShape" and mode == "custom")]
+        if sorted(registrations) != sorted(registered_modes):
             failures.append(f"{enum}: native algorithm registration missing, duplicate or unknown")
         if prefix:
             c_values = dict(re.findall(prefix + r"(\w+)\s*=\s*(\d+)", header))

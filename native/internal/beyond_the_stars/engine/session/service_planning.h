@@ -3,8 +3,10 @@
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/coordination/navigation_formation.h>
 
 #include <atomic>
+#include <functional>
 #include <memory>
 #include <optional>
 
@@ -27,6 +29,7 @@ struct ServicePlanning {
         std::optional<Vec3> destination;
         NavigationServiceRequestSettings settings;
         bool newRequest{};
+        std::uint64_t previousSlot{};
     };
     /// Prepare complete replacement routes and controllers before publishing any schedule.
     /// No begin()/publish(): those accept one request and cannot roll back a group. The owner
@@ -35,7 +38,20 @@ struct ServicePlanning {
     replanReservations(NavigationService& service,
                        NavigationReservations& table,
                        std::span<const ReservationReplan> requests,
-                       const NavigationReservationRecoverySettings& settings);
+                       const NavigationReservationRecoverySettings& settings,
+                       const std::function<PathStatus()>& generationCheck);
+
+    struct FormationWork {
+        NavigationFormationResult placement;
+        std::function<PathStatus()> generationCheck;
+    };
+    [[nodiscard]] static FormationWork
+    assignFormation(NavigationService& service,
+                    std::span<const ReservationReplan> requests,
+                    const NavigationTransform& frame,
+                    const NavigationFormationSettings& formation,
+                    const NavigationReservationRecoverySettings& recovery,
+                    std::span<const NavigationFormationSlot> supplied);
     struct Work {
         NavigationAgentHandle agent;
         NavigationMoveRequestId request{};
@@ -46,6 +62,14 @@ struct ServicePlanning {
         MultiDomainPathResult route;
         std::optional<MotionPlan> plan;
     };
+
+    /// Prepare a candidate without accepting or resetting the live request. The caller owns the
+    /// session lock and decides whether a complete transaction may publish this candidate.
+    [[nodiscard]] static Work prepareGoal(NavigationService& service,
+                                          NavigationAgentHandle handle,
+                                          Vec3 start,
+                                          Vec3 destination,
+                                          const NavigationServiceRequestSettings& settings);
 
     static std::optional<Work> begin(NavigationService& service,
                                      NavigationAgentHandle agent,

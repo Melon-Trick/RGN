@@ -18,6 +18,7 @@ compilation. Le garde de parité détecte aussi un enum ajouté sans inscription
 | Steering | `motion/intent/steering_algorithms.cpp` | Huit fichiers dans `motion/intent/algorithms/`. Pursue/evade partagent la prédiction, puis délèguent à arrive/flee. Validation et refus numériques dans `steering_intent.cpp`. |
 | Courbes | `motion/trajectory/smoothing_algorithms.cpp` | Polyligne, Hermite, Catmull–Rom et spline naturelle dans `curves/`. Les dérivées locales partagent la gestion des endpoints ; le solveur naturel conserve son système tridiagonal. |
 | Optimiseurs | Même catalogue, contrat `KnotStep` | Recherche directionnelle et descente de gradient dans `optimizers/`. Objectif, oracle d'acceptation, limites de déplacement et certification restent communs. L'orchestrateur conserve compaction, ordre des balayages et budgets. |
+| Dispositions de formation | `planning/coordination/formation/layout_algorithms.cpp` | Ligne, colonne, grille, chevron et cercle ont chacun leur fichier. Dimensions, adaptation à la largeur et transformation sont communes ; les places personnalisées viennent de l’hôte. Affectation hongroise et contrôles partagés par le service autonome et Engine. |
 | Recherche Volume | `planning/search/search_strategy.cpp` | A*, Theta*, Lazy Theta*, A* cinématique et Dijkstra dans leurs unités. Dijkstra adapte la politique vers le moteur A* partagé, sans copier la recherche. |
 
 Les chemins de ce tableau sont relatifs à `native/src/`. Les contrats de stratégie
@@ -71,7 +72,7 @@ ne prétend pas déduire toute la sémantique du projet d'une recherche textuell
 | Modèles physiques | Contrat polymorphe et registre retenu déjà disponibles. Véhicule et six degrés de liberté cohabitent encore dans `navigation_motion_model.cpp` : séparation physique des unités à poursuivre, sans second registre. |
 | LPA* inverse / D* Lite | Solveur incrémental commun ; sélection du foyer mobile et de l'heuristique. Conserver cette politique partagée, ne pas recopier l'algorithme. |
 | CBS | Orchestration, recherche de conflits et recherche de paires déjà séparées. Les stratégies futures doivent préserver les mêmes contraintes et budgets. |
-| Formations | `navigation_formation.cpp` contient les dispositions et leur adaptation à la largeur. Extraire ensemble préparation des dimensions et placement ; conserver affectation hongroise, quotas et validation des corps communs. |
+| Formations | Dispositions extraites dans le catalogue ci-dessus ; dimensions, quotas, corps et affectation restent partagés. Engine ajoute les coûts de chemins fins et la prévision physique. |
 | Construction Ground | Le wrapper sélectionne watershed/monotone/layers ; l'implémentation des partitions reste regroupée dans le backend dérivé de Recast. Prévoir un contrat de partition séparé avant d'étendre cette famille ; préserver provenance et tests externes. |
 | Objets Studio | `scene_object.cpp` regroupe rampe, escaliers, échelle, colonne, pont et boîtes. Extraire les générateurs derrière un contrat géométrique, garder transformations et validation communes. |
 | Programmes Studio | `behavior.cpp` sélectionne trajet, aller-retour, cercle, patrouille et boucle par `if/else`. Extraire la production de cibles ; conserver le runner et ses règles de progression. |

@@ -234,6 +234,7 @@ NavigationStartResult NavigationEngine::navigateThrough(NavigationEngineAgentHan
         binding->runtime->hasObservation = true;
         binding->runtime->requestSettings = std::move(preparedSettings);
         binding->runtime->pendingRepath = false;
+        binding->runtime->formationSlot = 0;
         binding->runtime->destinations.swap(preparedDestinations);
     }
     engine_detail::ServicePlanning::prepare(implementation_->service, *work);
@@ -296,6 +297,7 @@ NavigationEngine::navigateThroughAsync(NavigationEngineAgentHandle agent,
     binding->runtime->lastPosition = currentPosition;
     binding->runtime->hasObservation = true;
     binding->runtime->pendingRepath = false;
+    binding->runtime->formationSlot = 0;
     if (previous && !previous->ready())
         static_cast<void>(previous->cancel());
     return NavigationEngineRequest(std::move(request));
@@ -325,6 +327,7 @@ bool NavigationEngine::cancel(NavigationEngineAgentHandle agent) {
     std::scoped_lock operationLock(implementation_->operationMutex);
     if (binding->runtime) {
         binding->runtime->pendingRepath = false;
+        binding->runtime->formationSlot = 0;
         binding->runtime->destinations.clear();
         binding->runtime->asyncRequest.store({});
     }
@@ -340,6 +343,7 @@ void NavigationEngine::cancelAll() {
             if (const auto binding = implementation_->agents.resolve(handle);
                 binding && binding->runtime) {
                 binding->runtime->pendingRepath = false;
+                binding->runtime->formationSlot = 0;
                 binding->runtime->destinations.clear();
                 binding->runtime->asyncRequest.store({});
             }

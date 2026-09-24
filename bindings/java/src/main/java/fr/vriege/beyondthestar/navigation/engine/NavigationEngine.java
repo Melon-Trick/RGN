@@ -7,10 +7,12 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.geometry.NavigationTransform;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeActionCodec;
+import fr.vriege.beyondthestar.internal.NativeFormationExecution;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGroundDebug;
 import fr.vriege.beyondthestar.internal.NativeGroundInfo;
@@ -24,6 +26,10 @@ import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.coordination.Congestion;
+import fr.vriege.beyondthestar.navigation.coordination.FormationConfig;
+import fr.vriege.beyondthestar.navigation.coordination.FormationExecution;
+import fr.vriege.beyondthestar.navigation.coordination.FormationSetup;
+import fr.vriege.beyondthestar.navigation.coordination.FormationSlot;
 import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationConflict;
@@ -877,6 +883,93 @@ public final class NavigationEngine extends NativeResource {
         return navigateReservations(table, observations, destinations, ReservationRecoveryConfig.configure(configure));
     }
 
+    /** Assigns reachable formation targets and atomically publishes the group's fine paths
+     * and schedules. Uses each agent's profile and retained query/controller policies. Requires
+     * continuous kinematic execution and a reservation table bound to every agent.
+     * Custom slots are in world space; pass an empty list for a generated layout.
+     * Failure preserves the previous group. A successful matching alone does not imply admission.
+     * @param table attached initialized table
+     * @param observations complete group in stable input order
+     * @param frame origin and orientation for generated targets
+     * @param formation bounded layout and matching options
+     * @param slots custom target candidates, or empty for generated layouts
+     * @param recovery bounded physical preview and scheduling options
+     * @return matching and atomic admission outcomes
+     */
+    public FormationExecution navigateFormation(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            NavigationTransform frame,
+            FormationConfig formation,
+            List<FormationSlot> slots,
+            ReservationRecoveryConfig recovery) {
+        Objects.requireNonNull(table);
+        Objects.requireNonNull(frame);
+        Objects.requireNonNull(formation);
+        Objects.requireNonNull(recovery);
+        var group = List.copyOf(observations);
+        var targets = List.copyOf(slots);
+        if (group.isEmpty()
+                || group.size() > formation.maximumAgents()
+                || group.size() > recovery.maximumAgents()
+                || targets.size() > formation.maximumSlots())
+            throw new IllegalArgumentException("invalid formation group or target count");
+        return withBorrowedHandle(engine -> table.borrow(nativeFunctions(), source -> {
+            try (var arena = Arena.ofConfined()) {
+                return NativeFormationExecution.navigate(
+                        nativeFunctions(),
+                        engine,
+                        source,
+                        recoveryObservations(arena, group),
+                        group.size(),
+                        frame,
+                        formation,
+                        targets,
+                        recovery);
+            }
+        }));
+    }
+    /** Assigns and starts a formation using fluent configuration.
+     * @param table attached initialized table
+     * @param observations complete observed group
+     * @param frame generated layout frame
+     * @param formation layout and matching configuration
+     * @param slots optional custom world-space targets
+     * @param recovery physical preview and scheduling configuration
+     * @return matching and admission outcomes
+     */
+    public FormationExecution navigateFormation(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            NavigationTransform frame,
+            Consumer<FormationSetup> formation,
+            List<FormationSlot> slots,
+            Consumer<ReservationRecoverySetup> recovery) {
+        return navigateFormation(
+                table,
+                observations,
+                frame,
+                FormationConfig.configure(formation),
+                slots,
+                ReservationRecoveryConfig.configure(recovery));
+    }
+
+    private MemorySegment recoveryObservations(Arena arena, List<NavigationReservationObservation> group) {
+        var input = arena.allocate(
+                Math.multiplyExact((long) group.size(), NativeAbi.ReservationRecoveryObservation.SIZE), 8);
+        for (int i = 0; i < group.size(); ++i) {
+            var item = input.asSlice(
+                    (long) i * NativeAbi.ReservationRecoveryObservation.SIZE,
+                    NativeAbi.ReservationRecoveryObservation.SIZE);
+            var observation = group.get(i);
+            observation.agent().writeRecoveryIdentity(this, item);
+            var state = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
+            NativeMemory.writeMovementState(state, observation.observed());
+            MemorySegment.copy(state, 0, item, NativeAbi.ReservationRecoveryObservation.OBSERVED, state.byteSize());
+        }
+        return input;
+    }
+
     private ReservationRecovery reconcileReservations(
             Reservations table,
             List<NavigationReservationObservation> observations,
@@ -892,19 +985,7 @@ public final class NavigationEngine extends NativeResource {
             throw new IllegalArgumentException("one destination is required per observation");
         return withBorrowedHandle(engine -> table.borrow(nativeFunctions(), source -> {
             try (var arena = Arena.ofConfined()) {
-                var input = arena.allocate(
-                        Math.multiplyExact((long) group.size(), NativeAbi.ReservationRecoveryObservation.SIZE), 8);
-                for (int i = 0; i < group.size(); ++i) {
-                    var item = input.asSlice(
-                            (long) i * NativeAbi.ReservationRecoveryObservation.SIZE,
-                            NativeAbi.ReservationRecoveryObservation.SIZE);
-                    var observation = group.get(i);
-                    observation.agent().writeRecoveryIdentity(this, item);
-                    var state = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-                    NativeMemory.writeMovementState(state, observation.observed());
-                    MemorySegment.copy(
-                            state, 0, item, NativeAbi.ReservationRecoveryObservation.OBSERVED, state.byteSize());
-                }
+                var input = recoveryObservations(arena, group);
                 var goals = MemorySegment.NULL;
                 if (!destinations.isEmpty()) {
                     goals = arena.allocate(

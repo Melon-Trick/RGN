@@ -26,7 +26,7 @@ void require(bool value, const char* message) {
         throw std::runtime_error(message);
 }
 constexpr float dt = .03125F;
-void formationGroup(bool reverse, std::size_t count, std::ostream* evidence) {
+void formationGroup(bool reverse, std::size_t count, bool fineAssignment, std::ostream* evidence) {
     NavigationEngine engine;
     auto built = Volume::empty({{-24, -24, -12}, {24, 24, 12}}, {1, 0});
     require(static_cast<bool>(built) && static_cast<bool>(engine.addVolume(built.volume)), "world");
@@ -91,7 +91,19 @@ void formationGroup(bool reverse, std::size_t count, std::ostream* evidence) {
                         .delay()
                         .orders(2);
     const auto start = std::chrono::steady_clock::now();
-    const auto initial = engine.navigateReservations(*table, group, goals, settings);
+    const auto formation = NavigationFormationSettings{}.layout(NavigationFormationShape::custom);
+    const auto admit = [&] {
+        if (!fineAssignment)
+            return engine.navigateReservations(*table, group, goals, settings);
+        for (std::size_t i = 0; i < count; ++i)
+            slots[i].position = goals[i];
+        auto formed = engine.navigateFormation(*table, group, frame, formation, settings, slots);
+        require(formed.placement.status == PathStatus::success, "fine physical assignment");
+        for (std::size_t i = 0; i < count; ++i)
+            goals[i] = formed.placement.assignments[i].position;
+        return formed.admission;
+    };
+    const auto initial = admit();
     require(initial.status == PathStatus::success, "idle group must publish targets and schedules");
     const auto elapsed =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
@@ -112,7 +124,7 @@ void formationGroup(bool reverse, std::size_t count, std::ostream* evidence) {
                 goals[i].x += reverse ? 2.F : -2.F;
             }
             const auto old = engine.status(group.front().agent).request;
-            const auto replaced = engine.navigateReservations(*table, group, goals, settings);
+            const auto replaced = admit();
             require(replaced.status == PathStatus::success, "moving group retarget");
             require(engine.status(group.front().agent).request != old,
                     "retarget changes request identity");
@@ -132,7 +144,7 @@ void formationGroup(bool reverse, std::size_t count, std::ostream* evidence) {
             member.observed.forward = frameOutput.movement.desiredForward;
             member.observed.up = frameOutput.movement.desiredUp;
             if (evidence)
-                *evidence << reverse << ',' << count << ',' << i << ','
+                *evidence << fineAssignment << ',' << reverse << ',' << count << ',' << i << ','
                           << static_cast<double>(step + 1) * static_cast<double>(dt) << ','
                           << member.observed.position.x << ',' << member.observed.position.y << ','
                           << member.observed.position.z << '\n';
@@ -148,8 +160,8 @@ void formationGroup(bool reverse, std::size_t count, std::ostream* evidence) {
         require(distance(group[i].observed.position, goals[i]) <= movement.waypointTolerance
                     && engine.status(group[i].agent).destination == goals[i],
                 "new goals persist and old waypoints are gone");
-    std::cout << "formation_group reverse=" << reverse << " agents=" << count << " steps=" << step
-              << " admission_ms=" << elapsed << '\n';
+    std::cout << "formation_group fine=" << fineAssignment << " reverse=" << reverse
+              << " agents=" << count << " steps=" << step << " admission_ms=" << elapsed << '\n';
 }
 } // namespace
 int main(int argc, char** argv) {
@@ -157,11 +169,12 @@ int main(int argc, char** argv) {
         std::ofstream out;
         if (argc > 1) {
             out.open(argv[1]);
-            out << "reverse,count,agent,seconds,x,y,z\n";
+            out << "fine,reverse,count,agent,seconds,x,y,z\n";
         }
         for (const std::size_t count : {4U, 16U})
             for (const bool reverse : {false, true})
-                formationGroup(reverse, count, out ? &out : nullptr);
+                for (const bool fine : {false, true})
+                    formationGroup(reverse, count, fine, out ? &out : nullptr);
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

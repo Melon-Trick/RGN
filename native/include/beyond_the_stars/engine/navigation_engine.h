@@ -14,6 +14,7 @@
     #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
 #endif
 #include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
+#include <beyond_the_stars/engine/navigation_formation_execution.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
@@ -302,6 +303,18 @@ public:
         std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
         std::span<const Vec3> destinations,
         const NavigationReservationRecoverySettings& settings = {});
+
+    /// Match each agent to reachable targets using fine routes and physical duration, then
+    /// atomically publish all goals and schedules. Shares layout and Hungarian assignment with
+    /// NavigationFormation. Quotas include candidate evaluations; unsupported actions are not
+    /// fabricated into motion. A refusal preserves the live group. Custom slots use world space.
+    [[nodiscard]] NavigationFormationExecution navigateFormation(
+        NavigationReservations& table,
+        std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
+        const NavigationTransform& frame,
+        const NavigationFormationSettings& formation = {},
+        const NavigationReservationRecoverySettings& recovery = {},
+        std::span<const NavigationFormationSlot> slots = {});
 
     /// Invalidates cached queries intersecting changed world geometry and schedules affected
     /// active routes for automatic replanning from their next observed position. Reserved agents

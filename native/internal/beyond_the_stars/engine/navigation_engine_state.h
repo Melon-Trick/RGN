@@ -67,6 +67,7 @@ struct AgentRuntime {
     bool hasObservation{};
     foundation_detail::AtomicSharedPtr<AsyncRequestState> asyncRequest{nullptr};
     bool pendingRepath{};
+    std::uint64_t formationSlot{};
 };
 
 struct AgentBinding {

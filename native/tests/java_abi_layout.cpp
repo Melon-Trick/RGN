@@ -89,6 +89,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, engine_recover_reservations);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_replan_reservations);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_navigate_reservations);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_navigate_formation);
         BTS_EMIT_OFFSET(BtsNativeApi, movement_set_braking);
         BTS_EMIT_OFFSET(BtsNativeApi, movement_get_braking);
         BTS_EMIT_SIZE(BtsReservationRecoverySettings);

@@ -101,6 +101,27 @@ inline void verifyReservationExecution(beyond_the_stars::NavigationEngine& engin
             || engine.status(agent).request == previous)
             throw std::runtime_error("external group destination admission failed");
         std::cout << "reserved_group_goals=admitted\n";
+        // Corpus query endpoints may be above the reconstructed surface. A formation slot is
+        // an exact physical destination, so use the endpoint returned by domain projection.
+        const auto route = engine.route(agent);
+        if (!route || route->path.points.empty())
+            throw std::runtime_error("external formation has no projected destination");
+        const auto target = route->path.points.back().position;
+        std::cout << "formation_projection_distance=" << distance(goal, target) << '\n';
+        const std::array slots{NavigationFormationSlot{77, target, .1F}};
+        const auto formation = engine.navigateFormation(
+            *table,
+            observations,
+            {},
+            NavigationFormationSettings{}.layout(NavigationFormationShape::custom),
+            NavigationReservationRecoverySettings{}.step(dt).steps(16384).points(32768),
+            slots);
+        if (formation.placement.status != PathStatus::success
+            || formation.admission.status != PathStatus::success
+            || formation.placement.assignments.front().slot != 77)
+            throw std::runtime_error("external fine formation admission failed");
+        std::cout << "reserved_fine_formation=admitted cost=" << formation.placement.totalCost
+                  << '\n';
     }
     std::size_t frames = 1;
     for (; frames < 16384; ++frames) {

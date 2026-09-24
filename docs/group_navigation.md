@@ -42,17 +42,63 @@ allocations des files sont préparées avant la publication du groupe.
 la prévision et l'admission atomique. L'hôte sérialise les changements du monde,
 de l'horloge, les observations et l'application des commandes.
 
-## Formations et limites
+## Formations accessibles par chaque agent
 
-Les affectations de `NavigationFormation` peuvent fournir les destinations de ce
-groupe, après remise en ordre par l'identité des agents. Les tests exécutent 4 et
-16 agents avec des rayons/vitesses différents, puis changent les objectifs alors
-qu'ils sont en mouvement. Le contrôleur et les réservations vérifient réellement
-les mouvements jusqu'à l'arrivée ; il ne s'agit plus d'un simple dessin de cibles.
+`navigateFormation` construit la matrice de coûts depuis les chemins fins du
+monde et le contrôleur de chaque agent. Un couple agent–place inaccessible ou
+sans mouvement cinématique exécutable est interdit. Le coût est la durée du
+mouvement prévue, augmentée du coût de réaffectation configuré. Le solveur hongrois
+partagé choisit les places, puis la même transaction admet routes et horaires.
 
-L'affectation autonome reste géométrique si l'hôte ne fournit pas sa matrice de
-coûts fins. Cette opération ne recherche pas encore une autre affectation quand
-une cible est inaccessible, ne maintient pas une forme rigide pendant tout le
-trajet et ne réalise pas CBS. Les actions, `noLocomotion`, modèles physiques
-externes et demandes asynchrones en cours restent explicitement refusés. Studio
-n'utilise pas encore cette commande de groupe ; son intégration reste suivie.
+```cpp
+auto formed = engine.navigateFormation(
+    table, observations, targetFrame,
+    NavigationFormationSettings{}.layout(NavigationFormationShape::wedge)
+        .separation(3).reassignmentCost(1).evaluations(100000),
+    NavigationReservationRecoverySettings{}.step(1.F / 60).delay().orders(8));
+// Inspect formed.placement.status AND formed.admission.status before execution.
+```
+
+```java
+var formed = engine.navigateFormation(
+    table, observations, NavigationTransform.at(target),
+    layout -> layout.shape(FormationShape.WEDGE).spacing(3).switchPenalty(1),
+    List.of(),
+    schedule -> schedule.step(1.F / 60).delay(true).orders(8));
+```
+
+Pour `custom`/`CUSTOM`, passer les places dans le dernier argument C++ ou dans la
+liste Java. Elles sont en coordonnées monde et leurs sphères de capacité doivent
+être disjointes. Les dispositions générées utilisent le rayon réservé maximal,
+la marge de suivi et les dimensions communes du catalogue. Les identités des
+assignations sont les indices **à partir de 1** dans les observations, pas les
+handles Engine. Les places conservent leurs identités. La dernière place admise
+alimente la pénalité de réaffectation ; un nouvel objectif individuel ou une
+annulation efface cet historique.
+
+Le C expose `bts_navigation_engine_navigate_formation` en ABI **1.88**. Il reçoit
+les configurations de formation et de récupération existantes. Il faut fournir
+les buffers de places et d'horaires avant l'appel ; aucune publication n'est
+répétée pour obtenir leur taille. C et Java partagent leurs codecs avec les
+services autonomes, sans réimplémenter les algorithmes.
+
+Les plafonds bornent agents, places, évaluations, prévisions et stockage. Les
+échéances et annulations des demandes sont composées. Une génération du monde
+modifiée pendant le calcul refuse toute publication. Une affectation réussie
+peut encore échouer à l'admission temporelle : les deux résultats sont distincts,
+et l'ancien groupe est alors conservé. Les chemins sélectionnés sont recalculés
+avant admission pour éviter de retenir tous les plans de la matrice en mémoire.
+
+Le coût actuel est proportionnel à tous les couples agents–places, avec une
+recherche et une prévision physique par couple admissible. Un refus de quota ne
+se transforme pas en preuve d'inaccessibilité. Cette opération reste synchrone ;
+mesurer cette charge avant de la placer dans une boucle d'affichage.
+
+## Limites d'exécution
+
+Le groupe rejoint ses places ; une forme rigide n'est pas imposée pendant tout le
+trajet. La recherche d'une autre affectation après conflit temporel, CBS physique
+et le consommateur Studio restent à raccorder. Les actions, `noLocomotion`,
+modèles physiques externes et demandes asynchrones en cours restent refusés.
+`NavigationFormation` reste disponible pour l'affectation autonome avec les coûts
+fournis par l'hôte, ou distance/vitesse en leur absence.

@@ -3,20 +3,18 @@ package fr.vriege.beyondthestar.navigation.coordination;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
-import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.NavigationTransform;
 import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeFormation;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.SerializedNativeJob;
-import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -44,20 +42,7 @@ public final class FormationJob extends SerializedNativeJob {
         Objects.requireNonNull(config);
         return NativeHandles.create(
                 arena -> {
-                    var settings = NativeMemory.structure(arena, NativeAbi.FormationSettings.SIZE);
-                    settings.set(JAVA_LONG, NativeAbi.FormationSettings.MAXIMUM_AGENTS, config.maximumAgents());
-                    settings.set(JAVA_LONG, NativeAbi.FormationSettings.MAXIMUM_SLOTS, config.maximumSlots());
-                    settings.set(
-                            JAVA_LONG, NativeAbi.FormationSettings.MAXIMUM_EVALUATIONS, config.maximumEvaluations());
-                    settings.set(
-                            JAVA_INT,
-                            NativeAbi.FormationSettings.SHAPE,
-                            config.shape().nativeValue());
-                    settings.set(JAVA_LONG, NativeAbi.FormationSettings.COLUMNS, config.columns());
-                    settings.set(JAVA_FLOAT, NativeAbi.FormationSettings.SPACING, config.spacing());
-                    settings.set(JAVA_FLOAT, NativeAbi.FormationSettings.CORRIDOR_WIDTH, config.corridorWidth());
-                    settings.set(JAVA_FLOAT, NativeAbi.FormationSettings.CLEARANCE_MARGIN, config.clearanceMargin());
-                    settings.set(JAVA_DOUBLE, NativeAbi.FormationSettings.SWITCH_PENALTY, config.switchPenalty());
+                    var settings = NativeFormation.writeSettings(arena, config);
                     var output = arena.allocate(ADDRESS);
                     functions.formationCreate(settings, output);
                     return output.get(ADDRESS, 0);
@@ -121,14 +106,7 @@ public final class FormationJob extends SerializedNativeJob {
         var copy = List.copyOf(slots);
         return exclusive(value -> {
             try (var arena = Arena.ofConfined()) {
-                var data = arena.allocate(Math.multiplyExact((long) copy.size(), NativeAbi.FormationSlot.SIZE), 8);
-                for (int i = 0; i < copy.size(); ++i) {
-                    long offset = (long) i * NativeAbi.FormationSlot.SIZE;
-                    var slot = copy.get(i);
-                    data.set(JAVA_LONG, offset + NativeAbi.FormationSlot.ID, slot.id());
-                    NativeMemory.writeVec3(data, offset + NativeAbi.FormationSlot.POSITION, slot.position());
-                    data.set(JAVA_FLOAT, offset + NativeAbi.FormationSlot.CLEARANCE, slot.clearance());
-                }
+                var data = NativeFormation.writeSlots(arena, copy);
                 nativeFunctions().formationSlots(value, data, copy.size());
                 return this;
             }
@@ -192,14 +170,7 @@ public final class FormationJob extends SerializedNativeJob {
         try (var arena = Arena.ofConfined()) {
             var data = NativeMemory.structure(arena, NativeAbi.FormationInfo.SIZE);
             nativeFunctions().formationInfo(value, data);
-            return new FormationInfo(
-                    PathResultStatus.values()[data.get(JAVA_INT, NativeAbi.FormationInfo.STATUS)],
-                    FormationShape.fromNative(data.get(JAVA_INT, NativeAbi.FormationInfo.SHAPE)),
-                    data.get(JAVA_INT, NativeAbi.FormationInfo.NARROWED) != 0,
-                    data.get(JAVA_LONG, NativeAbi.FormationInfo.COLUMNS),
-                    data.get(JAVA_LONG, NativeAbi.FormationInfo.EVALUATIONS),
-                    data.get(JAVA_LONG, NativeAbi.FormationInfo.ASSIGNMENT_COUNT),
-                    data.get(JAVA_DOUBLE, NativeAbi.FormationInfo.TOTAL_COST));
+            return NativeFormation.readInfo(data);
         }
     }
 
@@ -211,21 +182,12 @@ public final class FormationJob extends SerializedNativeJob {
     public FormationResult result() {
         return exclusive(value -> {
             var info = readInfo(value);
-            var assignments = new ArrayList<FormationAssignment>(Math.toIntExact(info.assignmentCount()));
             try (var arena = Arena.ofConfined()) {
                 var data = arena.allocate(
                         Math.multiplyExact(info.assignmentCount(), NativeAbi.FormationAssignment.SIZE), 8);
                 nativeFunctions().formationCopyAssignments(value, 0, info.assignmentCount(), data);
-                for (long i = 0; i < info.assignmentCount(); ++i) {
-                    long offset = i * NativeAbi.FormationAssignment.SIZE;
-                    assignments.add(new FormationAssignment(
-                            data.get(JAVA_LONG, offset + NativeAbi.FormationAssignment.AGENT),
-                            data.get(JAVA_LONG, offset + NativeAbi.FormationAssignment.SLOT),
-                            NativeMemory.readVec3(data, offset + NativeAbi.FormationAssignment.POSITION),
-                            data.get(JAVA_DOUBLE, offset + NativeAbi.FormationAssignment.COST)));
-                }
+                return new FormationResult(info, NativeFormation.readAssignments(data, info.assignmentCount()));
             }
-            return new FormationResult(info, assignments);
         });
     }
 }

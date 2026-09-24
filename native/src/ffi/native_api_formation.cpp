@@ -1,10 +1,10 @@
 #include <beyond_the_stars/ffi/copy_range.h>
+#include <beyond_the_stars/ffi/native_api_formation_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/planning/coordination/navigation_formation.h>
 
 #include <memory>
 #include <span>
-#include <vector>
 
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
@@ -26,23 +26,11 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_create(
     *output = nullptr;
     if (!validStructure(settings, sizeof(*settings)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid formation settings");
-    const NavigationFormationSettings config{
-        static_cast<std::size_t>(settings->maximum_agents),
-        static_cast<std::size_t>(settings->maximum_slots),
-        static_cast<std::size_t>(settings->maximum_evaluations),
-        static_cast<NavigationFormationShape>(settings->shape),
-        static_cast<std::size_t>(settings->columns),
-        settings->spacing,
-        settings->corridor_width,
-        settings->clearance_margin,
-        settings->switch_penalty};
-    if (!config.valid() || config.maximumAgents != settings->maximum_agents
-        || config.maximumSlots != settings->maximum_slots
-        || config.maximumEvaluations != settings->maximum_evaluations
-        || config.columns != settings->columns)
+    const auto config = formationSettings(*settings);
+    if (!config)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid formation limits");
     return protect([&] {
-        *output = std::make_unique<BtsNavigationFormation>(config).release();
+        *output = std::make_unique<BtsNavigationFormation>(*config).release();
         return BTS_NAVIGATION_SUCCESS;
     });
 }
@@ -78,10 +66,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_slots(BtsNavigation
     if (!value || !validBuffer(slots, count) || count > value->maximumSlots)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid formation slot array");
     return protect([&] {
-        std::vector<NavigationFormationSlot> converted;
-        converted.reserve(static_cast<std::size_t>(count));
-        for (std::size_t i = 0; i < count; ++i)
-            converted.push_back({slots[i].id, convert(slots[i].position), slots[i].clearance});
+        const auto converted = formationSlots(slots, static_cast<std::size_t>(count));
         return value->value.slots(converted)
                    ? BTS_NAVIGATION_SUCCESS
                    : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "formation slots rejected");
@@ -119,16 +104,7 @@ bts_navigation_formation_info(const BtsNavigationFormation* value, BtsFormationI
     const auto* result = value->value.result();
     if (!result)
         return fail(BTS_NAVIGATION_NOT_READY, "formation not completed");
-    *output = {sizeof(BtsFormationInfo),
-               BTS_NATIVE_STRUCT_VERSION_1,
-               static_cast<uint32_t>(result->status),
-               static_cast<uint32_t>(result->shape),
-               result->narrowed ? 1U : 0U,
-               0,
-               result->columns,
-               result->evaluations,
-               result->assignments.size(),
-               result->totalCost};
+    *output = formationInfo(*result);
     return BTS_NAVIGATION_SUCCESS;
 }
 BtsNavigationStatus BTS_NATIVE_CALL
@@ -142,14 +118,7 @@ bts_navigation_formation_copy_assignments(const BtsNavigationFormation* value,
     if (!result)
         return fail(BTS_NAVIGATION_NOT_READY, "formation not completed");
     return protect([&] {
-        return copyRange(
-            std::span(result->assignments), first, count, output, [](const auto& assignment) {
-                return BtsFormationAssignment{assignment.agent,
-                                              assignment.slot,
-                                              convert(assignment.position),
-                                              0,
-                                              assignment.cost};
-            });
+        return copyRange(std::span(result->assignments), first, count, output, formationAssignment);
     });
 }
 }

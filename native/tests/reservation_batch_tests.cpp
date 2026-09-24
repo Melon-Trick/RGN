@@ -239,6 +239,35 @@ void brakingAbiPrefixes() {
     require(recover() == BTS_NAVIGATION_INVALID_ARGUMENT, "zero order quota refused");
     recovery.maximum_priority_orders = 2;
     require(recover() == BTS_NAVIGATION_SUCCESS, "full priority extension accepted");
+    BtsFormationSettings formation = BTS_FORMATION_SETTINGS_INIT;
+    BtsFormationInfo placement = BTS_FORMATION_INFO_INIT;
+    BtsFormationAssignment assignment{};
+    assignment.agent = 919;
+    BtsPluginTransform frame{{0, 0, 0}, {1, 0, 0}, {0, 0, 1}};
+    const auto form = [&](uint64_t capacity) {
+        return bts_navigation_engine_navigate_formation(engine,
+                                                        table,
+                                                        &observation,
+                                                        1,
+                                                        &frame,
+                                                        &formation,
+                                                        nullptr,
+                                                        0,
+                                                        &recovery,
+                                                        &placement,
+                                                        &assignment,
+                                                        capacity,
+                                                        &schedule,
+                                                        1,
+                                                        points.data(),
+                                                        points.size(),
+                                                        &info);
+    };
+    require(form(0) == BTS_NAVIGATION_BUDGET_EXCEEDED && assignment.agent == 919,
+            "formation capacity admitted before handle resolution or output writes");
+    require(form(1) == BTS_NAVIGATION_SUCCESS && placement.status == BTS_PATH_INVALID_REQUEST
+                && info.path_status == BTS_PATH_INVALID_REQUEST && assignment.agent == 919,
+            "formation transport returns typed failure without partial assignments");
     BtsMotionScheduleSettings preview = BTS_MOTION_SCHEDULE_SETTINGS_INIT;
     BtsMovementState terminal = BTS_MOVEMENT_STATE_INIT;
     std::uint64_t count{}, steps{};

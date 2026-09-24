@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 87,
+    BTS_NATIVE_ABI_VERSION_MINOR = 88,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4586,6 +4586,17 @@ bts_navigation_engine_navigate_reservations(BtsNavigationEngine*, BtsReservation
     const BtsReservationRecoverySettings*, BtsReservationRecoverySchedule*, uint64_t schedule_capacity,
     BtsTimedPoint*, uint64_t point_capacity, BtsReservationRecoveryInfo*);
 
+/** ABI 1.88: match formation targets using per-agent fine routes and physical duration,
+ * then atomically admit goals and schedules. Both placement and admission must succeed.
+ * Assignment agent IDs are one-based observation indices. Capacity is checked before mutation. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_navigate_formation(BtsNavigationEngine*, BtsReservations*,
+    const BtsReservationRecoveryObservation*, uint64_t agent_count,
+    const BtsPluginTransform*, const BtsFormationSettings*, const BtsFormationSlot*, uint64_t slot_count,
+    const BtsReservationRecoverySettings*, BtsFormationInfo*, BtsFormationAssignment*, uint64_t assignment_capacity,
+    BtsReservationRecoverySchedule*, uint64_t schedule_capacity, BtsTimedPoint*, uint64_t point_capacity,
+    BtsReservationRecoveryInfo*);
+
 /** ABI 1.82: request bounded braking, retaining the route until explicitly resumed.
  * Reserved execution requires admission of a matching braking schedule first. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
@@ -5736,6 +5747,12 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_navigate_reservations)(BtsNavigationEngine*, BtsReservations*,
         const BtsReservationRecoveryObservation*, uint64_t, const BtsVec3*, const BtsReservationRecoverySettings*,
         BtsReservationRecoverySchedule*, uint64_t, BtsTimedPoint*, uint64_t, BtsReservationRecoveryInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_navigate_formation)(BtsNavigationEngine*, BtsReservations*,
+    const BtsReservationRecoveryObservation*, uint64_t agent_count,
+    const BtsPluginTransform*, const BtsFormationSettings*, const BtsFormationSlot*, uint64_t slot_count,
+    const BtsReservationRecoverySettings*, BtsFormationInfo*, BtsFormationAssignment*, uint64_t assignment_capacity,
+    BtsReservationRecoverySchedule*, uint64_t schedule_capacity, BtsTimedPoint*, uint64_t point_capacity,
+    BtsReservationRecoveryInfo*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

@@ -1,11 +1,15 @@
 package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.geometry.NavigationTransform;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.coordination.CongestionObservation;
 import fr.vriege.beyondthestar.navigation.coordination.CongestionScope;
+import fr.vriege.beyondthestar.navigation.coordination.FormationConfig;
+import fr.vriege.beyondthestar.navigation.coordination.FormationShape;
+import fr.vriege.beyondthestar.navigation.coordination.FormationSlot;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRequest;
@@ -251,7 +255,8 @@ final class JavaCoordinationTest {
         physicalReservationReplay(sdk, bounds);
         coordinatedRecovery(sdk, bounds, false);
         coordinatedRecovery(sdk, bounds, true);
-        coordinatedReplan(sdk);
+        coordinatedReplan(sdk, false);
+        coordinatedReplan(sdk, true);
         reorderedDeparture(sdk);
         try (var controller =
                 sdk.createMovementController(AgentProfile.defaults(), MovementControllerConfig.defaults())) {
@@ -355,7 +360,7 @@ final class JavaCoordinationTest {
         }
     }
 
-    private static void coordinatedReplan(BeyondTheStars sdk) {
+    private static void coordinatedReplan(BeyondTheStars sdk, boolean formation) {
         float dt = .03125F;
         var bounds = new Bounds3(new Vec3(-16, -16, -16), new Vec3(16, 16, 16));
         var config = ReservationRecoveryConfig.configure(
@@ -399,11 +404,42 @@ final class JavaCoordinationTest {
             } catch (IllegalArgumentException expected) {
                 check(first.status().state() == NavigationEngineAgentState.IDLE, "invalid input did not publish");
             }
-            check(
-                    engine.navigateReservations(table, observations, goals, config)
-                                    .status()
-                            == PathResultStatus.SUCCESS,
-                    "FFM idle group destinations and schedules admitted together");
+            var slots = List.of(
+                    FormationSlot.configure(s -> s.id(11).position(goals.get(0)).clearance(1)),
+                    FormationSlot.configure(s -> s.id(22).position(goals.get(1)).clearance(1)));
+            if (formation) {
+                var refused = engine.navigateFormation(
+                        table,
+                        observations,
+                        NavigationTransform.at(Vec3.ZERO),
+                        s -> s.shape(FormationShape.CUSTOM).maximumEvaluations(1),
+                        slots,
+                        s -> s.step(dt).steps(2048).points(8192).delay(true));
+                check(
+                        refused.admission().status() == PathResultStatus.BUDGET_EXCEEDED
+                                && first.status().state() == NavigationEngineAgentState.IDLE
+                                && second.status().state() == NavigationEngineAgentState.IDLE,
+                        "FFM formation quota is atomic");
+                var admitted = engine.navigateFormation(
+                        table,
+                        observations,
+                        NavigationTransform.at(Vec3.ZERO),
+                        s -> s.shape(FormationShape.CUSTOM),
+                        slots,
+                        s -> s.step(dt).steps(2048).points(8192).delay(true));
+                check(
+                        admitted.placement().info().status() == PathResultStatus.SUCCESS
+                                && admitted.admission().status() == PathResultStatus.SUCCESS
+                                && admitted.placement().assignments().getFirst().agent() == 1
+                                && admitted.placement().assignments().getFirst().slot() == 11,
+                        "FFM fine formation targets and schedules");
+            } else {
+                check(
+                        engine.navigateReservations(table, observations, goals, config)
+                                        .status()
+                                == PathResultStatus.SUCCESS,
+                        "FFM idle group destinations and schedules admitted together");
+            }
             var original = table.sample(1, 1, 2);
             for (int x = 30; x <= 34; ++x)
                 for (int y = 18; y <= 46; ++y) for (int z = 28; z <= 36; ++z) volume.setOccupied(x, y, z, true);
@@ -424,9 +460,23 @@ final class JavaCoordinationTest {
                                     == PathResultStatus.BUDGET_EXCEEDED
                             && table.sample(1, 1, 2).equals(original),
                     "FFM atomic replan refuses insufficient output budget");
-            check(
-                    engine.replanReservations(table, observations, config).status() == PathResultStatus.SUCCESS,
-                    "FFM edited volume routes and schedules admitted together");
+            if (formation) {
+                var rebuilt = engine.navigateFormation(
+                        table,
+                        observations,
+                        NavigationTransform.at(Vec3.ZERO),
+                        FormationConfig.configure(s -> s.shape(FormationShape.CUSTOM)),
+                        slots,
+                        config);
+                check(
+                        rebuilt.placement().info().status() == PathResultStatus.SUCCESS
+                                && rebuilt.admission().status() == PathResultStatus.SUCCESS,
+                        "FFM formation recomputed on edited terrain");
+            } else {
+                check(
+                        engine.replanReservations(table, observations, config).status() == PathResultStatus.SUCCESS,
+                        "FFM edited volume routes and schedules admitted together");
+            }
             int frame = 0;
             for (; frame < 2048; ++frame) {
                 table.advance(1, frame * (double) dt);

@@ -6,6 +6,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <functional>
 #include <limits>
 #include <optional>
 #include <span>
@@ -30,7 +31,8 @@ NavigationReservationRecovery
 ServicePlanning::replanReservations(NavigationService& service,
                                     NavigationReservations& table,
                                     std::span<const ReservationReplan> requests,
-                                    const NavigationReservationRecoverySettings& settings) {
+                                    const NavigationReservationRecoverySettings& settings,
+                                    const std::function<PathStatus()>& generationCheck) {
     NavigationReservationRecovery result;
     auto* implementation = service.implementation_.get();
     if (!implementation || !settings.valid() || requests.empty())
@@ -69,16 +71,12 @@ ServicePlanning::replanReservations(NavigationService& service,
             return result;
         if (request.destination) {
             auto& work = replacement.work;
-            work.agent = request.observation.agent;
+            work = prepareGoal(service,
+                               request.observation.agent,
+                               request.observation.observed.position,
+                               *request.destination,
+                               request.settings);
             work.request = request.newRequest ? nextRequest++ : agent->request;
-            work.query.agent = agent->profile;
-            work.query.start = request.observation.observed.position;
-            work.query.goal = *request.destination;
-            work.query.pathfinding = request.settings.pathfinding;
-            work.query.routing = request.settings.routing;
-            work.motionSettings = agent->controllerSettings.motionPlan;
-            work.motionSettings.routing.apply(work.query.pathfinding, work.query.agent.radius);
-            prepare(service, work);
             const auto refused = [&](PathStatus status) {
                 result.status = status;
                 result.conflict.status =
@@ -122,6 +120,11 @@ ServicePlanning::replanReservations(NavigationService& service,
     // cancellation after those callbacks, immediately before the shared table publication.
     std::size_t invalidAgent = std::numeric_limits<std::size_t>::max();
     const auto admissionControl = [&]() {
+        if (generationCheck) {
+            const auto status = generationCheck();
+            if (status != PathStatus::success)
+                return status;
+        }
         for (std::size_t i = 0; i < replacements.size(); ++i) {
             const auto& prepared = replacements[i];
             if (!prepared.controller)

@@ -5,27 +5,39 @@
 #include <beyond_the_stars/engine/session/service_planning.h>
 
 #include <cstddef>
+#include <limits>
 #include <mutex>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include "beyond_the_stars/engine/navigation_engine_types.h"
+#include "beyond_the_stars/engine/navigation_formation_execution.h"
 #include "beyond_the_stars/engine/session/navigation_service.h"
 #include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
+#include "beyond_the_stars/navigation/foundation/navigation_transform.h"
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
+#include "beyond_the_stars/planning/coordination/navigation_formation.h"
 #include "beyond_the_stars/planning/coordination/navigation_reservations.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 
 namespace beyond_the_stars {
 namespace {
+struct FormationOperation {
+    const NavigationTransform& frame;
+    const NavigationFormationSettings& settings;
+    std::span<const NavigationFormationSlot> slots;
+    NavigationFormationResult& placement;
+};
 NavigationReservationRecovery reconcileReservations(
     engine_detail::NavigationEngineState* implementation_,
     NavigationReservations& table,
     std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
     const NavigationReservationRecoverySettings& settings,
     bool replan,
-    std::span<const Vec3> destinations) {
+    std::span<const Vec3> destinations,
+    FormationOperation* formation) {
     NavigationReservationRecovery result;
     if (!implementation_ || !settings.valid() || observations.empty()
         || (!destinations.empty() && destinations.size() != observations.size()))
@@ -41,9 +53,6 @@ NavigationReservationRecovery reconcileReservations(
     std::vector<engine_detail::ServicePlanning::ReservationReplan> requests;
     if (replan)
         requests.reserve(observations.size());
-    std::vector<runtime_detail::DestinationQueue> preparedDestinations;
-    if (!destinations.empty())
-        preparedDestinations.reserve(destinations.size());
     for (std::size_t i = 0; i < observations.size(); ++i) {
         result.failedAgent = i;
         const auto binding = implementation_->agents.resolve(observations[i].agent);
@@ -61,21 +70,49 @@ NavigationReservationRecovery reconcileReservations(
         if (replan) {
             const auto* destination =
                 destinations.empty() ? binding->runtime->destinations.current() : &destinations[i];
-            if (!destinations.empty()) {
-                preparedDestinations.emplace_back(implementation_->retention->retainedBudget.get());
-                if (!preparedDestinations.back().reset(*destination))
-                    return result;
-            }
             requests.push_back({group.back(),
                                 destination ? std::optional<Vec3>{*destination} : std::nullopt,
                                 engine_detail::captureRequestSettings(
                                     *implementation_, binding->runtime->requestSettings),
-                                !destinations.empty()});
+                                !destinations.empty(),
+                                binding->runtime->formationSlot});
         }
     }
-    result = replan ? engine_detail::ServicePlanning::replanReservations(
-                          implementation_->service, table, requests, settings)
-                    : implementation_->service.recoverReservations(table, group, settings);
+    std::vector<Vec3> goals;
+    engine_detail::ServicePlanning::FormationWork formed;
+    if (formation) {
+        result.failedAgent = std::numeric_limits<std::size_t>::max();
+        formed = engine_detail::ServicePlanning::assignFormation(implementation_->service,
+                                                                 requests,
+                                                                 formation->frame,
+                                                                 formation->settings,
+                                                                 settings,
+                                                                 formation->slots);
+        formation->placement = std::move(formed.placement);
+        if (formation->placement.status != PathStatus::success) {
+            result.status = formation->placement.status;
+            return result;
+        }
+        goals.resize(observations.size());
+        for (const auto& assignment : formation->placement.assignments)
+            goals.at(assignment.agent - 1) = assignment.position;
+        destinations = goals;
+    }
+    std::vector<runtime_detail::DestinationQueue> preparedDestinations;
+    if (!destinations.empty()) {
+        preparedDestinations.reserve(destinations.size());
+        for (std::size_t i = 0; i < destinations.size(); ++i) {
+            preparedDestinations.emplace_back(implementation_->retention->retainedBudget.get());
+            if (!preparedDestinations.back().reset(destinations[i]))
+                return result;
+            requests[i].destination = destinations[i];
+            requests[i].newRequest = true;
+        }
+    }
+    result = replan
+                 ? engine_detail::ServicePlanning::replanReservations(
+                       implementation_->service, table, requests, settings, formed.generationCheck)
+                 : implementation_->service.recoverReservations(table, group, settings);
     if (result.status == PathStatus::success)
         for (std::size_t i = 0; i < observations.size(); ++i) {
             const auto& observation = observations[i];
@@ -84,8 +121,11 @@ NavigationReservationRecovery reconcileReservations(
             binding->runtime->hasObservation = true;
             if (replan)
                 binding->runtime->pendingRepath = false;
-            if (!destinations.empty())
+            if (!destinations.empty()) {
                 binding->runtime->destinations.swap(preparedDestinations[i]);
+                binding->runtime->formationSlot =
+                    formation ? formation->placement.assignments[i].slot : 0;
+            }
         }
     return result;
 }
@@ -94,13 +134,15 @@ NavigationReservationRecovery NavigationEngine::recoverReservations(
     NavigationReservations& table,
     std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
     const NavigationReservationRecoverySettings& settings) {
-    return reconcileReservations(implementation_.get(), table, observations, settings, false, {});
+    return reconcileReservations(
+        implementation_.get(), table, observations, settings, false, {}, nullptr);
 }
 NavigationReservationRecovery NavigationEngine::replanReservations(
     NavigationReservations& table,
     std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
     const NavigationReservationRecoverySettings& settings) {
-    return reconcileReservations(implementation_.get(), table, observations, settings, true, {});
+    return reconcileReservations(
+        implementation_.get(), table, observations, settings, true, {}, nullptr);
 }
 NavigationReservationRecovery NavigationEngine::navigateReservations(
     NavigationReservations& table,
@@ -110,6 +152,19 @@ NavigationReservationRecovery NavigationEngine::navigateReservations(
     if (destinations.empty())
         return {};
     return reconcileReservations(
-        implementation_.get(), table, observations, settings, true, destinations);
+        implementation_.get(), table, observations, settings, true, destinations, nullptr);
+}
+NavigationFormationExecution NavigationEngine::navigateFormation(
+    NavigationReservations& table,
+    std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
+    const NavigationTransform& frame,
+    const NavigationFormationSettings& formation,
+    const NavigationReservationRecoverySettings& recovery,
+    std::span<const NavigationFormationSlot> slots) {
+    NavigationFormationExecution result;
+    FormationOperation operation{frame, formation, slots, result.placement};
+    result.admission = reconcileReservations(
+        implementation_.get(), table, observations, recovery, true, {}, &operation);
+    return result;
 }
 } // namespace beyond_the_stars

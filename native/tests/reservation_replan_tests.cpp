@@ -23,6 +23,7 @@
 #include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
 #include "beyond_the_stars/navigation/foundation/navigation_domain.h"
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
+#include "beyond_the_stars/planning/coordination/navigation_formation.h"
 #include "beyond_the_stars/planning/coordination/navigation_reservations.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "beyond_the_stars/planning/core/query_options.h"
@@ -52,6 +53,8 @@ public:
             onQuery();
         if (blockSecond && start.y > 0)
             return {PathStatus::noPath, {}, "closed lane"};
+        if (projectGoal)
+            goal.x += 2;
         Path path;
         path.points = {{start}, {{0, start.y, detour}}, {goal}};
         path.length =
@@ -62,6 +65,7 @@ public:
     std::uint64_t generation{1};
     float detour{};
     bool blockSecond{};
+    bool projectGoal{};
     std::function<void()> onQuery;
 };
 void atomicRefusals() {
@@ -130,14 +134,39 @@ void atomicRefusals() {
     require(engine.status(group[0].agent).request == oldRequest
                 && engine.status(group[0].agent).destination == Vec3{8, -4, 0},
             "partial retarget does not replace identity");
+    const std::array formationSlots{NavigationFormationSlot{1, goals[0], .6F},
+                                    NavigationFormationSlot{2, goals[1], .6F}};
+    const auto formationSettings =
+        NavigationFormationSettings{}.layout(NavigationFormationShape::custom);
+    const auto form = [&] {
+        return engine.navigateFormation(
+            *table, group, {}, formationSettings, config, formationSlots);
+    };
+    require(form().admission.status == PathStatus::noPath, "infeasible formation preserves routes");
+    unchanged();
     provider->blockSecond = false;
     ++provider->generation;
     provider->onQuery = [&] { cancelled->store(true); };
     require(engine.replanReservations(*table, group, config).status == PathStatus::cancelled,
             "cancellation preserved");
     unchanged();
+    require(form().admission.status == PathStatus::cancelled,
+            "cancelled formation preserves routes");
+    unchanged();
+    cancelled->store(false);
+    provider->onQuery = [&] { ++provider->generation; };
+    require(form().admission.status == PathStatus::staleVolume,
+            "formation generation changed during costs");
+    unchanged();
     provider->onQuery = {};
     cancelled->store(false);
+    provider->projectGoal = true;
+    ++provider->generation;
+    require(form().admission.status == PathStatus::noPath,
+            "projected endpoints are not assigned target arrivals");
+    unchanged();
+    provider->projectGoal = false;
+    ++provider->generation;
     auto duplicate = group;
     duplicate[1] = duplicate[0];
     require(engine.replanReservations(*table, duplicate, config).status

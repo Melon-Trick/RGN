@@ -11,12 +11,14 @@ from matplotlib.lines import Line2D
 import numpy as np
 
 
-def render(source, log, output):
+def render(source, log, output, fine=False):
     with source.open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
     measurements = re.findall(
-        r"formation_group reverse=([01]) agents=(\d+) steps=(\d+) admission_ms=([\d.]+)",
+        r"formation_group (?:fine=([01]) )?reverse=([01]) agents=(\d+) steps=(\d+) admission_ms=([\d.]+)",
         log.read_text(encoding="utf-8", errors="replace"))
+    measurements = [(direction, count, steps, ms) for mode, direction, count, steps, ms in measurements
+                    if int(mode or 0) == int(fine)]
     counts = {int(count) for _, count, _, _ in measurements}
     if not counts or len(measurements) != 2 * len(counts):
         raise ValueError("Completed native measurements in both directions are required")
@@ -25,7 +27,8 @@ def render(source, log, output):
     for direction in (0, 1):
         for agent in range(count):
             selected = [r for r in rows if int(r["reverse"]) == direction
-                        and int(r["count"]) == count and int(r["agent"]) == agent]
+                        and int(r["count"]) == count and int(r["agent"]) == agent
+                        and int(r.get("fine", 0)) == int(fine)]
             data = np.asarray([[float(r[k]) for k in ("seconds", "x", "y", "z")]
                                for r in selected])
             if len(data) < 2 or not np.all(np.isfinite(data)) or np.any(np.diff(data[:, 0]) <= 0):
@@ -57,8 +60,9 @@ def render(source, log, output):
               title="Deux profils · aller et retour", ylim=(0, None))
     speed.grid(alpha=.2)
     timings = [float(ms) for _, n, _, ms in measurements if int(n) == count]
+    operation = "Affectation et admission" if fine else "Admission"
     fig.suptitle(f"Navigation coordonnée · {sum(int(n) for _, n, _, _ in measurements)} arrivées\n"
-                 f"Admission de {count} agents : {timings[0]:.2f} / {timings[1]:.2f} ms", fontsize=18)
+                 f"{operation} de {count} agents : {timings[0]:.2f} / {timings[1]:.2f} ms", fontsize=18)
     fig.legend(handles=[
         Line2D([], [], color="#526579", marker="o", ls="", label="Rond : premier pas"),
         Line2D([], [], color="#526579", marker="*", ls="", label="Étoile : arrivée"),
@@ -77,5 +81,6 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("log", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--fine", action="store_true", help="Show per-agent fine-route assignment runs")
     args = parser.parse_args()
-    render(args.source, args.log, args.output)
+    render(args.source, args.log, args.output, args.fine)

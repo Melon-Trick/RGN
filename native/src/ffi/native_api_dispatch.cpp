@@ -469,6 +469,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.engine_recover_reservations = &bts_navigation_engine_recover_reservations;
     api.engine_replan_reservations = &bts_navigation_engine_replan_reservations;
     api.engine_navigate_reservations = &bts_navigation_engine_navigate_reservations;
+    api.engine_navigate_formation = &bts_navigation_engine_navigate_formation;
     api.formation_create = &bts_navigation_formation_create;
     api.formation_destroy = &bts_navigation_formation_destroy;
     api.formation_frame = &bts_navigation_formation_frame;
