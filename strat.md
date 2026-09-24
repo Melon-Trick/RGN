@@ -4774,3 +4774,17 @@ actions et modèles, ainsi que la réconciliation asynchrone, restent ouverts.
 Lazy Theta* doit comparer le coût du raccourci visible à celui de l’arête
 ordinaire, même sous pénalités spatiales ; la visibilité seule ne justifie pas
 le remplacement. [Contrat](docs/traffic_routing.md).
+
+### PLAN-001 — parallélisme des coûts fins de formation
+
+Le thread propriétaire stabilise les agents et publie le groupe ; une file
+atomique distribue les couples agents–places à des consommateurs temporaires
+bornés par `workerCount`. Ils restent distincts de la file Engine pour éviter
+d'attendre des jobs qui attendraient eux-mêmes le verrou propriétaire. Tous
+terminent avant affectation et publication. Le lanceur est partagé avec les lots
+de chemins ; chaque consommateur garde sa politique d'erreur. Le plus petit
+indice de paire refusée détermine le statut, indépendamment de l'ordre de fin.
+Les évaluations comptent la matrice admise, y compris en cas de refus.
+Deux workers gagnent 10,4 % sur le scénario mesuré, sans changement du CSV exécuté.
+Ne pas augmenter le défaut ni promettre un facteur proportionnel aux threads.
+[Preuves](test/benchmarks/reports/formation-parallel-20260924/README.md).

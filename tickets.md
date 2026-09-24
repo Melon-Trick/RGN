@@ -225,3 +225,11 @@ clang-tidy passent. 20 benchmarks stricts et le pipeline revu (123 → 115 nœud
 autres métriques identiques) passent les mesures contrôlées. Arbitrage collectif/
 asynchrone, actions et modèles réservés, adaptateurs fins, formations/CBS et GPU
 restent ouverts. [Preuves](test/benchmarks/reports/traffic-arbitration-20260924/README.md).
+
+Lot PLAN-001 du 24 septembre : matrice fine des formations parallélisée avec les
+workers Engine, configuration chaînée C++/Java et publication atomique conservée.
+214/214 contrats complets, 139/139 minimaux, Java/publication et les comparatifs
+historiques passent (pipeline revu sur son écart Lazy Theta* déjà documenté).
+Gain contrôlé de 10,4 % sur le scénario complet ; affectation fine de 16 agents
+à environ 1,52 s, encore synchrone. Consommateur Studio et autres intégrations
+PLAN-001 restent ouverts. [Preuves](test/benchmarks/reports/formation-parallel-20260924/README.md).
