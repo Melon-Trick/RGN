@@ -6,7 +6,7 @@ import fr.vriege.beyondthestar.internal.NavigationDefaults;
  * Bounded process-local policy for one high-level navigation engine.
  *
  * @param maximumDiagnosticRecords maximum native diagnostic records retained by the engine
- * @param workerCount shared Engine build/query worker count
+ * @param workerCount Engine scheduler workers and per-call formation query concurrency
  * @param maximumQueuedJobs shared Engine queue capacity
  * @param maximumCachedPaths exact-query cache capacity per provider
  * @param maximumCachedPathBytes retained path-cache payload bytes shared by all Engine regions; zero disables caching
@@ -67,9 +67,22 @@ public record NavigationEngineConfig(
      * @return validated configuration; excludes constraints, graphs, nested paths/results and other provider/build/fitting scratch
      */
     public NavigationEngineConfig withMaximumRetainedBytes(long bytes) {
+        return withResources(workerCount, bytes);
+    }
+
+    /** Configure scheduler workers and bounded parallel formation queries.
+     * Synchronous formation calls use separate scoped consumers and join them before publication.
+     * @param count positive worker count, including the formation caller
+     * @return validated configuration
+     */
+    public NavigationEngineConfig withWorkers(long count) {
+        return withResources(count, maximumRetainedBytes);
+    }
+
+    private NavigationEngineConfig withResources(long workers, long bytes) {
         return new NavigationEngineConfig(
                 maximumDiagnosticRecords,
-                workerCount,
+                workers,
                 maximumQueuedJobs,
                 maximumCachedPaths,
                 maximumCachedPathBytes,

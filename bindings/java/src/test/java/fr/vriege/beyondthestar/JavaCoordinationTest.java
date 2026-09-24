@@ -409,7 +409,8 @@ final class JavaCoordinationTest {
         var bounds = new Bounds3(new Vec3(-16, -16, -16), new Vec3(16, 16, 16));
         var config = ReservationRecoveryConfig.configure(
                 s -> s.step(dt).steps(2048).points(8192).delay(true));
-        try (var engine = sdk.createNavigationEngine(NavigationEngineConfig.defaults());
+        try (var engine = sdk.createNavigationEngine(
+                        NavigationEngineConfig.defaults().withWorkers(4));
                 var volume = sdk.createVolume(
                         VolumeConfig.configure(bounds, s -> s.voxelSize(.5F).obstaclePadding(0)));
                 var table = sdk.reservations(s -> s.maximumPoints(8192));

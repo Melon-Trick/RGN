@@ -94,6 +94,15 @@ recherche et une prévision physique par couple admissible. Un refus de quota ne
 se transforme pas en preuve d'inaccessibilité. Cette opération reste synchrone ;
 mesurer cette charge avant de la placer dans une boucle d'affichage.
 
+Les recherches candidates sont parallélisées selon le nombre de workers Engine :
+`NavigationEngineSettings{}.workers(4)` en C++, `worker_count` dans la création C,
+`NavigationEngineConfig.defaults().withWorkers(4)` en Java. Le thread appelant participe au
+lot ; ses workers temporaires sont joints avant affectation et publication. Ils
+sont indépendants des workers de la file Engine, qui peuvent être en attente du
+verrou de publication. Une erreur ne publie aucun sous-groupe. La mémoire de
+travail simultanée peut augmenter ; le budget partagé reste appliqué. Le nombre
+de workers ne garantit pas une accélération proportionnelle.
+
 ## Limites d'exécution
 
 Le groupe rejoint ses places ; une forme rigide n'est pas imposée pendant tout le
