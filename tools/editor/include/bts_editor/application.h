@@ -51,7 +51,7 @@ struct Application {
     double accumulator{};
     std::size_t renderedVertices{}, hiddenPrimitives{};
     void changed();
-    void rebuild(bool play = false);
+    void rebuild(bool play = false, bool continueFromObservations = false);
     void open(const std::string& path);
     void pollJob();
     [[nodiscard]] Vec3 actorPosition(std::size_t index) const;

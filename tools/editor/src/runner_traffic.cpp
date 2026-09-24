@@ -12,7 +12,7 @@
 #include "bts_editor/document.h"
 
 namespace bts_editor {
-bool Runner::collectTraffic(const Document& document, bool initial) {
+bool Runner::collectTraffic(const Document& document) {
     if (!traffic_ || !std::isfinite(document.trafficPadding) || document.trafficPadding < 0
         || !std::isfinite(document.trafficPressure) || document.trafficPressure < 0
         || !std::isfinite(document.trafficInterval) || document.trafficInterval <= 0
@@ -27,7 +27,7 @@ bool Runner::collectTraffic(const Document& document, bool initial) {
         const auto& definition = document.actors[i];
         if (!definition.enabled)
             continue;
-        const auto position = initial ? definition.start : actors_.at(i).position;
+        const auto position = actors_.at(i).position;
         rows.push_back({i + 1,
                         actorBounds(position, definition.profile.radius, definition.profile.height)
                             .expanded(document.trafficPadding),

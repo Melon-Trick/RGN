@@ -226,7 +226,8 @@ void corpusContracts(const std::filesystem::path& corpus,
                      const std::filesystem::path& output,
                      std::string_view mode) {
     const bool reservations = !mode.empty();
-    const bool recover = reservations && mode != "reservations";
+    const bool replan = mode == "replan";
+    const bool recover = reservations && mode != "reservations" && !replan;
     const bool braking = mode == "braking" || mode == "temporal";
     auto document = loadDocument(corpus);
     Runner runner;
@@ -265,6 +266,30 @@ void corpusContracts(const std::filesystem::path& corpus,
                         static_cast<std::size_t>(std::ceil(reserved[reserved.size() - 2].seconds
                                                            / static_cast<double>(Runner::timeStep)))
                         + 1;
+                if (replan && !runner.report().failed() && maximumSteps > 10) {
+                    for (int step = 0;
+                         step < 10 && runner.report().navigation() == RunVerdict::running;
+                         ++step)
+                        require(runner.step(document), "external replan approach");
+                    const auto continuation = runner.continuation();
+                    require(continuation.has_value(), "external observed continuation");
+                    const auto observed = runner.actors().front().observedMovement();
+                    Runner candidate;
+                    require(candidate.rebuild(document, &*continuation)
+                                && !candidate.report().failed(),
+                            "external continuation from moving pose must remain feasible");
+                    const auto actual = candidate.actors().front().observedMovement();
+                    require(actual.position == observed.position
+                                && actual.velocity == observed.velocity
+                                && actual.acceleration == observed.acceleration,
+                            "external continuation preserves observations");
+                    runner = std::move(candidate);
+                    const auto& points = runner.actors().front().reservedPoints;
+                    maximumSteps = static_cast<std::size_t>(std::ceil(
+                                       (points[points.size() - 2].seconds - runner.seconds)
+                                       / static_cast<double>(Runner::timeStep)))
+                                   + 2;
+                }
                 finish(runner, document, maximumSteps, recover, braking);
                 if (recover && runner.actors().front().runnable && maximumSteps > 10) {
                     require(runner.reservationRecoverySuccesses == (braking ? 2U : 1U),

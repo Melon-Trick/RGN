@@ -197,5 +197,7 @@ private:
 };
 
 [[nodiscard]] Document loadDocument(const std::filesystem::path& path);
+/// Canonical ordered actor values using the same codec as scene persistence.
+[[nodiscard]] std::string actorConfiguration(const std::vector<ActorDefinition>& actors);
 void saveDocument(const Document& document, const std::filesystem::path& path);
 } // namespace bts_editor

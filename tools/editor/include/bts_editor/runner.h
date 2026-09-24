@@ -16,6 +16,7 @@
 #include <bts_editor/motion_preview.h>
 #include <bts_editor/run_report.h>
 #include <bts_editor/run_timeline.h>
+#include <bts_editor/runner_continuation.h>
 
 namespace bts_editor {
 struct BuildMetrics {
@@ -70,8 +71,10 @@ public:
         return models_;
     }
     static constexpr float timeStep = 1.F / 60.F;
-    bool rebuild(const Document& document);
+    bool rebuild(const Document& document, const RunnerContinuation* continuation = nullptr);
     bool reset(const Document& document);
+    /// Continuous kinematic actors only; the worker validates new geometry before publication.
+    [[nodiscard]] std::optional<RunnerContinuation> continuation() const;
     bool step(const Document& document);
     /// Queue a group preview at the next fixed-step boundary, without editing the scene.
     void requestReservationRecovery(bool braking = false) noexcept {
@@ -117,18 +120,22 @@ public:
     std::string message;
 
 private:
+    std::string actorConfiguration_;
+    bool continuationSupported_{};
+    bool rebuildPrepared(const Document& document, const RunnerContinuation* continuation);
+    bool reset(const Document& document, const RunnerContinuation* continuation);
     std::shared_ptr<beyond_the_stars::NavigationReservations> reservations_;
     bool reservationRecoveryRequested_{};
     bool reservationBrakeRequested_{};
     bool reservationResumePending_{};
-    bool prepareReservations(const Document& document);
+    bool prepareReservations(const Document& document, bool continuation = false);
     bool reserveLeg(std::size_t index, const Document& document);
     bool maintainReservations(const Document& document);
     bool recoverReservations(const Document& document, std::size_t trigger, bool braking = false);
     bool failReservation(std::size_t index, const char* code, const char* explanation);
     std::shared_ptr<beyond_the_stars::NavigationCongestion> traffic_;
     double nextTrafficCollection_{};
-    bool collectTraffic(const Document& document, bool initial = false);
+    bool collectTraffic(const Document& document);
     struct AgentGround {
         std::shared_ptr<beyond_the_stars::GroundNavigationProvider> provider =
             std::make_shared<beyond_the_stars::GroundNavigationProvider>();

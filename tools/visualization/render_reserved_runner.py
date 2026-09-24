@@ -35,7 +35,7 @@ def render(initial, executed, output, environment):
         map_axis.plot(trail[:, 0], trail[:, 1], color=color, lw=1.8)
         map_axis.scatter(*trail[0, :2], color=color, marker="o", s=60)
         map_axis.scatter(*trail[-1, :2], color=color, marker="*", s=130)
-        times = np.arange(1, len(trail)) * dt
+        times = actual.get("report_start_s", 0) + np.arange(1, len(trail)) * dt
         speed = np.linalg.norm(np.diff(trail, axis=0), axis=1) / dt
         speed_axis.plot(times, speed, color=color, lw=2, label=f"Agent {index + 1}")
     map_axis.set(xlabel="X (m)", ylabel="Y (m)", title="Trajets réservés")

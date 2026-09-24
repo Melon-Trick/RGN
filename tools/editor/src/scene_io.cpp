@@ -275,6 +275,50 @@ Document loadDocument(const std::filesystem::path& path) {
     result.view.selectedActorOnly = data.value("selected_actor_only", true);
     return result;
 }
+namespace {
+Json actorDefinitionsJson(const std::vector<ActorDefinition>& actors) {
+    Json data = Json::array();
+    for (const auto& a : actors) {
+        if (a.navigationDomain != beyond_the_stars::navigation_domains::ground
+            && a.navigationDomain != beyond_the_stars::navigation_domains::volume)
+            throw std::runtime_error("Domaine de navigation inconnu");
+        data.push_back(
+            {{"name", a.name},
+             {"navigation_domain",
+              a.navigationDomain == beyond_the_stars::navigation_domains::volume ? "volume"
+                                                                                 : "ground"},
+             {"start", vector(a.start)},
+             {"goal", vector(a.goal)},
+             {"radius", a.profile.radius},
+             {"speed", a.profile.maximumSpeed},
+             {"enabled", a.enabled},
+             {"body", static_cast<int>(a.body)},
+             {"profile", a.profile},
+             {"capabilities", a.capabilities},
+             {"controller", a.controller},
+             {"dynamics", a.dynamics},
+             {"query", a.query}});
+        const auto& behavior = a.behavior;
+        if (!behavior.valid())
+            throw std::runtime_error("Comportement invalide");
+        auto& saved = data.back()["behavior"];
+        saved = {{"kind", static_cast<int>(behavior.kind)},
+                 {"center", vector(behavior.center)},
+                 {"radius", behavior.radius},
+                 {"pause_seconds", behavior.pauseSeconds},
+                 {"samples", behavior.samples},
+                 {"cycles", behavior.cycles},
+                 {"clockwise", behavior.clockwise},
+                 {"points", Json::array()}};
+        for (const auto point : behavior.points)
+            saved["points"].push_back(vector(point));
+    }
+    return data;
+}
+} // namespace
+std::string actorConfiguration(const std::vector<ActorDefinition>& actors) {
+    return actorDefinitionsJson(actors).dump();
+}
 Json documentJson(const Document& document) {
     Json data = {{"editor_schema", 3},
                  {"name", document.name},
@@ -326,42 +370,7 @@ Json documentJson(const Document& document) {
                                    {"traversal", static_cast<int>(object.traversal)},
                                    {"traversal_entry", vector(object.traversalEntry)},
                                    {"traversal_exit", vector(object.traversalExit)}});
-    data["actors"] = Json::array();
-    for (const auto& a : document.actors) {
-        if (a.navigationDomain != beyond_the_stars::navigation_domains::ground
-            && a.navigationDomain != beyond_the_stars::navigation_domains::volume)
-            throw std::runtime_error("Domaine de navigation inconnu");
-        data["actors"].push_back(
-            {{"name", a.name},
-             {"navigation_domain",
-              a.navigationDomain == beyond_the_stars::navigation_domains::volume ? "volume"
-                                                                                 : "ground"},
-             {"start", vector(a.start)},
-             {"goal", vector(a.goal)},
-             {"radius", a.profile.radius},
-             {"speed", a.profile.maximumSpeed},
-             {"enabled", a.enabled},
-             {"body", static_cast<int>(a.body)},
-             {"profile", a.profile},
-             {"capabilities", a.capabilities},
-             {"controller", a.controller},
-             {"dynamics", a.dynamics},
-             {"query", a.query}});
-        const auto& behavior = a.behavior;
-        if (!behavior.valid())
-            throw std::runtime_error("Comportement invalide");
-        auto& saved = data["actors"].back()["behavior"];
-        saved = {{"kind", static_cast<int>(behavior.kind)},
-                 {"center", vector(behavior.center)},
-                 {"radius", behavior.radius},
-                 {"pause_seconds", behavior.pauseSeconds},
-                 {"samples", behavior.samples},
-                 {"cycles", behavior.cycles},
-                 {"clockwise", behavior.clockwise},
-                 {"points", Json::array()}};
-        for (const auto point : behavior.points)
-            saved["points"].push_back(vector(point));
-    }
+    data["actors"] = actorDefinitionsJson(document.actors);
     for (std::size_t i = 0; i < layerDefinitions.size(); ++i)
         data["layers"][layerDefinitions[i].name] = document.view.visible[i];
     data["selected_actor_only"] = document.view.selectedActorOnly;

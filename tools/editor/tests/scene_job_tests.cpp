@@ -1,4 +1,8 @@
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+
 #include <chrono>
+#include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <iostream>
@@ -10,6 +14,7 @@
 #include <bts_editor/run_execution.h>
 #include <bts_editor/run_report.h>
 #include <bts_editor/scene_job.h>
+#include <bts_editor/scene_object.h>
 
 #include "assertions.h"
 using namespace bts_editor;
@@ -24,12 +29,104 @@ PreparedScene wait(SceneJob& job) {
     }
     throw std::runtime_error("scene job timeout");
 }
+void continueAfterEdit(const std::filesystem::path& output, bool reverse, bool flight) {
+    using namespace beyond_the_stars;
+    Document scene(InitialScene::empty);
+    scene.ground.maximumInspectionCells = 0;
+    scene.inspection.capacity(2048);
+    scene.reservationsEnabled = true;
+    scene.reservationBrakeOnConflict = false;
+    scene.reservationRecovery.steps(3000).hold(2).delay();
+    scene.reservationDelaySteps = 600;
+    scene.actors.assign(2, {});
+    if (flight) {
+        scene.voxelSize = .5F;
+        scene.importedBounds = Aabb{{-16, -16, -2}, {16, 16, 14}};
+    }
+    for (std::size_t i = 0; i < scene.actors.size(); ++i) {
+        auto& actor = scene.actors[i];
+        const float y = i == 0 ? -3.F : 3.F;
+        actor.start = {reverse ? 8.F : -8.F, y, flight ? 4.F : 0.F};
+        actor.goal = {reverse ? -8.F : 8.F, y, flight ? 4.F : 0.F};
+        if (flight) {
+            actor.navigationDomain = navigation_domains::volume;
+            actor.profile.domains = {navigation_domains::volume};
+        }
+    }
+    Runner original;
+    require(original.rebuild(scene) && !original.report().failed(), "continuation initial world");
+    for (int i = 0; i < 30; ++i)
+        require(original.step(scene), "continuation approach");
+    const auto snapshot = original.continuation();
+    require(snapshot.has_value(), "capture moving reserved group");
+    const double time = original.seconds;
+    const auto first = original.actors()[0].observedMovement();
+    require(first.velocity.length() > 0, "continuation must exercise nonzero momentum");
+    SceneJob job;
+    auto changedAgent = scene.snapshot();
+    changedAgent.actors[1].profile.maximumSpeed += 1;
+    require(job.continueBuild(changedAgent, *snapshot), "changed actor submission");
+    auto prepared = wait(job);
+    require(!prepared.runner && !prepared.error.empty(),
+            "changed actor cannot inherit another state");
+    auto blocked = scene.snapshot();
+    auto overlap = makeObject(ObjectKind::box, first.position + Vec3{0, 0, .9F});
+    blocked.addObject(overlap);
+    require(job.continueBuild(blocked, *snapshot), "blocked continuation submission");
+    prepared = wait(job);
+    require(!prepared.runner && !prepared.error.empty(),
+            "overlapping edit leaves live runner intact");
+    require(!original.rebuild(blocked, &*snapshot), "direct headless continuation refuses overlap");
+    require(original.seconds == time && original.actors()[0].position == first.position
+                && original.actors()[0].velocity == first.velocity,
+            "worker refusal cannot mutate original observations");
+    auto wall = makeObject(ObjectKind::box, {0, 0, flight ? 4.F : 1.5F});
+    wall.transform[0] = 2;
+    wall.transform[5] = 8;
+    wall.transform[10] = flight ? 8.F : 3.F;
+    scene.addObject(wall);
+    require(job.continueBuild(scene, *snapshot), "submit geometry continuation");
+    prepared = wait(job);
+    if (!prepared.error.empty())
+        std::cerr << "continuation flight=" << flight << " reverse=" << reverse << ' '
+                  << prepared.error << '\n';
+    require(prepared.runner && prepared.error.empty(), "edited geometry admits whole continuation");
+    auto& resumed = *prepared.runner;
+    require(resumed.current(scene) && resumed.seconds == time
+                && resumed.report().startSeconds == time
+                && resumed.timeline().frames().front().seconds == time,
+            "new geometry epoch retains the simulation clock");
+    for (std::size_t i = 0; i < scene.actors.size(); ++i) {
+        const auto& before = original.actors()[i];
+        const auto& after = resumed.actors()[i];
+        require(after.position == before.position && after.velocity == before.velocity
+                    && after.acceleration == before.acceleration
+                    && after.targetIndex == before.targetIndex,
+                "reconstruction cannot teleport or erase momentum");
+    }
+    for (int i = 0; i < 3000 && resumed.report().navigation() != RunVerdict::succeeded; ++i) {
+        if (!resumed.step(scene))
+            std::cerr << resumed.message << '\n';
+        require(!resumed.report().failed(), "continuation keeps collision and physical checks");
+    }
+    require(resumed.report().navigation() == RunVerdict::succeeded,
+            "edited group reaches its goals");
+    saveRunReport(scene,
+                  resumed,
+                  output
+                      / (std::string("continuation-") + (flight ? "flight-" : "ground-")
+                         + (reverse ? "reverse.json" : "forward.json")),
+                  true);
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
         require(argc == 2, "scene job output directory");
         const std::filesystem::path output = argv[1];
         std::filesystem::create_directories(output);
+        for (bool flight : {false, true})
+            for (bool reverse : {false, true})
+                continueAfterEdit(output, reverse, flight);
         Document scene(InitialScene::empty);
         SceneJob job;
         require(job.build(scene), "submit real async Ground build");

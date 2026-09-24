@@ -501,10 +501,6 @@ void drawScene(Application& app, bool terrainEditor) {
     }
 }
 } // namespace
-void Camera::frame(Aabb bounds) {
-    target = bounds.center();
-    distance = std::max(bounds.size().length() * 1.2F, .01F);
-}
 Vec3 Camera::eye() const {
     return target
            + Vec3{std::cos(yaw) * std::cos(pitch), std::sin(yaw) * std::cos(pitch), std::sin(pitch)}

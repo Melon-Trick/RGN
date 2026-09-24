@@ -1,0 +1,26 @@
+#pragma once
+
+#include <beyond_the_stars/motion/control/movement_controller.h>
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace bts_editor {
+class Runner;
+/// Immutable observations captured on the simulation thread, consumed by a new worker runner.
+/// Identity is the complete ordered actor configuration, never the (non-unique) display name.
+class RunnerContinuation {
+    friend class Runner;
+    struct Actor {
+        beyond_the_stars::MovementState movement;
+        std::vector<beyond_the_stars::Vec3> targets;
+        std::size_t targetIndex{}, completedLegs{}, completedCycles{};
+        float waitRemaining{};
+        bool arrived{}, parked{};
+    };
+    std::vector<Actor> actors_;
+    std::string configuration_;
+    double seconds_{};
+};
+} // namespace bts_editor

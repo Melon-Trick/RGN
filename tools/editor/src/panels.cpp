@@ -8,77 +8,15 @@
 #include <imgui_internal.h>
 #include <initializer_list>
 #include <string>
-#include <utility>
 
 #include <bts_editor/application.h>
 #include <bts_editor/file_dialog.h>
 #include <bts_editor/inspection_view.h>
 #include <bts_editor/run_report.h>
-#include <bts_editor/scene_edit.h>
 
 #include "bts_editor/document.h"
 
 namespace bts_editor {
-void Application::rebuild(bool play) {
-    if (job.active())
-        return;
-    playing = false;
-    accumulator = 0;
-    timelineIndex = -1;
-    replaying = false;
-    try {
-        playAfterBuild = play;
-        static_cast<void>(job.build(document, runner.motionModels()));
-        error.clear();
-    } catch (const std::exception& e) {
-        error = e.what();
-    }
-}
-void Application::open(const std::string& path) {
-    if (job.active())
-        return;
-    try {
-        playing = replaying = false;
-        playAfterBuild = false;
-        static_cast<void>(job.import(pathFromUtf8(path), document.revision, runner.motionModels()));
-        error.clear();
-    } catch (const std::exception& e) {
-        error = e.what();
-    }
-}
-void Application::pollJob() {
-    auto prepared = job.poll();
-    if (!prepared)
-        return;
-    if (prepared->revision != document.revision) {
-        playAfterBuild = false;
-        return;
-    }
-    error = prepared->error;
-    if (!prepared->runner) {
-        playAfterBuild = false;
-        return;
-    }
-    if (prepared->imported) {
-        selectedObject = -1;
-        selection = EditTarget::none;
-        drag = {};
-        popup = EditTarget::none;
-        gizmoEditing = false;
-        inspectorEditing = false;
-        document = std::move(*prepared->imported);
-        if (!document.objects().empty())
-            selectedObject = 0;
-        camera.frame(document.geometryBounds());
-        terrainCamera.frame(document.geometryBounds());
-    }
-    runner = std::move(*prepared->runner);
-    importMs = prepared->importMs;
-    accumulator = 0;
-    timelineIndex = -1;
-    playing = playAfterBuild && !runner.report().failed();
-    playAfterBuild = false;
-}
 namespace {
 void layout() {
     const auto id = ImGui::DockSpaceOverViewport(

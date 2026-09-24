@@ -492,5 +492,9 @@ Les limites de cardinalité et le budget retenu des MotionPlans s'appliquent ; l
 scratch des groupes n'est pas encore admis dans un budget transversal en octets.
 Les agents en requête asynchrone, en action ou `noLocomotion` sont refusés.
 Les départs différés exigent le repos et ne déplacent pas artificiellement les
-corps en mouvement. Studio, modèles dynamiques et transitions d'action restent
-les consommateurs à compléter ; ce lot ne ferme pas PLAN-001.
+corps en mouvement. Studio partage maintenant cette admission cinématique via
+la reprise depuis les poses dans la Chronologie. Le terrain est préparé dans un
+runner privé, puis publié avec les nouveaux trajets et horaires ; aucun échec
+ne remplace le runner courant. La simulation est suspendue pendant le worker.
+Actions, modèles dynamiques et politiques externes restent à compléter ; ce lot
+ne ferme pas PLAN-001. Voir le [contrat Studio](../tools/editor/README.md).

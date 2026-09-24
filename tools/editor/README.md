@@ -20,8 +20,19 @@ le runner. Compteurs, temps de calcul, instant simulé et durée de freinage/att
 volontaire sont exportés. **Décaler les départs après arrêt** tente une reprise
 automatique au repos après un freinage de conflit, avec attentes occupées et
 horaires atomiques alignés sur le pas du runner. Le freinage manuel attend une
-commande de reprise. Les replans géométriques après arrêt et les mutations du
-terrain restent à raccorder.
+commande de reprise.
+
+**Replanifier depuis les poses**, dans la Chronologie, reconstruit le terrain
+édité en arrière-plan puis recalcule les routes et horaires du groupe réservé.
+Positions, vitesses, accélérations, objectifs courants et horloge sont conservés.
+Un refus conserve le runner précédent ; la scène éditée reste disponible pour
+correction. Les agents doivent conserver leur configuration et leur ordre.
+Cette reprise accepte les déplacements cinématiques continus Ground/Volume ;
+actions, modèles dynamiques et politiques hôtes personnalisées restent refusés.
+Le rapport et la timeline démarrent un nouvel épisode de géométrie à l'heure
+conservée (`report_start_s`), sans mélanger les traces de terrains différents.
+Le runner headless expose la même capture `continuation()` et
+`rebuild(document, &capture)` ; `SceneJob::continueBuild` fournit le worker commun.
 [Contrat et configuration](../../docs/navigation_coordination.md#horaires-physiques--abi-180).
 
 La popup agent expose **Courbe** et **Optimiseur** : Hermite, Catmull–Rom

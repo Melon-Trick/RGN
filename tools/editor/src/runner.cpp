@@ -23,6 +23,7 @@
 #include <bts_editor/body_audit.h>
 #include <bts_editor/run_report.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/runner_continuation.h>
 #include <bts_editor/timing.h>
 
 #include "beyond_the_stars/motion/avoidance/local_avoidance.h"
@@ -41,7 +42,14 @@ using Clock = std::chrono::steady_clock;
 bool Runner::current(const Document& document) const {
     return revision_ == document.revision;
 }
-bool Runner::rebuild(const Document& document) {
+bool Runner::rebuildPrepared(const Document& document, const RunnerContinuation* continuation) {
+    if (continuation
+        && (!document.reservationsEnabled
+            || continuation->configuration_ != actorConfiguration(document.actors)
+            || continuation->actors_.size() != document.actors.size())) {
+        message = "Reprise refusee : configuration des agents modifiee";
+        return false;
+    }
     const auto start = Clock::now();
     buildMetrics = {};
     actors_.clear();
@@ -125,34 +133,40 @@ bool Runner::rebuild(const Document& document) {
     buildMetrics.collisionMs = elapsedMilliseconds(collisionStarted);
     revision_ = document.revision;
     const auto planningStarted = Clock::now();
-    const auto result = reset(document);
+    const auto result = reset(document, continuation);
     buildMetrics.planningMs = elapsedMilliseconds(planningStarted);
     buildMs = elapsedMilliseconds(start);
     return result;
 }
 bool Runner::reset(const Document& document) {
+    return reset(document, nullptr);
+}
+bool Runner::reset(const Document& document, const RunnerContinuation* continuation) {
     if (!current(document))
         return false;
     AvoidanceSettings settings;
     settings.timeStep = timeStep;
     avoidance_ = std::make_unique<LocalAvoidanceSystem>(settings);
     actors_.clear();
-    seconds = 0;
+    seconds = continuation ? continuation->seconds_ : 0;
+    actorConfiguration_ = actorConfiguration(document.actors);
+    continuationSupported_ = document.reservationsEnabled;
+    for (const auto& actor : document.actors) {
+        const auto& policy = actor.query.policies;
+        if (policy.generic || policy.queryFilter || policy.heuristicCalculator
+            || policy.traversalCostCalculator)
+            continuationSupported_ = false;
+    }
+    if (continuation && !continuationSupported_) {
+        message = "Reprise refusee : politique externe";
+        return false;
+    }
     minimumSeparation = std::numeric_limits<float>::infinity();
     blockedSteps = 0;
     halted_ = false;
     traffic_.reset();
     trafficCollections = 0;
     nextTrafficCollection_ = 0;
-    if (document.trafficEnabled) {
-        if (!document.trafficSettings.valid()) {
-            message = "Configuration de trafic invalide";
-            return false;
-        }
-        traffic_ = std::make_shared<NavigationCongestion>(document.trafficSettings);
-        if (!collectTraffic(document, true))
-            return false;
-    }
     for (const auto& definition : document.actors) {
         ActorState state;
         state.groundProvider =
@@ -161,41 +175,75 @@ bool Runner::reset(const Document& document) {
                                                    : ground_)
                 : nullptr;
         state.position = definition.start;
+        if (definition.enabled)
+            state.targets = behaviorTargets(definition.behavior, definition.start, definition.goal);
+        if (continuation) {
+            const auto& observed = continuation->actors_[actors_.size()];
+            state.position = observed.movement.position;
+            state.velocity = observed.movement.velocity;
+            state.acceleration = observed.movement.acceleration;
+            state.dynamics.motion.state.transform.forward = observed.movement.forward;
+            state.dynamics.motion.state.transform.up = observed.movement.up;
+            state.targets = observed.targets;
+            state.targetIndex = observed.targetIndex;
+            state.completedLegs = observed.completedLegs;
+            state.completedCycles = observed.completedCycles;
+            state.waitRemaining = observed.waitRemaining;
+        }
+        actors_.push_back(std::move(state));
+    }
+    if (document.trafficEnabled) {
+        if (!document.trafficSettings.valid()) {
+            message = "Configuration de trafic invalide";
+            return false;
+        }
+        traffic_ = std::make_shared<NavigationCongestion>(document.trafficSettings);
+        if (!collectTraffic(document))
+            return false;
+    }
+    for (std::size_t i = 0; i < actors_.size(); ++i) {
+        auto& state = actors_[i];
+        const auto& definition = document.actors[i];
         if (!definition.enabled) {
             state.status = "Desactive";
-            actors_.push_back(std::move(state));
             continue;
         }
-        state.targets = behaviorTargets(definition.behavior, definition.start, definition.goal);
         if (state.targets.empty())
             state.status = "Immobile";
         else
-            static_cast<void>(planLeg(state, definition, document, true));
+            static_cast<void>(planLeg(state, definition, document, continuation == nullptr));
         try {
             if (!models_)
                 throw std::invalid_argument("Registre dynamique absent");
             state.model = resolveModel(definition.dynamics, *models_);
             state.dynamics.motion.state.transform.translation = state.position;
-            state.dynamics.motion.state.transform.forward = definition.dynamics.forward;
-            state.dynamics.motion.state.transform.up = definition.dynamics.up;
+            if (!continuation) {
+                state.dynamics.motion.state.transform.forward = definition.dynamics.forward;
+                state.dynamics.motion.state.transform.up = definition.dynamics.up;
+            }
+            if (continuation && (state.actions || state.model))
+                throw std::invalid_argument("Reprise : executant dynamique requis");
         } catch (const std::exception& error) {
             state.runnable = false;
             state.planningFailure = "dynamics_unavailable";
             state.status = error.what();
         }
-        if (!registerAvoidance(state, definition, state.runnable)) {
+        if (continuation) {
+            state.arrived = continuation->actors_[i].arrived;
+            state.parked = continuation->actors_[i].parked;
+        }
+        if (!registerAvoidance(state, definition, state.runnable && !state.parked)) {
             message = "Creation avoidance refusee";
             return false;
         }
         state.trail.push_back(state.position);
-        actors_.push_back(std::move(state));
     }
     if (ground_)
         debug_ = ground_->debugSnapshot();
     message = "Navigation reconstruite";
     resetReport(document);
     timeline_.clear();
-    if (!prepareReservations(document) && !report_.failed())
+    if (!prepareReservations(document, continuation != nullptr) && !report_.failed())
         return false;
     timeline_.record(actors_, report_.steps, seconds);
     return true;

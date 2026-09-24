@@ -176,6 +176,14 @@ void timelineControls() {
     require(app.runner.report().steps == 1 && app.timelineIndex == -1 && !app.replaying
                 && !app.playing && app.requestedTab == 0,
             "timeline step must exit history and advance exactly one live step");
+    const auto position = app.runner.actors().front().position;
+    app.rebuild();
+    require(app.job.active(), "rebuild owns the captured observations until publication");
+    frame(x, y, false);
+    frame(x, y, true);
+    frame(x, y, false);
+    require(app.runner.report().steps == 1 && app.runner.actors().front().position == position,
+            "timeline step must not advance a group captured by a build worker");
 }
 } // namespace
 int main() {

@@ -12,7 +12,7 @@ target_include_directories(bts_editor_model SYSTEM PUBLIC
     "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
 target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native PRIVATE Jolt)
 target_sources(bts_editor_model PRIVATE src/scene_job.cpp src/ground_motion.cpp src/actor_dynamics.cpp src/runner_dynamics.cpp src/runner_traffic.cpp)
-target_sources(bts_editor_model PRIVATE src/runner_reservations.cpp)
+target_sources(bts_editor_model PRIVATE src/runner_reservations.cpp src/runner_continuation.cpp)
 target_include_directories(bts_editor_model SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
 bts_enable_clang_tidy(bts_editor_model)
 
@@ -40,7 +40,7 @@ else()
     message(FATAL_ERROR "Supported editor hosts: Windows, Linux, macOS")
 endif()
 
-add_library(bts_editor_interaction STATIC src/application_state.cpp src/scene_input.cpp src/file_dialog.cpp src/agent_capability_panel.cpp src/dynamics_panel.cpp src/runner_panel.cpp src/timeline_panel.cpp)
+add_library(bts_editor_interaction STATIC src/application_state.cpp src/application_jobs.cpp src/scene_input.cpp src/file_dialog.cpp src/agent_capability_panel.cpp src/dynamics_panel.cpp src/runner_panel.cpp src/timeline_panel.cpp)
 target_link_libraries(bts_editor_interaction PUBLIC bts_editor_model bts_editor_graphics)
 target_include_directories(bts_editor_interaction SYSTEM PRIVATE vendor/portable-file-dialogs)
 if(WIN32)
@@ -116,6 +116,11 @@ add_test(NAME beyond-the-stars.editor-reservation-corpus COMMAND beyond-the-star
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
     "${CMAKE_CURRENT_BINARY_DIR}/reservation-corpus" reservations)
 set_tests_properties(beyond-the-stars.editor-reservation-corpus PROPERTIES LABELS "editor;navigation;collision;corpus" TIMEOUT 180)
+add_test(NAME beyond-the-stars.editor-replan-corpus COMMAND beyond-the-stars.editor-report-tests
+    "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
+    "${CMAKE_CURRENT_BINARY_DIR}/replan-corpus" replan)
+set_tests_properties(beyond-the-stars.editor-replan-corpus PROPERTIES LABELS "editor;navigation;collision;corpus" TIMEOUT 180)
+
 add_test(NAME beyond-the-stars.editor-recovery-corpus COMMAND beyond-the-stars.editor-report-tests
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
     "${CMAKE_CURRENT_BINARY_DIR}/recovery-corpus" recovery)

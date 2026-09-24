@@ -20,7 +20,7 @@ void direct(Application& app) {
 }
 } // namespace
 void drawRunnerControls(Application& app) {
-    ImGui::BeginDisabled(!app.runner.current(app.document));
+    ImGui::BeginDisabled(app.job.active() || !app.runner.current(app.document));
     if (ImGui::Button(app.playing ? "Pause" : "Lecture")) {
         direct(app);
         app.playing = !app.playing;
@@ -36,6 +36,14 @@ void drawRunnerControls(Application& app) {
         direct(app);
         app.playing = false;
         static_cast<void>(app.runner.reset(app.document));
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(app.job.active() || !app.document.reservationsEnabled
+                         || app.runner.actors().empty());
+    if (ImGui::Button("Replanifier depuis les poses")) {
+        direct(app);
+        app.rebuild(false, true);
     }
     ImGui::EndDisabled();
     ImGui::SameLine();

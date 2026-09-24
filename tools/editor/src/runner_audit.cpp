@@ -27,11 +27,14 @@ void Runner::fail(std::size_t index,
 }
 void Runner::resetReport(const Document& document) {
     report_ = {};
+    report_.startSeconds = seconds;
     report_.agents.resize(actors_.size());
     for (std::size_t i = 0; i < actors_.size(); ++i) {
         auto& report = report_.agents[i];
         const auto& actor = actors_[i];
         report.lastPosition = actor.position;
+        report.lastVelocity = actor.velocity;
+        report.lastAcceleration = actor.acceleration;
         if (!document.actors[i].enabled || actor.targets.empty())
             continue;
         report.navigation = actor.runnable ? RunVerdict::running : RunVerdict::failed;

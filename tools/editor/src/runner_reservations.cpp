@@ -179,7 +179,7 @@ bool Runner::reserveLeg(std::size_t index, const Document& document) {
     actor.status = schedule.delaySeconds > 0 ? "Depart differe" : "Trajet reserve";
     return true;
 }
-bool Runner::prepareReservations(const Document& document) {
+bool Runner::prepareReservations(const Document& document, bool continuation) {
     reservations_.reset();
     reservationRecoveryRequested_ = false;
     reservationResumePending_ = false;
@@ -230,6 +230,12 @@ bool Runner::prepareReservations(const Document& document) {
             return failReservation(
                 i, "reservation_initial_overlap", "Corps initiaux non reservables");
         actor.reservedPoints.assign(wait.begin(), wait.end());
+    }
+    if (continuation) {
+        const auto first = std::ranges::find_if(
+            actors_, [](const auto& actor) { return actor.reservation.has_value(); });
+        return first == actors_.end()
+               || recoverReservations(document, static_cast<std::size_t>(first - actors_.begin()));
     }
     for (std::size_t i = 0; i < actors_.size(); ++i)
         if (!reserveLeg(i, document))

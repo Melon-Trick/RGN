@@ -38,6 +38,8 @@ struct AgentRunReport {
 };
 struct RunReport {
     std::vector<AgentRunReport> agents;
+    /// Absolute simulation clock at the start of this geometry/report epoch.
+    double startSeconds{};
     std::size_t steps{};
     double auditMs{};
     bool stopped{};

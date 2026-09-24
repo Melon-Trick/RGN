@@ -1,11 +1,17 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
+#include <algorithm>
 #include <cstddef>
 
 #include <bts_editor/actor_dynamics.h>
 #include <bts_editor/application.h>
 #include <bts_editor/document.h>
 namespace bts_editor {
+void Camera::frame(Aabb bounds) {
+    target = bounds.center();
+    distance = std::max(bounds.size().length() * 1.2F, .01F);
+}
+
 void Application::changed() {
     ++document.revision;
     playing = false;

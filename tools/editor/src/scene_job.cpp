@@ -11,6 +11,7 @@
 
 #include <bts_editor/document.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/runner_continuation.h>
 #include <bts_editor/scene_job.h>
 #include <bts_editor/timing.h>
 
@@ -20,14 +21,17 @@ PreparedScene prepare(Document document,
                       bool imported,
                       std::uint64_t revision,
                       double importMs,
-                      std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models) {
+                      std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models,
+                      const RunnerContinuation* continuation = nullptr) {
     PreparedScene result;
     result.revision = revision;
     result.importMs = importMs;
     try {
         result.runner = std::make_unique<Runner>(std::move(models));
-        if (!result.runner->rebuild(document)) {
+        if (!result.runner->rebuild(document, continuation) || result.runner->report().failed()) {
             result.error = result.runner->message;
+            if (continuation)
+                result.runner.reset(); // A continuation never replaces the live group on refusal.
         }
         if (imported)
             result.imported = std::make_unique<Document>(std::move(document));
@@ -46,6 +50,23 @@ bool SceneJob::build(const Document& document,
         std::launch::async, [snapshot = document.snapshot(), models = std::move(models)]() mutable {
             const auto revision = snapshot.revision;
             return prepare(std::move(snapshot), false, revision, 0, std::move(models));
+        });
+    return true;
+}
+bool SceneJob::continueBuild(
+    const Document& document,
+    RunnerContinuation continuation,
+    std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models) {
+    if (active())
+        return false;
+    pending_ = std::async(
+        std::launch::async,
+        [snapshot = document.snapshot(),
+         continuation = std::move(continuation),
+         models = std::move(models)]() mutable {
+            const auto revision = snapshot.revision;
+            return prepare(
+                std::move(snapshot), false, revision, 0, std::move(models), &continuation);
         });
     return true;
 }
