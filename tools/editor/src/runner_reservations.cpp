@@ -76,6 +76,7 @@ bool Runner::recoverReservations(const Document& document, std::size_t trigger, 
     }
     ++reservationRecoverySuccesses;
     reservationRecoveryBraking = config.braking;
+    reservationResumePending_ = config.braking && !braking && config.delayDeparture;
     return true;
 }
 bool Runner::maintainReservations(const Document& document) {
@@ -95,6 +96,18 @@ bool Runner::maintainReservations(const Document& document) {
     }
     // Reconcile the entire group before advancing any controller. A lost allocation or an
     // observed pose outside its tube cannot be repaired by moving just that body in isolation.
+    if (reservationResumePending_ && std::ranges::all_of(actors_, [](const auto& actor) {
+            return !actor.reservation || (actor.velocity == Vec3{} && actor.acceleration == Vec3{});
+        })) {
+        const auto first = std::ranges::find_if(
+            actors_, [](const auto& actor) { return actor.reservation.has_value(); });
+        const bool resumed =
+            first == actors_.end()
+            || recoverReservations(document, static_cast<std::size_t>(first - actors_.begin()));
+        reservationResumePending_ = false;
+        if (!resumed)
+            return false;
+    }
     for (std::size_t i = 0; i < actors_.size(); ++i) {
         const auto& actor = actors_[i];
         if (!actor.reservation)
@@ -169,6 +182,7 @@ bool Runner::reserveLeg(std::size_t index, const Document& document) {
 bool Runner::prepareReservations(const Document& document) {
     reservations_.reset();
     reservationRecoveryRequested_ = false;
+    reservationResumePending_ = false;
     reservationBrakeRequested_ = reservationRecoveryBraking = false;
     reservationRecoveryAttempts = reservationRecoverySuccesses = 0;
     reservationRecoveryMs = reservationRecoverySeconds = 0;

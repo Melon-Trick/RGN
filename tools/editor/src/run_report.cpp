@@ -119,6 +119,7 @@ void saveRunReport(const Document& document,
     const auto pointJson = [](Vec3 p) { return nlohmann::json::array({p.x, p.y, p.z}); };
     data["reservations"] = {{"enabled", document.reservationsEnabled},
                             {"tracking_margin", document.reservationRecovery.trackingMargin},
+                            {"delay_departure", document.reservationRecovery.delayDeparture},
                             {"automatic_recovery", document.reservationAutomaticRecovery},
                             {"brake_on_conflict", document.reservationBrakeOnConflict},
                             {"configured_braking", document.reservationRecovery.braking},

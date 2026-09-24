@@ -120,6 +120,7 @@ private:
     std::shared_ptr<beyond_the_stars::NavigationReservations> reservations_;
     bool reservationRecoveryRequested_{};
     bool reservationBrakeRequested_{};
+    bool reservationResumePending_{};
     bool prepareReservations(const Document& document);
     bool reserveLeg(std::size_t index, const Document& document);
     bool maintainReservations(const Document& document);

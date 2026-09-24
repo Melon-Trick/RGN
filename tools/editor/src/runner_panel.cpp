@@ -80,6 +80,8 @@ void drawRunnerControls(Application& app) {
         changed |= ImGui::Checkbox("Recaler le groupe", &document.reservationAutomaticRecovery);
         changed |= ImGui::Checkbox("Freiner si conflit", &document.reservationBrakeOnConflict);
         changed |= ImGui::Checkbox("Recalage en freinage", &document.reservationRecovery.braking);
+        changed |= ImGui::Checkbox("Decaler les departs apres arret",
+                                   &document.reservationRecovery.delayDeparture);
         if (ImGui::Button("Reprendre / recaler"))
             app.runner.requestReservationRecovery();
         ImGui::SameLine();

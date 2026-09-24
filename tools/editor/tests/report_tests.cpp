@@ -224,9 +224,10 @@ void runnerContracts(const std::filesystem::path& output) {
 }
 void corpusContracts(const std::filesystem::path& corpus,
                      const std::filesystem::path& output,
-                     bool reservations,
-                     bool recover,
-                     bool braking) {
+                     std::string_view mode) {
+    const bool reservations = !mode.empty();
+    const bool recover = reservations && mode != "reservations";
+    const bool braking = mode == "braking" || mode == "temporal";
     auto document = loadDocument(corpus);
     Runner runner;
     require(runner.rebuild(document), "external initial build");
@@ -239,6 +240,7 @@ void corpusContracts(const std::filesystem::path& corpus,
     }
     require(!centers.empty(), "external regions required");
     document.reservationsEnabled = reservations;
+    document.reservationRecovery.delay(mode == "temporal");
     // Reproducible external corpus selection.
     // NOLINTNEXTLINE(bugprone-random-generator-seed)
     std::mt19937 random(42);
@@ -303,11 +305,8 @@ int main(int argc, char* argv[]) {
         editor_tests::actionContracts(output);
         timelineContracts();
         runnerContracts(output);
-        corpusContracts(argv[1],
-                        output,
-                        argc == 4,
-                        argc == 4 && std::string_view(argv[3]) != "reservations",
-                        argc == 4 && std::string_view(argv[3]) == "braking");
+        corpusContracts(
+            argv[1], output, argc == 4 ? std::string_view(argv[3]) : std::string_view{});
         std::cout << "Run report contracts passed\n";
         return EXIT_SUCCESS;
     } catch (const std::exception& error) {

@@ -17,7 +17,10 @@ physiques du contrôleur ; **Freiner si conflit** tente ce même arrêt en cas d
 reprise refusée. Le groupe au repos maintient son occupation jusqu'à une reprise
 admise. Un freinage impossible conserve les horaires précédents et interrompt
 le runner. Compteurs, temps de calcul, instant simulé et durée de freinage/attente
-volontaire sont exportés. La replanification après arrêt et les mutations du
+volontaire sont exportés. **Décaler les départs après arrêt** tente une reprise
+automatique au repos après un freinage de conflit, avec attentes occupées et
+horaires atomiques alignés sur le pas du runner. Le freinage manuel attend une
+commande de reprise. Les replans géométriques après arrêt et les mutations du
 terrain restent à raccorder.
 [Contrat et configuration](../../docs/navigation_coordination.md#horaires-physiques--abi-180).
 

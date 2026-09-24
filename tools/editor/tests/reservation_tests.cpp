@@ -34,18 +34,21 @@ int main(int argc, char** argv) {
         document.actors[1].dynamics.forward = {0, -1, 0};
         document.reservationsEnabled = true;
         document.reservationDelaySteps = 600;
-        document.reservationRecovery.steps(3000).hold(2);
+        document.reservationRecovery.steps(3000).hold(2).delay();
         const std::filesystem::path output(argv[2]);
         std::filesystem::create_directories(output);
         const auto snapshot = document.snapshot();
         require(snapshot.reservationsEnabled && snapshot.reservationDelaySteps == 600
-                    && snapshot.reservationRecovery.maximumSteps == 3000,
+                    && snapshot.reservationRecovery.maximumSteps == 3000
+                    && snapshot.reservationRecovery.delayDeparture,
                 "worker snapshot retains reservation configuration");
         bts_editor::saveDocument(document, output / "crossing.json");
         document = bts_editor::loadDocument(output / "crossing.json");
-        require(document.reservationsEnabled && document.reservationRecovery.goalHoldSeconds == 2,
+        require(document.reservationsEnabled && document.reservationRecovery.goalHoldSeconds == 2
+                    && document.reservationRecovery.delayDeparture,
                 "reservation persistence round trip");
-        {
+        for (bool temporal : {false, true}) {
+            document.reservationRecovery.delay(temporal);
             bts_editor::Runner fallback;
             require(fallback.rebuild(document), "automatic braking crossing build");
             for (int i = 0; i < 20; ++i)
@@ -55,11 +58,34 @@ int main(int argc, char** argv) {
                     "conflicting immediate recovery falls back to admitted braking");
             for (int i = 0; i < 180; ++i)
                 require(fallback.step(document), "automatic braking retains physical occupancy");
-            for (const auto& actor : fallback.actors())
-                require(actor.controller.isBraking() && actor.velocity == Vec3{} && !actor.arrived,
-                        "automatic braking must neither move unsafely nor claim arrival");
-            bts_editor::saveRunReport(document, fallback, output / "automatic-braking.json", true);
+            if (temporal) {
+                require(!fallback.reservationRecoveryBraking
+                            && fallback.reservationRecoverySuccesses == 2,
+                        "resting group resumes automatically with new departure times");
+                for (int i = 0;
+                     i < 3000
+                     && !std::ranges::all_of(
+                         fallback.actors(), [](const auto& actor) { return actor.arrived; });
+                     ++i)
+                    require(fallback.step(document),
+                            "temporally rescheduled crossing remains executable");
+                require(std::ranges::all_of(fallback.actors(),
+                                            [](const auto& actor) { return actor.arrived; })
+                            && fallback.minimumSeparation >= 0 && !fallback.report().failed(),
+                        "rescheduled crossing physically arrives without collision");
+            } else {
+                for (const auto& actor : fallback.actors())
+                    require(actor.controller.isBraking() && actor.velocity == Vec3{}
+                                && !actor.arrived,
+                            "automatic braking must neither move unsafely nor claim arrival");
+            }
+            bts_editor::saveRunReport(
+                document,
+                fallback,
+                output / (temporal ? "temporal-resumption.json" : "automatic-braking.json"),
+                true);
         }
+        document.reservationRecovery.delay(false);
         for (int direction = 0; direction < 2; ++direction) {
             bts_editor::Runner runner;
             require(runner.rebuild(document), "reserved crossing build");
