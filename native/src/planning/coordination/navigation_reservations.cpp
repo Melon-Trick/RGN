@@ -134,6 +134,25 @@ NavigationReservationConflict
 NavigationReservations::reserveAll(std::uint64_t revision,
                                    std::span<const NavigationReservationRequest> requests) {
     std::unique_lock lock(mutex_);
+    NavigationReservations candidate(settings_);
+    const auto prepared = prepareBatchLocked(revision, requests, candidate);
+    if (prepared.status != ReservationStatus::success || requests.empty())
+        return prepared;
+    for (const auto& request : requests) {
+        const auto result =
+            candidate.checkLocked(revision, request.agent, request.radius, request.points);
+        if (result.status != ReservationStatus::success)
+            return result;
+        candidate.commitLocked(request.agent, request.radius, request.points);
+    }
+    reservations_.swap(candidate.reservations_);
+    pointCount_ = candidate.pointCount_;
+    return {};
+}
+NavigationReservationConflict
+NavigationReservations::prepareBatchLocked(std::uint64_t revision,
+                                           std::span<const NavigationReservationRequest> requests,
+                                           NavigationReservations& candidate) const {
     if (revision == 0 || revision != revision_)
         return {ReservationStatus::stale};
     if (requests.size() > settings_.maximumAgents)
@@ -157,7 +176,6 @@ NavigationReservations::reserveAll(std::uint64_t revision,
         return {ReservationStatus::invalidRequest};
     // Own the entire candidate before publication. The extra copy is bounded by the existing
     // retained-point limit; unlike sequential reserve(), no partial group can become visible.
-    NavigationReservations candidate(settings_);
     candidate.revision_ = revision_;
     candidate.seconds_ = seconds_;
     candidate.reservations_ = reservations_;
@@ -169,15 +187,6 @@ NavigationReservations::reserveAll(std::uint64_t revision,
             candidate.reservations_.erase(old);
         }
     }
-    for (const auto& request : requests) {
-        const auto result =
-            candidate.checkLocked(revision, request.agent, request.radius, request.points);
-        if (result.status != ReservationStatus::success)
-            return result;
-        candidate.commitLocked(request.agent, request.radius, request.points);
-    }
-    reservations_.swap(candidate.reservations_);
-    pointCount_ = candidate.pointCount_;
     return {};
 }
 NavigationReservationSchedule
@@ -186,6 +195,14 @@ NavigationReservations::schedule(std::uint64_t revision,
                                  float radius,
                                  std::span<const NavigationTimedPoint> points) {
     std::unique_lock lock(mutex_);
+    return scheduleLocked(revision, agent, radius, points, settings_.delayStepSeconds);
+}
+NavigationReservationSchedule
+NavigationReservations::scheduleLocked(std::uint64_t revision,
+                                       std::uint64_t agent,
+                                       float radius,
+                                       std::span<const NavigationTimedPoint> points,
+                                       double delayStep) {
     NavigationReservationSchedule result;
     result.conflict = checkLocked(revision, agent, radius, points);
     result.attempts = 1;
@@ -199,7 +216,7 @@ NavigationReservations::schedule(std::uint64_t revision,
                 result.conflict.status = ReservationStatus::budgetExceeded;
                 return result;
             }
-            const double delay = static_cast<double>(step) * settings_.delayStepSeconds;
+            const double delay = static_cast<double>(step) * delayStep;
             candidate.resize(points.size() + 1);
             candidate.front() = points.front();
             for (std::size_t i = 0; i < points.size(); ++i)

@@ -20,6 +20,13 @@ struct NavigationReservationRecoverySettings {
     std::size_t maximumAgents{configuration::defaults::runtime::reservationRecovery::maximumAgents};
     std::size_t maximumPoints{configuration::defaults::runtime::reservationRecovery::maximumPoints};
     bool braking{configuration::defaults::runtime::motionSchedule::braking};
+    bool delayDeparture{configuration::defaults::runtime::reservationRecovery::delayDeparture};
+
+    /// Permit bounded, fixed-step departure scheduling when every observed body is at rest.
+    NavigationReservationRecoverySettings& delay(bool value = true) noexcept {
+        delayDeparture = value;
+        return *this;
+    }
 
     NavigationReservationRecoverySettings& brake(bool value = true) noexcept {
         braking = value;
@@ -67,7 +74,7 @@ struct NavigationReservationRecovery {
 };
 /// Preview the complete group from actual positions/velocities/accelerations, then atomically
 /// replace its schedules. Untouched owners remain obstacles. The brake option simulates a
-/// bounded stop; no body is frozen, delayed or teleported to hide a conflict. Failure preserves
+/// bounded stop; only bodies already at rest may wait when delay() is enabled. Failure preserves
 /// every published reservation. Controllers are borrowed read-only: after success, consumers
 /// must apply controller.braking(settings.braking), as Engine/Studio do before their next step.
 /// Callers serialize world edits, table clock/publication and application of movement commands.

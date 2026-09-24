@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /** Bounded atomic recovery from observed poses, velocities and accelerations.
+ * @param delayDeparture allow bounded departure waits for a group already at rest
  * @param braking true to brake instead of following the retained route
  * @param timeStep fixed integration step shared with execution
  * @param trackingMargin additional admitted tracking radius
@@ -20,7 +21,8 @@ public record ReservationRecoveryConfig(
         double goalHoldSeconds,
         long maximumAgents,
         long maximumPoints,
-        boolean braking) {
+        boolean braking,
+        boolean delayDeparture) {
     /** Compatible configuration without braking.
      * @param timeStep integration step
      * @param trackingMargin additional sphere radius
@@ -35,7 +37,25 @@ public record ReservationRecoveryConfig(
             double goalHoldSeconds,
             long maximumAgents,
             long maximumPoints) {
-        this(timeStep, trackingMargin, maximumSteps, goalHoldSeconds, maximumAgents, maximumPoints, false);
+        this(timeStep, trackingMargin, maximumSteps, goalHoldSeconds, maximumAgents, maximumPoints, false, false);
+    }
+    /** Compatible configuration without departure rescheduling.
+     * @param timeStep integration step
+     * @param trackingMargin additional sphere radius
+     * @param maximumSteps per-agent step quota
+     * @param goalHoldSeconds stationary occupancy duration
+     * @param maximumAgents group quota
+     * @param maximumPoints total point quota
+     * @param braking bounded stop mode */
+    public ReservationRecoveryConfig(
+            float timeStep,
+            float trackingMargin,
+            long maximumSteps,
+            double goalHoldSeconds,
+            long maximumAgents,
+            long maximumPoints,
+            boolean braking) {
+        this(timeStep, trackingMargin, maximumSteps, goalHoldSeconds, maximumAgents, maximumPoints, braking, false);
     }
     /** Validates limits before allocating or mutating a native schedule. */
     public ReservationRecoveryConfig {
@@ -63,7 +83,8 @@ public record ReservationRecoveryConfig(
                 NavigationDefaults.Runtime.MotionSchedule.GOAL_HOLD_SECONDS,
                 NavigationDefaults.Runtime.ReservationRecovery.MAXIMUM_AGENTS,
                 NavigationDefaults.Runtime.ReservationRecovery.MAXIMUM_POINTS,
-                NavigationDefaults.Runtime.MotionSchedule.BRAKING);
+                NavigationDefaults.Runtime.MotionSchedule.BRAKING,
+                NavigationDefaults.Runtime.ReservationRecovery.DELAY_DEPARTURE);
     }
     /** Applies fluent configuration.
      * @param configure changes

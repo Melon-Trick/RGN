@@ -7,6 +7,7 @@ public final class ReservationRecoverySetup {
     /** Creates shared defaults. */
     public ReservationRecoverySetup() {}
 
+    private boolean delayDeparture = NavigationDefaults.Runtime.ReservationRecovery.DELAY_DEPARTURE;
     private boolean braking = NavigationDefaults.Runtime.MotionSchedule.BRAKING;
     private float timeStep = NavigationDefaults.Runtime.MotionSchedule.TIME_STEP;
     private float trackingMargin = NavigationDefaults.Runtime.ReservationRecovery.TRACKING_MARGIN;
@@ -60,7 +61,21 @@ public final class ReservationRecoverySetup {
      * @return immutable configuration */
     public ReservationRecoveryConfig settings() {
         return new ReservationRecoveryConfig(
-                timeStep, trackingMargin, maximumSteps, goalHoldSeconds, maximumAgents, maximumPoints, braking);
+                timeStep,
+                trackingMargin,
+                maximumSteps,
+                goalHoldSeconds,
+                maximumAgents,
+                maximumPoints,
+                braking,
+                delayDeparture);
+    }
+    /** Permits bounded fixed-step departure waits for bodies already at rest.
+     * @param value enable temporal scheduling
+     * @return this setup */
+    public ReservationRecoverySetup delay(boolean value) {
+        delayDeparture = value;
+        return this;
     }
     /** Selects bounded braking instead of route following.
      * @param value true to stop, false to resume

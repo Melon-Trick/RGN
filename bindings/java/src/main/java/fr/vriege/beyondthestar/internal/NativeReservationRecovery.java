@@ -29,6 +29,8 @@ public final class NativeReservationRecovery {
         try (var arena = Arena.ofConfined()) {
             var settings = NativeMemory.structure(arena, NativeAbi.ReservationRecoverySettings.SIZE);
             settings.set(JAVA_INT, NativeAbi.ReservationRecoverySettings.BRAKING, config.braking() ? 1 : 0);
+            settings.set(
+                    JAVA_INT, NativeAbi.ReservationRecoverySettings.DELAY_DEPARTURE, config.delayDeparture() ? 1 : 0);
             settings.set(JAVA_FLOAT, NativeAbi.ReservationRecoverySettings.TIME_STEP, config.timeStep());
             settings.set(JAVA_FLOAT, NativeAbi.ReservationRecoverySettings.TRACKING_MARGIN, config.trackingMargin());
             settings.set(JAVA_LONG, NativeAbi.ReservationRecoverySettings.MAXIMUM_STEPS, config.maximumSteps());

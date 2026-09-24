@@ -1,6 +1,7 @@
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <beyond_the_stars/planning/coordination/reservation_batch_scheduler.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
@@ -104,7 +105,24 @@ recoverMotionReservations(NavigationReservations& table,
                             agents[i].execution.radius + settings.trackingMargin,
                             result.schedules[i].points});
     result.failedAgent = std::numeric_limits<std::size_t>::max();
-    result.conflict = table.reserveAll(stamp.revision, requests);
+    const bool resting = std::ranges::all_of(agents, [](const auto& agent) {
+        return agent.observed.velocity == Vec3{} && agent.observed.acceleration == Vec3{};
+    });
+    if (settings.delayDeparture && !settings.braking && resting) {
+        std::vector<coordination_detail::MutableReservationRequest> scheduled;
+        scheduled.reserve(agents.size());
+        for (std::size_t i = 0; i < agents.size(); ++i)
+            scheduled.push_back(
+                {requests[i].agent, requests[i].radius, &result.schedules[i].points});
+        result.conflict = coordination_detail::ReservationBatchScheduler::schedule(
+            table,
+            stamp.revision,
+            scheduled,
+            static_cast<double>(settings.timeStep),
+            settings.maximumPoints);
+    } else {
+        result.conflict = table.reserveAll(stamp.revision, requests);
+    }
     switch (result.conflict.status) {
         case ReservationStatus::success:
             result.status = PathStatus::success;

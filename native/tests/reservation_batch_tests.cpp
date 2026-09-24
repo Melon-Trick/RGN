@@ -201,6 +201,16 @@ void brakingAbiPrefixes() {
     recovery.braking = 1;
     recovery.reserved3 = 0;
     require(recover() == BTS_NAVIGATION_SUCCESS, "full braking recovery extension accepted");
+    recovery.struct_size = offsetof(BtsReservationRecoverySettings, delay_departure);
+    recovery.delay_departure = recovery.reserved4 = 99;
+    require(recover() == BTS_NAVIGATION_SUCCESS, "ABI 1.82 ignores the absent delay extension");
+    recovery.struct_size += 4;
+    require(recover() == BTS_NAVIGATION_INVALID_ARGUMENT, "partial delay extension refused");
+    recovery.struct_size = sizeof(recovery);
+    require(recover() == BTS_NAVIGATION_INVALID_ARGUMENT, "unknown delay flags refused");
+    recovery.delay_departure = 1;
+    recovery.reserved4 = 0;
+    require(recover() == BTS_NAVIGATION_SUCCESS, "full departure delay extension accepted");
     BtsMotionScheduleSettings preview = BTS_MOTION_SCHEDULE_SETTINGS_INIT;
     BtsMovementState terminal = BTS_MOVEMENT_STATE_INIT;
     std::uint64_t count{}, steps{};

@@ -9,6 +9,7 @@
 
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <exception>
 #include <iostream>
@@ -242,13 +243,14 @@ void largeGroup() {
     require(false, "large recovered group must arrive within preview limit");
 }
 
-void coordinatedBraking() {
+void coordinatedBraking(bool delayed = false, bool reverse = false) {
     NavigationEngine engine;
     require(static_cast<bool>(engine.buildVolume(TriangleSoup{}, {{-12, -8, -8}, {12, 8, 8}})),
             "braking volume");
     auto table = std::make_shared<NavigationReservations>();
     require(table->advance(1, 0) == ReservationStatus::success, "braking clock");
-    const float dt = .03125F;
+    const float dt = delayed ? 1.F / 60.F : .03125F;
+    const float direction = reverse ? -1.F : 1.F;
     auto config = NavigationReservationRecoverySettings{}.step(dt).steps(2048).points(8192);
     std::array<NavigationReservationObservation<NavigationEngineAgentHandle>, 2> group;
     for (std::size_t i = 0; i < group.size(); ++i) {
@@ -266,9 +268,10 @@ void coordinatedBraking() {
         });
         require(handle.has_value(), "braking agent");
         group[i] = {*handle, {}};
-        group[i].observed.position = {-6, i == 0 ? -2.F : 2.F, 0};
-        require(engine.navigate(
-                          *handle, group[i].observed.position, {6, group[i].observed.position.y, 0})
+        group[i].observed.position = {-6 * direction, i == 0 ? -2.F : 2.F, 0};
+        require(engine.navigate(*handle,
+                                group[i].observed.position,
+                                {6 * direction, group[i].observed.position.y, 0})
                         .pathStatus
                     == PathStatus::success,
                 "braking initial route");
@@ -281,6 +284,8 @@ void coordinatedBraking() {
                     == ReservationStatus::success,
                 "braking advance");
         for (auto& observation : group) {
+            if (engine.status(observation.agent).state == NavigationEngineAgentState::succeeded)
+                continue;
             const auto output = engine.update(observation.agent, observation.observed, dt);
             require(output.movement.valid, "braking or resumed step");
             require(output.movement.desiredAcceleration.length() <= 6.001F
@@ -289,7 +294,7 @@ void coordinatedBraking() {
             integrate(observation.observed, output.movement, dt);
         }
     };
-    for (; frame < 20;)
+    for (; frame < (delayed ? 40U : 20U);)
         step();
     require(table->advance(1, static_cast<double>(frame) * static_cast<double>(dt))
                 == ReservationStatus::success,
@@ -298,7 +303,7 @@ void coordinatedBraking() {
         require(observation.observed.velocity.length() > 1, "braking starts with momentum");
         require(engine.navigate(observation.agent,
                                 observation.observed.position,
-                                {6, -observation.observed.position.y, 0})
+                                {6 * direction, -observation.observed.position.y, 0})
                         .pathStatus
                     == PathStatus::success,
                 "crossing replan");
@@ -341,20 +346,67 @@ void coordinatedBraking() {
             "unsafe resume remains refused");
     step();
     require(group[0].observed.velocity == Vec3{}, "failed resume retains braking");
-    for (const auto& observation : group)
-        require(engine.navigate(observation.agent,
-                                observation.observed.position,
-                                {6, observation.observed.position.y, 0})
-                        .pathStatus
-                    == PathStatus::success,
-                "safe resumed route");
+    if (!delayed)
+        for (const auto& observation : group)
+            require(engine.navigate(observation.agent,
+                                    observation.observed.position,
+                                    {6 * direction, observation.observed.position.y, 0})
+                            .pathStatus
+                        == PathStatus::success,
+                    "safe resumed route");
     require(table->advance(1, static_cast<double>(frame) * static_cast<double>(dt))
                 == ReservationStatus::success,
             "safe resume clock");
-    require(engine.recoverReservations(*table, group, config).status == PathStatus::success,
-            "safe resume admitted");
+    if (delayed) {
+        std::size_t previewPoints{};
+        for (const auto& observation : group) {
+            const auto preview = engine.reservationTrajectory(observation.agent,
+                                                              observation.observed,
+                                                              NavigationMotionScheduleSettings{}
+                                                                  .start(table->info().seconds)
+                                                                  .step(dt)
+                                                                  .steps(2048));
+            require(preview.status == PathStatus::success, "resume quota preview");
+            previewPoints += preview.points.size();
+        }
+        const auto retained = table->sample(1, 1, table->info().seconds);
+        auto quota = config;
+        require(
+            engine.recoverReservations(*table, group, quota.delay().points(previewPoints)).status
+                == PathStatus::budgetExceeded,
+            "inserted departure wait is included in the shared output point quota");
+        require(table->sample(1, 1, table->info().seconds).position == retained.position,
+                "temporal quota failure cannot partially publish the group");
+        const auto now = table->info().seconds;
+        const std::array occupied{NavigationTimedPoint{{0, 0, 0}, now},
+                                  NavigationTimedPoint{{0, 0, 0}, now + 1000}};
+        require(table->reserve(1, 99, 1, occupied).status == ReservationStatus::success,
+                "stationary untouched peer admitted outside current braking occupancy");
+        require(engine.recoverReservations(*table, group, config.delay()).status
+                    == PathStatus::budgetExceeded,
+                "bounded delay search cannot bypass a continuously occupied crossing");
+        require(table->info().agents == 3 && table->sample(1, 1, now).position == retained.position,
+                "failed scheduling preserves both group and untouched owner");
+        require(table->release(1, 99) == ReservationStatus::success, "release external crossing");
+    }
+    const auto resumed = engine.recoverReservations(*table, group, config.delay(delayed));
+    require(resumed.status == PathStatus::success, "safe resume admitted");
+    if (delayed) {
+        require(resumed.schedules[1].points[0].position == resumed.schedules[1].points[1].position,
+                "crossing group resumes with an occupied departure wait");
+        const double delay =
+            resumed.schedules[1].points[1].seconds - resumed.schedules[1].points[0].seconds;
+        const double ticks = delay / static_cast<double>(dt);
+        const auto limits = NavigationReservationSettings{};
+        require(delay > 0
+                    && delay <= limits.delayStepSeconds
+                                    * static_cast<double>(limits.maximumDelaySteps)
+                    && std::abs(ticks - std::round(ticks)) < 1e-8,
+                "departure respects delay budget and fixed simulation step");
+    }
     while (frame < 2048
-           && engine.status(group[0].agent).state != NavigationEngineAgentState::succeeded)
+           && (engine.status(group[0].agent).state != NavigationEngineAgentState::succeeded
+               || engine.status(group[1].agent).state != NavigationEngineAgentState::succeeded))
         step();
     for (const auto& observation : group)
         require(engine.status(observation.agent).state == NavigationEngineAgentState::succeeded,
@@ -366,6 +418,8 @@ int main() {
         recovery();
         largeGroup();
         coordinatedBraking();
+        coordinatedBraking(true);
+        coordinatedBraking(true, true);
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

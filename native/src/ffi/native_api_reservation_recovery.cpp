@@ -33,10 +33,14 @@ bts_navigation_engine_recover_reservations(BtsNavigationEngine* engine,
     if (!schedules || !points || scheduleCapacity < count
         || pointCapacity < settings->maximum_points)
         return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "reservation recovery output capacity");
-    if (settings->struct_size != offsetof(BtsReservationRecoverySettings, braking)
-        && (settings->struct_size < sizeof(*settings) || settings->braking > 1
-            || settings->reserved3 != 0))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid braking settings extension");
+    constexpr auto brakingSize = offsetof(BtsReservationRecoverySettings, delay_departure);
+    const bool hasBraking = settings->struct_size >= brakingSize;
+    const bool hasDelay = settings->struct_size >= sizeof(*settings);
+    if ((settings->struct_size != offsetof(BtsReservationRecoverySettings, braking)
+         && settings->struct_size != brakingSize && !hasDelay)
+        || (hasBraking && (settings->braking > 1 || settings->reserved3 != 0))
+        || (hasDelay && (settings->delay_departure > 1 || settings->reserved4 != 0)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid recovery settings extension");
     return protect([&]() -> BtsNavigationStatus {
         const auto config = NavigationReservationRecoverySettings{}
                                 .step(settings->time_step)
@@ -45,10 +49,8 @@ bts_navigation_engine_recover_reservations(BtsNavigationEngine* engine,
                                 .hold(settings->goal_hold_seconds)
                                 .agents(static_cast<std::size_t>(settings->maximum_agents))
                                 .points(static_cast<std::size_t>(settings->maximum_points))
-                                .brake(hasField(settings,
-                                                offsetof(BtsReservationRecoverySettings, braking),
-                                                sizeof(settings->braking))
-                                       && settings->braking != 0);
+                                .brake(hasBraking && settings->braking != 0)
+                                .delay(hasDelay && settings->delay_departure != 0);
         if (!config.valid())
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation recovery settings");
         std::vector<NavigationReservationObservation<NavigationEngineAgentHandle>> converted;

@@ -249,7 +249,8 @@ final class JavaCoordinationTest {
         engineCongestion(sdk, bounds);
         engineReservations(sdk, bounds);
         physicalReservationReplay(sdk, bounds);
-        coordinatedRecovery(sdk, bounds);
+        coordinatedRecovery(sdk, bounds, false);
+        coordinatedRecovery(sdk, bounds, true);
         try (var controller =
                 sdk.createMovementController(AgentProfile.defaults(), MovementControllerConfig.defaults())) {
             var state = new MovementState(
@@ -286,7 +287,7 @@ final class JavaCoordinationTest {
                 command.desiredUp());
     }
 
-    private static void coordinatedRecovery(BeyondTheStars sdk, Bounds3 bounds) {
+    private static void coordinatedRecovery(BeyondTheStars sdk, Bounds3 bounds, boolean delayed) {
         float dt = .03125F;
         var config = ReservationRecoveryConfig.configure(
                 s -> s.step(dt).steps(1024).agents(2).points(4096));
@@ -348,6 +349,10 @@ final class JavaCoordinationTest {
                     "FFM atomic quota refusal");
             long frameOffset = 12;
             for (boolean braking : new boolean[] {true, false}) {
+                if (delayed && !braking) {
+                    for (int i = 0; i < 2; ++i)
+                        agents.get(i).navigate(states[i].position(), new Vec3(2, i == 0 ? 2 : -2, 0));
+                }
                 observations = List.of(
                         new NavigationReservationObservation(first, states[0]),
                         new NavigationReservationObservation(second, states[1]));
@@ -355,7 +360,12 @@ final class JavaCoordinationTest {
                 recovered = engine.recoverReservations(
                         table,
                         observations,
-                        c -> c.step(dt).steps(1024).agents(2).points(4096).brake(braking));
+                        c -> c.step(dt)
+                                .steps(1024)
+                                .agents(2)
+                                .points(4096)
+                                .brake(braking)
+                                .delay(delayed));
                 check(
                         recovered.status() == PathResultStatus.SUCCESS && recovered.failedAgent() == -1,
                         "FFM recovery resumes retained controllers");
@@ -368,14 +378,34 @@ final class JavaCoordinationTest {
                                 .position()
                                 .equals(states[0].position()),
                         "FFM recovered schedule starts at observation");
-                long frames = recovered.schedules().stream()
-                        .mapToLong(schedule -> schedule.steps())
-                        .max()
-                        .orElseThrow();
+                if (delayed && !braking)
+                    check(
+                            recovered
+                                    .schedules()
+                                    .get(1)
+                                    .points()
+                                    .get(0)
+                                    .position()
+                                    .equals(recovered
+                                            .schedules()
+                                            .get(1)
+                                            .points()
+                                            .get(1)
+                                            .position()),
+                            "FFM crossing departure wait");
+                final double startSeconds = frameOffset * (double) dt;
+                var arrivalFrames = recovered.schedules().stream()
+                        .mapToLong(schedule -> Math.round((schedule.points()
+                                                .get(schedule.points().size() - 2)
+                                                .seconds()
+                                        - startSeconds)
+                                / dt))
+                        .toArray();
+                long frames = Math.max(arrivalFrames[0], arrivalFrames[1]);
                 for (long frame = 0; frame < frames; ++frame) {
                     table.advance(1, (frameOffset + frame) * (double) dt);
                     for (int i = 0; i < 2; ++i) {
-                        if (frame >= recovered.schedules().get(i).steps()) continue;
+                        if (frame >= arrivalFrames[i]) continue;
                         var command = agents.get(i).update(states[i], dt).movement();
                         check(command.valid(), "FFM recovered command");
                         states[i] = integrate(states[i], command, dt);

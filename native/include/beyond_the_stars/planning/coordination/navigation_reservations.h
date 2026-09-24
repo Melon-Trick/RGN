@@ -13,6 +13,9 @@
 #include <vector>
 
 namespace beyond_the_stars {
+namespace coordination_detail {
+class ReservationBatchScheduler;
+}
 enum class ReservationStatus : std::uint32_t {
     success,
     invalidRequest,
@@ -139,10 +142,15 @@ public:
              std::span<const NavigationTimedPoint> points);
 
 private:
+    friend class coordination_detail::ReservationBatchScheduler;
     struct Reservation {
         float radius{};
         std::vector<NavigationTimedPoint> points;
     };
+    [[nodiscard]] NavigationReservationConflict
+    prepareBatchLocked(std::uint64_t revision,
+                       std::span<const NavigationReservationRequest> requests,
+                       NavigationReservations& candidate) const;
     void
     commitLocked(std::uint64_t agent, float radius, std::span<const NavigationTimedPoint> points);
     [[nodiscard]] NavigationReservationConflict
@@ -150,6 +158,12 @@ private:
                 std::uint64_t agent,
                 float radius,
                 std::span<const NavigationTimedPoint> points) const;
+    [[nodiscard]] NavigationReservationSchedule
+    scheduleLocked(std::uint64_t revision,
+                   std::uint64_t agent,
+                   float radius,
+                   std::span<const NavigationTimedPoint> points,
+                   double delayStep);
     NavigationReservationSettings settings_;
     mutable std::shared_mutex mutex_;
     std::map<std::uint64_t, Reservation> reservations_;
