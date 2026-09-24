@@ -82,8 +82,11 @@ PathResult runLazyThetaStar(const PreparedPathQuery& query) {
                         query.volume.voxelCenter(current.parent),
                         query.volume.voxelCenter(neighbour),
                         query.options);
-                    if (direct.valid) {
-                        cost = parentRecord->second.pathCost + direct.cost;
+                    const float parentCost = parentRecord->second.pathCost + direct.cost;
+                    // Visibility alone does not make a shortcut cheaper under directed/custom
+                    // costs. Keep the ordinary edge when it avoids an expensive region.
+                    if (direct.valid && parentCost < cost) {
+                        cost = parentCost;
                         parent = current.parent;
                     }
                 }

@@ -78,6 +78,7 @@ beyond_the_stars_native_test(beyond-the-stars.group-navigation group_navigation_
 beyond_the_stars_native_test(beyond-the-stars.formation-navigation formation_navigation_tests.cpp "${PROJECT_BINARY_DIR}/formation-navigation.csv")
 beyond_the_stars_native_test(beyond-the-stars.large-body-clearance large_body_clearance_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.any-angle-cost any_angle_cost_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.weighted-any-angle weighted_any_angle_tests.cpp)
 target_link_libraries(beyond-the-stars.reservation-batch PRIVATE BeyondTheStars::CAPI)
 target_include_directories(beyond-the-stars.reservation-batch PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 set_tests_properties(beyond-the-stars.reservation-batch PROPERTIES ENVIRONMENT_MODIFICATION
