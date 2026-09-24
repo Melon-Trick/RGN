@@ -22,7 +22,7 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.86. */
+/** Strongly typed downcalls for ABI 1.87. */
 public final class NativeFunctions {
     private final MethodHandle engineAgentCreateConfigured;
 
@@ -42,6 +42,7 @@ public final class NativeFunctions {
     private final MethodHandle engineReservationExecutionStatus;
     private final MethodHandle engineRecoverReservations;
     private final MethodHandle engineReplanReservations;
+    private final MethodHandle engineNavigateReservations;
 
     public void engineRecoverReservations(
             MemorySegment engine,
@@ -85,6 +86,33 @@ public final class NativeFunctions {
                 table,
                 observations,
                 count,
+                settings,
+                schedules,
+                scheduleCapacity,
+                points,
+                pointCapacity,
+                info));
+    }
+
+    public void engineNavigateReservations(
+            MemorySegment engine,
+            MemorySegment table,
+            MemorySegment observations,
+            long count,
+            MemorySegment destinations,
+            MemorySegment settings,
+            MemorySegment schedules,
+            long scheduleCapacity,
+            MemorySegment points,
+            long pointCapacity,
+            MemorySegment info) {
+        check(intCall(
+                engineNavigateReservations,
+                engine,
+                table,
+                observations,
+                count,
+                destinations,
                 settings,
                 schedules,
                 scheduleCapacity,
@@ -1482,7 +1510,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 86;
+    private static final int REQUIRED_ABI_MINOR = 87;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -2097,6 +2125,13 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.ENGINE_REPLAN_RESERVATIONS,
                 ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS));
+        engineNavigateReservations = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_NAVIGATE_RESERVATIONS,
+                ofInt(
+                        ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG,
+                        ADDRESS));
         engineReservationTrajectory = bind(
                 linker,
                 dispatch,

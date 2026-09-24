@@ -26,7 +26,8 @@ public final class NativeReservationRecovery {
             MemorySegment observations,
             int count,
             ReservationRecoveryConfig config,
-            boolean replan) {
+            boolean replan,
+            MemorySegment destinations) {
         try (var arena = Arena.ofConfined()) {
             var settings = NativeMemory.structure(arena, NativeAbi.ReservationRecoverySettings.SIZE);
             settings.set(JAVA_INT, NativeAbi.ReservationRecoverySettings.BRAKING, config.braking() ? 1 : 0);
@@ -47,7 +48,20 @@ public final class NativeReservationRecovery {
                     arena.allocate(Math.multiplyExact((long) count, NativeAbi.ReservationRecoverySchedule.SIZE), 8);
             var points = arena.allocate(Math.multiplyExact(config.maximumPoints(), NativeAbi.TimedPoint.SIZE), 8);
             var info = NativeMemory.structure(arena, NativeAbi.ReservationRecoveryInfo.SIZE);
-            if (replan) {
+            if (!destinations.equals(MemorySegment.NULL)) {
+                functions.engineNavigateReservations(
+                        engine,
+                        table,
+                        observations,
+                        count,
+                        destinations,
+                        settings,
+                        schedules,
+                        count,
+                        points,
+                        config.maximumPoints(),
+                        info);
+            } else if (replan) {
                 functions.engineReplanReservations(
                         engine,
                         table,

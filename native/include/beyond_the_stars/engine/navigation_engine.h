@@ -292,6 +292,17 @@ public:
         std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
         const NavigationReservationRecoverySettings& settings = {});
 
+    /// Start or replace the whole group's destinations, fine paths and physical schedules
+    /// atomically. Destinations correspond to observations in input order; each agent keeps its
+    /// profile and request policy. Queued waypoints are replaced only on success. Idle agents
+    /// are accepted when already bound to this table. Refusals preserve request identities,
+    /// routes, queues and reservations. The same execution limits as replanReservations apply.
+    [[nodiscard]] NavigationReservationRecovery navigateReservations(
+        NavigationReservations& table,
+        std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
+        std::span<const Vec3> destinations,
+        const NavigationReservationRecoverySettings& settings = {});
+
     /// Invalidates cached queries intersecting changed world geometry and schedules affected
     /// active routes for automatic replanning from their next observed position. Reserved agents
     /// wait for replanReservations with coherent group observations instead of individual jobs.

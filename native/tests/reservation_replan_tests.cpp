@@ -100,12 +100,36 @@ void atomicRefusals() {
                     && engine.route(group[0].agent)->path.length == route->path.length,
                 "prepared first agent must not be published on group failure");
     };
+    const std::array goals{Vec3{6, -4, 0}, Vec3{6, 4, 0}};
+    const auto oldRequest = engine.status(group[0].agent).request;
+    require(engine.appendDestination(group[0].agent, {-8, -4, 0}), "retain queued destination");
+    auto insufficient = config;
+    insufficient.points(2);
+    require(engine.navigateReservations(*table, group, goals, insufficient).status
+                == PathStatus::budgetExceeded,
+            "new goals must not bypass preview budget");
+    unchanged();
+    require(engine.status(group[0].agent).request == oldRequest
+                && engine.status(group[0].agent).destination == Vec3{8, -4, 0},
+            "refused retarget preserves request and destination");
+    require(engine.navigateReservations(*table, group, std::span(goals).first(1), config).status
+                == PathStatus::invalidRequest,
+            "mismatched goals rejected");
+    require(engine.navigateReservations(*table, group, {}, config).status
+                == PathStatus::invalidRequest,
+            "empty goals rejected");
     ++provider->generation;
     provider->detour = 2;
     provider->blockSecond = true;
     require(engine.replanReservations(*table, group, config).status == PathStatus::noPath,
             "second agent impossible");
     unchanged();
+    require(engine.navigateReservations(*table, group, goals, config).status == PathStatus::noPath,
+            "last agent refusal preserves all old goals");
+    unchanged();
+    require(engine.status(group[0].agent).request == oldRequest
+                && engine.status(group[0].agent).destination == Vec3{8, -4, 0},
+            "partial retarget does not replace identity");
     provider->blockSecond = false;
     ++provider->generation;
     provider->onQuery = [&] { cancelled->store(true); };
@@ -163,8 +187,9 @@ void editedVolume(bool reverse, std::ostream* evidence) {
     if (evidence) {
         const auto low = built.volume->voxelBounds(*built.volume->worldToVoxel(wall.min)).min;
         const auto high = built.volume->voxelBounds(*built.volume->worldToVoxel(wall.max)).max;
-        for (auto corner : {low,high})
-            *evidence << reverse << ",wall,0,0," << corner.x << ',' << corner.y << ',' << corner.z << '\n';
+        for (auto corner : {low, high})
+            *evidence << reverse << ",wall,0,0," << corner.x << ',' << corner.y << ',' << corner.z
+                      << '\n';
     }
 
     if (!reverse)

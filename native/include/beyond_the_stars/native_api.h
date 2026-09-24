@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 86,
+    BTS_NATIVE_ABI_VERSION_MINOR = 87,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4577,6 +4577,15 @@ bts_navigation_engine_replan_reservations(BtsNavigationEngine*, BtsReservations*
     const BtsReservationRecoverySettings*, BtsReservationRecoverySchedule*, uint64_t schedule_capacity,
     BtsTimedPoint*, uint64_t point_capacity, BtsReservationRecoveryInfo*);
 
+/** ABI 1.87: atomically replace group goals, paths and schedules. One destination per
+ * observation, in input order. All agents must be bound to the table; idle agents are accepted.
+ * Output capacity is admitted before mutation. Failure retains queues and request identities. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_navigate_reservations(BtsNavigationEngine*, BtsReservations*,
+    const BtsReservationRecoveryObservation*, uint64_t agent_count, const BtsVec3* destinations,
+    const BtsReservationRecoverySettings*, BtsReservationRecoverySchedule*, uint64_t schedule_capacity,
+    BtsTimedPoint*, uint64_t point_capacity, BtsReservationRecoveryInfo*);
+
 /** ABI 1.82: request bounded braking, retaining the route until explicitly resumed.
  * Reserved execution requires admission of a matching braking schedule first. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
@@ -5723,6 +5732,9 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* movement_get_braking)(const BtsMovementController*, uint32_t*);
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_replan_reservations)(BtsNavigationEngine*, BtsReservations*,
         const BtsReservationRecoveryObservation*, uint64_t, const BtsReservationRecoverySettings*,
+        BtsReservationRecoverySchedule*, uint64_t, BtsTimedPoint*, uint64_t, BtsReservationRecoveryInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_navigate_reservations)(BtsNavigationEngine*, BtsReservations*,
+        const BtsReservationRecoveryObservation*, uint64_t, const BtsVec3*, const BtsReservationRecoverySettings*,
         BtsReservationRecoverySchedule*, uint64_t, BtsTimedPoint*, uint64_t, BtsReservationRecoveryInfo*);
 } BtsNativeApi;
 

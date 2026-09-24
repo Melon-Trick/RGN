@@ -26,6 +26,7 @@ struct ServicePlanning {
         NavigationReservationObservation<NavigationAgentHandle> observation;
         std::optional<Vec3> destination;
         NavigationServiceRequestSettings settings;
+        bool newRequest{};
     };
     /// Prepare complete replacement routes and controllers before publishing any schedule.
     /// No begin()/publish(): those accept one request and cannot roll back a group. The owner

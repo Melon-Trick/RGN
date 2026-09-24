@@ -88,6 +88,20 @@ inline void verifyReservationExecution(beyond_the_stars::NavigationEngine& engin
         throw std::runtime_error("external reserved replan lost a feasible trajectory: "
                                  + std::to_string(static_cast<int>(replan.status)));
     }
+    if (requireArrival) {
+        const std::array goals{goal};
+        const auto previous = engine.status(agent).request;
+        if (engine.navigateReservations(
+                      *table,
+                      observations,
+                      goals,
+                      NavigationReservationRecoverySettings{}.step(dt).steps(16384).points(32768))
+                    .status
+                != PathStatus::success
+            || engine.status(agent).request == previous)
+            throw std::runtime_error("external group destination admission failed");
+        std::cout << "reserved_group_goals=admitted\n";
+    }
     std::size_t frames = 1;
     for (; frames < 16384; ++frames) {
         if (engine.status(agent).state == NavigationEngineAgentState::succeeded)

@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
 #include <beyond_the_stars/engine/session/service_planning.h>
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
 
@@ -43,11 +44,13 @@ ServicePlanning::replanReservations(NavigationService& service,
         NavigationService::Implementation::Agent* agent{};
         Work work;
         std::optional<MovementController> controller;
+        bool newRequest{};
     };
     std::vector<Replacement> replacements;
     replacements.reserve(requests.size());
     std::vector<NavigationReservationRecoveryAgent> group;
     group.reserve(requests.size());
+    auto nextRequest = implementation->nextRequest;
     for (std::size_t i = 0; i < requests.size(); ++i) {
         result.failedAgent = i;
         const auto& request = requests[i];
@@ -59,10 +62,15 @@ ServicePlanning::replanReservations(NavigationService& service,
             return result;
         Replacement replacement;
         replacement.agent = agent;
+        replacement.newRequest = request.newRequest;
+        if (request.newRequest
+            && (!request.destination || !nextRequest
+                || nextRequest == std::numeric_limits<NavigationMoveRequestId>::max()))
+            return result;
         if (request.destination) {
             auto& work = replacement.work;
             work.agent = request.observation.agent;
-            work.request = agent->request;
+            work.request = request.newRequest ? nextRequest++ : agent->request;
             work.query.agent = agent->profile;
             work.query.start = request.observation.observed.position;
             work.query.goal = *request.destination;
@@ -156,6 +164,8 @@ ServicePlanning::replanReservations(NavigationService& service,
     for (auto& prepared : replacements) {
         auto& agent = *prepared.agent;
         if (prepared.controller) {
+            if (prepared.newRequest)
+                agent.request = prepared.work.request;
             agent.controller = std::move(*prepared.controller);
             agent.route = std::move(prepared.work.route);
             agent.plan = std::move(prepared.work.plan);
@@ -172,6 +182,7 @@ ServicePlanning::replanReservations(NavigationService& service,
         agent.controller.braking(settings.braking);
         agent.message.clear();
     }
+    implementation->nextRequest = nextRequest;
     return result;
 }
 } // namespace beyond_the_stars::engine_detail

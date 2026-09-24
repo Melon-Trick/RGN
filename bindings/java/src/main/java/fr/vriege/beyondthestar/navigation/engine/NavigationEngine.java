@@ -817,7 +817,7 @@ public final class NavigationEngine extends NativeResource {
      * @return publication outcome and diagnostic previews */
     public ReservationRecovery recoverReservations(
             Reservations table, List<NavigationReservationObservation> observations, ReservationRecoveryConfig config) {
-        return reconcileReservations(table, observations, config, false);
+        return reconcileReservations(table, observations, config, false, List.of());
     }
 
     /** Requeries retained destinations and request policies, then atomically replaces routes,
@@ -829,7 +829,7 @@ public final class NavigationEngine extends NativeResource {
      * @return atomic replanning outcome */
     public ReservationRecovery replanReservations(
             Reservations table, List<NavigationReservationObservation> observations, ReservationRecoveryConfig config) {
-        return reconcileReservations(table, observations, config, true);
+        return reconcileReservations(table, observations, config, true, List.of());
     }
 
     /** Replans a reserved group with fluent configuration.
@@ -844,16 +844,52 @@ public final class NavigationEngine extends NativeResource {
         return replanReservations(table, observations, ReservationRecoveryConfig.configure(configure));
     }
 
+    /** Starts or replaces destinations, fine routes and schedules for a complete reserved group.
+     * Queued waypoints are replaced only on success. Idle bound agents are accepted. Each
+     * destination corresponds to the observation at the same index; profiles and policies remain
+     * agent-specific. Failure preserves every previous route, queue and request identity.
+     * @param table table already attached to all agents
+     * @param observations actual physical states
+     * @param destinations new goals in observation order
+     * @param config bounded preview and scheduling limits
+     * @return atomic admission outcome */
+    public ReservationRecovery navigateReservations(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            List<Vec3> destinations,
+            ReservationRecoveryConfig config) {
+        var goals = List.copyOf(destinations);
+        if (goals.isEmpty()) throw new IllegalArgumentException("group destinations are required");
+        return reconcileReservations(table, observations, config, true, goals);
+    }
+
+    /** Starts a reserved group with fluent scheduling configuration.
+     * @param table attached table
+     * @param observations observed group
+     * @param destinations new goals in observation order
+     * @param configure preview and scheduling options
+     * @return atomic admission outcome */
+    public ReservationRecovery navigateReservations(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            List<Vec3> destinations,
+            Consumer<ReservationRecoverySetup> configure) {
+        return navigateReservations(table, observations, destinations, ReservationRecoveryConfig.configure(configure));
+    }
+
     private ReservationRecovery reconcileReservations(
             Reservations table,
             List<NavigationReservationObservation> observations,
             ReservationRecoveryConfig config,
-            boolean replan) {
+            boolean replan,
+            List<Vec3> destinations) {
         Objects.requireNonNull(table);
         Objects.requireNonNull(config);
         var group = List.copyOf(observations);
         if (group.isEmpty() || group.size() > config.maximumAgents())
             throw new IllegalArgumentException("invalid recovery group size");
+        if (!destinations.isEmpty() && destinations.size() != group.size())
+            throw new IllegalArgumentException("one destination is required per observation");
         return withBorrowedHandle(engine -> table.borrow(nativeFunctions(), source -> {
             try (var arena = Arena.ofConfined()) {
                 var input = arena.allocate(
@@ -869,8 +905,15 @@ public final class NavigationEngine extends NativeResource {
                     MemorySegment.copy(
                             state, 0, item, NativeAbi.ReservationRecoveryObservation.OBSERVED, state.byteSize());
                 }
+                var goals = MemorySegment.NULL;
+                if (!destinations.isEmpty()) {
+                    goals = arena.allocate(
+                            Math.multiplyExact((long) destinations.size(), NativeAbi.Size.VEC3), Float.BYTES);
+                    for (int i = 0; i < destinations.size(); ++i)
+                        NativeMemory.writeVec3(goals, (long) i * NativeAbi.Size.VEC3, destinations.get(i));
+                }
                 return NativeReservationRecovery.recover(
-                        nativeFunctions(), engine, source, input, group.size(), config, replan);
+                        nativeFunctions(), engine, source, input, group.size(), config, replan, goals);
             }
         }));
     }

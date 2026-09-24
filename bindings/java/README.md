@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.86. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.87. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -10,6 +10,9 @@ is configured with `MovementControllerConfig.defaults().predictionSteps(32)`;
 zero disables it. Pass that policy to the agent setup's `movement(...)` chain.
 
 See [congestion and temporal reservations](../../docs/navigation_coordination.md) for native cost policies, departure scheduling and the per-agent execution gate with fluent configurations.
+
+Use [atomic group destinations](../../docs/group_navigation.md) to start or retarget
+reserved agents together with `engine.navigateReservations(...)` and fluent limits.
 
 See [reachability queries](../../docs/reachability_queries.md) for complete-route distances, connected samples and bounded Path sampling.
 

@@ -73,7 +73,8 @@ beyond_the_stars_native_test(beyond-the-stars.reservation-batch reservation_batc
 beyond_the_stars_native_test(beyond-the-stars.reservation-execution reservation_execution_tests.cpp
     "${PROJECT_BINARY_DIR}/reservation-execution.csv")
 beyond_the_stars_native_test(beyond-the-stars.reservation-recovery reservation_recovery_tests.cpp)
-  beyond_the_stars_native_test(beyond-the-stars.reservation-replan reservation_replan_tests.cpp "${PROJECT_BINARY_DIR}/reservation-replan.csv")
+beyond_the_stars_native_test(beyond-the-stars.reservation-replan reservation_replan_tests.cpp "${PROJECT_BINARY_DIR}/reservation-replan.csv")
+beyond_the_stars_native_test(beyond-the-stars.group-navigation group_navigation_tests.cpp "${PROJECT_BINARY_DIR}/group-navigation.csv")
 target_link_libraries(beyond-the-stars.reservation-batch PRIVATE BeyondTheStars::CAPI)
 target_include_directories(beyond-the-stars.reservation-batch PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 set_tests_properties(beyond-the-stars.reservation-batch PROPERTIES ENVIRONMENT_MODIFICATION

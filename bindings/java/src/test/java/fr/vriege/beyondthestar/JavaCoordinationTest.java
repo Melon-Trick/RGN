@@ -377,17 +377,33 @@ final class JavaCoordinationTest {
             for (int i = 0; i < 2; ++i) {
                 agents.get(i)
                         .reservations(ReservationExecution.of(table, 1, i + 1).body(.4F, Vec3.ZERO));
-                agents.get(i)
-                        .navigate(
-                                states[i].position(),
-                                new Vec3(8, states[i].position().y(), 0));
             }
             var observations = List.of(
                     new NavigationReservationObservation(first, states[0]),
                     new NavigationReservationObservation(second, states[1]));
+            var goals = List.of(new Vec3(8, -4, 0), new Vec3(8, 4, 0));
             check(
-                    engine.recoverReservations(table, observations, config).status() == PathResultStatus.SUCCESS,
-                    "FFM initial coordinated schedule");
+                    engine.navigateReservations(
+                                                    table,
+                                                    observations,
+                                                    goals,
+                                                    s -> s.step(dt).steps(2048).points(2))
+                                            .status()
+                                    == PathResultStatus.BUDGET_EXCEEDED
+                            && first.status().state() == NavigationEngineAgentState.IDLE
+                            && second.status().state() == NavigationEngineAgentState.IDLE,
+                    "FFM refused group start preserves idle agents");
+            try {
+                engine.navigateReservations(table, observations, goals.subList(0, 1), config);
+                throw new AssertionError("mismatched group goals accepted");
+            } catch (IllegalArgumentException expected) {
+                check(first.status().state() == NavigationEngineAgentState.IDLE, "invalid input did not publish");
+            }
+            check(
+                    engine.navigateReservations(table, observations, goals, config)
+                                    .status()
+                            == PathResultStatus.SUCCESS,
+                    "FFM idle group destinations and schedules admitted together");
             var original = table.sample(1, 1, 2);
             for (int x = 30; x <= 34; ++x)
                 for (int y = 18; y <= 46; ++y) for (int z = 28; z <= 36; ++z) volume.setOccupied(x, y, z, true);
