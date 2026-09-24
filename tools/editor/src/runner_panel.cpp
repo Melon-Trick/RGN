@@ -1,7 +1,9 @@
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <imgui.h>
+#include <limits>
 
 #include <bts_editor/application.h>
 #include <bts_editor/file_dialog.h>
@@ -70,6 +72,33 @@ void drawRunnerControls(Application& app) {
         if (changed) {
             app.changed();
         }
+        ImGui::TreePop();
+    }
+    if (ImGui::TreeNode("Reservations temporelles")) {
+        auto& document = app.document;
+        bool changed = ImGui::Checkbox("Reserver les trajets", &document.reservationsEnabled);
+        changed |=
+            ImGui::SliderFloat("Marge de suivi (m)", &document.reservationTrackingMargin, 0, 1);
+        changed |= ImGui::InputDouble("Occupation a l'arrivee (s)",
+                                      &document.reservationPreview.goalHoldSeconds,
+                                      1,
+                                      10,
+                                      "%.2f");
+        const struct {
+            const char* label;
+            std::size_t* value;
+        } limits[]{{"Pas de prevision max", &document.reservationPreview.maximumSteps},
+                   {"Attente max (pas)", &document.reservationDelaySteps}};
+        for (const auto& limit : limits) {
+            auto value = static_cast<std::uint64_t>(*limit.value);
+            if (ImGui::InputScalar(limit.label, ImGuiDataType_U64, &value)
+                && value <= std::numeric_limits<std::size_t>::max()) {
+                *limit.value = static_cast<std::size_t>(value);
+                changed = true;
+            }
+        }
+        if (changed)
+            app.changed();
         ImGui::TreePop();
     }
 }

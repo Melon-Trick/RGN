@@ -262,6 +262,24 @@ void drawScene(Application& app, bool terrainEditor) {
         sgl_c3f(1.F, .85F, .3F);
         ring(*app.brushHit + lift, app.brushRadius);
     }
+    if (!terrainEditor && app.runner.current(d) && view.show(Layer::reservations)) {
+        color(Layer::reservations);
+        const auto& actors = app.runner.actors();
+        const auto* frame = app.timelineFrame();
+        for (std::size_t index = 0; index < actors.size(); ++index) {
+            if (view.selectedActorOnly && static_cast<int>(index) != view.selectedActor)
+                continue;
+            const auto& points = frame && index < frame->actors.size() && frame->actors[index].route
+                                     ? frame->actors[index].route->reservations
+                                     : actors[index].reservedPoints;
+            const auto seconds = frame ? frame->seconds : app.runner.seconds;
+            for (std::size_t point = 1; point < points.size(); ++point) {
+                if (points[point].seconds < seconds || !budget(2))
+                    continue;
+                line(points[point - 1].position, points[point].position);
+            }
+        }
+    }
     if (terrainEditor && app.preview) {
         sgl_c3f(.3F, 1, .65F);
         for (const auto& triangle : objectGeometry(*app.preview))

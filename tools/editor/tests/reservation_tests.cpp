@@ -1,0 +1,122 @@
+#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+
+#include <bts_editor/document.h>
+#include <bts_editor/inspection_view.h>
+#include <bts_editor/run_report.h>
+#include <bts_editor/runner.h>
+#include <bts_editor/scene_json.h>
+#include <nlohmann/json.hpp>
+
+#include "assertions.h"
+
+int main(int argc, char** argv) {
+    using editor_tests::require;
+    using namespace beyond_the_stars;
+    try {
+        require(argc == 3, "scene and output directory required");
+        auto document = bts_editor::loadDocument(argv[1]);
+        // This contract inspects timed motion; avoid retaining an unrelated full raster dump.
+        document.ground.maximumInspectionCells = 0;
+        document.inspection.capacity(2048);
+        document.actors.assign(2, bts_editor::ActorDefinition{});
+        document.actors[0].start = {-8, 0, 0};
+        document.actors[0].goal = {8, 0, 0};
+        document.actors[1].start = {0, -8, 0};
+        document.actors[1].goal = {0, 8, 0};
+        document.actors[1].dynamics.forward = {0, -1, 0};
+        document.reservationsEnabled = true;
+        document.reservationDelaySteps = 600;
+        document.reservationPreview.steps(3000).hold(2);
+        const std::filesystem::path output(argv[2]);
+        std::filesystem::create_directories(output);
+        const auto snapshot = document.snapshot();
+        require(snapshot.reservationsEnabled && snapshot.reservationDelaySteps == 600
+                    && snapshot.reservationPreview.maximumSteps == 3000,
+                "worker snapshot retains reservation configuration");
+        bts_editor::saveDocument(document, output / "crossing.json");
+        document = bts_editor::loadDocument(output / "crossing.json");
+        require(document.reservationsEnabled && document.reservationPreview.goalHoldSeconds == 2,
+                "reservation persistence round trip");
+        for (int direction = 0; direction < 2; ++direction) {
+            bts_editor::Runner runner;
+            require(runner.rebuild(document), "reserved crossing build");
+            require(!runner.report().failed(), "crossing schedules admitted");
+            require(bts_editor::layerAvailable(runner, document, bts_editor::Layer::reservations),
+                    "reserved schedules are visible");
+            const auto savedSchedule = runner.timeline().frames().front().actors[1].route;
+            require(savedSchedule->reservations.size() == runner.actors()[1].reservedPoints.size(),
+                    "timeline retains the complete allocated schedule");
+            const auto& second = runner.actors()[1].reservedPoints;
+            require(second.size() > 2 && second[0].position == second[1].position,
+                    "conflicting crossing inserts a real stationary departure wait");
+            bts_editor::saveRunReport(
+                document,
+                runner,
+                output / (direction == 0 ? "forward-start.json" : "reverse-start.json"),
+                true);
+            std::size_t steps = 0;
+            for (; steps < 3000; ++steps) {
+                if (std::ranges::all_of(runner.actors(),
+                                        [](const auto& actor) { return actor.arrived; }))
+                    break;
+                if (!runner.step(document)) {
+                    bts_editor::saveRunReport(document, runner, output / "failed.json", true);
+                    throw std::runtime_error("reserved frame failed: " + runner.message);
+                }
+            }
+            require(steps < 3000 && !runner.report().failed(),
+                    "both agents arrive without collision");
+            for (const auto& actor : runner.actors()) {
+                require(actor.velocity == Vec3{} && actor.acceleration == Vec3{},
+                        "reserved arrival retains a complete physical stop");
+                require(actor.reservationResult.status == ReservationStatus::success,
+                        "all executed commands stay inside their timed allocation");
+            }
+            require(runner.minimumSeparation >= 0, "positive physical separation");
+            require(savedSchedule == runner.timeline().frames().back().actors[1].route,
+                    "unchanged schedule shares one bounded timeline snapshot");
+            bts_editor::saveRunReport(document,
+                                      runner,
+                                      output / (direction == 0 ? "forward.json" : "reverse.json"),
+                                      true);
+            std::cout << "direction=" << direction << " frames=" << steps
+                      << " separation=" << runner.minimumSeparation << '\n';
+            for (auto& actor : document.actors)
+                std::swap(actor.start, actor.goal);
+            ++document.revision;
+        }
+        document.reservationDelaySteps = 0;
+        ++document.revision;
+        bts_editor::Runner refused;
+        require(refused.rebuild(document) && refused.report().failed(),
+                "unavailable reservation stays an inspectable navigation failure");
+        require(!refused.step(document) && refused.seconds == 0
+                    && refused.report().agents[1].failure->code == "reservation_schedule_failed",
+                "quota refusal publishes no physical movement");
+        require(refused.actors()[1].reservation->table->info().agents == 2,
+                "failed allocation preserves the stationary peer occupancy");
+        bts_editor::saveRunReport(document, refused, output / "refused.json", true);
+        auto invalid = bts_editor::documentJson(document);
+        invalid["reservations"]["goal_hold_seconds"] = 0;
+        std::ofstream(output / "invalid.json") << invalid.dump();
+        bool rejected = false;
+        try {
+            static_cast<void>(bts_editor::loadDocument(output / "invalid.json"));
+        } catch (const std::exception&) {
+            rejected = true;
+        }
+        require(rejected, "invalid persisted reservation interval rejected");
+        std::cout << "Studio reservations: crossing, waits, physical stop, persistence passed\n";
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

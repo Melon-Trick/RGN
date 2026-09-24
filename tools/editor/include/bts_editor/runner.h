@@ -1,6 +1,7 @@
 #pragma once
 #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
@@ -22,6 +23,9 @@ struct BuildMetrics {
     beyond_the_stars::GroundBuildTimings groundStages;
 };
 struct ActorState {
+    std::optional<beyond_the_stars::NavigationReservationExecution> reservation;
+    std::vector<beyond_the_stars::NavigationTimedPoint> reservedPoints;
+    beyond_the_stars::NavigationReservationConflict reservationResult;
     std::shared_ptr<const beyond_the_stars::GroundNavigationProvider> groundProvider;
     std::unique_ptr<ActionSession> actions;
     std::optional<Vec3> actionPosition;
@@ -37,6 +41,7 @@ struct ActorState {
     std::shared_ptr<const MotionPreview> preview;
     beyond_the_stars::MovementController controller;
     Vec3 position{}, velocity{}, acceleration{}, preferred{};
+    beyond_the_stars::MovementCommand movement;
     Vec3 avoidanceOffset{};
     std::vector<Vec3> trail;
     std::vector<Vec3> targets;
@@ -47,6 +52,14 @@ struct ActorState {
     std::string status;
     double queryMs{};
     std::uint64_t routeRevision{};
+    [[nodiscard]] beyond_the_stars::MovementState observedMovement() const {
+        beyond_the_stars::MovementState state{position, velocity, acceleration};
+        if (model || reservation) {
+            state.forward = dynamics.motion.state.transform.forward;
+            state.up = dynamics.motion.state.transform.up;
+        }
+        return state;
+    }
 };
 class Runner {
 public:
@@ -96,6 +109,11 @@ public:
     std::string message;
 
 private:
+    std::shared_ptr<beyond_the_stars::NavigationReservations> reservations_;
+    bool prepareReservations(const Document& document);
+    bool reserveLeg(std::size_t index, const Document& document);
+    bool maintainReservations(const Document& document);
+    bool failReservation(std::size_t index, const char* code, const char* explanation);
     std::shared_ptr<beyond_the_stars::NavigationCongestion> traffic_;
     double nextTrafficCollection_{};
     bool collectTraffic(const Document& document, bool initial = false);

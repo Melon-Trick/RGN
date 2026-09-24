@@ -1,10 +1,12 @@
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <stdexcept>
 #include <system_error>
 #include <utility>
@@ -135,6 +137,22 @@ Document loadDocument(const std::filesystem::path& path) {
             throw std::runtime_error("Parametres de relief invalides");
     }
     result.voxelSize = data.value("voxel_size", 1.F);
+    if (data.contains("reservations")) {
+        const auto& reservations = data.at("reservations");
+        result.reservationsEnabled = reservations.value("enabled", false);
+        result.reservationTrackingMargin =
+            reservations.value("tracking_margin", result.reservationTrackingMargin);
+        result.reservationDelaySteps =
+            reservations.value("maximum_delay_steps", result.reservationDelaySteps);
+        result.reservationPreview.maximumSteps =
+            reservations.value("maximum_steps", result.reservationPreview.maximumSteps);
+        result.reservationPreview.goalHoldSeconds =
+            reservations.value("goal_hold_seconds", result.reservationPreview.goalHoldSeconds);
+        if (!result.reservationPreview.valid() || !std::isfinite(result.reservationTrackingMargin)
+            || result.reservationTrackingMargin < 0
+            || result.reservationDelaySteps == std::numeric_limits<std::size_t>::max())
+            throw std::runtime_error("Configuration de reservations invalide");
+    }
     if (data.contains("traffic")) {
         const auto& traffic = data.at("traffic");
         result.trafficEnabled = traffic.value("enabled", false);
@@ -262,6 +280,11 @@ Json documentJson(const Document& document) {
                        {"pressure", document.trafficPressure},
                        {"interval_seconds", document.trafficInterval},
                        {"settings", document.trafficSettings}};
+    data["reservations"] = {{"enabled", document.reservationsEnabled},
+                            {"tracking_margin", document.reservationTrackingMargin},
+                            {"maximum_delay_steps", document.reservationDelaySteps},
+                            {"maximum_steps", document.reservationPreview.maximumSteps},
+                            {"goal_hold_seconds", document.reservationPreview.goalHoldSeconds}};
     data["inspection"] = {{"maximum_primitives", document.inspection.maximumPrimitives},
                           {"maximum_work_items", document.inspection.maximumWorkItems},
                           {"maximum_scratch_bytes", document.inspection.maximumScratchBytes}};

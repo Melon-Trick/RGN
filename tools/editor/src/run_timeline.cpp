@@ -1,3 +1,4 @@
+#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
@@ -21,7 +22,8 @@ std::size_t frameBytes(const TimelineFrame& frame) {
 }
 std::size_t routeBytes(const beyond_the_stars::PathResult& result,
                        const std::vector<std::vector<beyond_the_stars::Vec3>>& guides = {},
-                       const std::shared_ptr<const MotionPreview>& preview = {}) {
+                       const std::shared_ptr<const MotionPreview>& preview = {},
+                       std::size_t reservationCapacity = 0) {
     const auto storage = beyond_the_stars::pathDynamicStorageBytes(result.path);
     if (storage > RunTimeline::maximumBytes
         || result.message.capacity() > RunTimeline::maximumBytes)
@@ -30,15 +32,18 @@ std::size_t routeBytes(const beyond_the_stars::PathResult& result,
                         + guides.capacity() * sizeof(std::vector<beyond_the_stars::Vec3>);
     for (const auto& guide : guides)
         bytes += guide.capacity() * sizeof(beyond_the_stars::Vec3);
-    return bytes + (preview ? preview->bytes() : 0);
+    return bytes + (preview ? preview->bytes() : 0)
+           + reservationCapacity * sizeof(beyond_the_stars::NavigationTimedPoint);
 }
 } // namespace
 TimelineRoute::TimelineRoute(const beyond_the_stars::PathResult& route,
                              std::shared_ptr<TimelineBudget> storage,
                              const std::vector<std::vector<beyond_the_stars::Vec3>>& actionGuides,
-                             std::shared_ptr<const MotionPreview> motion)
+                             std::shared_ptr<const MotionPreview> motion,
+                             std::span<const beyond_the_stars::NavigationTimedPoint> reserved)
     : result(route), guides(actionGuides), budget(std::move(storage)), preview(std::move(motion)),
-      bytes(routeBytes(result, guides, preview)) {
+      reservations(reserved.begin(), reserved.end()),
+      bytes(routeBytes(result, guides, preview, reservations.capacity())) {
     budget->bytes += bytes;
 }
 TimelineRoute::~TimelineRoute() {
@@ -68,7 +73,8 @@ void RunTimeline::record(std::span<const ActorState> actors, std::size_t step, d
             && frames_.back().actors[i].routeRevision == actor.routeRevision)
             route = frames_.back().actors[i].route;
         else {
-            const auto required = routeBytes(actor.route, guides, actor.preview);
+            const auto required =
+                routeBytes(actor.route, guides, actor.preview, actor.reservedPoints.size());
             if (required > maximumBytes) {
                 truncated_ = true;
                 return;
@@ -79,7 +85,8 @@ void RunTimeline::record(std::span<const ActorState> actors, std::size_t step, d
                 truncated_ = true;
                 return;
             }
-            route = std::make_shared<TimelineRoute>(actor.route, budget_, guides, actor.preview);
+            route = std::make_shared<TimelineRoute>(
+                actor.route, budget_, guides, actor.preview, actor.reservedPoints);
         }
         frame.actors.push_back({actor.position,
                                 actor.velocity,

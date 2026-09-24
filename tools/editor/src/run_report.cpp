@@ -88,7 +88,7 @@ void saveRunReport(const Document& document,
          integrated ? "per_agent_native_models" : "kinematic_with_ballistic_and_guided_actions"},
         {"coverage",
          {"native_controller",
-          "native_avoidance",
+          document.reservationsEnabled ? "native_reservations" : "native_avoidance",
           "navigation_support",
           "jolt_source_mesh_sweep",
           "jolt_relative_actor_sweep"}},
@@ -117,6 +117,28 @@ void saveRunReport(const Document& document,
         {"error", report.error},
         {"agents", nlohmann::json::array()}};
     const auto pointJson = [](Vec3 p) { return nlohmann::json::array({p.x, p.y, p.z}); };
+    data["reservations"] = {{"enabled", document.reservationsEnabled},
+                            {"tracking_margin", document.reservationTrackingMargin},
+                            {"maximum_steps", document.reservationPreview.maximumSteps},
+                            {"goal_hold_seconds", document.reservationPreview.goalHoldSeconds},
+                            {"maximum_delay_steps", document.reservationDelaySteps},
+                            {"agents", nlohmann::json::array()}};
+    for (std::size_t i = 0; i < runner.actors().size(); ++i) {
+        const auto& actor = runner.actors()[i];
+        if (!actor.reservation)
+            continue;
+        nlohmann::json row{{"index", i},
+                           {"radius", actor.reservation->radius},
+                           {"offset", pointJson(actor.reservation->centerOffset)},
+                           {"status", static_cast<unsigned>(actor.reservationResult.status)},
+                           {"other_agent", actor.reservationResult.otherAgent},
+                           {"conflict_seconds", actor.reservationResult.seconds},
+                           {"points", nlohmann::json::array()}};
+        for (const auto& point : actor.reservedPoints)
+            row["points"].push_back(
+                {{"position", pointJson(point.position)}, {"seconds", point.seconds}});
+        data["reservations"]["agents"].push_back(std::move(row));
+    }
     data["traffic"] = {{"enabled", document.trafficEnabled},
                        {"collections", runner.trafficCollections},
                        {"observations", nlohmann::json::array()}};

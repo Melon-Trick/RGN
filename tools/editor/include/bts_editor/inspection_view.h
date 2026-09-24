@@ -30,6 +30,16 @@ visibleInspections(const Runner& runner, const ViewOptions& view) {
                : runner.inspections();
 }
 inline bool layerAvailable(const Runner& runner, const Document& document, Layer layer) {
+    if (layer == Layer::reservations) {
+        if (!runner.current(document))
+            return false;
+        for (std::size_t i = 0; i < runner.actors().size(); ++i)
+            if ((!document.view.selectedActorOnly
+                 || static_cast<int>(i) == document.view.selectedActor)
+                && !runner.actors()[i].reservedPoints.empty())
+                return true;
+        return false;
+    }
     if (const auto native = nativeLayer(layer)) {
         if (!runner.current(document))
             return false;

@@ -1,7 +1,9 @@
 #include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
+#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/world/volume/volume_builder.h>
 
 #include <algorithm>
@@ -11,6 +13,7 @@
 #include <exception>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -192,6 +195,8 @@ bool Runner::reset(const Document& document) {
     message = "Navigation reconstruite";
     resetReport(document);
     timeline_.clear();
+    if (!prepareReservations(document) && !report_.failed())
+        return false;
     timeline_.record(actors_, report_.steps, seconds);
     return true;
 }
@@ -210,6 +215,8 @@ bool Runner::stepFrame(const Document& document) {
     if (halted_ || !current(document) || !avoidance_ || actors_.size() != document.actors.size())
         return false;
     const auto started = Clock::now();
+    if (!maintainReservations(document))
+        return false;
     if (traffic_ && seconds >= nextTrafficCollection_ && !collectTraffic(document))
         return false;
     for (std::size_t index = 0; index < actors_.size(); ++index) {
@@ -219,22 +226,17 @@ bool Runner::stepFrame(const Document& document) {
         actor.proposedDynamics.reset();
         actor.actionSupport.reset();
         actor.landed = false;
-        if (actor.arrived && actor.runnable)
-            static_cast<void>(advanceBehavior(actor, definition, document));
+        if (actor.arrived && actor.runnable) {
+            if (advanceBehavior(actor, definition, document) && !reserveLeg(index, document))
+                return false;
+        }
         if (halted_)
             return false;
         if (!actor.runnable || actor.arrived) {
             static_cast<void>(avoidance_->setPreferredVelocity(actor.avoidanceId, {}));
             continue;
         }
-        MovementState observation;
-        observation.position = actor.position;
-        observation.velocity = actor.velocity;
-        observation.acceleration = actor.acceleration;
-        if (actor.model) {
-            observation.forward = actor.dynamics.motion.state.transform.forward;
-            observation.up = actor.dynamics.motion.state.transform.up;
-        }
+        const auto observation = actor.observedMovement();
         MovementCommand command;
         if (actor.actions) {
             auto frame =
@@ -253,10 +255,15 @@ bool Runner::stepFrame(const Document& document) {
             }
             if (frame.position)
                 actor.status = frame.message;
+        } else if (actor.reservation) {
+            const auto step = executeReservedMovement(
+                actor.controller, *actor.reservation, observation, timeStep);
+            command = step.movement;
+            actor.reservationResult = step.reservation;
         } else
             command = actor.controller.update(observation, timeStep);
         if (!command.valid) {
-            actor.status = "Commande invalide";
+            actor.status = actor.reservation ? "Pas hors reservation" : "Commande invalide";
             actor.runnable = false;
             actor.preferred = {};
             halted_ = true;
@@ -267,6 +274,7 @@ bool Runner::stepFrame(const Document& document) {
             return false;
         } else {
             actor.preferred = command.desiredVelocity;
+            actor.movement = command;
             actor.arrived =
                 command.reachedPathEnd
                 && (!actor.model
@@ -309,7 +317,8 @@ bool Runner::stepFrame(const Document& document) {
     for (auto& actor : actors_) {
         if (!actor.runnable)
             continue;
-        const auto velocity = avoidance_->velocity(actor.avoidanceId);
+        const auto velocity = actor.reservation ? std::optional<Vec3>{actor.preferred}
+                                                : avoidance_->velocity(actor.avoidanceId);
         if (!velocity)
             return false;
         // Motion certifies feet + velocity * dt. Integrating at the body's centre
@@ -392,13 +401,19 @@ bool Runner::stepFrame(const Document& document) {
             actor.velocity = (*actor.actionPosition - actor.position) / timeStep;
             actor.position = *actor.actionPosition;
         } else {
-            actor.velocity = *avoidance_->velocity(actor.avoidanceId);
+            actor.velocity =
+                actor.reservation ? actor.preferred : *avoidance_->velocity(actor.avoidanceId);
             actor.position += actor.velocity * timeStep;
         }
         if (!avoidance_->setPosition(actor.avoidanceId, actor.position + actor.avoidanceOffset))
             return false;
         actor.proposedDynamics.reset();
-        actor.acceleration = (actor.velocity - previousVelocity) / timeStep;
+        actor.acceleration = actor.reservation ? actor.movement.desiredAcceleration
+                                               : (actor.velocity - previousVelocity) / timeStep;
+        if (actor.reservation) {
+            actor.dynamics.motion.state.transform.forward = actor.movement.desiredForward;
+            actor.dynamics.motion.state.transform.up = actor.movement.desiredUp;
+        }
         if (actor.arrived && (actor.parked || actor.waitRemaining > 0))
             actor.acceleration = {};
         // The kinematic action ends at a held landing, with no retained airborne

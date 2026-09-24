@@ -1,4 +1,5 @@
 #include <array>
+#include <cmath>
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
@@ -82,9 +83,9 @@ void timelineContracts() {
     require(timeline.frames().empty() && !timeline.truncated(),
             "reset must discard the old timeline");
 }
-void finish(Runner& runner, const Document& document) {
-    for (int step = 0; step < 1800 && !runner.report().failed()
-                       && runner.report().navigation() == RunVerdict::running;
+void finish(Runner& runner, const Document& document, std::size_t maximumSteps = 1800) {
+    for (std::size_t step = 0; step < maximumSteps && !runner.report().failed()
+                               && runner.report().navigation() == RunVerdict::running;
          ++step)
         if (!runner.step(document))
             break;
@@ -197,7 +198,9 @@ void runnerContracts(const std::filesystem::path& output) {
     }
     require(refused, "stale world cannot be paired with old evidence");
 }
-void corpusContracts(const std::filesystem::path& corpus, const std::filesystem::path& output) {
+void corpusContracts(const std::filesystem::path& corpus,
+                     const std::filesystem::path& output,
+                     bool reservations) {
     auto document = loadDocument(corpus);
     Runner runner;
     require(runner.rebuild(document), "external initial build");
@@ -209,6 +212,7 @@ void corpusContracts(const std::filesystem::path& corpus, const std::filesystem:
         centers.push_back(center / static_cast<float>(polygon.vertexCount));
     }
     require(!centers.empty(), "external regions required");
+    document.reservationsEnabled = reservations;
     // Reproducible external corpus selection.
     // NOLINTNEXTLINE(bugprone-random-generator-seed)
     std::mt19937 random(42);
@@ -226,7 +230,14 @@ void corpusContracts(const std::filesystem::path& corpus, const std::filesystem:
                 ++document.revision;
                 require(runner.rebuild(document), "Recast corpus report build");
                 executed += runner.actors().front().runnable ? 1 : 0;
-                finish(runner, document);
+                auto maximumSteps = std::size_t{1800};
+                const auto& reserved = runner.actors().front().reservedPoints;
+                if (reservations && runner.actors().front().runnable && reserved.size() >= 2)
+                    maximumSteps =
+                        static_cast<std::size_t>(std::ceil(reserved[reserved.size() - 2].seconds
+                                                           / static_cast<double>(Runner::timeStep)))
+                        + 1;
+                finish(runner, document, maximumSteps);
                 succeeded += runner.report().navigation() == RunVerdict::succeeded ? 1 : 0;
                 const auto name = "recast-" + std::to_string(pair) + "-" + std::to_string(phase)
                                   + "-" + std::to_string(direction);
@@ -251,7 +262,7 @@ void corpusContracts(const std::filesystem::path& corpus, const std::filesystem:
 } // namespace
 int main(int argc, char* argv[]) {
     try {
-        require(argc == 3, "expected external OBJ and output directory");
+        require(argc == 3 || argc == 4, "expected external OBJ and output directory");
         const std::filesystem::path output = argv[2];
         std::filesystem::create_directories(output);
         geometryContracts();
@@ -260,7 +271,7 @@ int main(int argc, char* argv[]) {
         editor_tests::actionContracts(output);
         timelineContracts();
         runnerContracts(output);
-        corpusContracts(argv[1], output);
+        corpusContracts(argv[1], output, argc == 4);
         std::cout << "Run report contracts passed\n";
         return EXIT_SUCCESS;
     } catch (const std::exception& error) {

@@ -1,6 +1,7 @@
 #pragma once
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
@@ -50,6 +51,7 @@ enum class Layer : std::size_t {
     curve,
     dynamics,
     traffic,
+    reservations,
     count
 };
 struct LayerDefinition {
@@ -79,7 +81,8 @@ inline constexpr std::array<LayerDefinition, static_cast<std::size_t>(Layer::cou
          {"Detail corridor", "Triangles de la route retenue", {.16F, .83F, .62F}, false},
          {"Trajectoire", "Courbe native suivie", {.98F, .65F, .25F}, true},
          {"Axes dynamiques", "Avant cyan, haut orange du modele", {.2F, .8F, 1.F}, false},
-         {"Trafic", "Zones de cout des agents observes", {1.F, .35F, .1F}, false}}};
+         {"Trafic", "Zones de cout des agents observes", {1.F, .35F, .1F}, false},
+         {"Reservations", "Trajets alloues dans le temps", {.8F, .4F, 1.F}, false}}};
 
 enum class ViewPreset {
     navigation,
@@ -123,6 +126,10 @@ enum class InitialScene {
     empty
 };
 struct Document {
+    bool reservationsEnabled{};
+    float reservationTrackingMargin{.05F};
+    std::size_t reservationDelaySteps{100};
+    beyond_the_stars::NavigationMotionScheduleSettings reservationPreview;
     bool trafficEnabled{};
     float trafficPadding{1}, trafficPressure{2};
     double trafficInterval{.25};

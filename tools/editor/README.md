@@ -5,7 +5,12 @@ calculs de chemin. Influence, coût, fréquence et filtrage sont sauvegardés da
 la scène et utilisés par le même runner headless. Le calque **Trafic** montre les
 zones de coût du dernier échantillon ; les rapports exportent leurs bornes,
 pressions et timestamps. Une modification des réglages demande une reconstruction.
-Cela n'active pas encore les réservations ni un recalcul automatique des routes actives.
+Chronologie → **Réservations temporelles** active séparément les horaires du
+contrôleur, les attentes et l’arrêt complet. Réglages, rapports et calque
+**Réservations** suivent le même runner GUI/headless ; la chronologie conserve
+les horaires des anciens trajets. Les actions et modèles dynamiques sont encore
+refusés dans ce mode. Le recalcul coordonné des routes actives reste ouvert.
+[Contrat et configuration](../../docs/navigation_coordination.md#horaires-physiques--abi-180).
 
 La popup agent expose **Courbe** et **Optimiseur** : Hermite, Catmull–Rom
 centripète, spline cubique naturelle ou polyligne, avec recherche directionnelle

@@ -1,4 +1,5 @@
 #pragma once
+#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <cstddef>
@@ -22,11 +23,13 @@ struct TimelineRoute {
     std::vector<std::vector<beyond_the_stars::Vec3>> guides;
     std::shared_ptr<TimelineBudget> budget;
     std::shared_ptr<const MotionPreview> preview;
+    std::vector<beyond_the_stars::NavigationTimedPoint> reservations;
     std::size_t bytes{};
     TimelineRoute(const beyond_the_stars::PathResult& route,
                   std::shared_ptr<TimelineBudget> storage,
                   const std::vector<std::vector<beyond_the_stars::Vec3>>& actionGuides = {},
-                  std::shared_ptr<const MotionPreview> motion = {});
+                  std::shared_ptr<const MotionPreview> motion = {},
+                  std::span<const beyond_the_stars::NavigationTimedPoint> reserved = {});
     ~TimelineRoute();
     TimelineRoute(const TimelineRoute&) = delete;
     TimelineRoute& operator=(const TimelineRoute&) = delete;
