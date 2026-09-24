@@ -74,8 +74,9 @@ public:
     bool reset(const Document& document);
     bool step(const Document& document);
     /// Queue a group preview at the next fixed-step boundary, without editing the scene.
-    void requestReservationRecovery() noexcept {
+    void requestReservationRecovery(bool braking = false) noexcept {
         reservationRecoveryRequested_ = true;
+        reservationBrakeRequested_ = braking;
     }
     [[nodiscard]] bool current(const Document& document) const;
     [[nodiscard]] const RunReport& report() const {
@@ -110,6 +111,7 @@ public:
     std::size_t trafficCollections{};
     std::size_t reservationRecoveryAttempts{}, reservationRecoverySuccesses{};
     double reservationRecoveryMs{}, reservationRecoverySeconds{};
+    bool reservationRecoveryBraking{};
     float minimumSeparation{std::numeric_limits<float>::infinity()};
     std::size_t blockedSteps{};
     std::string message;
@@ -117,10 +119,11 @@ public:
 private:
     std::shared_ptr<beyond_the_stars::NavigationReservations> reservations_;
     bool reservationRecoveryRequested_{};
+    bool reservationBrakeRequested_{};
     bool prepareReservations(const Document& document);
     bool reserveLeg(std::size_t index, const Document& document);
     bool maintainReservations(const Document& document);
-    bool recoverReservations(const Document& document, std::size_t trigger);
+    bool recoverReservations(const Document& document, std::size_t trigger, bool braking = false);
     bool failReservation(std::size_t index, const char* code, const char* explanation);
     std::shared_ptr<beyond_the_stars::NavigationCongestion> traffic_;
     double nextTrafficCollection_{};

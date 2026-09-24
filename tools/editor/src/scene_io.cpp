@@ -141,6 +141,8 @@ Document loadDocument(const std::filesystem::path& path) {
         const auto& reservations = data.at("reservations");
         result.reservationsEnabled = reservations.value("enabled", false);
         result.reservationAutomaticRecovery = reservations.value("automatic_recovery", true);
+        result.reservationBrakeOnConflict = reservations.value("brake_on_conflict", true);
+        result.reservationRecovery.braking = reservations.value("recovery_braking", false);
         result.reservationRecovery.maximumAgents =
             reservations.value("maximum_agents", result.reservationRecovery.maximumAgents);
         result.reservationRecovery.maximumPoints =
@@ -287,6 +289,8 @@ Json documentJson(const Document& document) {
     data["reservations"] = {{"enabled", document.reservationsEnabled},
                             {"tracking_margin", document.reservationRecovery.trackingMargin},
                             {"automatic_recovery", document.reservationAutomaticRecovery},
+                            {"brake_on_conflict", document.reservationBrakeOnConflict},
+                            {"recovery_braking", document.reservationRecovery.braking},
                             {"maximum_agents", document.reservationRecovery.maximumAgents},
                             {"maximum_points", document.reservationRecovery.maximumPoints},
                             {"maximum_delay_steps", document.reservationDelaySteps},

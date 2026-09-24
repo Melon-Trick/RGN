@@ -128,6 +128,7 @@ enum class InitialScene {
 struct Document {
     bool reservationsEnabled{};
     bool reservationAutomaticRecovery{true};
+    bool reservationBrakeOnConflict{true};
     std::size_t reservationDelaySteps{100};
     beyond_the_stars::NavigationReservationRecoverySettings reservationRecovery;
     bool trafficEnabled{};

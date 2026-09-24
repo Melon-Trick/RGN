@@ -32,7 +32,7 @@ bool Runner::failReservation(std::size_t index, const char* code, const char* ex
     halted_ = true;
     return false;
 }
-bool Runner::recoverReservations(const Document& document, std::size_t trigger) {
+bool Runner::recoverReservations(const Document& document, std::size_t trigger, bool braking) {
     ++reservationRecoveryAttempts;
     reservationRecoverySeconds = seconds;
     const auto started = std::chrono::steady_clock::now();
@@ -53,8 +53,10 @@ bool Runner::recoverReservations(const Document& document, std::size_t trigger) 
         indices.push_back(i);
     }
     auto config = document.reservationRecovery;
-    config.step(timeStep);
+    config.step(timeStep).brake(braking);
     auto recovered = recoverMotionReservations(*reservations_, group, config);
+    if (recovered.status == PathStatus::noPath && document.reservationBrakeOnConflict && !braking)
+        recovered = recoverMotionReservations(*reservations_, group, config.brake());
     reservationRecoveryMs =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started)
             .count();
@@ -66,11 +68,14 @@ bool Runner::recoverReservations(const Document& document, std::size_t trigger) 
     }
     for (std::size_t i = 0; i < indices.size(); ++i) {
         auto& actor = actors_[indices[i]];
+        actor.controller.braking(config.braking);
+        actor.status = config.braking ? "Freinage reserve" : "Trajet reserve";
         actor.reservedPoints = std::move(recovered.schedules[i].points);
         actor.reservationResult = recovered.conflict;
         ++actor.routeRevision;
     }
     ++reservationRecoverySuccesses;
+    reservationRecoveryBraking = config.braking;
     return true;
 }
 bool Runner::maintainReservations(const Document& document) {
@@ -83,7 +88,9 @@ bool Runner::maintainReservations(const Document& document) {
         const auto first = std::ranges::find_if(
             actors_, [](const auto& actor) { return actor.reservation.has_value(); });
         if (first != actors_.end()
-            && !recoverReservations(document, static_cast<std::size_t>(first - actors_.begin())))
+            && !recoverReservations(document,
+                                    static_cast<std::size_t>(first - actors_.begin()),
+                                    reservationBrakeRequested_))
             return false;
     }
     // Reconcile the entire group before advancing any controller. A lost allocation or an
@@ -99,14 +106,20 @@ bool Runner::maintainReservations(const Document& document) {
                    > margin) {
             if (!document.reservationAutomaticRecovery)
                 return failReservation(i, "reservation_recovery_disabled", "Recalage desactive");
-            if (!recoverReservations(document, i))
+            if (!recoverReservations(document,
+                                     i,
+                                     actor.controller.isBraking()
+                                         || document.reservationRecovery.braking))
                 return false;
             break;
         }
     }
     for (std::size_t i = 0; i < actors_.size(); ++i) {
         auto& actor = actors_[i];
-        if (!actor.reservation || (!actor.arrived && actor.runnable))
+        if (!actor.reservation
+            || (!actor.arrived && actor.runnable
+                && !(actor.controller.isBraking() && actor.velocity == Vec3{}
+                     && actor.acceleration == Vec3{})))
             continue;
         const double end = seconds + document.reservationRecovery.goalHoldSeconds;
         const auto position = actor.position + actor.reservation->centerOffset;
@@ -156,6 +169,7 @@ bool Runner::reserveLeg(std::size_t index, const Document& document) {
 bool Runner::prepareReservations(const Document& document) {
     reservations_.reset();
     reservationRecoveryRequested_ = false;
+    reservationBrakeRequested_ = reservationRecoveryBraking = false;
     reservationRecoveryAttempts = reservationRecoverySuccesses = 0;
     reservationRecoveryMs = reservationRecoverySeconds = 0;
     if (!document.reservationsEnabled)

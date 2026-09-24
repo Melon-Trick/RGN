@@ -67,6 +67,7 @@ Document Document::snapshot() const {
     copy.trafficEnabled = trafficEnabled;
     copy.reservationsEnabled = reservationsEnabled;
     copy.reservationAutomaticRecovery = reservationAutomaticRecovery;
+    copy.reservationBrakeOnConflict = reservationBrakeOnConflict;
     copy.reservationDelaySteps = reservationDelaySteps;
     copy.reservationRecovery = reservationRecovery;
     copy.trafficPadding = trafficPadding;

@@ -8,6 +8,7 @@
 #include <string>
 #include <utility>
 
+#include <bts_editor/body_audit.h>
 #include <bts_editor/document.h>
 #include <bts_editor/run_report.h>
 #include <bts_editor/runner.h>
@@ -103,7 +104,10 @@ void Runner::auditFrame(const Document& document, bool initial) {
                 actor.maximumJerk = std::max(
                     actor.maximumJerk, (acceleration - actor.lastAcceleration).length() / timeStep);
                 actor.lastAcceleration = acceleration;
-                if (state.runnable && !state.arrived && !state.targets.empty()) {
+                if (state.reservation && state.controller.isBraking()) {
+                    actor.reservedBrakingSeconds += timeStep;
+                    actor.currentSlowSeconds = 0;
+                } else if (state.runnable && !state.arrived && !state.targets.empty()) {
                     actor.activeSeconds += timeStep;
                     const bool slow =
                         state.velocity.length() < definition.profile.maximumSpeed * .2F

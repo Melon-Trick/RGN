@@ -31,6 +31,7 @@ struct AgentRunReport {
     double distance{};
     float maximumSpeed{}, maximumAcceleration{}, maximumJerk{};
     double activeSeconds{}, slowSeconds{}, longestSlowSeconds{}, currentSlowSeconds{};
+    double reservedBrakingSeconds{};
     std::optional<double> arrivalSeconds;
     std::size_t bodyChecks{};
     bool bodyFailed{};

@@ -45,6 +45,21 @@ int main(int argc, char** argv) {
         document = bts_editor::loadDocument(output / "crossing.json");
         require(document.reservationsEnabled && document.reservationRecovery.goalHoldSeconds == 2,
                 "reservation persistence round trip");
+        {
+            bts_editor::Runner fallback;
+            require(fallback.rebuild(document), "automatic braking crossing build");
+            for (int i = 0; i < 20; ++i)
+                require(fallback.step(document), "automatic braking approach");
+            fallback.requestReservationRecovery();
+            require(fallback.step(document) && fallback.reservationRecoveryBraking,
+                    "conflicting immediate recovery falls back to admitted braking");
+            for (int i = 0; i < 180; ++i)
+                require(fallback.step(document), "automatic braking retains physical occupancy");
+            for (const auto& actor : fallback.actors())
+                require(actor.controller.isBraking() && actor.velocity == Vec3{} && !actor.arrived,
+                        "automatic braking must neither move unsafely nor claim arrival");
+            bts_editor::saveRunReport(document, fallback, output / "automatic-braking.json", true);
+        }
         for (int direction = 0; direction < 2; ++direction) {
             bts_editor::Runner runner;
             require(runner.rebuild(document), "reserved crossing build");
@@ -122,6 +137,26 @@ int main(int argc, char** argv) {
                 runner,
                 output / (automatic ? "recovered-start.json" : "manual-start.json"),
                 true);
+            if (automatic) {
+                runner.requestReservationRecovery(true);
+                require(runner.step(document) && runner.reservationRecoveryBraking,
+                        "manual coordinated braking admitted");
+                require(runner.actors()[0].velocity.length() > 0,
+                        "Studio braking preserves initial momentum");
+                bts_editor::saveRunReport(document, runner, output / "braking-start.json", true);
+                for (int i = 0; i < 180; ++i)
+                    require(runner.step(document), "braking and held occupancy remain executable");
+                for (const auto& actor : runner.actors())
+                    require(actor.velocity == Vec3{} && actor.acceleration == Vec3{}
+                                && !actor.arrived,
+                            "braked Studio group waits without claiming arrival");
+                require(runner.reservationRecoverySuccesses == 2,
+                        "stationary hold must not restart repeated group previews");
+                bts_editor::saveRunReport(document, runner, output / "braking-held.json", true);
+                runner.requestReservationRecovery();
+                require(runner.step(document) && !runner.reservationRecoveryBraking,
+                        "manual resume publishes new physical schedules");
+            }
             for (int i = 0; i < 3000 && !runner.actors()[0].arrived; ++i)
                 require(runner.step(document), "recovered Studio execution");
             require(std::ranges::all_of(runner.actors(),

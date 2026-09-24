@@ -78,8 +78,13 @@ void drawRunnerControls(Application& app) {
         auto& document = app.document;
         bool changed = ImGui::Checkbox("Reserver les trajets", &document.reservationsEnabled);
         changed |= ImGui::Checkbox("Recaler le groupe", &document.reservationAutomaticRecovery);
-        if (ImGui::Button("Recaler maintenant"))
+        changed |= ImGui::Checkbox("Freiner si conflit", &document.reservationBrakeOnConflict);
+        changed |= ImGui::Checkbox("Recalage en freinage", &document.reservationRecovery.braking);
+        if (ImGui::Button("Reprendre / recaler"))
             app.runner.requestReservationRecovery();
+        ImGui::SameLine();
+        if (ImGui::Button("Freiner le groupe"))
+            app.runner.requestReservationRecovery(true);
         ImGui::Text("Recalages : %zu / %zu | %.2f ms",
                     app.runner.reservationRecoverySuccesses,
                     app.runner.reservationRecoveryAttempts,

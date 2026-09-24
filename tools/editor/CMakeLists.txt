@@ -120,6 +120,10 @@ add_test(NAME beyond-the-stars.editor-recovery-corpus COMMAND beyond-the-stars.e
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
     "${CMAKE_CURRENT_BINARY_DIR}/recovery-corpus" recovery)
 set_tests_properties(beyond-the-stars.editor-recovery-corpus PROPERTIES LABELS "editor;navigation;collision;corpus" TIMEOUT 180)
+add_test(NAME beyond-the-stars.editor-braking-corpus COMMAND beyond-the-stars.editor-report-tests
+    "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
+    "${CMAKE_CURRENT_BINARY_DIR}/braking-corpus" braking)
+set_tests_properties(beyond-the-stars.editor-braking-corpus PROPERTIES LABELS "editor;navigation;collision;corpus" TIMEOUT 180)
 
 add_executable(beyond-the-stars.editor-wall-tests tests/wall_tests.cpp)
 add_executable(beyond-the-stars.editor-port-tests tests/port_tests.cpp)

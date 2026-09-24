@@ -10,11 +10,15 @@ contrôleur, les attentes et l’arrêt complet. Réglages, rapports et calque
 **Réservations** suivent le même runner GUI/headless ; la chronologie conserve
 les horaires des anciens trajets. Les actions et modèles dynamiques sont encore
 refusés dans ce mode. **Recaler le groupe** active la reprise d'un horaire absent
-ou d'une observation hors marge ; **Recaler maintenant** la demande au prochain
+ou d'une observation hors marge ; **Reprendre / recaler** la demande au prochain
 pas, en conservant vitesse et accélération. Le résultat est atomique pour le
-groupe ; un conflit conserve les horaires précédents et interrompt le runner.
-Compteurs, temps de calcul et instant simulé sont exportés. La récupération par
-freinage/replanification et les mutations du terrain restent à raccorder.
+groupe. **Freiner le groupe** prévoit puis exécute un arrêt avec les limites
+physiques du contrôleur ; **Freiner si conflit** tente ce même arrêt en cas de
+reprise refusée. Le groupe au repos maintient son occupation jusqu'à une reprise
+admise. Un freinage impossible conserve les horaires précédents et interrompt
+le runner. Compteurs, temps de calcul, instant simulé et durée de freinage/attente
+volontaire sont exportés. La replanification après arrêt et les mutations du
+terrain restent à raccorder.
 [Contrat et configuration](../../docs/navigation_coordination.md#horaires-physiques--abi-180).
 
 La popup agent expose **Courbe** et **Optimiseur** : Hermite, Catmull–Rom
