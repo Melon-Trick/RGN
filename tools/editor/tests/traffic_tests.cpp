@@ -9,6 +9,7 @@
 #include <nlohmann/json.hpp>
 
 #include "assertions.h"
+#include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
 #include "bts_editor/run_report.h"
 
 int main(int argc, char** argv) {
@@ -31,6 +32,7 @@ int main(int argc, char** argv) {
         document.trafficPadding = 2;
         document.trafficPressure = 3;
         document.trafficInterval = .1;
+        document.actors.front().traffic.automatic().interval(.5).gain(100000, 1);
         const auto snapshot = document.snapshot();
         require(snapshot.trafficEnabled && snapshot.trafficPadding == 2,
                 "worker snapshot retains traffic");
@@ -40,7 +42,8 @@ int main(int argc, char** argv) {
         bts_editor::saveDocument(document, scene);
         document = bts_editor::loadDocument(scene);
         require(document.trafficEnabled && document.trafficPressure == 3
-                    && document.trafficInterval == .1,
+                    && document.trafficInterval == .1 && document.actors.front().traffic.enabled
+                    && document.actors.front().traffic.minimumGainSeconds == 100000,
                 "traffic persistence round trip");
         bts_editor::Runner runner;
         require(runner.rebuild(document), "traffic build");
@@ -55,6 +58,18 @@ int main(int argc, char** argv) {
             require(runner.step(document), "traffic execution uses same headless runner");
         require(runner.actors().front().arrived && !runner.report().failed(),
                 "physical arrival under congestion");
+        require(runner.actors().front().trafficChecks > 0
+                    && runner.actors().front().trafficSwitches == 0,
+                "native hysteresis exercised through the headless Studio runner");
+        require(runner.timeline().frames().back().actors.front().traffic.decision
+                    != beyond_the_stars::NavigationTrafficDecision::deferred,
+                "timeline retains the arbitration result");
+        const auto& history = runner.timeline().frames();
+        require(history.front().actors.front().trafficChecks == 0
+                    && history.back().actors.front().trafficChecks
+                           == runner.actors().front().trafficChecks
+                    && history.back().actors.front().trafficMs == runner.actors().front().trafficMs,
+                "historical traffic metrics remain separate from the live result");
         require(runner.trafficCollections > 10
                     && runner.trafficObservations().front().bounds.min
                            != initial.front().bounds.min,
@@ -70,6 +85,16 @@ int main(int argc, char** argv) {
             rejected = true;
         }
         require(rejected, "invalid persisted collection interval rejected");
+        invalid = bts_editor::documentJson(document);
+        invalid["actors"][0]["traffic_routing"]["intervalSeconds"] = 0;
+        std::ofstream(output / "invalid-routing.json") << invalid.dump();
+        rejected = false;
+        try {
+            static_cast<void>(bts_editor::loadDocument(output / "invalid-routing.json"));
+        } catch (const std::exception&) {
+            rejected = true;
+        }
+        require(rejected, "invalid route arbitration refused on import");
         std::cout << "Traffic collection: physical arrival, persistence and native costs passed\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

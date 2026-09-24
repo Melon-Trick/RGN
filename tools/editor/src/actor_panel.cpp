@@ -210,6 +210,24 @@ void drawActorInspector(Application& app) {
         if (ImGui::SliderFloat("Eviter les actions", &routing.actionWeight, 0, 20))
             app.changed();
     }
+    if (ImGui::CollapsingHeader("Adaptation au trafic")) {
+        auto& traffic = actor->traffic;
+        bool changed = ImGui::Checkbox("Reevaluer le trajet", &traffic.enabled);
+        changed |= ImGui::InputDouble("Intervalle (s)", &traffic.intervalSeconds);
+        changed |= ImGui::InputDouble("Delai entre changements (s)", &traffic.cooldownSeconds);
+        changed |= ImGui::InputDouble("Gain minimum (s)", &traffic.minimumGainSeconds);
+        changed |= ImGui::InputDouble("Gain relatif (0-1)", &traffic.minimumGainRatio);
+        changed |= ImGui::InputFloat("Pas de prevision (s)", &traffic.forecastTimeStep);
+        auto steps = static_cast<std::uint64_t>(traffic.maximumForecastSteps);
+        if (ImGui::InputScalar("Budget de prevision", ImGuiDataType_U64, &steps)) {
+            traffic.maximumForecastSteps = static_cast<std::size_t>(steps);
+            changed = true;
+        }
+        if (!traffic.valid())
+            ImGui::TextUnformatted("Parametres invalides");
+        if (changed)
+            app.changed();
+    }
     if (ImGui::CollapsingHeader("Lissage")) {
         auto& smoothing = actor->controller.motionPlan.smoothing;
         using namespace beyond_the_stars;

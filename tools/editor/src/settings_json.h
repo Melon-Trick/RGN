@@ -1,6 +1,7 @@
 #pragma once
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/planning/core/query_options.h>
@@ -36,6 +37,14 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AgentCapabilities,
 // Tool-local serialization of numeric policies. Runtime pointers and plugin registrations
 // belong to the host session and are never serialized as document data.
 namespace beyond_the_stars {
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationTrafficSettings,
+                                                enabled,
+                                                intervalSeconds,
+                                                cooldownSeconds,
+                                                minimumGainSeconds,
+                                                minimumGainRatio,
+                                                forecastTimeStep,
+                                                maximumForecastSteps)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationCongestionSettings,
                                                 maximumObservations,
                                                 halfLifeSeconds,

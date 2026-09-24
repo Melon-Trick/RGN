@@ -250,6 +250,11 @@ Document loadDocument(const std::filesystem::path& path) {
             throw std::runtime_error("Capacites d'agent invalides");
         if (a.contains("dynamics"))
             actor.dynamics = a.at("dynamics").get<ActorDynamics>();
+        if (a.contains("traffic_routing"))
+            actor.traffic =
+                a.at("traffic_routing").get<beyond_the_stars::NavigationTrafficSettings>();
+        if (!actor.traffic.valid())
+            throw std::runtime_error("Arbitrage de trafic invalide");
         if (a.contains("controller"))
             actor.controller =
                 a.at("controller").get<beyond_the_stars::MovementControllerSettings>();
@@ -298,6 +303,7 @@ Json actorDefinitionsJson(const std::vector<ActorDefinition>& actors) {
              {"profile", a.profile},
              {"capabilities", a.capabilities},
              {"controller", a.controller},
+             {"traffic_routing", a.traffic},
              {"dynamics", a.dynamics},
              {"query", a.query}});
         const auto& behavior = a.behavior;

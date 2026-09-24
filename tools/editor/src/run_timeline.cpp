@@ -88,7 +88,11 @@ void RunTimeline::record(std::span<const ActorState> actors, std::size_t step, d
             route = std::make_shared<TimelineRoute>(
                 actor.route, budget_, guides, actor.preview, actor.reservedPoints);
         }
-        frame.actors.push_back({actor.position,
+        frame.actors.push_back({actor.trafficResult,
+                                actor.trafficMs,
+                                actor.trafficChecks,
+                                actor.trafficSwitches,
+                                actor.position,
                                 actor.velocity,
                                 std::move(route),
                                 actor.routeRevision,

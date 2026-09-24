@@ -31,8 +31,10 @@ using namespace beyond_the_stars;
 bool Runner::planLeg(ActorState& state,
                      const ActorDefinition& definition,
                      const Document& document,
-                     bool initial) {
+                     bool initial,
+                     bool captureTraffic) {
     ++state.routeRevision;
+    state.nextTrafficCheck = seconds + definition.traffic.intervalSeconds;
     state.planningFailure.clear();
     state.preview.reset();
     state.effectiveQuery.reset();
@@ -58,7 +60,7 @@ bool Runner::planLeg(ActorState& state,
     profile.radius = bodyClearanceRadius(
         definition.body, profile.radius, profile.height, static_cast<bool>(state.groundProvider));
     QueryOptions options = definition.query;
-    if (traffic_ && !traffic_->empty())
+    if (captureTraffic && traffic_ && !traffic_->empty())
         options.policies.generic = traffic_->capture(options.policies.generic);
     options.traversal.agentRadius = profile.radius;
     definition.controller.motionPlan.routing.apply(options, profile.radius);

@@ -284,6 +284,7 @@ bool Runner::stepFrame(const Document& document) {
             static_cast<void>(avoidance_->setPreferredVelocity(actor.avoidanceId, {}));
             continue;
         }
+        reconsiderTraffic(actor, definition, document);
         const auto observation = actor.observedMovement();
         MovementCommand command;
         if (actor.actions) {

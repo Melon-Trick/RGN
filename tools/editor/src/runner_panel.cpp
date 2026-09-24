@@ -180,7 +180,8 @@ void drawRunnerMetrics(const Application& app) {
         ImGui::Text("%.3f %s", value, unit);
     };
     const auto& timings = app.runner.buildMetrics;
-    metric("Temps simule", app.runner.seconds, "s");
+    const auto* history = app.timelineFrame();
+    metric("Temps simule", history ? history->seconds : app.runner.seconds, "s");
     metric("Construction", app.runner.buildMs, "ms");
     metric("Import", app.importMs, "ms");
     metric("Navmesh", timings.groundMs, "ms");
@@ -195,6 +196,26 @@ void drawRunnerMetrics(const Application& app) {
     if (std::isfinite(app.runner.minimumSeparation))
         metric("Separation minimale", app.runner.minimumSeparation, "m");
     metric("Pas refuses", static_cast<double>(app.runner.blockedSteps), "");
+    const auto selected = static_cast<std::size_t>(app.document.view.selectedActor);
+    if (selected < app.runner.actors().size() && (!history || selected < history->actors.size())) {
+        const auto& actor = app.runner.actors()[selected];
+        const auto* previous = history ? &history->actors[selected] : nullptr;
+        if (previous ? previous->trafficChecks : actor.trafficChecks) {
+            const auto& result = previous ? previous->traffic : actor.trafficResult;
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted("Trafic de l'agent");
+            ImGui::TableNextColumn();
+            ImGui::Text("#%zu", selected + 1);
+            metric("Arbitrage trafic", previous ? previous->trafficMs : actor.trafficMs, "ms");
+            metric(
+                "Changements de trajet",
+                static_cast<double>(previous ? previous->trafficSwitches : actor.trafficSwitches),
+                "");
+            metric("Score trajet actif", result.currentSeconds, "s");
+            metric("Score candidat", result.candidateSeconds, "s");
+        }
+    }
     ImGui::EndTable();
 }
 } // namespace bts_editor

@@ -24,6 +24,10 @@ struct BuildMetrics {
     beyond_the_stars::GroundBuildTimings groundStages;
 };
 struct ActorState {
+    beyond_the_stars::NavigationTrafficResult trafficResult;
+    double nextTrafficCheck{}, lastTrafficSwitch{-std::numeric_limits<double>::infinity()};
+    double trafficMs{};
+    std::size_t trafficChecks{}, trafficSwitches{};
     std::optional<beyond_the_stars::NavigationReservationExecution> reservation;
     std::vector<beyond_the_stars::NavigationTimedPoint> reservedPoints;
     beyond_the_stars::NavigationReservationConflict reservationResult;
@@ -136,6 +140,9 @@ private:
     std::shared_ptr<beyond_the_stars::NavigationCongestion> traffic_;
     double nextTrafficCollection_{};
     bool collectTraffic(const Document& document);
+    void reconsiderTraffic(ActorState& state,
+                           const ActorDefinition& definition,
+                           const Document& document);
     struct AgentGround {
         std::shared_ptr<beyond_the_stars::GroundNavigationProvider> provider =
             std::make_shared<beyond_the_stars::GroundNavigationProvider>();
@@ -161,7 +168,8 @@ private:
     bool planLeg(ActorState& state,
                  const ActorDefinition& definition,
                  const Document& document,
-                 bool initial);
+                 bool initial,
+                 bool captureTraffic = true);
     bool
     advanceBehavior(ActorState& state, const ActorDefinition& definition, const Document& document);
     bool parkActor(ActorState& state, const ActorDefinition& definition);

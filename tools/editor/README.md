@@ -13,6 +13,10 @@ calculs de chemin. Influence, coût, fréquence et filtrage sont sauvegardés da
 la scène et utilisés par le même runner headless. Le calque **Trafic** montre les
 zones de coût du dernier échantillon ; les rapports exportent leurs bornes,
 pressions et timestamps. Une modification des réglages demande une reconstruction.
+**Propriétés de l’agent → Adaptation au trafic** active séparément l’arbitrage des
+trajets continus, avec gain minimal, délai entre changements et prévisions bornées.
+Un candidat refusé conserve la navigation active. Scènes, rapports et chronologie
+retiennent les réglages et résultats. [Contrat, exemples et limites](../../docs/traffic_routing.md).
 Chronologie → **Réservations temporelles** active séparément les horaires du
 contrôleur, les attentes et l’arrêt complet. Réglages, rapports et calque
 **Réservations** suivent le même runner GUI/headless ; la chronologie conserve

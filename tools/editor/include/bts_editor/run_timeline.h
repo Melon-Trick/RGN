@@ -1,4 +1,5 @@
 #pragma once
+#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
@@ -37,6 +38,9 @@ struct TimelineRoute {
     TimelineRoute& operator=(TimelineRoute&&) = delete;
 };
 struct TimelineActor {
+    beyond_the_stars::NavigationTrafficResult traffic;
+    double trafficMs{};
+    std::size_t trafficChecks{}, trafficSwitches{};
     beyond_the_stars::Vec3 position{}, velocity{};
     std::shared_ptr<const TimelineRoute> route;
     std::uint64_t routeRevision{};

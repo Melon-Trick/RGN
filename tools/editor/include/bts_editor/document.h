@@ -2,6 +2,7 @@
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
+#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
@@ -102,6 +103,7 @@ struct ViewOptions {
     [[nodiscard]] bool show(Layer layer) const;
 };
 struct ActorDefinition {
+    beyond_the_stars::NavigationTrafficSettings traffic;
     /// Requested locomotion for this program; profile.domains independently grants permission.
     beyond_the_stars::NavDomain navigationDomain{beyond_the_stars::navigation_domains::ground};
     AgentCapabilities capabilities;

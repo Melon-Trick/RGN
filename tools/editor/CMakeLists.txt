@@ -116,6 +116,10 @@ add_test(NAME beyond-the-stars.editor-reservation-corpus COMMAND beyond-the-star
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
     "${CMAKE_CURRENT_BINARY_DIR}/reservation-corpus" reservations)
 set_tests_properties(beyond-the-stars.editor-reservation-corpus PROPERTIES LABELS "editor;navigation;collision;corpus" TIMEOUT 180)
+add_test(NAME beyond-the-stars.editor-traffic-corpus COMMAND beyond-the-stars.editor-report-tests
+    "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
+    "${CMAKE_CURRENT_BINARY_DIR}/traffic-corpus" traffic)
+set_tests_properties(beyond-the-stars.editor-traffic-corpus PROPERTIES LABELS "editor;navigation;collision;corpus" TIMEOUT 180)
 add_test(NAME beyond-the-stars.editor-replan-corpus COMMAND beyond-the-stars.editor-report-tests
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
     "${CMAKE_CURRENT_BINARY_DIR}/replan-corpus" replan)

@@ -225,7 +225,8 @@ void runnerContracts(const std::filesystem::path& output) {
 void corpusContracts(const std::filesystem::path& corpus,
                      const std::filesystem::path& output,
                      std::string_view mode) {
-    const bool reservations = !mode.empty();
+    const bool traffic = mode == "traffic";
+    const bool reservations = !mode.empty() && !traffic;
     const bool replan = mode == "replan";
     const bool recover = reservations && mode != "reservations" && !replan;
     const bool braking = mode == "braking" || mode == "temporal";
@@ -241,6 +242,10 @@ void corpusContracts(const std::filesystem::path& corpus,
     }
     require(!centers.empty(), "external regions required");
     document.reservationsEnabled = reservations;
+    if (traffic) {
+        document.trafficEnabled = true;
+        document.actors.front().traffic.automatic().interval(2).cooldown(5).gain(.5, .1);
+    }
     document.reservationRecovery.delay(mode == "temporal");
     // Reproducible external corpus selection.
     // NOLINTNEXTLINE(bugprone-random-generator-seed)
