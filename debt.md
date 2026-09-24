@@ -1849,3 +1849,14 @@ et 22 freinages/reprises ; les six routes indisponibles et les quatre clones
 d'imports Java restent explicites. Prochaine action : mutations, replans
 géométriques et exécuteurs d'actions, puis autres intégrations PLAN-001.
 [Preuves et limites](test/benchmarks/reports/temporal-recovery-20260924/README.md).
+
+
+Lot PLAN-001 ABI 1.84 du 24 septembre : replans géométriques atomiques Engine
+C++/C/Java depuis les observations, invalidation des routes Volume après édition
+et arrivée reconnue pendant le dwell réservé. Windows 204/204, minimal 132/132,
+Java et trois comparatifs temporels bornés passent. Le rejeu physique externe
+révèle 22 arrivées, 19 refus du contrôleur complet, 35 routes avec transitions
+non prises en charge et 20 refus au premier mouvement. Ces refus restent à
+corriger ; les contrats verts ne certifient pas 96 arrivées. Studio après mutation,
+actions, modèles, arbitrage et autres intégrations PLAN-001 restent ouverts.
+[Preuves](test/benchmarks/reports/reservation-replan-20260924/README.md).

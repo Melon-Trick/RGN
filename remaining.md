@@ -18,7 +18,7 @@ les LOD, le scheduler, les actions et plusieurs admissions mémoire existent dé
 Cela ne clôt pas leur intégration ni leur validation complète. Le lot de reprise
 temporelle passe 203/203 contrats Windows, 131/131 minimal et Java. Prévision,
 exécution, recalage, freinage et départs différés cinématiques sont raccordés à
-Engine/Studio ; actions, mutations et replanification géométrique restent ouverts.
+Engine/Studio ; replan géométrique atomique Engine livré en ABI 1.84. Mutations/replans Studio, actions et modèles restent ouverts.
 Les refus temporels antérieurs restent sous REG-002 ; ce lot ne les efface pas.
 [Périmètre et preuves](test/benchmarks/reports/temporal-recovery-20260924/README.md).
 
@@ -67,7 +67,7 @@ sont verts (`build/motion-loop-{final-targeted,visual-failures,tidy-final-clean}
 
 - [ ] Valider le look-ahead sur virages serrés, faible vitesse, arrêt, reprise et changements de segment ; il ne doit pas provoquer de raccourci hors corridor.
 - [ ] Vérifier les enveloppes de vitesse, accélération, freinage et jerk avec les limites réelles de l'agent, sans arrêt superflu à chaque waypoint.
-- [ ] Fermer les lacunes d'atterrissage de KIN-001 : support physique, gabarits non sphériques, observation fraîche et mutations du monde après publication.
+- [ ] Corriger les refus physiques du corpus réservé (19 pendant le suivi, 20 au premier mouvement ; 35 routes avec transitions non prises en charge), puis fermer les lacunes d'atterrissage de KIN-001 : support physique, gabarits non sphériques, observation fraîche et mutations du monde après publication.
 - [ ] Vérifier toute la chaîne des sauts Ground jusqu’à Engine/C/Java ; ne pas confondre les tests du helper balistique C++ avec cette chaîne.
 - [ ] Tester les routes multi-providers et multi-actions dans les deux sens, les transitions sans déplacement, les annulations et les nouvelles destinations pendant une action.
 - [ ] Définir puis implémenter le contrat corporel de Surface : rayon positif, support, plis, bords, trous et `captureMotionConstraint` retenu/révisionné (SURF-001).
@@ -240,7 +240,7 @@ validation natives, C ABI, Java (configuration chaînée), éditeur/headless et 
 - [ ] Raccorder les lots aux requêtes groupées Engine et aux contrôles/rapports de l'éditeur ; mesurer le débit selon la taille des lots et le nombre de workers. Le quota actuel ne garantit pas la mémoire de pointe du backend.
 - [ ] Raccorder les leases automatiques des corridors, le cache de build Ground et les contrôles/persistance éditeur à la résidence ; vérifier priorité, anticipation, coût de reconstruction et éviction sous budgets sur ces consommateurs, puis mesurer débit et allocations sous pression prolongée. Les coûts de reconstruction restent fournis par l'hôte.
 - [ ] Compléter l’arbitrage des changements de route sous congestion et prévenir les oscillations ; les coûts natifs, l’expiration, EWMA/deadband et la collecte atomique Engine/Studio sont disponibles. L’avoidance locale reste indépendante.
-- [ ] Compléter la reconstruction après mutation et la replanification géométrique après arrêt. Recalage, freinage physique et reprise avec départs différés sont raccordés à Engine C++/C/Java (ABI 1.83) et Studio ; attentes et buts restent occupés, et la publication est atomique. Les refus de l'ordre prioritaire nécessitent encore un autre ordre/chemin ; actions et `noLocomotion` restent refusés par cet exécuteur. [Preuves de reprise](test/benchmarks/reports/temporal-recovery-20260924/README.md).
+- [ ] Raccorder à Studio la reconstruction après mutation depuis les poses observées et la replanification géométrique groupée. Engine C++/C/Java expose `replanReservations` (ABI 1.84) : nouvelles routes, contrôleurs et horaires admis ensemble, refus sans remplacement partiel. Recalage, freinage physique et reprise avec départs différés sont raccordés à Engine et Studio ; attentes et buts restent occupés, et la publication est atomique. Les refus de l'ordre prioritaire nécessitent encore un autre ordre/chemin ; actions et `noLocomotion` restent refusés par cet exécuteur. [Preuves de reprise](test/benchmarks/reports/temporal-recovery-20260924/README.md).
 - [ ] Étendre les réservations Studio aux actions et modèles dynamiques. Le runner cinématique utilise la prévision, l'exécution, le recalage et le freinage natifs partagés ; contrôles, persistance, rapports, calque et chronologie sont raccordés. L'allocation de départ reste prioritaire, distincte de CBS ; suivre les capacités restantes sous ARCH-001.
 - [ ] Raccorder LPA* aux graphes des domaines et aux consommateurs Engine/Studio ; comparer les charges multi-agents. LPA* et D* Lite à racine mobile sont disponibles dans la configuration chaînée C++/C/Java. La capture actuelle parcourt O(V + E) après mutation.
 - [ ] Raccorder les flow fields aux objectifs partagés des agents Engine/Studio, aux contrôles/persistance/rapports/vues et au cheminement fin ; profiler les charges multi-agents. Les coûts/directions du service autonome sont validés contre la recherche complète.
