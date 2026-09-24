@@ -252,6 +252,7 @@ final class JavaCoordinationTest {
         coordinatedRecovery(sdk, bounds, false);
         coordinatedRecovery(sdk, bounds, true);
         coordinatedReplan(sdk);
+        reorderedDeparture(sdk);
         try (var controller =
                 sdk.createMovementController(AgentProfile.defaults(), MovementControllerConfig.defaults())) {
             var state = new MovementState(
@@ -286,6 +287,72 @@ final class JavaCoordinationTest {
                 command.desiredAcceleration(),
                 command.desiredForward(),
                 command.desiredUp());
+    }
+
+    private static void reorderedDeparture(BeyondTheStars sdk) {
+        float dt = .03125F;
+        var bounds = new Bounds3(new Vec3(-10, -10, -4), new Vec3(10, 10, 4));
+        try (var engine = sdk.createNavigationEngine(NavigationEngineConfig.defaults());
+                var volume = sdk.createVolume(
+                        VolumeConfig.configure(bounds, s -> s.voxelSize(.5F).obstaclePadding(0)));
+                var table = sdk.reservations(s -> s.maximumPoints(8192));
+                var first =
+                        engine.agent(s -> s.flight().radius(.25F).height(.5F).speed(2));
+                var second =
+                        engine.agent(s -> s.flight().radius(.25F).height(.5F).speed(2))) {
+            engine.addVolume(volume);
+            table.advance(1, 0);
+            var agents = List.of(first, second);
+            var states = new MovementState[] {
+                MovementState.stationaryAt(new Vec3(-6, 0, 0)), MovementState.stationaryAt(Vec3.ZERO)
+            };
+            var goals = List.of(new Vec3(6, 0, 0), new Vec3(0, 6, 0));
+            for (int i = 0; i < agents.size(); ++i) {
+                agents.get(i)
+                        .reservations(ReservationExecution.of(table, 1, i + 1).body(.5F, Vec3.ZERO));
+                agents.get(i).navigate(states[i].position(), goals.get(i));
+            }
+            var observations = List.of(
+                    new NavigationReservationObservation(first, states[0]),
+                    new NavigationReservationObservation(second, states[1]));
+            check(
+                    engine.recoverReservations(
+                                            table,
+                                            observations,
+                                            s -> s.step(dt)
+                                                    .steps(1024)
+                                                    .points(4096)
+                                                    .delay(true))
+                                    .status()
+                            != PathResultStatus.SUCCESS,
+                    "FFM input priority refused");
+            check(
+                    engine.recoverReservations(
+                                            table,
+                                            observations,
+                                            s -> s.step(dt)
+                                                    .steps(1024)
+                                                    .points(4096)
+                                                    .delay(true)
+                                                    .orders(2))
+                                    .status()
+                            == PathResultStatus.SUCCESS,
+                    "FFM fluent order budget admits blocked group");
+            int frame = 0;
+            for (; frame < 1024; ++frame) {
+                table.advance(1, frame * (double) dt);
+                boolean complete = true;
+                for (int i = 0; i < agents.size(); ++i) {
+                    if (agents.get(i).status().state() == NavigationEngineAgentState.SUCCEEDED) continue;
+                    complete = false;
+                    var command = agents.get(i).update(states[i], dt).movement();
+                    check(command.valid(), "FFM reordered physical movement");
+                    states[i] = integrate(states[i], command, dt);
+                }
+                if (complete) break;
+            }
+            check(frame < 1024, "FFM reordered group arrives");
+        }
     }
 
     private static void coordinatedReplan(BeyondTheStars sdk) {

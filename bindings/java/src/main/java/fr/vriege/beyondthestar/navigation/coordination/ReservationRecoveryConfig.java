@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /** Bounded atomic recovery from observed poses, velocities and accelerations.
+ * @param maximumPriorityOrders bounded priority permutations, one preserves input order
  * @param delayDeparture allow bounded departure waits for a group already at rest
  * @param braking true to brake instead of following the retained route
  * @param timeStep fixed integration step shared with execution
@@ -22,7 +23,37 @@ public record ReservationRecoveryConfig(
         long maximumAgents,
         long maximumPoints,
         boolean braking,
-        boolean delayDeparture) {
+        boolean delayDeparture,
+        long maximumPriorityOrders) {
+    /** Compatible configuration preserving input priority.
+     * @param timeStep integration step
+     * @param trackingMargin additional radius
+     * @param maximumSteps preview steps
+     * @param goalHoldSeconds goal dwell
+     * @param maximumAgents group quota
+     * @param maximumPoints preview quota
+     * @param braking stop mode
+     * @param delayDeparture permit departure waits */
+    public ReservationRecoveryConfig(
+            float timeStep,
+            float trackingMargin,
+            long maximumSteps,
+            double goalHoldSeconds,
+            long maximumAgents,
+            long maximumPoints,
+            boolean braking,
+            boolean delayDeparture) {
+        this(
+                timeStep,
+                trackingMargin,
+                maximumSteps,
+                goalHoldSeconds,
+                maximumAgents,
+                maximumPoints,
+                braking,
+                delayDeparture,
+                NavigationDefaults.Runtime.ReservationRecovery.MAXIMUM_PRIORITY_ORDERS);
+    }
     /** Compatible configuration without braking.
      * @param timeStep integration step
      * @param trackingMargin additional sphere radius
@@ -70,7 +101,8 @@ public record ReservationRecoveryConfig(
                 || maximumAgents <= 0
                 || maximumAgents > Integer.MAX_VALUE
                 || maximumPoints < 2
-                || maximumPoints > Integer.MAX_VALUE)
+                || maximumPoints > Integer.MAX_VALUE
+                || maximumPriorityOrders <= 0)
             throw new IllegalArgumentException("invalid reservation recovery limits");
     }
     /** Shared native defaults.

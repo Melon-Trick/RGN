@@ -2,10 +2,11 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.83. */
+/** Canonical 64-bit memory contract for native ABI 1.85. */
 public final class NativeAbi {
     public static final class ReservationRecoverySettings {
-        public static final int SIZE = 64;
+        public static final int SIZE = 72;
+        public static final long MAXIMUM_PRIORITY_ORDERS = 64;
         public static final long DELAY_DEPARTURE = 56;
         public static final long RESERVED4 = 60;
         public static final long BRAKING = 48;
@@ -3074,6 +3075,9 @@ public final class NativeAbi {
                 entry("BtsNativeApi.movement_set_braking", Api.MOVEMENT_SET_BRAKING),
                 entry("BtsNativeApi.movement_get_braking", Api.MOVEMENT_GET_BRAKING),
                 entry("BtsReservationRecoverySettings.size", ReservationRecoverySettings.SIZE),
+                entry(
+                        "BtsReservationRecoverySettings.maximum_priority_orders",
+                        ReservationRecoverySettings.MAXIMUM_PRIORITY_ORDERS),
                 entry("BtsReservationRecoverySettings.braking", ReservationRecoverySettings.BRAKING),
                 entry("BtsReservationRecoverySettings.delay_departure", ReservationRecoverySettings.DELAY_DEPARTURE),
                 entry("BtsReservationRecoverySettings.reserved4", ReservationRecoverySettings.RESERVED4),

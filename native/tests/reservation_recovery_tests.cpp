@@ -3,6 +3,7 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
@@ -412,6 +413,68 @@ void coordinatedBraking(bool delayed = false, bool reverse = false) {
         require(engine.status(observation.agent).state == NavigationEngineAgentState::succeeded,
                 "braked group must resume to its destinations");
 }
+void priorityOrders(bool reverse, std::size_t count = 2) {
+    NavigationEngine engine;
+    require(static_cast<bool>(engine.buildVolume(TriangleSoup{}, {{-10, -10, -4}, {10, 10, 4}})),
+            "priority world");
+    auto table = std::make_shared<NavigationReservations>();
+    require(table->advance(1, 0) == ReservationStatus::success, "priority clock");
+    constexpr float dt = .03125F;
+    const float sign = reverse ? -1.F : 1.F;
+    std::vector<NavigationReservationObservation<NavigationEngineAgentHandle>> group(count);
+    const std::array starts{Vec3{-6 * sign, 0, 0}, Vec3{0, 0, 0}, Vec3{0, 3 * sign, 0}};
+    const std::array goals{Vec3{6 * sign, 0, 0}, Vec3{0, 6 * sign, 0}, Vec3{6 * sign, 3 * sign, 0}};
+    for (std::size_t i = 0; i < group.size(); ++i) {
+        const auto handle = engine.agent([&](auto& agent) {
+            agent.flight().radius(.25F).height(.5F).speed(2).reservations(
+                NavigationReservationExecution{}.source(table).owner(1, i + 1).body(.5F));
+        });
+        require(handle.has_value(), "priority actor");
+        group[i].agent = *handle;
+        group[i].observed.position = starts[i];
+        require(engine.navigate(*handle, starts[i], goals[i]).pathStatus == PathStatus::success,
+                "priority route");
+    }
+    auto config = NavigationReservationRecoverySettings{}.step(dt).steps(1024).points(4096).delay();
+    require(engine.recoverReservations(*table, group, config).status != PathStatus::success
+                && table->info().agents == 0,
+            "input priority blocked by a stationary peer preserves table");
+    const std::size_t orders = count == 2 ? 2 : 6;
+    require(engine.recoverReservations(*table, group, config.orders(orders - 1)).status
+                    != PathStatus::success
+                && table->info().agents == 0,
+            "priority attempt quota is enforced atomically");
+    const auto admitted = engine.recoverReservations(*table, group, config.orders(orders));
+    require(admitted.status == PathStatus::success,
+            "second priority order clears the occupied crossing");
+    require(admitted.schedules[0].points.front().position == starts[0]
+                && admitted.schedules[1].points.front().position == starts[1],
+            "output preserves caller order");
+    std::size_t frame{};
+    for (; frame < 1024; ++frame) {
+        require(table->advance(1, static_cast<double>(frame) * static_cast<double>(dt))
+                    == ReservationStatus::success,
+                "priority advance");
+        bool complete = true;
+        for (auto& observation : group) {
+            if (engine.status(observation.agent).state == NavigationEngineAgentState::succeeded)
+                continue;
+            complete = false;
+            const auto command = engine.update(observation.agent, observation.observed, dt);
+            require(command.movement.valid, "reordered physical execution");
+            integrate(observation.observed, command.movement, dt);
+        }
+        for (std::size_t i = 0; i < count; ++i)
+            for (std::size_t j = i + 1; j < count; ++j)
+                require(distance(group[i].observed.position, group[j].observed.position) > 1.F,
+                        "reordered bodies remain separated");
+        if (complete)
+            break;
+    }
+    require(frame < 1024, "reordered bodies arrive");
+    std::cout << "priority_reordered_arrivals=" << count << " reverse=" << reverse
+              << " steps=" << frame << '\n';
+}
 } // namespace
 int main() {
     try {
@@ -420,6 +483,10 @@ int main() {
         coordinatedBraking();
         coordinatedBraking(true);
         coordinatedBraking(true, true);
+        priorityOrders(false);
+        priorityOrders(true);
+        priorityOrders(false, 3);
+        priorityOrders(true, 3);
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

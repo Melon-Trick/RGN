@@ -7,6 +7,15 @@ public final class ReservationRecoverySetup {
     /** Creates shared defaults. */
     public ReservationRecoverySetup() {}
 
+    private long maximumPriorityOrders = NavigationDefaults.Runtime.ReservationRecovery.MAXIMUM_PRIORITY_ORDERS;
+    /** Bounds priority permutations for fixed routes.
+     * @param value maximum number of orders, including input order
+     * @return this setup */
+    public ReservationRecoverySetup orders(long value) {
+        maximumPriorityOrders = value;
+        return this;
+    }
+
     private boolean delayDeparture = NavigationDefaults.Runtime.ReservationRecovery.DELAY_DEPARTURE;
     private boolean braking = NavigationDefaults.Runtime.MotionSchedule.BRAKING;
     private float timeStep = NavigationDefaults.Runtime.MotionSchedule.TIME_STEP;
@@ -68,7 +77,8 @@ public final class ReservationRecoverySetup {
                 maximumAgents,
                 maximumPoints,
                 braking,
-                delayDeparture);
+                delayDeparture,
+                maximumPriorityOrders);
     }
     /** Permits bounded fixed-step departure waits for bodies already at rest.
      * @param value enable temporal scheduling

@@ -190,6 +190,7 @@ inline constexpr double goalHoldSeconds = BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_GOA
 } // namespace runtime::motionSchedule
 
 namespace runtime::reservationRecovery {
+inline constexpr std::uint64_t maximumPriorityOrders = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_PRIORITY_ORDERS;
 inline constexpr bool delayDeparture = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_DELAY_DEPARTURE != 0;
 inline constexpr float trackingMargin = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_TRACKING_MARGIN;
 inline constexpr std::uint64_t maximumAgents = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_AGENTS;

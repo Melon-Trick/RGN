@@ -91,6 +91,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, movement_set_braking);
         BTS_EMIT_OFFSET(BtsNativeApi, movement_get_braking);
         BTS_EMIT_SIZE(BtsReservationRecoverySettings);
+        BTS_EMIT_OFFSET(BtsReservationRecoverySettings, maximum_priority_orders);
         BTS_EMIT_OFFSET(BtsReservationRecoverySettings, braking);
         BTS_EMIT_OFFSET(BtsReservationRecoverySettings, delay_departure);
         BTS_EMIT_OFFSET(BtsReservationRecoverySettings, reserved4);

@@ -113,7 +113,7 @@ ServicePlanning::replanReservations(NavigationService& service,
     // Preview can invoke host collision constraints too. Check every captured generation and
     // cancellation after those callbacks, immediately before the shared table publication.
     std::size_t invalidAgent = std::numeric_limits<std::size_t>::max();
-    result = motion_detail::recoverMotionReservationsChecked(table, group, settings, [&]() {
+    const auto admissionControl = [&]() {
         for (std::size_t i = 0; i < replacements.size(); ++i) {
             const auto& prepared = replacements[i];
             if (!prepared.controller)
@@ -124,12 +124,28 @@ ServicePlanning::replanReservations(NavigationService& service,
                 return PathStatus::cancelled;
             if (std::chrono::steady_clock::now() >= execution.deadline)
                 return PathStatus::timedOut;
-            if (!implementation->routeCurrent(prepared.work.route))
-                return PathStatus::staleVolume;
         }
         invalidAgent = std::numeric_limits<std::size_t>::max();
         return PathStatus::success;
-    });
+    };
+    result = motion_detail::recoverMotionReservationsChecked(
+        table,
+        group,
+        settings,
+        [&]() {
+            const auto status = admissionControl();
+            if (status != PathStatus::success)
+                return status;
+            for (std::size_t i = 0; i < replacements.size(); ++i) {
+                if (replacements[i].controller
+                    && !implementation->routeCurrent(replacements[i].work.route)) {
+                    invalidAgent = i;
+                    return PathStatus::staleVolume;
+                }
+            }
+            return PathStatus::success;
+        },
+        admissionControl);
     if (invalidAgent != std::numeric_limits<std::size_t>::max())
         result.failedAgent = invalidAgent;
     if (result.status != PathStatus::success)

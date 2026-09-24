@@ -306,7 +306,8 @@ def _audit(source) -> dict:
             if setup in {"MotionScheduleSetup", "ReservationRecoverySetup"}:
                 short_names = {"start": "startSeconds", "step": "timeStep", "steps": "maximumSteps",
                                "hold": "goalHoldSeconds", "offset": "centerOffset", "margin": "trackingMargin",
-                               "agents": "maximumAgents", "points": "maximumPoints", "brake": "braking", "delay": "delayDeparture"}
+                               "agents": "maximumAgents", "points": "maximumPoints", "brake": "braking", "delay": "delayDeparture",
+                               "orders": "maximumPriorityOrders"}
                 native_setters = set(re.findall(native + r"\s*&\s*(\w+)\s*\(", settings))
                 if native_setters != setters:
                     failures.append(f"{setup} C++/Java setters differ")

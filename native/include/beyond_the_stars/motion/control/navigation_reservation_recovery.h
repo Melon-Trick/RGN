@@ -21,6 +21,14 @@ struct NavigationReservationRecoverySettings {
     std::size_t maximumPoints{configuration::defaults::runtime::reservationRecovery::maximumPoints};
     bool braking{configuration::defaults::runtime::motionSchedule::braking};
     bool delayDeparture{configuration::defaults::runtime::reservationRecovery::delayDeparture};
+    std::size_t maximumPriorityOrders{
+        configuration::defaults::runtime::reservationRecovery::maximumPriorityOrders};
+
+    /// Bound deterministic priority permutations for delayed departures; one keeps input order.
+    NavigationReservationRecoverySettings& orders(std::size_t value) noexcept {
+        maximumPriorityOrders = value;
+        return *this;
+    }
 
     /// Permit bounded, fixed-step departure scheduling when every observed body is at rest.
     NavigationReservationRecoverySettings& delay(bool value = true) noexcept {

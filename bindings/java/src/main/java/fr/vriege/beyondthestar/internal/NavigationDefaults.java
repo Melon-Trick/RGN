@@ -40,6 +40,7 @@ public final class NavigationDefaults {
         }
 
         public static final class ReservationRecovery {
+            public static final long MAXIMUM_PRIORITY_ORDERS = 1L;
             public static final boolean DELAY_DEPARTURE = false;
             public static final float TRACKING_MARGIN = 0.05F;
             public static final long MAXIMUM_AGENTS = 64L;

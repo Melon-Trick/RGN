@@ -122,6 +122,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `runtime.motionSchedule.timeStep` | float | `0.016666667` | - | seconds | setting | Fixed controller integration interval for reservation schedule previews. |
 | `runtime.motionSchedule.maximumSteps` | uint64 | `16384` | - | count | setting | Maximum controller updates retained in a reservation schedule preview. |
 | `runtime.motionSchedule.goalHoldSeconds` | double | `1.0` | - | seconds | setting | Stationary goal occupancy after controller braking completes. |
+| `runtime.reservationRecovery.maximumPriorityOrders` | uint64 | `1` | - | count | setting | Maximum lexicographic priority permutations for fixed-route departure scheduling; one preserves input order. |
 | `runtime.reservationRecovery.delayDeparture` | bool | `False` | - | boolean | setting | Permit bounded fixed-step departure delays when recovering a group already at rest. |
 | `runtime.reservationRecovery.trackingMargin` | float | `0.05` | - | meters | setting | Extra reserved sphere radius for coordinated controller recovery. |
 | `runtime.reservationRecovery.maximumAgents` | uint64 | `64` | - | count | setting | Maximum observations admitted in one atomic recovery. |

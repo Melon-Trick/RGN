@@ -1,5 +1,6 @@
 #include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <beyond_the_stars/planning/coordination/reservation_batch_scheduler.h>
 
 #include <array>
 #include <cstddef>
@@ -9,6 +10,7 @@
 #include <limits>
 #include <memory>
 #include <stdexcept>
+#include <vector>
 
 using namespace beyond_the_stars;
 namespace {
@@ -57,6 +59,23 @@ void nativeBatch() {
     require(table.reserveAll(1, {}).status == ReservationStatus::success
                 && table.info().agents == 3,
             "empty group preserves table");
+}
+void cancelledPriorityPublication() {
+    NavigationReservations table;
+    require(table.advance(1, 0) == ReservationStatus::success, "priority cancellation clock");
+    const auto original = hold(-2);
+    require(table.reserve(1, 1, .2F, original).status == ReservationStatus::success,
+            "original allocation");
+    std::vector<NavigationTimedPoint> points{{{0, 0, 0}, 0}, {{2, 0, 0}, 1}, {{2, 0, 0}, 2}};
+    const std::array requests{coordination_detail::MutableReservationRequest{1, .2F, &points}};
+    std::size_t checks{};
+    const auto cancelled = coordination_detail::ReservationBatchScheduler::schedule(
+        table, 1, requests, .03125, 32, 2, [&] { return ++checks < 2; });
+    require(cancelled.status == ReservationStatus::invalidRequest && checks == 2,
+            "resource control rechecked immediately before priority publication");
+    require(table.sample(1, 1, 0).position == original.front().position
+                && points.back().seconds == 2 && table.info().points == 2,
+            "late cancellation preserves table and caller output");
 }
 void executionContracts() {
     NavigationReservations table;
@@ -211,6 +230,15 @@ void brakingAbiPrefixes() {
     recovery.delay_departure = 1;
     recovery.reserved4 = 0;
     require(recover() == BTS_NAVIGATION_SUCCESS, "full departure delay extension accepted");
+    recovery.struct_size = offsetof(BtsReservationRecoverySettings, maximum_priority_orders);
+    recovery.maximum_priority_orders = 0;
+    require(recover() == BTS_NAVIGATION_SUCCESS, "ABI 1.84 ignores absent order quota");
+    recovery.struct_size += 4;
+    require(recover() == BTS_NAVIGATION_INVALID_ARGUMENT, "partial order extension refused");
+    recovery.struct_size = sizeof(recovery);
+    require(recover() == BTS_NAVIGATION_INVALID_ARGUMENT, "zero order quota refused");
+    recovery.maximum_priority_orders = 2;
+    require(recover() == BTS_NAVIGATION_SUCCESS, "full priority extension accepted");
     BtsMotionScheduleSettings preview = BTS_MOTION_SCHEDULE_SETTINGS_INIT;
     BtsMovementState terminal = BTS_MOVEMENT_STATE_INIT;
     std::uint64_t count{}, steps{};
@@ -243,6 +271,7 @@ void brakingAbiPrefixes() {
 int main() {
     try {
         nativeBatch();
+        cancelledPriorityPublication();
         executionContracts();
         abiBatch();
         brakingAbiPrefixes();

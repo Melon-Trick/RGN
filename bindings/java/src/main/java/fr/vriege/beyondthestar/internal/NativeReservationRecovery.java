@@ -39,6 +39,10 @@ public final class NativeReservationRecovery {
                     JAVA_DOUBLE, NativeAbi.ReservationRecoverySettings.GOAL_HOLD_SECONDS, config.goalHoldSeconds());
             settings.set(JAVA_LONG, NativeAbi.ReservationRecoverySettings.MAXIMUM_AGENTS, config.maximumAgents());
             settings.set(JAVA_LONG, NativeAbi.ReservationRecoverySettings.MAXIMUM_POINTS, config.maximumPoints());
+            settings.set(
+                    JAVA_LONG,
+                    NativeAbi.ReservationRecoverySettings.MAXIMUM_PRIORITY_ORDERS,
+                    config.maximumPriorityOrders());
             var schedules =
                     arena.allocate(Math.multiplyExact((long) count, NativeAbi.ReservationRecoverySchedule.SIZE), 8);
             var points = arena.allocate(Math.multiplyExact(config.maximumPoints(), NativeAbi.TimedPoint.SIZE), 8);

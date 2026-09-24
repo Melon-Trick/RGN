@@ -23,13 +23,14 @@ bool NavigationReservationRecoverySettings::valid() const noexcept {
                .hold(goalHoldSeconds)
                .valid()
            && std::isfinite(trackingMargin) && trackingMargin >= 0 && maximumAgents > 0
-           && maximumPoints >= 2;
+           && maximumPoints >= 2 && maximumPriorityOrders > 0;
 }
 NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
     NavigationReservations& table,
     std::span<const NavigationReservationRecoveryAgent> agents,
     const NavigationReservationRecoverySettings& settings,
-    const std::function<PathStatus()>& beforePublication) {
+    const std::function<PathStatus()>& beforePublication,
+    const std::function<PathStatus()>& admissionControl) {
     NavigationReservationRecovery result;
     if (!settings.valid() || agents.empty())
         return result;
@@ -127,12 +128,23 @@ NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
         for (std::size_t i = 0; i < agents.size(); ++i)
             scheduled.push_back(
                 {requests[i].agent, requests[i].radius, &result.schedules[i].points});
+        auto admissionStatus = PathStatus::success;
+        const auto continueSearch = [&]() {
+            admissionStatus = admissionControl ? admissionControl() : PathStatus::success;
+            return admissionStatus == PathStatus::success;
+        };
         result.conflict = coordination_detail::ReservationBatchScheduler::schedule(
             table,
             stamp.revision,
             scheduled,
             static_cast<double>(settings.timeStep),
-            settings.maximumPoints);
+            settings.maximumPoints,
+            settings.maximumPriorityOrders,
+            continueSearch);
+        if (admissionStatus != PathStatus::success) {
+            result.status = admissionStatus;
+            return result;
+        }
     } else {
         result.conflict = table.reserveAll(stamp.revision, requests);
     }
@@ -159,6 +171,6 @@ NavigationReservationRecovery
 recoverMotionReservations(NavigationReservations& table,
                           std::span<const NavigationReservationRecoveryAgent> agents,
                           const NavigationReservationRecoverySettings& settings) {
-    return motion_detail::recoverMotionReservationsChecked(table, agents, settings, {});
+    return motion_detail::recoverMotionReservationsChecked(table, agents, settings, {}, {});
 }
 } // namespace beyond_the_stars
