@@ -22,7 +22,7 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.81. */
+/** Strongly typed downcalls for ABI 1.82. */
 public final class NativeFunctions {
     private final MethodHandle engineAgentCreateConfigured;
 
@@ -1456,7 +1456,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 81;
+    private static final int REQUIRED_ABI_MINOR = 82;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1567,6 +1567,21 @@ public final class NativeFunctions {
     private final MethodHandle movementSetTrajectory;
     private final MethodHandle movementUpdate;
     private final MethodHandle movementClear;
+    private final MethodHandle movementSetBraking;
+    private final MethodHandle movementGetBraking;
+
+    public boolean movementGetBraking(MemorySegment controller) {
+        try (var arena = Arena.ofConfined()) {
+            var result = arena.allocate(JAVA_INT);
+            check(intCall(movementGetBraking, controller, result));
+            return result.get(JAVA_INT, 0) != 0;
+        }
+    }
+
+    public void movementSetBraking(MemorySegment controller, boolean braking) {
+        check(intCall(movementSetBraking, controller, braking ? 1 : 0));
+    }
+
     private final MethodHandle volumeReplaceOccupied;
     private final MethodHandle groundCreate;
     private final MethodHandle groundDestroy;
@@ -1804,6 +1819,8 @@ public final class NativeFunctions {
         movementUpdate =
                 bind(linker, dispatch, NativeAbi.Api.MOVEMENT_UPDATE, ofInt(ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
         movementClear = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_CLEAR, ofVoid(ADDRESS));
+        movementSetBraking = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_SET_BRAKING, ofInt(ADDRESS, JAVA_INT));
+        movementGetBraking = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_GET_BRAKING, ofInt(ADDRESS, ADDRESS));
         volumeReplaceOccupied = bind(
                 linker,
                 dispatch,

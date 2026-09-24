@@ -213,4 +213,18 @@ public final class MovementController extends NativeResource {
     private static MovementProgress initialProgress() {
         return new MovementProgress(MovementProgressStatus.PROGRESSING, 0L, 0.0F, 0.0F);
     }
+    /** Requests bounded braking while retaining the route and its cursor.
+     * Admit a matching reservation before executing this changed motion.
+     * @param value true to brake, false to resume
+     * @return this controller */
+    public MovementController braking(boolean value) {
+        nativeFunctions().movementSetBraking(handle(), value);
+        return this;
+    }
+
+    /** Reports the native controller's requested motion mode.
+     * @return true while braking or holding the resulting stop */
+    public boolean isBraking() {
+        return nativeFunctions().movementGetBraking(handle());
+    }
 }

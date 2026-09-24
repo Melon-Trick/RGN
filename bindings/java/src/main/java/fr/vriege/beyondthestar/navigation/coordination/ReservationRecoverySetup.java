@@ -7,6 +7,7 @@ public final class ReservationRecoverySetup {
     /** Creates shared defaults. */
     public ReservationRecoverySetup() {}
 
+    private boolean braking = NavigationDefaults.Runtime.MotionSchedule.BRAKING;
     private float timeStep = NavigationDefaults.Runtime.MotionSchedule.TIME_STEP;
     private float trackingMargin = NavigationDefaults.Runtime.ReservationRecovery.TRACKING_MARGIN;
     private long maximumSteps = NavigationDefaults.Runtime.MotionSchedule.MAXIMUM_STEPS;
@@ -59,6 +60,13 @@ public final class ReservationRecoverySetup {
      * @return immutable configuration */
     public ReservationRecoveryConfig settings() {
         return new ReservationRecoveryConfig(
-                timeStep, trackingMargin, maximumSteps, goalHoldSeconds, maximumAgents, maximumPoints);
+                timeStep, trackingMargin, maximumSteps, goalHoldSeconds, maximumAgents, maximumPoints, braking);
+    }
+    /** Selects bounded braking instead of route following.
+     * @param value true to stop, false to resume
+     * @return this setup */
+    public ReservationRecoverySetup brake(boolean value) {
+        braking = value;
+        return this;
     }
 }

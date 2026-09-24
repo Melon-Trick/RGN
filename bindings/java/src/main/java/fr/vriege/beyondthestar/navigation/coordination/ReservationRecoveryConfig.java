@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /** Bounded atomic recovery from observed poses, velocities and accelerations.
+ * @param braking true to brake instead of following the retained route
  * @param timeStep fixed integration step shared with execution
  * @param trackingMargin additional admitted tracking radius
  * @param maximumSteps controller updates per moving agent
@@ -18,7 +19,24 @@ public record ReservationRecoveryConfig(
         long maximumSteps,
         double goalHoldSeconds,
         long maximumAgents,
-        long maximumPoints) {
+        long maximumPoints,
+        boolean braking) {
+    /** Compatible configuration without braking.
+     * @param timeStep integration step
+     * @param trackingMargin additional sphere radius
+     * @param maximumSteps per-agent step quota
+     * @param goalHoldSeconds stationary occupancy duration
+     * @param maximumAgents group quota
+     * @param maximumPoints total point quota */
+    public ReservationRecoveryConfig(
+            float timeStep,
+            float trackingMargin,
+            long maximumSteps,
+            double goalHoldSeconds,
+            long maximumAgents,
+            long maximumPoints) {
+        this(timeStep, trackingMargin, maximumSteps, goalHoldSeconds, maximumAgents, maximumPoints, false);
+    }
     /** Validates limits before allocating or mutating a native schedule. */
     public ReservationRecoveryConfig {
         if (!Float.isFinite(timeStep)
@@ -44,7 +62,8 @@ public record ReservationRecoveryConfig(
                 NavigationDefaults.Runtime.MotionSchedule.MAXIMUM_STEPS,
                 NavigationDefaults.Runtime.MotionSchedule.GOAL_HOLD_SECONDS,
                 NavigationDefaults.Runtime.ReservationRecovery.MAXIMUM_AGENTS,
-                NavigationDefaults.Runtime.ReservationRecovery.MAXIMUM_POINTS);
+                NavigationDefaults.Runtime.ReservationRecovery.MAXIMUM_POINTS,
+                NavigationDefaults.Runtime.MotionSchedule.BRAKING);
     }
     /** Applies fluent configuration.
      * @param configure changes

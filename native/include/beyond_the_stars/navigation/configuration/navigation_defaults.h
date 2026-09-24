@@ -183,6 +183,7 @@ inline constexpr std::uint64_t maximumRepairIterations = BTS_CONFIG_TRAJECTORY_F
 } // namespace trajectory::fitting
 
 namespace runtime::motionSchedule {
+inline constexpr bool braking = BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_BRAKING != 0;
 inline constexpr float timeStep = BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_TIME_STEP;
 inline constexpr std::uint64_t maximumSteps = BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_MAXIMUM_STEPS;
 inline constexpr double goalHoldSeconds = BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_GOAL_HOLD_SECONDS;

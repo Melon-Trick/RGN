@@ -87,7 +87,11 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, engine_reservation_execution_status);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_reservation_trajectory);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_recover_reservations);
+        BTS_EMIT_OFFSET(BtsNativeApi, movement_set_braking);
+        BTS_EMIT_OFFSET(BtsNativeApi, movement_get_braking);
         BTS_EMIT_SIZE(BtsReservationRecoverySettings);
+        BTS_EMIT_OFFSET(BtsReservationRecoverySettings, braking);
+        BTS_EMIT_OFFSET(BtsReservationRecoverySettings, reserved3);
         BTS_EMIT_OFFSET(BtsReservationRecoverySettings, struct_size);
         BTS_EMIT_OFFSET(BtsReservationRecoverySettings, struct_version);
         BTS_EMIT_OFFSET(BtsReservationRecoverySettings, time_step);
@@ -115,6 +119,8 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsReservationRecoveryInfo, schedule_count);
         BTS_EMIT_OFFSET(BtsReservationRecoveryInfo, point_count);
         BTS_EMIT_SIZE(BtsMotionScheduleSettings);
+        BTS_EMIT_OFFSET(BtsMotionScheduleSettings, braking);
+        BTS_EMIT_OFFSET(BtsMotionScheduleSettings, reserved3);
         BTS_EMIT_OFFSET(BtsMotionScheduleSettings, struct_size);
         BTS_EMIT_OFFSET(BtsMotionScheduleSettings, struct_version);
         BTS_EMIT_OFFSET(BtsMotionScheduleSettings, start_seconds);

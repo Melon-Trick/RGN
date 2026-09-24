@@ -102,6 +102,18 @@ public:
     /// After shortening, arc progress is bounded by the new length; endpoint distance
     /// keeps steering active until the host observation satisfies arrival tolerance.
     [[nodiscard]] MovementCommand update(const MovementState& state, float deltaTime);
+    /// Brake to rest under the ordinary acceleration/jerk and retained terrain constraints.
+    /// Keeps route cursors and never reports destination arrival. Resuming retains the route;
+    /// callers must admit the changed motion in their reservation table before applying it.
+    MovementController& braking(bool value) noexcept {
+        if (braking_ != value)
+            progressMonitor_.reset();
+        braking_ = value;
+        return *this;
+    }
+    [[nodiscard]] bool isBraking() const noexcept {
+        return braking_;
+    }
     [[nodiscard]] NavigationProgressSnapshot progress() const noexcept {
         return progressMonitor_.snapshot();
     }
@@ -118,6 +130,7 @@ private:
     std::optional<NavigationTrajectory> trajectory_;
     std::optional<MotionPlan> motionPlan_;
     float trajectoryCursor_{};
+    bool braking_{};
     NavigationTrajectoryTracker trajectoryTracker_;
 };
 

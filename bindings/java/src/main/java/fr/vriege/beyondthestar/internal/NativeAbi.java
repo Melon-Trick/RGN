@@ -2,10 +2,12 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.80. */
+/** Canonical 64-bit memory contract for native ABI 1.82. */
 public final class NativeAbi {
     public static final class ReservationRecoverySettings {
-        public static final int SIZE = 48;
+        public static final int SIZE = 56;
+        public static final long BRAKING = 48;
+        public static final long RESERVED3 = 52;
         public static final long STRUCT_SIZE = 0;
         public static final long STRUCT_VERSION = 4;
         public static final long TIME_STEP = 8;
@@ -52,7 +54,9 @@ public final class NativeAbi {
     }
 
     public static final class MotionScheduleSettings {
-        public static final int SIZE = 56;
+        public static final int SIZE = 64;
+        public static final long BRAKING = 56;
+        public static final long RESERVED3 = 60;
         public static final long STRUCT_SIZE = 0;
         public static final long STRUCT_VERSION = 4;
         public static final long START_SECONDS = 8;
@@ -1508,7 +1512,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3664;
+        public static final int NATIVE_API = 3680;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1849,6 +1853,8 @@ public final class NativeAbi {
         public static final long ENGINE_RESERVATION_EXECUTION_STATUS = 3640;
         public static final long ENGINE_RESERVATION_TRAJECTORY = 3648;
         public static final long ENGINE_RECOVER_RESERVATIONS = 3656;
+        public static final long MOVEMENT_SET_BRAKING = 3664;
+        public static final long MOVEMENT_GET_BRAKING = 3672;
         public static final long MAPF_CREATE = 3424;
         public static final long MAPF_DESTROY = 3432;
         public static final long MAPF_ADD = 3440;
@@ -3061,7 +3067,11 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_reservation_execution_status", Api.ENGINE_RESERVATION_EXECUTION_STATUS),
                 entry("BtsNativeApi.engine_reservation_trajectory", Api.ENGINE_RESERVATION_TRAJECTORY),
                 entry("BtsNativeApi.engine_recover_reservations", Api.ENGINE_RECOVER_RESERVATIONS),
+                entry("BtsNativeApi.movement_set_braking", Api.MOVEMENT_SET_BRAKING),
+                entry("BtsNativeApi.movement_get_braking", Api.MOVEMENT_GET_BRAKING),
                 entry("BtsReservationRecoverySettings.size", ReservationRecoverySettings.SIZE),
+                entry("BtsReservationRecoverySettings.braking", ReservationRecoverySettings.BRAKING),
+                entry("BtsReservationRecoverySettings.reserved3", ReservationRecoverySettings.RESERVED3),
                 entry("BtsReservationRecoverySettings.struct_size", ReservationRecoverySettings.STRUCT_SIZE),
                 entry("BtsReservationRecoverySettings.struct_version", ReservationRecoverySettings.STRUCT_VERSION),
                 entry("BtsReservationRecoverySettings.time_step", ReservationRecoverySettings.TIME_STEP),
@@ -3091,6 +3101,8 @@ public final class NativeAbi {
                 entry("BtsReservationRecoveryInfo.schedule_count", ReservationRecoveryInfo.SCHEDULE_COUNT),
                 entry("BtsReservationRecoveryInfo.point_count", ReservationRecoveryInfo.POINT_COUNT),
                 entry("BtsMotionScheduleSettings.size", MotionScheduleSettings.SIZE),
+                entry("BtsMotionScheduleSettings.braking", MotionScheduleSettings.BRAKING),
+                entry("BtsMotionScheduleSettings.reserved3", MotionScheduleSettings.RESERVED3),
                 entry("BtsMotionScheduleSettings.struct_size", MotionScheduleSettings.STRUCT_SIZE),
                 entry("BtsMotionScheduleSettings.struct_version", MotionScheduleSettings.STRUCT_VERSION),
                 entry("BtsMotionScheduleSettings.start_seconds", MotionScheduleSettings.START_SECONDS),

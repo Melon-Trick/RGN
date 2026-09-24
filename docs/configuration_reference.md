@@ -118,6 +118,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `trajectory.fitting.maximumCurveDeviation` | float | `0.025` | 1e-06 .. 1000000 | world | setting | Maximum certified curve-to-chord deviation. |
 | `trajectory.fitting.maximumSamples` | uint64 | `65536` | 2 .. 1000000000 | samples | soft_limit | Trajectory sample allocation budget. |
 | `trajectory.fitting.maximumRepairIterations` | uint64 | `12` | 1 .. 1000000 | iterations | soft_limit | Maximum local tangent repairs. |
+| `runtime.motionSchedule.braking` | bool | `False` | - | policy | setting | Preview and execute bounded braking instead of following the retained route. |
 | `runtime.motionSchedule.timeStep` | float | `0.016666667` | - | seconds | setting | Fixed controller integration interval for reservation schedule previews. |
 | `runtime.motionSchedule.maximumSteps` | uint64 | `16384` | - | count | setting | Maximum controller updates retained in a reservation schedule preview. |
 | `runtime.motionSchedule.goalHoldSeconds` | double | `1.0` | - | seconds | setting | Stationary goal occupancy after controller braking completes. |

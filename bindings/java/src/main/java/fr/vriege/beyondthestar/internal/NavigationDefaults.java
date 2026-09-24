@@ -31,6 +31,7 @@ public final class NavigationDefaults {
         }
 
         public static final class MotionSchedule {
+            public static final boolean BRAKING = false;
             public static final float TIME_STEP = 0.016666667F;
             public static final long MAXIMUM_STEPS = 16_384L;
             public static final double GOAL_HOLD_SECONDS = 1.0;

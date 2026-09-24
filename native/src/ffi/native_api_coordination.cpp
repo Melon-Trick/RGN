@@ -79,7 +79,7 @@ bts_navigation_engine_reservation_trajectory(const BtsNavigationEngine* engine,
                                              uint64_t* steps,
                                              uint32_t* pathStatus) {
     if (!engine || !engine->value || !agent || !validStructure(initial, movementStateSize)
-        || !validStructure(settings, sizeof(*settings))
+        || !validStructure(settings, offsetof(BtsMotionScheduleSettings, braking))
         || !validStructure(terminal, sizeof(*terminal)) || !pointCount || !steps || !pathStatus
         || (!points && capacity != 0) || settings->reserved != 0 || settings->reserved2 != 0
         || settings->maximum_steps > std::numeric_limits<std::size_t>::max() - 2)
@@ -87,13 +87,21 @@ bts_navigation_engine_reservation_trajectory(const BtsNavigationEngine* engine,
     *pointCount = 0;
     *steps = 0;
     *pathStatus = BTS_PATH_INVALID_REQUEST;
+    if (settings->struct_size != offsetof(BtsMotionScheduleSettings, braking)
+        && (settings->struct_size < sizeof(*settings) || settings->braking > 1
+            || settings->reserved3 != 0))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid braking settings extension");
     return protect([&]() -> BtsNavigationStatus {
         const auto config = NavigationMotionScheduleSettings{}
                                 .start(settings->start_seconds)
                                 .step(settings->time_step)
                                 .steps(static_cast<std::size_t>(settings->maximum_steps))
                                 .hold(settings->goal_hold_seconds)
-                                .offset(convert(settings->center_offset));
+                                .offset(convert(settings->center_offset))
+                                .brake(hasField(settings,
+                                                offsetof(BtsMotionScheduleSettings, braking),
+                                                sizeof(settings->braking))
+                                       && settings->braking != 0);
         const auto result = engine->value->reservationTrajectory(
             agentHandle(*agent), convertMovementState(*initial), config);
         *pathStatus = static_cast<uint32_t>(result.status);

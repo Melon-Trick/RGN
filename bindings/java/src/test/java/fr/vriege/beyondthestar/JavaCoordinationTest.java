@@ -250,6 +250,21 @@ final class JavaCoordinationTest {
         engineReservations(sdk, bounds);
         physicalReservationReplay(sdk, bounds);
         coordinatedRecovery(sdk, bounds);
+        try (var controller =
+                sdk.createMovementController(AgentProfile.defaults(), MovementControllerConfig.defaults())) {
+            var state = new MovementState(
+                    new Vec3(0, 0, 0), new Vec3(2, 0, 0), Vec3.ZERO, new Vec3(1, 0, 0), new Vec3(0, 0, 1));
+            controller.braking(true);
+            check(controller.isBraking(), "FFM native braking state");
+            for (int frame = 0; frame < 100; ++frame) {
+                var command = controller.update(state, .03125F);
+                check(command.valid() && !command.reachedPathEnd(), "FFM standalone braking command");
+                state = integrate(state, command, .03125F);
+            }
+            check(state.velocity().equals(Vec3.ZERO), "FFM standalone braking reaches rest");
+            controller.braking(false);
+            check(!controller.isBraking(), "FFM native follow state");
+        }
         var closed = sdk.reservations(s -> s.maximumPoints(2));
         closed.close();
         try {
@@ -331,34 +346,51 @@ final class JavaCoordinationTest {
                     refused.status() == PathResultStatus.BUDGET_EXCEEDED
                             && old.equals(table.sample(1, 1, 12 * (double) dt)),
                     "FFM atomic quota refusal");
-            recovered = engine.recoverReservations(table, observations, config);
-            check(
-                    recovered.status() == PathResultStatus.SUCCESS && recovered.failedAgent() == -1,
-                    "FFM recovery resumes retained controllers");
-            check(
-                    recovered
-                            .schedules()
-                            .getFirst()
-                            .points()
-                            .getFirst()
-                            .position()
-                            .equals(states[0].position()),
-                    "FFM recovered schedule starts at observation");
-            long frames = recovered.schedules().stream()
-                    .mapToLong(schedule -> schedule.steps())
-                    .max()
-                    .orElseThrow();
-            for (long frame = 0; frame < frames; ++frame) {
-                table.advance(1, (12 + frame) * (double) dt);
-                for (int i = 0; i < 2; ++i) {
-                    if (frame >= recovered.schedules().get(i).steps()) continue;
-                    var command = agents.get(i).update(states[i], dt).movement();
-                    check(command.valid(), "FFM recovered command");
-                    states[i] = integrate(states[i], command, dt);
+            long frameOffset = 12;
+            for (boolean braking : new boolean[] {true, false}) {
+                observations = List.of(
+                        new NavigationReservationObservation(first, states[0]),
+                        new NavigationReservationObservation(second, states[1]));
+                table.advance(1, frameOffset * (double) dt);
+                recovered = engine.recoverReservations(
+                        table,
+                        observations,
+                        c -> c.step(dt).steps(1024).agents(2).points(4096).brake(braking));
+                check(
+                        recovered.status() == PathResultStatus.SUCCESS && recovered.failedAgent() == -1,
+                        "FFM recovery resumes retained controllers");
+                check(
+                        recovered
+                                .schedules()
+                                .getFirst()
+                                .points()
+                                .getFirst()
+                                .position()
+                                .equals(states[0].position()),
+                        "FFM recovered schedule starts at observation");
+                long frames = recovered.schedules().stream()
+                        .mapToLong(schedule -> schedule.steps())
+                        .max()
+                        .orElseThrow();
+                for (long frame = 0; frame < frames; ++frame) {
+                    table.advance(1, (frameOffset + frame) * (double) dt);
+                    for (int i = 0; i < 2; ++i) {
+                        if (frame >= recovered.schedules().get(i).steps()) continue;
+                        var command = agents.get(i).update(states[i], dt).movement();
+                        check(command.valid(), "FFM recovered command");
+                        states[i] = integrate(states[i], command, dt);
+                    }
                 }
+                for (int i = 0; i < 2; ++i)
+                    check(
+                            states[i].equals(recovered.schedules().get(i).terminal()),
+                            "FFM exact recovered terminal state");
+                frameOffset += frames;
+                check(
+                        first.status().state()
+                                == (braking ? NavigationEngineAgentState.MOVING : NavigationEngineAgentState.SUCCEEDED),
+                        "FFM braking is distinct from arrival and permits resumption");
             }
-            for (int i = 0; i < 2; ++i)
-                check(states[i].equals(recovered.schedules().get(i).terminal()), "FFM exact recovered terminal state");
         }
     }
 

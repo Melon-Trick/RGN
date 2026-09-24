@@ -32,6 +32,7 @@ NavigationMotionSchedule buildMotionSchedule(const MovementController& source,
     controller.follower_ = source.follower_;
     controller.trajectoryCursor_ = source.trajectoryCursor_;
     controller.progressMonitor_ = source.progressMonitor_;
+    controller.braking(settings.braking);
     auto state = initial;
     std::vector<NavigationTimedPoint> points;
     points.push_back({state.position + settings.centerOffset, settings.startSeconds});
@@ -57,7 +58,8 @@ NavigationMotionSchedule buildMotionSchedule(const MovementController& source,
         points.push_back({state.position + settings.centerOffset, seconds});
         if (!points.back().position.finite())
             return result;
-        if (command.reachedPathEnd && state.velocity == Vec3{} && state.acceleration == Vec3{}) {
+        if ((command.reachedPathEnd || settings.braking) && state.velocity == Vec3{}
+            && state.acceleration == Vec3{}) {
             const double end = seconds + settings.goalHoldSeconds;
             if (!std::isfinite(end) || end <= seconds)
                 return result;

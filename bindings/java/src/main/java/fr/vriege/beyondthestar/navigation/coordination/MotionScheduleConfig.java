@@ -7,12 +7,28 @@ import java.util.function.Consumer;
 
 /** Fixed-step native controller preview.
  * @param startSeconds absolute simulation start
+ * @param braking true to brake instead of following the retained route
  * @param timeStep integration step used during execution too
  * @param maximumSteps bounded number of controller updates
  * @param goalHoldSeconds occupied goal dwell after braking
  * @param centerOffset fixed offset from navigation anchor to reservation sphere */
 public record MotionScheduleConfig(
-        double startSeconds, float timeStep, long maximumSteps, double goalHoldSeconds, Vec3 centerOffset) {
+        double startSeconds,
+        float timeStep,
+        long maximumSteps,
+        double goalHoldSeconds,
+        Vec3 centerOffset,
+        boolean braking) {
+    /** Compatible configuration without braking.
+     * @param startSeconds absolute start time
+     * @param timeStep integration step
+     * @param maximumSteps step quota
+     * @param goalHoldSeconds stationary occupancy duration
+     * @param centerOffset body centre offset */
+    public MotionScheduleConfig(
+            double startSeconds, float timeStep, long maximumSteps, double goalHoldSeconds, Vec3 centerOffset) {
+        this(startSeconds, timeStep, maximumSteps, goalHoldSeconds, centerOffset, false);
+    }
     /** Validates preview limits and the fixed body offset. */
     public MotionScheduleConfig {
         Objects.requireNonNull(centerOffset);
@@ -33,7 +49,8 @@ public record MotionScheduleConfig(
                 NavigationDefaults.Runtime.MotionSchedule.TIME_STEP,
                 NavigationDefaults.Runtime.MotionSchedule.MAXIMUM_STEPS,
                 NavigationDefaults.Runtime.MotionSchedule.GOAL_HOLD_SECONDS,
-                Vec3.ZERO);
+                Vec3.ZERO,
+                NavigationDefaults.Runtime.MotionSchedule.BRAKING);
     }
     /** Applies fluent configuration.
      * @param configure changes

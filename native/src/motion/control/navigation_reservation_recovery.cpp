@@ -74,6 +74,7 @@ recoverMotionReservations(NavigationReservations& table,
                                      .step(settings.timeStep)
                                      .steps(std::min(settings.maximumSteps, remaining - 2))
                                      .hold(settings.goalHoldSeconds)
+                                     .brake(settings.braking)
                                      .offset(agent.execution.centerOffset);
             schedule = buildMotionSchedule(*agent.controller, agent.observed, preview);
         } else {

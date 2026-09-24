@@ -241,11 +241,131 @@ void largeGroup() {
     }
     require(false, "large recovered group must arrive within preview limit");
 }
+
+void coordinatedBraking() {
+    NavigationEngine engine;
+    require(static_cast<bool>(engine.buildVolume(TriangleSoup{}, {{-12, -8, -8}, {12, 8, 8}})),
+            "braking volume");
+    auto table = std::make_shared<NavigationReservations>();
+    require(table->advance(1, 0) == ReservationStatus::success, "braking clock");
+    const float dt = .03125F;
+    auto config = NavigationReservationRecoverySettings{}.step(dt).steps(2048).points(8192);
+    std::array<NavigationReservationObservation<NavigationEngineAgentHandle>, 2> group;
+    for (std::size_t i = 0; i < group.size(); ++i) {
+        const auto binding =
+            NavigationReservationExecution{}.source(table).owner(1, i + 1).body(.5F);
+        const auto handle = engine.agent([&](auto& agent) {
+            agent.flight()
+                .radius(.25F)
+                .height(.5F)
+                .speed(2)
+                .acceleration(4)
+                .deceleration(6)
+                .jerk(32)
+                .reservations(binding);
+        });
+        require(handle.has_value(), "braking agent");
+        group[i] = {*handle, {}};
+        group[i].observed.position = {-6, i == 0 ? -2.F : 2.F, 0};
+        require(engine.navigate(
+                          *handle, group[i].observed.position, {6, group[i].observed.position.y, 0})
+                        .pathStatus
+                    == PathStatus::success,
+                "braking initial route");
+    }
+    require(engine.recoverReservations(*table, group, config).status == PathStatus::success,
+            "braking initial admission");
+    std::size_t frame{};
+    const auto step = [&] {
+        require(table->advance(1, static_cast<double>(frame++) * static_cast<double>(dt))
+                    == ReservationStatus::success,
+                "braking advance");
+        for (auto& observation : group) {
+            const auto output = engine.update(observation.agent, observation.observed, dt);
+            require(output.movement.valid, "braking or resumed step");
+            require(output.movement.desiredAcceleration.length() <= 6.001F
+                        && output.movement.desiredJerk.length() <= 32.001F,
+                    "physical deceleration and jerk bounds");
+            integrate(observation.observed, output.movement, dt);
+        }
+    };
+    for (; frame < 20;)
+        step();
+    require(table->advance(1, static_cast<double>(frame) * static_cast<double>(dt))
+                == ReservationStatus::success,
+            "crossing clock");
+    for (auto& observation : group) {
+        require(observation.observed.velocity.length() > 1, "braking starts with momentum");
+        require(engine.navigate(observation.agent,
+                                observation.observed.position,
+                                {6, -observation.observed.position.y, 0})
+                        .pathStatus
+                    == PathStatus::success,
+                "crossing replan");
+    }
+    require(engine.recoverReservations(*table, group, config).status == PathStatus::noPath,
+            "crossing recovery must refuse before braking");
+    auto impossible = group;
+    impossible[0].observed.position.x = 11.7F;
+    impossible[0].observed.velocity = {2, 0, 0};
+    const auto beforeRefusal = table->sample(1, 1, table->info().seconds);
+    require(engine.recoverReservations(*table, impossible, config.brake()).status
+                == PathStatus::noPath,
+            "insufficient physical stopping distance must refuse braking");
+    require(table->sample(1, 1, table->info().seconds).position == beforeRefusal.position,
+            "failed braking preserves the admitted group");
+    const auto braking = engine.recoverReservations(*table, group, config.brake());
+    require(braking.status == PathStatus::success, "collision-free coordinated braking admission");
+    const auto before = group[0].observed;
+    step();
+    require(group[0].observed.velocity.length() > 0
+                && group[0].observed.position != before.position,
+            "braking must integrate momentum instead of freezing the body");
+    while (frame < 100
+           && (group[0].observed.velocity != Vec3{} || group[0].observed.acceleration != Vec3{}))
+        step();
+    for (const auto& observation : group)
+        require(observation.observed.velocity == Vec3{}
+                    && observation.observed.acceleration == Vec3{}
+                    && engine.status(observation.agent).state == NavigationEngineAgentState::moving,
+                "braked bodies must rest without claiming destination arrival");
+    for (std::size_t i = 0; i < group.size(); ++i)
+        require(group[i].observed.position == braking.schedules[i].terminal.position,
+                "braking preview and execution must coincide");
+    // A rejected resume must keep the admitted braking mode, not accelerate into the crossing.
+    require(table->advance(1, static_cast<double>(frame) * static_cast<double>(dt))
+                == ReservationStatus::success,
+            "resume clock");
+    require(engine.recoverReservations(*table, group, config.brake(false)).status
+                == PathStatus::noPath,
+            "unsafe resume remains refused");
+    step();
+    require(group[0].observed.velocity == Vec3{}, "failed resume retains braking");
+    for (const auto& observation : group)
+        require(engine.navigate(observation.agent,
+                                observation.observed.position,
+                                {6, observation.observed.position.y, 0})
+                        .pathStatus
+                    == PathStatus::success,
+                "safe resumed route");
+    require(table->advance(1, static_cast<double>(frame) * static_cast<double>(dt))
+                == ReservationStatus::success,
+            "safe resume clock");
+    require(engine.recoverReservations(*table, group, config).status == PathStatus::success,
+            "safe resume admitted");
+    while (frame < 2048
+           && engine.status(group[0].agent).state != NavigationEngineAgentState::succeeded)
+        step();
+    for (const auto& observation : group)
+        require(engine.status(observation.agent).state == NavigationEngineAgentState::succeeded,
+                "braked group must resume to its destinations");
+}
 } // namespace
 int main() {
     try {
         recovery();
         largeGroup();
+        coordinatedBraking();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

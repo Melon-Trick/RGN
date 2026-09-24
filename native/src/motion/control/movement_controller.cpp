@@ -293,6 +293,7 @@ bool MovementController::setPath(Path path) {
     motionPlan_.reset();
     trajectoryCursor_ = 0.0F;
     progressMonitor_.reset();
+    braking_ = false;
     return true;
 }
 
@@ -304,6 +305,7 @@ bool MovementController::setTrajectory(NavigationTrajectory trajectory) {
     trajectoryCursor_ = 0.0F;
     trajectoryTracker_.reset();
     progressMonitor_.reset();
+    braking_ = false;
     return true;
 }
 
@@ -319,6 +321,7 @@ bool MovementController::setMotionPlan(MotionPlan plan) {
     trajectoryTracker_.reset();
     progressMonitor_.reset();
     motionPlan_ = std::move(plan);
+    braking_ = false;
     return true;
 }
 
@@ -349,6 +352,7 @@ NavigationTrajectoryTrackingStatus MovementController::maintainTrajectory(const 
 }
 
 void MovementController::clear() noexcept {
+    braking_ = false;
     follower_.clear();
     trajectory_.reset();
     motionPlan_.reset();
@@ -362,21 +366,28 @@ MovementCommand MovementController::update(const MovementState& state, float del
     if (!valid() || !state.valid() || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
         return result;
 
-    const NavigationDesiredMotion pathMotion =
-        hasTrajectory() ? followTrajectory(*trajectory(),
-                                           motionPlan_ ? motionPlan_->constraint() : nullptr,
-                                           trajectoryCursor_,
-                                           agent_,
-                                           settings_,
-                                           state.position,
-                                           state.velocity,
-                                           deltaTime)
-                        : follower_.follow(state.position,
-                                           state.velocity,
-                                           deltaTime,
-                                           motionPlan_ ? motionPlan_->constraint() : nullptr,
-                                           motionPlan_ ? motionPlan_->clearanceRadius() : 0.0F,
-                                           settings_.motionPlan.maximumSteeringRefinements);
+    NavigationDesiredMotion pathMotion;
+    if (braking_) {
+        pathMotion.target = state.position;
+        pathMotion.direction = state.forward;
+        pathMotion.valid = true;
+    } else {
+        pathMotion = hasTrajectory()
+                         ? followTrajectory(*trajectory(),
+                                            motionPlan_ ? motionPlan_->constraint() : nullptr,
+                                            trajectoryCursor_,
+                                            agent_,
+                                            settings_,
+                                            state.position,
+                                            state.velocity,
+                                            deltaTime)
+                         : follower_.follow(state.position,
+                                            state.velocity,
+                                            deltaTime,
+                                            motionPlan_ ? motionPlan_->constraint() : nullptr,
+                                            motionPlan_ ? motionPlan_->clearanceRadius() : 0.0F,
+                                            settings_.motionPlan.maximumSteeringRefinements);
+    }
     if (!pathMotion.valid)
         return result;
 
@@ -432,7 +443,7 @@ MovementCommand MovementController::update(const MovementState& state, float del
     if (velocityDelta.lengthSquared() > maximumVelocityDelta * maximumVelocityDelta)
         velocityDelta = velocityDelta.normalized() * maximumVelocityDelta;
     Vec3 requestedAcceleration = velocityDelta / deltaTime;
-    if (motionPlan_ && motionPlan_->constraint()) {
+    if (braking_ || (motionPlan_ && motionPlan_->constraint())) {
         // Reserve velocity error for ramping acceleration back down under the
         // jerk bound. A pure acceleration clamp otherwise overshoots and oscillates.
         // a^2 / (2 J) is the velocity consumed by that ramp; retain a factor-two margin.
@@ -460,12 +471,13 @@ MovementCommand MovementController::update(const MovementState& state, float del
         distance(state.position, pathMotion.target) < settings_.progress.minimumProgressDistance
             ? requestedSpeed
             : -1.F;
-    static_cast<void>(progressMonitor_.observe(pathMotion.remainingDistance,
-                                               pathMotion.pathPointIndex,
-                                               deltaTime,
-                                               !pathMotion.reachedPathEnd && requestedSpeed > 0,
-                                               progressSpeed,
-                                               false));
+    if (!braking_)
+        static_cast<void>(progressMonitor_.observe(pathMotion.remainingDistance,
+                                                   pathMotion.pathPointIndex,
+                                                   deltaTime,
+                                                   !pathMotion.reachedPathEnd && requestedSpeed > 0,
+                                                   progressSpeed,
+                                                   false));
     result.desiredDirection = result.desiredSpeed > 1.0e-6F
                                   ? result.desiredVelocity / result.desiredSpeed
                                   : requestedDirection;

@@ -11,6 +11,12 @@ struct NavigationMotionScheduleSettings {
     std::size_t maximumSteps{configuration::defaults::runtime::motionSchedule::maximumSteps};
     double goalHoldSeconds{configuration::defaults::runtime::motionSchedule::goalHoldSeconds};
     Vec3 centerOffset{};
+    bool braking{configuration::defaults::runtime::motionSchedule::braking};
+
+    NavigationMotionScheduleSettings& brake(bool value = true) noexcept {
+        braking = value;
+        return *this;
+    }
 
     NavigationMotionScheduleSettings& start(double value) noexcept {
         startSeconds = value;
@@ -42,8 +48,9 @@ struct NavigationMotionSchedule {
 };
 /// Preview the actual controller at a fixed simulation step, including braking to rest.
 /// The copy preserves the live controller's cursor and progress. Never publishes a partial
-/// schedule on failure. Terrain checks are those of the retained MotionPlan; the host must
-/// invalidate/rebuild after terrain changes and check its actual executed displacement.
+/// schedule on failure. settings.braking selects stopping instead of following, independently
+/// of source mode. Terrain checks use the retained MotionPlan; the host must invalidate/rebuild
+/// after terrain changes and check its actual executed displacement.
 /// This does not simulate an arbitrary external physics or action executor.
 [[nodiscard]] NavigationMotionSchedule
 buildMotionSchedule(const MovementController& source,

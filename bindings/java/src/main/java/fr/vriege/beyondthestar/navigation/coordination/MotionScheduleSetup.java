@@ -9,6 +9,7 @@ public final class MotionScheduleSetup {
     private long maximumSteps;
     private double goalHoldSeconds;
     private Vec3 centerOffset;
+    private boolean braking;
     /** Starts with the shared SDK defaults. */
     public MotionScheduleSetup() {
         var defaults = MotionScheduleConfig.defaults();
@@ -17,6 +18,7 @@ public final class MotionScheduleSetup {
         maximumSteps = defaults.maximumSteps();
         goalHoldSeconds = defaults.goalHoldSeconds();
         centerOffset = defaults.centerOffset();
+        braking = defaults.braking();
     }
     /** Absolute start.
      * @param value seconds
@@ -56,6 +58,13 @@ public final class MotionScheduleSetup {
     /** Materializes immutable validated values.
      * @return settings */
     public MotionScheduleConfig settings() {
-        return new MotionScheduleConfig(startSeconds, timeStep, maximumSteps, goalHoldSeconds, centerOffset);
+        return new MotionScheduleConfig(startSeconds, timeStep, maximumSteps, goalHoldSeconds, centerOffset, braking);
+    }
+    /** Selects bounded braking instead of route following.
+     * @param value true to stop, false to resume
+     * @return this setup */
+    public MotionScheduleSetup brake(boolean value) {
+        braking = value;
+        return this;
     }
 }

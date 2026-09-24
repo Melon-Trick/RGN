@@ -19,6 +19,12 @@ struct NavigationReservationRecoverySettings {
     double goalHoldSeconds{configuration::defaults::runtime::motionSchedule::goalHoldSeconds};
     std::size_t maximumAgents{configuration::defaults::runtime::reservationRecovery::maximumAgents};
     std::size_t maximumPoints{configuration::defaults::runtime::reservationRecovery::maximumPoints};
+    bool braking{configuration::defaults::runtime::motionSchedule::braking};
+
+    NavigationReservationRecoverySettings& brake(bool value = true) noexcept {
+        braking = value;
+        return *this;
+    }
 
     NavigationReservationRecoverySettings& step(float value) noexcept {
         timeStep = value;
@@ -60,11 +66,13 @@ struct NavigationReservationRecovery {
     std::vector<NavigationMotionSchedule> schedules;
 };
 /// Preview the complete group from actual positions/velocities/accelerations, then atomically
-/// replace its schedules. Untouched owners remain obstacles. No body is stopped, delayed or
-/// teleported to make a conflict disappear. Failure preserves every published reservation.
+/// replace its schedules. Untouched owners remain obstacles. The brake option simulates a
+/// bounded stop; no body is frozen, delayed or teleported to hide a conflict. Failure preserves
+/// every published reservation. Controllers are borrowed read-only: after success, consumers
+/// must apply controller.braking(settings.braking), as Engine/Studio do before their next step.
 /// Callers serialize world edits, table clock/publication and application of movement commands.
 /// A successful group is valid only for these continuous kinematic controllers and observations;
-/// physical braking/replanning is still required when the new trajectories cannot be admitted.
+/// insufficient stopping room still refuses admission; rerouting is a separate operation.
 [[nodiscard]] NavigationReservationRecovery
 recoverMotionReservations(NavigationReservations& table,
                           std::span<const NavigationReservationRecoveryAgent> agents,

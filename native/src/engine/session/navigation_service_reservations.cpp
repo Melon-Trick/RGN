@@ -78,6 +78,7 @@ NavigationReservationRecovery NavigationService::recoverReservations(
             agent->pathStatus = agent->route.query.status;
         }
         agent->reservationRecoverable = false;
+        agent->controller.braking(settings.braking);
         agent->reservationResult = result.conflict;
         agent->message.clear();
     }

@@ -263,4 +263,20 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_movement_controller_get_progress(
     return BTS_NAVIGATION_SUCCESS;
 }
 
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_movement_controller_set_braking(BtsMovementController* controller, uint32_t braking) {
+    using namespace beyond_the_stars::ffi_detail;
+    if (!controller || !controller->value || braking > 1)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid controller braking request");
+    controller->value->braking(braking != 0);
+    return BTS_NAVIGATION_SUCCESS;
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_movement_controller_get_braking(const BtsMovementController* controller, uint32_t* braking) {
+    using namespace beyond_the_stars::ffi_detail;
+    if (!controller || !controller->value || !braking)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid controller braking output");
+    *braking = controller->value->isBraking() ? 1U : 0U;
+    return BTS_NAVIGATION_SUCCESS;
+}
 } // extern "C"

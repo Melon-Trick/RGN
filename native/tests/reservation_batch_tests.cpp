@@ -2,6 +2,7 @@
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <iostream>
@@ -157,12 +158,84 @@ void abiBatch() {
                 && conflict.status == BTS_RESERVATION_STALE,
             "stale group precedence");
 }
+void brakingAbiPrefixes() {
+    BtsNavigationEngineCreateInfo creation = BTS_NAVIGATION_ENGINE_CREATE_INFO_INIT;
+    BtsNavigationEngine* engine{};
+    require(bts_navigation_engine_create(&creation, &engine) == BTS_NAVIGATION_SUCCESS,
+            "prefix engine");
+    const std::unique_ptr<BtsNavigationEngine, decltype(&bts_navigation_engine_destroy)>
+        engineOwner{engine, &bts_navigation_engine_destroy};
+    BtsReservationSettings limits = BTS_RESERVATION_SETTINGS_INIT;
+    BtsReservations* table{};
+    require(bts_navigation_reservations_create(&limits, &table) == BTS_NAVIGATION_SUCCESS,
+            "prefix table");
+    const std::unique_ptr<BtsReservations, decltype(&bts_navigation_reservations_destroy)>
+        tableOwner{table, &bts_navigation_reservations_destroy};
+    BtsReservationRecoveryObservation observation{};
+    observation.observed = BTS_MOVEMENT_STATE_INIT;
+    BtsReservationRecoverySettings recovery = BTS_RESERVATION_RECOVERY_SETTINGS_INIT;
+    recovery.maximum_points = 2;
+    std::array<BtsTimedPoint, 2> points{};
+    BtsReservationRecoverySchedule schedule{};
+    BtsReservationRecoveryInfo info = BTS_RESERVATION_RECOVERY_INFO_INIT;
+    const auto recover = [&] {
+        return bts_navigation_engine_recover_reservations(engine,
+                                                          table,
+                                                          &observation,
+                                                          1,
+                                                          &recovery,
+                                                          &schedule,
+                                                          1,
+                                                          points.data(),
+                                                          points.size(),
+                                                          &info);
+    };
+    recovery.struct_size = offsetof(BtsReservationRecoverySettings, braking);
+    recovery.braking = recovery.reserved3 = 99;
+    require(recover() == BTS_NAVIGATION_SUCCESS && info.path_status == BTS_PATH_INVALID_REQUEST,
+            "old recovery prefix ignores unavailable extension and reaches handle validation");
+    recovery.struct_size += 4;
+    require(recover() == BTS_NAVIGATION_INVALID_ARGUMENT, "partial recovery extension refused");
+    recovery.struct_size = sizeof(recovery);
+    require(recover() == BTS_NAVIGATION_INVALID_ARGUMENT, "unknown recovery flags refused");
+    recovery.braking = 1;
+    recovery.reserved3 = 0;
+    require(recover() == BTS_NAVIGATION_SUCCESS, "full braking recovery extension accepted");
+    BtsMotionScheduleSettings preview = BTS_MOTION_SCHEDULE_SETTINGS_INIT;
+    BtsMovementState terminal = BTS_MOVEMENT_STATE_INIT;
+    std::uint64_t count{}, steps{};
+    std::uint32_t status{};
+    const auto predict = [&] {
+        return bts_navigation_engine_reservation_trajectory(engine,
+                                                            &observation.agent,
+                                                            &observation.observed,
+                                                            &preview,
+                                                            points.data(),
+                                                            points.size(),
+                                                            &count,
+                                                            &terminal,
+                                                            &steps,
+                                                            &status);
+    };
+    preview.struct_size = offsetof(BtsMotionScheduleSettings, braking);
+    preview.braking = preview.reserved3 = 99;
+    require(predict() == BTS_NAVIGATION_SUCCESS && status == BTS_PATH_INVALID_REQUEST,
+            "old preview prefix remains readable");
+    preview.struct_size += 4;
+    require(predict() == BTS_NAVIGATION_INVALID_ARGUMENT, "partial preview extension refused");
+    preview.struct_size = sizeof(preview);
+    require(predict() == BTS_NAVIGATION_INVALID_ARGUMENT, "unknown preview flags refused");
+    preview.braking = 1;
+    preview.reserved3 = 0;
+    require(predict() == BTS_NAVIGATION_SUCCESS, "full braking preview extension accepted");
+}
 } // namespace
 int main() {
     try {
         nativeBatch();
         executionContracts();
         abiBatch();
+        brakingAbiPrefixes();
         std::cout << "Atomic reservation group contracts passed\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

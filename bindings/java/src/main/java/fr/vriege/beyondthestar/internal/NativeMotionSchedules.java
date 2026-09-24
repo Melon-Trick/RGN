@@ -35,6 +35,7 @@ public final class NativeMotionSchedules {
             MotionScheduleConfig config) {
         try (var arena = Arena.ofConfined()) {
             var settings = NativeMemory.structure(arena, NativeAbi.MotionScheduleSettings.SIZE);
+            settings.set(JAVA_INT, NativeAbi.MotionScheduleSettings.BRAKING, config.braking() ? 1 : 0);
             settings.set(JAVA_DOUBLE, NativeAbi.MotionScheduleSettings.START_SECONDS, config.startSeconds());
             settings.set(JAVA_FLOAT, NativeAbi.MotionScheduleSettings.TIME_STEP, config.timeStep());
             settings.set(JAVA_LONG, NativeAbi.MotionScheduleSettings.MAXIMUM_STEPS, config.maximumSteps());

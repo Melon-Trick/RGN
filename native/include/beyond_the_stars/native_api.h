@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 81,
+    BTS_NATIVE_ABI_VERSION_MINOR = 82,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4498,12 +4498,13 @@ typedef struct BtsMotionScheduleSettings {
     double goal_hold_seconds;
     BtsVec3 center_offset;
     uint32_t reserved2;
+    uint32_t braking, reserved3;
 } BtsMotionScheduleSettings;
 #define BTS_MOTION_SCHEDULE_SETTINGS_INIT \
     {sizeof(BtsMotionScheduleSettings), BTS_NATIVE_STRUCT_VERSION_1, 0.0, \
      BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_TIME_STEP, 0, \
      BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_MAXIMUM_STEPS, \
-     BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_GOAL_HOLD_SECONDS, {0, 0, 0}, 0}
+     BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_GOAL_HOLD_SECONDS, {0, 0, 0}, 0, BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_BRAKING, 0}
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_reservation_trajectory(const BtsNavigationEngine*,
                                              const BtsNavigationEngineHandle*,
@@ -4533,12 +4534,13 @@ typedef struct BtsReservationRecoverySettings {
     uint64_t maximum_steps;
     double goal_hold_seconds;
     uint64_t maximum_agents, maximum_points;
+    uint32_t braking, reserved3;
 } BtsReservationRecoverySettings;
 #define BTS_RESERVATION_RECOVERY_SETTINGS_INIT \
     {sizeof(BtsReservationRecoverySettings), BTS_NATIVE_STRUCT_VERSION_1, \
      BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_TIME_STEP, BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_TRACKING_MARGIN, \
      BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_MAXIMUM_STEPS, BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_GOAL_HOLD_SECONDS, \
-     BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_AGENTS, BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_POINTS}
+     BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_AGENTS, BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_POINTS, BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_BRAKING, 0}
 typedef struct BtsReservationRecoveryObservation {
     BtsNavigationEngineHandle agent;
     BtsMovementState observed;
@@ -4562,6 +4564,13 @@ bts_navigation_engine_recover_reservations(BtsNavigationEngine*, BtsReservations
     const BtsReservationRecoveryObservation*, uint64_t agent_count,
     const BtsReservationRecoverySettings*, BtsReservationRecoverySchedule*, uint64_t schedule_capacity,
     BtsTimedPoint*, uint64_t point_capacity, BtsReservationRecoveryInfo*);
+
+/** ABI 1.82: request bounded braking, retaining the route until explicitly resumed.
+ * Reserved execution requires admission of a matching braking schedule first. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_movement_controller_set_braking(BtsMovementController*, uint32_t braking);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_movement_controller_get_braking(const BtsMovementController*, uint32_t* braking);
 
 typedef struct BtsNativeApi {
     uint32_t struct_size;
@@ -5698,6 +5707,8 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_recover_reservations)(BtsNavigationEngine*, BtsReservations*,
         const BtsReservationRecoveryObservation*, uint64_t, const BtsReservationRecoverySettings*,
         BtsReservationRecoverySchedule*, uint64_t, BtsTimedPoint*, uint64_t, BtsReservationRecoveryInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* movement_set_braking)(BtsMovementController*, uint32_t);
+    BtsNavigationStatus(BTS_NATIVE_CALL* movement_get_braking)(const BtsMovementController*, uint32_t*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.
