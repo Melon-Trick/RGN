@@ -498,3 +498,26 @@ runner privé, puis publié avec les nouveaux trajets et horaires ; aucun échec
 ne remplace le runner courant. La simulation est suspendue pendant le worker.
 Actions, modèles dynamiques et politiques externes restent à compléter ; ce lot
 ne ferme pas PLAN-001. Voir le [contrat Studio](../tools/editor/README.md).
+
+### Ordres de départ bornés — ABI 1.85
+
+`NavigationReservationRecoverySettings{}.delay().orders(6)` et
+`s -> s.delay(true).orders(6)` permettent six ordres de priorité au maximum.
+L'ordre fourni reste le premier candidat ; les suivants sont les permutations
+lexicographiques des indices des observations. Le défaut `orders(1)` conserve
+le comportement antérieur. L'extension C `maximum_priority_orders` est en fin
+de structure ; les préfixes ABI 1.81–1.84 restent acceptés avec un seul ordre.
+
+Les corps doivent être au repos. Chaque candidat repart des mêmes observations,
+occupations de départ et réservations tierces. Les limites de points, d'attente,
+le pas fixe et les contrôles de collision restent identiques. Seul un groupe
+entièrement admis remplace la table ; les horaires retournés restent dans l'ordre
+des observations, même si les priorités calculées diffèrent. La mémoire de
+préparation ne croît pas avec le nombre de permutations essayées.
+
+Il s'agit d'une recherche de priorités sur les routes physiques déjà calculées :
+elle ne modifie pas leur géométrie, ne garantit pas le meilleur horaire et ne
+remplace pas CBS. Un plafond atteint n'établit pas l'absence de solution globale.
+Studio expose « Ordres de priorite max » dans les réservations de la Chronologie,
+persiste `maximum_priority_orders`, l'inscrit dans ses rapports et utilise la
+même admission groupée dès le départ lorsque l'option dépasse un ordre.

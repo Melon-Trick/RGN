@@ -1871,3 +1871,13 @@ passent ; les quatre clones d'imports Java et 157 erreurs de parsing AST restent
 visibles. Actions/modèles, arbitrage, adaptateurs fins, formations/CBS et GPU
 restent ouverts ; 96 actions non cochées et 11 tickets actifs, après fusion d'un
 doublon de suivi Studio. [Preuves](test/benchmarks/reports/studio-continuation-20260924/README.md).
+
+Lot PLAN-001 ABI 1.85 : `.delay().orders(n)` essaie des priorités bornées sans
+changer les routes ni publier un groupe partiel. C++/C/Java, Studio, persistance,
+rapports et headless sont raccordés. Deux/trois agents se dégagent dans les deux
+sens ; la cancellation est revérifiée avant publication. Windows 205/205 puis
+10/10 contrats concernés, minimal 132/132, Java/publication, 12 unités clang-tidy
+et trois comparatifs bornés passent. Les quatre clones d'imports Java et 157
+erreurs AST restent visibles. Les autres chemins, actions/modèles, arbitrage de
+congestion, adaptateurs fins, formations/CBS et GPU restent ouverts ; aucun ticket
+clos. [Preuves](test/benchmarks/reports/priority-orders-20260924/README.md).
