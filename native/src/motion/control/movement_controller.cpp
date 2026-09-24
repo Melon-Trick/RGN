@@ -83,11 +83,15 @@ bool certifyRoundedStep(const MotionPlan& plan,
                         const MovementState& state,
                         Vec3 target,
                         float deltaTime,
+                        bool terminal,
                         MovementCommand& command) {
     const auto* constraint = plan.constraint();
     auto next = state.position + command.desiredVelocity * deltaTime;
-    const bool roundedAway =
-        next == state.position && target != state.position && command.desiredVelocity != Vec3{};
+    // Once arrival has been accepted, sub-ULP braking may keep the same stored
+    // position while velocity/acceleration converge to zero. Do not force a
+    // representable extra displacement beyond the requested arrival tolerance.
+    const bool roundedAway = !terminal && next == state.position && target != state.position
+                             && command.desiredVelocity != Vec3{};
     if (!roundedAway && constraint->permitsSegment(state.position, next, plan.clearanceRadius()))
         return true;
     const auto originalNext = next;
@@ -428,41 +432,72 @@ MovementCommand MovementController::update(const MovementState& state, float del
         requestedSpeed = std::min(requestedSpeed, targetDistance / deltaTime);
     }
     const Vec3 requestedVelocity = requestedDirection * requestedSpeed;
-    const Vec3 unconstrainedDelta = requestedVelocity - state.velocity;
-    Vec3 velocityDelta = unconstrainedDelta;
-    const float roundingAcceleration =
+    const auto calculateStep = [&](float roundingAcceleration) {
+        const Vec3 unconstrainedDelta = requestedVelocity - state.velocity;
+        Vec3 velocityDelta = unconstrainedDelta;
+        const bool braking = dot(unconstrainedDelta, state.velocity) < 0.0F;
+        const float maximumVelocityDelta =
+            std::max(0.F,
+                     (braking ? agent_.maximumDeceleration : agent_.maximumAcceleration)
+                         - roundingAcceleration)
+            * deltaTime;
+        if (velocityDelta.lengthSquared() > maximumVelocityDelta * maximumVelocityDelta)
+            velocityDelta = velocityDelta.normalized() * maximumVelocityDelta;
+        Vec3 requestedAcceleration = velocityDelta / deltaTime;
+        if (braking_ || (motionPlan_ && motionPlan_->constraint())) {
+            // Reserve velocity error for ramping acceleration back down under the
+            // jerk bound. A pure acceleration clamp otherwise overshoots and oscillates.
+            // a^2 / (2 J) is the velocity consumed by that ramp; retain a factor-two margin.
+            const float jerkBrakingAcceleration =
+                std::sqrt(agent_.maximumJerk * unconstrainedDelta.length());
+            if (requestedAcceleration.length() > jerkBrakingAcceleration)
+                requestedAcceleration =
+                    requestedAcceleration.normalized(0) * jerkBrakingAcceleration;
+        }
+        Vec3 accelerationDelta = requestedAcceleration - state.acceleration;
+        const float maximumAccelerationDelta =
+            std::max(0.F, agent_.maximumJerk * deltaTime - roundingAcceleration);
+        if (accelerationDelta.lengthSquared() > maximumAccelerationDelta * maximumAccelerationDelta)
+            accelerationDelta = accelerationDelta.normalized() * maximumAccelerationDelta;
+        result.desiredAcceleration = state.acceleration + accelerationDelta;
+        result.desiredJerk = accelerationDelta / deltaTime;
+        result.desiredVelocity = state.velocity + result.desiredAcceleration * deltaTime;
+    };
+    const float roundingReserve =
         motionPlan_ && motionPlan_->constraint()
             ? roundingAccelerationReserve(state.position, state.velocity, deltaTime)
-            : 0;
-    const bool braking = dot(unconstrainedDelta, state.velocity) < 0.0F;
-    const float maximumVelocityDelta =
-        std::max(0.F,
-                 (braking ? agent_.maximumDeceleration : agent_.maximumAcceleration)
-                     - roundingAcceleration)
-        * deltaTime;
-    if (velocityDelta.lengthSquared() > maximumVelocityDelta * maximumVelocityDelta)
-        velocityDelta = velocityDelta.normalized() * maximumVelocityDelta;
-    Vec3 requestedAcceleration = velocityDelta / deltaTime;
-    if (braking_ || (motionPlan_ && motionPlan_->constraint())) {
-        // Reserve velocity error for ramping acceleration back down under the
-        // jerk bound. A pure acceleration clamp otherwise overshoots and oscillates.
-        // a^2 / (2 J) is the velocity consumed by that ramp; retain a factor-two margin.
-        const float jerkBrakingAcceleration =
-            std::sqrt(agent_.maximumJerk * unconstrainedDelta.length());
-        if (requestedAcceleration.length() > jerkBrakingAcceleration)
-            requestedAcceleration = requestedAcceleration.normalized(0) * jerkBrakingAcceleration;
-    }
-    Vec3 accelerationDelta = requestedAcceleration - state.acceleration;
-    const float maximumAccelerationDelta =
-        std::max(0.F, agent_.maximumJerk * deltaTime - roundingAcceleration);
-    if (accelerationDelta.lengthSquared() > maximumAccelerationDelta * maximumAccelerationDelta)
-        accelerationDelta = accelerationDelta.normalized() * maximumAccelerationDelta;
-    result.desiredAcceleration = state.acceleration + accelerationDelta;
-    result.desiredJerk = accelerationDelta / deltaTime;
-    result.desiredVelocity = state.velocity + result.desiredAcceleration * deltaTime;
+            : 0.F;
+    // Numerical headroom must remain a small perturbation of steering, not a
+    // world-origin-dependent reduction of the physical model. Keep at least
+    // 31/32 of both acceleration and jerk available. Larger lattice errors use
+    // the nominal command and exact repair/refusal instead of freezing motion.
+    const float headroom = std::min({agent_.maximumAcceleration,
+                                     agent_.maximumDeceleration,
+                                     agent_.maximumJerk * deltaTime})
+                           / 32.F;
+    const float reserved = roundingReserve <= headroom ? roundingReserve : 0.F;
+    calculateStep(reserved);
     if (motionPlan_ && motionPlan_->constraint()
-        && !certifyRoundedStep(*motionPlan_, agent_, state, pathMotion.target, deltaTime, result))
-        return {};
+        && !certifyRoundedStep(*motionPlan_,
+                               agent_,
+                               state,
+                               pathMotion.target,
+                               deltaTime,
+                               pathMotion.reachedPathEnd,
+                               result)) {
+        // Try the full dynamics budget too; neither attempt weakens certification.
+        if (reserved == 0)
+            return {};
+        calculateStep(0);
+        if (!certifyRoundedStep(*motionPlan_,
+                                agent_,
+                                state,
+                                pathMotion.target,
+                                deltaTime,
+                                pathMotion.reachedPathEnd,
+                                result))
+            return {};
+    }
     result.desiredSpeed = result.desiredVelocity.length();
     // Only shorten a checkpoint when approaching a geometric target nearer than
     // that checkpoint. Slow avoidance/curvature-limited motion elsewhere must not

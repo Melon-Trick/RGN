@@ -106,11 +106,66 @@ bool preciseArrival() {
     return false;
 }
 
+bool translatedMotion() {
+    using namespace beyond_the_stars;
+    for (float origin : {0.F, 5000.F, -5000.F}) {
+        auto world = Volume::empty({{origin - 24, origin - 24, -8}, {origin + 24, origin + 24, 8}},
+                                   {1.F, 0.F});
+        if (!world)
+            return false;
+        const auto constraint =
+            std::make_shared<VolumeTrajectoryConstraint>(world.volume->immutableSnapshot());
+        for (bool reverse : {false, true}) {
+            Path path;
+            const Vec3 a{origin - 8, origin - 4, 0};
+            const Vec3 b{origin + 8, origin + 4, 0};
+            path.points = {{reverse ? b : a}, {reverse ? a : b}};
+            for (float dt : {.03125F, 1.F / 60}) {
+                NavigationAgentProfile agent;
+                MovementController controller(agent);
+                if (!controller.setMotionPlan(MotionPlan::buildConstrained(path, constraint, 0)))
+                    return false;
+                MovementState state;
+                state.position = path.points.front().position;
+                bool arrived = false;
+                for (int step = 0; step < 1200; ++step) {
+                    const auto command = controller.update(state, dt);
+                    if (!command.valid || command.desiredSpeed > agent.maximumSpeed + .001F
+                        || command.desiredJerk.length() > agent.maximumJerk + .001F
+                        || command.desiredAcceleration.length()
+                               > agent.maximumDeceleration + .001F) {
+                        std::cerr << "translated failure origin=" << origin << " dt=" << dt
+                                  << " step=" << step << " valid=" << command.valid
+                                  << " speed=" << command.desiredSpeed
+                                  << " acceleration=" << command.desiredAcceleration.length()
+                                  << " jerk=" << command.desiredJerk.length() << '\n';
+                        return false;
+                    }
+                    state.position += command.desiredVelocity * dt;
+                    state.velocity = command.desiredVelocity;
+                    state.acceleration = command.desiredAcceleration;
+                    if (command.reachedPathEnd && state.velocity == Vec3{}
+                        && state.acceleration == Vec3{}) {
+                        arrived = true;
+                        break;
+                    }
+                }
+                if (!arrived) {
+                    std::cerr << "translated origin=" << origin << " dt=" << dt << '\n';
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+    ok &= require(translatedMotion(), "rounding must not consume the controller's steering budget");
     ok &=
         require(preciseArrival(),
                 "precise takeoff approach must not spend a second creeping, with bounded dynamics");
