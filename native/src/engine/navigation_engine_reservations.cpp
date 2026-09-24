@@ -82,12 +82,14 @@ NavigationReservationRecovery reconcileReservations(
     engine_detail::ServicePlanning::FormationWork formed;
     if (formation) {
         result.failedAgent = std::numeric_limits<std::size_t>::max();
-        formed = engine_detail::ServicePlanning::assignFormation(implementation_->service,
-                                                                 requests,
-                                                                 formation->frame,
-                                                                 formation->settings,
-                                                                 settings,
-                                                                 formation->slots);
+        formed =
+            engine_detail::ServicePlanning::assignFormation(implementation_->service,
+                                                            requests,
+                                                            formation->frame,
+                                                            formation->settings,
+                                                            settings,
+                                                            formation->slots,
+                                                            implementation_->settings.workerCount);
         formation->placement = std::move(formed.placement);
         if (formation->placement.status != PathStatus::success) {
             result.status = formation->placement.status;

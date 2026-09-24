@@ -1,14 +1,17 @@
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
 #include <beyond_the_stars/engine/session/service_planning.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/navigation/foundation/scoped_workers.h>
 #include <beyond_the_stars/planning/coordination/formation_layout.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <new>
 #include <optional>
 #include <span>
@@ -36,13 +39,14 @@ ServicePlanning::assignFormation(NavigationService& service,
                                  const NavigationTransform& frame,
                                  const NavigationFormationSettings& formation,
                                  const NavigationReservationRecoverySettings& recovery,
-                                 std::span<const NavigationFormationSlot> supplied) {
+                                 std::span<const NavigationFormationSlot> supplied,
+                                 std::size_t workerCount) {
     FormationWork result;
     auto& output = result.placement;
     output.shape = formation.shape;
     auto* implementation = service.implementation_.get();
     if (!implementation || requests.empty() || !frame.valid() || !formation.valid()
-        || !recovery.valid() || recovery.braking)
+        || !recovery.valid() || recovery.braking || workerCount == 0)
         return result;
     if (requests.size() > formation.maximumAgents || requests.size() > recovery.maximumAgents
         || supplied.size() > formation.maximumSlots) {
@@ -124,54 +128,87 @@ ServicePlanning::assignFormation(NavigationService& service,
             throw Failure{PathStatus::budgetExceeded};
         std::vector<double> costs(agents.size() * slots.size(),
                                   std::numeric_limits<double>::infinity());
-        for (std::size_t row = 0; row < agents.size(); ++row) {
-            const auto& request = requests[row];
-            for (std::size_t column = 0; column < slots.size(); ++column) {
-                check();
-                const auto& slot = slots[column];
-                if (!slot.valid())
-                    throw Failure{PathStatus::invalidRequest};
-                if (slot.clearance < agents[row].radius)
-                    continue;
-                auto work = prepareGoal(service,
-                                        request.observation.agent,
-                                        request.observation.observed.position,
-                                        slot.position,
-                                        request.settings);
-                if (work.route.query.status == PathStatus::noPath
-                    || work.route.query.status == PathStatus::partial)
-                    continue;
-                if (work.route.query.status != PathStatus::success)
-                    throw Failure{work.route.query.status};
-                if (work.plan && work.plan->status() == MotionPlanStatus::budgetExceeded)
-                    throw Failure{PathStatus::budgetExceeded};
-                // The physical execution contract currently covers one continuous kinematic span.
-                if (!work.plan || work.plan->segmentCount() != 1 || work.plan->departure(0))
-                    continue;
-                MovementController controller(runtime[row]->profile,
-                                              runtime[row]->controllerSettings);
-                if (!controller.setMotionPlan(*work.plan))
-                    continue;
-                const auto forecast = buildMotionSchedule(controller,
-                                                          request.observation.observed,
-                                                          NavigationMotionScheduleSettings{}
-                                                              .step(recovery.timeStep)
-                                                              .steps(recovery.maximumSteps)
-                                                              .hold(recovery.goalHoldSeconds));
-                if (forecast.status == PathStatus::noPath)
-                    continue;
-                if (forecast.status != PathStatus::success)
-                    throw Failure{forecast.status};
-                if (forecast.points.empty())
-                    throw Failure{PathStatus::invalidRequest};
-                // Endpoint projection may produce a valid route beside a blocked slot. Such a
-                // route is useful to ordinary navigation but cannot satisfy this assignment.
-                if (distance(forecast.terminal.position, slot.position)
-                    > runtime[row]->controllerSettings.waypointTolerance)
-                    continue;
-                costs[row * slots.size() + column] = forecast.points.back().seconds;
+        // Admit the entire bounded matrix before launching workers. Each cell has one writer;
+        // assignment, diagnostics and publication remain deterministic on the owner thread.
+        output.evaluations += costs.size();
+        std::atomic_size_t failedIndex{costs.size()};
+        std::mutex failureMutex;
+        PathStatus failureStatus{PathStatus::success};
+        const auto fail = [&](std::size_t index, PathStatus status) {
+            std::scoped_lock lock(failureMutex);
+            if (index < failedIndex.load(std::memory_order_relaxed)) {
+                failureStatus = status;
+                failedIndex.store(index, std::memory_order_relaxed);
             }
-        }
+        };
+        const auto evaluate = [&](std::size_t index) {
+            validateContext();
+            const auto row = index / slots.size(), column = index % slots.size();
+            const auto& request = requests[row];
+            const auto& slot = slots[column];
+            if (!slot.valid())
+                throw Failure{PathStatus::invalidRequest};
+            if (slot.clearance < agents[row].radius)
+                return;
+            auto work = prepareGoal(service,
+                                    request.observation.agent,
+                                    request.observation.observed.position,
+                                    slot.position,
+                                    request.settings);
+            if (work.route.query.status == PathStatus::noPath
+                || work.route.query.status == PathStatus::partial)
+                return;
+            if (work.route.query.status != PathStatus::success)
+                throw Failure{work.route.query.status};
+            if (work.plan && work.plan->status() == MotionPlanStatus::budgetExceeded)
+                throw Failure{PathStatus::budgetExceeded};
+            // The physical execution contract currently covers one continuous kinematic span.
+            if (!work.plan || work.plan->segmentCount() != 1 || work.plan->departure(0))
+                return;
+            MovementController controller(runtime[row]->profile, runtime[row]->controllerSettings);
+            if (!controller.setMotionPlan(*work.plan))
+                return;
+            const auto forecast = buildMotionSchedule(controller,
+                                                      request.observation.observed,
+                                                      NavigationMotionScheduleSettings{}
+                                                          .step(recovery.timeStep)
+                                                          .steps(recovery.maximumSteps)
+                                                          .hold(recovery.goalHoldSeconds));
+            if (forecast.status == PathStatus::noPath)
+                return;
+            if (forecast.status != PathStatus::success)
+                throw Failure{forecast.status};
+            if (forecast.points.empty())
+                throw Failure{PathStatus::invalidRequest};
+            // Endpoint projection may produce a valid route beside a blocked slot. Such a
+            // route is useful to ordinary navigation but cannot satisfy this assignment.
+            if (distance(forecast.terminal.position, slot.position)
+                > runtime[row]->controllerSettings.waypointTolerance)
+                return;
+            costs[row * slots.size() + column] = forecast.points.back().seconds;
+        };
+        std::atomic_size_t next{};
+        const auto consume = [&]() noexcept {
+            for (;;) {
+                const auto index = next.fetch_add(1, std::memory_order_relaxed);
+                if (index >= failedIndex.load(std::memory_order_relaxed))
+                    return;
+                try {
+                    evaluate(index);
+                } catch (const Failure& error) {
+                    fail(index, error.status);
+                } catch (const std::bad_alloc&) {
+                    fail(index, PathStatus::budgetExceeded);
+                } catch (const std::length_error&) {
+                    fail(index, PathStatus::budgetExceeded);
+                } catch (...) {
+                    fail(index, PathStatus::invalidRequest);
+                }
+            }
+        };
+        foundation_detail::consumeWithWorkers(std::min(workerCount, costs.size()), consume);
+        if (failureStatus != PathStatus::success)
+            throw Failure{failureStatus};
         check();
         auto config = formation;
         config.layout(NavigationFormationShape::custom);

@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/foundation/scoped_workers.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -11,8 +12,6 @@
 #include <cstddef>
 #include <memory>
 #include <new>
-#include <system_error>
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -65,7 +64,7 @@ bool NavigationPathBatch::execute() {
     const auto allowance =
         state.requests.empty() ? 0 : state.settings.maximumResultBytes / state.requests.size();
     std::atomic_size_t next{};
-    auto work = [&] {
+    const auto work = [&]() noexcept {
         for (;;) {
             const auto i = next.fetch_add(1, std::memory_order_relaxed);
             if (i >= state.requests.size())
@@ -111,20 +110,8 @@ bool NavigationPathBatch::execute() {
             }
         }
     };
-    {
-        std::vector<std::jthread> workers;
-        const auto count = std::min(state.settings.workerCount, state.requests.size());
-        workers.reserve(count);
-        // If the OS refuses more workers, the caller drains the same queue. Existing workers join.
-        for (std::size_t i = 1; i < count; ++i) {
-            try {
-                workers.emplace_back(work);
-            } catch (const std::system_error&) {
-                break;
-            }
-        }
-        work();
-    }
+    foundation_detail::consumeWithWorkers(
+        std::min(state.settings.workerCount, state.requests.size()), work);
     if (!revision || state.provider->queryRevision() != revision) {
         for (auto& result : state.results) {
             result = {};

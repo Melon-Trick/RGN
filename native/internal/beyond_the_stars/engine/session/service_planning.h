@@ -59,7 +59,8 @@ struct ServicePlanning {
                     const NavigationTransform& frame,
                     const NavigationFormationSettings& formation,
                     const NavigationReservationRecoverySettings& recovery,
-                    std::span<const NavigationFormationSlot> supplied);
+                    std::span<const NavigationFormationSlot> supplied,
+                    std::size_t workerCount);
     struct Work {
         NavigationAgentHandle agent;
         NavigationMoveRequestId request{};

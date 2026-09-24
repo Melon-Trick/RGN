@@ -119,6 +119,8 @@ struct NavigationEngineSettings {
     NavigationTransitionGenerationSettings automaticTransitions;
     std::size_t maximumDiagnosticRecords{
         configuration::defaults::runtime::engine::maximumDiagnosticRecords};
+    /// Scheduler workers and per-call formation query concurrency (including its caller).
+    /// A synchronous formation uses scoped workers, independent of queued Engine maintenance.
     std::size_t workerCount{configuration::defaults::runtime::scheduler::workerCount};
     std::size_t maximumQueuedJobs{
         configuration::defaults::runtime::scheduler::maximumQueuedQueries};
@@ -149,6 +151,10 @@ struct NavigationEngineSettings {
     NavigationTemporaryObstacleSettings temporaryObstacles;
 
     NavigationEngineSettings() = default;
+    NavigationEngineSettings& workers(std::size_t count) noexcept {
+        workerCount = count;
+        return *this;
+    }
     [[nodiscard]] bool valid() const noexcept;
 };
 

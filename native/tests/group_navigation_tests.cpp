@@ -17,7 +17,10 @@
 #include <memory>
 #include <ratio>
 #include <stdexcept>
+#include <string>
 #include <vector>
+
+#include "beyond_the_stars/engine/navigation_engine_settings.h"
 
 using namespace beyond_the_stars;
 namespace {
@@ -26,8 +29,14 @@ void require(bool value, const char* message) {
         throw std::runtime_error(message);
 }
 constexpr float dt = .03125F;
-void formationGroup(bool reverse, std::size_t count, bool fineAssignment, std::ostream* evidence) {
-    NavigationEngine engine;
+void formationGroup(bool reverse,
+                    std::size_t count,
+                    bool fineAssignment,
+                    std::ostream* evidence,
+                    std::size_t workers) {
+    NavigationEngineSettings engineSettings;
+    engineSettings.workers(workers);
+    NavigationEngine engine(engineSettings);
     auto built = Volume::empty({{-24, -24, -12}, {24, 24, 12}}, {1, 0});
     require(static_cast<bool>(built) && static_cast<bool>(engine.addVolume(built.volume)), "world");
     auto table = std::make_shared<NavigationReservations>();
@@ -174,7 +183,12 @@ int main(int argc, char** argv) {
         for (const std::size_t count : {4U, 16U})
             for (const bool reverse : {false, true})
                 for (const bool fine : {false, true})
-                    formationGroup(reverse, count, fine, out ? &out : nullptr);
+                    formationGroup(reverse,
+                                   count,
+                                   fine,
+                                   out ? &out : nullptr,
+                                   argc > 2 ? std::stoul(argv[2])
+                                            : NavigationEngineSettings{}.workerCount);
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

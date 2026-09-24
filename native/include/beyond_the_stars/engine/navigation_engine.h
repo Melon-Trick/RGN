@@ -314,6 +314,9 @@ public:
     /// atomically publish all goals and schedules. Shares layout and Hungarian assignment with
     /// NavigationFormation. Quotas include candidate evaluations; unsupported actions are not
     /// fabricated into motion. A refusal preserves the live group. Custom slots use world space.
+    /// Independent candidate queries use up to settings.workerCount scoped consumers including
+    /// this caller. All join before deterministic assignment and atomic publication. The operation
+    /// remains synchronous; these consumers are separate from the Engine scheduler's queue.
     [[nodiscard]] NavigationFormationExecution navigateFormation(
         NavigationReservations& table,
         std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
