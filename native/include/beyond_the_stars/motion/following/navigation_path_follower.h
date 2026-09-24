@@ -7,6 +7,9 @@
 #include <memory>
 
 namespace beyond_the_stars {
+namespace motion_detail {
+class ControllerStepTransaction;
+}
 
 class TrajectoryConstraint;
 
@@ -82,6 +85,7 @@ public:
     [[nodiscard]] float remainingDistance(Vec3 position) const noexcept;
 
 private:
+    friend class motion_detail::ControllerStepTransaction;
     bool preparePath(const Path& path);
     NavigationPathFollowerSettings settings_;
     Path path_;

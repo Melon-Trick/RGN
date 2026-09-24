@@ -195,6 +195,13 @@ Un refus termine la requête avec une commande invalide ;
 et génération périmée. Avant le premier contrôle d’une nouvelle requête, aucun
 résultat n’est disponible. Un refus, une arrivée ou la destruction de l’agent
 ne libèrent **pas** la réservation : le corps physique ne disparaît pas.
+
+Un pas réservé refusé restaure les curseurs et la progression du contrôleur,
+sans recopier le chemin ni modifier la vitesse observée. Après remplacement
+cohérent de l’horaire, un consommateur de `executeReservedMovement` peut reprendre
+à partir de cette observation. Engine conserve son contrat d’échec explicite et
+demande une nouvelle navigation ; cette transaction locale ne constitue pas
+encore une récupération automatique de groupe.
 Le détachement explicite utilise `setReservationExecution(agent, std::nullopt)`
 en C++, une table NULL en C et `agent.withoutReservations()` en Java.
 

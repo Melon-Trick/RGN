@@ -83,6 +83,56 @@ void execution(std::ostream* evidence) {
         previewController, initial(), NavigationMotionScheduleSettings{}.step(dt).steps(1));
     require(exhausted.status == PathStatus::budgetExceeded && exhausted.points.empty(),
             "preview quota never returns a partial schedule");
+    MovementController rejectedController(previewAgent.profile(), previewAgent.tracking);
+    require(rejectedController.setMotionPlan(*previewController.motionPlan()),
+            "recovery keeps the retained plan");
+    auto observed = initial();
+    observed.position = {0, 1, 0};
+    observed.velocity = {1, 0, 0};
+    const auto recoverySettings = NavigationMotionScheduleSettings{}.step(dt).offset(offset);
+    const auto beforeRejection =
+        buildMotionSchedule(rejectedController, observed, recoverySettings);
+    require(beforeRejection.status == PathStatus::success, "moving recovery preview");
+    auto recoveryTable = std::make_shared<NavigationReservations>();
+    require(recoveryTable->advance(1, 0) == ReservationStatus::success, "recovery clock");
+    const std::array oldOccupancy{NavigationTimedPoint{start + offset, 0},
+                                  NavigationTimedPoint{start + offset, 10}};
+    require(recoveryTable->reserve(1, 1, .6F, oldOccupancy).status == ReservationStatus::success,
+            "retain old occupancy before admitting recovery");
+    const auto recoveryBinding =
+        NavigationReservationExecution{}.source(recoveryTable).owner(1, 1).body(.5F, offset);
+    const auto beforeProgress = rejectedController.progress();
+    for (int attempt = 0; attempt < 3; ++attempt) {
+        const auto rejected =
+            executeReservedMovement(rejectedController, recoveryBinding, observed, dt);
+        require(!rejected.movement.valid
+                    && rejected.reservation.status == ReservationStatus::conflict,
+                "incompatible observed pose is rejected");
+        const auto afterProgress = rejectedController.progress();
+        require(afterProgress.status == beforeProgress.status
+                    && afterProgress.secondsWithoutProgress == beforeProgress.secondsWithoutProgress
+                    && afterProgress.referenceRemainingDistance
+                           == beforeProgress.referenceRemainingDistance
+                    && afterProgress.pathPointIndex == beforeProgress.pathPointIndex,
+                "rejected reservation step must not advance controller progress");
+    }
+    const auto afterRejection = buildMotionSchedule(rejectedController, observed, recoverySettings);
+    require(afterRejection.status == PathStatus::success
+                && afterRejection.points.size() == beforeRejection.points.size(),
+            "rejected steps preserve the recovery rollout");
+    for (std::size_t i = 0; i < beforeRejection.points.size(); ++i)
+        require(afterRejection.points[i].position == beforeRejection.points[i].position
+                    && afterRejection.points[i].seconds == beforeRejection.points[i].seconds,
+                "rejected steps preserve ordered follower and trajectory cursors");
+    require(recoveryTable->reserve(1, 1, .6F, afterRejection.points).status
+                == ReservationStatus::success,
+            "admit recovery without changing observed momentum");
+    const auto recovered =
+        executeReservedMovement(rejectedController, recoveryBinding, observed, dt);
+    require(recovered.movement.valid && !recovered.waiting
+                && observed.position + recovered.movement.desiredVelocity * dt + offset
+                       == afterRejection.points[1].position,
+            "compatible replacement resumes the physical command without resetting velocity");
     std::cout << "physical_schedule_steps=" << preview.steps << '\n';
     std::vector<MovementCommand> commands;
     std::vector<NavigationTimedPoint> points{{start + offset, 0}};

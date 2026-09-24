@@ -1791,3 +1791,10 @@ Le croisement à deux agents passe dans les deux sens, sans supprimer l’attent
 ni le freinage. Les contrôles temporels séparés et les refus sont conservés ;
 la campagne interrompue n’est pas transformée en succès.
 [Preuves et limites](test/benchmarks/reports/physical-reservations-20260924/README.md).
+
+Le diagnostic de récupération révèle ensuite qu’un pas refusé consommait le
+suivi interne sans déplacement physique. Une transaction locale sans copie de
+chemin restaure désormais curseurs et progrès. La régression échoue avant le
+correctif et vérifie une reprise avec vitesse observée conservée. Les 11 contrats
+concernés, Java et trois comparatifs contrôlés passent. La récupération du groupe
+reste ouverte ; [preuves](test/benchmarks/reports/reservation-rollback-20260924/README.md).

@@ -1,0 +1,12 @@
+{
+  "base": "cf62872ac1d2497045a35c5beeaa492f744f226d",
+  "source_sha256_utf8_lf": {
+    "native/include/beyond_the_stars/motion/control/movement_controller.h": "aa2ca93c3185ecf2ee0da5d75c62af77a68dc1f7e112196ceeccafd9978ce88e",
+    "native/include/beyond_the_stars/motion/control/navigation_reservation_execution.h": "faa0f06475d54df02f9f2d516bc93a8fa7d48ad77df572a26daa8297258bf6ad",
+    "native/include/beyond_the_stars/motion/following/navigation_path_follower.h": "1fc824de29473a7d46a0d0c4580235a99b45f358e4b1721868fdc208216798bf",
+    "native/src/motion/control/navigation_reserved_movement.cpp": "3f7eb938d473d3eb1687551934e1cc504e141ba38dc1bf937a5d68d64f26017b",
+    "native/tests/reservation_execution_tests.cpp": "3eeec6c851d3409d4b01d9b29b8cc591a1605e4366bc3d4299f3ae445a4b4858",
+    "native/internal/beyond_the_stars/motion/control/controller_step_transaction.h": "b5fdefb398c72d17575341b084f756f23c122ebe8c35355e7d9277c22f380878"
+  },
+  "platform": "Windows ARM64, Release, LLVM/MinGW 20260826"
+}

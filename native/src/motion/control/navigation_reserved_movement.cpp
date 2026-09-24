@@ -1,3 +1,4 @@
+#include <beyond_the_stars/motion/control/controller_step_transaction.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -47,6 +48,7 @@ NavigationReservedMovement executeReservedMovement(MovementController& controlle
         || plan->segmentCount() != 1 || plan->departure(0))
         return result;
     const double seconds = execution.table->info().seconds;
+    motion_detail::ControllerStepTransaction transaction(controller);
     const auto wait = stationaryWait(controller, execution, state, deltaTime, seconds);
     auto movement = wait ? *wait : controller.update(state, deltaTime);
     if (!movement.valid)
@@ -66,6 +68,7 @@ NavigationReservedMovement executeReservedMovement(MovementController& controlle
         movement.reachedPathEnd = false;
     result.movement = movement;
     result.waiting = wait.has_value();
+    transaction.commit();
     return result;
 }
 } // namespace beyond_the_stars

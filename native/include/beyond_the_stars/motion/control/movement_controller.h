@@ -107,6 +107,7 @@ public:
     }
 
 private:
+    friend class motion_detail::ControllerStepTransaction;
     friend NavigationMotionSchedule buildMotionSchedule(const MovementController&,
                                                         const MovementState&,
                                                         const NavigationMotionScheduleSettings&);

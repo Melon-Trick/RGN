@@ -106,3 +106,8 @@ passent. Les six routes Recast indisponibles et les autres limites restent
 explicites. Prochaine action : récupération coordonnée et exécuteurs d’actions,
 puis intégration fine des services incrémentaux/flow fields et formations/CBS.
 [Preuves](test/benchmarks/reports/physical-reservations-20260924/README.md).
+
+Correction suivante : un pas réservé refusé restaure les curseurs et la
+progression sans allocation. Régression avant/après, 11 contrats, Java et trois
+comparatifs acceptés ; la reprise automatique du groupe reste à implémenter.
+[Preuves](test/benchmarks/reports/reservation-rollback-20260924/README.md).

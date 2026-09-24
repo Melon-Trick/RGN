@@ -4616,3 +4616,9 @@ et modèles dynamiques. Un changement de terrain invalide la simulation ; aucun
 recalage implicite ne prétend certifier les nouveaux obstacles.
 [Contrat](docs/navigation_coordination.md#horaires-physiques--abi-180),
 [preuves](test/benchmarks/reports/physical-reservations-20260924/README.md).
+
+La préparation d’un pas réservé est transactionnelle : ne confirmer les curseurs
+et le moniteur de progression qu’après l’admission temporelle. Le checkpoint ne
+contient que l’état mutable du suivi, jamais les données du chemin. Cette garantie
+locale prépare la reprise ; elle ne rend pas toute une image multi-agents
+transactionnelle. [Régression](test/benchmarks/reports/reservation-rollback-20260924/README.md).

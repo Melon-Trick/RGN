@@ -51,6 +51,7 @@ struct NavigationReservedMovement {
 };
 /// Shared Engine/host/Studio execution of a reserved controller step. On rejection no movement
 /// is authorized; the caller must keep the physical occupancy and recover before resuming.
+/// Rejected proposals preserve the controller's cursors/progress without copying its route.
 [[nodiscard]] NavigationReservedMovement
 executeReservedMovement(MovementController& controller,
                         const NavigationReservationExecution& execution,
