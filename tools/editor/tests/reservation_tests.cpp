@@ -34,16 +34,16 @@ int main(int argc, char** argv) {
         document.actors[1].dynamics.forward = {0, -1, 0};
         document.reservationsEnabled = true;
         document.reservationDelaySteps = 600;
-        document.reservationPreview.steps(3000).hold(2);
+        document.reservationRecovery.steps(3000).hold(2);
         const std::filesystem::path output(argv[2]);
         std::filesystem::create_directories(output);
         const auto snapshot = document.snapshot();
         require(snapshot.reservationsEnabled && snapshot.reservationDelaySteps == 600
-                    && snapshot.reservationPreview.maximumSteps == 3000,
+                    && snapshot.reservationRecovery.maximumSteps == 3000,
                 "worker snapshot retains reservation configuration");
         bts_editor::saveDocument(document, output / "crossing.json");
         document = bts_editor::loadDocument(output / "crossing.json");
-        require(document.reservationsEnabled && document.reservationPreview.goalHoldSeconds == 2,
+        require(document.reservationsEnabled && document.reservationRecovery.goalHoldSeconds == 2,
                 "reservation persistence round trip");
         for (int direction = 0; direction < 2; ++direction) {
             bts_editor::Runner runner;
@@ -93,6 +93,51 @@ int main(int argc, char** argv) {
                 std::swap(actor.start, actor.goal);
             ++document.revision;
         }
+        // Explicit recovery while both bodies are already moving must replace the whole
+        // group through the same native preview, preserving historical timeline snapshots.
+        for (const bool automatic : {true, false}) {
+            document.reservationAutomaticRecovery = automatic;
+            document.actors[0].start = {-8, -4, 0};
+            document.actors[0].goal = {8, -4, 0};
+            document.actors[1].start = {-8, 4, 0};
+            document.actors[1].goal = {8, 4, 0};
+            ++document.revision;
+            bts_editor::Runner runner;
+            require(runner.rebuild(document) && !runner.report().failed(), "recovery lanes build");
+            for (int i = 0; i < 20; ++i)
+                require(runner.step(document), "moving recovery group");
+            const auto before = runner.actors()[0].velocity;
+            require(before.length() > 0, "recovery with nonzero momentum");
+            const auto historical = runner.timeline().frames().back().actors[0].route;
+            runner.requestReservationRecovery();
+            require(runner.step(document), "explicit group recovery at a frame boundary");
+            require(runner.reservationRecoveryAttempts == 1
+                        && runner.reservationRecoverySuccesses == 1,
+                    "one shared group recovery");
+            require(runner.actors()[0].velocity.length() > 0, "recovery preserves momentum");
+            require(historical != runner.timeline().frames().back().actors[0].route,
+                    "new schedules get their own timeline revision");
+            bts_editor::saveRunReport(
+                document,
+                runner,
+                output / (automatic ? "recovered-start.json" : "manual-start.json"),
+                true);
+            for (int i = 0; i < 3000 && !runner.actors()[0].arrived; ++i)
+                require(runner.step(document), "recovered Studio execution");
+            require(std::ranges::all_of(runner.actors(),
+                                        [](const auto& actor) { return actor.arrived; }),
+                    "recovered group reaches rest");
+            bts_editor::saveRunReport(
+                document,
+                runner,
+                output / (automatic ? "recovered.json" : "recovery-disabled.json"),
+                true);
+        }
+        document.reservationAutomaticRecovery = true;
+        document.actors[0].start = {-8, 0, 0};
+        document.actors[0].goal = {8, 0, 0};
+        document.actors[1].start = {0, -8, 0};
+        document.actors[1].goal = {0, 8, 0};
         document.reservationDelaySteps = 0;
         ++document.revision;
         bts_editor::Runner refused;

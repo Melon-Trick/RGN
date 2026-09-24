@@ -118,10 +118,17 @@ void saveRunReport(const Document& document,
         {"agents", nlohmann::json::array()}};
     const auto pointJson = [](Vec3 p) { return nlohmann::json::array({p.x, p.y, p.z}); };
     data["reservations"] = {{"enabled", document.reservationsEnabled},
-                            {"tracking_margin", document.reservationTrackingMargin},
-                            {"maximum_steps", document.reservationPreview.maximumSteps},
-                            {"goal_hold_seconds", document.reservationPreview.goalHoldSeconds},
+                            {"tracking_margin", document.reservationRecovery.trackingMargin},
+                            {"automatic_recovery", document.reservationAutomaticRecovery},
+                            {"maximum_agents", document.reservationRecovery.maximumAgents},
+                            {"maximum_points", document.reservationRecovery.maximumPoints},
+                            {"maximum_steps", document.reservationRecovery.maximumSteps},
+                            {"goal_hold_seconds", document.reservationRecovery.goalHoldSeconds},
                             {"maximum_delay_steps", document.reservationDelaySteps},
+                            {"recovery_attempts", runner.reservationRecoveryAttempts},
+                            {"recovery_successes", runner.reservationRecoverySuccesses},
+                            {"recovery_ms", runner.reservationRecoveryMs},
+                            {"recovery_seconds", runner.reservationRecoverySeconds},
                             {"agents", nlohmann::json::array()}};
     for (std::size_t i = 0; i < runner.actors().size(); ++i) {
         const auto& actor = runner.actors()[i];

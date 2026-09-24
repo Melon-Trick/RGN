@@ -1,7 +1,7 @@
 #pragma once
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
@@ -127,9 +127,9 @@ enum class InitialScene {
 };
 struct Document {
     bool reservationsEnabled{};
-    float reservationTrackingMargin{.05F};
+    bool reservationAutomaticRecovery{true};
     std::size_t reservationDelaySteps{100};
-    beyond_the_stars::NavigationMotionScheduleSettings reservationPreview;
+    beyond_the_stars::NavigationReservationRecoverySettings reservationRecovery;
     bool trafficEnabled{};
     float trafficPadding{1}, trafficPressure{2};
     double trafficInterval{.25};

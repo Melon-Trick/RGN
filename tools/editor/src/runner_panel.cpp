@@ -77,18 +77,27 @@ void drawRunnerControls(Application& app) {
     if (ImGui::TreeNode("Reservations temporelles")) {
         auto& document = app.document;
         bool changed = ImGui::Checkbox("Reserver les trajets", &document.reservationsEnabled);
-        changed |=
-            ImGui::SliderFloat("Marge de suivi (m)", &document.reservationTrackingMargin, 0, 1);
+        changed |= ImGui::Checkbox("Recaler le groupe", &document.reservationAutomaticRecovery);
+        if (ImGui::Button("Recaler maintenant"))
+            app.runner.requestReservationRecovery();
+        ImGui::Text("Recalages : %zu / %zu | %.2f ms",
+                    app.runner.reservationRecoverySuccesses,
+                    app.runner.reservationRecoveryAttempts,
+                    app.runner.reservationRecoveryMs);
+        changed |= ImGui::SliderFloat(
+            "Marge de suivi (m)", &document.reservationRecovery.trackingMargin, 0, 1);
         changed |= ImGui::InputDouble("Occupation a l'arrivee (s)",
-                                      &document.reservationPreview.goalHoldSeconds,
+                                      &document.reservationRecovery.goalHoldSeconds,
                                       1,
                                       10,
                                       "%.2f");
         const struct {
             const char* label;
             std::size_t* value;
-        } limits[]{{"Pas de prevision max", &document.reservationPreview.maximumSteps},
-                   {"Attente max (pas)", &document.reservationDelaySteps}};
+        } limits[]{{"Pas de prevision max", &document.reservationRecovery.maximumSteps},
+                   {"Attente max (pas)", &document.reservationDelaySteps},
+                   {"Agents reserves max", &document.reservationRecovery.maximumAgents},
+                   {"Points reserves max", &document.reservationRecovery.maximumPoints}};
         for (const auto& limit : limits) {
             auto value = static_cast<std::uint64_t>(*limit.value);
             if (ImGui::InputScalar(limit.label, ImGuiDataType_U64, &value)

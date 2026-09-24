@@ -1,14 +1,19 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <memory>
+#include <ratio>
+#include <utility>
+#include <vector>
 
 #include <bts_editor/actor_body.h>
 #include <bts_editor/document.h>
@@ -27,21 +32,91 @@ bool Runner::failReservation(std::size_t index, const char* code, const char* ex
     halted_ = true;
     return false;
 }
+bool Runner::recoverReservations(const Document& document, std::size_t trigger) {
+    ++reservationRecoveryAttempts;
+    reservationRecoverySeconds = seconds;
+    const auto started = std::chrono::steady_clock::now();
+    std::vector<NavigationReservationRecoveryAgent> group;
+    std::vector<std::size_t> indices;
+    group.reserve(actors_.size());
+    indices.reserve(actors_.size());
+    for (std::size_t i = 0; i < actors_.size(); ++i) {
+        const auto& actor = actors_[i];
+        if (!actor.reservation)
+            continue;
+        if (actor.actions || actor.model)
+            return failReservation(
+                i, "reservation_executor_unsupported", "Reservation : executant dynamique requis");
+        group.push_back({actor.runnable && !actor.arrived ? &actor.controller : nullptr,
+                         *actor.reservation,
+                         actor.observedMovement()});
+        indices.push_back(i);
+    }
+    auto config = document.reservationRecovery;
+    config.step(timeStep);
+    auto recovered = recoverMotionReservations(*reservations_, group, config);
+    reservationRecoveryMs =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started)
+            .count();
+    if (recovered.status != PathStatus::success) {
+        const auto failed =
+            recovered.failedAgent < indices.size() ? indices[recovered.failedAgent] : trigger;
+        actors_[failed].reservationResult = recovered.conflict;
+        return failReservation(failed, "reservation_recovery_failed", "Recalage du groupe refuse");
+    }
+    for (std::size_t i = 0; i < indices.size(); ++i) {
+        auto& actor = actors_[indices[i]];
+        actor.reservedPoints = std::move(recovered.schedules[i].points);
+        actor.reservationResult = recovered.conflict;
+        ++actor.routeRevision;
+    }
+    ++reservationRecoverySuccesses;
+    return true;
+}
 bool Runner::maintainReservations(const Document& document) {
     if (!reservations_)
         return true;
     if (reservations_->advance(1, seconds) != ReservationStatus::success)
         return false;
+    if (reservationRecoveryRequested_) {
+        reservationRecoveryRequested_ = false;
+        const auto first = std::ranges::find_if(
+            actors_, [](const auto& actor) { return actor.reservation.has_value(); });
+        if (first != actors_.end()
+            && !recoverReservations(document, static_cast<std::size_t>(first - actors_.begin())))
+            return false;
+    }
+    // Reconcile the entire group before advancing any controller. A lost allocation or an
+    // observed pose outside its tube cannot be repaired by moving just that body in isolation.
+    for (std::size_t i = 0; i < actors_.size(); ++i) {
+        const auto& actor = actors_[i];
+        if (!actor.reservation)
+            continue;
+        const auto sample = reservations_->sample(1, i + 1, seconds);
+        const float margin = sample.radius - actor.reservation->radius;
+        if (sample.status != ReservationStatus::success || margin < 0
+            || (sample.position - actor.position - actor.reservation->centerOffset).length()
+                   > margin) {
+            if (!document.reservationAutomaticRecovery)
+                return failReservation(i, "reservation_recovery_disabled", "Recalage desactive");
+            if (!recoverReservations(document, i))
+                return false;
+            break;
+        }
+    }
     for (std::size_t i = 0; i < actors_.size(); ++i) {
         auto& actor = actors_[i];
         if (!actor.reservation || (!actor.arrived && actor.runnable))
             continue;
-        const double end = seconds + document.reservationPreview.goalHoldSeconds;
+        const double end = seconds + document.reservationRecovery.goalHoldSeconds;
         const auto position = actor.position + actor.reservation->centerOffset;
         const std::array hold{NavigationTimedPoint{position, seconds},
                               NavigationTimedPoint{position, end}};
         actor.reservationResult = reservations_->reserve(
-            1, i + 1, actor.reservation->radius + document.reservationTrackingMargin, hold);
+            1,
+            i + 1,
+            actor.reservation->radius + document.reservationRecovery.trackingMargin,
+            hold);
         if (actor.reservationResult.status != ReservationStatus::success)
             return failReservation(i, "reservation_occupied_goal", "Destination encore occupee");
         actor.reservedPoints.assign(hold.begin(), hold.end());
@@ -55,17 +130,21 @@ bool Runner::reserveLeg(std::size_t index, const Document& document) {
     if (actor.actions || actor.model || actor.velocity != Vec3{} || actor.acceleration != Vec3{})
         return failReservation(
             index, "reservation_executor_unsupported", "Reservation : executant dynamique requis");
-    auto config = document.reservationPreview;
-    config.start(seconds).step(timeStep).offset(actor.reservation->centerOffset);
+    auto config = NavigationMotionScheduleSettings{}
+                      .steps(document.reservationRecovery.maximumSteps)
+                      .hold(document.reservationRecovery.goalHoldSeconds)
+                      .start(seconds)
+                      .step(timeStep)
+                      .offset(actor.reservation->centerOffset);
     const auto preview = buildMotionSchedule(actor.controller, actor.observedMovement(), config);
     if (preview.status != PathStatus::success)
         return failReservation(
             index, "reservation_preview_failed", "Horaire physique non disponible");
-    const auto schedule =
-        reservations_->schedule(1,
-                                index + 1,
-                                actor.reservation->radius + document.reservationTrackingMargin,
-                                preview.points);
+    const auto schedule = reservations_->schedule(1,
+                                                  index + 1,
+                                                  actor.reservation->radius
+                                                      + document.reservationRecovery.trackingMargin,
+                                                  preview.points);
     actor.reservationResult = schedule.conflict;
     if (schedule.conflict.status != ReservationStatus::success)
         return failReservation(index, "reservation_schedule_failed", "Aucun creneau reserve");
@@ -76,21 +155,25 @@ bool Runner::reserveLeg(std::size_t index, const Document& document) {
 }
 bool Runner::prepareReservations(const Document& document) {
     reservations_.reset();
+    reservationRecoveryRequested_ = false;
+    reservationRecoveryAttempts = reservationRecoverySuccesses = 0;
+    reservationRecoveryMs = reservationRecoverySeconds = 0;
     if (!document.reservationsEnabled)
         return true;
-    if (!document.reservationPreview.valid() || !std::isfinite(document.reservationTrackingMargin)
-        || document.reservationTrackingMargin < 0)
+    if (!document.reservationRecovery.valid())
         return false;
     auto settings = NavigationReservationSettings{}
+                        .agents(document.reservationRecovery.maximumAgents)
+                        .points(document.reservationRecovery.maximumPoints)
                         .delayStep(static_cast<double>(timeStep))
                         .delaySteps(document.reservationDelaySteps);
     reservations_ = std::make_shared<NavigationReservations>(settings);
     if (reservations_->advance(1, seconds) != ReservationStatus::success)
         return false;
     const double horizon = seconds
-                           + static_cast<double>(document.reservationPreview.maximumSteps)
+                           + static_cast<double>(document.reservationRecovery.maximumSteps)
                                  * static_cast<double>(timeStep)
-                           + document.reservationPreview.goalHoldSeconds;
+                           + document.reservationRecovery.goalHoldSeconds;
     if (!std::isfinite(horizon) || horizon <= seconds)
         return false;
     // Occupy every enabled starting body before replacing waits with planned motion. A later
@@ -112,8 +195,8 @@ bool Runner::prepareReservations(const Document& document) {
                                 .body(radius, offset);
         const std::array wait{NavigationTimedPoint{actor.position + offset, seconds},
                               NavigationTimedPoint{actor.position + offset, horizon}};
-        const auto result =
-            reservations_->reserve(1, i + 1, radius + document.reservationTrackingMargin, wait);
+        const auto result = reservations_->reserve(
+            1, i + 1, radius + document.reservationRecovery.trackingMargin, wait);
         actor.reservationResult = result;
         if (result.status != ReservationStatus::success)
             return failReservation(

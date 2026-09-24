@@ -38,11 +38,17 @@ def render(initial, executed, output, environment):
         times = np.arange(1, len(trail)) * dt
         speed = np.linalg.norm(np.diff(trail, axis=0), axis=1) / dt
         speed_axis.plot(times, speed, color=color, lw=2, label=f"Agent {index + 1}")
-    map_axis.set(xlabel="X (m)", ylabel="Y (m)", title="Croisement réservé")
+    map_axis.set(xlabel="X (m)", ylabel="Y (m)", title="Trajets réservés")
     map_axis.set_aspect("equal", adjustable="datalim")
     speed_axis.set(xlabel="Temps simulé (s)", ylabel="Vitesse observée (m/s)",
                    title="Attente, déplacement, freinage", ylim=(0, None))
     speed_axis.legend(frameon=False)
+    recovery = actual["reservations"].get("recovery_successes", 0)
+    if recovery:
+        latest = actual["reservations"]["recovery_seconds"]
+        speed_axis.axvline(latest, color=ink, lw=1, ls="--")
+        speed_axis.annotate("Recalage", (latest, speed_axis.get_ylim()[1]),
+                            xytext=(5, -14), textcoords="offset points", color=ink)
     for axis in (map_axis, speed_axis):
         axis.grid(alpha=.2)
     fig.text(.07, .93, "Studio · horaires exécutés", fontsize=23, color=ink, weight="bold")
@@ -54,8 +60,10 @@ def render(initial, executed, output, environment):
         Line2D([], [], color="#536777", marker="o", ls="", label="Rond : départ"),
         Line2D([], [], color="#536777", marker="*", ls="", label="Étoile : arrivée")],
         loc="lower center", bbox_to_anchor=(.5, .085), ncol=2, frameon=False)
+    recovery_label = (f" · {recovery} recalage(s) · dernier {actual['reservations']['recovery_ms']:.2f} ms"
+                      if recovery else "")
     fig.text(.07, .025, f"Construction {actual['build_ms']:.2f} ms · "
-             f"Dernier pas {actual['last_step_ms']:.3f} ms", color=ink, fontsize=11)
+             f"Dernier pas {actual['last_step_ms']:.3f} ms{recovery_label}", color=ink, fontsize=11)
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=150, facecolor=background)
     plt.close(fig)

@@ -9,7 +9,12 @@ Chronologie → **Réservations temporelles** active séparément les horaires d
 contrôleur, les attentes et l’arrêt complet. Réglages, rapports et calque
 **Réservations** suivent le même runner GUI/headless ; la chronologie conserve
 les horaires des anciens trajets. Les actions et modèles dynamiques sont encore
-refusés dans ce mode. Le recalcul coordonné des routes actives reste ouvert.
+refusés dans ce mode. **Recaler le groupe** active la reprise d'un horaire absent
+ou d'une observation hors marge ; **Recaler maintenant** la demande au prochain
+pas, en conservant vitesse et accélération. Le résultat est atomique pour le
+groupe ; un conflit conserve les horaires précédents et interrompt le runner.
+Compteurs, temps de calcul et instant simulé sont exportés. La récupération par
+freinage/replanification et les mutations du terrain restent à raccorder.
 [Contrat et configuration](../../docs/navigation_coordination.md#horaires-physiques--abi-180).
 
 La popup agent expose **Courbe** et **Optimiseur** : Hermite, Catmull–Rom

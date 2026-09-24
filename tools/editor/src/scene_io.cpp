@@ -140,16 +140,20 @@ Document loadDocument(const std::filesystem::path& path) {
     if (data.contains("reservations")) {
         const auto& reservations = data.at("reservations");
         result.reservationsEnabled = reservations.value("enabled", false);
-        result.reservationTrackingMargin =
-            reservations.value("tracking_margin", result.reservationTrackingMargin);
+        result.reservationAutomaticRecovery = reservations.value("automatic_recovery", true);
+        result.reservationRecovery.maximumAgents =
+            reservations.value("maximum_agents", result.reservationRecovery.maximumAgents);
+        result.reservationRecovery.maximumPoints =
+            reservations.value("maximum_points", result.reservationRecovery.maximumPoints);
+        result.reservationRecovery.trackingMargin =
+            reservations.value("tracking_margin", result.reservationRecovery.trackingMargin);
         result.reservationDelaySteps =
             reservations.value("maximum_delay_steps", result.reservationDelaySteps);
-        result.reservationPreview.maximumSteps =
-            reservations.value("maximum_steps", result.reservationPreview.maximumSteps);
-        result.reservationPreview.goalHoldSeconds =
-            reservations.value("goal_hold_seconds", result.reservationPreview.goalHoldSeconds);
-        if (!result.reservationPreview.valid() || !std::isfinite(result.reservationTrackingMargin)
-            || result.reservationTrackingMargin < 0
+        result.reservationRecovery.maximumSteps =
+            reservations.value("maximum_steps", result.reservationRecovery.maximumSteps);
+        result.reservationRecovery.goalHoldSeconds =
+            reservations.value("goal_hold_seconds", result.reservationRecovery.goalHoldSeconds);
+        if (!result.reservationRecovery.valid()
             || result.reservationDelaySteps == std::numeric_limits<std::size_t>::max())
             throw std::runtime_error("Configuration de reservations invalide");
     }
@@ -281,10 +285,13 @@ Json documentJson(const Document& document) {
                        {"interval_seconds", document.trafficInterval},
                        {"settings", document.trafficSettings}};
     data["reservations"] = {{"enabled", document.reservationsEnabled},
-                            {"tracking_margin", document.reservationTrackingMargin},
+                            {"tracking_margin", document.reservationRecovery.trackingMargin},
+                            {"automatic_recovery", document.reservationAutomaticRecovery},
+                            {"maximum_agents", document.reservationRecovery.maximumAgents},
+                            {"maximum_points", document.reservationRecovery.maximumPoints},
                             {"maximum_delay_steps", document.reservationDelaySteps},
-                            {"maximum_steps", document.reservationPreview.maximumSteps},
-                            {"goal_hold_seconds", document.reservationPreview.goalHoldSeconds}};
+                            {"maximum_steps", document.reservationRecovery.maximumSteps},
+                            {"goal_hold_seconds", document.reservationRecovery.goalHoldSeconds}};
     data["inspection"] = {{"maximum_primitives", document.inspection.maximumPrimitives},
                           {"maximum_work_items", document.inspection.maximumWorkItems},
                           {"maximum_scratch_bytes", document.inspection.maximumScratchBytes}};

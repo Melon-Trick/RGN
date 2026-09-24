@@ -73,6 +73,10 @@ public:
     bool rebuild(const Document& document);
     bool reset(const Document& document);
     bool step(const Document& document);
+    /// Queue a group preview at the next fixed-step boundary, without editing the scene.
+    void requestReservationRecovery() noexcept {
+        reservationRecoveryRequested_ = true;
+    }
     [[nodiscard]] bool current(const Document& document) const;
     [[nodiscard]] const RunReport& report() const {
         return report_;
@@ -104,15 +108,19 @@ public:
                         : std::vector<beyond_the_stars::NavigationCongestionObservation>{};
     }
     std::size_t trafficCollections{};
+    std::size_t reservationRecoveryAttempts{}, reservationRecoverySuccesses{};
+    double reservationRecoveryMs{}, reservationRecoverySeconds{};
     float minimumSeparation{std::numeric_limits<float>::infinity()};
     std::size_t blockedSteps{};
     std::string message;
 
 private:
     std::shared_ptr<beyond_the_stars::NavigationReservations> reservations_;
+    bool reservationRecoveryRequested_{};
     bool prepareReservations(const Document& document);
     bool reserveLeg(std::size_t index, const Document& document);
     bool maintainReservations(const Document& document);
+    bool recoverReservations(const Document& document, std::size_t trigger);
     bool failReservation(std::size_t index, const char* code, const char* explanation);
     std::shared_ptr<beyond_the_stars::NavigationCongestion> traffic_;
     double nextTrafficCollection_{};

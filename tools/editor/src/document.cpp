@@ -66,9 +66,9 @@ Document Document::snapshot() const {
     copy.voxelSize = voxelSize;
     copy.trafficEnabled = trafficEnabled;
     copy.reservationsEnabled = reservationsEnabled;
-    copy.reservationTrackingMargin = reservationTrackingMargin;
+    copy.reservationAutomaticRecovery = reservationAutomaticRecovery;
     copy.reservationDelaySteps = reservationDelaySteps;
-    copy.reservationPreview = reservationPreview;
+    copy.reservationRecovery = reservationRecovery;
     copy.trafficPadding = trafficPadding;
     copy.trafficPressure = trafficPressure;
     copy.trafficInterval = trafficInterval;

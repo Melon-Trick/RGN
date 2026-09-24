@@ -8,6 +8,7 @@
 #include <random>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -83,12 +84,19 @@ void timelineContracts() {
     require(timeline.frames().empty() && !timeline.truncated(),
             "reset must discard the old timeline");
 }
-void finish(Runner& runner, const Document& document, std::size_t maximumSteps = 1800) {
+void finish(Runner& runner,
+            const Document& document,
+            std::size_t maximumSteps = 1800,
+            bool recover = false) {
     for (std::size_t step = 0; step < maximumSteps && !runner.report().failed()
                                && runner.report().navigation() == RunVerdict::running;
-         ++step)
+         ++step) {
+        if (recover && step == 10) {
+            runner.requestReservationRecovery();
+        }
         if (!runner.step(document))
             break;
+    }
     runner.finishReport();
 }
 void runnerContracts(const std::filesystem::path& output) {
@@ -200,7 +208,8 @@ void runnerContracts(const std::filesystem::path& output) {
 }
 void corpusContracts(const std::filesystem::path& corpus,
                      const std::filesystem::path& output,
-                     bool reservations) {
+                     bool reservations,
+                     bool recover) {
     auto document = loadDocument(corpus);
     Runner runner;
     require(runner.rebuild(document), "external initial build");
@@ -237,7 +246,13 @@ void corpusContracts(const std::filesystem::path& corpus,
                         static_cast<std::size_t>(std::ceil(reserved[reserved.size() - 2].seconds
                                                            / static_cast<double>(Runner::timeStep)))
                         + 1;
-                finish(runner, document, maximumSteps);
+                finish(runner, document, maximumSteps, recover);
+                if (recover && runner.actors().front().runnable && maximumSteps > 10) {
+                    require(runner.reservationRecoverySuccesses == 1,
+                            "external moving path must recover its allocation");
+                    require(runner.report().navigation() == RunVerdict::succeeded,
+                            "every recovered external path must arrive");
+                }
                 succeeded += runner.report().navigation() == RunVerdict::succeeded ? 1 : 0;
                 const auto name = "recast-" + std::to_string(pair) + "-" + std::to_string(phase)
                                   + "-" + std::to_string(direction);
@@ -271,7 +286,8 @@ int main(int argc, char* argv[]) {
         editor_tests::actionContracts(output);
         timelineContracts();
         runnerContracts(output);
-        corpusContracts(argv[1], output, argc == 4);
+        corpusContracts(
+            argv[1], output, argc == 4, argc == 4 && std::string_view(argv[3]) == "recovery");
         std::cout << "Run report contracts passed\n";
         return EXIT_SUCCESS;
     } catch (const std::exception& error) {
