@@ -1798,3 +1798,22 @@ chemin restaure désormais curseurs et progrès. La régression échoue avant le
 correctif et vérifie une reprise avec vitesse observée conservée. Les 11 contrats
 concernés, Java et trois comparatifs contrôlés passent. La récupération du groupe
 reste ouverte ; [preuves](test/benchmarks/reports/reservation-rollback-20260924/README.md).
+
+### PLAN-001 — recalage atomique des observations, ABI 1.81, 24 septembre 2026
+
+`recoverMotionReservations` prévoit le groupe complet depuis les poses, vitesses
+et accélérations observées avant `reserveAll`. Engine expose cette opération en
+C++/C/Java avec les mêmes limites chaînées ; les contrôleurs refusés par la garde
+de réservation sont conservés et reprennent seulement après admission. Les
+requêtes asynchrones non consommées, plans périmés, doublons, actions et
+observations incompatibles sont refusés. Les owners absents du groupe restent
+réservés ; les plafonds ne sont pas contournés par un changement d'horaire.
+
+Studio consomme la même primitive avant ses pas : automatisme désactivable,
+demande explicite, plafonds et persistance, compteurs/temps/instant dans le
+rapport, conservation des anciennes versions dans la timeline. La reprise est
+cinématique et ne résout pas un conflit par un arrêt instantané. Freinage de
+récupération, replans après mutation, actions et modèles physiques restent
+ouverts, ainsi que les intégrations incrémentales/flow fields, formations/CBS et
+GPU. Aucun ticket n'est clos par ce lot.
+[Preuves](test/benchmarks/reports/coordinated-recovery-20260924/README.md).

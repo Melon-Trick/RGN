@@ -252,8 +252,9 @@ exportent les points temporisés, les rayons et le premier conflit.
 
 Limites encore actives : l’allocation Studio est prioritaire, pas CBS ; actions,
 modèles physiques externes et `noLocomotion` ne disposent pas encore de cet
-exécuteur réservé. Le recalage coordonné après déviation/mutation et le freinage
-de récupération après refus restent à raccorder. Un corps arrivé reste occupé :
+exécuteur réservé. Le recalage depuis une observation déviée est disponible avec l’ABI 1.81.
+La reconstruction après mutation et le freinage de récupération après un conflit
+restent à raccorder. Un corps arrivé reste occupé :
 Studio renouvelle son attente et refuse une future collision avec cette cible.
 L’hôte doit faire de même au-delà du dwell publié. Sérialiser publication,
 avance de l’horloge, mises à jour et application des commandes.
@@ -263,6 +264,60 @@ prévision via FFM. Studio couvre le croisement avec attente et le corpus Recast
 dans les deux sens et après édition. Le test historique conserve sa limite de
 30 secondes ; le nouveau rejeu réservé exige l’arrivée dans la durée physique
 annoncée par la prévision, sans prolongation arbitraire.
+
+### Recalage atomique du groupe (ABI 1.81)
+
+Après un refus du contrôle de réservation, Engine conserve les curseurs du
+contrôleur. Fournir les positions, vitesses et accélérations effectivement
+observées, à l’heure de la table. La reprise ne remet aucun corps au repos et
+ne décale pas artificiellement un agent déjà en mouvement.
+
+```cpp
+std::array observations{
+    NavigationReservationObservation{first, firstObserved},
+    NavigationReservationObservation{second, secondObserved}};
+auto result = engine.recoverReservations(*reservations, observations,
+    NavigationReservationRecoverySettings{}.step(dt).margin(.05F)
+        .steps(4096).hold(2).agents(64).points(65536));
+// Exécuter uniquement après result.status == PathStatus::success.
+```
+
+```java
+var result = engine.recoverReservations(reservations, List.of(
+        new NavigationReservationObservation(first, firstObserved),
+        new NavigationReservationObservation(second, secondObserved)),
+    s -> s.step(dt).margin(.05F).steps(4096).hold(2).agents(64).points(65536));
+// Exécuter uniquement après result.status() == PathResultStatus.SUCCESS.
+```
+
+`recoverMotionReservations` est le contrat natif partagé par Engine et Studio.
+Il prévoit tous les trajets, puis publie avec `reserveAll`. Les agents absents du
+groupe restent des obstacles temporels. Un quota, un conflit, une route périmée
+ou un agent non pris en charge conserve les anciens horaires. Le résultat peut
+contenir des prévisions diagnostiques en cas de refus : elles ne sont pas
+publiées. `failedAgent` indique l’index de l’observation fautive, ou la sentinelle
+maximale (`-1` en Java) pour un résultat global. Les corps inactifs sont acceptés
+uniquement à vitesse et accélération nulles et reçoivent une occupation fixe.
+
+Les buffers de `bts_navigation_engine_recover_reservations` doivent accueillir
+`agent_count` horaires et `maximum_points` points avant l’appel. Cette opération
+mutante ne suit pas un protocole de lecture en deux appels. Les plafonds de
+prévision s’ajoutent aux plafonds de la table, sans les contourner. Une requête
+asynchrone Engine en attente de consommation empêche le recalage de cet agent.
+
+Studio vérifie les positions avant chaque pas. **Recaler le groupe** active la
+reprise automatique d’une allocation absente/expirée ou d’une position hors de
+sa marge. **Recaler maintenant** demande le même traitement au prochain pas,
+même avec l’automatisme désactivé. Les compteurs et le temps du dernier recalage
+sont affichés et exportés ; la chronologie conserve les anciens horaires.
+Les plafonds, la marge et l’automatisme sont sauvegardés dans la scène. Studio
+utilise son pas fixe de 1/60 s pour la prévision et l’exécution.
+
+La publication certifie l’admission géométrique des prévisions cinématiques,
+pas une récupération physique universelle. Un conflit ne déclenche pas encore
+une manœuvre de freinage/replanification. Les actions, modèles dynamiques et
+routes mutées restent explicitement hors de ce contrat. L’hôte sérialise les
+observations, la table, le monde et l’application des commandes.
 
 ### Autres consommateurs
 

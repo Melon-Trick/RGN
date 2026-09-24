@@ -4622,3 +4622,23 @@ et le moniteur de progression qu’après l’admission temporelle. Le checkpoin
 contient que l’état mutable du suivi, jamais les données du chemin. Cette garantie
 locale prépare la reprise ; elle ne rend pas toute une image multi-agents
 transactionnelle. [Régression](test/benchmarks/reports/reservation-rollback-20260924/README.md).
+
+### PLAN-001 — reprise des horaires depuis le monde observé, ABI 1.81
+
+Séparer trois phases : observations au même instant, prévision bornée du groupe,
+puis publication atomique. Le contrôleur courant est copié pour la prévision ;
+le pas rejeté a déjà restauré sa progression. Après admission, conserver sa
+vitesse et son accélération observées. Un corps arrêté peut publier une attente,
+mais un corps mobile ne peut pas être figé pour contourner un conflit.
+
+Réutiliser cette orchestration native dans Engine et Studio, avec les mêmes
+configurations C++/C/Java. Refuser avant publication tout buffer C insuffisant ;
+une opération mutante n'autorise pas une première exécution pour connaître la
+taille. Le caller sérialise la table, le monde et les commandes physiques.
+Les prévisions retournées après refus servent au diagnostic uniquement.
+
+Le runner observe une déviation avant d'avancer le premier agent et conserve
+les révisions de la timeline après succès. Les replans de terrain, séquences
+d'actions et manœuvres de freinage nécessitent encore leurs contrats propres ;
+ne pas assimiler l'admission de tubes cinématiques à une garantie physique de
+ces scénarios. [Preuves](test/benchmarks/reports/coordinated-recovery-20260924/README.md).
