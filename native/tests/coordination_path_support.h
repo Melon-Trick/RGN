@@ -52,7 +52,58 @@ inline void verifyReservationExecution(beyond_the_stars::NavigationEngine& engin
         || actual.movement.desiredAcceleration != reference.movement.desiredAcceleration
         || engine.reservationExecutionStatus(agent)->status != ReservationStatus::success)
         throw std::runtime_error("reservation gate changes external controller motion");
-    std::cout << "reservation_gate=accepted\n";
+    state.position += actual.movement.desiredVelocity * dt;
+    state.velocity = actual.movement.desiredVelocity;
+    state.acceleration = actual.movement.desiredAcceleration;
+    state.forward = actual.movement.desiredForward;
+    state.up = actual.movement.desiredUp;
+    if (table->advance(1, static_cast<double>(dt)) != ReservationStatus::success)
+        throw std::runtime_error("corpus replan clock");
+    const std::array observations{NavigationReservationObservation{agent, state}};
+    const auto baselinePreview = engine.reservationTrajectory(
+        agent, state, NavigationMotionScheduleSettings{}.step(dt).steps(16384));
+    const auto oldAllocation = table->sample(1, 1, static_cast<double>(dt));
+    const auto replan = engine.replanReservations(
+        *table,
+        observations,
+        NavigationReservationRecoverySettings{}.step(dt).steps(16384).points(32768));
+    if (replan.status != PathStatus::success) {
+        // A successful geometric query and first step do not certify the full physical route.
+        // Retain this negative contract; only an already infeasible controller may be refused.
+        // Do not report it as a physical arrival or delete the reachable geometric query.
+        if (baselinePreview.status == PathStatus::noPath && replan.status == PathStatus::noPath
+            && table->sample(1, 1, static_cast<double>(dt)).position == oldAllocation.position) {
+            std::cout << "reserved_replan=physical_refusal baseline_steps=" << baselinePreview.steps
+                      << " start=" << start.x << ',' << start.y << ',' << start.z
+                      << " goal=" << goal.x << ',' << goal.y << ',' << goal.z << '\n';
+            return;
+        }
+        throw std::runtime_error("external reserved replan lost a feasible trajectory: "
+                                 + std::to_string(static_cast<int>(replan.status)));
+    }
+    std::size_t frames = 1;
+    for (; frames < 16384; ++frames) {
+        if (engine.status(agent).state == NavigationEngineAgentState::succeeded)
+            break;
+        if (table->advance(1, static_cast<double>(frames) * static_cast<double>(dt))
+            != ReservationStatus::success)
+            throw std::runtime_error("corpus physical replan clock");
+        const auto command = engine.update(agent, state, dt);
+        if (!command.movement.valid)
+            throw std::runtime_error("external replanned schedule lost executable motion at "
+                                     + std::to_string(frames) + ": " + command.message + " status="
+                                     + std::to_string(static_cast<int>(command.pathStatus)));
+        state.position += command.movement.desiredVelocity * dt;
+        state.velocity = command.movement.desiredVelocity;
+        state.acceleration = command.movement.desiredAcceleration;
+        state.forward = command.movement.desiredForward;
+        state.up = command.movement.desiredUp;
+        if (command.state == NavigationEngineAgentState::succeeded)
+            break;
+    }
+    if (frames == 16384)
+        throw std::runtime_error("external replanned schedule never arrives");
+    std::cout << "reservation_gate=accepted reserved_replan_steps=" << frames << '\n';
 }
 // The same retained-policy contract is replayed on synthetic and external, edited worlds.
 inline bool verifyCongestion(const beyond_the_stars::INavigationProvider& provider,

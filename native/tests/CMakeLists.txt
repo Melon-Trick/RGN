@@ -73,6 +73,7 @@ beyond_the_stars_native_test(beyond-the-stars.reservation-batch reservation_batc
 beyond_the_stars_native_test(beyond-the-stars.reservation-execution reservation_execution_tests.cpp
     "${PROJECT_BINARY_DIR}/reservation-execution.csv")
 beyond_the_stars_native_test(beyond-the-stars.reservation-recovery reservation_recovery_tests.cpp)
+  beyond_the_stars_native_test(beyond-the-stars.reservation-replan reservation_replan_tests.cpp "${PROJECT_BINARY_DIR}/reservation-replan.csv")
 target_link_libraries(beyond-the-stars.reservation-batch PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.reservation-batch PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>" LABELS "coordination;regression")

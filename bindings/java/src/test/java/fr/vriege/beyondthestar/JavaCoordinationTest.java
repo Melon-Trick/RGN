@@ -251,6 +251,7 @@ final class JavaCoordinationTest {
         physicalReservationReplay(sdk, bounds);
         coordinatedRecovery(sdk, bounds, false);
         coordinatedRecovery(sdk, bounds, true);
+        coordinatedReplan(sdk);
         try (var controller =
                 sdk.createMovementController(AgentProfile.defaults(), MovementControllerConfig.defaults())) {
             var state = new MovementState(
@@ -285,6 +286,83 @@ final class JavaCoordinationTest {
                 command.desiredAcceleration(),
                 command.desiredForward(),
                 command.desiredUp());
+    }
+
+    private static void coordinatedReplan(BeyondTheStars sdk) {
+        float dt = .03125F;
+        var bounds = new Bounds3(new Vec3(-16, -16, -16), new Vec3(16, 16, 16));
+        var config = ReservationRecoveryConfig.configure(
+                s -> s.step(dt).steps(2048).points(8192).delay(true));
+        try (var engine = sdk.createNavigationEngine(NavigationEngineConfig.defaults());
+                var volume = sdk.createVolume(
+                        VolumeConfig.configure(bounds, s -> s.voxelSize(.5F).obstaclePadding(0)));
+                var table = sdk.reservations(s -> s.maximumPoints(8192));
+                var first =
+                        engine.agent(s -> s.flight().radius(.25F).height(.5F).speed(3));
+                var second =
+                        engine.agent(s -> s.flight().radius(.25F).height(.5F).speed(3))) {
+            engine.addVolume(volume);
+            table.advance(1, 0);
+            var agents = List.of(first, second);
+            var states = new MovementState[] {
+                MovementState.stationaryAt(new Vec3(-8, -4, 0)), MovementState.stationaryAt(new Vec3(-8, 4, 0))
+            };
+            for (int i = 0; i < 2; ++i) {
+                agents.get(i)
+                        .reservations(ReservationExecution.of(table, 1, i + 1).body(.4F, Vec3.ZERO));
+                agents.get(i)
+                        .navigate(
+                                states[i].position(),
+                                new Vec3(8, states[i].position().y(), 0));
+            }
+            var observations = List.of(
+                    new NavigationReservationObservation(first, states[0]),
+                    new NavigationReservationObservation(second, states[1]));
+            check(
+                    engine.recoverReservations(table, observations, config).status() == PathResultStatus.SUCCESS,
+                    "FFM initial coordinated schedule");
+            var original = table.sample(1, 1, 2);
+            for (int x = 30; x <= 34; ++x)
+                for (int y = 18; y <= 46; ++y) for (int z = 28; z <= 36; ++z) volume.setOccupied(x, y, z, true);
+            engine.notifyChanged(new Bounds3(new Vec3(-1, -7, -2), new Vec3(1, 7, 2)));
+            for (int i = 0; i < 3; ++i)
+                check(
+                        first.update(states[0], dt).state() == NavigationEngineAgentState.AWAITING_PATH,
+                        "FFM reserved agent waits for group replan");
+            check(
+                    engine.recoverReservations(table, observations, config).status() == PathResultStatus.STALE_VOLUME,
+                    "FFM stale paths cannot be rescheduled");
+            check(
+                    engine.replanReservations(
+                                                    table,
+                                                    observations,
+                                                    s -> s.step(dt).points(2))
+                                            .status()
+                                    == PathResultStatus.BUDGET_EXCEEDED
+                            && table.sample(1, 1, 2).equals(original),
+                    "FFM atomic replan refuses insufficient output budget");
+            check(
+                    engine.replanReservations(table, observations, config).status() == PathResultStatus.SUCCESS,
+                    "FFM edited volume routes and schedules admitted together");
+            int frame = 0;
+            for (; frame < 2048; ++frame) {
+                table.advance(1, frame * (double) dt);
+                boolean complete = true;
+                for (int i = 0; i < 2; ++i) {
+                    if (agents.get(i).status().state() == NavigationEngineAgentState.SUCCEEDED) continue;
+                    complete = false;
+                    var command = agents.get(i).update(states[i], dt).movement();
+                    check(command.valid(), "FFM replanned movement remains executable");
+                    states[i] = integrate(states[i], command, dt);
+                    var p = states[i].position();
+                    check(
+                            Math.abs(p.x()) > 1.25F || Math.abs(p.y()) > 7.25F || Math.abs(p.z()) > 2.25F,
+                            "FFM physical agent avoids edited wall: " + p);
+                }
+                if (complete) break;
+            }
+            check(frame < 2048, "FFM both agents arrive after edited terrain");
+        }
     }
 
     private static void coordinatedRecovery(BeyondTheStars sdk, Bounds3 bounds, boolean delayed) {

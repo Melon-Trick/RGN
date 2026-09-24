@@ -25,7 +25,8 @@ public final class NativeReservationRecovery {
             MemorySegment table,
             MemorySegment observations,
             int count,
-            ReservationRecoveryConfig config) {
+            ReservationRecoveryConfig config,
+            boolean replan) {
         try (var arena = Arena.ofConfined()) {
             var settings = NativeMemory.structure(arena, NativeAbi.ReservationRecoverySettings.SIZE);
             settings.set(JAVA_INT, NativeAbi.ReservationRecoverySettings.BRAKING, config.braking() ? 1 : 0);
@@ -42,17 +43,31 @@ public final class NativeReservationRecovery {
                     arena.allocate(Math.multiplyExact((long) count, NativeAbi.ReservationRecoverySchedule.SIZE), 8);
             var points = arena.allocate(Math.multiplyExact(config.maximumPoints(), NativeAbi.TimedPoint.SIZE), 8);
             var info = NativeMemory.structure(arena, NativeAbi.ReservationRecoveryInfo.SIZE);
-            functions.engineRecoverReservations(
-                    engine,
-                    table,
-                    observations,
-                    count,
-                    settings,
-                    schedules,
-                    count,
-                    points,
-                    config.maximumPoints(),
-                    info);
+            if (replan) {
+                functions.engineReplanReservations(
+                        engine,
+                        table,
+                        observations,
+                        count,
+                        settings,
+                        schedules,
+                        count,
+                        points,
+                        config.maximumPoints(),
+                        info);
+            } else {
+                functions.engineRecoverReservations(
+                        engine,
+                        table,
+                        observations,
+                        count,
+                        settings,
+                        schedules,
+                        count,
+                        points,
+                        config.maximumPoints(),
+                        info);
+            }
             int size = Math.toIntExact(info.get(JAVA_LONG, NativeAbi.ReservationRecoveryInfo.SCHEDULE_COUNT));
             if (size < 0 || size > count) throw new IllegalStateException("invalid native recovery schedule count");
             var result = new ArrayList<MotionSchedule>(size);

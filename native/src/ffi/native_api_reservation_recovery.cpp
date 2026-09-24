@@ -10,17 +10,18 @@
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
 
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_recover_reservations(BtsNavigationEngine* engine,
-                                           BtsReservations* table,
-                                           const BtsReservationRecoveryObservation* observations,
-                                           uint64_t count,
-                                           const BtsReservationRecoverySettings* settings,
-                                           BtsReservationRecoverySchedule* schedules,
-                                           uint64_t scheduleCapacity,
-                                           BtsTimedPoint* points,
-                                           uint64_t pointCapacity,
-                                           BtsReservationRecoveryInfo* info) {
+namespace {
+BtsNavigationStatus reconcileReservations(bool replan,
+                                          BtsNavigationEngine* engine,
+                                          BtsReservations* table,
+                                          const BtsReservationRecoveryObservation* observations,
+                                          uint64_t count,
+                                          const BtsReservationRecoverySettings* settings,
+                                          BtsReservationRecoverySchedule* schedules,
+                                          uint64_t scheduleCapacity,
+                                          BtsTimedPoint* points,
+                                          uint64_t pointCapacity,
+                                          BtsReservationRecoveryInfo* info) {
     if (!engine || !engine->value || !table || !table->value || !observations || count == 0
         || !validStructure(settings, offsetof(BtsReservationRecoverySettings, braking))
         || !validStructure(info, sizeof(*info))
@@ -62,7 +63,9 @@ bts_navigation_engine_recover_reservations(BtsNavigationEngine* engine,
             converted.push_back({agentHandle(observations[i].agent),
                                  convertMovementState(observations[i].observed)});
         }
-        const auto result = engine->value->recoverReservations(*table->value, converted, config);
+        const auto result =
+            replan ? engine->value->replanReservations(*table->value, converted, config)
+                   : engine->value->recoverReservations(*table->value, converted, config);
         info->path_status = static_cast<uint32_t>(result.status);
         info->reservation_status = static_cast<uint32_t>(result.conflict.status);
         info->failed_agent = result.failedAgent == std::numeric_limits<std::size_t>::max()
@@ -85,4 +88,52 @@ bts_navigation_engine_recover_reservations(BtsNavigationEngine* engine,
         }
         return BTS_NAVIGATION_SUCCESS;
     });
+}
+
+} // namespace
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_recover_reservations(BtsNavigationEngine* engine,
+                                           BtsReservations* table,
+                                           const BtsReservationRecoveryObservation* observations,
+                                           uint64_t count,
+                                           const BtsReservationRecoverySettings* settings,
+                                           BtsReservationRecoverySchedule* schedules,
+                                           uint64_t scheduleCapacity,
+                                           BtsTimedPoint* points,
+                                           uint64_t pointCapacity,
+                                           BtsReservationRecoveryInfo* info) {
+    return reconcileReservations(false,
+                                 engine,
+                                 table,
+                                 observations,
+                                 count,
+                                 settings,
+                                 schedules,
+                                 scheduleCapacity,
+                                 points,
+                                 pointCapacity,
+                                 info);
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_replan_reservations(BtsNavigationEngine* engine,
+                                          BtsReservations* table,
+                                          const BtsReservationRecoveryObservation* observations,
+                                          uint64_t count,
+                                          const BtsReservationRecoverySettings* settings,
+                                          BtsReservationRecoverySchedule* schedules,
+                                          uint64_t scheduleCapacity,
+                                          BtsTimedPoint* points,
+                                          uint64_t pointCapacity,
+                                          BtsReservationRecoveryInfo* info) {
+    return reconcileReservations(true,
+                                 engine,
+                                 table,
+                                 observations,
+                                 count,
+                                 settings,
+                                 schedules,
+                                 scheduleCapacity,
+                                 points,
+                                 pointCapacity,
+                                 info);
 }

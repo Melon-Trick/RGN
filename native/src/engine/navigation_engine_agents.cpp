@@ -10,7 +10,6 @@
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
 #include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
@@ -378,6 +377,14 @@ NavigationEngineFrame NavigationEngine::update(NavigationEngineAgentHandle agent
         && binding->runtime->destinations.current()
         && implementation_->service.status(binding->serviceAgent).state
                != NavigationServiceState::executingTransition) {
+        if (engine_detail::ServicePlanning::usesReservations(implementation_->service,
+                                                             binding->serviceAgent)) {
+            auto frame = facadeFrame(agent, implementation_->service.status(binding->serviceAgent));
+            frame.state = NavigationEngineAgentState::awaitingPath;
+            frame.movement = {};
+            frame.message = "reserved group requires observed-state replanning";
+            return frame;
+        }
         const auto request =
             engine_detail::scheduleAgentRequest(*implementation_,
                                                 agent,
@@ -481,41 +488,6 @@ NavigationEngine::reservationTrajectory(NavigationEngineAgentHandle agent,
     return binding ? implementation_->service.reservationTrajectory(
                          binding->serviceAgent, initial, settings)
                    : NavigationMotionSchedule{};
-}
-
-NavigationReservationRecovery NavigationEngine::recoverReservations(
-    NavigationReservations& table,
-    std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
-    const NavigationReservationRecoverySettings& settings) {
-    NavigationReservationRecovery result;
-    if (!implementation_ || !settings.valid() || observations.empty())
-        return result;
-    if (observations.size() > settings.maximumAgents) {
-        result.status = PathStatus::budgetExceeded;
-        result.conflict.status = ReservationStatus::budgetExceeded;
-        return result;
-    }
-    std::scoped_lock lock(implementation_->operationMutex);
-    std::vector<NavigationReservationObservation<NavigationAgentHandle>> group;
-    group.reserve(observations.size());
-    for (std::size_t i = 0; i < observations.size(); ++i) {
-        result.failedAgent = i;
-        const auto binding = implementation_->agents.resolve(observations[i].agent);
-        if (!binding || !binding->runtime)
-            return result;
-        const auto pending = binding->runtime->asyncRequest.load();
-        if (pending)
-            return result;
-        group.push_back({binding->serviceAgent, observations[i].observed});
-    }
-    result = implementation_->service.recoverReservations(table, group, settings);
-    if (result.status == PathStatus::success)
-        for (const auto& observation : observations) {
-            const auto binding = implementation_->agents.resolve(observation.agent);
-            binding->runtime->lastPosition = observation.observed.position;
-            binding->runtime->hasObservation = true;
-        }
-    return result;
 }
 
 std::optional<NavigationPendingAction>

@@ -1514,7 +1514,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3680;
+        public static final int NATIVE_API = 3688;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1857,6 +1857,7 @@ public final class NativeAbi {
         public static final long ENGINE_RECOVER_RESERVATIONS = 3656;
         public static final long MOVEMENT_SET_BRAKING = 3664;
         public static final long MOVEMENT_GET_BRAKING = 3672;
+        public static final long ENGINE_REPLAN_RESERVATIONS = 3680;
         public static final long MAPF_CREATE = 3424;
         public static final long MAPF_DESTROY = 3432;
         public static final long MAPF_ADD = 3440;
@@ -3069,6 +3070,7 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_reservation_execution_status", Api.ENGINE_RESERVATION_EXECUTION_STATUS),
                 entry("BtsNativeApi.engine_reservation_trajectory", Api.ENGINE_RESERVATION_TRAJECTORY),
                 entry("BtsNativeApi.engine_recover_reservations", Api.ENGINE_RECOVER_RESERVATIONS),
+                entry("BtsNativeApi.engine_replan_reservations", Api.ENGINE_REPLAN_RESERVATIONS),
                 entry("BtsNativeApi.movement_set_braking", Api.MOVEMENT_SET_BRAKING),
                 entry("BtsNativeApi.movement_get_braking", Api.MOVEMENT_GET_BRAKING),
                 entry("BtsReservationRecoverySettings.size", ReservationRecoverySettings.SIZE),

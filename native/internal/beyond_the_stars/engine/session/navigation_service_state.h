@@ -34,7 +34,7 @@ struct NavigationService::Implementation {
               const MovementControllerSettings& movementSettings,
               NavigationObservationSettings selectedObservation)
             : profile(std::move(selectedProfile)), controller(profile, movementSettings),
-              motionSettings(movementSettings.motionPlan), observation(selectedObservation),
+              controllerSettings(movementSettings), observation(selectedObservation),
               observedProgress(movementSettings.progress),
               arrivalTolerance(movementSettings.waypointTolerance) {}
 
@@ -47,7 +47,7 @@ struct NavigationService::Implementation {
         std::optional<NavigationReservationExecution> reservationExecution;
         std::optional<NavigationReservationConflict> reservationResult;
         bool reservationRecoverable{};
-        MotionPlanSettings motionSettings;
+        MovementControllerSettings controllerSettings;
         NavigationObservationSettings observation;
         NavigationProgressMonitor observedProgress;
         float arrivalTolerance{};

@@ -20,6 +20,21 @@ namespace beyond_the_stars::engine_detail {
 /// a terminal failure only if its identity is still current; cancelled/superseded work cannot
 /// overwrite another request. Error-message allocation is best effort, never required to stop.
 struct ServicePlanning {
+    [[nodiscard]] static bool usesReservations(const NavigationService& service,
+                                               NavigationAgentHandle handle);
+    struct ReservationReplan {
+        NavigationReservationObservation<NavigationAgentHandle> observation;
+        std::optional<Vec3> destination;
+        NavigationServiceRequestSettings settings;
+    };
+    /// Prepare complete replacement routes and controllers before publishing any schedule.
+    /// No begin()/publish(): those accept one request and cannot roll back a group. The owner
+    /// serializes provider changes, cancellation and observations for this synchronous call.
+    [[nodiscard]] static NavigationReservationRecovery
+    replanReservations(NavigationService& service,
+                       NavigationReservations& table,
+                       std::span<const ReservationReplan> requests,
+                       const NavigationReservationRecoverySettings& settings);
     struct Work {
         NavigationAgentHandle agent;
         NavigationMoveRequestId request{};

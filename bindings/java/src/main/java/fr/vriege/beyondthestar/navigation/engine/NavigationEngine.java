@@ -817,6 +817,38 @@ public final class NavigationEngine extends NativeResource {
      * @return publication outcome and diagnostic previews */
     public ReservationRecovery recoverReservations(
             Reservations table, List<NavigationReservationObservation> observations, ReservationRecoveryConfig config) {
+        return reconcileReservations(table, observations, config, false);
+    }
+
+    /** Requeries retained destinations and request policies, then atomically replaces routes,
+     * controllers and schedules. Failure preserves the previous group. Requires continuous
+     * kinematic routes and serialized world edits, clock updates and observations.
+     * @param table table attached to all observations
+     * @param observations complete observed group
+     * @param config bounded integration and storage options
+     * @return atomic replanning outcome */
+    public ReservationRecovery replanReservations(
+            Reservations table, List<NavigationReservationObservation> observations, ReservationRecoveryConfig config) {
+        return reconcileReservations(table, observations, config, true);
+    }
+
+    /** Replans a reserved group with fluent configuration.
+     * @param table attached table
+     * @param observations actual host states
+     * @param configure bounded preview and scheduling options
+     * @return atomic replanning outcome */
+    public ReservationRecovery replanReservations(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            Consumer<ReservationRecoverySetup> configure) {
+        return replanReservations(table, observations, ReservationRecoveryConfig.configure(configure));
+    }
+
+    private ReservationRecovery reconcileReservations(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            ReservationRecoveryConfig config,
+            boolean replan) {
         Objects.requireNonNull(table);
         Objects.requireNonNull(config);
         var group = List.copyOf(observations);
@@ -838,7 +870,7 @@ public final class NavigationEngine extends NativeResource {
                             state, 0, item, NativeAbi.ReservationRecoveryObservation.OBSERVED, state.byteSize());
                 }
                 return NativeReservationRecovery.recover(
-                        nativeFunctions(), engine, source, input, group.size(), config);
+                        nativeFunctions(), engine, source, input, group.size(), config, replan);
             }
         }));
     }

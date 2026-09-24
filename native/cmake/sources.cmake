@@ -109,6 +109,8 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/agents/navigation_navigator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_service.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_service_reservations.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_service_reservation_replan.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_reservations.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_service_planning.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/agents/navigator_query_pipeline.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/agents/navigator_state_machine.cpp"

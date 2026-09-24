@@ -1,5 +1,6 @@
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
+#include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/coordination/reservation_batch_scheduler.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -8,6 +9,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <span>
 #include <utility>
@@ -23,10 +25,11 @@ bool NavigationReservationRecoverySettings::valid() const noexcept {
            && std::isfinite(trackingMargin) && trackingMargin >= 0 && maximumAgents > 0
            && maximumPoints >= 2;
 }
-NavigationReservationRecovery
-recoverMotionReservations(NavigationReservations& table,
-                          std::span<const NavigationReservationRecoveryAgent> agents,
-                          const NavigationReservationRecoverySettings& settings) {
+NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
+    NavigationReservations& table,
+    std::span<const NavigationReservationRecoveryAgent> agents,
+    const NavigationReservationRecoverySettings& settings,
+    const std::function<PathStatus()>& beforePublication) {
     NavigationReservationRecovery result;
     if (!settings.valid() || agents.empty())
         return result;
@@ -105,6 +108,16 @@ recoverMotionReservations(NavigationReservations& table,
                             agents[i].execution.radius + settings.trackingMargin,
                             result.schedules[i].points});
     result.failedAgent = std::numeric_limits<std::size_t>::max();
+    if (beforePublication) {
+        const auto status = beforePublication();
+        if (status != PathStatus::success) {
+            result.status = status;
+            result.conflict.status = status == PathStatus::staleVolume
+                                         ? ReservationStatus::stale
+                                         : ReservationStatus::invalidRequest;
+            return result;
+        }
+    }
     const bool resting = std::ranges::all_of(agents, [](const auto& agent) {
         return agent.observed.velocity == Vec3{} && agent.observed.acceleration == Vec3{};
     });
@@ -141,5 +154,11 @@ recoverMotionReservations(NavigationReservations& table,
             break;
     }
     return result;
+}
+NavigationReservationRecovery
+recoverMotionReservations(NavigationReservations& table,
+                          std::span<const NavigationReservationRecoveryAgent> agents,
+                          const NavigationReservationRecoverySettings& settings) {
+    return motion_detail::recoverMotionReservationsChecked(table, agents, settings, {});
 }
 } // namespace beyond_the_stars

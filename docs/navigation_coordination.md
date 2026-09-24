@@ -451,3 +451,46 @@ Les 16 refus high-level du corpus `undulating` sont corrigés aux quotas inchang
 Le scheduler de départ différé n'est pas CBS, LPA*, D* Lite ou un flow field.
 Ces algorithmes et leurs consommateurs restent des lots distincts dans
 [remaining.md](../remaining.md#planification-avancee).
+
+### Replanification atomique des routes — ABI 1.84
+
+`NavigationEngine.replanReservations` recalcule les destinations retenues du groupe
+sur les providers actuels, avec les réglages de requête et la congestion capturée.
+Le contrôle de mouvement est préparé depuis les positions, vitesses et accélérations
+observées. La table, les routes et les contrôleurs ne sont remplacés qu'après
+admission de tous les horaires ; un refus conserve l'ancien groupe, même si ses
+routes sont désormais périmées et doivent rester inexécutées.
+
+```cpp
+auto result = engine.replanReservations(table, observations,
+    NavigationReservationRecoverySettings{}.step(1.F / 60.F)
+        .steps(4096).agents(64).points(262144).delay());
+```
+
+```java
+var result = engine.replanReservations(table, observations,
+    s -> s.step(1.F / 60.F).steps(4096).agents(64).points(262144).delay(true));
+```
+
+Le C ABI expose `bts_navigation_engine_replan_reservations` avec les mêmes
+observations/configuration/résultats que `recover_reservations`. L'admission des
+buffers de sortie précède la mutation ; aucune relance implicite en deux passes.
+Le dispatch ajoute un champ en fin de table, sans déplacer les fonctions existantes.
+
+Une invalidation met les agents réservés en attente de cette opération groupée ;
+`update` ne lance plus un replan individuel qui contournerait l'admission. L'hôte
+fournit un ensemble cohérent d'observations et sérialise publications du monde,
+horloge et mouvement. La révision de table reste l'identité choisie par l'hôte :
+si elle change, il doit actualiser les bindings aussi. Les révisions des données
+Volume remontent maintenant par le provider, y compris sans notification explicite.
+Un échec de lecture de génération n'est jamais transformé en cache valide.
+
+L'opération synchrone garde le verrou Engine ; les callbacks de requête ne doivent
+pas réentrer dans cet Engine. Les callbacks de préparation/prévision terminés,
+les générations, annulations et deadlines sont revérifiées avant publication.
+Les limites de cardinalité et le budget retenu des MotionPlans s'appliquent ; le
+scratch des groupes n'est pas encore admis dans un budget transversal en octets.
+Les agents en requête asynchrone, en action ou `noLocomotion` sont refusés.
+Les départs différés exigent le repos et ne déplacent pas artificiellement les
+corps en mouvement. Studio, modèles dynamiques et transitions d'action restent
+les consommateurs à compléter ; ce lot ne ferme pas PLAN-001.

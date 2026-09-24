@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 83,
+    BTS_NATIVE_ABI_VERSION_MINOR = 84,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4566,6 +4566,12 @@ bts_navigation_engine_recover_reservations(BtsNavigationEngine*, BtsReservations
     const BtsReservationRecoveryObservation*, uint64_t agent_count,
     const BtsReservationRecoverySettings*, BtsReservationRecoverySchedule*, uint64_t schedule_capacity,
     BtsTimedPoint*, uint64_t point_capacity, BtsReservationRecoveryInfo*);
+/** ABI 1.84: requery retained destinations before atomic group admission. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_replan_reservations(BtsNavigationEngine*, BtsReservations*,
+    const BtsReservationRecoveryObservation*, uint64_t agent_count,
+    const BtsReservationRecoverySettings*, BtsReservationRecoverySchedule*, uint64_t schedule_capacity,
+    BtsTimedPoint*, uint64_t point_capacity, BtsReservationRecoveryInfo*);
 
 /** ABI 1.82: request bounded braking, retaining the route until explicitly resumed.
  * Reserved execution requires admission of a matching braking schedule first. */
@@ -5711,6 +5717,9 @@ typedef struct BtsNativeApi {
         BtsReservationRecoverySchedule*, uint64_t, BtsTimedPoint*, uint64_t, BtsReservationRecoveryInfo*);
     BtsNavigationStatus(BTS_NATIVE_CALL* movement_set_braking)(BtsMovementController*, uint32_t);
     BtsNavigationStatus(BTS_NATIVE_CALL* movement_get_braking)(const BtsMovementController*, uint32_t*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_replan_reservations)(BtsNavigationEngine*, BtsReservations*,
+        const BtsReservationRecoveryObservation*, uint64_t, const BtsReservationRecoverySettings*,
+        BtsReservationRecoverySchedule*, uint64_t, BtsTimedPoint*, uint64_t, BtsReservationRecoveryInfo*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

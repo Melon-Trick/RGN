@@ -283,9 +283,18 @@ public:
         NavigationReservations& table,
         std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
         const NavigationReservationRecoverySettings& settings = {});
+    /// Recompute retained destinations/settings on current providers, then atomically admit
+    /// routes, controllers and schedules from the observed group. A failure preserves all
+    /// previous routes and reservations. Actions, noLocomotion and pending async work refuse.
+    /// The table's world frame/revision must remain current; serialize world edits with calls.
+    [[nodiscard]] NavigationReservationRecovery replanReservations(
+        NavigationReservations& table,
+        std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
+        const NavigationReservationRecoverySettings& settings = {});
 
     /// Invalidates cached queries intersecting changed world geometry and schedules affected
-    /// active routes for automatic replanning from their next observed position.
+    /// active routes for automatic replanning from their next observed position. Reserved agents
+    /// wait for replanReservations with coherent group observations instead of individual jobs.
     /// A change intersecting a registered region also cancels unpublished asynchronous queries
     /// conservatively: they have no corridor yet. Destinations are retained for the next update.
     void notifyNavigationChanged(Aabb changedBounds);
