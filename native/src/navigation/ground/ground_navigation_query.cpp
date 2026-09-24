@@ -5,6 +5,7 @@
 #include <beyond_the_stars/navigation/ground/ground_query_scratch.h>
 #include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
 #include <beyond_the_stars/navigation/ground/ground_route_cost.h>
+#include <beyond_the_stars/navigation/ground/ground_surface_capacity.h>
 #include <beyond_the_stars/navigation/ground/ground_surface_rounding.h>
 #include <beyond_the_stars/navigation/ground/traversal/ground_traversal_envelope.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
@@ -48,30 +49,6 @@ namespace {
     if (status == PathStatus::timedOut)
         return PathResult{PathStatus::timedOut, {}, "ground query deadline exceeded"};
     return std::nullopt;
-}
-
-[[nodiscard]] std::size_t estimatedSurfacePointCapacity(std::span<const float> straight,
-                                                        std::span<const unsigned char> flags,
-                                                        int straightCount,
-                                                        float cellSize,
-                                                        std::size_t maximumPoints) {
-    std::size_t result = 1U;
-    for (int segment = 1; segment < straightCount && result < maximumPoints; ++segment) {
-        const std::size_t from = static_cast<std::size_t>(segment - 1) * 3U;
-        const std::size_t to = static_cast<std::size_t>(segment) * 3U;
-        const float differenceX = straight[to] - straight[from];
-        const float differenceZ = straight[to + 2U] - straight[from + 2U];
-        const float horizontalLength =
-            std::sqrt(differenceX * differenceX + differenceZ * differenceZ);
-        std::size_t additions = static_cast<std::size_t>(
-            std::max(1, static_cast<int>(std::ceil(horizontalLength / cellSize))));
-        if ((flags[static_cast<std::size_t>(segment - 1)]
-             & BTS_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION)
-            != 0)
-            additions += 2U;
-        result += std::min(additions, maximumPoints - result);
-    }
-    return result;
 }
 
 } // namespace
@@ -362,7 +339,7 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
 
     Path path;
     path.expandedNodes = static_cast<std::size_t>(corridorCount);
-    path.points.reserve(estimatedSurfacePointCapacity(
+    path.points.reserve(ground::detail::estimatedSurfacePointCapacity(
         straight, flags, straightCount, implementation_->settings.cellSize, straightBudget));
     std::vector<btsGroundQueryPolyRef> pointReferences;
     pointReferences.reserve(path.points.capacity());
@@ -450,9 +427,11 @@ PathResult GroundNavigationProvider::findPathImpl(Vec3 start,
             1, static_cast<int>(std::ceil(horizontalLength / implementation_->settings.cellSize)));
         for (int sample = 1; sample <= samples; ++sample) {
             const float alpha = static_cast<float>(sample) / static_cast<float>(samples);
-            float probe[3]{segmentStart[0] + differenceX * alpha,
+            // Preserve funnel corners exactly: a rounded a + (b - a) can miss a shared
+            // portal vertex, leaving the next chord outside both incident polygons.
+            float probe[3]{std::lerp(segmentStart[0], straight[toOffset], alpha),
                            surfaceHeight,
-                           segmentStart[2] + differenceZ * alpha};
+                           std::lerp(segmentStart[2], straight[toOffset + 2], alpha)};
             float projected[3]{};
             float nextHeight{};
             Vec3 position;
