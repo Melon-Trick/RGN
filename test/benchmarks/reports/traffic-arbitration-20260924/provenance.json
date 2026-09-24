@@ -1,0 +1,34 @@
+{
+  "reference": "50c48d7fd44d47b3bb580ca80bce8cca451a819e",
+  "candidate": "b5408002377435db9ffb44cf43ec9d4ee525f974",
+  "configuration": "Windows ARM64 Release LLVM-MinGW 20260826; Ground, avoidance, Studio enabled",
+  "validation": "212/213 full tests, then 7/7 focused after reviewed default metadata and C initializer fix; minimal 138/138; Java/layout/publication passed",
+  "timing": "20 strict benchmarks; pipeline reviewed 123 -> 115 repair expansions, other metrics strict, all timing controls passed",
+  "limitations": [
+    "No WSL/macOS/CLion execution in this lot",
+    "4 existing Java import clones; 159 tree-sitter parsing errors; no global zero-duplication claim",
+    "Synchronous continuous kinematic arbitration only; collective reservations/actions/models remain open"
+  ],
+  "sha256": {
+    "clang-tidy.zip": "c845fae60c301dbc6ea3ec1bb331a6d1e5f12b069836e5de27483ea2fa6e8794",
+    "duplication-methods.log": "5100ecf29094390dbde3c6fb2887a1e5ca94ebd4c12212ce60653d88ed578f32",
+    "duplication.log": "2d97328364969edbe1a0a0ee1d4ad3a01ad118dd740625fc30ef9fcd643bf6b2",
+    "full-tests.log": "0b1b539dd9dd8c8e7024fa13488821431062ea732809af4565de74e7d7e33f03",
+    "full-tests.xml.gz": "937bc1096cb1e7e531e539ed9df6f4bd025833a56977e272ef6ae5a71a9881d3",
+    "gradle.log": "03be0a7a8de6e1b068fe54651b367701546339e9bfd4de6b276031401807b246",
+    "java.log": "724120a6bc094fd439d5c585fa0c564a1b5ba8061865c822f3f2cc2628062a08",
+    "jscpd.json.gz": "d2d4879f68cdc13d0623ecc027140fb2702c31c129e18de131084d12a43c6b71",
+    "linted-tests.log": "7ea4b3e14ea6320f6906829050f6b5549585b2219c73468ee294fda435449544",
+    "methods.json.gz": "558fc117a5295def5d98f4569f0bad0f767b5779c7b841f86c680e7cee054465",
+    "minimal-tests.log": "16772691d331dcc8fab8ae89b6489ab3b930c40b3d726fdc3aac19d17990a569",
+    "review-timing.py": "8824516c922ecdaaff8241e447012ca675cbe38ca554b37913e1b9e4b9ffc437",
+    "reviewed-pipeline.json.gz": "55a8d69bc6f44a476d42566fe4dcdd339ebf237d16fbcc7e5fc95e92d2887de2",
+    "strict-comparison.json.gz": "a87fbaffa02d82ea13c00a9963cb052edc3e4be13ffb54c0c1bf306cd4a89e77",
+    "targeted-final.log": "24829074149621a56365159c548e1cde5f294b40a225ed3a718befe3e467a1f1",
+    "timings.py": "fc7658c9a576597f79519d4a724559cee9966aa42d627c67fc9a961c2a4cb3e0",
+    "traffic.csv.gz": "4d4bc6fa89e50756a27f1580aef63982e33e04daefc039f9de47cef19b0e1522",
+    "traffic.png": "51aa4aaac3412a1a9a38f133beacba96eb02dfedfdc22484be48f7861acc52a8",
+    "weighted-after.log": "ab33d494562016b293e135d3189bfa04fef068bf8b16f859976ac829f9eb7b47",
+    "weighted-before.log": "90e2f0d7906dd7326e9a71619857454336cb40673539158da87b60d6d17a8095"
+  }
+}

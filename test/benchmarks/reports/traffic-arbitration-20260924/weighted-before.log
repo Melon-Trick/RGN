@@ -1,0 +1,6 @@
+scale=0.03125 algorithm=0 reverse=0 cost=0.525888
+scale=0.03125 algorithm=0 reverse=1 cost=0.525888
+scale=0.03125 algorithm=1 reverse=0 cost=0.525888
+scale=0.03125 algorithm=1 reverse=1 cost=0.525888
+scale=0.03125 algorithm=2 reverse=0 cost=6.125
+visible expensive edge must not erase the cheaper detour

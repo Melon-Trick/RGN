@@ -1,0 +1,30 @@
+> Task :compileJava
+> Task :processResources NO-SOURCE
+> Task :classes
+> Task :jar
+> Task :javadoc
+> Task :javadocJar
+> Task :sourcesJar
+> Task :assemble
+> Task :compileTestJava
+> Task :processTestResources NO-SOURCE
+> Task :testClasses
+
+> Task :contractTest
+BeyondTheStars Java API contract tests passed
+
+> Task :spotlessJava
+> Task :spotlessJavaCheck
+> Task :spotlessCheck
+> Task :test SKIPPED
+> Task :verifyArchitecture
+> Task :check
+> Task :build
+> Task :generateMetadataFileForJavaPublication
+> Task :generatePomFileForJavaPublication
+> Task :publishJavaPublicationToVerificationRepository
+> Task :verifyPublication
+
+BUILD SUCCESSFUL in 18s
+14 actionable tasks: 14 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html

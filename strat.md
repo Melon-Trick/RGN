@@ -4757,3 +4757,20 @@ personnalisées gardent leur évaluation. Les formations conservent tous leurs �
 physiques ; leur affectation descend à environ 1,7 s pour 16 agents. Les deux
 algorithmes de réparation/recherche s'améliorent : surveiller leur travail propre,
 pas un classement relatif supposé invariant. [Preuves](test/benchmarks/reports/any-angle-cost-20260924/README.md).
+
+
+### PLAN-001 — arbitrage de trafic par agent, ABI 1.89
+
+La décision commune `compareTrafficRoutes` compare deux prévisions du contrôleur
+réel depuis la même observation et avec une seule capture immuable de congestion.
+Le score additionne durée physique et préférence de trafic ramenée à la vitesse
+maximale ; les callbacks de coût hôte restent dans la recherche, sans conversion
+implicite en secondes. Gain absolu et relatif, puis cooldown, évitent les
+remplacements marginaux. La publication conserve demande et observation ; tout
+refus laisse le trajet actif intact. Engine et Studio partagent ce kernel.
+
+Ce calcul est synchrone et opt-in. Le traitement collectif des réservations,
+actions et modèles, ainsi que la réconciliation asynchrone, restent ouverts.
+Lazy Theta* doit comparer le coût du raccourci visible à celui de l’arête
+ordinaire, même sous pénalités spatiales ; la visibilité seule ne justifie pas
+le remplacement. [Contrat](docs/traffic_routing.md).

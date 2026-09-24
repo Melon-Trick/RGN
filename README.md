@@ -25,6 +25,9 @@ The C++ and Java Engine APIs accept fluent configuration callbacks for agents, w
 and physical link envelopes, with no terminal builder call. See
 [configuration examples and physics integration](docs/navigation_engine.md#configure-in-one-call).
 
+[Traffic-aware route reconsideration](docs/traffic_routing.md) is opt-in per agent,
+with physical forecasts, gain thresholds, cooldown and matching C++/C/Java/Studio controls.
+
 The SDK also exposes [incremental coarse routes and flow fields](docs/incremental_routes.md),
 sharing retained LPA*/D* Lite state across destination queries and graph revisions,
 with fluent strategy selection in C++ and Java.

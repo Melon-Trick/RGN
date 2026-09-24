@@ -1902,3 +1902,14 @@ Les quatre clones d'imports Java et 157 erreurs AST restent visibles. Prochaine
 action : compléter les consommateurs de coordination, actions/modèles, arbitrage,
 adaptateurs fins, formations/CBS et GPU ; aucun ticket clos.
 [Preuves](test/benchmarks/reports/motion-prediction-20260924/README.md).
+
+
+Lot PLAN-001 ABI 1.89 : arbitrage de trafic cinématique par agent, capture commune,
+prévision du contrôleur et hystérésis raccordés à Engine C++/C/Java et Studio ;
+réglages persistés et décisions dans la timeline. Lazy Theta* ne remplace plus
+une arête par un raccourci visible plus coûteux. 212/213 contrats puis 7/7 après
+revue du garde de configuration, minimal 138/138, Java/publication et 23 unités
+clang-tidy passent. 20 benchmarks stricts et le pipeline revu (123 → 115 nœuds,
+autres métriques identiques) passent les mesures contrôlées. Arbitrage collectif/
+asynchrone, actions et modèles réservés, adaptateurs fins, formations/CBS et GPU
+restent ouverts. [Preuves](test/benchmarks/reports/traffic-arbitration-20260924/README.md).
