@@ -1765,3 +1765,29 @@ Le benchmark appelle directement GroundNavigationStream, sans agent Engine ni
 réservation ; sa source et ses seuils sont inchangés. La cause du pic n’est pas
 établie, aucune mesure n’est supprimée et aucun rejeu jusqu’au vert n’est admis.
 [Rapports bruts](test/benchmarks/reports/reservation-execution-20260923/README.md).
+
+### PLAN-001 — horaires physiques et Studio, ABI 1.80, 23–24 septembre 2026
+
+La prévision copie le contrôleur installé et rejoue ses commandes à pas fixe,
+y compris le freinage jusqu’à vitesse/accélération nulles et le dwell final.
+`executeReservedMovement` porte le suivi commun Engine/Studio ; une attente ne
+force jamais un corps mobile au repos. Studio préserve l’accélération native :
+son ancien recalcul par différence de vitesses introduisait des écarts cumulatifs
+sur Recast. Les anciens tests restent actifs, avec leurs seuils inchangés.
+
+Contrôles, persistance, rapports, calque et chronologie utilisent ces horaires.
+L’allocation actuelle est prioritaire ; CBS, actions, modèles dynamiques et
+récupération coordonnée restent ouverts. L’arrivée ne libère pas le corps :
+Studio renouvelle l’occupation et refuse un conflit futur. Le contrôle du corps
+hôte demeure distinct d’une simulation complète des contacts.
+[Contrat et API](docs/navigation_coordination.md#horaires-physiques--abi-180).
+
+Validation Windows : 177/178 contrats lors d’une campagne interrompue par un
+timeout avec horloge incohérente ; le contrat restant passe en diagnostic isolé,
+une fois sur référence et candidat. Profil minimal 130/130, FFM Java,
+publication Gradle et parité 453/41 passent. Studio exécute les 26 routes
+disponibles sur 32 variantes Recast ; six refus de route restent visibles.
+Le croisement à deux agents passe dans les deux sens, sans supprimer l’attente
+ni le freinage. Les contrôles temporels séparés et les refus sont conservés ;
+la campagne interrompue n’est pas transformée en succès.
+[Preuves et limites](test/benchmarks/reports/physical-reservations-20260924/README.md).

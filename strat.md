@@ -22,9 +22,9 @@ ne résout pas sa cause. [Lot précédent](test/benchmarks/reports/reservation-e
 Le lot d’unification précédent valide Linux ciblé 5/5 et Java Windows/Linux/minimal ;
 la campagne Linux globale reste à reprendre. La cause des pics REG-002 reste ouverte.
 
-Priorité du 23 septembre : catalogues extensibles et extractions ARCH-001 identifiées
-par l’[audit transversal](docs/algorithm_strategies.md). Reprendre ensuite
-PLAN-001, horaires physiquement réalisables et récupération
+Priorité réaffirmée le 23 septembre : terminer PLAN-001 de bout en bout ; les
+extractions ARCH-001 de l’[audit transversal](docs/algorithm_strategies.md)
+accompagnent les implémentations sans s’y substituer. Horaires physiquement réalisables et récupération
 coordonnée, consommateur Studio, puis incrémental/flow fields, formations/CBS et
 GPU après profilage. Reprendre ensuite REG-002, STREAM-001, LINT-002 et SEM-001
 selon [tickets.md](tickets.md). Mémoire PUB-001, support
@@ -4594,3 +4594,25 @@ Prochain lot : produire des horaires compatibles avec la dynamique réelle,
 organiser attentes/freinages et récupération coordonnée, puis raccorder ces
 consommateurs au runner Studio commun au GUI/headless. L’incrémental fin, les
 flow fields, les formations/CBS physiques et le GPU restent distincts de ce garde.
+
+### PLAN-001 — horaires physiques et Studio, ABI 1.80, 23–24 septembre 2026
+
+La référence temporelle est le contrôleur installé, rejoué sur une copie de son
+curseur et de son état de progression. Prévision et exécution appliquent les
+mêmes vitesse, accélération, orientation et pas fixe. L’arrivée temporelle est
+le repos complet ; la proximité utilisée pour l’arrivée ordinaire ne suffit pas.
+Le service partagé reste dans Motion afin que Studio et Engine ne recopient ni
+les attentes ni le contrôle continu d’une réservation.
+
+L’allocation conserve les corps initialement immobiles avant d’admettre un
+trajet. Une arrivée renouvelle son occupation ; un échec ne la libère pas.
+La chronologie partage un horaire par révision du trajet et comptabilise sa
+mémoire. Elle ne remplace pas l’ancien horaire par celui de la pose courante.
+
+L’allocation prioritaire de départ prépare l’intégration physique de CBS sans
+se présenter comme CBS. Prochain travail : remplacement atomique des horaires
+de groupe, récupération avec freinage réalisable, puis prévisions des actions
+et modèles dynamiques. Un changement de terrain invalide la simulation ; aucun
+recalage implicite ne prétend certifier les nouveaux obstacles.
+[Contrat](docs/navigation_coordination.md#horaires-physiques--abi-180),
+[preuves](test/benchmarks/reports/physical-reservations-20260924/README.md).

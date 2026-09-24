@@ -1,6 +1,6 @@
 # Extensibilité transversale — ARCH-001
 
-État du 23 septembre 2026, ABI 1.79 : **452 fonctions C**, **40 familles de
+État du 24 septembre 2026, ABI 1.80 : **453 fonctions C**, **41 familles de
 configuration**. Les migrations et ports recensés ci-dessous sont livrés ;
 ARCH-001 est réouvert pour les nouveaux consommateurs de coordination Engine/Studio.
 Les clôtures précédentes conservent leurs preuves. Ce bilan décrit le périmètre audité,
@@ -25,8 +25,10 @@ Le cache de build Ground, les leases automatiques des corridors et les contrôle
 
 La [coordination](navigation_coordination.md) ajoute les services autonomes de congestion
 et réservations C++/C/Java. La collecte Engine/Studio et le contrôle des commandes
-ordinaires Engine sont raccordés. Les horaires physiquement réalisables, leur suivi
-Studio et la prévention des oscillations restent ouverts dans PLAN-001. CBS est
+ordinaires Engine sont raccordés. La prévision à pas fixe, les attentes et le
+freinage jusqu’au repos partagent désormais l’exécuteur Engine/Studio, avec
+contrôles, persistance, rapports et chronologie. Actions, modèles dynamiques,
+récupération coordonnée et prévention des oscillations restent ouverts dans PLAN-001. CBS est
 disponible comme service autonome ; ses chemins physiques restent à raccorder.
 
 ## Règle

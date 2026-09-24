@@ -198,19 +198,64 @@ ne libèrent **pas** la réservation : le corps physique ne disparaît pas.
 Le détachement explicite utilise `setReservationExecution(agent, std::nullopt)`
 en C++, une table NULL en C et `agent.withoutReservations()` en Java.
 
-Ce contrôle ne recale pas les horaires. Un départ différé incompatible avec le
-contrôleur est refusé ; la commande n’est ni accélérée ni téléportée pour rattraper
-le créneau. Les routes à plusieurs segments/actions et `noLocomotion` sont
-explicitement refusés. L’arrêt physique après refus, la génération d’horaires
-réalisables, leur remplacement coordonné et le raccordement Studio restent
-ouverts. Sérialiser publication de la table, mises à jour et application des
-commandes ; une modification concurrente ultérieure ne peut pas révoquer une
-commande déjà retournée. L’hôte avance la génération après mutation du monde.
+### Horaires physiques — ABI 1.80
 
-Le test natif rejoue un vol complet sous réservation et compare exactement
-vitesse, accélération et jerk avec le contrôleur ordinaire. Le corpus externe
-compare aussi le premier pas des routes exécutables, dans les deux directions
-et après édition ; il distingue les routes que le contrôleur refuse déjà.
+Après `navigate`, prévisualiser le contrôleur installé avec le même pas fixe que
+l’exécution. Le résultat inclut l’accélération, les courbes et le freinage jusqu’à
+vitesse **et** accélération nulles, puis une occupation stationnaire de la cible.
+La prévision conserve le curseur/progression du contrôleur et ne modifie pas l’agent.
+Elle refuse les quotas insuffisants sans fournir d’horaire partiel.
+
+```cpp
+auto schedule = engine.reservationTrajectory(*agent, observed,
+    NavigationMotionScheduleSettings{}.start(now).step(dt).steps(16384)
+        .hold(2).offset({0, 0, .9F}));
+if (schedule.status == PathStatus::success) {
+    auto admitted = reservations->schedule(worldRevision, reservationId,
+                                           1.05F, schedule.points);
+    // Vérifier admitted.conflict.status avant d’exécuter le groupe.
+}
+```
+
+```java
+var schedule = agent.reservationTrajectory(observed,
+    s -> s.start(now).step(dt).steps(16384).hold(2).offset(new Vec3(0, 0, .9F)));
+if (schedule.status() == PathResultStatus.SUCCESS) {
+    var admitted = reservations.schedule(worldRevision, reservationId, 1.05F,
+                                         schedule.points());
+    // Vérifier admitted.conflict().status() avant d’exécuter le groupe.
+}
+```
+
+`buildMotionSchedule` et `executeReservedMovement` sont les briques C++ partagées
+par Engine et Studio. Un départ différé immobilise un corps déjà au repos, sans
+consommer sa progression ni déclencher le détecteur de blocage. Un corps en
+mouvement n’est jamais remis à zéro pour attendre. L’arrivée réservée attend la
+fin effective du freinage ; elle peut donc suivre l’arrivée ordinaire basée sur
+la proximité. Une mutation, une déviation hors marge ou une réservation expirée
+invalide la commande. Ces refus conservent l’occupation.
+
+Dans Studio : Chronologie → **Réservations temporelles**. Le runner réserve les
+corps initiaux, calcule les horaires et cherche les départs différés dans le
+quota configuré. Les commandes admises remplacent les vitesses alternatives ORCA ;
+les contrôles du terrain restent actifs. La marge de suivi, le nombre de pas de
+prévision, l’attente maximale et l’occupation finale sont persistés. Le calque
+**Réservations** et la chronologie affichent les horaires retenus ; les rapports
+exportent les points temporisés, les rayons et le premier conflit.
+
+Limites encore actives : l’allocation Studio est prioritaire, pas CBS ; actions,
+modèles physiques externes et `noLocomotion` ne disposent pas encore de cet
+exécuteur réservé. Le recalage coordonné après déviation/mutation et le freinage
+de récupération après refus restent à raccorder. Un corps arrivé reste occupé :
+Studio renouvelle son attente et refuse une future collision avec cette cible.
+L’hôte doit faire de même au-delà du dwell publié. Sérialiser publication,
+avance de l’horloge, mises à jour et application des commandes.
+
+Le test natif compare les commandes jusqu’au repos ; Java rejoue la même
+prévision via FFM. Studio couvre le croisement avec attente et le corpus Recast
+dans les deux sens et après édition. Le test historique conserve sa limite de
+30 secondes ; le nouveau rejeu réservé exige l’arrivée dans la durée physique
+annoncée par la prévision, sans prolongation arbitraire.
 
 ### Autres consommateurs
 
@@ -254,7 +299,8 @@ Studio collecte les bornes des corps à intervalle simulé configurable ; les
 prochains calculs consomment ce même service natif. Contrôles, persistance, rapport
 et calque du dernier échantillon utilisent le même runner GUI/headless. Les routes
 actives ne sont pas automatiquement remplacées : arbitrage/hystérésis des replans
-et réservations exécutées restent à raccorder sous PLAN-001. Les corps non
+et récupération coordonnée restent à raccorder sous PLAN-001. Le suivi réservé
+cinématique est décrit ci-dessus. Les corps non
 sphériques doivent être enveloppés conservativement pour les réservations. Leur
 certificat concerne des segments temporels linéaires et ne certifie ni le terrain
 ni une courbe qui s’en écarte.
