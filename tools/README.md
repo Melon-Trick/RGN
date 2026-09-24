@@ -23,6 +23,10 @@ Les deux tests de lint sans référence nominale sont exécutés par découverte
 Bash sous Windows. Ils sont conservés. Les renderers de rapports historiques
 restent nécessaires pour reproduire les preuves retenues.
 
+`visualization/render_motion_anticipation.py` compare deux captures CSV natives
+du contrôleur sur le terrain source, avec la même échelle dans les quatre vues.
+Passer les fichiers avant/après, la destination PNG et le pas fixe `--step`.
+
 Rerun, son SDK, ses installateurs et son ancien lanceur sont retirés. Le laboratoire
 conserve ses contrats JSON/NDJSON et ses scénarios CTest. L'outil visuel existant se
 lance avec `editor/run.ps1` ou `editor/run.sh` ; voir [Navigation Studio](editor/README.md).

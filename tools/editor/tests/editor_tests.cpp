@@ -56,11 +56,15 @@ int main(int argc, char* argv[]) {
             auto configured = document;
             configured.actors.front().controller.motionPlan.smoothing.mode =
                 static_cast<beyond_the_stars::SmoothingMode>(mode);
+            configured.actors.front().controller.predictionSteps(mode);
             bts_editor::saveDocument(configured, path);
             require(
                 bts_editor::loadDocument(path).actors.front().controller.motionPlan.smoothing.mode
                     == configured.actors.front().controller.motionPlan.smoothing.mode,
                 "smoothing pipeline scene roundtrip");
+            require(bts_editor::loadDocument(path).actors.front().controller.maximumPredictionSteps
+                        == mode,
+                    "physical prediction budget scene roundtrip, including disabled");
         }
         bts_editor::saveDocument(document, path);
         require(restored.triangles.size() == document.triangles.size()

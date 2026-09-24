@@ -183,6 +183,11 @@ void drawActorInspector(Application& app) {
             actor->query.postProcessing.corridor(static_cast<std::size_t>(corridorCells));
             app.changed();
         }
+        auto predictionSteps = static_cast<std::uint64_t>(actor->controller.maximumPredictionSteps);
+        if (ImGui::InputScalar("Pas de prevision max", ImGuiDataType_U64, &predictionSteps)) {
+            actor->controller.predictionSteps(static_cast<std::size_t>(predictionSteps));
+            app.changed();
+        }
         if (ImGui::SliderFloat("Anticipation",
                                &actor->controller.lookAheadDistance,
                                std::max(.25F, actor->controller.waypointTolerance),

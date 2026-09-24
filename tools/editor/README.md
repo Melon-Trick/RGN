@@ -1,5 +1,13 @@
 # Navigation Studio
 
+Les propriétés de l'agent exposent **Pas de prévision max** : 32 par défaut, 0 pour
+désactiver. Si la poursuite rectiligne risque de quitter le support, le contrôleur
+simule brièvement ses propres commandes et anticipe la courbure lorsqu'il prévoit
+un refus. Le budget borne le travail supplémentaire à chaque pas ; scène, rapport
+et runner headless conservent le même réglage. Cette prévision cinématique ne
+simule pas les futurs contacts, l'avoidance de l'hôte ni les actions.
+[Contrat et configuration C++/C/Java](../../docs/movement_prediction.md).
+
 Chronologie → **Trafic global** active la collecte des corps pour les prochains
 calculs de chemin. Influence, coût, fréquence et filtrage sont sauvegardés dans
 la scène et utilisés par le même runner headless. Le calque **Trafic** montre les
