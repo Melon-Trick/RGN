@@ -300,6 +300,32 @@ void execution(std::ostream* evidence) {
             "destroying logical agent does not erase physical occupancy");
     std::cout << "reserved_flight_steps=" << commands.size() << '\n';
 }
+void terminalDwell() {
+    NavigationEngine engine;
+    require(static_cast<bool>(engine.buildVolume(TriangleSoup{}, {{-4, -4, -4}, {4, 4, 4}})),
+            "dwell volume");
+    auto table = std::make_shared<NavigationReservations>();
+    require(table->advance(1, 0) == ReservationStatus::success, "dwell clock");
+    const auto handle = engine.agent([&](auto& agent) {
+        agent.flight().reservations(
+            NavigationReservationExecution{}.source(table).owner(1, 1).body(1));
+    });
+    require(handle.has_value(), "dwell agent");
+    MovementState observed;
+    require(engine.navigate(*handle, observed.position, {.01F, 0, 0}).pathStatus
+                == PathStatus::success,
+            "nearby destination");
+    const std::array group{NavigationReservationObservation{*handle, observed}};
+    require(
+        engine.recoverReservations(*table, group, NavigationReservationRecoverySettings{}.step(dt))
+                .status
+            == PathStatus::success,
+        "stationary arrival schedule");
+    const auto frame = engine.update(*handle, observed, dt);
+    require(frame.movement.valid && frame.state == NavigationEngineAgentState::succeeded
+                && frame.movement.desiredVelocity == Vec3{} && table->info().agents == 1,
+            "goal dwell recognizes arrival immediately and retains occupancy");
+}
 void multipleSpans() {
     NavigationEngine engine;
     const auto left =
@@ -343,6 +369,7 @@ int main(int argc, char** argv) {
         }
         execution(evidence.is_open() ? &evidence : nullptr);
         multipleSpans();
+        terminalDwell();
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

@@ -50,7 +50,24 @@ NavigationReservedMovement executeReservedMovement(MovementController& controlle
     const double seconds = execution.table->info().seconds;
     motion_detail::ControllerStepTransaction transaction(controller);
     const auto wait = stationaryWait(controller, execution, state, deltaTime, seconds);
-    auto movement = wait ? *wait : controller.update(state, deltaTime);
+    MovementCommand movement;
+    bool waiting = wait.has_value();
+    if (wait) {
+        // A zero-velocity reservation can be either a delayed departure or goal dwell. Let the
+        // controller recognize a physical arrival, but do not consume its cursor during a wait.
+        motion_detail::ControllerStepTransaction probe(controller);
+        auto candidate = controller.update(state, deltaTime);
+        if (candidate.valid && candidate.reachedPathEnd && candidate.desiredVelocity == Vec3{}
+            && candidate.desiredAcceleration == Vec3{}) {
+            movement = candidate;
+            waiting = false;
+            probe.commit();
+        } else {
+            movement = *wait;
+        }
+    } else {
+        movement = controller.update(state, deltaTime);
+    }
     if (!movement.valid)
         return result;
     result.reservation = execution.table->checkStep(
@@ -67,7 +84,7 @@ NavigationReservedMovement executeReservedMovement(MovementController& controlle
         && (movement.desiredVelocity != Vec3{} || movement.desiredAcceleration != Vec3{}))
         movement.reachedPathEnd = false;
     result.movement = movement;
-    result.waiting = wait.has_value();
+    result.waiting = waiting;
     transaction.commit();
     return result;
 }
