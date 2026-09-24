@@ -1860,3 +1860,14 @@ non prises en charge et 20 refus au premier mouvement. Ces refus restent à
 corriger ; les contrats verts ne certifient pas 96 arrivées. Studio après mutation,
 actions, modèles, arbitrage et autres intégrations PLAN-001 restent ouverts.
 [Preuves](test/benchmarks/reports/reservation-replan-20260924/README.md).
+
+Lot PLAN-001 du 24 septembre : reprise géométrique Studio depuis les observations,
+atomique également en headless ; huit arrivées après ajout d'un mur, sol/vol et
+deux directions. La correction de marge numérique porte les arrivées Recast de
+22 à 40 sur 96 ; un refus de suivi, 35 routes à transitions non prises en charge
+et 20 refus initiaux restent explicites. Windows 205/205, minimal 132/132, Java,
+publication et trois comparatifs bornés passent. Les 18 unités clang-tidy du lot
+passent ; les quatre clones d'imports Java et 157 erreurs de parsing AST restent
+visibles. Actions/modèles, arbitrage, adaptateurs fins, formations/CBS et GPU
+restent ouverts ; 96 actions non cochées et 11 tickets actifs, après fusion d'un
+doublon de suivi Studio. [Preuves](test/benchmarks/reports/studio-continuation-20260924/README.md).

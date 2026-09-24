@@ -4685,3 +4685,23 @@ non prises en charge et 20 refus au premier mouvement. Ces refus restent à
 corriger ; les contrats verts ne certifient pas 96 arrivées. Studio après mutation,
 actions, modèles, arbitrage et autres intégrations PLAN-001 restent ouverts.
 [Preuves](test/benchmarks/reports/reservation-replan-20260924/README.md).
+
+
+### PLAN-001 — continuation Studio et précision du contrôleur, 24 septembre 2026
+
+Le worker reçoit une capture immuable des observations et objectifs du groupe.
+La configuration ordonnée des agents est comparée avec le codec de persistance
+partagé ; les noms seuls ne servent pas d'identité. Une reconstruction prépare
+un runner privé puis admet les corps, routes et horaires avant remplacement.
+Le même appel headless conserve le runner antérieur sur refus. L'horloge continue,
+mais rapports et timeline commencent une nouvelle génération de géométrie ;
+`report_start_s` borne les métriques de cet épisode. Actions, modèles physiques,
+groupes non réservés et politiques externes restent explicitement hors reprise.
+
+La marge numérique du suivi doit rester une perturbation de la dynamique : au
+plus 1/32 des budgets d'accélération et de jerk est préalloué à l'arrondi. Une
+erreur plus grande laisse le budget au pilotage et passe par la certification
+exacte ou le refus, sans figer le corps par saturation de la réserve. Une petite
+marge et le pas nominal sont deux candidats du même calcul partagé ; ni les
+limites physiques ni l'oracle de support ne sont relâchés. Au repos terminal,
+un déplacement sous l'ULP ne force plus un pas supplémentaire hors tolérance.
