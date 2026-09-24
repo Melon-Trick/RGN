@@ -1,0 +1,26 @@
+[
+  {
+    "reverse": false,
+    "agents": 4,
+    "steps": 387,
+    "admission_ms": 19.6072
+  },
+  {
+    "reverse": true,
+    "agents": 4,
+    "steps": 387,
+    "admission_ms": 29.6046
+  },
+  {
+    "reverse": false,
+    "agents": 16,
+    "steps": 387,
+    "admission_ms": 91.5957
+  },
+  {
+    "reverse": true,
+    "agents": 16,
+    "steps": 387,
+    "admission_ms": 81.443
+  }
+]

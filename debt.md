@@ -1527,7 +1527,12 @@ les horaires cinématiques, leur recalage, le freinage et la reprise avec dépar
 différés sont raccordés à Engine/Studio (ABI 1.83). Mutations, replans géométriques,
 actions et modèles dynamiques restent ouverts sous ARCH-001.
 LPA* inverse et les flow fields sont livrés sur le graphe de connectivité commun.
-D* Lite à racine mobile est livré le 23 septembre ; exécution des formations et backend GPU ne sont pas livrés. L’affectation autonome des cibles de formation est disponible. CBS est
+D* Lite à racine mobile est livré le 23 septembre. L'affectation autonome des
+cibles de formation peut désormais alimenter `navigateReservations` C++/C/Java
+(ABI 1.87) : 40 arrivées physiques et retargeting en mouvement validés, sans
+publication partielle. La matrice de coûts fins automatique, les alternatives
+d'affectation, les formes maintenues en déplacement et Studio restent ouverts ;
+le backend GPU n'est pas livré. [Preuves](test/benchmarks/reports/group-navigation-20260924/README.md). CBS est
 livré comme service autonome grossier, avec les limites décrites ci-dessous. Theta*/Lazy Theta*,
 le funnel et le lissage ne remplacent pas une découpe géométrique dynamique.
 

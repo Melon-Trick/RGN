@@ -27,6 +27,9 @@ restent nécessaires pour reproduire les preuves retenues.
 du contrôleur sur le terrain source, avec la même échelle dans les quatre vues.
 Passer les fichiers avant/après, la destination PNG et le pas fixe `--step`.
 
+`visualization/render_group_navigation.py` affiche les mouvements physiques des
+groupes issus de CTest `group-navigation` : CSV, journal natif complet, PNG.
+
 Rerun, son SDK, ses installateurs et son ancien lanceur sont retirés. Le laboratoire
 conserve ses contrats JSON/NDJSON et ses scénarios CTest. L'outil visuel existant se
 lance avec `editor/run.ps1` ou `editor/run.sh` ; voir [Navigation Studio](editor/README.md).

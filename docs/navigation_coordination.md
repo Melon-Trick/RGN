@@ -521,3 +521,11 @@ remplace pas CBS. Un plafond atteint n'établit pas l'absence de solution global
 Studio expose « Ordres de priorite max » dans les réservations de la Chronologie,
 persiste `maximum_priority_orders`, l'inscrit dans ses rapports et utilise la
 même admission groupée dès le départ lorsque l'option dépasse un ordre.
+
+### Nouvelles destinations de groupe — ABI 1.87
+
+[`navigateReservations`](group_navigation.md) prépare de nouveaux objectifs,
+chemins fins, contrôleurs et horaires ensemble. Il accepte aussi les agents
+inactifs déjà liés à la table. Les files et identités de requête ne changent qu'au
+succès ; un refus conserve l'état précédent de tous les membres. La configuration
+chaînée et les limites d'exécution sont les mêmes en C++, C et Java.

@@ -4728,3 +4728,13 @@ Les quatre clones d'imports Java et 157 erreurs AST restent visibles. Prochaine
 action : compléter les consommateurs de coordination, actions/modèles, arbitrage,
 adaptateurs fins, formations/CBS et GPU ; aucun ticket clos.
 [Preuves](test/benchmarks/reports/motion-prediction-20260924/README.md).
+
+### PLAN-001 — publication des objectifs de groupe, ABI 1.87
+
+Préparer les nouvelles files avec le ledger Engine avant toute publication.
+Réutiliser le replan partagé pour routes, contrôleurs et horaires ; les identités
+de requête ne sont consommées qu'au succès. Affectation de formation et admission
+physique restent deux contrats : une affectation géométrique n'est pas une preuve
+de chemin accessible. Raccorder ensuite les coûts fins et les consommateurs
+Studio sans contourner cette transaction. [Contrat](docs/group_navigation.md),
+[validation](test/benchmarks/reports/group-navigation-20260924/README.md).

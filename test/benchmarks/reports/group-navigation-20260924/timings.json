@@ -1,0 +1,2172 @@
+{
+  "passed": false,
+  "stages": [
+    {
+      "name": "warmup-navigation-engine-1-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 75.7348999613896,
+      "exit_code": 0
+    },
+    {
+      "name": "warmup-navigation-engine-1-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 52.82739992253482,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-1-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 56.061799987219274,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-1-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 45.22109997924417,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-1-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 55.16090011224151,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-2-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 57.501700008288026,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-2-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 48.05410001426935,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-2-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 56.2021000077948,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-3-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 57.43160005658865,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-3-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 45.558599987998605,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-3-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 55.32220005989075,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-4-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 56.01900001056492,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-4-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 45.9013000363484,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-4-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 58.81630000658333,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-5-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 56.205400032922626,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-5-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 48.57760004233569,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-5-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 55.5560999782756,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-6-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 58.5647999541834,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-6-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 45.55779998190701,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-6-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 54.37219992745668,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-7-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 55.31890003476292,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-7-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 45.0646000681445,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-7-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 54.69320004340261,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-8-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 54.5200000051409,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-8-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 45.7892999984324,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-navigation-engine-8-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 56.76339997444302,
+      "exit_code": 0
+    },
+    {
+      "name": "warmup-path-following-1-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 123.78720007836819,
+      "exit_code": 0
+    },
+    {
+      "name": "warmup-path-following-1-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 104.59909995552152,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-1-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 100.84600001573563,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-1-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 100.94630008097738,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-1-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 100.89300002437085,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-2-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 101.51160007808357,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-2-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 99.62150000501424,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-2-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 105.63609993550926,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-3-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 118.08389995712787,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-3-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 106.97320010513067,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-3-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 113.71309997048229,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-4-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 112.24779998883605,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-4-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 100.46220000367612,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-4-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 105.52039998583496,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-5-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 100.06129997782409,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-5-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 99.67550006695092,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-5-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 100.3172000637278,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-6-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 101.63809999357909,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-6-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 102.91239991784096,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-6-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 100.55560001637787,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-7-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 122.02039989642799,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-7-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 99.84799998346716,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-7-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 100.61940003652126,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-8-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 99.12150003947318,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-8-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 99.92080007214099,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-path-following-8-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 100.91959999408573,
+      "exit_code": 0
+    },
+    {
+      "name": "warmup-trajectory-1-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 709.0430000098422,
+      "exit_code": 0
+    },
+    {
+      "name": "warmup-trajectory-1-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 108.2998999627307,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-1-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 686.7238000268117,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-1-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 91.5080999257043,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-1-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 689.908100059256,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-2-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 689.5746999653056,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-2-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 91.5969000197947,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-2-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 692.2551000025123,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-3-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 688.0888000596315,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-3-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 90.71539994329214,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-3-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 685.6756000779569,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-4-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 684.4359999522567,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-4-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 91.02819999679923,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-4-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 694.2781000398099,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-5-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 689.4364999607205,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-5-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 92.04580006189644,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-5-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 692.3641000175849,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-6-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 689.8932999465615,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-6-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 92.15189993847162,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-6-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 690.7695999834687,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-7-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 685.7298000250012,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-7-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 95.2690999256447,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-7-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 684.35849994421,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-8-reference_control",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 685.5144000146538,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-8-candidate",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 92.52989990636706,
+      "exit_code": 0
+    },
+    {
+      "name": "metrics-trajectory-8-reference",
+      "command": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 732.156699988991,
+      "exit_code": 0
+    }
+  ],
+  "purpose": "bounded-group-navigation-consumer-check",
+  "timing_environment": {
+    "system": "Windows",
+    "release": "11",
+    "machine": "ARM64",
+    "processor": "ARMv8 (64-bit) Family 8 Model 1 Revision 201, Qualcomm Technologies Inc",
+    "logical_cpus": 8,
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:31:18) [MSC v.1943 64 bit (ARM64)]",
+    "clock": {
+      "implementation": "QueryPerformanceCounter()",
+      "monotonic": true,
+      "adjustable": false,
+      "resolution": 1e-07
+    }
+  },
+  "policy": {
+    "sha256": "b2194004841980ba3fab8a7af8d8dfcd1e63fb02bd4332e7ad51c0593edad6f1",
+    "effective": {
+      "version": 1,
+      "name": "native-common",
+      "systems": [
+        "Linux",
+        "Windows"
+      ],
+      "build": {
+        "configuration": "Release",
+        "required_cache": {
+          "BUILD_TESTING": "ON",
+          "BEYONDTHESTARS_NATIVE_BUILD_TESTS": "ON",
+          "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": "ON",
+          "BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS": "ON",
+          "BEYONDTHESTARS_ENABLE_PROFILING": "OFF"
+        },
+        "equal_cache": [
+          "CMAKE_C_COMPILER",
+          "CMAKE_CXX_COMPILER",
+          "CMAKE_C_FLAGS",
+          "CMAKE_C_FLAGS_RELEASE",
+          "CMAKE_CXX_FLAGS",
+          "CMAKE_CXX_FLAGS_RELEASE",
+          "CMAKE_EXE_LINKER_FLAGS",
+          "CMAKE_EXE_LINKER_FLAGS_RELEASE"
+        ],
+        "manifest": "native/benchmarks/benchmark-manifest-{configuration}.txt",
+        "additional_benchmarks": {
+          "link-publication": {
+            "from": "multi-domain",
+            "arguments": [
+              "--link-publication"
+            ]
+          }
+        }
+      },
+      "tests": {
+        "benchmark_pattern": "benchmark-contract",
+        "required_patterns": [
+          "benchmark-contract[.]"
+        ]
+      },
+      "protected_files": {
+        "baselines": [
+          "test/benchmarks/baselines/native/*.txt"
+        ],
+        "workloads": [
+          "native/benchmarks/*.cpp",
+          "native/benchmarks/*.h",
+          "native/benchmarks/*.hpp"
+        ]
+      },
+      "metrics": {
+        "timing_pattern": "(^|_)(ms|us|ns|seconds|time|speed|speedup|ratio|rate)(_|$)",
+        "resource_pattern": "(^|_)(allocations|allocated_bytes|retained_bytes|bytes)$"
+      },
+      "timing": {
+        "rounds": 8,
+        "warmups": 1,
+        "maximum_regression_percent": 10,
+        "jitter_ms": 5,
+        "reference_controls": true
+      },
+      "timeouts": {
+        "build": 1800,
+        "tests": 1800,
+        "benchmark": 180,
+        "check": 1800
+      },
+      "checks": {}
+    }
+  },
+  "commands": {
+    "reference": {
+      "navigation-engine": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "path-following": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "trajectory": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/congestion-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ]
+    },
+    "candidate": {
+      "navigation-engine": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.navigation-engine-benchmark.exe"
+      ],
+      "path-following": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+      ],
+      "trajectory": [
+        "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+      ]
+    }
+  },
+  "binaries_sha256": {
+    "reference": {
+      "navigation-engine": "d4092304c35040db1ed360ad5d1e5224a6a6d37a2d9fb5ea31a6877e811524ce",
+      "path-following": "c3c6fb684fdd3df7370f638eacb4ffb6279598e190461d18f22dc4ef772d5fce",
+      "trajectory": "e6c4de8c4d62308d7b828fe8e507a5568e18a5f5f890c7e8d6e9e3ca3f7fd7ac"
+    },
+    "candidate": {
+      "navigation-engine": "05f8a7cf6bf13dab61e7421157d69539c22c2c5d1ff0463714a5628664ea3653",
+      "path-following": "d2c5e55200948b900b8ef705e9d19d219c7c67fea0bada7d8cad9f75e91a0e90",
+      "trajectory": "b6ab9bae0500ea9ee79979a5997698fcc211f0d68242130da6d12a7c7ce803a1"
+    }
+  },
+  "benchmarks": {
+    "navigation-engine": {
+      "warmups": [
+        {
+          "reference": {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "80.6",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "12.9246",
+            "query_average_us": "12.9246",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8493.2",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "16.0173",
+            "svo_query_average_us": "1601.73",
+            "svo_route_checksum": "30"
+          },
+          "candidate": {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "77.8",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.5071",
+            "query_average_us": "13.5071",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8260.8",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "6.9997",
+            "svo_query_average_us": "699.97",
+            "svo_route_checksum": "30"
+          }
+        }
+      ],
+      "samples": {
+        "reference": [
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "77.6",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.0388",
+            "query_average_us": "13.0388",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8577.3",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "16.6074",
+            "svo_query_average_us": "1660.74",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "78.2",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.2424",
+            "query_average_us": "13.2424",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "9168.7",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "16.4486",
+            "svo_query_average_us": "1644.86",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "76.3",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.1835",
+            "query_average_us": "13.1835",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8799.9",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "16.6308",
+            "svo_query_average_us": "1663.08",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "82.2",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "12.505",
+            "query_average_us": "12.505",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "11889.5",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "16.2485",
+            "svo_query_average_us": "1624.85",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "81.4",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "12.9174",
+            "query_average_us": "12.9174",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8242",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "17.0281",
+            "svo_query_average_us": "1702.81",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "78.3",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "12.5994",
+            "query_average_us": "12.5994",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8711.5",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "16.2906",
+            "svo_query_average_us": "1629.06",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "77.2",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.639",
+            "query_average_us": "13.639",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8800.1",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "16.9312",
+            "svo_query_average_us": "1693.12",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "86.7",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.2385",
+            "query_average_us": "13.2385",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8824.3",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "16.3214",
+            "svo_query_average_us": "1632.14",
+            "svo_route_checksum": "30"
+          }
+        ],
+        "candidate": [
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "78.5",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.3597",
+            "query_average_us": "13.3597",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8300.9",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "7.2312",
+            "svo_query_average_us": "723.12",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "82.8",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.7489",
+            "query_average_us": "13.7489",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8553.5",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "6.9008",
+            "svo_query_average_us": "690.08",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "79.5",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.683",
+            "query_average_us": "13.683",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8844.7",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "6.3123",
+            "svo_query_average_us": "631.23",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "83",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.8056",
+            "query_average_us": "13.8056",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8715.8",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "6.4051",
+            "svo_query_average_us": "640.51",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "208.4",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.8698",
+            "query_average_us": "13.8698",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "9215.1",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "6.7393",
+            "svo_query_average_us": "673.93",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "82.8",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.0114",
+            "query_average_us": "13.0114",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "9241.3",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "6.2375",
+            "svo_query_average_us": "623.75",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "79.5",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.4598",
+            "query_average_us": "13.4598",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "9126.3",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "6.2877",
+            "svo_query_average_us": "628.77",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "85.1",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "12.7051",
+            "query_average_us": "12.7051",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8567.1",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "6.3544",
+            "svo_query_average_us": "635.44",
+            "svo_route_checksum": "30"
+          }
+        ],
+        "reference_control": [
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "76.8",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.4684",
+            "query_average_us": "13.4684",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8015.9",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "16.6566",
+            "svo_query_average_us": "1665.66",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "78.3",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.5477",
+            "query_average_us": "13.5477",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8710.1",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "16.6912",
+            "svo_query_average_us": "1669.12",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "84.4",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "12.8435",
+            "query_average_us": "12.8435",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8764.2",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "16.6902",
+            "svo_query_average_us": "1669.02",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "82.4",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "12.9556",
+            "query_average_us": "12.9556",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "9262.2",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "17.2216",
+            "svo_query_average_us": "1722.16",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "86",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.0778",
+            "query_average_us": "13.0778",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "9366.1",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "16.3938",
+            "svo_query_average_us": "1639.38",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "83.8",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "13.2615",
+            "query_average_us": "13.2615",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8840.4",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "16.9869",
+            "svo_query_average_us": "1698.69",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "77.5",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "12.3832",
+            "query_average_us": "12.3832",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8494.3",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "16.1904",
+            "svo_query_average_us": "1619.04",
+            "svo_route_checksum": "30"
+          },
+          {
+            "regions": "2",
+            "agents": "1",
+            "setup_us": "96.9",
+            "queries": "1000",
+            "successful_queries": "1000",
+            "query_total_ms": "12.8457",
+            "query_average_us": "12.8457",
+            "route_checksum": "66000",
+            "svo_regions": "1",
+            "svo_setup_us": "8493.8",
+            "svo_queries": "10",
+            "svo_successful_queries": "10",
+            "svo_certified_queries": "10",
+            "svo_query_total_ms": "16.3292",
+            "svo_query_average_us": "1632.92",
+            "svo_route_checksum": "30"
+          }
+        ]
+      },
+      "elapsed_ms": {
+        "reference": [
+          56.061799987219274,
+          56.2021000077948,
+          57.43160005658865,
+          58.81630000658333,
+          56.205400032922626,
+          54.37219992745668,
+          55.31890003476292,
+          56.76339997444302
+        ],
+        "candidate": [
+          45.22109997924417,
+          48.05410001426935,
+          45.558599987998605,
+          45.9013000363484,
+          48.57760004233569,
+          45.55779998190701,
+          45.0646000681445,
+          45.7892999984324
+        ],
+        "reference_control": [
+          55.16090011224151,
+          57.501700008288026,
+          55.32220005989075,
+          56.01900001056492,
+          55.5560999782756,
+          58.5647999541834,
+          54.69320004340261,
+          54.5200000051409
+        ]
+      },
+      "checked_metrics": 10,
+      "timing": {
+        "passed": true,
+        "reference_median_ms": 56.20375002035871,
+        "candidate_median_ms": 45.6739499932155,
+        "maximum_allowed_median_ms": 61.82412502239459,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 54.37219992745668,
+            "median_ms": 56.20375002035871,
+            "max_ms": 58.81630000658333,
+            "median_absolute_deviation_ms": 0.7222499698400497
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 45.0646000681445,
+            "median_ms": 45.6739499932155,
+            "max_ms": 48.57760004233569,
+            "median_absolute_deviation_ms": 0.34010002855211496
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 54.5200000051409,
+            "median_ms": 55.43915001908317,
+            "max_ms": 58.5647999541834,
+            "median_absolute_deviation_ms": 0.6628999835811555
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 56.20375002035871,
+            "candidate_median_ms": 55.43915001908317,
+            "maximum_allowed_median_ms": 61.82412502239459,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 55.43915001908317,
+            "candidate_median_ms": 56.20375002035871,
+            "maximum_allowed_median_ms": 60.983065020991496,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      }
+    },
+    "path-following": {
+      "warmups": [
+        {
+          "reference": {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "87.1791",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.09572",
+            "remaining_checksum": "49995000"
+          },
+          "candidate": {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "82.2976",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.09041",
+            "remaining_checksum": "49995000"
+          }
+        }
+      ],
+      "samples": {
+        "reference": [
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "84.1903",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.11253",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "88.4722",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.11957",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "98.5265",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.12701",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "86.951",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.09614",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "82.9537",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.08693",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "83.5417",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.08714",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "99.1601",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.10022",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "84.5216",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.09584",
+            "remaining_checksum": "49995000"
+          }
+        ],
+        "candidate": [
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "83.8649",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.08695",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "82.5666",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.08974",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "89.0808",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.08698",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "84.3709",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.09633",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "83.3611",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.08851",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "85.7196",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.1035",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "83.9588",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.10302",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "83.8523",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.09034",
+            "remaining_checksum": "49995000"
+          }
+        ],
+        "reference_control": [
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "84.7623",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.09725",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "85.4171",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.08715",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "97.2682",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.08977",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "93.1868",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.08694",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "83.8726",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.10087",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "85.437",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.10499",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "84.3492",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.13715",
+            "remaining_checksum": "49995000"
+          },
+          {
+            "points": "10000",
+            "prepare_iterations": "1000",
+            "prepare_allocations": "0",
+            "prepare_bytes": "0",
+            "prepare_mean_us": "82.8168",
+            "follow_updates": "10000",
+            "follow_allocations": "0",
+            "follow_bytes": "0",
+            "follow_mean_us": "0.08714",
+            "remaining_checksum": "49995000"
+          }
+        ]
+      },
+      "elapsed_ms": {
+        "reference": [
+          100.84600001573563,
+          105.63609993550926,
+          118.08389995712787,
+          105.52039998583496,
+          100.06129997782409,
+          100.55560001637787,
+          122.02039989642799,
+          100.91959999408573
+        ],
+        "candidate": [
+          100.94630008097738,
+          99.62150000501424,
+          106.97320010513067,
+          100.46220000367612,
+          99.67550006695092,
+          102.91239991784096,
+          99.84799998346716,
+          99.92080007214099
+        ],
+        "reference_control": [
+          100.89300002437085,
+          101.51160007808357,
+          113.71309997048229,
+          112.24779998883605,
+          100.3172000637278,
+          101.63809999357909,
+          100.61940003652126,
+          99.12150003947318
+        ]
+      },
+      "checked_metrics": 8,
+      "timing": {
+        "passed": true,
+        "reference_median_ms": 103.21999998996034,
+        "candidate_median_ms": 100.19150003790855,
+        "maximum_allowed_median_ms": 113.54199998895639,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 100.06129997782409,
+            "median_ms": 103.21999998996034,
+            "max_ms": 122.02039989642799,
+            "median_absolute_deviation_ms": 2.540249959565699
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 99.62150000501424,
+            "median_ms": 100.19150003790855,
+            "max_ms": 106.97320010513067,
+            "median_absolute_deviation_ms": 0.5430000019259751
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 99.12150003947318,
+            "median_ms": 101.20230005122721,
+            "max_ms": 113.71309997048229,
+            "median_absolute_deviation_ms": 0.7340000011026859
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 103.21999998996034,
+            "candidate_median_ms": 101.20230005122721,
+            "maximum_allowed_median_ms": 113.54199998895639,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 101.20230005122721,
+            "candidate_median_ms": 103.21999998996034,
+            "maximum_allowed_median_ms": 111.32253005634995,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      }
+    },
+    "trajectory": {
+      "warmups": [
+        {
+          "reference": {
+            "iterations": "100",
+            "build_and_sample_ms": "634.391",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.99682",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          "candidate": {
+            "iterations": "100",
+            "build_and_sample_ms": "35.1306",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.93032",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          }
+        }
+      ],
+      "samples": {
+        "reference": [
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "630.449",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.97133",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "634.852",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.99379",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "631.757",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.97325",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "635.415",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.97278",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "632.175",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "2.00325",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "634.062",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "2.00652",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "630.62",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.93393",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "659.984",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "2.01908",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          }
+        ],
+        "candidate": [
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "34.7969",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.99323",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "35.5106",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.97235",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "34.4184",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.97052",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "34.4433",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.98819",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "36.0918",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "2.00463",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "34.3991",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "2.01917",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "36.1316",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.98019",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "35.3152",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "2.00669",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          }
+        ],
+        "reference_control": [
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "633.481",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.97647",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "634.208",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.94359",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "629.069",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.96815",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "626.963",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.95644",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "635.119",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.99255",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "631.446",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "2.04224",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "627.506",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.94148",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          },
+          {
+            "iterations": "100",
+            "build_and_sample_ms": "629.836",
+            "mean_samples": "1455",
+            "checksum": "200808",
+            "ground_certified_plans": "20",
+            "ground_mean_build_ms": "1.96799",
+            "ground_corridor_triangles": "128",
+            "ground_corridor_bytes": "9856"
+          }
+        ]
+      },
+      "elapsed_ms": {
+        "reference": [
+          686.7238000268117,
+          692.2551000025123,
+          688.0888000596315,
+          694.2781000398099,
+          689.4364999607205,
+          690.7695999834687,
+          685.7298000250012,
+          732.156699988991
+        ],
+        "candidate": [
+          91.5080999257043,
+          91.5969000197947,
+          90.71539994329214,
+          91.02819999679923,
+          92.04580006189644,
+          92.15189993847162,
+          95.2690999256447,
+          92.52989990636706
+        ],
+        "reference_control": [
+          689.908100059256,
+          689.5746999653056,
+          685.6756000779569,
+          684.4359999522567,
+          692.3641000175849,
+          689.8932999465615,
+          684.35849994421,
+          685.5144000146538
+        ]
+      },
+      "checked_metrics": 6,
+      "timing": {
+        "passed": true,
+        "reference_median_ms": 690.1030499720946,
+        "candidate_median_ms": 91.82135004084557,
+        "maximum_allowed_median_ms": 759.1133549693042,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5,
+        "candidate_within_limit": true,
+        "distributions": {
+          "reference": {
+            "count": 8,
+            "min_ms": 685.7298000250012,
+            "median_ms": 690.1030499720946,
+            "max_ms": 732.156699988991,
+            "median_absolute_deviation_ms": 2.765649987850338
+          },
+          "candidate": {
+            "count": 8,
+            "min_ms": 90.71539994329214,
+            "median_ms": 91.82135004084557,
+            "max_ms": 95.2690999256447,
+            "median_absolute_deviation_ms": 0.5195498815737665
+          },
+          "reference_control": {
+            "count": 8,
+            "min_ms": 684.35849994421,
+            "median_ms": 687.6251500216313,
+            "max_ms": 692.3641000175849,
+            "median_absolute_deviation_ms": 2.275549981277436
+          }
+        },
+        "reference_control": {
+          "passed": true,
+          "forward": {
+            "passed": true,
+            "reference_median_ms": 690.1030499720946,
+            "candidate_median_ms": 687.6251500216313,
+            "maximum_allowed_median_ms": 759.1133549693042,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          },
+          "reverse": {
+            "passed": true,
+            "reference_median_ms": 687.6251500216313,
+            "candidate_median_ms": 690.1030499720946,
+            "maximum_allowed_median_ms": 756.3876650237945,
+            "maximum_median_regression_percent": 10,
+            "jitter_allowance_ms": 5
+          }
+        },
+        "verdict": "passed"
+      }
+    }
+  },
+  "diagnostic_passed": true
+}
