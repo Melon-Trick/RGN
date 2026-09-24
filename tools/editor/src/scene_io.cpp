@@ -19,8 +19,9 @@
 #include <bts_editor/scene_object.h>
 #include <nlohmann/json_fwd.hpp>
 
-#include "dynamics_json.h" // IWYU pragma: keep -- ADL actor dynamics codec.
-#include "settings_json.h" // IWYU pragma: keep -- ADL serializers for native policy values.
+#include "dynamics_json.h"  // IWYU pragma: keep -- ADL actor dynamics codec.
+#include "formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
+#include "settings_json.h"  // IWYU pragma: keep -- ADL serializers for native policy values.
 #ifdef _WIN32
     // Windows umbrella types must precede the declaration header.
     // clang-format off
@@ -137,6 +138,8 @@ Document loadDocument(const std::filesystem::path& path) {
             throw std::runtime_error("Parametres de relief invalides");
     }
     result.voxelSize = data.value("voxel_size", 1.F);
+    if (data.contains("formation"))
+        data.at("formation").get_to(result.formation);
     if (data.contains("reservations")) {
         const auto& reservations = data.at("reservations");
         result.reservationsEnabled = reservations.value("enabled", false);
@@ -335,6 +338,7 @@ Json documentJson(const Document& document) {
                  {"cell_height", document.ground.cellHeight},
                  {"maximum_links", document.ground.maximumGeneratedLinks}};
     data["ground"] = document.ground;
+    data["formation"] = document.formation;
     data["traffic"] = {{"enabled", document.trafficEnabled},
                        {"padding", document.trafficPadding},
                        {"pressure", document.trafficPressure},

@@ -59,6 +59,7 @@ Document Document::snapshot() const {
     copy.name = name;
     copy.triangles = triangles;
     copy.actors = actors;
+    copy.formation = formation;
     copy.procedural = procedural;
     copy.ground = ground;
     copy.inspection = inspection;

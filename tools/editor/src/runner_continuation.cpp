@@ -41,7 +41,8 @@ std::optional<RunnerContinuation> Runner::continuation() const {
                                   actor.completedCycles,
                                   actor.waitRemaining,
                                   actor.arrived,
-                                  actor.parked});
+                                  actor.parked,
+                                  actor.formationSlot});
     }
     return result;
 }

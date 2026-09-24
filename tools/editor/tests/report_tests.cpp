@@ -23,6 +23,7 @@
 
 #include "action_contracts.h"
 #include "assertions.h"
+#include "beyond_the_stars/planning/coordination/navigation_formation.h"
 #include "capability_contracts.h"
 #include "start_contracts.h"
 
@@ -226,9 +227,10 @@ void corpusContracts(const std::filesystem::path& corpus,
                      const std::filesystem::path& output,
                      std::string_view mode) {
     const bool traffic = mode == "traffic";
+    const bool formation = mode == "formation";
     const bool reservations = !mode.empty() && !traffic;
     const bool replan = mode == "replan";
-    const bool recover = reservations && mode != "reservations" && !replan;
+    const bool recover = reservations && mode != "reservations" && !replan && !formation;
     const bool braking = mode == "braking" || mode == "temporal";
     auto document = loadDocument(corpus);
     Runner runner;
@@ -261,8 +263,23 @@ void corpusContracts(const std::filesystem::path& corpus,
             for (int direction = 0; direction < 2; ++direction) {
                 document.actors.front().start = start;
                 document.actors.front().goal = goal;
+                document.formation.enabled = false;
                 ++document.revision;
                 require(runner.rebuild(document), "Recast corpus report build");
+                if (formation && !runner.report().failed()) {
+                    // Corpus endpoints are polygon centers, sometimes above the detailed
+                    // floor. Give the formation the already projected physical destination.
+                    const auto target = runner.actors().front().route.path.points.back().position;
+                    document.formation.enabled = true;
+                    document.formation.settings.layout(
+                        beyond_the_stars::NavigationFormationShape::custom);
+                    document.formation.slots = {{77, target, 1}};
+                    ++document.revision;
+                    require(runner.rebuild(document) && !runner.report().failed()
+                                && runner.formationResult.assignments.size() == 1
+                                && runner.formationResult.assignments.front().slot == 77,
+                            "external formation preserves every feasible reserved route");
+                }
                 executed += runner.actors().front().runnable ? 1 : 0;
                 auto maximumSteps = std::size_t{1800};
                 const auto& reserved = runner.actors().front().reservedPoints;

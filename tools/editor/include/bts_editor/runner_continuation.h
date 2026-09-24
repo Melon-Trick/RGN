@@ -3,6 +3,7 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -18,6 +19,7 @@ class RunnerContinuation {
         std::size_t targetIndex{}, completedLegs{}, completedCycles{};
         float waitRemaining{};
         bool arrived{}, parked{};
+        std::uint64_t formationSlot{};
     };
     std::vector<Actor> actors_;
     std::string configuration_;

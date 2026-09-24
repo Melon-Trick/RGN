@@ -24,6 +24,7 @@ struct BuildMetrics {
     beyond_the_stars::GroundBuildTimings groundStages;
 };
 struct ActorState {
+    std::uint64_t formationSlot{};
     beyond_the_stars::NavigationTrafficResult trafficResult;
     double nextTrafficCheck{}, lastTrafficSwitch{-std::numeric_limits<double>::infinity()};
     double trafficMs{};
@@ -109,6 +110,13 @@ public:
     [[nodiscard]] std::vector<const beyond_the_stars::NavigationInspection*> inspections() const;
     [[nodiscard]] beyond_the_stars::QueryCapabilities queryCapabilities(std::size_t actor) const;
     double buildMs{}, stepMs{}, seconds{};
+    double formationMs{};
+    beyond_the_stars::NavigationFormationResult formationResult;
+    std::vector<beyond_the_stars::NavigationFormationSlot> formationTargets;
+    std::vector<double> formationCosts;
+    std::vector<std::uint64_t> formationAgents;
+    std::uint64_t formationFailedAgent{}, formationFailedSlot{};
+    std::size_t formationForecastSteps{};
     BuildMetrics buildMetrics;
     [[nodiscard]] std::vector<beyond_the_stars::NavigationCongestionObservation>
     trafficObservations() const {
@@ -124,6 +132,7 @@ public:
     std::string message;
 
 private:
+    bool prepareFormation(const Document& document);
     std::string actorConfiguration_;
     bool continuationSupported_{};
     bool rebuildPrepared(const Document& document, const RunnerContinuation* continuation);

@@ -35,7 +35,10 @@ void drawRunnerControls(Application& app) {
     if (ImGui::Button("Reset")) {
         direct(app);
         app.playing = false;
-        static_cast<void>(app.runner.reset(app.document));
+        if (app.document.formation.enabled)
+            app.rebuild(false);
+        else
+            static_cast<void>(app.runner.reset(app.document));
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
@@ -63,6 +66,7 @@ void drawRunnerControls(Application& app) {
         }
     }
     ImGui::EndDisabled();
+    drawFormationControls(app);
     if (ImGui::TreeNode("Trafic global")) {
         auto& document = app.document;
         bool changed = ImGui::Checkbox("Collecter les agents", &document.trafficEnabled);

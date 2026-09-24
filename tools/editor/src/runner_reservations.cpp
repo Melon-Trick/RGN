@@ -211,11 +211,10 @@ bool Runner::prepareReservations(const Document& document, bool continuation) {
         const auto& definition = document.actors[i];
         if (!definition.enabled)
             continue;
-        const float radius =
-            std::max(actor.controller.agent().radius,
-                     actorCollisionShape(
-                         definition.body, definition.profile.radius, definition.profile.height)
-                         .boundingRadius());
+        const float radius = reservationBodyRadius(definition.body,
+                                                   definition.profile.radius,
+                                                   definition.profile.height,
+                                                   actor.controller.agent().radius);
         const Vec3 offset{0, 0, definition.profile.height * .5F};
         actor.reservation = NavigationReservationExecution{}
                                 .source(reservations_)

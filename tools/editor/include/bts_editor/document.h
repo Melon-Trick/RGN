@@ -23,6 +23,7 @@
 #include <bts_editor/actor_dynamics.h>
 #include <bts_editor/agent_capabilities.h>
 #include <bts_editor/behavior.h>
+#include <bts_editor/formation_program.h>
 #include <bts_editor/scene_object.h>
 #include <bts_editor/terrain_brush.h>
 
@@ -128,6 +129,7 @@ enum class InitialScene {
     empty
 };
 struct Document {
+    FormationProgram formation;
     bool reservationsEnabled{};
     bool reservationAutomaticRecovery{true};
     bool reservationBrakeOnConflict{true};

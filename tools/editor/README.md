@@ -1,5 +1,11 @@
 # Navigation Studio
 
+**Chronologie → Formation du groupe** calcule les places et l'affectation native,
+puis réserve les déplacements physiques des agents. Ligne, colonne, grille,
+chevron, cercle et places libres sont enregistrés avec la scène. La reconstruction
+s'effectue dans le worker ; GUI et headless utilisent le même runner.
+[Utilisation, API et limites](../../docs/studio_formations.md).
+
 Les propriétés de l'agent exposent **Pas de prévision max** : 32 par défaut, 0 pour
 désactiver. Si la poursuite rectiligne risque de quitter le support, le contrôleur
 simule brièvement ses propres commandes et anticipe la courbure lorsqu'il prévoit

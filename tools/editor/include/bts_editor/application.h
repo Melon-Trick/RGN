@@ -64,6 +64,7 @@ struct Application {
 void drawPanels(Application& app);
 void drawTimeline(Application& app);
 void drawRunnerControls(Application& app);
+void drawFormationControls(Application& app);
 void drawRunnerReport(Application& app);
 void drawRunnerMetrics(const Application& app);
 void drawViewport(Application& app);

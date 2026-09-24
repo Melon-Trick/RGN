@@ -189,6 +189,7 @@ bool Runner::reset(const Document& document, const RunnerContinuation* continuat
             state.completedLegs = observed.completedLegs;
             state.completedCycles = observed.completedCycles;
             state.waitRemaining = observed.waitRemaining;
+            state.formationSlot = observed.formationSlot;
         }
         actors_.push_back(std::move(state));
     }
@@ -232,7 +233,18 @@ bool Runner::reset(const Document& document, const RunnerContinuation* continuat
             state.arrived = continuation->actors_[i].arrived;
             state.parked = continuation->actors_[i].parked;
         }
-        if (!registerAvoidance(state, definition, state.runnable && !state.parked)) {
+    }
+    if (!prepareFormation(document)) {
+        resetReport(document);
+        halted_ = true;
+        report_.stopped = true;
+        report_.error = message;
+        return false;
+    }
+    for (std::size_t i = 0; i < actors_.size(); ++i) {
+        auto& state = actors_[i];
+        if (document.actors[i].enabled
+            && !registerAvoidance(state, document.actors[i], state.runnable && !state.parked)) {
             message = "Creation avoidance refusee";
             return false;
         }

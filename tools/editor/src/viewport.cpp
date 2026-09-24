@@ -312,7 +312,18 @@ void drawScene(Application& app, bool terrainEditor) {
             sgl_begin_lines();
             color(Layer::program);
             auto previous = actor.start;
-            for (const auto target : behaviorTargets(actor.behavior, actor.start, actor.goal)) {
+            auto goals = behaviorTargets(actor.behavior, actor.start, actor.goal);
+            if (app.document.formation.enabled) {
+                goals.clear();
+                if (app.runner.current(app.document) && i < app.runner.actors().size()) {
+                    const auto& route = app.actorRoute(i).path;
+                    if (!route.points.empty()) {
+                        previous = route.points.front().position;
+                        goals.push_back(route.points.back().position);
+                    }
+                }
+            }
+            for (const auto target : goals) {
                 if (budget(76)) {
                     for (int segment = 0; segment < 12; segment += 2) {
                         line(previous + (target - previous) * (static_cast<float>(segment) / 12)

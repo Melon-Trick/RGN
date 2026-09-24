@@ -16,7 +16,8 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include "dynamics_json.h"
-#include "settings_json.h" // IWYU pragma: keep -- ADL query policy codec.
+#include "formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
+#include "settings_json.h"  // IWYU pragma: keep -- ADL query policy codec.
 
 namespace bts_editor {
 const char* verdictName(RunVerdict verdict) {
@@ -118,6 +119,31 @@ void saveRunReport(const Document& document,
         {"error", report.error},
         {"agents", nlohmann::json::array()}};
     const auto pointJson = [](Vec3 p) { return nlohmann::json::array({p.x, p.y, p.z}); };
+    const auto& formed = runner.formationResult;
+    data["formation"] = {{"program", document.formation},
+                         {"status", static_cast<unsigned>(formed.status)},
+                         {"shape", static_cast<unsigned>(formed.shape)},
+                         {"columns", formed.columns},
+                         {"narrowed", formed.narrowed},
+                         {"evaluations", formed.evaluations},
+                         {"total_cost_seconds", formed.totalCost},
+                         {"calculation_ms", runner.formationMs},
+                         {"failed_agent", runner.formationFailedAgent},
+                         {"failed_slot", runner.formationFailedSlot},
+                         {"forecast_steps", runner.formationForecastSteps},
+                         {"targets", nlohmann::json::array()},
+                         {"costs_seconds", runner.formationCosts},
+                         {"cost_agent_ids", runner.formationAgents},
+                         {"assignments", nlohmann::json::array()}};
+    for (const auto& target : runner.formationTargets)
+        data["formation"]["targets"].push_back({{"slot", target.id},
+                                                {"position", pointJson(target.position)},
+                                                {"clearance", target.clearance}});
+    for (const auto& assignment : formed.assignments)
+        data["formation"]["assignments"].push_back({{"agent", assignment.agent},
+                                                    {"slot", assignment.slot},
+                                                    {"position", pointJson(assignment.position)},
+                                                    {"cost_seconds", assignment.cost}});
     data["reservations"] = {
         {"enabled", document.reservationsEnabled},
         {"tracking_margin", document.reservationRecovery.trackingMargin},
