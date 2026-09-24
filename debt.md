@@ -1522,10 +1522,10 @@ possèdent désormais la politique de résidence décrite ci-dessous. Les leases
 automatiques de corridors et le cache de build Ground restent ouverts.
 La congestion possède maintenant des observations amorties/expirées et une
 politique native retenue, de portée provider ou monde. Les réservations continues
-et le scheduler atomique de départ différé sont livrés comme services autonomes.
-La collecte automatique Engine/Studio est livrée ; Engine contrôle les commandes
-ordinaires dans leur tube réservé. Horaires physiques, récupération et suivi Studio
-restent ouverts sous ARCH-001.
+et le scheduler atomique de départ différé sont livrés. La collecte automatique,
+les horaires cinématiques, leur recalage, le freinage et la reprise avec départs
+différés sont raccordés à Engine/Studio (ABI 1.83). Mutations, replans géométriques,
+actions et modèles dynamiques restent ouverts sous ARCH-001.
 LPA* inverse et les flow fields sont livrés sur le graphe de connectivité commun.
 D* Lite à racine mobile est livré le 23 septembre ; exécution des formations et backend GPU ne sont pas livrés. L’affectation autonome des cibles de formation est disponible. CBS est
 livré comme service autonome grossier, avec les limites décrites ci-dessous. Theta*/Lazy Theta*,
@@ -1839,3 +1839,13 @@ Recast : 26/32 arrivées, 22 freinages/reprises, six refus historiques conservé
 Reste à résoudre la reprise temporelle des routes toujours conflictuelles, puis
 mutations/actions/modèles et les autres intégrations PLAN-001. Aucun ticket clos.
 [Preuves](test/benchmarks/reports/coordinated-braking-20260924/README.md).
+
+Lot PLAN-001 ABI 1.83 du 24 septembre : `.delay(true)` autorise la reprise du
+groupe au repos avec départs alignés sur le pas, attentes et buts occupés, quotas
+et publication atomique. Studio repart après un freinage de conflit ; Java/C++
+exposent la même option chaînée. Windows 203/203, minimal 131/131, Java, 13 unités
+clang-tidy et trois comparatifs temporels passent. Recast conserve 26/32 arrivées
+et 22 freinages/reprises ; les six routes indisponibles et les quatre clones
+d'imports Java restent explicites. Prochaine action : mutations, replans
+géométriques et exécuteurs d'actions, puis autres intégrations PLAN-001.
+[Preuves et limites](test/benchmarks/reports/temporal-recovery-20260924/README.md).

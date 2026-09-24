@@ -1,6 +1,6 @@
 # Travail restant — BeyondTheStars
 
-État au **23 septembre 2026**. L’unification recensée est livrée ; le lot lissage
+État au **24 septembre 2026**. L’unification recensée est livrée ; le lot lissage
 et ses validations sont détaillés dans les [preuves](test/benchmarks/reports/smoothing-algorithms-20260922/README.md).
 Ce fichier ne conserve que les actions ouvertes ; les critères récurrents de
 validation ne constituent pas des fonctionnalités absentes. Les **11 tickets actifs**
@@ -15,10 +15,12 @@ absent du code. Cocher uniquement avec une preuve correspondant au périmètre.
 
 Les cinq racines de packages, MotionPlan, l'ABI C/Java, les snapshots, le streaming,
 les LOD, le scheduler, les actions et plusieurs admissions mémoire existent déjà.
-Cela ne clôt pas leur intégration ni leur validation complète. Le dernier lot
-passe 176/176 contrats fonctionnels Windows, mais refuse le plafond streaming
-(329,531 / 320 ms). Les horaires physiques et Studio restent ouverts ;
-[périmètre et preuves](test/benchmarks/reports/reservation-execution-20260923/README.md).
+Cela ne clôt pas leur intégration ni leur validation complète. Le lot de reprise
+temporelle passe 203/203 contrats Windows, 131/131 minimal et Java. Prévision,
+exécution, recalage, freinage et départs différés cinématiques sont raccordés à
+Engine/Studio ; actions, mutations et replanification géométrique restent ouverts.
+Les refus temporels antérieurs restent sous REG-002 ; ce lot ne les efface pas.
+[Périmètre et preuves](test/benchmarks/reports/temporal-recovery-20260924/README.md).
 
 ## 1. Priorité immédiate — résoudre les défauts reproduits
 
@@ -238,7 +240,7 @@ validation natives, C ABI, Java (configuration chaînée), éditeur/headless et 
 - [ ] Raccorder les lots aux requêtes groupées Engine et aux contrôles/rapports de l'éditeur ; mesurer le débit selon la taille des lots et le nombre de workers. Le quota actuel ne garantit pas la mémoire de pointe du backend.
 - [ ] Raccorder les leases automatiques des corridors, le cache de build Ground et les contrôles/persistance éditeur à la résidence ; vérifier priorité, anticipation, coût de reconstruction et éviction sous budgets sur ces consommateurs, puis mesurer débit et allocations sous pression prolongée. Les coûts de reconstruction restent fournis par l'hôte.
 - [ ] Compléter l’arbitrage des changements de route sous congestion et prévenir les oscillations ; les coûts natifs, l’expiration, EWMA/deadband et la collecte atomique Engine/Studio sont disponibles. L’avoidance locale reste indépendante.
-- [ ] Compléter la reconstruction après mutation et la reprise temporelle/replanification après arrêt. Recalage, freinage physique et reprise admise sont raccordés à Engine C++/C/Java (ABI 1.82) et Studio ; l'arrêt collectif conserve l'élan jusqu'au repos puis son occupation. Un conflit persistant de routes doit encore être résolu par l'hôte ; les actions et `noLocomotion` restent refusés par cet exécuteur. [Preuves du freinage](test/benchmarks/reports/coordinated-braking-20260924/README.md).
+- [ ] Compléter la reconstruction après mutation et la replanification géométrique après arrêt. Recalage, freinage physique et reprise avec départs différés sont raccordés à Engine C++/C/Java (ABI 1.83) et Studio ; attentes et buts restent occupés, et la publication est atomique. Les refus de l'ordre prioritaire nécessitent encore un autre ordre/chemin ; actions et `noLocomotion` restent refusés par cet exécuteur. [Preuves de reprise](test/benchmarks/reports/temporal-recovery-20260924/README.md).
 - [ ] Étendre les réservations Studio aux actions et modèles dynamiques. Le runner cinématique utilise la prévision, l'exécution, le recalage et le freinage natifs partagés ; contrôles, persistance, rapports, calque et chronologie sont raccordés. L'allocation de départ reste prioritaire, distincte de CBS ; suivre les capacités restantes sous ARCH-001.
 - [ ] Raccorder LPA* aux graphes des domaines et aux consommateurs Engine/Studio ; comparer les charges multi-agents. LPA* et D* Lite à racine mobile sont disponibles dans la configuration chaînée C++/C/Java. La capture actuelle parcourt O(V + E) après mutation.
 - [ ] Raccorder les flow fields aux objectifs partagés des agents Engine/Studio, aux contrôles/persistance/rapports/vues et au cheminement fin ; profiler les charges multi-agents. Les coûts/directions du service autonome sont validés contre la recherche complète.

@@ -3,7 +3,7 @@
 ## État courant — 24 septembre 2026
 
 L'unification recensée est livrée : contrats, stratégies et adaptateurs partagés,
-API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.82,
+API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.83,
 456 fonctions C et 42 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
 décrit le périmètre et les refus explicites ; les ports n'imposent pas une
 représentation unique à Ground, Surface et Volume.
@@ -24,8 +24,8 @@ la campagne Linux globale reste à reprendre. La cause des pics REG-002 reste ou
 
 Priorité réaffirmée le 23 septembre : terminer PLAN-001 de bout en bout ; les
 extractions ARCH-001 de l’[audit transversal](docs/algorithm_strategies.md)
-accompagnent les implémentations sans s’y substituer. Après le recalage et freinage
-Engine/Studio, compléter reprise temporelle, mutations et actions, puis incrémental/flow fields, formations/CBS et
+accompagnent les implémentations sans s’y substituer. Après le recalage, freinage et reprise temporelle
+Engine/Studio, compléter mutations, replans géométriques et actions, puis incrémental/flow fields, formations/CBS et
 GPU après profilage. Reprendre ensuite REG-002, STREAM-001, LINT-002 et SEM-001
 selon [tickets.md](tickets.md). Mémoire PUB-001, support
 corporel SURF-001 et exécution/contact KIN-001 restent des garanties distinctes.
@@ -4664,3 +4664,13 @@ Recast : 26/32 arrivées, 22 freinages/reprises, six refus historiques conservé
 Reste à résoudre la reprise temporelle des routes toujours conflictuelles, puis
 mutations/actions/modèles et les autres intégrations PLAN-001. Aucun ticket clos.
 [Preuves](test/benchmarks/reports/coordinated-braking-20260924/README.md).
+
+Lot PLAN-001 ABI 1.83 du 24 septembre : `.delay(true)` autorise la reprise du
+groupe au repos avec départs alignés sur le pas, attentes et buts occupés, quotas
+et publication atomique. Studio repart après un freinage de conflit ; Java/C++
+exposent la même option chaînée. Windows 203/203, minimal 131/131, Java, 13 unités
+clang-tidy et trois comparatifs temporels passent. Recast conserve 26/32 arrivées
+et 22 freinages/reprises ; les six routes indisponibles et les quatre clones
+d'imports Java restent explicites. Prochaine action : mutations, replans
+géométriques et exécuteurs d'actions, puis autres intégrations PLAN-001.
+[Preuves et limites](test/benchmarks/reports/temporal-recovery-20260924/README.md).

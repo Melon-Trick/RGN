@@ -1,0 +1,53 @@
+{
+  "base": "4193ee86027d60b0accecee510c89e16260ba1e1",
+  "files": {
+    "bindings/java/README.md": "f9d09bec9da4a28f5cf8c610db1c29d31267d3ccc1b6cf5837f02e955fc8449e",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java": "3eaa610e15671f0ed66fff4e98a750d9d3b784f79e062fe95796926b2146f189",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java": "7b35688b0fd86a436b47ce6728bfb2096fc1542c340537fc53497064e7569a9a",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeReservationRecovery.java": "201e662985026aaaa53d9a8eebdc022978418f416b16f8178b6f5f50d7aaa87c",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NavigationDefaults.java": "57b728aa6abd16d1c7f96fc0546fb2d84be999e8627bc0214316188afccffdc6",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/coordination/ReservationRecoveryConfig.java": "9dbb89a281c6c3fc6a78527563faee2801afb11cad07c64ce7f7e72381cca0a3",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/coordination/ReservationRecoverySetup.java": "911f3495464596bbffba6f5eba96507bba9af68c42eb1ef76764a59141ce9f9e",
+    "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaCoordinationTest.java": "4923a696bb4df6723d721fa0d3d81003af5b94abc4a64ebcb450e9c0c7b84005",
+    "config/navigation.schema.json": "616d9b5f369ba1f4d8aca485d657f4c220f1ea0c39768a603228b42955e2edc0",
+    "native/cmake/sources.cmake": "823d7732dbbf6687c5d64643fd494c0a235385d24c0b390c12122ac794f45e8e",
+    "native/include/beyond_the_stars/configuration_defaults.h": "8fbe332b0bdcbc6dbd4a93bd7ad32517da98692aa5fbaf5ea8b7a05abe832b5d",
+    "native/include/beyond_the_stars/motion/control/navigation_reservation_recovery.h": "cb3fba45fc3a84dd16a6c80935319fe73d51f67786a341453fc0d3a838ec02be",
+    "native/include/beyond_the_stars/native_api.h": "d76434a918c42a8223d44d976379411793310fb7729b9a8972e4071b97a25f5a",
+    "native/include/beyond_the_stars/navigation/configuration/navigation_defaults.h": "dbdc53a7b570bea9a4322cc0839b3a829dc865b5152fc636b4fdc5b96d73a90c",
+    "native/include/beyond_the_stars/planning/coordination/navigation_reservations.h": "2a32f0a1b48eb1fdeb4a4bc74db16da9a89855fac321b7288c6907922c91a54e",
+    "native/internal/beyond_the_stars/planning/coordination/reservation_batch_scheduler.h": "2c91a7965559b56ecdf589a9f0bfe4bb9c9018edebb9c0c9a0e6e52540dd37b1",
+    "native/src/ffi/native_api_reservation_recovery.cpp": "dc37ff57a97303b7f379e061c5465479ac533bb3f3620e43512fec074677566a",
+    "native/src/motion/control/navigation_reservation_recovery.cpp": "37fd2df0a2623420889e16ad3b6044de9a909a5974324aeadda374b300c256da",
+    "native/src/planning/coordination/navigation_reservations.cpp": "a1053019c5e163dc4c98728c8e66a5886bdf79e16f6fefe0780fe9ba1a418d69",
+    "native/src/planning/coordination/reservation_batch_scheduler.cpp": "50bb151bfb215aadc2998765909e4218227a1478ab41193f20c0d178a728e86d",
+    "native/tests/java_abi_layout.cpp": "04debaf302af1d169e21e9c59f286ea6ed0710e4cc3607b4b8c306d2b0f362b7",
+    "native/tests/reservation_batch_tests.cpp": "8719bd52fc636e72186745346525ca25b998c1f306788deefa41f275f81f5058",
+    "native/tests/reservation_recovery_tests.cpp": "c9156e622706fb82baadbc8724f6df4c844cd8defda894832246b7e968dc53f2",
+    "tools/editor/CMakeLists.txt": "66ed5a61c4a5c2a8c18c724eb001203bc85f0a8b5f62e5e158bf89b408f72e09",
+    "tools/editor/README.md": "406be3dbd0018a2078740fa39050b8e66259d68e594098a775048b46df2497ce",
+    "tools/editor/include/bts_editor/runner.h": "bd9eeb4ba19731da7da5329bce3191ce7c3a1c3f55e03ae377b9390930184e07",
+    "tools/editor/src/run_report.cpp": "aa440bd5c8eecc453abdd2d834cae75e2e952d888be3ab0444e5973865014720",
+    "tools/editor/src/runner_panel.cpp": "6309277ab9c8e9f9d57b7a63c29ad9369d3630e9f180923c210c47b4045422f6",
+    "tools/editor/src/runner_reservations.cpp": "6ce6a2283bb24308e069cd5cc6087611f45d9354bb6486a3ba4281d148980fac",
+    "tools/editor/src/scene_io.cpp": "ae4dbac801fb85417f41cdcf61c5f162c22c98e5b92db88358c35c2d80cc57cc",
+    "tools/editor/tests/report_tests.cpp": "9e0fbd4b7342a16beccfdecfc464fbf8796a517ae89055e70497e82303e75cd3",
+    "tools/editor/tests/reservation_tests.cpp": "5100be82aa923d27eddab10909da518713cbbfbb223c1829bffa120e5351c77d",
+    "tools/test/check_java_api_parity.py": "3fd6f6228ab790acf35a2eec090bc048b9c54493ef2028d8559bd81c3c83bcc9"
+  },
+  "validated_head": "95df390c51e01bd8d37e08246ae4d0e4dc61f1a2",
+  "platform": "Windows ARM64 Release LLVM/MinGW 20260826; Java 25.0.3",
+  "contracts": {
+    "full": 203,
+    "minimal": 131,
+    "targeted": 9
+  },
+  "clang_tidy_units": 13,
+  "binaries_sha256": {
+    "native/libbeyond_the_stars_c.dll": "1193b4c3fd1a4bf7bcdc8cd116921266f686827020b7de423ed03006ce5f7da3",
+    "native/tests/beyond-the-stars.reservation-recovery.exe": "721fd6ebe08c5b52b5a6db7add8fcb1f295431924235795f43b72d610d3b020c",
+    "native/tests/beyond-the-stars.reservation-batch.exe": "454a61f12d327ff69fb0921008e68dafe7bf8055b6e35c98554bdf09bab5c139",
+    "tools/editor/beyond-the-stars.editor-reservation-tests.exe": "7f81ee71a3823cafbac2081ca26a4a141e4c69f2fdd4360d978c1caced75b5ab",
+    "tools/editor/beyond-the-stars.editor-report-tests.exe": "ac285b0a870881f10eda10916ed41c9bd8018cbf905c91c2c4d2aee8133bc0a8"
+  }
+}

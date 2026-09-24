@@ -356,6 +356,46 @@ après l'arrêt restent hors de ce contrat. L'hôte sérialise les observations,
 table, le monde et l'application des commandes, et renouvelle l'occupation des corps
 arrêtés avant expiration de `goalHoldSeconds` (Studio le fait automatiquement).
 
+### Reprise avec départs décalés — ABI 1.83
+
+Pour un groupe déjà au repos, `.delay(true)` autorise un nouvel horaire des trajets
+retenus, sans changer leur géométrie ni leurs limites de mouvement :
+
+```cpp
+auto resumed = engine.recoverReservations(*reservations, observations,
+    NavigationReservationRecoverySettings{}.step(dt).delay().steps(4096).points(65536));
+```
+
+```java
+var resumed = engine.recoverReservations(reservations, observations,
+    s -> s.step(dt).delay(true).steps(4096).points(65536));
+```
+
+Le scheduler traite les agents dans l'ordre fourni. Il réutilise les plafonds de
+délai de la table, arrondit son incrément au pas de simulation et réduit le nombre
+d'essais si nécessaire pour ne pas augmenter le délai maximal. L'attente initiale
+occupe le corps ; les buts restent occupés jusqu'à la dernière arrivée possible du
+groupe. Les agents encore à planifier gardent une réservation de leur départ.
+L'ensemble remplace les anciens horaires atomiquement ; les owners absents du
+groupe restent des obstacles. Les points supplémentaires d'attente comptent dans
+les quotas de la table et de l'appel, y compris dans les buffers C/Java.
+
+Une observation avec vitesse ou accélération non nulle conserve le recalage
+immédiat : cette option ne peut pas immobiliser artificiellement un agent. Après
+un conflit, freiner puis fournir les nouvelles observations au repos. En Studio,
+**Décaler les départs après arrêt** active une tentative automatique après le
+freinage de conflit. Un freinage demandé manuellement attend toujours la commande
+**Reprendre / recaler**. L'option est conservée dans les scènes et rapports
+(`delay_departure`). L'occupation au repos continue d'être renouvelée.
+
+Cette recherche prioritaire bornée peut refuser un groupe qu'un autre ordre ou
+une autre route rendrait possible. Elle ne remplace pas CBS. Un plafond dépassé
+n'est pas une preuve d'absence de solution ; aucun refus ne publie un sous-groupe.
+Les trajectoires renvoyées contiennent les attentes et horaires effectifs ;
+`steps` compte les mises à jour du contrôleur et exclut ces attentes. La dernière
+position mobile précède le dwell final. Les préfixes C de 48 et 56 octets restent
+acceptés avec l'option désactivée ; l'extension complète occupe 64 octets.
+
 ### Autres consommateurs
 
 Une source réutilise sa capture tant que les observations, l'horloge et la
