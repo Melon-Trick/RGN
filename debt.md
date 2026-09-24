@@ -1824,3 +1824,18 @@ de dégagement dans un volume vide. Le raccourci statique/dynamique vérifié r�
 la récupération médiane de 162,208 à 47,546 ms, mêmes 9 864 points et arrivées.
 21 comparatifs et 15 contrats ciblés passent ; aucun ticket clos.
 [Preuves et portée](test/benchmarks/reports/empty-clearance-20260924/README.md).
+
+
+### PLAN-001 — freinage collectif, ABI 1.82, 24 septembre 2026
+
+Une admission de freinage prévoit les commandes du contrôleur réel ; le mode du
+groupe ne change qu'après publication atomique. Les positions, vitesses et
+accélérations observées sont conservées, et l'arrêt n'est pas une arrivée.
+Studio renouvelle l'occupation et propose freinage après conflit ou commande
+manuelle ; la reprise reste soumise à une nouvelle admission. Les temps d'arrêt
+volontaire sont séparés des ralentissements involontaires dans les rapports.
+202/202 tests Windows, 131/131 minimal, Java et trois comparatifs passent.
+Recast : 26/32 arrivées, 22 freinages/reprises, six refus historiques conservés.
+Reste à résoudre la reprise temporelle des routes toujours conflictuelles, puis
+mutations/actions/modèles et les autres intégrations PLAN-001. Aucun ticket clos.
+[Preuves](test/benchmarks/reports/coordinated-braking-20260924/README.md).

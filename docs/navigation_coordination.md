@@ -307,17 +307,54 @@ asynchrone Engine en attente de consommation empêche le recalage de cet agent.
 
 Studio vérifie les positions avant chaque pas. **Recaler le groupe** active la
 reprise automatique d’une allocation absente/expirée ou d’une position hors de
-sa marge. **Recaler maintenant** demande le même traitement au prochain pas,
+sa marge. **Reprendre / recaler** demande le même traitement au prochain pas,
 même avec l’automatisme désactivé. Les compteurs et le temps du dernier recalage
 sont affichés et exportés ; la chronologie conserve les anciens horaires.
 Les plafonds, la marge et l’automatisme sont sauvegardés dans la scène. Studio
 utilise son pas fixe de 1/60 s pour la prévision et l’exécution.
 
-La publication certifie l’admission géométrique des prévisions cinématiques,
-pas une récupération physique universelle. Un conflit ne déclenche pas encore
-une manœuvre de freinage/replanification. Les actions, modèles dynamiques et
-routes mutées restent explicitement hors de ce contrat. L’hôte sérialise les
-observations, la table, le monde et l’application des commandes.
+### Freinage coordonné — ABI 1.82
+
+Les mêmes configurations acceptent `.brake(true)` en C++ et Java :
+
+```java
+var stop = engine.recoverReservations(reservations, observations,
+    s -> s.step(dt).brake(true).steps(4096).points(65536));
+// Après SUCCESS : les update ordinaires exécutent le freinage admis.
+// Au repos, l'agent reste MOVING : sa destination n'est pas atteinte.
+var resume = engine.recoverReservations(reservations, newObservations,
+    s -> s.step(dt).brake(false).steps(4096).points(65536));
+```
+
+La prévision et l'exécution partagent le contrôleur, ses limites de décélération/
+jerk et la contrainte de terrain retenue. Un arrêt conserve la route et son
+curseur ; il ne téléporte pas le corps et ne consomme pas les points restants.
+La publication réussie change le mode de tous les contrôleurs Engine, sans
+allocation après admission. Un refus de freinage ou de reprise conserve leur
+mode et les anciens horaires. Une distance d'arrêt insuffisante reste un refus.
+
+`MotionScheduleSetup.brake(true)` permet la prévision seule. Le contrat natif
+`recoverMotionReservations` conserve ses contrôleurs empruntés en lecture seule :
+son consommateur applique `controller.braking(config.braking)` **uniquement après
+SUCCESS**, comme Engine/Studio. Le contrôleur autonome expose `braking(bool)` et
+`isBraking()` en C++/Java, et `movement_controller_set/get_braking` en C. Changer
+ce mode seul n'admet aucun horaire. Affecter un nouveau chemin remet le suivi normal.
+Les préfixes C précédents restent acceptés avec freinage désactivé ; les extensions
+tronquées et les flags inconnus sont refusés.
+
+Dans la Chronologie, **Freiner le groupe** demande ce freinage au prochain pas.
+**Freiner si conflit**, sauvegardé dans la scène, tente un arrêt collectif lorsque
+la reprise des trajets est refusée. Le groupe arrêté maintient son occupation,
+sans recalcul complet à chaque pas. **Reprendre / recaler** tente la reprise ; un
+conflit persistant peut donc conserver le freinage. Le temps de freinage/attente
+volontaire est exporté séparément (`reserved_braking_s`), sans déclarer d'arrivée
+ni masquer les métriques d'accélération, de jerk ou les collisions physiques.
+
+La publication certifie ces prévisions cinématiques, pas une récupération physique
+universelle. Les actions, modèles dynamiques, routes mutées et replans automatiques
+après l'arrêt restent hors de ce contrat. L'hôte sérialise les observations, la
+table, le monde et l'application des commandes, et renouvelle l'occupation des corps
+arrêtés avant expiration de `goalHoldSeconds` (Studio le fait automatiquement).
 
 ### Autres consommateurs
 

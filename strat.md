@@ -1,10 +1,10 @@
 # Stratégie de navigation
 
-## État courant — 23 septembre 2026
+## État courant — 24 septembre 2026
 
 L'unification recensée est livrée : contrats, stratégies et adaptateurs partagés,
-API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.79,
-452 fonctions C et 40 familles contrôlées. L'[inventaire des contrats](docs/extensibility_audit.md)
+API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.82,
+456 fonctions C et 42 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
 décrit le périmètre et les refus explicites ; les ports n'imposent pas une
 représentation unique à Ground, Surface et Volume.
 
@@ -13,7 +13,7 @@ sont partagés. Les scènes refusent les callbacks de session ; les rapports
 conservent les options effectives. Les frontières de compilation et les audits
 de duplication continuent à protéger cette architecture.
 
-Dernier contrôle Windows, lot de stratégies : 176/176 fonctionnels, Java complet,
+Contrôle antérieur Windows, lot de stratégies : 176/176 fonctionnels, Java complet,
 minimal ciblé 5/5 et 21/21 contrats de benchmark. La comparaison temporelle globale
 reste inconclusive sur le contrôle du même binaire référence `snapshot-cow`, après
 six comparatifs acceptés. [Preuves](test/benchmarks/reports/algorithm-strategies-20260923/README.md).
@@ -24,8 +24,8 @@ la campagne Linux globale reste à reprendre. La cause des pics REG-002 reste ou
 
 Priorité réaffirmée le 23 septembre : terminer PLAN-001 de bout en bout ; les
 extractions ARCH-001 de l’[audit transversal](docs/algorithm_strategies.md)
-accompagnent les implémentations sans s’y substituer. Horaires physiquement réalisables et récupération
-coordonnée, consommateur Studio, puis incrémental/flow fields, formations/CBS et
+accompagnent les implémentations sans s’y substituer. Après le recalage et freinage
+Engine/Studio, compléter reprise temporelle, mutations et actions, puis incrémental/flow fields, formations/CBS et
 GPU après profilage. Reprendre ensuite REG-002, STREAM-001, LINT-002 et SEM-001
 selon [tickets.md](tickets.md). Mémoire PUB-001, support
 corporel SURF-001 et exécution/contact KIN-001 restent des garanties distinctes.
@@ -4649,3 +4649,18 @@ de dégagement dans un volume vide. Le raccourci statique/dynamique vérifié r�
 la récupération médiane de 162,208 à 47,546 ms, mêmes 9 864 points et arrivées.
 21 comparatifs et 15 contrats ciblés passent ; aucun ticket clos.
 [Preuves et portée](test/benchmarks/reports/empty-clearance-20260924/README.md).
+
+
+### PLAN-001 — freinage collectif, ABI 1.82, 24 septembre 2026
+
+Une admission de freinage prévoit les commandes du contrôleur réel ; le mode du
+groupe ne change qu'après publication atomique. Les positions, vitesses et
+accélérations observées sont conservées, et l'arrêt n'est pas une arrivée.
+Studio renouvelle l'occupation et propose freinage après conflit ou commande
+manuelle ; la reprise reste soumise à une nouvelle admission. Les temps d'arrêt
+volontaire sont séparés des ralentissements involontaires dans les rapports.
+202/202 tests Windows, 131/131 minimal, Java et trois comparatifs passent.
+Recast : 26/32 arrivées, 22 freinages/reprises, six refus historiques conservés.
+Reste à résoudre la reprise temporelle des routes toujours conflictuelles, puis
+mutations/actions/modèles et les autres intégrations PLAN-001. Aucun ticket clos.
+[Preuves](test/benchmarks/reports/coordinated-braking-20260924/README.md).

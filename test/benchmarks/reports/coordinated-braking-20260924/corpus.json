@@ -1,0 +1,226 @@
+[
+  {
+    "case": "recast-0-0-0",
+    "navigation": "succeeded",
+    "steps": 855,
+    "recoveries": 2,
+    "recovery_ms": 5.9074
+  },
+  {
+    "case": "recast-0-0-1",
+    "navigation": "succeeded",
+    "steps": 836,
+    "recoveries": 2,
+    "recovery_ms": 5.7219
+  },
+  {
+    "case": "recast-0-1-0",
+    "navigation": "succeeded",
+    "steps": 855,
+    "recoveries": 2,
+    "recovery_ms": 5.7585
+  },
+  {
+    "case": "recast-0-1-1",
+    "navigation": "succeeded",
+    "steps": 834,
+    "recoveries": 2,
+    "recovery_ms": 7.0336
+  },
+  {
+    "case": "recast-1-0-0",
+    "navigation": "succeeded",
+    "steps": 1849,
+    "recoveries": 2,
+    "recovery_ms": 32.7805
+  },
+  {
+    "case": "recast-1-0-1",
+    "navigation": "succeeded",
+    "steps": 1820,
+    "recoveries": 2,
+    "recovery_ms": 27.5152
+  },
+  {
+    "case": "recast-1-1-0",
+    "navigation": "succeeded",
+    "steps": 1849,
+    "recoveries": 2,
+    "recovery_ms": 36.0233
+  },
+  {
+    "case": "recast-1-1-1",
+    "navigation": "succeeded",
+    "steps": 1820,
+    "recoveries": 2,
+    "recovery_ms": 45.837
+  },
+  {
+    "case": "recast-2-0-0",
+    "navigation": "succeeded",
+    "steps": 1938,
+    "recoveries": 2,
+    "recovery_ms": 8.4842
+  },
+  {
+    "case": "recast-2-0-1",
+    "navigation": "failed",
+    "steps": 0,
+    "recoveries": 0,
+    "recovery_ms": 0.0
+  },
+  {
+    "case": "recast-2-1-0",
+    "navigation": "succeeded",
+    "steps": 1938,
+    "recoveries": 2,
+    "recovery_ms": 8.5288
+  },
+  {
+    "case": "recast-2-1-1",
+    "navigation": "failed",
+    "steps": 0,
+    "recoveries": 0,
+    "recovery_ms": 0.0
+  },
+  {
+    "case": "recast-3-0-0",
+    "navigation": "succeeded",
+    "steps": 1490,
+    "recoveries": 2,
+    "recovery_ms": 26.9877
+  },
+  {
+    "case": "recast-3-0-1",
+    "navigation": "succeeded",
+    "steps": 2468,
+    "recoveries": 2,
+    "recovery_ms": 16.9991
+  },
+  {
+    "case": "recast-3-1-0",
+    "navigation": "succeeded",
+    "steps": 1490,
+    "recoveries": 2,
+    "recovery_ms": 16.2271
+  },
+  {
+    "case": "recast-3-1-1",
+    "navigation": "succeeded",
+    "steps": 2468,
+    "recoveries": 2,
+    "recovery_ms": 16.0752
+  },
+  {
+    "case": "recast-4-0-0",
+    "navigation": "failed",
+    "steps": 0,
+    "recoveries": 0,
+    "recovery_ms": 0.0
+  },
+  {
+    "case": "recast-4-0-1",
+    "navigation": "failed",
+    "steps": 0,
+    "recoveries": 0,
+    "recovery_ms": 0.0
+  },
+  {
+    "case": "recast-4-1-0",
+    "navigation": "failed",
+    "steps": 0,
+    "recoveries": 0,
+    "recovery_ms": 0.0
+  },
+  {
+    "case": "recast-4-1-1",
+    "navigation": "failed",
+    "steps": 0,
+    "recoveries": 0,
+    "recovery_ms": 0.0
+  },
+  {
+    "case": "recast-5-0-0",
+    "navigation": "succeeded",
+    "steps": 491,
+    "recoveries": 2,
+    "recovery_ms": 23.8309
+  },
+  {
+    "case": "recast-5-0-1",
+    "navigation": "succeeded",
+    "steps": 474,
+    "recoveries": 2,
+    "recovery_ms": 9.1064
+  },
+  {
+    "case": "recast-5-1-0",
+    "navigation": "succeeded",
+    "steps": 491,
+    "recoveries": 2,
+    "recovery_ms": 7.5002
+  },
+  {
+    "case": "recast-5-1-1",
+    "navigation": "succeeded",
+    "steps": 474,
+    "recoveries": 2,
+    "recovery_ms": 10.9272
+  },
+  {
+    "case": "recast-6-0-0",
+    "navigation": "succeeded",
+    "steps": 1,
+    "recoveries": 0,
+    "recovery_ms": 0.0
+  },
+  {
+    "case": "recast-6-0-1",
+    "navigation": "succeeded",
+    "steps": 1,
+    "recoveries": 0,
+    "recovery_ms": 0.0
+  },
+  {
+    "case": "recast-6-1-0",
+    "navigation": "succeeded",
+    "steps": 1,
+    "recoveries": 0,
+    "recovery_ms": 0.0
+  },
+  {
+    "case": "recast-6-1-1",
+    "navigation": "succeeded",
+    "steps": 1,
+    "recoveries": 0,
+    "recovery_ms": 0.0
+  },
+  {
+    "case": "recast-7-0-0",
+    "navigation": "succeeded",
+    "steps": 447,
+    "recoveries": 2,
+    "recovery_ms": 10.776
+  },
+  {
+    "case": "recast-7-0-1",
+    "navigation": "succeeded",
+    "steps": 474,
+    "recoveries": 2,
+    "recovery_ms": 9.3849
+  },
+  {
+    "case": "recast-7-1-0",
+    "navigation": "succeeded",
+    "steps": 1010,
+    "recoveries": 2,
+    "recovery_ms": 20.3508
+  },
+  {
+    "case": "recast-7-1-1",
+    "navigation": "succeeded",
+    "steps": 1021,
+    "recoveries": 2,
+    "recovery_ms": 20.4125
+  }
+]
