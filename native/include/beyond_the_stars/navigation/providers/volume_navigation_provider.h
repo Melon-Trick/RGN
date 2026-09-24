@@ -8,7 +8,7 @@ namespace beyond_the_stars {
 
 class Volume;
 
-/// Adapts an immutable volumetric navigation snapshot to the domain-neutral query contract.
+/// Adapts retained volumetric navigation data to the domain-neutral query contract.
 /// The SVO adapter lives with navigation backends; Planning does not depend on this implementation.
 class VolumeNavigationProvider final : public INavigationProvider {
 public:
@@ -18,6 +18,8 @@ public:
 
     [[nodiscard]] NavDomain domain() const noexcept override;
     [[nodiscard]] bool valid() const noexcept override;
+    [[nodiscard]] std::uint64_t revision() const noexcept override;
+    [[nodiscard]] std::optional<std::uint64_t> queryRevision() const noexcept override;
     [[nodiscard]] Aabb bounds() const noexcept override;
     [[nodiscard]] NavigationInspection
     inspect(const InspectionSettings& settings = {}) const override;

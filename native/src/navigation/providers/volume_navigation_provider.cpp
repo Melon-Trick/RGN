@@ -16,6 +16,7 @@
 #include <bit>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <utility>
 
 namespace beyond_the_stars {
@@ -136,6 +137,20 @@ NavDomain VolumeNavigationProvider::domain() const noexcept {
 
 bool VolumeNavigationProvider::valid() const noexcept {
     return volume_ != nullptr;
+}
+
+std::uint64_t VolumeNavigationProvider::revision() const noexcept {
+    return queryRevision().value_or(0);
+}
+
+std::optional<std::uint64_t> VolumeNavigationProvider::queryRevision() const noexcept {
+    try {
+        return volume_ ? std::optional{volume_->revision()} : std::nullopt;
+    } catch (...) {
+        // A deferred occupancy publication may fail. Never turn an unavailable generation
+        // into a usable cache key or retained-route validity certificate.
+        return std::nullopt;
+    }
 }
 
 Aabb VolumeNavigationProvider::bounds() const noexcept {

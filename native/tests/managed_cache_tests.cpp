@@ -5,11 +5,13 @@
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <atomic>
 #include <barrier>
@@ -75,6 +77,25 @@ public:
     std::function<void()> onQuery;
     std::shared_ptr<const NavigationCorridorSnapshot> snapshot;
 };
+
+bool volumePublicationInvalidatesCache() {
+    auto built = Volume::empty({{0, 0, 0}, {8, 8, 8}}, {1, 0});
+    if (!require(static_cast<bool>(built), "volume cache fixture"))
+        return false;
+    auto provider = std::make_shared<VolumeNavigationProvider>(built.volume);
+    ManagedNavigationProvider cache(provider, {}, 8, 1'000'000);
+    const Vec3 start{1.5F, 3.5F, 3.5F}, goal{6.5F, 3.5F, 3.5F};
+    const auto initial = cache.findPath(start, goal);
+    if (!require(initial && cache.findPath(start, goal) && cache.cacheStats().hits == 1,
+                 "volume cache warmed"))
+        return false;
+    const auto revision = provider->queryRevision();
+    if (!require(built.volume->setOccupied(Aabb{{3, 0, 0}, {4, 8, 8}}, true) > 0,
+                 "full wall inserted"))
+        return false;
+    return require(provider->queryRevision() != revision && !cache.findPath(start, goal),
+                   "volume mutation must invalidate both generation and cached route");
+}
 
 bool framedPublicationInvalidatesCache() {
     auto provider = std::make_shared<CountingProvider>();
@@ -394,6 +415,8 @@ bool sharedBudgets(std::size_t entryBytes) {
 } // namespace
 
 int main() {
+    if (!volumePublicationInvalidatesCache())
+        return EXIT_FAILURE;
     bool ok = true;
     const Vec3 start{0, 0, 0};
     const Vec3 goal{5, 0, 0};

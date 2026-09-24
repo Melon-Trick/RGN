@@ -40,8 +40,10 @@ import java.util.function.Consumer;
  * Mutable spatial volume used by direct path queries and trajectory validation.
  *
  * <p>Cell coordinates are integer indices local to this volume, not world-space positions. The
- * world-space mapping is defined by the {@link VolumeConfig#bounds()} minimum and voxel size used at
- * creation. Occupancy edits may invalidate paths or trajectories derived from an older volume
+ * local indices use the native power-of-two cubic grid centered on the requested bounds. Its
+ * extent may exceed {@link VolumeConfig#bounds()}, especially for noncubic input; do not assume
+ * the requested minimum is voxel (0, 0, 0). The cell edge length is the configured voxel size.
+ * Occupancy edits may invalidate paths or trajectories derived from an older volume
  * revision; applications that need a coherent read view should assemble the volume into a
  * {@link NavigationWorld} and query a captured {@link NavigationSnapshot}.</p>
  *
