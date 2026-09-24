@@ -465,6 +465,27 @@ MovementController::updateStep(const MovementState& state, float deltaTime, bool
         result.desiredAcceleration = state.acceleration + accelerationDelta;
         result.desiredJerk = accelerationDelta / deltaTime;
         result.desiredVelocity = state.velocity + result.desiredAcceleration * deltaTime;
+        if ((braking_ || pathMotion.reachedPathEnd) && requestedVelocity == Vec3{}
+            && state.velocity != Vec3{} && result.desiredVelocity == state.velocity) {
+            // Squared float norms can underflow for a residual velocity, leaving a nonzero
+            // fixed point forever. Capture exact rest only when the actual discrete change
+            // fits the original dynamics. Double hypot keeps this check nonzero without an
+            // arbitrary velocity epsilon; normal moving commands keep their existing law.
+            const auto acceleration = -state.velocity / deltaTime;
+            const auto jerk = (acceleration - state.acceleration) / deltaTime;
+            const auto magnitude = [](Vec3 value) {
+                return std::hypot(double(value.x), double(value.y), double(value.z));
+            };
+            if (acceleration.finite() && jerk.finite()
+                && magnitude(acceleration)
+                       <= double(agent_.maximumDeceleration - roundingAcceleration)
+                && magnitude(jerk)
+                       <= double(agent_.maximumJerk - roundingAcceleration / deltaTime)) {
+                result.desiredVelocity = {};
+                result.desiredAcceleration = acceleration;
+                result.desiredJerk = jerk;
+            }
+        }
     };
     const float roundingReserve =
         motionPlan_ && motionPlan_->constraint()

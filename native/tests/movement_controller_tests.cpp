@@ -1,3 +1,4 @@
+#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/navigation.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
@@ -17,6 +18,41 @@ bool require(bool condition, const char* message) {
     if (!condition)
         std::cerr << message << '\n';
     return condition;
+}
+
+bool tinyResidualStop() {
+    using namespace beyond_the_stars;
+    const auto world = Volume::empty({{-2, -2, -2}, {2, 2, 2}}, {.5F, 0});
+    if (!world)
+        return false;
+    Path path;
+    path.points = {{{0, 0, 0}}, {{.1F, 0, 0}}};
+    const auto plan = MotionPlan::buildConstrained(
+        path, std::make_shared<VolumeTrajectoryConstraint>(world.volume->immutableSnapshot()), .1F);
+    NavigationAgentProfile agent;
+    MovementController controller(agent);
+    if (!controller.setMotionPlan(plan))
+        return false;
+    MovementState observed;
+    observed.position = path.points.back().position;
+    observed.velocity = {5.16988e-25F, -2.e-25F, 1.e-25F};
+    const auto result = buildMotionSchedule(
+        controller, observed, NavigationMotionScheduleSettings{}.step(1.F / 60).steps(4));
+    if (result.status != PathStatus::success || result.terminal.velocity != Vec3{}
+        || result.terminal.acceleration != Vec3{} || result.terminal.position != observed.position)
+        return false;
+    // The exact-stop branch may not override a real physical limit at ordinary velocity.
+    agent.maximumAcceleration = agent.maximumDeceleration = agent.maximumJerk = 1.e-8F;
+    MovementController limited(agent);
+    if (!limited.setMotionPlan(plan))
+        return false;
+    observed.velocity = {.1F, 0, 0};
+    const auto command = limited.update(observed, 1.F / 60);
+    return command.valid && command.desiredVelocity != Vec3{}
+           && std::hypot(double(command.desiredJerk.x),
+                         double(command.desiredJerk.y),
+                         double(command.desiredJerk.z))
+                  <= double(agent.maximumJerk);
 }
 
 bool terminalCurve() {
@@ -163,6 +199,9 @@ bool translatedMotion() {
 } // namespace
 
 int main() {
+    if (!require(tinyResidualStop(),
+                 "tiny residual velocity must reach exact rest within dynamics"))
+        return EXIT_FAILURE;
     using namespace beyond_the_stars;
     bool ok = true;
     ok &= require(translatedMotion(), "rounding must not consume the controller's steering budget");
