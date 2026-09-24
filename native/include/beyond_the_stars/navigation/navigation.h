@@ -55,6 +55,8 @@
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/motion/following/navigation_path_follower.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
@@ -72,6 +74,8 @@
 #include <beyond_the_stars/navigation/providers/navigation_kinematic_link_builder.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
+#include <beyond_the_stars/planning/coordination/navigation_formation.h>
+#include <beyond_the_stars/planning/coordination/navigation_mapf.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -111,8 +115,5 @@
 #include <beyond_the_stars/world/volume/volume_build_region.h>
 #include <beyond_the_stars/world/volume/volume_build_settings.h>
 #include <beyond_the_stars/world/volume/volume_builder.h>
-
-#include <beyond_the_stars/planning/coordination/navigation_mapf.h>
-#include <beyond_the_stars/planning/coordination/navigation_formation.h>
 
 // IWYU pragma: end_exports

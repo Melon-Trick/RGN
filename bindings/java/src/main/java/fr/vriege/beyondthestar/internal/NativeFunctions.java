@@ -22,7 +22,7 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.79. */
+/** Strongly typed downcalls for ABI 1.80. */
 public final class NativeFunctions {
     private final MethodHandle engineAgentCreateConfigured;
 
@@ -40,6 +40,32 @@ public final class NativeFunctions {
     private final MethodHandle engineCollectCongestion;
     private final MethodHandle engineSetReservationExecution;
     private final MethodHandle engineReservationExecutionStatus;
+    private final MethodHandle engineReservationTrajectory;
+
+    public void engineReservationTrajectory(
+            MemorySegment engine,
+            MemorySegment agent,
+            MemorySegment initial,
+            MemorySegment settings,
+            MemorySegment points,
+            long capacity,
+            MemorySegment count,
+            MemorySegment terminal,
+            MemorySegment steps,
+            MemorySegment status) {
+        check(intCall(
+                engineReservationTrajectory,
+                engine,
+                agent,
+                initial,
+                settings,
+                points,
+                capacity,
+                count,
+                terminal,
+                steps,
+                status));
+    }
 
     public void engineSetReservationExecution(
             MemorySegment engine,
@@ -1403,7 +1429,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 79;
+    private static final int REQUIRED_ABI_MINOR = 80;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1991,6 +2017,11 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.ENGINE_SET_RESERVATION_EXECUTION,
                 ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_FLOAT, ADDRESS));
+        engineReservationTrajectory = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_RESERVATION_TRAJECTORY,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
         engineReservationExecutionStatus = bind(
                 linker, dispatch, NativeAbi.Api.ENGINE_RESERVATION_EXECUTION_STATUS, ofInt(ADDRESS, ADDRESS, ADDRESS));
         congestionCollect = bind(

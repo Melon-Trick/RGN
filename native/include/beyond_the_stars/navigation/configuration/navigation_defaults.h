@@ -182,6 +182,12 @@ inline constexpr std::uint64_t maximumSamples = BTS_CONFIG_TRAJECTORY_FITTING_MA
 inline constexpr std::uint64_t maximumRepairIterations = BTS_CONFIG_TRAJECTORY_FITTING_MAXIMUM_REPAIR_ITERATIONS;
 } // namespace trajectory::fitting
 
+namespace runtime::motionSchedule {
+inline constexpr float timeStep = BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_TIME_STEP;
+inline constexpr std::uint64_t maximumSteps = BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_MAXIMUM_STEPS;
+inline constexpr double goalHoldSeconds = BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_GOAL_HOLD_SECONDS;
+} // namespace runtime::motionSchedule
+
 namespace pathfinding::reservations {
 inline constexpr std::uint64_t maximumAgents = BTS_CONFIG_PATHFINDING_RESERVATIONS_MAXIMUM_AGENTS;
 inline constexpr std::uint64_t maximumPoints = BTS_CONFIG_PATHFINDING_RESERVATIONS_MAXIMUM_POINTS;

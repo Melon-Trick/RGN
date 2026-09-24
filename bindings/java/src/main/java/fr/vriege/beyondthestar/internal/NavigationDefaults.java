@@ -30,6 +30,14 @@ public final class NavigationDefaults {
             private Navigator() {}
         }
 
+        public static final class MotionSchedule {
+            public static final float TIME_STEP = 0.016666667F;
+            public static final long MAXIMUM_STEPS = 16_384L;
+            public static final double GOAL_HOLD_SECONDS = 1.0;
+
+            private MotionSchedule() {}
+        }
+
         public static final class Agent {
             public static final float HEIGHT = 1.8F;
             public static final float MAXIMUM_SPEED = 2.0F;

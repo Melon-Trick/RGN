@@ -15,6 +15,7 @@
 #endif
 #include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/world/volume/volume_build_settings.h>
@@ -266,6 +267,14 @@ public:
     [[nodiscard]] std::optional<NavigationRouteView> route(NavigationEngineAgentHandle agent) const;
     /// Complete provider route and departures. Copies retain immutable geometry after replanning.
     [[nodiscard]] std::optional<MotionPlan> motionPlan(NavigationEngineAgentHandle agent) const;
+    /// Read-only fixed-step preview of the installed controller through braking to rest.
+    /// Publish returned points with NavigationReservations::schedule/reserveAll, then bind
+    /// execution. Actions and observation-only routes require an explicit physical executor, not a
+    /// fabricated duration. Such routes are refused by this controller-only preview.
+    [[nodiscard]] NavigationMotionSchedule
+    reservationTrajectory(NavigationEngineAgentHandle agent,
+                          const MovementState& initial,
+                          const NavigationMotionScheduleSettings& settings = {}) const;
 
     /// Invalidates cached queries intersecting changed world geometry and schedules affected
     /// active routes for automatic replanning from their next observed position.

@@ -1,6 +1,9 @@
 package fr.vriege.beyondthestar.navigation.engine;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
+import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
+import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleSetup;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationConflict;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
@@ -13,9 +16,26 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 /** Stale-safe agent owned by one {@link NavigationEngine}. */
 public final class NavigationEngineAgent implements AutoCloseable {
+    /** Previews the installed native controller through physical rest, without changing it.
+     * @param initial observed state
+     * @param settings fixed-step preview configuration
+     * @return timed occupancy or an explicit refusal */
+    public MotionSchedule reservationTrajectory(MovementState initial, MotionScheduleConfig settings) {
+        requireOpen();
+        return engine.reservationTrajectory(
+                index, generation, Objects.requireNonNull(initial), Objects.requireNonNull(settings));
+    }
+    /** Previews a reservation with fluent configuration.
+     * @param initial observed state
+     * @param configure preview settings
+     * @return timed occupancy or refusal */
+    public MotionSchedule reservationTrajectory(MovementState initial, Consumer<MotionScheduleSetup> configure) {
+        return reservationTrajectory(initial, MotionScheduleConfig.configure(configure));
+    }
     /** Attaches an execution gate. Rejection preserves the previous binding.
      * @param value reservation source and body configuration
      * @return this agent

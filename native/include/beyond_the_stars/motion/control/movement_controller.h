@@ -13,6 +13,9 @@
 
 namespace beyond_the_stars {
 
+struct NavigationMotionSchedule;
+struct NavigationMotionScheduleSettings;
+
 /// Tracking tolerances used to convert a route into movement commands.
 struct MovementControllerSettings {
     float waypointTolerance{configuration::defaults::runtime::controller::waypointTolerance};
@@ -104,6 +107,9 @@ public:
     }
 
 private:
+    friend NavigationMotionSchedule buildMotionSchedule(const MovementController&,
+                                                        const MovementState&,
+                                                        const NavigationMotionScheduleSettings&);
     NavigationAgentProfile agent_;
     MovementControllerSettings settings_;
     NavigationPathFollower follower_;

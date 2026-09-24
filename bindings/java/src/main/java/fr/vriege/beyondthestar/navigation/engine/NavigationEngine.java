@@ -16,12 +16,15 @@ import fr.vriege.beyondthestar.internal.NativeGroundDebug;
 import fr.vriege.beyondthestar.internal.NativeGroundInfo;
 import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeMotionSchedules;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
 import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.coordination.Congestion;
+import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
+import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationConflict;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
@@ -795,6 +798,15 @@ public final class NavigationEngine extends NativeResource {
                 nativeFunctions()
                         .engineReservationExecutionStatus(engine, writeHandle(arena, index, generation), output);
                 return readConflict(output);
+            }
+        });
+    }
+
+    MotionSchedule reservationTrajectory(int index, int generation, MovementState state, MotionScheduleConfig config) {
+        return withBorrowedHandle(engine -> {
+            try (var arena = Arena.ofConfined()) {
+                return NativeMotionSchedules.preview(
+                        nativeFunctions(), engine, writeHandle(arena, index, generation), state, config);
             }
         });
     }

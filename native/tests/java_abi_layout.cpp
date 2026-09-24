@@ -85,6 +85,17 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, reservations_check_step);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_set_reservation_execution);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_reservation_execution_status);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_reservation_trajectory);
+        BTS_EMIT_SIZE(BtsMotionScheduleSettings);
+        BTS_EMIT_OFFSET(BtsMotionScheduleSettings, struct_size);
+        BTS_EMIT_OFFSET(BtsMotionScheduleSettings, struct_version);
+        BTS_EMIT_OFFSET(BtsMotionScheduleSettings, start_seconds);
+        BTS_EMIT_OFFSET(BtsMotionScheduleSettings, time_step);
+        BTS_EMIT_OFFSET(BtsMotionScheduleSettings, reserved);
+        BTS_EMIT_OFFSET(BtsMotionScheduleSettings, maximum_steps);
+        BTS_EMIT_OFFSET(BtsMotionScheduleSettings, goal_hold_seconds);
+        BTS_EMIT_OFFSET(BtsMotionScheduleSettings, center_offset);
+        BTS_EMIT_OFFSET(BtsMotionScheduleSettings, reserved2);
         BTS_EMIT_SIZE(BtsReservationSample);
         BTS_EMIT_OFFSET(BtsReservationSample, struct_size);
         BTS_EMIT_OFFSET(BtsReservationSample, struct_version);

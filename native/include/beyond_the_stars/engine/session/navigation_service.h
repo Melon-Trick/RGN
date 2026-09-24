@@ -6,6 +6,7 @@
 #include <beyond_the_stars/engine/routing/agent_route_planner.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/foundation/generational_handle.h>
 #include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
@@ -121,6 +122,10 @@ public:
                                  std::optional<NavigationReservationExecution> execution);
     [[nodiscard]] std::optional<NavigationReservationConflict>
     reservationExecutionStatus(NavigationAgentHandle agent) const;
+    [[nodiscard]] NavigationMotionSchedule
+    reservationTrajectory(NavigationAgentHandle handle,
+                          const MovementState& initial,
+                          const NavigationMotionScheduleSettings& settings = {}) const;
 
     bool registerActionHandler(NavAction action, NavigationActionRegistration registration);
     bool registerTransitionHandler(NavTransitionId transition,

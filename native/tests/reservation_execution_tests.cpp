@@ -1,9 +1,12 @@
-#include <beyond_the_stars/engine/agents/navigation_reservation_execution.h>
 #include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -54,6 +57,33 @@ void execution(std::ostream* evidence) {
     require(baseline.has_value(), "baseline agent");
     require(engine.navigate(*baseline, start, goal).pathStatus == PathStatus::success,
             "baseline route");
+    NavigationAgentSettings previewAgent;
+    previewAgent.body.radius = .25F;
+    previewAgent.body.height = .5F;
+    previewAgent.motion.maximumSpeed = 2;
+    static_cast<void>(previewAgent.domains.allow(navigation_domains::volume));
+    MovementController previewController(previewAgent.profile(), previewAgent.tracking);
+    require(previewController.setMotionPlan(*engine.motionPlan(*baseline)->segment(0)),
+            "preview shares installed motion plan");
+    const auto preview = buildMotionSchedule(
+        previewController, initial(), NavigationMotionScheduleSettings{}.step(dt).offset(offset));
+    require(preview.status == PathStatus::success && preview.points.size() > 20
+                && preview.terminal.velocity == Vec3{} && preview.terminal.acceleration == Vec3{},
+            "physical schedule previews complete controller braking and goal dwell");
+    const auto installed = engine.reservationTrajectory(
+        *baseline, initial(), NavigationMotionScheduleSettings{}.step(dt).offset(offset));
+    require(installed.status == PathStatus::success && installed.steps == preview.steps
+                && installed.points.size() == preview.points.size(),
+            "Engine preview uses the installed profile and controller settings");
+    for (std::size_t i = 0; i < installed.points.size(); ++i)
+        require(installed.points[i].position == preview.points[i].position
+                    && installed.points[i].seconds == preview.points[i].seconds,
+                "Engine and standalone schedules share exact integration");
+    const auto exhausted = buildMotionSchedule(
+        previewController, initial(), NavigationMotionScheduleSettings{}.step(dt).steps(1));
+    require(exhausted.status == PathStatus::budgetExceeded && exhausted.points.empty(),
+            "preview quota never returns a partial schedule");
+    std::cout << "physical_schedule_steps=" << preview.steps << '\n';
     std::vector<MovementCommand> commands;
     std::vector<NavigationTimedPoint> points{{start + offset, 0}};
     auto state = initial();
@@ -61,6 +91,10 @@ void execution(std::ostream* evidence) {
     for (int i = 0; i < 1024 && !arrived; ++i) {
         const auto frame = engine.update(*baseline, state, dt);
         require(frame.movement.valid, "baseline locomotion command");
+        const auto control = previewController.update(state, dt);
+        require(control.valid && control.desiredVelocity == frame.movement.desiredVelocity
+                    && control.desiredAcceleration == frame.movement.desiredAcceleration,
+                "preview controller agrees with ordinary Engine locomotion");
         commands.push_back(frame.movement);
         integrate(state, frame.movement);
         points.push_back({state.position + offset,
@@ -68,6 +102,18 @@ void execution(std::ostream* evidence) {
         arrived = frame.state == NavigationEngineAgentState::succeeded;
     }
     require(arrived && commands.size() > 20, "bounded native flight reaches goal");
+    while ((state.velocity != Vec3{} || state.acceleration != Vec3{}) && commands.size() < 1024) {
+        const auto command = previewController.update(state, dt);
+        require(command.valid && command.reachedPathEnd,
+                "reserved endpoint braking remains supported");
+        commands.push_back(command);
+        integrate(state, command);
+        points.push_back({state.position + offset,
+                          static_cast<double>(commands.size()) * static_cast<double>(dt)});
+    }
+    require(state.velocity == Vec3{} && state.acceleration == Vec3{}
+                && commands.size() == preview.steps,
+            "reserved rollout ends at physical rest");
     auto table = std::make_shared<NavigationReservations>();
     require(table->advance(1, 0) == ReservationStatus::success, "clock");
     require(table->reserve(1, 42, .51F, points).status == ReservationStatus::success,
@@ -119,6 +165,42 @@ void execution(std::ostream* evidence) {
             "guarded navigation arrives");
     require(table->info().agents == 1, "arrival does not release occupied body");
 
+    const double departure = table->info().seconds + 2;
+    std::vector<NavigationTimedPoint> delayed{{start + offset, table->info().seconds}};
+    for (const auto& point : points)
+        delayed.push_back({point.position, departure + point.seconds});
+    require(table->reserve(1, 42, .51F, delayed).status == ReservationStatus::success,
+            "delayed physical rollout replaces completed allocation");
+    require(engine.navigate(*guarded, start, goal).pathStatus == PathStatus::success,
+            "delayed route");
+    state = initial();
+    const double waitingFrom = table->info().seconds;
+    for (int step = 0; step < 64; ++step) {
+        require(table->advance(1, waitingFrom + static_cast<double>(step) * static_cast<double>(dt))
+                    == ReservationStatus::success,
+                "waiting clock");
+        const auto waiting = engine.update(*guarded, state, dt);
+        require(waiting.state == NavigationEngineAgentState::moving && waiting.movement.valid
+                    && waiting.movement.desiredVelocity == Vec3{}
+                    && waiting.movement.desiredAcceleration == Vec3{}
+                    && waiting.movement.desiredJerk == Vec3{},
+                "reserved stationary wait is executable without advancing controller progress");
+        integrate(state, waiting.movement);
+    }
+    for (std::size_t step = 0; step < commands.size(); ++step) {
+        require(table->advance(1, departure + static_cast<double>(step) * static_cast<double>(dt))
+                    == ReservationStatus::success,
+                "delayed movement clock");
+        const auto resumed = engine.update(*guarded, state, dt);
+        require(resumed.movement.valid
+                    && resumed.movement.desiredVelocity == commands[step].desiredVelocity
+                    && resumed.movement.desiredAcceleration == commands[step].desiredAcceleration,
+                "departure resumes exact ordinary controller after scheduled wait");
+        integrate(state, resumed.movement);
+    }
+    require(engine.status(*guarded).state == NavigationEngineAgentState::succeeded,
+            "delayed navigation arrives");
+
     require(table->advance(2, 100) == ReservationStatus::success, "world edit");
     require(engine.navigate(*guarded, start, goal).pathStatus == PathStatus::success, "new route");
     auto frame = engine.update(*guarded, initial(), dt);
@@ -138,10 +220,16 @@ void execution(std::ostream* evidence) {
     require(engine.navigate(*guarded, start, goal).pathStatus == PathStatus::success,
             "waiting route");
     frame = engine.update(*guarded, initial(), dt);
-    require(frame.state == NavigationEngineAgentState::failed && !frame.movement.valid
+    require(frame.state == NavigationEngineAgentState::moving && frame.movement.valid
+                && frame.movement.desiredVelocity == Vec3{}
                 && engine.reservationExecutionStatus(*guarded)->status
-                       == ReservationStatus::conflict,
-            "departure before its slot is refused without a speed override");
+                       == ReservationStatus::success,
+            "stationary agent waits inside its published slot");
+    auto moving = initial();
+    moving.velocity = {1, 0, 0};
+    frame = engine.update(*guarded, moving, dt);
+    require(frame.state == NavigationEngineAgentState::failed && !frame.movement.valid,
+            "wait does not teleport an already moving body to rest");
     require(table->info().agents == 1, "refusal keeps occupancy");
     require(engine.navigate(*guarded, start, goal).pathStatus == PathStatus::success,
             "replan bound");

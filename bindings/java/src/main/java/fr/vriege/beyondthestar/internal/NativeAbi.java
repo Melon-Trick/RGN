@@ -2,8 +2,23 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.79. */
+/** Canonical 64-bit memory contract for native ABI 1.80. */
 public final class NativeAbi {
+    public static final class MotionScheduleSettings {
+        public static final int SIZE = 56;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long START_SECONDS = 8;
+        public static final long TIME_STEP = 16;
+        public static final long RESERVED = 20;
+        public static final long MAXIMUM_STEPS = 24;
+        public static final long GOAL_HOLD_SECONDS = 32;
+        public static final long CENTER_OFFSET = 40;
+        public static final long RESERVED2 = 52;
+
+        private MotionScheduleSettings() {}
+    }
+
     public static final class ObservationSettings {
         public static final int SIZE = 24;
         public static final long STRUCT_SIZE = 0;
@@ -1446,7 +1461,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3648;
+        public static final int NATIVE_API = 3656;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1785,6 +1800,7 @@ public final class NativeAbi {
         public static final long RESERVATIONS_CHECK_STEP = 3624;
         public static final long ENGINE_SET_RESERVATION_EXECUTION = 3632;
         public static final long ENGINE_RESERVATION_EXECUTION_STATUS = 3640;
+        public static final long ENGINE_RESERVATION_TRAJECTORY = 3648;
         public static final long MAPF_CREATE = 3424;
         public static final long MAPF_DESTROY = 3432;
         public static final long MAPF_ADD = 3440;
@@ -2995,6 +3011,17 @@ public final class NativeAbi {
                 entry("BtsNativeApi.reservations_check_step", Api.RESERVATIONS_CHECK_STEP),
                 entry("BtsNativeApi.engine_set_reservation_execution", Api.ENGINE_SET_RESERVATION_EXECUTION),
                 entry("BtsNativeApi.engine_reservation_execution_status", Api.ENGINE_RESERVATION_EXECUTION_STATUS),
+                entry("BtsNativeApi.engine_reservation_trajectory", Api.ENGINE_RESERVATION_TRAJECTORY),
+                entry("BtsMotionScheduleSettings.size", MotionScheduleSettings.SIZE),
+                entry("BtsMotionScheduleSettings.struct_size", MotionScheduleSettings.STRUCT_SIZE),
+                entry("BtsMotionScheduleSettings.struct_version", MotionScheduleSettings.STRUCT_VERSION),
+                entry("BtsMotionScheduleSettings.start_seconds", MotionScheduleSettings.START_SECONDS),
+                entry("BtsMotionScheduleSettings.time_step", MotionScheduleSettings.TIME_STEP),
+                entry("BtsMotionScheduleSettings.reserved", MotionScheduleSettings.RESERVED),
+                entry("BtsMotionScheduleSettings.maximum_steps", MotionScheduleSettings.MAXIMUM_STEPS),
+                entry("BtsMotionScheduleSettings.goal_hold_seconds", MotionScheduleSettings.GOAL_HOLD_SECONDS),
+                entry("BtsMotionScheduleSettings.center_offset", MotionScheduleSettings.CENTER_OFFSET),
+                entry("BtsMotionScheduleSettings.reserved2", MotionScheduleSettings.RESERVED2),
                 entry("BtsReservationSample.size", ReservationSample.SIZE),
                 entry("BtsReservationSample.struct_size", ReservationSample.STRUCT_SIZE),
                 entry("BtsReservationSample.struct_version", ReservationSample.STRUCT_VERSION),

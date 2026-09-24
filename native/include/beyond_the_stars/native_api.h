@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 79,
+    BTS_NATIVE_ABI_VERSION_MINOR = 80,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4484,6 +4484,34 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_set_res
 /** Last gate result; fails before a check, for an unknown agent or absent binding.
  * Attachment and new requests clear the previous result. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_reservation_execution_status(const BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsReservationConflict*);
+/** ABI 1.80: fixed-step preview of the installed controller through braking to rest.
+ * No agent or table mutation. Actions and observation-only routes are explicitly refused.
+ * A successful result includes goal dwell. Publish before attaching the execution gate.
+ * Use the same fixed step during execution; invalidate after world or state changes.
+ * Insufficient output capacity returns BUDGET_EXCEEDED with the required point count. */
+typedef struct BtsMotionScheduleSettings {
+    uint32_t struct_size, struct_version;
+    double start_seconds;
+    float time_step;
+    uint32_t reserved;
+    uint64_t maximum_steps;
+    double goal_hold_seconds;
+    BtsVec3 center_offset;
+    uint32_t reserved2;
+} BtsMotionScheduleSettings;
+#define BTS_MOTION_SCHEDULE_SETTINGS_INIT \
+    {sizeof(BtsMotionScheduleSettings), BTS_NATIVE_STRUCT_VERSION_1, 0.0, \
+     BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_TIME_STEP, 0, \
+     BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_MAXIMUM_STEPS, \
+     BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_GOAL_HOLD_SECONDS, {0, 0, 0}, 0}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_reservation_trajectory(const BtsNavigationEngine*,
+                                             const BtsNavigationEngineHandle*,
+                                             const BtsMovementState*,
+                                             const BtsMotionScheduleSettings*,
+                                             BtsTimedPoint*, uint64_t capacity,
+                                             uint64_t* point_count, BtsMovementState* terminal,
+                                             uint64_t* steps, uint32_t* path_status);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_sample(const BtsReservations*, uint64_t revision, uint64_t agent, double seconds, BtsReservationSample*);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_check_step(const BtsReservations*, uint64_t revision, uint64_t agent, float radius, const BtsTimedPoint* from, const BtsTimedPoint* to, BtsReservationConflict*);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_reserve(BtsReservations* value, uint64_t revision, uint64_t agent, float radius, const BtsTimedPoint* points, uint64_t count, BtsReservationConflict* output);
@@ -5614,6 +5642,17 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* reservations_check_step)(const BtsReservations*, uint64_t, uint64_t, float, const BtsTimedPoint*, const BtsTimedPoint*, BtsReservationConflict*);
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_set_reservation_execution)(BtsNavigationEngine*, const BtsNavigationEngineHandle*, const BtsReservations*, uint64_t, uint64_t, float, const BtsVec3*);
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_reservation_execution_status)(const BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsReservationConflict*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_reservation_trajectory)(
+        const BtsNavigationEngine*,
+        const BtsNavigationEngineHandle*,
+        const BtsMovementState*,
+        const BtsMotionScheduleSettings*,
+        BtsTimedPoint*,
+        uint64_t,
+        uint64_t*,
+        BtsMovementState*,
+        uint64_t*,
+        uint32_t*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

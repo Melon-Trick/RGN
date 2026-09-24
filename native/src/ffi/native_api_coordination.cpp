@@ -1,6 +1,6 @@
-#include <beyond_the_stars/engine/agents/navigation_reservation_execution.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
@@ -70,6 +70,53 @@ BtsNavigationStatus evaluateReservation(BtsReservations* value,
     });
 }
 } // namespace
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_reservation_trajectory(const BtsNavigationEngine* engine,
+                                             const BtsNavigationEngineHandle* agent,
+                                             const BtsMovementState* initial,
+                                             const BtsMotionScheduleSettings* settings,
+                                             BtsTimedPoint* points,
+                                             uint64_t capacity,
+                                             uint64_t* pointCount,
+                                             BtsMovementState* terminal,
+                                             uint64_t* steps,
+                                             uint32_t* pathStatus) {
+    if (!engine || !engine->value || !agent || !validStructure(initial, movementStateSize)
+        || !validStructure(settings, sizeof(*settings))
+        || !validStructure(terminal, sizeof(*terminal)) || !pointCount || !steps || !pathStatus
+        || (!points && capacity != 0) || settings->reserved != 0 || settings->reserved2 != 0
+        || settings->maximum_steps > std::numeric_limits<std::size_t>::max() - 2)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid physical reservation preview");
+    *pointCount = 0;
+    *steps = 0;
+    *pathStatus = BTS_PATH_INVALID_REQUEST;
+    return protect([&]() -> BtsNavigationStatus {
+        const auto config = NavigationMotionScheduleSettings{}
+                                .start(settings->start_seconds)
+                                .step(settings->time_step)
+                                .steps(static_cast<std::size_t>(settings->maximum_steps))
+                                .hold(settings->goal_hold_seconds)
+                                .offset(convert(settings->center_offset));
+        const auto result = engine->value->reservationTrajectory(
+            agentHandle(*agent), convertMovementState(*initial), config);
+        *pathStatus = static_cast<uint32_t>(result.status);
+        *steps = result.steps;
+        *pointCount = result.points.size();
+        if (capacity < result.points.size() || (!points && !result.points.empty()))
+            return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "physical reservation output capacity");
+        if (points)
+            for (std::size_t i = 0; i < result.points.size(); ++i)
+                points[i] = {convert(result.points[i].position), 0, result.points[i].seconds};
+        terminal->position = convert(result.terminal.position);
+        terminal->velocity = convert(result.terminal.velocity);
+        terminal->acceleration = convert(result.terminal.acceleration);
+        terminal->forward = convert(result.terminal.forward);
+        terminal->up = convert(result.terminal.up);
+        terminal->support = static_cast<BtsNavigationSupportState>(result.terminal.support);
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
 extern "C" {
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_set_reservation_execution(BtsNavigationEngine* engine,

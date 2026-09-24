@@ -1,0 +1,61 @@
+package fr.vriege.beyondthestar.navigation.coordination;
+
+import fr.vriege.beyondthestar.geometry.Vec3;
+
+/** Fluent settings for the native controller's physical reservation preview. */
+public final class MotionScheduleSetup {
+    private double startSeconds;
+    private float timeStep;
+    private long maximumSteps;
+    private double goalHoldSeconds;
+    private Vec3 centerOffset;
+    /** Starts with the shared SDK defaults. */
+    public MotionScheduleSetup() {
+        var defaults = MotionScheduleConfig.defaults();
+        startSeconds = defaults.startSeconds();
+        timeStep = defaults.timeStep();
+        maximumSteps = defaults.maximumSteps();
+        goalHoldSeconds = defaults.goalHoldSeconds();
+        centerOffset = defaults.centerOffset();
+    }
+    /** Absolute start.
+     * @param value seconds
+     * @return this */
+    public MotionScheduleSetup start(double value) {
+        startSeconds = value;
+        return this;
+    }
+    /** Fixed integration step.
+     * @param value seconds
+     * @return this */
+    public MotionScheduleSetup step(float value) {
+        timeStep = value;
+        return this;
+    }
+    /** Controller work limit.
+     * @param value steps
+     * @return this */
+    public MotionScheduleSetup steps(long value) {
+        maximumSteps = value;
+        return this;
+    }
+    /** Occupied goal dwell.
+     * @param value seconds
+     * @return this */
+    public MotionScheduleSetup hold(double value) {
+        goalHoldSeconds = value;
+        return this;
+    }
+    /** Sphere centre offset.
+     * @param value offset
+     * @return this */
+    public MotionScheduleSetup offset(Vec3 value) {
+        centerOffset = value;
+        return this;
+    }
+    /** Materializes immutable validated values.
+     * @return settings */
+    public MotionScheduleConfig settings() {
+        return new MotionScheduleConfig(startSeconds, timeStep, maximumSteps, goalHoldSeconds, centerOffset);
+    }
+}

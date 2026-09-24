@@ -1,5 +1,4 @@
 #include <beyond_the_stars/engine/agents/destination_queue.h>
-#include <beyond_the_stars/engine/agents/navigation_reservation_execution.h>
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_scheduler.h>
@@ -10,6 +9,7 @@
 #include <beyond_the_stars/engine/session/service_planning.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
 #include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
@@ -465,6 +465,19 @@ std::optional<MotionPlan> NavigationEngine::motionPlan(NavigationEngineAgentHand
     std::scoped_lock operationLock(implementation_->operationMutex);
     const auto binding = implementation_->agents.resolve(agent);
     return binding ? implementation_->service.motionPlan(binding->serviceAgent) : std::nullopt;
+}
+
+NavigationMotionSchedule
+NavigationEngine::reservationTrajectory(NavigationEngineAgentHandle agent,
+                                        const MovementState& initial,
+                                        const NavigationMotionScheduleSettings& settings) const {
+    if (!implementation_)
+        return {};
+    std::scoped_lock operationLock(implementation_->operationMutex);
+    const auto binding = implementation_->agents.resolve(agent);
+    return binding ? implementation_->service.reservationTrajectory(
+                         binding->serviceAgent, initial, settings)
+                   : NavigationMotionSchedule{};
 }
 
 std::optional<NavigationPendingAction>

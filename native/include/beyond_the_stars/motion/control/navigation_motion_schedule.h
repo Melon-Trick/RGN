@@ -1,0 +1,52 @@
+#pragma once
+
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+
+namespace beyond_the_stars {
+struct NavigationMotionScheduleSettings {
+    double startSeconds{};
+    float timeStep{configuration::defaults::runtime::motionSchedule::timeStep};
+    std::size_t maximumSteps{configuration::defaults::runtime::motionSchedule::maximumSteps};
+    double goalHoldSeconds{configuration::defaults::runtime::motionSchedule::goalHoldSeconds};
+    Vec3 centerOffset{};
+
+    NavigationMotionScheduleSettings& start(double value) noexcept {
+        startSeconds = value;
+        return *this;
+    }
+    NavigationMotionScheduleSettings& step(float value) noexcept {
+        timeStep = value;
+        return *this;
+    }
+    NavigationMotionScheduleSettings& steps(std::size_t value) noexcept {
+        maximumSteps = value;
+        return *this;
+    }
+    NavigationMotionScheduleSettings& hold(double value) noexcept {
+        goalHoldSeconds = value;
+        return *this;
+    }
+    NavigationMotionScheduleSettings& offset(Vec3 value) noexcept {
+        centerOffset = value;
+        return *this;
+    }
+    [[nodiscard]] bool valid() const noexcept;
+};
+struct NavigationMotionSchedule {
+    PathStatus status{PathStatus::invalidRequest};
+    std::vector<NavigationTimedPoint> points;
+    MovementState terminal;
+    std::size_t steps{};
+};
+/// Preview the actual controller at a fixed simulation step, including braking to rest.
+/// The copy preserves the live controller's cursor and progress. Never publishes a partial
+/// schedule on failure. Terrain checks are those of the retained MotionPlan; the host must
+/// invalidate/rebuild after terrain changes and check its actual executed displacement.
+/// This does not simulate an arbitrary external physics or action executor.
+[[nodiscard]] NavigationMotionSchedule
+buildMotionSchedule(const MovementController& source,
+                    const MovementState& initial,
+                    const NavigationMotionScheduleSettings& settings = {});
+} // namespace beyond_the_stars

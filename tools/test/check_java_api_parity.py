@@ -100,6 +100,9 @@ def audit() -> dict:
         ("planning/coordination/navigation_reservations.h", "coordination", {
             "NavigationReservationSettings": ("ReservationConfig", "ReservationSetup", "ReservationSettings"),
         }, {}),
+        ("motion/control/navigation_motion_schedule.h", "coordination", {
+            "NavigationMotionScheduleSettings": ("MotionScheduleConfig", "MotionScheduleSetup", "MotionScheduleSettings"),
+        }, {}),
         ("engine/streaming/navigation_residency.h", "world", {
             "NavigationResidencySettings": ("ResidencyConfig", "ResidencySetup", "NavigationResidencySettings"),
             "NavigationResidencyHint": ("ResidencyHint", "ResidencyHintSetup", "NavigationResidencyHint"),
@@ -153,7 +156,7 @@ def audit() -> dict:
         }, {}),
     )
     configurations = {"NavigationObservationSettings": {"java": "NavigationObservationConfig", "fields": sorted(observation_fields)}}
-    execution = block(source(NATIVE / "engine/agents/navigation_reservation_execution.h"),
+    execution = block(source(NATIVE / "motion/control/navigation_reservation_execution.h"),
                       "struct NavigationReservationExecution {", "NavigationReservationExecution& source")
     execution_fields = set(re.findall(r"\b(\w+)\s*(?:\{[^}]*\})?\s*[,;]", execution))
     java_execution = block(source(JAVA / "navigation/coordination/ReservationExecution.java"),
@@ -287,6 +290,13 @@ def audit() -> dict:
                 failures.append(f"{native}/{record} fields differ: {sorted(expected ^ java_fields)}")
             setup_source = executable_java(source(JAVA / f"navigation/{package}/{setup}.java"))
             setters = set(re.findall(r"public\s+" + setup + r"\s+(\w+)\s*\(", setup_source))
+            if setup == "MotionScheduleSetup":
+                short_names = {"start": "startSeconds", "step": "timeStep", "steps": "maximumSteps",
+                               "hold": "goalHoldSeconds", "offset": "centerOffset"}
+                native_setters = set(re.findall(r"NavigationMotionScheduleSettings\s*&\s*(\w+)\s*\(", settings))
+                if native_setters != setters:
+                    failures.append("MotionScheduleSetup C++/Java setters differ")
+                setters = {short_names.get(name, name) for name in setters}
             if setup in {"StreamingSetup", "SurfaceStreamingSetup", "TransitionGenerationSetup", "ResolutionSetup"}:
                 # Full-policy replacement and the retained event sink are creation orchestration.
                 setters -= {"config", "events"}

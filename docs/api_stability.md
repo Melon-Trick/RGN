@@ -1,3 +1,13 @@
+## ABI 1.80 — Prévision des horaires physiques
+
+Ajout en fin de dispatch de `engine_reservation_trajectory` et de
+`BtsMotionScheduleSettings` (56 octets). Les offsets précédents sont conservés.
+La prévision copie le curseur du contrôleur installé, respecte son support et
+inclut son freinage jusqu’à vitesse et accélération nulles. Elle ne modifie ni
+l’agent ni les réservations. Le statut du chemin reste distinct du statut ABI ;
+un quota atteint ne renvoie aucun préfixe utilisable. C++ et Java proposent les
+mêmes réglages chaînés. Le runner Studio appelle le même contrôleur réservé.
+
 ## ABI 1.79 — Contrôle des réservations dans Engine
 
 `engine_set_reservation_execution` et `engine_reservation_execution_status`

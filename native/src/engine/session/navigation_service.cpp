@@ -1,5 +1,4 @@
 #include <beyond_the_stars/engine/agents/navigation_observation_settings.h>
-#include <beyond_the_stars/engine/agents/navigation_reservation_execution.h>
 #include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
 #include <beyond_the_stars/engine/routing/navigation_kinematic_link_generator.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
@@ -7,6 +6,7 @@
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
@@ -424,30 +424,25 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
         return implementation_->output(agent, selected);
     }
 
-    MovementCommand movement = selected->controller.update(state, deltaTime);
-    if (!movement.valid) {
-        implementation_->fail(
-            *selected, PathStatus::noPath, "movement controller rejected the active path segment");
-        return implementation_->output(agent, selected);
-    }
+    MovementCommand movement;
     if (selected->reservationExecution) {
-        const auto& execution = *selected->reservationExecution;
-        const auto clock = execution.table->info();
-        selected->reservationResult = execution.table->checkStep(
-            execution.revision,
-            execution.identity,
-            execution.radius,
-            {state.position + execution.centerOffset, clock.seconds},
-            {state.position + movement.desiredVelocity * deltaTime + execution.centerOffset,
-             clock.seconds + static_cast<double>(deltaTime)});
-        if (selected->reservationResult->status != ReservationStatus::success) {
-            // No implicit release or geometric replan: neither operation makes the physical
-            // agent disappear, nor authorizes a replacement space-time allocation.
-            implementation_->fail(*selected,
-                                  PathStatus::invalidRequest,
-                                  "movement rejected by reservation execution gate");
-            return implementation_->output(agent, selected);
-        }
+        const auto reserved = executeReservedMovement(
+            selected->controller, *selected->reservationExecution, state, deltaTime);
+        selected->reservationResult = reserved.reservation;
+        movement = reserved.movement;
+    } else {
+        movement = selected->controller.update(state, deltaTime);
+    }
+    if (!movement.valid) {
+        // Keep occupied reservations after rejection; neither a replan nor a logical stop
+        // makes the physical body disappear or authorizes a replacement schedule.
+        implementation_->fail(*selected,
+                              selected->reservationExecution ? PathStatus::invalidRequest
+                                                             : PathStatus::noPath,
+                              selected->reservationExecution
+                                  ? "movement rejected by reservation execution gate"
+                                  : "movement controller rejected the active path segment");
+        return implementation_->output(agent, selected);
     }
     if (!movement.reachedPathEnd)
         return implementation_->output(agent, selected, std::move(movement));

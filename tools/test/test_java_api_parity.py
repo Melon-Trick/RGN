@@ -21,6 +21,8 @@ class ConfigurationParityTest(unittest.TestCase):
             ("NavigationAgentSetup.java", " reservations(", " unknownReservations("),
             ("navigation_agent_setup.h", " reservations(", " unknownReservations("),
             ("native_api.h", "const BtsVec3* center_offset);", "const BtsVec3* unknown_offset);"),
+            ("MotionScheduleConfig.java", "float timeStep", "float missingTimeStep"),
+            ("MotionScheduleSetup.java", " step(", " missingStep("),
         )
         for filename, before, after in mutations:
             with self.subTest(filename=filename):
