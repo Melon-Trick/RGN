@@ -24,7 +24,9 @@ constexpr float comparisonEpsilon = 1.0e-5F;
 float PathSegmentEvaluator::clearanceHorizon(const Volume& volume,
                                              const QueryOptions& options) noexcept {
     return std::max({options.traversal.preferredClearance,
-                     options.traversal.agentRadius,
+                     // Support uses a strict comparison with radius. Clamping the probe at
+                     // that radius makes even empty space indistinguishable from contact.
+                     options.traversal.agentRadius + volume.voxelSize(),
                      volume.voxelSize() * 4.0F});
 }
 
