@@ -32,6 +32,11 @@ float exactObstacleDistance(Vec3 position,
                             Int3 dimensions,
                             Vec3 origin,
                             const VolumeOccupancyView& occupancy) {
+    // The caller has already clipped result against the requested world boundary.
+    // Empty static AND dynamic occupancy needs no voxel search; this observation is
+    // made through the same locked/snapshotted view as the exact fallback below.
+    if (occupancy.empty())
+        return result;
     const auto radiusInVoxels = static_cast<std::int32_t>(std::ceil(result / voxelSize)) + 1;
     for (std::int32_t z = -radiusInVoxels; z <= radiusInVoxels; ++z)
         for (std::int32_t y = -radiusInVoxels; y <= radiusInVoxels; ++y)

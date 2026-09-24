@@ -17,6 +17,12 @@ public:
         return staticOccupancy_->contains(coordinate) || dynamicOccupancy_->contains(coordinate);
     }
 
+    /// Exact O(1) emptiness of the currently retained static and dynamic occupancy.
+    /// No cached verdict survives a mutation or a different copy-on-write snapshot.
+    [[nodiscard]] bool empty() const noexcept {
+        return staticOccupancy_->size() == 0 && dynamicOccupancy_->size() == 0;
+    }
+
     [[nodiscard]] std::size_t size() const {
         std::size_t result = staticOccupancy_->size();
         dynamicOccupancy_->forEach([&](Int3 coordinate, std::size_t count) {

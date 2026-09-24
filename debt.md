@@ -1817,3 +1817,10 @@ récupération, replans après mutation, actions et modèles physiques restent
 ouverts, ainsi que les intégrations incrémentales/flow fields, formations/CBS et
 GPU. Aucun ticket n'est clos par ce lot.
 [Preuves](test/benchmarks/reports/coordinated-recovery-20260924/README.md).
+
+
+Lot PLAN-001 du 24 septembre : le profilage de 64 agents isole les recherches
+de dégagement dans un volume vide. Le raccourci statique/dynamique vérifié réduit
+la récupération médiane de 162,208 à 47,546 ms, mêmes 9 864 points et arrivées.
+21 comparatifs et 15 contrats ciblés passent ; aucun ticket clos.
+[Preuves et portée](test/benchmarks/reports/empty-clearance-20260924/README.md).

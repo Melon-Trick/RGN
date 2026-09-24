@@ -1,6 +1,8 @@
+#include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
 #include <beyond_the_stars/motion/trajectory/smoothing_settings.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -67,6 +69,53 @@ bool flightComfortRoom() {
         ok &= require(world.volume->setOccupied(Int3{4, 0, 4}, true), "flight obstacle edit");
         ok &= require(constraint.preferredRoom(Vec3{4.5F, .5F, 4.5F} * scale, 0, scale) == 0,
                       "flight preference must reject newly occupied space");
+    }
+    return ok;
+}
+
+bool emptyClearanceTransitions() {
+    using namespace beyond_the_stars;
+    bool ok = true;
+    for (const float scale : {.125F, 1.F, 8.F}) {
+        auto built = Volume::empty({{0, 0, 0}, Vec3{8, 8, 8} * scale}, {scale, 0, 512});
+        if (!require(static_cast<bool>(built), "empty clearance fixture must build"))
+            return false;
+        auto& volume = *built.volume;
+        const auto emptySnapshot = volume.immutableSnapshot();
+        const Vec3 point = Vec3{3.5F, 3.5F, 3.5F} * scale;
+        const auto checkDistance = [&](float expected) {
+            return require(std::abs(volume.clearanceAt(point, 8 * scale) - expected * scale)
+                               < 1.e-5F * scale,
+                           "clearance must follow static and dynamic occupancy transitions");
+        };
+        ok &= checkDistance(3.5F);
+        const VolumeTrajectoryConstraint constraint(volume);
+        const Vec3 boundary = Vec3{.25F, 3.5F, 3.5F} * scale;
+        ok &= require(!constraint.permitsSegment(boundary, boundary, .25F * scale)
+                          && constraint.permitsSegment(boundary, boundary, .2F * scale),
+                      "empty volume shortcut must retain strict world boundary clearance");
+        const Int3 obstacle{4, 3, 3};
+        ok &= require(volume.setOccupied(obstacle, true), "static insertion must succeed");
+        ok &= checkDistance(.5F);
+        const auto occupiedSnapshot = volume.immutableSnapshot();
+        NavigationDynamicOcclusion first(built.volume), second(built.volume);
+        ok &= require(first.update({obstacle}) && second.update({obstacle}),
+                      "overlapping dynamic owners must publish");
+        ok &= require(volume.setOccupied(obstacle, false), "static removal must succeed");
+        ok &= checkDistance(.5F);
+        ok &= require(first.clear(), "first dynamic owner must release");
+        ok &= checkDistance(.5F);
+        ok &= require(second.clear(), "last dynamic owner must release");
+        ok &= checkDistance(3.5F);
+        ok &= require(first.update({obstacle}), "dynamic-only insertion must invalidate emptiness");
+        ok &= checkDistance(.5F);
+        ok &= require(first.clear(), "dynamic-only removal must restore emptiness");
+        ok &= checkDistance(3.5F);
+        ok &= require(std::abs(emptySnapshot->clearanceAt(point, 8 * scale) - 3.5F * scale)
+                              < 1.e-5F * scale
+                          && std::abs(occupiedSnapshot->clearanceAt(point, 8 * scale) - .5F * scale)
+                                 < 1.e-5F * scale,
+                      "retained snapshots must keep their own occupancy verdict");
     }
     return ok;
 }
@@ -148,6 +197,7 @@ int main() {
     using namespace beyond_the_stars;
     bool ok = sweptCorpus();
     ok &= flightComfortRoom();
+    ok &= emptyClearanceTransitions();
     auto built = Volume::empty({{0, 0, 0}, {8, 8, 8}}, {1.0F, 0.0F, 512});
     if (!require(static_cast<bool>(built), "Volume fixture must build"))
         return EXIT_FAILURE;

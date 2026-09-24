@@ -1,6 +1,7 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -184,7 +185,34 @@ void largeGroup() {
         if (frame == 12) {
             for (auto& observation : observations)
                 observation.observed.position.y += .2F;
+            const auto previewStarted = std::chrono::steady_clock::now();
+            std::vector<NavigationMotionSchedule> previews;
+            previews.reserve(count);
+            for (const auto& observation : observations) {
+                previews.push_back(engine.reservationTrajectory(observation.agent,
+                                                                observation.observed,
+                                                                NavigationMotionScheduleSettings{}
+                                                                    .start(table->info().seconds)
+                                                                    .step(dt)
+                                                                    .steps(config.maximumSteps)));
+                require(previews.back().status == PathStatus::success,
+                        "profile uses actual controller previews");
+            }
+            const auto admissionStarted = std::chrono::steady_clock::now();
+            std::vector<NavigationReservationRequest> requests;
+            requests.reserve(count);
+            for (std::size_t i = 0; i < count; ++i)
+                requests.push_back({i + 1, .4F + config.trackingMargin, previews[i].points});
+            require(table->reserveAll(1, requests).status == ReservationStatus::success,
+                    "profile group admission preserves motion");
             const auto started = std::chrono::steady_clock::now();
+            std::cout
+                << "preview_ms="
+                << std::chrono::duration<double, std::milli>(admissionStarted - previewStarted)
+                       .count()
+                << " admission_ms="
+                << std::chrono::duration<double, std::milli>(started - admissionStarted).count()
+                << '\n';
             const auto recovered = engine.recoverReservations(*table, observations, config);
             const auto elapsed = std::chrono::duration<double, std::milli>(
                                      std::chrono::steady_clock::now() - started)
