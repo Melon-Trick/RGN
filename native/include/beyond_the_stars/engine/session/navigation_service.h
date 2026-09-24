@@ -7,6 +7,7 @@
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/foundation/generational_handle.h>
 #include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
@@ -126,6 +127,12 @@ public:
     reservationTrajectory(NavigationAgentHandle handle,
                           const MovementState& initial,
                           const NavigationMotionScheduleSettings& settings = {}) const;
+    /// Atomic recovery of an observed group already attached to this table. Explicitly refused
+    /// movements may resume only after every replacement schedule has been admitted.
+    [[nodiscard]] NavigationReservationRecovery recoverReservations(
+        NavigationReservations& table,
+        std::span<const NavigationReservationObservation<NavigationAgentHandle>> observations,
+        const NavigationReservationRecoverySettings& settings = {});
 
     bool registerActionHandler(NavAction action, NavigationActionRegistration registration);
     bool registerTransitionHandler(NavTransitionId transition,

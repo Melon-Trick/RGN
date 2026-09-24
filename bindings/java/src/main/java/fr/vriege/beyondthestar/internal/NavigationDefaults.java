@@ -38,6 +38,14 @@ public final class NavigationDefaults {
             private MotionSchedule() {}
         }
 
+        public static final class ReservationRecovery {
+            public static final float TRACKING_MARGIN = 0.05F;
+            public static final long MAXIMUM_AGENTS = 64L;
+            public static final long MAXIMUM_POINTS = 65_536L;
+
+            private ReservationRecovery() {}
+        }
+
         public static final class Agent {
             public static final float HEIGHT = 1.8F;
             public static final float MAXIMUM_SPEED = 2.0F;

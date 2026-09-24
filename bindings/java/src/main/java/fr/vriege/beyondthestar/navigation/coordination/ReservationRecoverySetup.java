@@ -1,0 +1,64 @@
+package fr.vriege.beyondthestar.navigation.coordination;
+
+import fr.vriege.beyondthestar.internal.NavigationDefaults;
+
+/** Fluent settings for atomic physical schedule recovery. */
+public final class ReservationRecoverySetup {
+    /** Creates shared defaults. */
+    public ReservationRecoverySetup() {}
+
+    private float timeStep = NavigationDefaults.Runtime.MotionSchedule.TIME_STEP;
+    private float trackingMargin = NavigationDefaults.Runtime.ReservationRecovery.TRACKING_MARGIN;
+    private long maximumSteps = NavigationDefaults.Runtime.MotionSchedule.MAXIMUM_STEPS;
+    private double goalHoldSeconds = NavigationDefaults.Runtime.MotionSchedule.GOAL_HOLD_SECONDS;
+    private long maximumAgents = NavigationDefaults.Runtime.ReservationRecovery.MAXIMUM_AGENTS;
+    private long maximumPoints = NavigationDefaults.Runtime.ReservationRecovery.MAXIMUM_POINTS;
+    /** Sets fixed integration step shared with execution.
+     * @param value new value
+     * @return this setup */
+    public ReservationRecoverySetup step(float value) {
+        timeStep = value;
+        return this;
+    }
+    /** Sets additional admitted tracking radius.
+     * @param value new value
+     * @return this setup */
+    public ReservationRecoverySetup margin(float value) {
+        trackingMargin = value;
+        return this;
+    }
+    /** Sets controller updates per moving agent.
+     * @param value new value
+     * @return this setup */
+    public ReservationRecoverySetup steps(long value) {
+        maximumSteps = value;
+        return this;
+    }
+    /** Sets occupied goal dwell.
+     * @param value new value
+     * @return this setup */
+    public ReservationRecoverySetup hold(double value) {
+        goalHoldSeconds = value;
+        return this;
+    }
+    /** Sets group size limit.
+     * @param value new value
+     * @return this setup */
+    public ReservationRecoverySetup agents(long value) {
+        maximumAgents = value;
+        return this;
+    }
+    /** Sets total preview point limit.
+     * @param value new value
+     * @return this setup */
+    public ReservationRecoverySetup points(long value) {
+        maximumPoints = value;
+        return this;
+    }
+    /** Validated settings.
+     * @return immutable configuration */
+    public ReservationRecoveryConfig settings() {
+        return new ReservationRecoveryConfig(
+                timeStep, trackingMargin, maximumSteps, goalHoldSeconds, maximumAgents, maximumPoints);
+    }
+}

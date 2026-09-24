@@ -4,6 +4,53 @@ import java.util.Map;
 
 /** Canonical 64-bit memory contract for native ABI 1.80. */
 public final class NativeAbi {
+    public static final class ReservationRecoverySettings {
+        public static final int SIZE = 48;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long TIME_STEP = 8;
+        public static final long TRACKING_MARGIN = 12;
+        public static final long MAXIMUM_STEPS = 16;
+        public static final long GOAL_HOLD_SECONDS = 24;
+        public static final long MAXIMUM_AGENTS = 32;
+        public static final long MAXIMUM_POINTS = 40;
+
+        private ReservationRecoverySettings() {}
+    }
+
+    public static final class ReservationRecoveryObservation {
+        public static final int SIZE = 80;
+        public static final long AGENT = 0;
+        public static final long OBSERVED = 8;
+
+        private ReservationRecoveryObservation() {}
+    }
+
+    public static final class ReservationRecoverySchedule {
+        public static final int SIZE = 96;
+        public static final long POINT_OFFSET = 0;
+        public static final long POINT_COUNT = 8;
+        public static final long STEPS = 16;
+        public static final long TERMINAL = 24;
+
+        private ReservationRecoverySchedule() {}
+    }
+
+    public static final class ReservationRecoveryInfo {
+        public static final int SIZE = 56;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long PATH_STATUS = 8;
+        public static final long RESERVATION_STATUS = 12;
+        public static final long FAILED_AGENT = 16;
+        public static final long OTHER_AGENT = 24;
+        public static final long CONFLICT_SECONDS = 32;
+        public static final long SCHEDULE_COUNT = 40;
+        public static final long POINT_COUNT = 48;
+
+        private ReservationRecoveryInfo() {}
+    }
+
     public static final class MotionScheduleSettings {
         public static final int SIZE = 56;
         public static final long STRUCT_SIZE = 0;
@@ -1461,7 +1508,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3656;
+        public static final int NATIVE_API = 3664;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1801,6 +1848,7 @@ public final class NativeAbi {
         public static final long ENGINE_SET_RESERVATION_EXECUTION = 3632;
         public static final long ENGINE_RESERVATION_EXECUTION_STATUS = 3640;
         public static final long ENGINE_RESERVATION_TRAJECTORY = 3648;
+        public static final long ENGINE_RECOVER_RESERVATIONS = 3656;
         public static final long MAPF_CREATE = 3424;
         public static final long MAPF_DESTROY = 3432;
         public static final long MAPF_ADD = 3440;
@@ -3012,6 +3060,36 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_set_reservation_execution", Api.ENGINE_SET_RESERVATION_EXECUTION),
                 entry("BtsNativeApi.engine_reservation_execution_status", Api.ENGINE_RESERVATION_EXECUTION_STATUS),
                 entry("BtsNativeApi.engine_reservation_trajectory", Api.ENGINE_RESERVATION_TRAJECTORY),
+                entry("BtsNativeApi.engine_recover_reservations", Api.ENGINE_RECOVER_RESERVATIONS),
+                entry("BtsReservationRecoverySettings.size", ReservationRecoverySettings.SIZE),
+                entry("BtsReservationRecoverySettings.struct_size", ReservationRecoverySettings.STRUCT_SIZE),
+                entry("BtsReservationRecoverySettings.struct_version", ReservationRecoverySettings.STRUCT_VERSION),
+                entry("BtsReservationRecoverySettings.time_step", ReservationRecoverySettings.TIME_STEP),
+                entry("BtsReservationRecoverySettings.tracking_margin", ReservationRecoverySettings.TRACKING_MARGIN),
+                entry("BtsReservationRecoverySettings.maximum_steps", ReservationRecoverySettings.MAXIMUM_STEPS),
+                entry(
+                        "BtsReservationRecoverySettings.goal_hold_seconds",
+                        ReservationRecoverySettings.GOAL_HOLD_SECONDS),
+                entry("BtsReservationRecoverySettings.maximum_agents", ReservationRecoverySettings.MAXIMUM_AGENTS),
+                entry("BtsReservationRecoverySettings.maximum_points", ReservationRecoverySettings.MAXIMUM_POINTS),
+                entry("BtsReservationRecoveryObservation.size", ReservationRecoveryObservation.SIZE),
+                entry("BtsReservationRecoveryObservation.agent", ReservationRecoveryObservation.AGENT),
+                entry("BtsReservationRecoveryObservation.observed", ReservationRecoveryObservation.OBSERVED),
+                entry("BtsReservationRecoverySchedule.size", ReservationRecoverySchedule.SIZE),
+                entry("BtsReservationRecoverySchedule.point_offset", ReservationRecoverySchedule.POINT_OFFSET),
+                entry("BtsReservationRecoverySchedule.point_count", ReservationRecoverySchedule.POINT_COUNT),
+                entry("BtsReservationRecoverySchedule.steps", ReservationRecoverySchedule.STEPS),
+                entry("BtsReservationRecoverySchedule.terminal", ReservationRecoverySchedule.TERMINAL),
+                entry("BtsReservationRecoveryInfo.size", ReservationRecoveryInfo.SIZE),
+                entry("BtsReservationRecoveryInfo.struct_size", ReservationRecoveryInfo.STRUCT_SIZE),
+                entry("BtsReservationRecoveryInfo.struct_version", ReservationRecoveryInfo.STRUCT_VERSION),
+                entry("BtsReservationRecoveryInfo.path_status", ReservationRecoveryInfo.PATH_STATUS),
+                entry("BtsReservationRecoveryInfo.reservation_status", ReservationRecoveryInfo.RESERVATION_STATUS),
+                entry("BtsReservationRecoveryInfo.failed_agent", ReservationRecoveryInfo.FAILED_AGENT),
+                entry("BtsReservationRecoveryInfo.other_agent", ReservationRecoveryInfo.OTHER_AGENT),
+                entry("BtsReservationRecoveryInfo.conflict_seconds", ReservationRecoveryInfo.CONFLICT_SECONDS),
+                entry("BtsReservationRecoveryInfo.schedule_count", ReservationRecoveryInfo.SCHEDULE_COUNT),
+                entry("BtsReservationRecoveryInfo.point_count", ReservationRecoveryInfo.POINT_COUNT),
                 entry("BtsMotionScheduleSettings.size", MotionScheduleSettings.SIZE),
                 entry("BtsMotionScheduleSettings.struct_size", MotionScheduleSettings.STRUCT_SIZE),
                 entry("BtsMotionScheduleSettings.struct_version", MotionScheduleSettings.STRUCT_VERSION),

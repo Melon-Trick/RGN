@@ -23,6 +23,9 @@ class ConfigurationParityTest(unittest.TestCase):
             ("native_api.h", "const BtsVec3* center_offset);", "const BtsVec3* unknown_offset);"),
             ("MotionScheduleConfig.java", "float timeStep", "float missingTimeStep"),
             ("MotionScheduleSetup.java", " step(", " missingStep("),
+            ("ReservationRecoveryConfig.java", "float trackingMargin", "float missingMargin"),
+            ("ReservationRecoverySetup.java", " agents(", " missingAgents("),
+            ("navigation_reservation_recovery.h", "& points(", "& missingPoints("),
         )
         for filename, before, after in mutations:
             with self.subTest(filename=filename):

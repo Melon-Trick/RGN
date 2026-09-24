@@ -1,3 +1,4 @@
+#include <beyond_the_stars/ffi/native_api_coordination_internal.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
@@ -15,11 +16,6 @@ using namespace beyond_the_stars::ffi_detail;
 struct BtsCongestion {
     std::shared_ptr<NavigationCongestion> value;
     std::size_t maximumObservations{};
-};
-struct BtsReservations {
-    std::shared_ptr<NavigationReservations> value;
-    std::size_t maximumPoints{};
-    std::size_t maximumAgents{};
 };
 
 namespace {
@@ -108,12 +104,7 @@ bts_navigation_engine_reservation_trajectory(const BtsNavigationEngine* engine,
         if (points)
             for (std::size_t i = 0; i < result.points.size(); ++i)
                 points[i] = {convert(result.points[i].position), 0, result.points[i].seconds};
-        terminal->position = convert(result.terminal.position);
-        terminal->velocity = convert(result.terminal.velocity);
-        terminal->acceleration = convert(result.terminal.acceleration);
-        terminal->forward = convert(result.terminal.forward);
-        terminal->up = convert(result.terminal.up);
-        terminal->support = static_cast<BtsNavigationSupportState>(result.terminal.support);
+        copyMovementState(result.terminal, *terminal);
         return BTS_NAVIGATION_SUCCESS;
     });
 }

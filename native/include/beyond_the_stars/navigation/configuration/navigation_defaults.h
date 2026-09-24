@@ -188,6 +188,12 @@ inline constexpr std::uint64_t maximumSteps = BTS_CONFIG_RUNTIME_MOTION_SCHEDULE
 inline constexpr double goalHoldSeconds = BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_GOAL_HOLD_SECONDS;
 } // namespace runtime::motionSchedule
 
+namespace runtime::reservationRecovery {
+inline constexpr float trackingMargin = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_TRACKING_MARGIN;
+inline constexpr std::uint64_t maximumAgents = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_AGENTS;
+inline constexpr std::uint64_t maximumPoints = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_POINTS;
+} // namespace runtime::reservationRecovery
+
 namespace pathfinding::reservations {
 inline constexpr std::uint64_t maximumAgents = BTS_CONFIG_PATHFINDING_RESERVATIONS_MAXIMUM_AGENTS;
 inline constexpr std::uint64_t maximumPoints = BTS_CONFIG_PATHFINDING_RESERVATIONS_MAXIMUM_POINTS;

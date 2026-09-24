@@ -436,12 +436,17 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
     if (!movement.valid) {
         // Keep occupied reservations after rejection; neither a replan nor a logical stop
         // makes the physical body disappear or authorizes a replacement schedule.
-        implementation_->fail(*selected,
-                              selected->reservationExecution ? PathStatus::invalidRequest
-                                                             : PathStatus::noPath,
-                              selected->reservationExecution
-                                  ? "movement rejected by reservation execution gate"
-                                  : "movement controller rejected the active path segment");
+        if (selected->reservationExecution) {
+            selected->reservationRecoverable = true;
+            selected->state = NavigationServiceState::failed;
+            selected->pathStatus = PathStatus::invalidRequest;
+            Implementation::setDiagnostic(
+                selected->message, "movement rejected; coordinated reservation recovery required");
+        } else {
+            implementation_->fail(*selected,
+                                  PathStatus::noPath,
+                                  "movement controller rejected the active path segment");
+        }
         return implementation_->output(agent, selected);
     }
     if (!movement.reachedPathEnd)

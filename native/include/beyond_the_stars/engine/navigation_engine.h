@@ -16,6 +16,7 @@
 #include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/world/volume/volume_build_settings.h>
@@ -275,6 +276,13 @@ public:
     reservationTrajectory(NavigationEngineAgentHandle agent,
                           const MovementState& initial,
                           const NavigationMotionScheduleSettings& settings = {}) const;
+    /// Replace all supplied agents' reservations atomically from observed physical states.
+    /// Retains untouched owners, rejects stale routes and preserves all schedules on failure.
+    /// Does not reset momentum; callers keep the world/table clock fixed during this operation.
+    [[nodiscard]] NavigationReservationRecovery recoverReservations(
+        NavigationReservations& table,
+        std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
+        const NavigationReservationRecoverySettings& settings = {});
 
     /// Invalidates cached queries intersecting changed world geometry and schedules affected
     /// active routes for automatic replanning from their next observed position.

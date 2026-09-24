@@ -1,0 +1,72 @@
+#pragma once
+
+#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
+
+#include <limits>
+#include <span>
+
+namespace beyond_the_stars {
+template <class AgentHandle>
+struct NavigationReservationObservation {
+    AgentHandle agent;
+    MovementState observed;
+};
+struct NavigationReservationRecoverySettings {
+    float timeStep{configuration::defaults::runtime::motionSchedule::timeStep};
+    float trackingMargin{configuration::defaults::runtime::reservationRecovery::trackingMargin};
+    std::size_t maximumSteps{configuration::defaults::runtime::motionSchedule::maximumSteps};
+    double goalHoldSeconds{configuration::defaults::runtime::motionSchedule::goalHoldSeconds};
+    std::size_t maximumAgents{configuration::defaults::runtime::reservationRecovery::maximumAgents};
+    std::size_t maximumPoints{configuration::defaults::runtime::reservationRecovery::maximumPoints};
+
+    NavigationReservationRecoverySettings& step(float value) noexcept {
+        timeStep = value;
+        return *this;
+    }
+    NavigationReservationRecoverySettings& margin(float value) noexcept {
+        trackingMargin = value;
+        return *this;
+    }
+    NavigationReservationRecoverySettings& steps(std::size_t value) noexcept {
+        maximumSteps = value;
+        return *this;
+    }
+    NavigationReservationRecoverySettings& hold(double value) noexcept {
+        goalHoldSeconds = value;
+        return *this;
+    }
+    NavigationReservationRecoverySettings& agents(std::size_t value) noexcept {
+        maximumAgents = value;
+        return *this;
+    }
+    NavigationReservationRecoverySettings& points(std::size_t value) noexcept {
+        maximumPoints = value;
+        return *this;
+    }
+    [[nodiscard]] bool valid() const noexcept;
+};
+/// Borrowed controller and physical observation. A null controller requests stationary holding,
+/// and is accepted only for a body already at rest. Every binding must refer to the target table.
+struct NavigationReservationRecoveryAgent {
+    const MovementController* controller{};
+    NavigationReservationExecution execution;
+    MovementState observed;
+};
+struct NavigationReservationRecovery {
+    PathStatus status{PathStatus::invalidRequest};
+    NavigationReservationConflict conflict{ReservationStatus::invalidRequest};
+    std::size_t failedAgent{std::numeric_limits<std::size_t>::max()};
+    std::vector<NavigationMotionSchedule> schedules;
+};
+/// Preview the complete group from actual positions/velocities/accelerations, then atomically
+/// replace its schedules. Untouched owners remain obstacles. No body is stopped, delayed or
+/// teleported to make a conflict disappear. Failure preserves every published reservation.
+/// Callers serialize world edits, table clock/publication and application of movement commands.
+/// A successful group is valid only for these continuous kinematic controllers and observations;
+/// physical braking/replanning is still required when the new trajectories cannot be admitted.
+[[nodiscard]] NavigationReservationRecovery
+recoverMotionReservations(NavigationReservations& table,
+                          std::span<const NavigationReservationRecoveryAgent> agents,
+                          const NavigationReservationRecoverySettings& settings = {});
+} // namespace beyond_the_stars

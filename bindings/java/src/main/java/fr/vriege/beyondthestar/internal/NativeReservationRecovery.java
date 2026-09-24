@@ -1,0 +1,81 @@
+package fr.vriege.beyondthestar.internal;
+
+import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationConflict;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationRecovery;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationStatus;
+import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.util.ArrayList;
+
+/** Bounded transport for a single atomic group replacement; never retries mutation. */
+public final class NativeReservationRecovery {
+    private NativeReservationRecovery() {}
+
+    public static ReservationRecovery recover(
+            NativeFunctions functions,
+            MemorySegment engine,
+            MemorySegment table,
+            MemorySegment observations,
+            int count,
+            ReservationRecoveryConfig config) {
+        try (var arena = Arena.ofConfined()) {
+            var settings = NativeMemory.structure(arena, NativeAbi.ReservationRecoverySettings.SIZE);
+            settings.set(JAVA_FLOAT, NativeAbi.ReservationRecoverySettings.TIME_STEP, config.timeStep());
+            settings.set(JAVA_FLOAT, NativeAbi.ReservationRecoverySettings.TRACKING_MARGIN, config.trackingMargin());
+            settings.set(JAVA_LONG, NativeAbi.ReservationRecoverySettings.MAXIMUM_STEPS, config.maximumSteps());
+            settings.set(
+                    JAVA_DOUBLE, NativeAbi.ReservationRecoverySettings.GOAL_HOLD_SECONDS, config.goalHoldSeconds());
+            settings.set(JAVA_LONG, NativeAbi.ReservationRecoverySettings.MAXIMUM_AGENTS, config.maximumAgents());
+            settings.set(JAVA_LONG, NativeAbi.ReservationRecoverySettings.MAXIMUM_POINTS, config.maximumPoints());
+            var schedules =
+                    arena.allocate(Math.multiplyExact((long) count, NativeAbi.ReservationRecoverySchedule.SIZE), 8);
+            var points = arena.allocate(Math.multiplyExact(config.maximumPoints(), NativeAbi.TimedPoint.SIZE), 8);
+            var info = NativeMemory.structure(arena, NativeAbi.ReservationRecoveryInfo.SIZE);
+            functions.engineRecoverReservations(
+                    engine,
+                    table,
+                    observations,
+                    count,
+                    settings,
+                    schedules,
+                    count,
+                    points,
+                    config.maximumPoints(),
+                    info);
+            int size = Math.toIntExact(info.get(JAVA_LONG, NativeAbi.ReservationRecoveryInfo.SCHEDULE_COUNT));
+            if (size < 0 || size > count) throw new IllegalStateException("invalid native recovery schedule count");
+            var result = new ArrayList<MotionSchedule>(size);
+            for (int i = 0; i < size; ++i) {
+                var schedule = schedules.asSlice(
+                        (long) i * NativeAbi.ReservationRecoverySchedule.SIZE,
+                        NativeAbi.ReservationRecoverySchedule.SIZE);
+                long offset = schedule.get(JAVA_LONG, NativeAbi.ReservationRecoverySchedule.POINT_OFFSET);
+                long pointCount = schedule.get(JAVA_LONG, NativeAbi.ReservationRecoverySchedule.POINT_COUNT);
+                result.add(new MotionSchedule(
+                        PathResultStatus.SUCCESS,
+                        NativeTimedPoints.read(
+                                points.asSlice(Math.multiplyExact(offset, NativeAbi.TimedPoint.SIZE)), pointCount),
+                        NativeMotionSchedules.readState(
+                                schedule.asSlice(NativeAbi.ReservationRecoverySchedule.TERMINAL)),
+                        schedule.get(JAVA_LONG, NativeAbi.ReservationRecoverySchedule.STEPS)));
+            }
+            return new ReservationRecovery(
+                    PathResultStatus.values()[info.get(JAVA_INT, NativeAbi.ReservationRecoveryInfo.PATH_STATUS)],
+                    new ReservationConflict(
+                            ReservationStatus.values()[
+                                    info.get(JAVA_INT, NativeAbi.ReservationRecoveryInfo.RESERVATION_STATUS)],
+                            info.get(JAVA_LONG, NativeAbi.ReservationRecoveryInfo.OTHER_AGENT),
+                            info.get(JAVA_DOUBLE, NativeAbi.ReservationRecoveryInfo.CONFLICT_SECONDS)),
+                    info.get(JAVA_LONG, NativeAbi.ReservationRecoveryInfo.FAILED_AGENT),
+                    result);
+        }
+    }
+}

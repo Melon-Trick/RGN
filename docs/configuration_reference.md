@@ -121,6 +121,9 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `runtime.motionSchedule.timeStep` | float | `0.016666667` | - | seconds | setting | Fixed controller integration interval for reservation schedule previews. |
 | `runtime.motionSchedule.maximumSteps` | uint64 | `16384` | - | count | setting | Maximum controller updates retained in a reservation schedule preview. |
 | `runtime.motionSchedule.goalHoldSeconds` | double | `1.0` | - | seconds | setting | Stationary goal occupancy after controller braking completes. |
+| `runtime.reservationRecovery.trackingMargin` | float | `0.05` | - | meters | setting | Extra reserved sphere radius for coordinated controller recovery. |
+| `runtime.reservationRecovery.maximumAgents` | uint64 | `64` | - | count | setting | Maximum observations admitted in one atomic recovery. |
+| `runtime.reservationRecovery.maximumPoints` | uint64 | `65536` | - | count | setting | Total preview point quota for one coordinated recovery. |
 | `pathfinding.reservations.maximumAgents` | uint64 | `1024` | - | count | setting | Maximum simultaneously reserved agents. |
 | `pathfinding.reservations.maximumPoints` | uint64 | `65536` | - | count | setting | Maximum retained space-time points. |
 | `pathfinding.reservations.delayStepSeconds` | double | `0.05` | - | seconds | setting | Bounded departure-delay scheduling delayStepSeconds. |

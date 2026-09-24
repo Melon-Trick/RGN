@@ -46,6 +46,7 @@ struct NavigationService::Implementation {
         MovementController controller;
         std::optional<NavigationReservationExecution> reservationExecution;
         std::optional<NavigationReservationConflict> reservationResult;
+        bool reservationRecoverable{};
         MotionPlanSettings motionSettings;
         NavigationObservationSettings observation;
         NavigationProgressMonitor observedProgress;
@@ -116,6 +117,7 @@ struct NavigationService::Implementation {
         stopAction(agent);
         agent.controller.clear();
         agent.reservationResult.reset();
+        agent.reservationRecoverable = false;
         agent.route = {};
         agent.plan.reset();
         agent.segmentIndex = 0;
@@ -181,6 +183,7 @@ struct NavigationService::Implementation {
     void observe(Agent& agent, Vec3 position, float deltaTime);
 
     void fail(Agent& agent, PathStatus pathStatus, std::string_view message) {
+        agent.reservationRecoverable = false;
         stopAction(agent);
         agent.controller.clear();
         agent.state = NavigationServiceState::failed;

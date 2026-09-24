@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from functools import cache
 from pathlib import Path
 
 import algorithm_parity
@@ -43,6 +44,12 @@ def executable_java(text: str) -> str:
 
 
 def audit() -> dict:
+    # One fresh source snapshot per audit, including mutation-test overlays. Never retain
+    # paths across audits: a changed source must be observed on the very next invocation.
+    return _audit(cache(source))
+
+
+def _audit(source) -> dict:
     failures: list[str] = algorithm_parity.audit(ROOT, source)
     header = source(NATIVE / "native_api.h")
     functions = source(JAVA / "internal/NativeFunctions.java")
@@ -51,14 +58,17 @@ def audit() -> dict:
     bindings = set(re.findall(r"NativeAbi\.Api\.([A-Z_]+)", functions))
     failures.extend(f"C dispatch has no Java binding: {name}" for name in sorted(entries)
                     if name.upper() not in bindings)
-    production = "\n".join(executable_java(source(path)) for path in JAVA.rglob("*.java")
+    java_sources = {path: executable_java(source(path)) for path in JAVA.rglob("*.java")}
+    production = "\n".join(text for path, text in java_sources.items()
                            if path.name != "NativeFunctions.java")
     methods = set(re.findall(r"public\s+[\w<>]+\s+(\w+)\s*\(", functions))
+    calls = {name for pair in re.findall(r"\.(\w+)\s*\(|::(\w+)\b", production)
+             for name in pair if name}
     failures.extend(f"NativeFunctions helper has no production caller: {name}"
-                    for name in sorted(methods) if not re.search(r"(?:\." + name + r"\s*\(|::" + name + r"\b)", production))
+                    for name in sorted(methods) if name not in calls)
     qualified = re.compile(r"(?<![\w.])(?:java|fr\.vriege\.beyondthestar)(?:\.[a-z]\w*)*\.[A-Z]\w*")
-    for path in JAVA.rglob("*.java"):
-        matches = sorted(set(qualified.findall(executable_java(source(path)))))
+    for path, text in java_sources.items():
+        matches = sorted(set(qualified.findall(text)))
         failures.extend(f"Use an import in {path.relative_to(JAVA)}: {name}" for name in matches)
 
     observation_fields = {"noLocomotion", "replanOnDeviation", "maximumDeviation", "replanIntervalSeconds"}
@@ -102,6 +112,9 @@ def audit() -> dict:
         }, {}),
         ("motion/control/navigation_motion_schedule.h", "coordination", {
             "NavigationMotionScheduleSettings": ("MotionScheduleConfig", "MotionScheduleSetup", "MotionScheduleSettings"),
+        }, {}),
+        ("motion/control/navigation_reservation_recovery.h", "coordination", {
+            "NavigationReservationRecoverySettings": ("ReservationRecoveryConfig", "ReservationRecoverySetup", "ReservationRecoverySettings"),
         }, {}),
         ("engine/streaming/navigation_residency.h", "world", {
             "NavigationResidencySettings": ("ResidencyConfig", "ResidencySetup", "NavigationResidencySettings"),
@@ -290,12 +303,13 @@ def audit() -> dict:
                 failures.append(f"{native}/{record} fields differ: {sorted(expected ^ java_fields)}")
             setup_source = executable_java(source(JAVA / f"navigation/{package}/{setup}.java"))
             setters = set(re.findall(r"public\s+" + setup + r"\s+(\w+)\s*\(", setup_source))
-            if setup == "MotionScheduleSetup":
+            if setup in {"MotionScheduleSetup", "ReservationRecoverySetup"}:
                 short_names = {"start": "startSeconds", "step": "timeStep", "steps": "maximumSteps",
-                               "hold": "goalHoldSeconds", "offset": "centerOffset"}
-                native_setters = set(re.findall(r"NavigationMotionScheduleSettings\s*&\s*(\w+)\s*\(", settings))
+                               "hold": "goalHoldSeconds", "offset": "centerOffset", "margin": "trackingMargin",
+                               "agents": "maximumAgents", "points": "maximumPoints"}
+                native_setters = set(re.findall(native + r"\s*&\s*(\w+)\s*\(", settings))
                 if native_setters != setters:
-                    failures.append("MotionScheduleSetup C++/Java setters differ")
+                    failures.append(f"{setup} C++/Java setters differ")
                 setters = {short_names.get(name, name) for name in setters}
             if setup in {"StreamingSetup", "SurfaceStreamingSetup", "TransitionGenerationSetup", "ResolutionSetup"}:
                 # Full-policy replacement and the retained event sink are creation orchestration.

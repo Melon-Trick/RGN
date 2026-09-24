@@ -15,6 +15,15 @@ MovementState convertMovementState(const BtsMovementState& state) noexcept {
     return converted;
 }
 
+void copyMovementState(const MovementState& state, BtsMovementState& output) noexcept {
+    output.position = convert(state.position);
+    output.velocity = convert(state.velocity);
+    output.acceleration = convert(state.acceleration);
+    output.forward = convert(state.forward);
+    output.up = convert(state.up);
+    output.support = static_cast<BtsNavigationSupportState>(state.support);
+}
+
 void copyMovement(const MovementCommand& command, BtsMovementCommand& output) {
     output.desired_direction = convert(command.desiredDirection);
     output.desired_velocity = convert(command.desiredVelocity);

@@ -19,6 +19,7 @@ import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeMotionSchedules;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
+import fr.vriege.beyondthestar.internal.NativeReservationRecovery;
 import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
@@ -27,6 +28,10 @@ import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationConflict;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationRecovery;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoverySetup;
+import fr.vriege.beyondthestar.navigation.coordination.Reservations;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
@@ -800,6 +805,53 @@ public final class NavigationEngine extends NativeResource {
                 return readConflict(output);
             }
         });
+    }
+
+    /** Replaces a complete group atomically from actual host states at the table clock.
+     * Failure preserves schedules and retained controllers; success resumes recoverable agents.
+     * Serialize world edits, table updates and movement with this call. Actions and dynamic
+     * models are unsupported. A conflict requires physical braking or replanning by the host.
+     * @param table initialized table already attached to all observed agents
+     * @param observations complete recovery group
+     * @param config bounded integration and storage limits
+     * @return publication outcome and diagnostic previews */
+    public ReservationRecovery recoverReservations(
+            Reservations table, List<NavigationReservationObservation> observations, ReservationRecoveryConfig config) {
+        Objects.requireNonNull(table);
+        Objects.requireNonNull(config);
+        var group = List.copyOf(observations);
+        if (group.isEmpty() || group.size() > config.maximumAgents())
+            throw new IllegalArgumentException("invalid recovery group size");
+        return withBorrowedHandle(engine -> table.borrow(nativeFunctions(), source -> {
+            try (var arena = Arena.ofConfined()) {
+                var input = arena.allocate(
+                        Math.multiplyExact((long) group.size(), NativeAbi.ReservationRecoveryObservation.SIZE), 8);
+                for (int i = 0; i < group.size(); ++i) {
+                    var item = input.asSlice(
+                            (long) i * NativeAbi.ReservationRecoveryObservation.SIZE,
+                            NativeAbi.ReservationRecoveryObservation.SIZE);
+                    var observation = group.get(i);
+                    observation.agent().writeRecoveryIdentity(this, item);
+                    var state = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
+                    NativeMemory.writeMovementState(state, observation.observed());
+                    MemorySegment.copy(
+                            state, 0, item, NativeAbi.ReservationRecoveryObservation.OBSERVED, state.byteSize());
+                }
+                return NativeReservationRecovery.recover(
+                        nativeFunctions(), engine, source, input, group.size(), config);
+            }
+        }));
+    }
+    /** Recovers a group with fluent configuration.
+     * @param table attached reservation table
+     * @param observations actual host states
+     * @param configure bounded recovery options
+     * @return atomic publication outcome */
+    public ReservationRecovery recoverReservations(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            Consumer<ReservationRecoverySetup> configure) {
+        return recoverReservations(table, observations, ReservationRecoveryConfig.configure(configure));
     }
 
     MotionSchedule reservationTrajectory(int index, int generation, MovementState state, MotionScheduleConfig config) {

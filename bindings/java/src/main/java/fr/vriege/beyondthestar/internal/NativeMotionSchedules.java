@@ -17,6 +17,16 @@ import java.lang.foreign.MemorySegment;
 public final class NativeMotionSchedules {
     private NativeMotionSchedules() {}
 
+    public static MovementState readState(MemorySegment state) {
+        return new MovementState(
+                NativeMemory.readVec3(state, NativeAbi.MovementState.POSITION),
+                NativeMemory.readVec3(state, NativeAbi.MovementState.VELOCITY),
+                NativeMemory.readVec3(state, NativeAbi.MovementState.ACCELERATION),
+                NativeMemory.readVec3(state, NativeAbi.MovementState.FORWARD),
+                NativeMemory.readVec3(state, NativeAbi.MovementState.UP),
+                MovementSupport.values()[state.get(JAVA_INT, NativeAbi.MovementState.SUPPORT)]);
+    }
+
     public static MotionSchedule preview(
             NativeFunctions functions,
             MemorySegment engine,
@@ -40,17 +50,10 @@ public final class NativeMotionSchedules {
             var status = arena.allocate(JAVA_INT);
             functions.engineReservationTrajectory(
                     engine, agent, initial, settings, points, capacity, count, terminal, steps, status);
-            var finalState = new MovementState(
-                    NativeMemory.readVec3(terminal, NativeAbi.MovementState.POSITION),
-                    NativeMemory.readVec3(terminal, NativeAbi.MovementState.VELOCITY),
-                    NativeMemory.readVec3(terminal, NativeAbi.MovementState.ACCELERATION),
-                    NativeMemory.readVec3(terminal, NativeAbi.MovementState.FORWARD),
-                    NativeMemory.readVec3(terminal, NativeAbi.MovementState.UP),
-                    MovementSupport.values()[terminal.get(JAVA_INT, NativeAbi.MovementState.SUPPORT)]);
             return new MotionSchedule(
                     PathResultStatus.values()[status.get(JAVA_INT, 0)],
                     NativeTimedPoints.read(points, count.get(JAVA_LONG, 0)),
-                    finalState,
+                    readState(terminal),
                     steps.get(JAVA_LONG, 0));
         }
     }

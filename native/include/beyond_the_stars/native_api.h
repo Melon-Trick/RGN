@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 80,
+    BTS_NATIVE_ABI_VERSION_MINOR = 81,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4521,6 +4521,48 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_i
  * A failed search preserves the old reservation and returns zero scheduled points. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_schedule(BtsReservations* value, uint64_t revision, uint64_t agent, float radius, const BtsTimedPoint* points, uint64_t count, BtsTimedPoint* scheduled, uint64_t capacity, uint64_t* scheduled_count, double* delay_seconds, uint64_t* attempts, BtsReservationConflict* output);
 
+/** ABI 1.81: atomically re-preview a group from observed physical states.
+ * Every agent must already target this table. Failure preserves all published schedules.
+ * Callers serialize world/table changes and movement. Output buffers must accommodate
+ * agent_count schedules and settings.maximum_points points before this mutating call.
+ * Only overall path_status SUCCESS publishes schedules; failure may return diagnostic previews.
+ * failed_agent is UINT64_MAX for a group-level failure or success. */
+typedef struct BtsReservationRecoverySettings {
+    uint32_t struct_size, struct_version;
+    float time_step, tracking_margin;
+    uint64_t maximum_steps;
+    double goal_hold_seconds;
+    uint64_t maximum_agents, maximum_points;
+} BtsReservationRecoverySettings;
+#define BTS_RESERVATION_RECOVERY_SETTINGS_INIT \
+    {sizeof(BtsReservationRecoverySettings), BTS_NATIVE_STRUCT_VERSION_1, \
+     BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_TIME_STEP, BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_TRACKING_MARGIN, \
+     BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_MAXIMUM_STEPS, BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_GOAL_HOLD_SECONDS, \
+     BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_AGENTS, BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_POINTS}
+typedef struct BtsReservationRecoveryObservation {
+    BtsNavigationEngineHandle agent;
+    BtsMovementState observed;
+} BtsReservationRecoveryObservation;
+typedef struct BtsReservationRecoverySchedule {
+    uint64_t point_offset, point_count, steps;
+    BtsMovementState terminal;
+} BtsReservationRecoverySchedule;
+typedef struct BtsReservationRecoveryInfo {
+    uint32_t struct_size, struct_version;
+    uint32_t path_status, reservation_status;
+    uint64_t failed_agent, other_agent;
+    double conflict_seconds;
+    uint64_t schedule_count, point_count;
+} BtsReservationRecoveryInfo;
+#define BTS_RESERVATION_RECOVERY_INFO_INIT \
+    {sizeof(BtsReservationRecoveryInfo), BTS_NATIVE_STRUCT_VERSION_1, BTS_PATH_INVALID_REQUEST, \
+     BTS_RESERVATION_INVALID_REQUEST, UINT64_MAX, 0, 0.0, 0, 0}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_recover_reservations(BtsNavigationEngine*, BtsReservations*,
+    const BtsReservationRecoveryObservation*, uint64_t agent_count,
+    const BtsReservationRecoverySettings*, BtsReservationRecoverySchedule*, uint64_t schedule_capacity,
+    BtsTimedPoint*, uint64_t point_capacity, BtsReservationRecoveryInfo*);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -5653,6 +5695,9 @@ typedef struct BtsNativeApi {
         BtsMovementState*,
         uint64_t*,
         uint32_t*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_recover_reservations)(BtsNavigationEngine*, BtsReservations*,
+        const BtsReservationRecoveryObservation*, uint64_t, const BtsReservationRecoverySettings*,
+        BtsReservationRecoverySchedule*, uint64_t, BtsTimedPoint*, uint64_t, BtsReservationRecoveryInfo*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

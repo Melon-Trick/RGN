@@ -7,12 +7,15 @@ import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.coordination.CongestionObservation;
 import fr.vriege.beyondthestar.navigation.coordination.CongestionScope;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRequest;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationStatus;
 import fr.vriege.beyondthestar.navigation.coordination.TimedPoint;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgentState;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
+import fr.vriege.beyondthestar.navigation.engine.NavigationReservationObservation;
+import fr.vriege.beyondthestar.navigation.movement.MovementCommand;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
@@ -246,6 +249,7 @@ final class JavaCoordinationTest {
         engineCongestion(sdk, bounds);
         engineReservations(sdk, bounds);
         physicalReservationReplay(sdk, bounds);
+        coordinatedRecovery(sdk, bounds);
         var closed = sdk.reservations(s -> s.maximumPoints(2));
         closed.close();
         try {
@@ -253,6 +257,108 @@ final class JavaCoordinationTest {
             throw new AssertionError("closed handle accepted");
         } catch (IllegalStateException expected) {
             /* checked ownership */
+        }
+    }
+
+    private static MovementState integrate(MovementState state, MovementCommand command, float dt) {
+        var p = state.position();
+        var v = command.desiredVelocity();
+        return new MovementState(
+                new Vec3(p.x() + v.x() * dt, p.y() + v.y() * dt, p.z() + v.z() * dt),
+                v,
+                command.desiredAcceleration(),
+                command.desiredForward(),
+                command.desiredUp());
+    }
+
+    private static void coordinatedRecovery(BeyondTheStars sdk, Bounds3 bounds) {
+        float dt = .03125F;
+        var config = ReservationRecoveryConfig.configure(
+                s -> s.step(dt).steps(1024).agents(2).points(4096));
+        try (var engine = sdk.createNavigationEngine(NavigationEngineConfig.defaults());
+                var volume = sdk.createVolume(VolumeConfig.defaults(bounds, 1));
+                var table = sdk.reservations(s -> s.maximumAgents(3).maximumPoints(4096));
+                var first = engine.agent(s -> s.flight());
+                var second = engine.agent(s -> s.flight())) {
+            engine.addVolume(volume);
+            table.advance(1, 0);
+            var agents = List.of(first, second);
+            var states = new MovementState[] {
+                MovementState.stationaryAt(new Vec3(-2, -2, 0)), MovementState.stationaryAt(new Vec3(-2, 2, 0))
+            };
+            for (int i = 0; i < 2; ++i) {
+                agents.get(i)
+                        .navigate(
+                                states[i].position(),
+                                new Vec3(2, states[i].position().y(), 0));
+                agents.get(i)
+                        .reservations(ReservationExecution.of(table, 1, i + 1).body(1, Vec3.ZERO));
+            }
+            var observations = List.of(
+                    new NavigationReservationObservation(first, states[0]),
+                    new NavigationReservationObservation(second, states[1]));
+            var recovered = engine.recoverReservations(table, observations, config);
+            check(
+                    recovered.status() == PathResultStatus.SUCCESS
+                            && recovered.schedules().size() == 2,
+                    "FFM atomic initial recovery group");
+            for (int frame = 0; frame < 12; ++frame) {
+                table.advance(1, frame * (double) dt);
+                for (int i = 0; i < 2; ++i) {
+                    var command = agents.get(i).update(states[i], dt).movement();
+                    check(command.valid(), "FFM group scheduled movement");
+                    states[i] = integrate(states[i], command, dt);
+                }
+            }
+            table.advance(1, 12 * (double) dt);
+            for (int i = 0; i < 2; ++i) {
+                var before = states[i];
+                states[i] = new MovementState(
+                        new Vec3(before.position().x(), before.position().y() + .2F, 0),
+                        before.velocity(),
+                        before.acceleration(),
+                        before.forward(),
+                        before.up());
+                check(!agents.get(i).update(states[i], dt).movement().valid(), "FFM pose drift refused");
+            }
+            observations = List.of(
+                    new NavigationReservationObservation(first, states[0]),
+                    new NavigationReservationObservation(second, states[1]));
+            var old = table.sample(1, 1, 12 * (double) dt);
+            var refused = engine.recoverReservations(
+                    table, observations, s -> s.step(dt).points(2));
+            check(
+                    refused.status() == PathResultStatus.BUDGET_EXCEEDED
+                            && old.equals(table.sample(1, 1, 12 * (double) dt)),
+                    "FFM atomic quota refusal");
+            recovered = engine.recoverReservations(table, observations, config);
+            check(
+                    recovered.status() == PathResultStatus.SUCCESS && recovered.failedAgent() == -1,
+                    "FFM recovery resumes retained controllers");
+            check(
+                    recovered
+                            .schedules()
+                            .getFirst()
+                            .points()
+                            .getFirst()
+                            .position()
+                            .equals(states[0].position()),
+                    "FFM recovered schedule starts at observation");
+            long frames = recovered.schedules().stream()
+                    .mapToLong(schedule -> schedule.steps())
+                    .max()
+                    .orElseThrow();
+            for (long frame = 0; frame < frames; ++frame) {
+                table.advance(1, (12 + frame) * (double) dt);
+                for (int i = 0; i < 2; ++i) {
+                    if (frame >= recovered.schedules().get(i).steps()) continue;
+                    var command = agents.get(i).update(states[i], dt).movement();
+                    check(command.valid(), "FFM recovered command");
+                    states[i] = integrate(states[i], command, dt);
+                }
+            }
+            for (int i = 0; i < 2; ++i)
+                check(states[i].equals(recovered.schedules().get(i).terminal()), "FFM exact recovered terminal state");
         }
     }
 
@@ -280,17 +386,7 @@ final class JavaCoordinationTest {
                     var frame = agent.update(state, dt);
                     var command = frame.movement();
                     check(command.valid(), "reserved FFM movement stays executable");
-                    var velocity = command.desiredVelocity();
-                    var position = state.position();
-                    state = new MovementState(
-                            new Vec3(
-                                    position.x() + velocity.x() * dt,
-                                    position.y() + velocity.y() * dt,
-                                    position.z() + velocity.z() * dt),
-                            velocity,
-                            command.desiredAcceleration(),
-                            command.desiredForward(),
-                            command.desiredUp());
+                    state = integrate(state, command, dt);
                     check(
                             frame.state()
                                     == (step + 1 == schedule.steps()
