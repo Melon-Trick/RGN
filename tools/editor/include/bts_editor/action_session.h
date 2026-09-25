@@ -26,6 +26,10 @@ public:
     bool plan(Vec3 start, Vec3 goal, const beyond_the_stars::QueryOptions& options);
     [[nodiscard]] ActionFrame step(Vec3 position, Vec3 velocity, Vec3 acceleration, float timeStep);
     [[nodiscard]] std::unique_ptr<ActionSession> snapshot() const;
+    [[nodiscard]] bool canWait() const noexcept {
+        return !pending_;
+    }
+    [[nodiscard]] ActionFrame wait(const beyond_the_stars::MovementState& observed) const;
     [[nodiscard]] beyond_the_stars::NavigationMotionSchedule
     schedule(const beyond_the_stars::MovementState& observed,
              const beyond_the_stars::NavigationMotionScheduleSettings& settings,

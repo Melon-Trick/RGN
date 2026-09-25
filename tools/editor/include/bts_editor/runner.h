@@ -62,6 +62,11 @@ struct ActorState {
     std::string status;
     double queryMs{};
     std::uint64_t routeRevision{};
+    [[nodiscard]] beyond_the_stars::NavigationMotionSchedule
+    reservationSchedule(const ActorDefinition& definition,
+                        const beyond_the_stars::NavigationMotionScheduleSettings& settings,
+                        std::string* diagnostic = nullptr) const;
+    [[nodiscard]] bool reservationCanWait(const ActorDefinition& definition) const;
     [[nodiscard]] beyond_the_stars::MovementState observedMovement() const {
         beyond_the_stars::MovementState state{position, velocity, acceleration};
         if (model || reservation) {

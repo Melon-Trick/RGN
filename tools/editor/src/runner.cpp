@@ -1,4 +1,3 @@
-#include <bts_editor/action_session.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
@@ -20,6 +19,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include <bts_editor/action_session.h>
 #include <bts_editor/actor_body.h>
 #include <bts_editor/actor_dynamics.h>
 #include <bts_editor/behavior.h>
@@ -301,7 +301,8 @@ bool Runner::stepFrame(const Document& document) {
         actor.actionPosition.reset();
         actor.actionState.reset();
         actor.proposedDynamics.reset();
-        actor.actionSupport.reset();
+        if (!actor.arrived)
+            actor.actionSupport.reset();
         actor.landed = false;
         if (actor.arrived && actor.runnable) {
             if (advanceBehavior(actor, definition, document) && !reserveLeg(index, document))
@@ -321,15 +322,7 @@ bool Runner::stepFrame(const Document& document) {
         if (actor.actions) {
             ActionFrame frame;
             if (actor.reservation && seconds < actor.actionReservationStart) {
-                if (actor.velocity != Vec3{} || actor.acceleration != Vec3{})
-                    return failReservation(
-                        index, "action_delay_moving", "Attente impossible en mouvement");
-                frame.movement.valid = true;
-                frame.movement.target = actor.position;
-                frame.movement.desiredForward = observation.forward;
-                frame.movement.desiredUp = observation.up;
-                if (const auto* plan = actor.actions->motionPlan())
-                    frame.support = plan->segment(0);
+                frame = actor.actions->wait(observation);
             } else {
                 frame = actor.actions->step(
                     actor.position, actor.velocity, actor.acceleration, timeStep);

@@ -32,6 +32,22 @@ std::unique_ptr<ActionSession> ActionSession::snapshot() const {
                    : nullptr;
 }
 
+ActionFrame ActionSession::wait(const MovementState& observed) const {
+    ActionFrame frame;
+    if (!canWait() || !observed.valid() || observed.velocity != Vec3{}
+        || observed.acceleration != Vec3{}) {
+        frame.failure = "action_wait_unsupported";
+        return frame;
+    }
+    frame.movement.valid = true;
+    frame.movement.target = observed.position;
+    frame.movement.desiredForward = observed.forward;
+    frame.movement.desiredUp = observed.up;
+    if (plan_)
+        frame.support = plan_->segment(service_.status(agent_).segmentIndex);
+    return frame;
+}
+
 std::optional<MovementState> ActionFrame::apply(const MovementState& observed, float dt) const {
     if (!failure.empty() || !movement.valid || !observed.valid() || !std::isfinite(dt) || dt <= 0)
         return {};

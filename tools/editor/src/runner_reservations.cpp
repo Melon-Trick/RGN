@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <memory>
 #include <ratio>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -23,6 +24,36 @@
 
 namespace bts_editor {
 using namespace beyond_the_stars;
+bool ActorState::reservationCanWait(const ActorDefinition& definition) const {
+    return velocity == Vec3{} && acceleration == Vec3{} && (!actions || actions->canWait())
+           && (!model || drivenForecast(definition).canHold());
+}
+NavigationMotionSchedule
+ActorState::reservationSchedule(const ActorDefinition& definition,
+                                const NavigationMotionScheduleSettings& settings,
+                                std::string* diagnostic) const {
+    if (!runnable || arrived) {
+        NavigationMotionSchedule result;
+        const double end = settings.startSeconds + settings.goalHoldSeconds;
+        const auto position = observedMovement().position + settings.centerOffset;
+        if (!settings.valid() || !reservationCanWait(definition) || !position.finite()
+            || !std::isfinite(end) || end <= settings.startSeconds)
+            return result;
+        result.status = PathStatus::success;
+        result.terminal = observedMovement();
+        result.points = {{position, settings.startSeconds}, {position, end}};
+        return result;
+    }
+    if (actions)
+        return actions->schedule(observedMovement(), settings, diagnostic);
+    if (model) {
+        const auto physical = drivenForecast(definition);
+        return buildDrivenSchedule(
+                   controller, *model, physical.settings, physical.observed, settings)
+            .schedule;
+    }
+    return buildMotionSchedule(controller, observedMovement(), settings);
+}
 bool Runner::failReservation(std::size_t index, const char* code, const char* explanation) {
     auto& actor = actors_[index];
     actor.status = explanation;
@@ -37,29 +68,58 @@ bool Runner::recoverReservations(const Document& document, std::size_t trigger, 
     ++reservationRecoveryAttempts;
     reservationRecoverySeconds = seconds;
     const auto started = std::chrono::steady_clock::now();
-    std::vector<NavigationReservationRecoveryAgent> group;
     std::vector<std::size_t> indices;
-    group.reserve(actors_.size());
-    indices.reserve(actors_.size());
-    for (std::size_t i = 0; i < actors_.size(); ++i) {
-        const auto& actor = actors_[i];
-        if (!actor.reservation)
-            continue;
-        if (actor.actions)
-            return failReservation(
-                i, "reservation_executor_unsupported", "Reservation : executant dynamique requis");
-        group.push_back({actor.runnable && !actor.arrived ? &actor.controller : nullptr,
-                         *actor.reservation,
-                         actor.observedMovement()});
-        if (actor.model)
-            group.back().dynamics = actor.drivenForecast(document.actors[i]);
-        indices.push_back(i);
-    }
+    for (std::size_t i = 0; i < actors_.size(); ++i)
+        if (actors_[i].reservation)
+            indices.push_back(i);
     auto config = document.reservationRecovery;
     config.step(timeStep).brake(braking);
-    auto recovered = recoverMotionReservations(*reservations_, group, config);
-    if (recovered.status == PathStatus::noPath && document.reservationBrakeOnConflict && !braking)
-        recovered = recoverMotionReservations(*reservations_, group, config.brake());
+    std::vector<double> arrivals;
+    const auto forecast = [&]() {
+        NavigationReservationRecovery failure;
+        if (!config.valid() || indices.size() > config.maximumAgents)
+            return failure;
+        std::vector<NavigationPreparedReservation> group;
+        group.reserve(indices.size());
+        arrivals.clear();
+        arrivals.reserve(indices.size());
+        std::size_t points{};
+        for (const auto index : indices) {
+            const auto& actor = actors_[index];
+            failure.failedAgent = group.size();
+            const auto minimum = actor.runnable && !actor.arrived ? 3U : 2U;
+            if (config.maximumPoints - points < minimum) {
+                failure.status = PathStatus::budgetExceeded;
+                return failure;
+            }
+            const auto preview =
+                NavigationMotionScheduleSettings{}
+                    .start(seconds)
+                    .step(timeStep)
+                    .steps(std::min(config.maximumSteps,
+                                    std::max(std::size_t{1}, config.maximumPoints - points - 2)))
+                    .hold(config.goalHoldSeconds)
+                    .brake(config.braking)
+                    .offset(actor.reservation->centerOffset);
+            auto schedule = actor.reservationSchedule(document.actors[index], preview);
+            if (schedule.status != PathStatus::success) {
+                failure.status = schedule.status;
+                return failure;
+            }
+            points += schedule.points.size();
+            arrivals.push_back(schedule.points[schedule.points.size() - 2].seconds);
+            group.push_back({*actor.reservation,
+                             actor.observedMovement(),
+                             std::move(schedule),
+                             actor.reservationCanWait(document.actors[index])});
+        }
+        return publishMotionReservations(*reservations_, std::move(group), config);
+    };
+    auto recovered = forecast();
+    if (recovered.status == PathStatus::noPath && document.reservationBrakeOnConflict && !braking) {
+        config.brake();
+        recovered = forecast();
+    }
     reservationRecoveryMs =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started)
             .count();
@@ -73,6 +133,8 @@ bool Runner::recoverReservations(const Document& document, std::size_t trigger, 
         auto& actor = actors_[indices[i]];
         actor.controller.braking(config.braking);
         actor.status = config.braking ? "Freinage reserve" : "Trajet reserve";
+        const auto& points = recovered.schedules[i].points;
+        actor.actionReservationStart = seconds + (points[points.size() - 2].seconds - arrivals[i]);
         actor.reservedPoints = std::move(recovered.schedules[i].points);
         actor.reservationResult = recovered.conflict;
         ++actor.routeRevision;
@@ -166,15 +228,8 @@ bool Runner::reserveLeg(std::size_t index, const Document& document) {
                       .start(seconds)
                       .step(timeStep)
                       .offset(actor.reservation->centerOffset);
-    const auto physical = actor.drivenForecast(document.actors[index]);
     std::string previewFailure;
-    const auto preview =
-        actor.actions ? actor.actions->schedule(actor.observedMovement(), config, &previewFailure)
-        : actor.model
-            ? buildDrivenSchedule(
-                  actor.controller, *actor.model, physical.settings, physical.observed, config)
-                  .schedule
-            : buildMotionSchedule(actor.controller, actor.observedMovement(), config);
+    const auto preview = actor.reservationSchedule(document.actors[index], config, &previewFailure);
     if (preview.status != PathStatus::success)
         return failReservation(index,
                                "reservation_preview_failed",
