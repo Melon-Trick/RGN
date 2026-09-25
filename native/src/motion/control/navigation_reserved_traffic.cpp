@@ -62,7 +62,7 @@ compareReservedTraffic(const NavigationReservations& table,
             throw Failure{status};
         for (const auto& agent : agents) {
             if (!agent.execution.valid() || agent.execution.table.get() != &table
-                || !agent.observed.valid())
+                || (agent.dynamics ? !agent.dynamics->valid() : !agent.observed.valid()))
                 return result;
             if (!agent.current && !agent.candidate)
                 continue;
@@ -82,9 +82,9 @@ compareReservedTraffic(const NavigationReservations& table,
         for (const auto& agent : agents) {
             auto source = agent.execution;
             source.table = baseline;
-            current.push_back({agent.current, source, agent.observed});
+            current.push_back({agent.current, source, agent.observed, agent.dynamics});
             source.table = alternative;
-            candidate.push_back({agent.candidate, source, agent.observed});
+            candidate.push_back({agent.candidate, source, agent.observed, agent.dynamics});
         }
         auto bounded = recovery;
         bounded.maximumSteps = std::min(bounded.maximumSteps, settings.maximumForecastSteps);

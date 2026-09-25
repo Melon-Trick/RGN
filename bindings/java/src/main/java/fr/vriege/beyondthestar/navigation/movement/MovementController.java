@@ -1,8 +1,18 @@
 package fr.vriege.beyondthestar.navigation.movement;
 
+import fr.vriege.beyondthestar.internal.NativeDrivenMotion;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
+import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
+import fr.vriege.beyondthestar.navigation.models.DrivenConfig;
+import fr.vriege.beyondthestar.navigation.models.DrivenMovement;
+import fr.vriege.beyondthestar.navigation.models.DrivenSchedule;
+import fr.vriege.beyondthestar.navigation.models.DrivenSetup;
+import fr.vriege.beyondthestar.navigation.models.DrivenState;
+import fr.vriege.beyondthestar.navigation.models.MotionModel;
+import fr.vriege.beyondthestar.navigation.models.ReservedDrivenMovement;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
@@ -12,7 +22,9 @@ import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Stateful follower that converts navigation intent into host-engine kinematic commands.
@@ -194,6 +206,92 @@ public final class MovementController extends NativeResource {
             nativeFunctions().movementProgress(handle(), progress);
             latestProgress = NativeMemory.readMovementProgress(progress);
             return NativeMemory.readMovementCommand(command, 0);
+        }
+    }
+
+    /** Integrates a physical proposal with the retained controller and stateless model.
+     * @param model physical model
+     * @param state complete observation
+     * @param dt fixed step
+     * @param config actuator and parking policy
+     * @return proposal, without moving a body */
+    public DrivenMovement drive(MotionModel model, DrivenState state, float dt, DrivenConfig config) {
+        return NativeResource.borrowAll(nativeFunctions(), List.of(this, model), handles -> {
+            var result = NativeDrivenMotion.step(nativeFunctions(), handles.get(0), handles.get(1), config, state, dt);
+            refreshProgress();
+            return result;
+        });
+    }
+    /** Applies the configured physical execution policy.
+     * @param model physical model
+     * @param state observation
+     * @param dt fixed step
+     * @param configure callback-local policy
+     * @return physical proposal */
+    public DrivenMovement drive(MotionModel model, DrivenState state, float dt, Consumer<DrivenSetup> configure) {
+        return drive(model, state, dt, DrivenConfig.configure(configure));
+    }
+    /** Pure preview preserving this controller's progress.
+     * @param model physical model
+     * @param state complete observation
+     * @param config physical policy
+     * @param schedule timing and quotas
+     * @return complete forecast or explicit refusal */
+    public DrivenSchedule drivenSchedule(
+            MotionModel model, DrivenState state, DrivenConfig config, MotionScheduleConfig schedule) {
+        return NativeResource.borrowAll(
+                nativeFunctions(),
+                List.of(this, model),
+                handles -> NativeDrivenMotion.schedule(
+                        nativeFunctions(), handles.get(0), handles.get(1), config, state, schedule));
+    }
+    /** Applies the configured physical execution policy.
+     * @param model physical model
+     * @param state observation
+     * @param configure physical settings
+     * @param schedule timing and quotas
+     * @return complete forecast or explicit refusal */
+    public DrivenSchedule drivenSchedule(
+            MotionModel model, DrivenState state, Consumer<DrivenSetup> configure, MotionScheduleConfig schedule) {
+        return drivenSchedule(model, state, DrivenConfig.configure(configure), schedule);
+    }
+    /** Certifies the actual model step against its reserved tube before proposing movement.
+     * @param model physical model
+     * @param state observation
+     * @param dt fixed step
+     * @param config policy
+     * @param execution reservation binding
+     * @return admission and physical proposal */
+    public ReservedDrivenMovement reservedDrive(
+            MotionModel model, DrivenState state, float dt, DrivenConfig config, ReservationExecution execution) {
+        return NativeResource.borrowAll(nativeFunctions(), List.of(this, model, execution.table()), handles -> {
+            var result = NativeDrivenMotion.reservedStep(
+                    nativeFunctions(), handles.get(0), handles.get(1), config, state, dt, execution, handles.get(2));
+            refreshProgress();
+            return result;
+        });
+    }
+    /** Applies the configured physical execution policy.
+     * @param model physical model
+     * @param state observation
+     * @param dt fixed step
+     * @param configure physical settings
+     * @param execution reservation binding
+     * @return admission */
+    public ReservedDrivenMovement reservedDrive(
+            MotionModel model,
+            DrivenState state,
+            float dt,
+            Consumer<DrivenSetup> configure,
+            ReservationExecution execution) {
+        return reservedDrive(model, state, dt, DrivenConfig.configure(configure), execution);
+    }
+
+    private void refreshProgress() {
+        try (var arena = Arena.ofConfined()) {
+            var output = NativeMemory.structure(arena, NativeMemory.MOVEMENT_PROGRESS_SIZE);
+            nativeFunctions().movementProgress(handle(), output);
+            latestProgress = NativeMemory.readMovementProgress(output);
         }
     }
 

@@ -27,6 +27,15 @@ public final class NativeMotionSchedules {
                 MovementSupport.values()[state.get(JAVA_INT, NativeAbi.MovementState.SUPPORT)]);
     }
 
+    public static void writeSettings(MemorySegment settings, MotionScheduleConfig config) {
+        settings.set(JAVA_INT, NativeAbi.MotionScheduleSettings.BRAKING, config.braking() ? 1 : 0);
+        settings.set(JAVA_DOUBLE, NativeAbi.MotionScheduleSettings.START_SECONDS, config.startSeconds());
+        settings.set(JAVA_FLOAT, NativeAbi.MotionScheduleSettings.TIME_STEP, config.timeStep());
+        settings.set(JAVA_LONG, NativeAbi.MotionScheduleSettings.MAXIMUM_STEPS, config.maximumSteps());
+        settings.set(JAVA_DOUBLE, NativeAbi.MotionScheduleSettings.GOAL_HOLD_SECONDS, config.goalHoldSeconds());
+        NativeMemory.writeVec3(settings, NativeAbi.MotionScheduleSettings.CENTER_OFFSET, config.centerOffset());
+    }
+
     public static MotionSchedule preview(
             NativeFunctions functions,
             MemorySegment engine,
@@ -35,12 +44,7 @@ public final class NativeMotionSchedules {
             MotionScheduleConfig config) {
         try (var arena = Arena.ofConfined()) {
             var settings = NativeMemory.structure(arena, NativeAbi.MotionScheduleSettings.SIZE);
-            settings.set(JAVA_INT, NativeAbi.MotionScheduleSettings.BRAKING, config.braking() ? 1 : 0);
-            settings.set(JAVA_DOUBLE, NativeAbi.MotionScheduleSettings.START_SECONDS, config.startSeconds());
-            settings.set(JAVA_FLOAT, NativeAbi.MotionScheduleSettings.TIME_STEP, config.timeStep());
-            settings.set(JAVA_LONG, NativeAbi.MotionScheduleSettings.MAXIMUM_STEPS, config.maximumSteps());
-            settings.set(JAVA_DOUBLE, NativeAbi.MotionScheduleSettings.GOAL_HOLD_SECONDS, config.goalHoldSeconds());
-            NativeMemory.writeVec3(settings, NativeAbi.MotionScheduleSettings.CENTER_OFFSET, config.centerOffset());
+            writeSettings(settings, config);
             var initial = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
             NativeMemory.writeMovementState(initial, state);
             var terminal = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);

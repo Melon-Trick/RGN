@@ -1468,6 +1468,85 @@ public final class NativeAbi {
         private MotionEnvironment() {}
     }
 
+    public static final class DrivenSettings {
+        public static final int SIZE = 104;
+        public static final long DRIVER = 8;
+        public static final long ENVIRONMENT = 48;
+        public static final long PARKING_ENABLED = 92;
+        public static final long PARKING_SPEED = 96;
+        public static final long PARKING_ANGULAR_SPEED = 100;
+
+        private DrivenSettings() {}
+    }
+
+    public static final class DrivenState {
+        public static final int SIZE = 180;
+        public static final long MOTION = 8;
+        public static final long CONTROL = 128;
+        public static final long OBSERVED_ACCELERATION = 164;
+        public static final long SUPPORT = 176;
+
+        private DrivenState() {}
+    }
+
+    public static final class DrivenInput {
+        public static final int SIZE = 40;
+        public static final long CONTROLLER = 8;
+        public static final long MODEL = 16;
+        public static final long SETTINGS = 24;
+        public static final long OBSERVED = 32;
+
+        private DrivenInput() {}
+    }
+
+    public static final class DrivenMovement {
+        public static final int SIZE = 328;
+        public static final long STATUS = 8;
+        public static final long NEXT = 16;
+        public static final long MOVEMENT = 200;
+        public static final long MODEL_STEPS = 320;
+
+        private DrivenMovement() {}
+    }
+
+    public static final class DrivenScheduleInfo {
+        public static final int SIZE = 224;
+        public static final long PATH_STATUS = 8;
+        public static final long STEPS = 16;
+        public static final long MODEL_STEPS = 24;
+        public static final long POINT_COUNT = 32;
+        public static final long TERMINAL = 40;
+
+        private DrivenScheduleInfo() {}
+    }
+
+    public static final class DrivenReservationBody {
+        public static final int SIZE = 32;
+        public static final long REVISION = 0;
+        public static final long IDENTITY = 8;
+        public static final long RADIUS = 16;
+        public static final long CENTER_OFFSET = 20;
+
+        private DrivenReservationBody() {}
+    }
+
+    public static final class ReservedDrivenMovement {
+        public static final int SIZE = 376;
+        public static final long DRIVEN = 8;
+        public static final long RESERVATION = 336;
+        public static final long WAITING = 368;
+
+        private ReservedDrivenMovement() {}
+    }
+
+    public static final class DrivenReservationAgent {
+        public static final int SIZE = 72;
+        public static final long INPUT = 0;
+        public static final long BODY = 40;
+
+        private DrivenReservationAgent() {}
+    }
+
     public static final class MotionDriverSettings {
         public static final int SIZE = 40;
         public static final long HORIZON = 8;
@@ -1593,7 +1672,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3760;
+        public static final int NATIVE_API = 3792;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1912,6 +1991,10 @@ public final class NativeAbi {
     }
 
     public static final class Api {
+        public static final long DRIVEN_RECOVER = 3784;
+        public static final long DRIVEN_RESERVED_STEP = 3776;
+        public static final long DRIVEN_SCHEDULE = 3768;
+        public static final long DRIVEN_STEP = 3760;
         public static final long MAPF_COPY_STEPS = 3488;
         public static final long FORMATION_CREATE = 3496;
         public static final long FORMATION_DESTROY = 3504;
@@ -4826,6 +4909,49 @@ public final class NativeAbi {
                 entry("BtsNativeApi.motion_model_destroy", Api.MOTION_MODEL_DESTROY),
                 entry("BtsNativeApi.motion_model_step", Api.MOTION_MODEL_STEP),
                 entry("BtsNativeApi.motion_model_drive", Api.MOTION_MODEL_DRIVE),
+                entry("BtsDrivenSettings.size", DrivenSettings.SIZE),
+                entry("BtsDrivenSettings.driver", DrivenSettings.DRIVER),
+                entry("BtsDrivenSettings.environment", DrivenSettings.ENVIRONMENT),
+                entry("BtsDrivenSettings.parking_enabled", DrivenSettings.PARKING_ENABLED),
+                entry("BtsDrivenSettings.parking_speed", DrivenSettings.PARKING_SPEED),
+                entry("BtsDrivenSettings.parking_angular_speed", DrivenSettings.PARKING_ANGULAR_SPEED),
+                entry("BtsDrivenState.size", DrivenState.SIZE),
+                entry("BtsDrivenState.motion", DrivenState.MOTION),
+                entry("BtsDrivenState.control", DrivenState.CONTROL),
+                entry("BtsDrivenState.observed_acceleration", DrivenState.OBSERVED_ACCELERATION),
+                entry("BtsDrivenState.support", DrivenState.SUPPORT),
+                entry("BtsDrivenInput.size", DrivenInput.SIZE),
+                entry("BtsDrivenInput.controller", DrivenInput.CONTROLLER),
+                entry("BtsDrivenInput.model", DrivenInput.MODEL),
+                entry("BtsDrivenInput.settings", DrivenInput.SETTINGS),
+                entry("BtsDrivenInput.observed", DrivenInput.OBSERVED),
+                entry("BtsDrivenMovement.size", DrivenMovement.SIZE),
+                entry("BtsDrivenMovement.status", DrivenMovement.STATUS),
+                entry("BtsDrivenMovement.next", DrivenMovement.NEXT),
+                entry("BtsDrivenMovement.movement", DrivenMovement.MOVEMENT),
+                entry("BtsDrivenMovement.model_steps", DrivenMovement.MODEL_STEPS),
+                entry("BtsDrivenScheduleInfo.size", DrivenScheduleInfo.SIZE),
+                entry("BtsDrivenScheduleInfo.path_status", DrivenScheduleInfo.PATH_STATUS),
+                entry("BtsDrivenScheduleInfo.steps", DrivenScheduleInfo.STEPS),
+                entry("BtsDrivenScheduleInfo.model_steps", DrivenScheduleInfo.MODEL_STEPS),
+                entry("BtsDrivenScheduleInfo.point_count", DrivenScheduleInfo.POINT_COUNT),
+                entry("BtsDrivenScheduleInfo.terminal", DrivenScheduleInfo.TERMINAL),
+                entry("BtsDrivenReservationBody.size", DrivenReservationBody.SIZE),
+                entry("BtsDrivenReservationBody.revision", DrivenReservationBody.REVISION),
+                entry("BtsDrivenReservationBody.identity", DrivenReservationBody.IDENTITY),
+                entry("BtsDrivenReservationBody.radius", DrivenReservationBody.RADIUS),
+                entry("BtsDrivenReservationBody.center_offset", DrivenReservationBody.CENTER_OFFSET),
+                entry("BtsReservedDrivenMovement.size", ReservedDrivenMovement.SIZE),
+                entry("BtsReservedDrivenMovement.driven", ReservedDrivenMovement.DRIVEN),
+                entry("BtsReservedDrivenMovement.reservation", ReservedDrivenMovement.RESERVATION),
+                entry("BtsReservedDrivenMovement.waiting", ReservedDrivenMovement.WAITING),
+                entry("BtsDrivenReservationAgent.size", DrivenReservationAgent.SIZE),
+                entry("BtsDrivenReservationAgent.input", DrivenReservationAgent.INPUT),
+                entry("BtsDrivenReservationAgent.body", DrivenReservationAgent.BODY),
+                entry("BtsNativeApi.driven_step", Api.DRIVEN_STEP),
+                entry("BtsNativeApi.driven_schedule", Api.DRIVEN_SCHEDULE),
+                entry("BtsNativeApi.driven_reserved_step", Api.DRIVEN_RESERVED_STEP),
+                entry("BtsNativeApi.driven_recover", Api.DRIVEN_RECOVER),
                 entry("BtsMotionDriverSettings.size", MotionDriverSettings.SIZE),
                 entry("BtsMotionDriverSettings.horizon", MotionDriverSettings.HORIZON),
                 entry("BtsMotionDriverSettings.prediction_steps", MotionDriverSettings.PREDICTION_STEPS),

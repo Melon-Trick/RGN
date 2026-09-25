@@ -4,6 +4,9 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 
 | Key | Type | Default | Range | Unit | Class | Description |
 |---|---:|---:|---:|---|---|---|
+| `motion.driven.parkingEnabled` | bool | `False` | - | bool | setting | Explicit host support for holding settled model poses. |
+| `motion.driven.parkingSpeed` | float | `0.001` | - | m/s | setting | Maximum linear speed for explicit parking. |
+| `motion.driven.parkingAngularSpeed` | float | `0.001` | - | rad/s | setting | Maximum angular speed for explicit parking. |
 | `motion.driver.horizon` | float | `0.25` | - | seconds | setting | Shared actuator search horizon. |
 | `motion.driver.predictionSteps` | int32 | `4` | - | count | setting | Shared actuator search predictionSteps. |
 | `motion.driver.sweeps` | int32 | `2` | - | count | setting | Shared actuator search sweeps. |

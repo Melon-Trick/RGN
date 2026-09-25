@@ -8,22 +8,43 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeDrivenMotion;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeTimedPoints;
+import fr.vriege.beyondthestar.navigation.models.DrivenReservationObservation;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /** Continuous spherical reservations executed entirely in native code.
  * Reserve waiting and goal dwell, invalidate on world/frame changes, and replan deviations.
  * This table does not certify terrain collision or movement-controller execution. */
 @SuppressWarnings("exports")
 public final class Reservations extends NativeResource {
+    /** Atomically previews and reserves physical group motion, retaining untouched owners.
+     * Controller braking modes change only on successful admission.
+     * @param observations complete model observations and bindings
+     * @param config recovery policy
+     * @return admission with schedules; no live body is moved */
+    public ReservationRecovery recoverDriven(
+            List<DrivenReservationObservation> observations, ReservationRecoveryConfig config) {
+        return NativeDrivenMotion.recover(nativeFunctions(), this, observations, config);
+    }
+    /** Applies the configured physical execution policy.
+     * @param observations physical group
+     * @param configure callback-local recovery policy
+     * @return admission with schedules */
+    public ReservationRecovery recoverDriven(
+            List<DrivenReservationObservation> observations, Consumer<ReservationRecoverySetup> configure) {
+        return recoverDriven(observations, ReservationRecoveryConfig.configure(configure));
+    }
+
     private final long maximumPoints;
     private final long maximumAgents;
 

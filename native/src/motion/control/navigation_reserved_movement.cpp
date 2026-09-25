@@ -1,6 +1,7 @@
 #include <beyond_the_stars/motion/control/controller_step_transaction.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
+#include <beyond_the_stars/motion/control/reservation_wait.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 
@@ -8,12 +9,13 @@
 #include <optional>
 
 namespace beyond_the_stars {
-namespace {
-std::optional<MovementCommand> stationaryWait(const MovementController& controller,
-                                              const NavigationReservationExecution& execution,
-                                              const MovementState& state,
-                                              float deltaTime,
-                                              double seconds) {
+namespace motion_detail {
+std::optional<MovementCommand>
+stationaryReservationWait(const MovementController& controller,
+                          const NavigationReservationExecution& execution,
+                          const MovementState& state,
+                          float deltaTime,
+                          double seconds) {
     if (state.velocity != Vec3{} || state.acceleration != Vec3{})
         return {};
     const auto sample = execution.table->sample(execution.revision, execution.identity, seconds);
@@ -36,7 +38,7 @@ std::optional<MovementCommand> stationaryWait(const MovementController& controll
     command.valid = true;
     return command;
 }
-} // namespace
+} // namespace motion_detail
 NavigationReservedMovement executeReservedMovement(MovementController& controller,
                                                    const NavigationReservationExecution& execution,
                                                    const MovementState& state,
@@ -49,7 +51,8 @@ NavigationReservedMovement executeReservedMovement(MovementController& controlle
         return result;
     const double seconds = execution.table->info().seconds;
     motion_detail::ControllerStepTransaction transaction(controller);
-    const auto wait = stationaryWait(controller, execution, state, deltaTime, seconds);
+    const auto wait =
+        motion_detail::stationaryReservationWait(controller, execution, state, deltaTime, seconds);
     MovementCommand movement;
     bool waiting = wait.has_value();
     if (wait) {

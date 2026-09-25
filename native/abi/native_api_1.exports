@@ -469,3 +469,7 @@ bts_surface_streaming_update_invoker
 bts_navigation_engine_set_traffic
 bts_navigation_engine_get_traffic
 bts_motion_model_drive
+bts_driven_step
+bts_driven_schedule
+bts_driven_reserved_step
+bts_driven_recover

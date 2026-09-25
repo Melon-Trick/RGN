@@ -2,6 +2,8 @@ package fr.vriege.beyondthestar.runtime;
 
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import java.lang.foreign.MemorySegment;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
@@ -82,17 +84,47 @@ public abstract class NativeResource implements AutoCloseable {
      * This does not make unrelated resource operations thread-safe.
      */
     protected final <T> T withBorrowedHandle(Function<MemorySegment, T> operation) {
-        MemorySegment current;
-        synchronized (this) {
-            current = handle();
-            borrowedCalls++;
-        }
+        MemorySegment current = acquireBorrow();
         try {
             return operation.apply(current);
         } finally {
-            synchronized (this) {
-                borrowedCalls--;
+            releaseBorrow();
+        }
+    }
+
+    private synchronized MemorySegment acquireBorrow() {
+        var current = handle();
+        borrowedCalls++;
+        return current;
+    }
+
+    private synchronized void releaseBorrow() {
+        borrowedCalls--;
+    }
+
+    /** Borrows a complete group without recursive calls or holding locks during callbacks.
+     * @param functions runtime
+     * @param resources ordered resources, including repeated handles if required
+     * @param operation operation receiving handles in the same order
+     * @param <T> result type
+     * @return operation result
+     * @hidden
+     */
+    public static <T> T borrowAll(
+            NativeFunctions functions,
+            List<? extends NativeResource> resources,
+            Function<List<MemorySegment>, T> operation) {
+        List<NativeResource> owners = List.copyOf(resources);
+        var handles = new ArrayList<MemorySegment>(owners.size());
+        try {
+            for (var owner : owners) {
+                if (owner.nativeFunctions != functions)
+                    throw new IllegalArgumentException("resource belongs to another runtime");
+                handles.add(owner.acquireBorrow());
             }
+            return operation.apply(List.copyOf(handles));
+        } finally {
+            for (int i = handles.size() - 1; i >= 0; --i) owners.get(i).releaseBorrow();
         }
     }
 

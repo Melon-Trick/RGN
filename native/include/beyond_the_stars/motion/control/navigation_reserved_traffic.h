@@ -9,6 +9,7 @@ struct NavigationReservedTrafficAgent {
     const MovementController* candidate{};
     NavigationReservationExecution execution;
     MovementState observed;
+    std::optional<NavigationDrivenForecast> dynamics = std::nullopt;
 };
 struct NavigationReservedTrafficResult {
     NavigationTrafficResult traffic;
@@ -22,7 +23,7 @@ struct NavigationReservedTrafficResult {
 /// Recovery and traffic fixed steps must agree; both forecast-step quotas are enforced.
 /// This does not publish either alternative, even when decision is replaced. Consumers must
 /// recheck source generations and atomically admit the exact candidate schedules before switching.
-/// Continuous kinematic routes only; no actions, external physics or observation-only execution.
+/// Continuous kinematic or stateless driven routes; no actions or observation-only execution.
 [[nodiscard]] NavigationReservedTrafficResult
 compareReservedTraffic(const NavigationReservations& table,
                        std::span<const NavigationReservedTrafficAgent> agents,

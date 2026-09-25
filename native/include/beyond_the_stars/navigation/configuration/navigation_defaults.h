@@ -11,6 +11,12 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace motion::driven {
+inline constexpr bool parkingEnabled = BTS_CONFIG_MOTION_DRIVEN_PARKING_ENABLED != 0;
+inline constexpr float parkingSpeed = BTS_CONFIG_MOTION_DRIVEN_PARKING_SPEED;
+inline constexpr float parkingAngularSpeed = BTS_CONFIG_MOTION_DRIVEN_PARKING_ANGULAR_SPEED;
+} // namespace motion::driven
+
 namespace motion::driver {
 inline constexpr float horizon = BTS_CONFIG_MOTION_DRIVER_HORIZON;
 inline constexpr int predictionSteps = BTS_CONFIG_MOTION_DRIVER_PREDICTION_STEPS;

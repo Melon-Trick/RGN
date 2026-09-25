@@ -1,0 +1,209 @@
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/control/driven_motion_setup.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
+#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/models/navigation_motion_model.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/world/geometry/triangle_soup.h>
+
+#include <array>
+#include <cstddef>
+#include <exception>
+#include <iostream>
+#include <memory>
+#include <stdexcept>
+#include <string_view>
+
+using namespace beyond_the_stars;
+namespace {
+void require(bool value, const char* message) {
+    if (!value)
+        throw std::runtime_error(message);
+}
+constexpr float dt = 1.F / 60.F;
+MovementController route(NavigationEngine& engine, Vec3 start, Vec3 end) {
+    const auto agent = engine.agent([](auto& a) { a.flight().radius(.25F).height(.5F).speed(2); });
+    require(agent.has_value(), "agent");
+    require(engine.navigate(*agent, start, end).pathStatus == PathStatus::success, "route");
+    NavigationAgentProfile profile;
+    profile.radius = .25F;
+    profile.height = .5F;
+    profile.maximumSpeed = 2;
+    static_cast<void>(profile.domains.allow(navigation_domains::volume));
+    MovementController controller(profile);
+    require(controller.setMotionPlan(*engine.motionPlan(*agent)->segment(0)), "retained plan");
+    return controller;
+}
+class EscapingModel final : public INavigationMotionModel {
+public:
+    bool throws{};
+    std::string_view name() const noexcept override {
+        return "escaping-test-model";
+    }
+    bool valid() const noexcept override {
+        return true;
+    }
+    NavigationMotionStep step(const NavigationMotionState& state,
+                              const NavigationMotionControl&,
+                              const NavigationMotionEnvironment&,
+                              float) const override {
+        if (throws)
+            throw std::runtime_error("host model failed");
+        NavigationMotionStep out;
+        out.state = state;
+        out.state.transform.translation = {1000, 0, 0};
+        return out;
+    }
+};
+void unchanged(const MovementController& a, const MovementController& b) {
+    const auto x = a.progress(), y = b.progress();
+    require(x.status == y.status && x.pathPointIndex == y.pathPointIndex
+                && x.secondsWithoutProgress == y.secondsWithoutProgress
+                && x.referenceRemainingDistance == y.referenceRemainingDistance,
+            "refused model step must preserve controller progress");
+}
+void replay(NavigationEngine& engine, bool flight, bool reverse) {
+    const Vec3 start = flight ? Vec3{0, 0, reverse ? 4.F : -4.F} : Vec3{reverse ? 4.F : -4.F, 0, 0};
+    auto controller = route(engine, start, start * -1);
+    auto untouched = snapshotMotionController(controller);
+    NavigationDrivenState state;
+    state.motion.state.transform.translation = start;
+    if (reverse && !flight)
+        state.motion.state.transform.forward = {-1, 0, 0};
+    auto dynamics = drivenSettings(
+        [](auto& c) { c.parking().driver([](auto& d) { d.horizon(.25F).sweeps(2); }); });
+    if (flight) {
+        dynamics.environment.gravity = {};
+        dynamics.environment.fluidDensity = 0;
+    }
+    GroundVehicleMotionModel vehicle;
+    SixDofMotionSettings air;
+    air.maximumControlTorque = {};
+    air.stallSpeed = 0;
+    SixDofMotionModel aircraft(air);
+    const INavigationMotionModel& model = flight
+                                              ? static_cast<const INavigationMotionModel&>(aircraft)
+                                              : static_cast<const INavigationMotionModel&>(vehicle);
+    const auto config = NavigationMotionScheduleSettings{}.step(dt).steps(4096).hold(2);
+    const auto prediction = buildDrivenSchedule(controller, model, dynamics, state, config);
+    std::cout << "flight=" << flight << " reverse=" << reverse
+              << " status=" << static_cast<int>(prediction.schedule.status)
+              << " steps=" << prediction.schedule.steps << " model_calls=" << prediction.modelSteps
+              << '\n';
+    if (prediction.schedule.status != PathStatus::success) {
+        auto debug = snapshotMotionController(controller);
+        auto pose = state;
+        for (int i = 0; i < 4096; ++i) {
+            const auto out = driveMovement(*debug, model, dynamics, pose, dt);
+            if (i % 256 == 0 || i == 4095)
+                std::cout << i << " x=" << out.next.motion.state.transform.translation.x
+                          << " z=" << out.next.motion.state.transform.translation.z
+                          << " speed=" << out.next.motion.state.linearVelocity.length()
+                          << " desired=" << out.movement.desiredSpeed
+                          << " end=" << out.movement.reachedPathEnd
+                          << " status=" << static_cast<int>(out.status) << '\n';
+            pose = out.next;
+        }
+    }
+    require(prediction.schedule.status == PathStatus::success, "physical preview must arrive");
+    unchanged(controller, *untouched);
+    const auto exhausted = buildDrivenSchedule(
+        controller, model, dynamics, state, NavigationMotionScheduleSettings{}.step(dt).steps(1));
+    require(exhausted.schedule.status == PathStatus::budgetExceeded
+                && exhausted.schedule.points.empty(),
+            "budget failure must not publish a partial model schedule");
+    auto noParking = dynamics;
+    noParking.parking(false);
+    require(buildDrivenSchedule(controller, model, noParking, state, config).schedule.status
+                == PathStatus::invalidRequest,
+            "goal hold requires an explicit parking contract");
+    auto table = std::make_shared<NavigationReservations>();
+    require(table->advance(1, 0) == ReservationStatus::success, "clock");
+    require(table->reserve(1, 1, .251F, prediction.schedule.points).status
+                == ReservationStatus::success,
+            "actual model schedule admission");
+    const auto execution = NavigationReservationExecution{}.source(table).owner(1, 1).body(.25F);
+    std::size_t calls{};
+    for (std::size_t i = 0; i < prediction.schedule.steps; ++i) {
+        require(table->advance(1, static_cast<double>(i) * static_cast<double>(dt))
+                    == ReservationStatus::success,
+                "step clock");
+        const auto next =
+            executeReservedDrivenMovement(controller, model, dynamics, state, execution, dt);
+        require(next.reservation.status == ReservationStatus::success && !next.waiting,
+                "model replay must fit its own reservation");
+        require(next.driven.next.motion.state.transform.translation
+                    == prediction.schedule.points[i + 1].position,
+                "forecast and physical execution must match exactly");
+        calls += next.driven.modelSteps;
+        state = next.driven.next;
+    }
+    require(calls == prediction.modelSteps && state.motion.state.linearVelocity == Vec3{}
+                && state.motion.state.angularVelocity == Vec3{},
+            "exact actuator rollout and parked goal");
+}
+void rejectionAndWait(NavigationEngine& engine) {
+    const Vec3 start{-4, 0, 0};
+    auto controller = route(engine, start, {4, 0, 0});
+    auto baseline = snapshotMotionController(controller);
+    NavigationDrivenState state;
+    state.motion.state.transform.translation = start;
+    const auto dynamics = drivenSettings(
+        [](auto& c) { c.parking().driver([](auto& d) { d.horizon(.25F).sweeps(2); }); });
+    EscapingModel escaping;
+    require(driveMovement(controller, escaping, dynamics, state, dt).status
+                == NavigationDrivenStatus::supportRejected,
+            "actual displaced pose must obey terrain");
+    unchanged(controller, *baseline);
+    escaping.throws = true;
+    bool rejected{};
+    try {
+        static_cast<void>(driveMovement(controller, escaping, dynamics, state, dt));
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
+    require(rejected, "host error must propagate");
+    unchanged(controller, *baseline);
+    auto table = std::make_shared<NavigationReservations>();
+    require(table->advance(1, 0) == ReservationStatus::success, "wait clock");
+    const std::array hold{NavigationTimedPoint{start, 0}, NavigationTimedPoint{start, 2}};
+    require(table->reserve(1, 1, .251F, hold).status == ReservationStatus::success,
+            "wait admission");
+    const auto execution = NavigationReservationExecution{}.source(table).owner(1, 1).body(.25F);
+    GroundVehicleMotionModel vehicle;
+    const auto wait =
+        executeReservedDrivenMovement(controller, vehicle, dynamics, state, execution, dt);
+    require(wait.waiting && wait.reservation.status == ReservationStatus::success
+                && wait.driven.modelSteps == 0
+                && wait.driven.next.motion.state.transform == state.motion.state.transform,
+            "delayed departure must hold without model calls or cursor consumption");
+    unchanged(controller, *baseline);
+    state.motion.state.linearVelocity = {2, 0, 0};
+    const auto refused =
+        executeReservedDrivenMovement(controller, vehicle, dynamics, state, execution, dt);
+    require(!refused.waiting && refused.reservation.status == ReservationStatus::conflict
+                && !refused.driven.movement.valid,
+            "moving body cannot be frozen to satisfy a wait");
+    unchanged(controller, *baseline);
+}
+} // namespace
+int main() {
+    try {
+        NavigationEngine engine;
+        require(
+            static_cast<bool>(engine.buildVolume(TriangleSoup{}, {{-12, -12, -12}, {12, 12, 12}})),
+            "world");
+        rejectionAndWait(engine);
+        for (bool flight : {false, true})
+            for (bool reverse : {false, true})
+                replay(engine, flight, reverse);
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

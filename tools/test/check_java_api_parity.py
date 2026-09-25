@@ -151,6 +151,9 @@ def _audit(source) -> dict:
             "NavigationReplanSettings": ("ReplanConfig", "ReplanSetup", "ReplanSettings"),
         }, {}),
         ("motion/avoidance/avoidance_settings.h", "avoidance", SETTINGS, {"radius": "shape"}),
+        ("motion/control/navigation_driven_motion.h", "models", {
+            "NavigationDrivenSettings": ("DrivenConfig", "DrivenSetup", "DrivenSettings"),
+        }, {}),
         ("motion/models/navigation_motion_driver.h", "models", {
             "NavigationMotionDriverSettings": ("MotionDriverConfig", "MotionDriverSetup", "MotionDriverSettings"),
         }, {}),
@@ -346,11 +349,15 @@ def _audit(source) -> dict:
                 setters -= {"config", "events"}
             if setup == "SemanticPolicySetup":
                 setters -= {"allowedSemantics"}  # Enum convenience writes the same raw mask.
+            if setup == "DrivenSetup":
+                setters.discard("parking")  # No-argument alias for parkingEnabled(true).
             if java_fields != setters:
                 failures.append(f"{setup} setters differ from {record}: {sorted(java_fields ^ setters)}")
             if package == "models":
-                native_setup = source(NATIVE / "motion/models/motion_model_setup.h")
+                native_setup = source(NATIVE / ("motion/control/driven_motion_setup.h" if setup == "DrivenSetup" else "motion/models/motion_model_setup.h"))
                 native_setters = set(re.findall(r"\b" + setup + r"\s*&\s*(\w+)\s*\(", native_setup))
+                if setup == "DrivenSetup":
+                    native_setters.discard("parking")
                 if native_setters != java_fields:
                     failures.append(f"{setup} C++/Java setters differ: {sorted(native_setters ^ java_fields)}")
             if native == "NavigationReplanSettings":

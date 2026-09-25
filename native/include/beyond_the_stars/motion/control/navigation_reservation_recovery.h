@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 
@@ -73,6 +74,16 @@ struct NavigationReservationRecoveryAgent {
     const MovementController* controller{};
     NavigationReservationExecution execution;
     MovementState observed;
+    /// When present, this complete physical observation replaces observed above.
+    std::optional<NavigationDrivenForecast> dynamics = std::nullopt;
+
+    [[nodiscard]] MovementState observation() const noexcept {
+        return dynamics ? dynamics->observed.movementState() : observed;
+    }
+    [[nodiscard]] bool canHold() const noexcept {
+        return dynamics ? dynamics->canHold()
+                        : observed.velocity == Vec3{} && observed.acceleration == Vec3{};
+    }
 };
 struct NavigationReservationRecovery {
     PathStatus status{PathStatus::invalidRequest};

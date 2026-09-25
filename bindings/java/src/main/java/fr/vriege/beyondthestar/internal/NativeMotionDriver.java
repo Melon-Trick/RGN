@@ -18,6 +18,17 @@ import java.lang.foreign.MemorySegment;
 public final class NativeMotionDriver {
     private NativeMotionDriver() {}
 
+    public static void writeSettings(MemorySegment settings, MotionDriverConfig config) {
+        settings.set(JAVA_INT, 0, NativeAbi.MotionDriverSettings.SIZE);
+        settings.set(JAVA_INT, 4, 1);
+        settings.set(JAVA_FLOAT, NativeAbi.MotionDriverSettings.HORIZON, config.horizon());
+        settings.set(JAVA_INT, NativeAbi.MotionDriverSettings.PREDICTION_STEPS, config.predictionSteps());
+        settings.set(JAVA_INT, NativeAbi.MotionDriverSettings.SWEEPS, config.sweeps());
+        settings.set(JAVA_DOUBLE, NativeAbi.MotionDriverSettings.ORIENTATION_WEIGHT, config.orientationWeight());
+        settings.set(
+                JAVA_DOUBLE, NativeAbi.MotionDriverSettings.ANGULAR_VELOCITY_WEIGHT, config.angularVelocityWeight());
+    }
+
     public static MotionDriverResult drive(
             NativeFunctions functions,
             MemorySegment model,
@@ -29,16 +40,7 @@ public final class NativeMotionDriver {
             MotionDriverConfig config) {
         try (var arena = Arena.ofConfined()) {
             var settings = NativeMemory.structure(arena, NativeAbi.MotionDriverSettings.SIZE);
-            settings.set(JAVA_INT, 0, NativeAbi.MotionDriverSettings.SIZE);
-            settings.set(JAVA_INT, 4, 1);
-            settings.set(JAVA_FLOAT, NativeAbi.MotionDriverSettings.HORIZON, config.horizon());
-            settings.set(JAVA_INT, NativeAbi.MotionDriverSettings.PREDICTION_STEPS, config.predictionSteps());
-            settings.set(JAVA_INT, NativeAbi.MotionDriverSettings.SWEEPS, config.sweeps());
-            settings.set(JAVA_DOUBLE, NativeAbi.MotionDriverSettings.ORIENTATION_WEIGHT, config.orientationWeight());
-            settings.set(
-                    JAVA_DOUBLE,
-                    NativeAbi.MotionDriverSettings.ANGULAR_VELOCITY_WEIGHT,
-                    config.angularVelocityWeight());
+            writeSettings(settings, config);
             var s = NativeMemory.structure(arena, NativeAbi.MotionState.SIZE);
             var c = NativeMemory.structure(arena, NativeAbi.MotionControl.SIZE);
             var e = NativeMemory.structure(arena, NativeAbi.MotionEnvironment.SIZE);

@@ -2,6 +2,7 @@
 #include <beyond_the_stars/engine/registry/navigation_motion_model_registry.h>
 #include <beyond_the_stars/ffi/copy_range.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/native_motion_model_handle.h>
 #include <beyond_the_stars/ffi/native_registry_helpers.h>
 #include <beyond_the_stars/ffi/retained_host_callback.h>
 #include <beyond_the_stars/motion/models/motion_model_validation.h>
@@ -12,9 +13,6 @@
 #include <string>
 #include <vector>
 
-struct BtsMotionModel {
-    std::shared_ptr<const beyond_the_stars::INavigationMotionModel> value;
-};
 struct BtsMotionModelRegistry {
     beyond_the_stars::NavigationMotionModelRegistry value;
 };

@@ -1,3 +1,4 @@
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
@@ -46,7 +47,7 @@ NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
         const auto& agent = agents[i];
         result.failedAgent = i;
         if (!agent.execution.valid() || agent.execution.table.get() != &table
-            || !agent.observed.valid()
+            || !agent.observation().valid() || (agent.dynamics && !agent.dynamics->valid())
             || !std::isfinite(agent.execution.radius + settings.trackingMargin)
             || (agent.controller && agent.execution.radius < agent.controller->agent().radius))
             return result;
@@ -81,15 +82,22 @@ NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
                                      .hold(settings.goalHoldSeconds)
                                      .brake(settings.braking)
                                      .offset(agent.execution.centerOffset);
-            schedule = buildMotionSchedule(*agent.controller, agent.observed, preview);
+            schedule = agent.dynamics
+                           ? buildDrivenSchedule(*agent.controller,
+                                                 *agent.dynamics->model,
+                                                 agent.dynamics->settings,
+                                                 agent.dynamics->observed,
+                                                 preview)
+                                 .schedule
+                           : buildMotionSchedule(*agent.controller, agent.observed, preview);
         } else {
-            const auto position = agent.observed.position + agent.execution.centerOffset;
+            const auto position = agent.observation().position + agent.execution.centerOffset;
             const double end = stamp.seconds + settings.goalHoldSeconds;
-            if (agent.observed.velocity != Vec3{} || agent.observed.acceleration != Vec3{}
-                || !position.finite() || !std::isfinite(end) || end <= stamp.seconds)
+            if (!agent.canHold() || !position.finite() || !std::isfinite(end)
+                || end <= stamp.seconds)
                 return result;
             schedule.status = PathStatus::success;
-            schedule.terminal = agent.observed;
+            schedule.terminal = agent.observation();
             schedule.points = {{position, stamp.seconds}, {position, end}};
         }
         if (schedule.status != PathStatus::success) {
@@ -119,9 +127,8 @@ NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
             return result;
         }
     }
-    const bool resting = std::ranges::all_of(agents, [](const auto& agent) {
-        return agent.observed.velocity == Vec3{} && agent.observed.acceleration == Vec3{};
-    });
+    const bool resting =
+        std::ranges::all_of(agents, [](const auto& agent) { return agent.canHold(); });
     if (settings.delayDeparture && !settings.braking && resting) {
         std::vector<coordination_detail::MutableReservationRequest> scheduled;
         scheduled.reserve(agents.size());

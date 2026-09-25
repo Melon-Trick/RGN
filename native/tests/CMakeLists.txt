@@ -73,6 +73,12 @@ beyond_the_stars_native_test(beyond-the-stars.traffic-arbitration traffic_arbitr
     "${PROJECT_BINARY_DIR}/traffic-arbitration.csv")
 beyond_the_stars_native_test(beyond-the-stars.reserved-traffic reserved_traffic_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.reservation-batch reservation_batch_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.driven-motion driven_motion_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.driven-motion-api driven_motion_api_tests.cpp)
+target_link_libraries(beyond-the-stars.driven-motion-api PRIVATE BeyondTheStars::CAPI)
+target_include_directories(beyond-the-stars.driven-motion-api PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+set_tests_properties(beyond-the-stars.driven-motion-api PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 beyond_the_stars_native_test(beyond-the-stars.reservation-execution reservation_execution_tests.cpp
     "${PROJECT_BINARY_DIR}/reservation-execution.csv")
 beyond_the_stars_native_test(beyond-the-stars.reservation-recovery reservation_recovery_tests.cpp)

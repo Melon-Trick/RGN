@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 92,
+    BTS_NATIVE_ABI_VERSION_MINOR = 93,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4700,6 +4700,74 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_reconsi
     const BtsTrafficSettings*, const BtsReservationRecoverySettings*,
     BtsReservationRecoveryBuffer* current, BtsReservationRecoveryBuffer* candidate, BtsTrafficInfo*);
 
+/** ABI 1.93: stateless physical execution and forecast, sharing the same controller and model.
+ * Never moves a live body. The host certifies shape contacts and applies accepted proposals.
+ * Parking is an explicit promise to hold a settled pose, including scheduled waits. */
+typedef enum BtsDrivenStatus {
+    BTS_DRIVEN_ADVANCED, BTS_DRIVEN_PARKED, BTS_DRIVEN_INVALID_REQUEST,
+    BTS_DRIVEN_UNSUPPORTED_PLAN, BTS_DRIVEN_COMMAND_REJECTED, BTS_DRIVEN_SUPPORT_REJECTED
+} BtsDrivenStatus;
+typedef struct BtsDrivenSettings {
+    uint32_t struct_size, struct_version;
+    BtsMotionDriverSettings driver;
+    BtsMotionEnvironment environment;
+    uint32_t parking_enabled;
+    float parking_speed, parking_angular_speed;
+} BtsDrivenSettings;
+typedef struct BtsDrivenState {
+    uint32_t struct_size, struct_version;
+    BtsMotionStep motion;
+    BtsMotionControl control;
+    BtsVec3 observed_acceleration;
+    uint32_t support;
+} BtsDrivenState;
+typedef struct BtsDrivenInput {
+    uint32_t struct_size, struct_version;
+    BtsMovementController* controller;
+    const BtsMotionModel* model;
+    const BtsDrivenSettings* settings;
+    const BtsDrivenState* observed;
+} BtsDrivenInput;
+typedef struct BtsDrivenMovement {
+    uint32_t struct_size, struct_version;
+    uint32_t status, reserved;
+    BtsDrivenState next;
+    BtsMovementCommand movement;
+    uint64_t model_steps;
+} BtsDrivenMovement;
+typedef struct BtsDrivenScheduleInfo {
+    uint32_t struct_size, struct_version;
+    uint32_t path_status, reserved;
+    uint64_t steps, model_steps, point_count;
+    BtsDrivenState terminal;
+} BtsDrivenScheduleInfo;
+typedef struct BtsDrivenReservationBody {
+    uint64_t revision, identity;
+    float radius;
+    BtsVec3 center_offset;
+} BtsDrivenReservationBody;
+typedef struct BtsReservedDrivenMovement {
+    uint32_t struct_size, struct_version;
+    BtsDrivenMovement driven;
+    BtsReservationConflict reservation;
+    uint32_t waiting, reserved;
+} BtsReservedDrivenMovement;
+typedef struct BtsDrivenReservationAgent {
+    BtsDrivenInput input;
+    BtsDrivenReservationBody body;
+} BtsDrivenReservationAgent;
+/** On API failure, output and controller remain unchanged. Domain refusal returns SUCCESS with
+ * an explicit driven status and invalid movement. Caller initializes outer output headers. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_driven_step(const BtsDrivenInput*, float, BtsDrivenMovement*);
+/** Pure preview. Insufficient capacity returns BUDGET_EXCEEDED, with required point_count in info.
+ * Failed preview never copies partial points. Uses the same fixed step as execution. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_driven_schedule(const BtsDrivenInput*, const BtsMotionScheduleSettings*, BtsTimedPoint*, uint64_t capacity, BtsDrivenScheduleInfo*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_driven_reserved_step(const BtsDrivenInput*, const BtsReservations*, const BtsDrivenReservationBody*, float, BtsReservedDrivenMovement*);
+/** Shared atomic group recovery. Null controller means a stationary hold. Models and full state
+ * are required for each input. All output storage is checked before publishing; controller braking
+ * mode changes only after successful admission. Other owners remain reserved. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_driven_recover(BtsReservations*, const BtsDrivenReservationAgent*, uint64_t count, const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -5861,6 +5929,10 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* movement_set_motion_plan)(BtsMovementController*, const BtsMotionPlan*);
     BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_drive)(const BtsMotionModel*, const BtsMotionDriverSettings*,
         const BtsMotionEnvironment*, const BtsMotionState*, const BtsMotionControl*, const BtsVec3*, float, BtsMotionDriverResult*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* driven_step)(const BtsDrivenInput*, float, BtsDrivenMovement*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* driven_schedule)(const BtsDrivenInput*, const BtsMotionScheduleSettings*, BtsTimedPoint*, uint64_t, BtsDrivenScheduleInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* driven_reserved_step)(const BtsDrivenInput*, const BtsReservations*, const BtsDrivenReservationBody*, float, BtsReservedDrivenMovement*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* driven_recover)(BtsReservations*, const BtsDrivenReservationAgent*, uint64_t, const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

@@ -9,6 +9,14 @@ public final class NavigationDefaults {
     public static final class Motion {
         private Motion() {}
 
+        public static final class Driven {
+            public static final boolean PARKING_ENABLED = false;
+            public static final float PARKING_SPEED = 0.001F;
+            public static final float PARKING_ANGULAR_SPEED = 0.001F;
+
+            private Driven() {}
+        }
+
         public static final class Driver {
             public static final float HORIZON = 0.25F;
             public static final int PREDICTION_STEPS = 4;

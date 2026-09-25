@@ -489,6 +489,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.formation_copy_assignments = &bts_navigation_formation_copy_assignments;
     api.movement_set_braking = &bts_movement_controller_set_braking;
     api.movement_get_braking = &bts_movement_controller_get_braking;
+    api.driven_step = &bts_driven_step;
+    api.driven_schedule = &bts_driven_schedule;
+    api.driven_reserved_step = &bts_driven_reserved_step;
+    api.driven_recover = &bts_driven_recover;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

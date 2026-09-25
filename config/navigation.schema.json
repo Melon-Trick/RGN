@@ -1,6 +1,9 @@
 {
   "schemaVersion": 3,
   "values": [
+    {"key":"motion.driven.parkingEnabled","domain":"motion","group":"driven","name":"parkingEnabled","type":"bool","default":false,"unit":"bool","classification":"setting","description":"Explicit host support for holding settled model poses."},
+    {"key":"motion.driven.parkingSpeed","domain":"motion","group":"driven","name":"parkingSpeed","type":"float","default":0.001,"unit":"m/s","classification":"setting","description":"Maximum linear speed for explicit parking."},
+    {"key":"motion.driven.parkingAngularSpeed","domain":"motion","group":"driven","name":"parkingAngularSpeed","type":"float","default":0.001,"unit":"rad/s","classification":"setting","description":"Maximum angular speed for explicit parking."},
     {"key":"motion.driver.horizon","domain":"motion","group":"driver","name":"horizon","type":"float","default":0.25,"unit":"seconds","classification":"setting","description":"Shared actuator search horizon."},
     {"key":"motion.driver.predictionSteps","domain":"motion","group":"driver","name":"predictionSteps","type":"int32","default":4,"unit":"count","classification":"setting","description":"Shared actuator search predictionSteps."},
     {"key":"motion.driver.sweeps","domain":"motion","group":"driver","name":"sweeps","type":"int32","default":2,"unit":"count","classification":"setting","description":"Shared actuator search sweeps."},

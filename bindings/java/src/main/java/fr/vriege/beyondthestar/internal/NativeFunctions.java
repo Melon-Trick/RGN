@@ -1597,7 +1597,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 92;
+    private static final int REQUIRED_ABI_MINOR = 93;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1629,6 +1629,10 @@ public final class NativeFunctions {
     private final MethodHandle motionModelCustom;
     private final MethodHandle motionModelDestroy;
     private final MethodHandle motionModelStep;
+    private final MethodHandle drivenStep;
+    private final MethodHandle drivenSchedule;
+    private final MethodHandle drivenReservedStep;
+    private final MethodHandle drivenRecover;
     private final MethodHandle motionModelDrive;
     private final MethodHandle motionModelRegistryCreate;
     private final MethodHandle motionModelRegistryDestroy;
@@ -2575,6 +2579,16 @@ public final class NativeFunctions {
         motionModelSixDof = bind(linker, dispatch, NativeAbi.Api.MOTION_MODEL_SIX_DOF, ofInt(ADDRESS, ADDRESS));
         motionModelCustom = bind(linker, dispatch, NativeAbi.Api.MOTION_MODEL_CUSTOM, ofInt(ADDRESS, ADDRESS));
         motionModelDestroy = bind(linker, dispatch, NativeAbi.Api.MOTION_MODEL_DESTROY, ofVoid(ADDRESS));
+        drivenStep = bind(linker, dispatch, NativeAbi.Api.DRIVEN_STEP, ofInt(ADDRESS, JAVA_FLOAT, ADDRESS));
+        drivenSchedule = bind(
+                linker, dispatch, NativeAbi.Api.DRIVEN_SCHEDULE, ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        drivenReservedStep = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.DRIVEN_RESERVED_STEP,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
+        drivenRecover = bind(
+                linker, dispatch, NativeAbi.Api.DRIVEN_RECOVER, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
         motionModelDrive = bind(
                 linker,
                 dispatch,
@@ -3426,6 +3440,37 @@ public final class NativeFunctions {
 
     public void motionModelDestroy(MemorySegment a0) {
         voidCall(motionModelDestroy, a0);
+    }
+
+    public void drivenStep(MemorySegment input, float dt, MemorySegment output) {
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(drivenStep, input, dt, output));
+            return null;
+        });
+    }
+
+    public void drivenSchedule(
+            MemorySegment input, MemorySegment settings, MemorySegment points, long capacity, MemorySegment output) {
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(drivenSchedule, input, settings, points, capacity, output));
+            return null;
+        });
+    }
+
+    public void drivenReservedStep(
+            MemorySegment input, MemorySegment table, MemorySegment body, float dt, MemorySegment output) {
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(drivenReservedStep, input, table, body, dt, output));
+            return null;
+        });
+    }
+
+    public void drivenRecover(
+            MemorySegment table, MemorySegment agents, long count, MemorySegment settings, MemorySegment output) {
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(drivenRecover, table, agents, count, settings, output));
+            return null;
+        });
     }
 
     public void motionModelDrive(
