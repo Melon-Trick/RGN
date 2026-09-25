@@ -215,8 +215,8 @@ Au tick qui consomme cet acquittement, proposer l’observation inchangée ; une
 proposition de déplacement supplémentaire est refusée sans consommer l’acquittement.
 Le tick suivant reprend le segment de locomotion. Les captures isolées et
 `publishPrepared` restent les briques de prévision et de reprise collective hôte.
-La reprise géométrique des actions et la composition automatique avec tous les
-modèles physiques restent ouvertes. [Preuves](../test/benchmarks/reports/engine-action-execution-20260925/README.md).
+La reprise géométrique avant engagement est décrite plus bas ; la composition
+avec tous les modèles physiques reste ouverte. [Preuves du premier lot](../test/benchmarks/reports/engine-action-execution-20260925/README.md).
 
 ## Prévision d'une route complète — ABI 1.104
 
@@ -291,8 +291,27 @@ Engine est tenu : ne pas rappeler cet Engine, modifier le monde ou la table,
 ni avancer un corps/exécuteur réel depuis le callback. Les collisions et contacts
 des actions restent sa responsabilité, comme lors de l'exécution.
 
-Les replans géométriques, le freinage en action et l'association modèle dynamique
-+ prédicteur sur un même agent sont explicitement refusés. Les actions déjà en
+Le freinage en action et l'association d'un modèle dynamique et d'un prédicteur
+sur un même agent sont explicitement refusés. Les actions déjà en
 échec nécessitent une politique de récupération physique distincte. Cette reprise
 conserve une route valide ; elle ne recrée pas son terrain.
 [Preuves](../test/benchmarks/reports/action-group-recovery-20260925/README.md).
+
+## Recalcul d'un groupe avec actions — ABI 1.106
+
+`engine.replanReservations(table, observations, config)` recalcule les routes
+depuis les poses observées avec les mêmes prédicteurs. `navigateReservations`
+accepte aussi une nouvelle destination par agent. Ces appels C++ et Java
+partagent la publication native ; C ajoute `bts_navigation_engine_replan_playback`
+avec un tableau de destinations facultatif (nul conserve les buts courants).
+
+Chaque candidat possède un curseur isolé sur son premier segment et les actions
+externes enregistrées. Le prévisionneur complet vérifie le futur avant admission.
+Un refus préserve routes, contrôleurs, buts, identités de requêtes et réservations
+de tous les agents. Après admission, les contrôleurs préparés sont transférés
+sans allocation ; les observations physiques restent celles de l'hôte.
+
+Une action déjà engagée ne peut pas être remplacée : utiliser la reprise temporelle
+pour conserver son exécution et recalculer après réception. Les modèles dynamiques
+avec actions et l'arbitrage automatique de trafic sur routes composites restent
+à raccorder ; la présence d'un prédicteur ne les rend pas implicitement supportés.

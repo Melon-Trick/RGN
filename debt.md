@@ -2043,3 +2043,14 @@ le profil minimal et les bindings/publication passent. Replan géométrique,
 freinage en action, reprise d'un exécuteur déjà échoué et composition avec un
 modèle dynamique restent ouverts ; puis adaptateurs fins incrémentaux,
 formations/CBS physiques et GPU. [Preuves](test/benchmarks/reports/action-group-recovery-20260925/README.md).
+
+
+Recalcul composé Engine (ABI 1.106) : `replanReservations` et
+`navigateReservations` utilisent les prédicteurs des observations pour préparer
+les routes complètes avant publication atomique. Buts/requêtes/réservations restent
+intacts si un membre refuse. Les actions engagées ne sont jamais remplacées en
+vol. Campagne Windows complète : 228/228, Python, Java et publication réussis en
+8 min 03 s (83 s de compilation) ; deux contrats du profil minimal réussis.
+Reconstruction Studio avec actions, freinage en action, modèles composés,
+arbitrage composite et les autres intégrations PLAN-001 restent ouverts.
+[Preuves](test/benchmarks/reports/action-group-replan-20260925/README.md).
