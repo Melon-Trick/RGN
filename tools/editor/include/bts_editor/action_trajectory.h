@@ -1,6 +1,8 @@
 #pragma once
+#include <beyond_the_stars/motion/actions/navigation_action_trajectory.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -27,18 +29,14 @@ public:
           std::string& failure);
     [[nodiscard]] Vec3 position(float seconds) const;
     [[nodiscard]] float duration() const {
-        return duration_;
+        return trajectory_->duration();
     }
     [[nodiscard]] const std::vector<Vec3>& samples() const {
         return samples_;
     }
 
 private:
-    Vec3 from_{}, to_{}, launch_{};
-    float duration_{};
-    bool ballistic_{};
-    std::vector<Vec3> guide_;
-    std::vector<float> guideDistances_;
+    std::shared_ptr<const beyond_the_stars::NavigationActionTrajectory> trajectory_;
     std::vector<Vec3> samples_;
 };
 } // namespace bts_editor
