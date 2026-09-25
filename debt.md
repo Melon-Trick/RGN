@@ -1914,18 +1914,20 @@ autres métriques identiques) passent les mesures contrôlées. Arbitrage collec
 asynchrone, actions et modèles réservés, adaptateurs fins, formations/CBS et GPU
 restent ouverts. [Preuves](test/benchmarks/reports/traffic-arbitration-20260924/README.md).
 
-Lot courant PLAN-001, ABI 1.92 : pilotage des modèles physiques partagé par le
-noyau C++/C/Java et Studio, avec cinq paramètres chaînés, quotas et comptage des
-appels au modèle. L’ancien solveur et son adaptateur Studio sont retirés. Les
-219 tests complets, 140 minimaux et 32 consommateurs finaux passent, ainsi que
-Java FFM/build/publication, 466 entrées / 45 configurations et neuf unités clang-tidy.
-Cinq rapports dynamiques conservent exactement leurs trajectoires, états, vitesses
-et résultats ; les deux sens véhicule/vol et le refus de sortie du support sont
-conservés. Les 21 benchmarks contrôlés passent contre `209a4af3`, sans seuil modifié.
-L’audit conserve quatre clones d’imports Java et 163 fichiers AST partiellement parsés.
-Suite : prévisions/exécution réservées des modèles et actions, adaptateurs fins
-incrémentaux/flow fields, formations mobiles, CBS physique et GPU. Aucune case de
-ce périmètre n’est close par une simple extraction de pilotage.
-[Preuves](test/benchmarks/reports/model-driver-20260925/README.md).
-L’arbitrage collectif cinématique reste validé par le
-[lot ABI 1.91](test/benchmarks/reports/reserved-traffic-20260924/README.md).
+Lot courant PLAN-001, ABI 1.93 : prévision et exécution réservée des modèles
+physiques raccordées au contrôleur C++/C/Java et à Studio. Les modèles conservent
+orientation, vitesses, rapport et commandes lors des reprises ; les groupes
+mixtes partagent l’admission atomique. Cinq scènes auparavant refusées aboutissent
+(six arrivées), avec véhicule/vol dans les deux sens, croisement, freinage et
+reconstruction depuis un état mobile. 200/200 tests fonctionnels complets,
+142/142 minimaux, Java FFM/build/publication et 18 unités clang-tidy passent.
+Les 21 comparaisons contrôlées passent contre `209a4af3`, aux seuils inchangés.
+Le garde couvre 470 entrées / 46 configurations ; jscpd conserve trois clones
+d’imports Java et l’AST signale 166 fichiers partiellement parsés.
+Suite : orchestration des modèles dans les agents Engine, prévision pure des
+actions, adaptateurs fins incrémentaux/flow fields, formations mobiles, CBS
+physique et GPU. Aucune clôture globale n’est déduite de ce lot.
+[Preuves](test/benchmarks/reports/driven-motion-20260925/README.md).
+Les preuves du [pilote partagé](test/benchmarks/reports/model-driver-20260925/README.md)
+et de l’[arbitrage cinématique](test/benchmarks/reports/reserved-traffic-20260924/README.md)
+restent conservées.

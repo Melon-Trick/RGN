@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.92. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.93. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -352,3 +352,5 @@ reserved group. Both `placement().info().status()` and `admission().status()` mu
 succeed. Layout and scheduling accept fluent configuration consumers; generated
 layouts take an empty slot list. See [group navigation](../../docs/group_navigation.md)
 for ownership, quotas, indexing and execution limits.
+
+Physical models also share [controller execution, forecasts and reservations](../../docs/driven_motion.md), including fluent `DrivenConfig` and group recovery.

@@ -3,8 +3,8 @@
 ## État courant — 25 septembre 2026
 
 L'unification recensée est livrée : contrats, stratégies et adaptateurs partagés,
-API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.92,
-466 fonctions C et 45 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
+API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.93,
+470 fonctions C et 46 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
 décrit le périmètre et les refus explicites ; les ports n'imposent pas une
 représentation unique à Ground, Surface et Volume.
 
@@ -4839,7 +4839,12 @@ Le solveur d’actionneurs de Studio est déplacé dans `motion/models`. Le SDK 
 runner utilisent `driveMotionModel`, ses quotas et ses poids issus du schéma
 commun. L’adaptateur propre à l’éditeur a été retiré. Les callbacks de modèle
 sont purs ; aucune prévision ne doit déplacer un objet réel. [Contrat](docs/motion_driver.md).
-La suite concrète reste la prévision et l’exécution réservées : recopier l’état
-dynamique complet, partager chaque pas avec le runner, vérifier le corps balayé
-et admettre atomiquement les horaires. Une extraction du pilotage ne suffit pas
-à déclarer ce raccordement livré.
+La prévision et l’exécution réservées partagent désormais chaque pas réel du
+modèle, une observation complète et l’admission atomique (ABI 1.93). Le parking
+est une capacité explicite de l’hôte ; une vitesse cible n’est pas une preuve
+de tenue de pose. Vérifier le déplacement intégré contre le terrain et l’horaire,
+et restaurer le contrôleur sur refus. Les callbacks de modèle restent purs.
+Studio capture cet état dans ses continuations et compare les routes sur worker
+sans faire avancer le temps simulé. L’orchestration Engine et les actions demandent
+encore des adaptateurs dédiés au même contrat. [Contrat](docs/driven_motion.md),
+[preuves](test/benchmarks/reports/driven-motion-20260925/README.md).

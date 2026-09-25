@@ -52,6 +52,6 @@ poids supplémentaires utilisent leurs valeurs historiques lorsqu'ils sont absen
 Scènes et rapports exportent les réglages effectivement employés.
 
 Ce pilotage ne certifie ni la faisabilité complète d'un trajet, ni les collisions,
-ni un horaire réservé. Le raccordement aux prévisions et reprises réservées reste
-suivi dans PLAN-001. Les actionneurs appliquent la physique propre au modèle et
+ni un horaire réservé à lui seul. Les [prévisions et reprises réservées](driven_motion.md)
+consomment désormais ce pilote avec le contrôleur commun (ABI 1.93). Les actionneurs appliquent la physique propre au modèle et
 ne constituent pas une conversion universelle vers les touches d'un jeu.

@@ -39,16 +39,18 @@ with six layouts, passage compression and caller-supplied route costs.
 ## Shared navigation contracts
 
 C++, the stable C ABI and Java share query policies, retained results, ownership,
-extension callbacks and configuration builders. ABI 1.84 exposes 457 functions;
-the parity guard checks 40 configuration families and editor policy codecs.
+extension callbacks and configuration builders. ABI 1.93 exposes 470 functions;
+the parity guard checks 46 configuration families and editor policy codecs.
 
 Volume and Surface share an optional [terrain residency policy](docs/terrain_residency.md)
 with motion prediction, corridor pins and eviction weighted by rebuild cost.
 Native [path batches](docs/path_batches.md) retain complete queries and return ordered results.
 [Congestion and temporal reservations](docs/navigation_coordination.md) add retained cost policies
 and atomic departure scheduling. Engine agents can gate their ordinary motion against a
-published reservation, configured through the C++/Java chains. Physical retiming, actions
-and the Studio reservation consumer remain tracked under PLAN-001.
+published reservation, configured through the C++/Java chains.
+[Physical model forecasts and execution](docs/driven_motion.md) share the native
+controller, atomic group recovery and Studio runner. Action forecasts and the
+automatic Engine model lifecycle remain tracked under PLAN-001.
 See the [contract inventory and validation limits](docs/extensibility_audit.md).
 
 Providers, planners, motion models, smoothing, avoidance, inspection and corridors

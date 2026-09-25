@@ -60,13 +60,13 @@ ne résout pas rétroactivement ses écarts ni la dette d'horloge REG-002.
 
 | Ticket | Type | Statut | Acquis | Prochaine action / limite | Preuve |
 | --- | --- | --- | --- | --- | --- |
-| [ARCH-001](debt.md#arch-001) | architecture | Partiel | Coordination, LPA*/D* Lite/flow fields, CBS et cibles de formation autonomes C++/C/Java ; congestion raccordée aux requêtes Engine ; suivi SDK `noLocomotion` et recalcul après déviation ; 466 fonctions et 45 configurations contrôlées | Prévision, suivi, recalage et freinage réservé cinématique Engine/Studio raccordés ; départs différés et replans géométriques atomiques Engine raccordés ; compléter actions réservées, modèles dynamiques et consommateurs des autres services ; capacités/chemins fins CBS encore ouverts | [CBS](docs/multi_agent_planning.md), [preuves](test/benchmarks/reports/mapf-20260922/README.md) |
+| [ARCH-001](debt.md#arch-001) | architecture | Partiel | Coordination, LPA*/D* Lite/flow fields, CBS et cibles de formation autonomes C++/C/Java ; congestion raccordée aux requêtes Engine ; suivi SDK `noLocomotion` et recalcul après déviation ; 470 fonctions et 46 configurations contrôlées | Prévision, suivi, recalage et freinage réservé cinématique Engine/Studio raccordés ; départs différés et replans géométriques atomiques Engine raccordés ; compléter actions réservées, orchestration Engine des modèles et consommateurs des autres services ; capacités/chemins fins CBS encore ouverts | [CBS](docs/multi_agent_planning.md), [preuves](test/benchmarks/reports/mapf-20260922/README.md) |
 | [EDIT-001](debt.md#edit-001) | fonctionnalité | Partiel | 24/24 cartes et 24 variantes Windows/Linux ; vol par agent ; Chronologie et runner partagés ; saut hors portée corrigé, Windows 135/135 | Reprise Linux du saut ; décollage/atterrissage automatique ; coût des maillages détaillés, grands imports, physique/contact, confort global, alternatives, streaming/hiérarchie et macOS | [Saut](test/benchmarks/reports/jump-range-20260916/README.md), [fluidité](test/benchmarks/reports/map-fluidity-20260915/README.md), [Vol](test/benchmarks/reports/agent-flight-20260915/README.md) |
 | [STREAM-001](debt.md#stream-001) | bug | Partiel | 88 tests fonctionnels ; campagne globale du 14 septembre acceptée ; 1 536 comparaisons ; endpoints exacts préservés | Endpoints exacts corrigés ; audit strict refusé sur 2 110 points : plages de jonction et arrondis à examiner ; six extras, 49 écarts d’actions et campagne temporelle encore ouverts | [Audit et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md), [estimations](test/benchmarks/reports/ground-estimates-20260914/README.md) |
 | [LINT-002](debt.md#lint-002) | qualité | Ouvert | 254/270 unités passent ; 21 diagnostics sur 16 unités restent | Traiter les diagnostics, conserver les contrats des fixtures et refaire le scan global | [Dernier état](test/benchmarks/reports/morton-lut/README.md) |
 | [REG-002](debt.md#reg-002) | validation | Partiel | Isolation des 21 benchmarks CTest, Windows 173/173 et 48 tests du framework ; publication atomique Windows corrigée ; anciens pics et divergence Windows/WSL conservés | Établir une horloge de référence fiable ; ne pas déduire les attentes par CPU moins temps écoulé ni appliquer une correction empirique ; origine des pics non établie | [Mesures et expériences indépendantes](test/benchmarks/reports/stream-diagnostic-20260914/README.md), [catalogues](test/benchmarks/reports/catalog-controls-20260914/README.md) |
 | [SEM-001](debt.md#sem-001) | architecture | Ouvert | Contrat fermé et critères de remplacement identifiés | Identités extensibles, composition déterministe, migration C++/C/Java, coût sans allocation par expansion | [Diagnostic et critères](debt.md#sem-001) |
-| [PLAN-001](debt.md#plan-001) | fonctionnalité | Partiel | Lots et résidence C++/C/Java ; congestion/réservations ; LPA*/D* Lite/flow fields ; CBS et affectation de formations autonomes bornés ; 38/40 horaires Recast validés, fusion exacte des paires CBS ; états high-level coïncidents mutualisés ; capture de congestion Engine sync/async/replan ; 96/96 requêtes Recast sous congestion ; collecte atomique Engine/Studio, publication de groupes, contrôle continu du suivi et garde d’exécution Engine C++/C/Java | Prévision, suivi, recalage, freinage et reprise temporelle Engine/Studio ; replan géométrique atomique Engine C++/C/Java (ABI 1.88, objectifs et affectation fine de groupe atomiques) ; reprise géométrique Studio cinématique raccordée ; actions et modèles dynamiques encore ouverts ; adaptateurs fins, formations, GPU après profilage ; leases/caches Ground et carving | [Congestion](test/benchmarks/reports/congestion-recovery-20260923/README.md), [Paires CBS](test/benchmarks/reports/mapf-pair-merge-20260923/README.md), [coordination](test/benchmarks/reports/coordination-20260922/README.md), [périmètre](remaining.md#planification-avancee) |
+| [PLAN-001](debt.md#plan-001) | fonctionnalité | Partiel | Lots et résidence C++/C/Java ; congestion/réservations ; LPA*/D* Lite/flow fields ; CBS et affectation de formations autonomes bornés ; 38/40 horaires Recast validés, fusion exacte des paires CBS ; états high-level coïncidents mutualisés ; capture de congestion Engine sync/async/replan ; 96/96 requêtes Recast sous congestion ; collecte atomique Engine/Studio, publication de groupes, contrôle continu du suivi et garde d’exécution Engine C++/C/Java | Prévision, suivi, recalage, freinage et reprise temporelle Engine/Studio ; replan géométrique atomique Engine C++/C/Java (ABI 1.88, objectifs et affectation fine de groupe atomiques) ; reprise géométrique Studio cinématique raccordée ; modèles réservés Studio raccordés ; actions et orchestration Engine encore ouvertes ; adaptateurs fins, formations, GPU après profilage ; leases/caches Ground et carving | [Congestion](test/benchmarks/reports/congestion-recovery-20260923/README.md), [Paires CBS](test/benchmarks/reports/mapf-pair-merge-20260923/README.md), [coordination](test/benchmarks/reports/coordination-20260922/README.md), [périmètre](remaining.md#planification-avancee) |
 | [KIN-001](debt.md#kin-001) | validation | Partiel | 12 compositions de lissage C++/C/Java/éditeur ; subdivisions et courbure corrigées ; approche des sauts accélérée ; 216 replays et corpus Recast comparé | Conservation de l’élan aux transitions, réception/contact physique, gabarits non sphériques, mutations après publication et fluidité des routes externes incomplètes | [Lissage](test/benchmarks/reports/smoothing-algorithms-20260922/README.md), [contrats et lacunes](debt.md#kin-001) |
 | [PUB-001](debt.md#pub-001) | bug | Partiel | Rollback Ground, diagnostic Engine/C/Java, transactions Volume et remplacements streaming Volume/Surface vérifiés | Admission mémoire transversale, scratch et chevauchement des générations encore à couvrir | [Lots de publication](debt.md#pub-001), [actions mémoire](remaining.md#6-budget-mémoire-transversal-et-low-memory) |
 | [SURF-001](debt.md#surf-001) | fonctionnalité | Ouvert | Chemin intrinsèque et admission du scratch disponibles | Définir le contrat corporel, accepter les rayons positifs, fournir une contrainte retenue et valider plis/bords/trous | [Critères](debt.md#surf-001) |
@@ -226,18 +226,20 @@ autres métriques identiques) passent les mesures contrôlées. Arbitrage collec
 asynchrone, actions et modèles réservés, adaptateurs fins, formations/CBS et GPU
 restent ouverts. [Preuves](test/benchmarks/reports/traffic-arbitration-20260924/README.md).
 
-Lot courant PLAN-001, ABI 1.92 : pilotage des modèles physiques partagé par le
-noyau C++/C/Java et Studio, avec cinq paramètres chaînés, quotas et comptage des
-appels au modèle. L’ancien solveur et son adaptateur Studio sont retirés. Les
-219 tests complets, 140 minimaux et 32 consommateurs finaux passent, ainsi que
-Java FFM/build/publication, 466 entrées / 45 configurations et neuf unités clang-tidy.
-Cinq rapports dynamiques conservent exactement leurs trajectoires, états, vitesses
-et résultats ; les deux sens véhicule/vol et le refus de sortie du support sont
-conservés. Les 21 benchmarks contrôlés passent contre `209a4af3`, sans seuil modifié.
-L’audit conserve quatre clones d’imports Java et 163 fichiers AST partiellement parsés.
-Suite : prévisions/exécution réservées des modèles et actions, adaptateurs fins
-incrémentaux/flow fields, formations mobiles, CBS physique et GPU. Aucune case de
-ce périmètre n’est close par une simple extraction de pilotage.
-[Preuves](test/benchmarks/reports/model-driver-20260925/README.md).
-L’arbitrage collectif cinématique reste validé par le
-[lot ABI 1.91](test/benchmarks/reports/reserved-traffic-20260924/README.md).
+Lot courant PLAN-001, ABI 1.93 : prévision et exécution réservée des modèles
+physiques raccordées au contrôleur C++/C/Java et à Studio. Les modèles conservent
+orientation, vitesses, rapport et commandes lors des reprises ; les groupes
+mixtes partagent l’admission atomique. Cinq scènes auparavant refusées aboutissent
+(six arrivées), avec véhicule/vol dans les deux sens, croisement, freinage et
+reconstruction depuis un état mobile. 200/200 tests fonctionnels complets,
+142/142 minimaux, Java FFM/build/publication et 18 unités clang-tidy passent.
+Les 21 comparaisons contrôlées passent contre `209a4af3`, aux seuils inchangés.
+Le garde couvre 470 entrées / 46 configurations ; jscpd conserve trois clones
+d’imports Java et l’AST signale 166 fichiers partiellement parsés.
+Suite : orchestration des modèles dans les agents Engine, prévision pure des
+actions, adaptateurs fins incrémentaux/flow fields, formations mobiles, CBS
+physique et GPU. Aucune clôture globale n’est déduite de ce lot.
+[Preuves](test/benchmarks/reports/driven-motion-20260925/README.md).
+Les preuves du [pilote partagé](test/benchmarks/reports/model-driver-20260925/README.md)
+et de l’[arbitrage cinématique](test/benchmarks/reports/reserved-traffic-20260924/README.md)
+restent conservées.

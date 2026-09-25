@@ -26,8 +26,8 @@ retiennent les réglages et résultats. [Contrat, exemples et limites](../../doc
 Chronologie → **Réservations temporelles** active séparément les horaires du
 contrôleur, les attentes et l’arrêt complet. Réglages, rapports et calque
 **Réservations** suivent le même runner GUI/headless ; la chronologie conserve
-les horaires des anciens trajets. Les actions et modèles dynamiques sont encore
-refusés dans ce mode. **Recaler le groupe** active la reprise d'un horaire absent
+les horaires des anciens trajets. Les modèles dynamiques utilisent la même
+prévision et les mêmes actuateurs à l’exécution ; les actions restent refusées. **Recaler le groupe** active la reprise d'un horaire absent
 ou d'une observation hors marge ; **Reprendre / recaler** la demande au prochain
 pas, en conservant vitesse et accélération. Le résultat est atomique pour le
 groupe. **Freiner le groupe** prévoit puis exécute un arrêt avec les limites
@@ -45,8 +45,9 @@ commande de reprise.
 Positions, vitesses, accélérations, objectifs courants et horloge sont conservés.
 Un refus conserve le runner précédent ; la scène éditée reste disponible pour
 correction. Les agents doivent conserver leur configuration et leur ordre.
-Cette reprise accepte les déplacements cinématiques continus Ground/Volume ;
-actions, modèles dynamiques et politiques hôtes personnalisées restent refusés.
+Cette reprise accepte les déplacements continus Ground/Volume, cinématiques ou
+avec modèle dynamique ; l’orientation, les rapports et les commandes sont aussi
+conservés. Actions et politiques hôtes personnalisées restent refusées.
 Le rapport et la timeline démarrent un nouvel épisode de géométrie à l'heure
 conservée (`report_start_s`), sans mélanger les traces de terrains différents.
 Le runner headless expose la même capture `continuation()` et
@@ -553,4 +554,6 @@ La prévision GUI tourne sur un worker ; le temps simulé attend sa fin tandis
 que le rendu reste disponible. Le headless utilise le même calcul et la même
 publication. Une modification de scène rejette le résultat en attente. Ce
 mode couvre les segments cinématiques continus Ground et Volume ; les actions
-et modèles dynamiques ne sont pas encore admis. [Contrat C++/C/Java](../../docs/traffic_routing.md).
+ne sont pas encore admises ; les modèles dynamiques utilisent leurs horaires physiques. [Contrat C++/C/Java](../../docs/traffic_routing.md).
+
+[Prévision et exécution physique réservée](../../docs/driven_motion.md) : contrat partagé C++/C/Java, état complet, parking explicite et reprise atomique.
