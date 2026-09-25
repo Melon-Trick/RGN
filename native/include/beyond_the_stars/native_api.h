@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 103,
+    BTS_NATIVE_ABI_VERSION_MINOR = 104,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4914,6 +4914,17 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_playback_captu
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_playback_complete_action(BtsNavigationPlayback*, uint64_t, uint64_t, BtsNavigationActionOutcome);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_playback_motion_plan(const BtsNavigationPlayback*, BtsMotionPlan**);
 
+/** ABI 1.104: synchronous pure prediction. action is borrowed for this callback only:
+ * do not destroy/retain the handle. Return success with proposed and complete=0/1, or refuse.
+ * Contact/collision policy belongs to the predictor. Never mutate a live body here. */
+typedef BtsNavigationStatus(BTS_NATIVE_CALL* BtsActionPredictionCallback)(
+    void* user_data, const BtsNavigationAction* action, const BtsMovementState* observed,
+    float delta_time, BtsMovementState* proposed, uint32_t* complete);
+/** Complete isolated playback forecast; source cursor unchanged. Callback/data are borrowed
+ * synchronously. Null callback refuses encountered actions. Capacity >= maximum_steps + 2 is
+ * required before calling the host. No partial points are returned on refusal. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_playback_schedule(const BtsNavigationPlayback*, const BtsMovementState*, const BtsMotionScheduleSettings*, BtsActionPredictionCallback, void*, BtsTimedPoint*, uint64_t, uint64_t*, BtsMovementState*, uint64_t*, uint32_t*);
+
 /** ABI 1.98: reserved action tick. On reservation refusal only conflict is written;
  * state and next_elapsed remain untouched. Does not mutate playback or action lifecycle. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_reserved_step(
@@ -6228,6 +6239,7 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
     BtsNavigationStatus(BTS_NATIVE_CALL* domain_routes_clear)(BtsDomainRoutes* routes);
     BtsNavigationStatus(BTS_NATIVE_CALL* domain_routes_info)(const BtsDomainRoutes* routes, BtsIncrementalInfo* info);
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_set_domain_routes)(BtsNavigationEngine* engine, const BtsNavigationEngineHandle* agent, const BtsDomainRoutes* routes);
+    BtsNavigationStatus(BTS_NATIVE_CALL* playback_schedule)(const BtsNavigationPlayback*, const BtsMovementState*, const BtsMotionScheduleSettings*, BtsActionPredictionCallback, void*, BtsTimedPoint*, uint64_t, uint64_t*, BtsMovementState*, uint64_t*, uint32_t*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

@@ -256,6 +256,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_ground.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_agents.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_playback.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_playback_schedule.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_requests.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_runtime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_scheduler.cpp"

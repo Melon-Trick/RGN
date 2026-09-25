@@ -8,6 +8,7 @@ import fr.vriege.beyondthestar.navigation.coordination.TimedPoint;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgentState;
+import fr.vriege.beyondthestar.navigation.engine.actions.ActionPrediction;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
@@ -15,6 +16,7 @@ import fr.vriege.beyondthestar.navigation.engine.actions.PendingNavigationAction
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.movement.MovementSupport;
+import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.util.List;
@@ -93,6 +95,33 @@ final class JavaActionTest {
                             Vec3.FORWARD,
                             Vec3.UP,
                             MovementSupport.SUPPORTED);
+                    var forecast = playback.schedule(
+                            observation, c -> c.step(.03125F).steps(4096).hold(1), (context, previous, dt) -> {
+                                require(
+                                        context.traversal().equals(preview.traversal()),
+                                        "prediction retains action payload");
+                                return new ActionPrediction(observation, true);
+                            });
+                    require(
+                            forecast.status() == PathResultStatus.SUCCESS
+                                    && !forecast.points().isEmpty(),
+                            "native composite forecast through Java predictor");
+                    require(playback.pendingAction().orElseThrow().equals(preview), "forecast preserves action clock");
+                    require(
+                            playback.schedule(observation, c -> c.steps(1), null)
+                                            .status()
+                                    == PathResultStatus.INVALID_REQUEST,
+                            "missing host physics is explicit");
+                    try {
+                        playback.schedule(observation, c -> c.steps(10), (context, previous, dt) -> {
+                            throw new IllegalArgumentException("prediction sentinel");
+                        });
+                        throw new AssertionError("host exception swallowed");
+                    } catch (IllegalStateException expected) {
+                        require(
+                                expected.getCause() instanceof IllegalArgumentException,
+                                "prediction exception crosses upcall safely");
+                    }
                     rejected(() -> playback.update(observation, Float.NaN));
                     require(
                             playback.pendingAction().orElseThrow().equals(preview),

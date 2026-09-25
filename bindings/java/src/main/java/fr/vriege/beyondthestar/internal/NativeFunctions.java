@@ -1622,7 +1622,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 103;
+    private static final int REQUIRED_ABI_MINOR = 104;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1806,6 +1806,7 @@ public final class NativeFunctions {
     private final MethodHandle engineCancel;
     private final MethodHandle engineUpdate;
     private final MethodHandle engineUpdateAction;
+    private final MethodHandle playbackSchedule;
     private final MethodHandle domainRoutesCreate;
     private final MethodHandle domainRoutesDestroy;
     private final MethodHandle domainRoutesClear;
@@ -2688,6 +2689,13 @@ public final class NativeFunctions {
                 bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_CUSTOM, ofInt(ADDRESS, ADDRESS));
         engineCapturePlayback =
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_CAPTURE_PLAYBACK, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        playbackSchedule = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.PLAYBACK_SCHEDULE,
+                ofInt(
+                        ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS,
+                        ADDRESS));
         domainRoutesCreate =
                 bind(linker, dispatch, NativeAbi.Api.DOMAIN_ROUTES_CREATE, ofInt(ADDRESS, JAVA_INT, ADDRESS));
         domainRoutesDestroy = bind(linker, dispatch, NativeAbi.Api.DOMAIN_ROUTES_DESTROY, ofVoid(ADDRESS));
@@ -4040,6 +4048,33 @@ public final class NativeFunctions {
     public MemorySegment engineCapturePlayback(MemorySegment engine, MemorySegment agent, Arena arena) {
         return NativeCallbackOwner.invoke(
                 () -> outputHandle(engineCapturePlayback, "navigation playback", arena, engine, agent));
+    }
+
+    public void playbackSchedule(
+            MemorySegment playback,
+            MemorySegment initial,
+            MemorySegment settings,
+            MemorySegment predictor,
+            MemorySegment userData,
+            MemorySegment points,
+            long capacity,
+            MemorySegment count,
+            MemorySegment terminal,
+            MemorySegment steps,
+            MemorySegment status) {
+        check(intCall(
+                playbackSchedule,
+                playback,
+                initial,
+                settings,
+                predictor,
+                userData,
+                points,
+                capacity,
+                count,
+                terminal,
+                steps,
+                status));
     }
 
     public void domainRoutesCreate(MemorySegment settings, int flow, MemorySegment output) {

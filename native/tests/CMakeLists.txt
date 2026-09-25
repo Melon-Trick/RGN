@@ -29,6 +29,7 @@ function(beyond_the_stars_kernel_test name source)
 endfunction()
 
 beyond_the_stars_native_test(beyond-the-stars.inspection inspection_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.playback-schedule playback_schedule_tests.cpp "${PROJECT_BINARY_DIR}")
 beyond_the_stars_native_test(beyond-the-stars.multi-domain-cost multi_domain_cost_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.formation formation_tests.cpp
     "${PROJECT_BINARY_DIR}/formation-layouts.csv")

@@ -3,6 +3,11 @@ package fr.vriege.beyondthestar.navigation.engine;
 import fr.vriege.beyondthestar.internal.NativeActionCodec;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativePlaybackSchedule;
+import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
+import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
+import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleSetup;
+import fr.vriege.beyondthestar.navigation.engine.actions.ActionPredictor;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
 import fr.vriege.beyondthestar.navigation.engine.actions.PlaybackAction;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
@@ -12,6 +17,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /** Isolated native follower and external-action cursor. Host observations drive execution.
  * Does not move bodies, run host action callbacks, replan or advance the originating agent.
@@ -83,6 +89,30 @@ public final class NavigationPlayback extends NativeResource {
                         action.executionId(),
                         action.requestId(),
                         Objects.requireNonNull(outcome, "outcome").nativeValue());
+    }
+
+    /** Forecasts the complete route without changing this cursor. Actions use a pure host model.
+     * Continuous segments use native kinematic integration. Braking across actions is refused.
+     * @param initial current physical observation
+     * @param settings fixed step, work bound and final dwell
+     * @param actions collision/contact predictor, or null to refuse actions
+     * @return complete native schedule or explicit refusal without partial points
+     */
+    public MotionSchedule schedule(MovementState initial, MotionScheduleConfig settings, ActionPredictor actions) {
+        Objects.requireNonNull(initial, "initial");
+        Objects.requireNonNull(settings, "settings");
+        return withBorrowedHandle(
+                current -> NativePlaybackSchedule.preview(nativeFunctions(), current, initial, settings, actions));
+    }
+    /** Fluent complete-route preview; callbacks must not mutate this playback or live bodies.
+     * @param initial physical observation
+     * @param configure timing and bounds
+     * @param actions pure action model, or null
+     * @return native schedule
+     */
+    public MotionSchedule schedule(
+            MovementState initial, Consumer<MotionScheduleSetup> configure, ActionPredictor actions) {
+        return schedule(initial, MotionScheduleConfig.configure(configure), actions);
     }
 
     @Override

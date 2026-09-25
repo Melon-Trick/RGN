@@ -60,7 +60,7 @@ public final class NativeMotionSchedules {
     }
 
     @FunctionalInterface
-    private interface ScheduleCall {
+    public interface ScheduleCall {
         void run(
                 Arena arena,
                 MemorySegment settings,
@@ -72,7 +72,7 @@ public final class NativeMotionSchedules {
                 MemorySegment status);
     }
 
-    private static MotionSchedule preview(MotionScheduleConfig config, ScheduleCall call) {
+    public static MotionSchedule preview(MotionScheduleConfig config, ScheduleCall call) {
         try (var arena = Arena.ofConfined()) {
             var settings = NativeMemory.structure(arena, NativeAbi.MotionScheduleSettings.SIZE);
             writeSettings(settings, config);

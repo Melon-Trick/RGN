@@ -1,6 +1,7 @@
 #include <beyond_the_stars/engine/navigation_playback.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/native_api_schedule_shared.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/native_api.h>
 
@@ -13,6 +14,53 @@ struct BtsNavigationPlayback {
 };
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_playback_schedule(const BtsNavigationPlayback* playback,
+                                 const BtsMovementState* initial,
+                                 const BtsMotionScheduleSettings* settings,
+                                 BtsActionPredictionCallback predict,
+                                 void* userData,
+                                 BtsTimedPoint* points,
+                                 uint64_t capacity,
+                                 uint64_t* count,
+                                 BtsMovementState* terminal,
+                                 uint64_t* steps,
+                                 uint32_t* status) {
+    const auto config = motionScheduleSettings(settings);
+    if (!playback || !playback->value || !validStructure(initial, movementStateSize) || !config
+        || !count || !steps || !status || !validStructure(terminal, movementStateSize))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid playback forecast");
+    if (!points || capacity < config->maximumSteps + 2)
+        return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "playback forecast capacity");
+    return protect([&]() -> BtsNavigationStatus {
+        NavigationActionPredictor predictor;
+        if (predict)
+            predictor = [=](const NavigationPendingAction& pending,
+                            const MovementState& observed,
+                            float dt) -> std::optional<NavigationActionPrediction> {
+                const BtsNavigationAction request{pending};
+                BtsMovementState input = BTS_MOVEMENT_STATE_INIT;
+                BtsMovementState output = BTS_MOVEMENT_STATE_INIT;
+                copyMovementState(observed, input);
+                uint32_t complete{};
+                if (predict(userData, &request, &input, dt, &output, &complete)
+                        != BTS_NAVIGATION_SUCCESS
+                    || complete > 1 || !validStructure(&output, movementStateSize))
+                    return {};
+                return NavigationActionPrediction{convertMovementState(output), complete != 0};
+            };
+        const auto result =
+            playback->value->schedule(convertMovementState(*initial), *config, predictor);
+        *count = result.points.size();
+        *steps = result.steps;
+        *status = static_cast<uint32_t>(result.status);
+        copyMovementState(result.terminal, *terminal);
+        for (std::size_t i = 0; i < result.points.size(); ++i)
+            points[i] = {convert(result.points[i].position), 0, result.points[i].seconds};
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
 
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_capture_playback(const BtsNavigationEngine* engine,

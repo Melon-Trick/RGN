@@ -211,6 +211,7 @@ public:
     void clearDiagnostics() noexcept;
 
 private:
+    friend class NavigationPlayback;
     [[nodiscard]] NavigationServiceOutput updateImpl(NavigationAgentHandle agent,
                                                      const MovementState& state,
                                                      float deltaTime,

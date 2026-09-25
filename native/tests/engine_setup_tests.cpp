@@ -1,4 +1,5 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/engine/navigation_playback.h>
 #include <beyond_the_stars/planning/incremental/navigation_domain_routes.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
@@ -14,6 +15,8 @@
 #include "../../tools/scene/obj_mesh.h"
 #include "beyond_the_stars/engine/configuration/navigation_link_setup.h"
 #include "beyond_the_stars/engine/navigation_engine_settings.h"
+#include "beyond_the_stars/motion/control/movement_controller.h"
+#include "beyond_the_stars/motion/models/navigation_support_state.h"
 #include "beyond_the_stars/motion/trajectory/smoothing_mode.h"
 #include "beyond_the_stars/navigation/foundation/navigation_domain.h"
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
@@ -217,6 +220,35 @@ void corpus(const std::filesystem::path& file) {
                               && oldRoute->path.cost == newRoute->path.cost,
                           "fluent configuration changed route metrics");
                     ++successes;
+                    if (!retained) {
+                        MovementState initial;
+                        initial.position = oldRoute->path.points.front().position;
+                        initial.support = NavigationSupportState::supported;
+                        const auto timing =
+                            NavigationMotionScheduleSettings{}.steps(1024).hold(.25);
+                        const auto referenceSchedule =
+                            direct.reservationTrajectory(*a, initial, timing);
+                        auto playback = fluent.snapshotPlayback(*b);
+                        check(static_cast<bool>(playback), "corpus playback snapshot");
+                        const auto actualSchedule = playback->schedule(initial, timing);
+                        if (referenceSchedule.status != actualSchedule.status)
+                            std::cerr << file.filename() << " request=" << i
+                                      << " reverse=" << reverse
+                                      << " reference=" << static_cast<int>(referenceSchedule.status)
+                                      << " actual=" << static_cast<int>(actualSchedule.status)
+                                      << " steps=" << referenceSchedule.steps << '/'
+                                      << actualSchedule.steps << '\n';
+                        check(referenceSchedule.status == actualSchedule.status,
+                              "composite prediction changed continuous corpus verdict");
+                        check(referenceSchedule.points.size() == actualSchedule.points.size(),
+                              "composite prediction changed continuous corpus schedule");
+                        for (std::size_t tick = 0; tick < referenceSchedule.points.size(); ++tick)
+                            check(referenceSchedule.points[tick].position
+                                          == actualSchedule.points[tick].position
+                                      && referenceSchedule.points[tick].seconds
+                                             == actualSchedule.points[tick].seconds,
+                                  "continuous corpus forecast diverged");
+                    }
                 }
             }
         }

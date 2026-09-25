@@ -80,25 +80,32 @@ public final class NativeActionCodec {
             NativeFunctions functions, MemorySegment action, Arena arena, ActionFactory<T> factory) {
         if (action.equals(MemorySegment.NULL)) return Optional.empty();
         try {
-            MemorySegment info = NativeMemory.structure(arena, NativeAbi.Size.ACTION_INFO);
-            MemorySegment traversal = NativeMemory.structure(arena, NativeAbi.Size.MOTION_PLAN_ACTION_INFO);
-            functions.actionInfo(action, info, traversal);
-            int count = Math.toIntExact(traversal.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.GUIDE_POINT_COUNT));
-            MemorySegment points = arena.allocate(Math.multiplyExact((long) count, NativeAbi.Size.VEC3), Float.BYTES);
-            functions.actionCopyGuidePoints(action, 0, count, points);
-            List<Vec3> guide = new ArrayList<>(count);
-            for (int i = 0; i < count; ++i) guide.add(NativeMemory.readVec3(points, (long) i * NativeAbi.Size.VEC3));
-            return Optional.of(factory.create(
-                    info.get(JAVA_LONG, NativeAbi.ActionInfo.EXECUTION_ID),
-                    info.get(JAVA_LONG, NativeAbi.ActionInfo.REQUEST_ID),
-                    info.get(JAVA_LONG, NativeAbi.ActionInfo.SEGMENT_INDEX),
-                    info.get(JAVA_FLOAT, NativeAbi.ActionInfo.ELAPSED_SECONDS),
-                    info.get(JAVA_FLOAT, NativeAbi.ActionInfo.TIMEOUT_SECONDS),
-                    readAction(traversal, guide),
-                    info.get(JAVA_INT, NativeAbi.ActionInfo.REQUIRE_LANDING_SUPPORT) != 0));
+            return readBorrowedCapture(functions, action, arena, factory);
         } finally {
             functions.actionDestroy(action);
         }
+    }
+
+    /** Reads callback-local storage without destroying its borrowed native handle. */
+    public static <T> Optional<T> readBorrowedCapture(
+            NativeFunctions functions, MemorySegment action, Arena arena, ActionFactory<T> factory) {
+        if (action.equals(MemorySegment.NULL)) return Optional.empty();
+        MemorySegment info = NativeMemory.structure(arena, NativeAbi.Size.ACTION_INFO);
+        MemorySegment traversal = NativeMemory.structure(arena, NativeAbi.Size.MOTION_PLAN_ACTION_INFO);
+        functions.actionInfo(action, info, traversal);
+        int count = Math.toIntExact(traversal.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.GUIDE_POINT_COUNT));
+        MemorySegment points = arena.allocate(Math.multiplyExact((long) count, NativeAbi.Size.VEC3), Float.BYTES);
+        functions.actionCopyGuidePoints(action, 0, count, points);
+        List<Vec3> guide = new ArrayList<>(count);
+        for (int i = 0; i < count; ++i) guide.add(NativeMemory.readVec3(points, (long) i * NativeAbi.Size.VEC3));
+        return Optional.of(factory.create(
+                info.get(JAVA_LONG, NativeAbi.ActionInfo.EXECUTION_ID),
+                info.get(JAVA_LONG, NativeAbi.ActionInfo.REQUEST_ID),
+                info.get(JAVA_LONG, NativeAbi.ActionInfo.SEGMENT_INDEX),
+                info.get(JAVA_FLOAT, NativeAbi.ActionInfo.ELAPSED_SECONDS),
+                info.get(JAVA_FLOAT, NativeAbi.ActionInfo.TIMEOUT_SECONDS),
+                readAction(traversal, guide),
+                info.get(JAVA_INT, NativeAbi.ActionInfo.REQUIRE_LANDING_SUPPORT) != 0));
     }
 
     public static MotionPlanAction readAction(MemorySegment info, List<Vec3> guide) {
