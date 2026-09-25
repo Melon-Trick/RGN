@@ -2,9 +2,14 @@ package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.engine.NavigationTransitionMotion;
+import fr.vriege.beyondthestar.navigation.movement.MovementState;
+import fr.vriege.beyondthestar.navigation.trajectory.ActionTrajectory;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.stream.IntStream;
 
 final class JavaActionTrajectoryTest {
     private JavaActionTrajectoryTest() {}
@@ -13,7 +18,52 @@ final class JavaActionTrajectoryTest {
         if (!value) throw new AssertionError(message);
     }
 
+    private static void custom() {
+        var sdk = BeyondTheStars.loadDefault();
+        try (var curve = sdk.actionTrajectory(
+                        2,
+                        t -> new MovementState(
+                                new Vec3(t * t, 0, 0),
+                                new Vec3(2 * t, 0, 0),
+                                new Vec3(2, 0, 0),
+                                Vec3.FORWARD,
+                                Vec3.UP));
+                var pool = Executors.newFixedThreadPool(4)) {
+            check(
+                    curve.sample(.5F).position().equals(new Vec3(.25F, 0, 0)),
+                    "custom curve owns callback after factory return");
+            try {
+                var work = IntStream.range(0, 100)
+                        .mapToObj(i -> (Callable<Boolean>)
+                                () -> curve.sample(1).position().equals(new Vec3(1, 0, 0)))
+                        .toList();
+                for (var result : pool.invokeAll(work)) check(result.get(), "parallel Java callbacks");
+            } catch (Exception failure) {
+                throw new AssertionError(failure);
+            }
+        }
+        var reference = new ActionTrajectory[1];
+        try (var curve = sdk.actionTrajectory(2, t -> {
+            if (t == 1) reference[0].close();
+            if (t == .5F) throw new IllegalArgumentException("host curve failure");
+            return MovementState.stationaryAt(new Vec3(t, 0, 0));
+        })) {
+            reference[0] = curve;
+            for (float time : new float[] {.5F, 1}) {
+                boolean refused = false;
+                try {
+                    curve.sample(time);
+                } catch (IllegalStateException expected) {
+                    refused = expected.getCause() != null;
+                }
+                check(refused && !curve.isClosed(), "host failure preserves borrowed curve");
+            }
+            check(curve.sample(0).position().equals(Vec3.ZERO), "failed callback does not poison next call");
+        }
+    }
+
     static void run() {
+        custom();
         var sdk = BeyondTheStars.loadDefault();
         try (var curve = sdk.actionTrajectory(
                 Vec3.ZERO,

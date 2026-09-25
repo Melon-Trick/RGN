@@ -11,6 +11,7 @@ import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeActionTrajectories;
+import fr.vriege.beyondthestar.internal.NativeActionTrajectoryStrategy;
 import fr.vriege.beyondthestar.internal.NativeArchiveIO;
 import fr.vriege.beyondthestar.internal.NativeArchiveMemory;
 import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
@@ -68,6 +69,7 @@ import fr.vriege.beyondthestar.navigation.steering.SteeringConfig;
 import fr.vriege.beyondthestar.navigation.steering.SteeringObservation;
 import fr.vriege.beyondthestar.navigation.steering.SteeringSetup;
 import fr.vriege.beyondthestar.navigation.trajectory.ActionTrajectory;
+import fr.vriege.beyondthestar.navigation.trajectory.ActionTrajectoryStrategy;
 import fr.vriege.beyondthestar.navigation.trajectory.RetainedTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.world.ChunkLimits;
@@ -546,6 +548,14 @@ public final class BeyondTheStars {
     public ActionTrajectory actionTrajectory(
             Vec3 from, Vec3 to, int maximumGuidePoints, NavigationLinkConstraint constraint) {
         return NativeActionTrajectories.create(nativeFunctions, from, to, constraint, maximumGuidePoints);
+    }
+
+    /** Retains a host-defined pure continuous action curve with the native ownership contract.
+     * @param duration positive finite duration
+     * @param strategy immutable/thread-safe sampling; never mutate a live body
+     * @return owned curve */
+    public ActionTrajectory actionTrajectory(float duration, ActionTrajectoryStrategy strategy) {
+        return NativeActionTrajectoryStrategy.create(nativeFunctions, duration, strategy);
     }
 
     private final NativeFunctions nativeFunctions;

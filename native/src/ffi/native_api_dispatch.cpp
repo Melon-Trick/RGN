@@ -503,6 +503,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.action_trajectory_create = &bts_action_trajectory_create;
     api.action_trajectory_destroy = &bts_action_trajectory_destroy;
     api.action_trajectory_sample = &bts_action_trajectory_sample;
+    api.action_trajectory_custom = &bts_action_trajectory_custom;
 
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));

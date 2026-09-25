@@ -2,6 +2,7 @@
 #include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 
+#include <atomic>
 #include <exception>
 #include <future>
 #include <iostream>
@@ -13,6 +14,73 @@ namespace {
 void require(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
+}
+struct CallbackState {
+    std::atomic<int> calls;
+    int retains{}, releases{};
+    bool invalid{};
+};
+void BTS_NATIVE_CALL retain(void* value) {
+    ++static_cast<CallbackState*>(value)->retains;
+}
+void BTS_NATIVE_CALL release(void* value) {
+    ++static_cast<CallbackState*>(value)->releases;
+}
+BtsNavigationStatus BTS_NATIVE_CALL sample(void* value, float seconds, BtsMovementState* output) {
+    auto& state = *static_cast<CallbackState*>(value);
+    ++state.calls;
+    *output = BTS_MOVEMENT_STATE_INIT;
+    output->position = {seconds * seconds, 0, 0};
+    output->velocity = {2 * seconds, 0, 0};
+    output->acceleration = {2, 0, 0};
+    if (state.invalid)
+        output->position.x = std::numeric_limits<float>::quiet_NaN();
+    return BTS_NAVIGATION_SUCCESS;
+}
+void callbacks() {
+    CallbackState state;
+    BtsActionTrajectoryCallbacks config{
+        sizeof(config), BTS_NATIVE_STRUCT_VERSION_1, 2, 0, &state, &sample, &retain, &release};
+    BtsActionTrajectory* curve = nullptr;
+    require(bts_action_trajectory_custom(&config, &curve) == BTS_NAVIGATION_SUCCESS && curve
+                && state.retains == 1 && state.calls == 0,
+            "custom curve retained without sampling");
+    BtsMovementState out = BTS_MOVEMENT_STATE_INIT;
+    require(bts_action_trajectory_sample(curve, -1, &out) == BTS_NAVIGATION_INVALID_ARGUMENT
+                && state.calls == 0,
+            "invalid time does not call host");
+    require(bts_action_trajectory_sample(curve, .5F, &out) == BTS_NAVIGATION_SUCCESS
+                && out.position.x == .25F && out.velocity.x == 1,
+            "custom analytic state");
+    state.invalid = true;
+    require(bts_action_trajectory_sample(curve, 1, &out) == BTS_NAVIGATION_INVALID_ARGUMENT
+                && out.position.x == .25F,
+            "invalid host sample cannot publish");
+    state.invalid = false;
+    std::vector<std::future<bool>> workers;
+    workers.reserve(4);
+    for (int i = 0; i < 4; ++i)
+        workers.push_back(std::async(std::launch::async, [curve] {
+            for (int j = 0; j < 100; ++j) {
+                BtsMovementState value = BTS_MOVEMENT_STATE_INIT;
+                if (bts_action_trajectory_sample(curve, 1, &value) != BTS_NAVIGATION_SUCCESS
+                    || value.position.x != 1)
+                    return false;
+            }
+            return true;
+        }));
+    for (auto& worker : workers)
+        require(worker.get(), "parallel host samples");
+    bts_action_trajectory_destroy(curve);
+    require(state.releases == 1, "custom curve released exactly once");
+    config.release = nullptr;
+    require(bts_action_trajectory_custom(&config, &curve) == BTS_NAVIGATION_INVALID_ARGUMENT
+                && !curve && state.retains == 1,
+            "unpaired ownership rejected before retain");
+    config.retain = nullptr;
+    require(bts_action_trajectory_custom(&config, &curve) == BTS_NAVIGATION_INVALID_ARGUMENT
+                && !curve && state.retains == 1,
+            "non-null host data requires ownership hooks");
 }
 void contracts() {
     const auto arc = makeActionTrajectory({}, {4, 0, 0}, 0, [](auto& p) {
@@ -111,6 +179,7 @@ void abi() {
 int main() {
     try {
         contracts();
+        callbacks();
         abi();
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

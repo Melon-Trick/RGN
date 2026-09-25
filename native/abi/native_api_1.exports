@@ -483,3 +483,4 @@ bts_navigation_engine_driven_schedule
 bts_action_trajectory_create
 bts_action_trajectory_destroy
 bts_action_trajectory_sample
+bts_action_trajectory_custom

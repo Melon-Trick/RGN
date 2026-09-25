@@ -1622,7 +1622,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 95;
+    private static final int REQUIRED_ABI_MINOR = 96;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1665,6 +1665,7 @@ public final class NativeFunctions {
     private final MethodHandle engineDrivenStep;
     private final MethodHandle engineDrivenSchedule;
     private final MethodHandle actionTrajectoryCreate, actionTrajectoryDestroy, actionTrajectorySample;
+    private final MethodHandle actionTrajectoryCustom;
     private final MethodHandle drivenRecover;
     private final MethodHandle motionModelDrive;
     private final MethodHandle motionModelRegistryCreate;
@@ -2667,6 +2668,8 @@ public final class NativeFunctions {
         actionTrajectoryDestroy = bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_DESTROY, ofVoid(ADDRESS));
         actionTrajectorySample =
                 bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_SAMPLE, ofInt(ADDRESS, JAVA_FLOAT, ADDRESS));
+        actionTrajectoryCustom =
+                bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_CUSTOM, ofInt(ADDRESS, ADDRESS));
 
         drivenRecover = bind(
                 linker, dispatch, NativeAbi.Api.DRIVEN_RECOVER, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
@@ -3559,6 +3562,10 @@ public final class NativeFunctions {
         });
     }
 
+    public void actionTrajectoryCustom(MemorySegment callbacks, MemorySegment output) {
+        check(intCall(actionTrajectoryCustom, callbacks, output));
+    }
+
     public void actionTrajectoryCreate(
             MemorySegment action,
             MemorySegment guide,
@@ -3573,7 +3580,10 @@ public final class NativeFunctions {
     }
 
     public void actionTrajectorySample(MemorySegment trajectory, float seconds, MemorySegment output) {
-        check(intCall(actionTrajectorySample, trajectory, seconds, output));
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(actionTrajectorySample, trajectory, seconds, output));
+            return null;
+        });
     }
 
     public void engineDrivenSchedule(

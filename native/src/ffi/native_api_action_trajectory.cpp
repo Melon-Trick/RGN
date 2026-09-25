@@ -1,3 +1,4 @@
+#include <beyond_the_stars/ffi/native_action_trajectory_handle.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/ffi/native_api_action_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/motion/actions/navigation_action_trajectory.h>
@@ -8,9 +9,6 @@
 #include <span>
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
-struct BtsActionTrajectory {
-    std::shared_ptr<const NavigationActionTrajectory> value;
-};
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_action_trajectory_create(const BtsMotionPlanActionInfo* action,
                              const BtsVec3* guide,
@@ -60,12 +58,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_sample(
         const auto state = trajectory->value->sample(seconds);
         if (!state)
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "action time outside trajectory");
-        output->position = convert(state->position);
-        output->velocity = convert(state->velocity);
-        output->acceleration = convert(state->acceleration);
-        output->forward = convert(state->forward);
-        output->up = convert(state->up);
-        output->support = static_cast<BtsNavigationSupportState>(state->support);
+        copyMovementState(*state, *output);
         return BTS_NAVIGATION_SUCCESS;
     });
 }

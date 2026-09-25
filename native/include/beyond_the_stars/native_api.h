@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 95,
+    BTS_NATIVE_ABI_VERSION_MINOR = 96,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4839,6 +4839,22 @@ bts_navigation_engine_model_reconsider_reservations(BtsNavigationEngine* engine,
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_driven_step(BtsNavigationEngine* engine,
  const BtsNavigationEngineHandle* agent, const BtsDrivenInput* input, float dt,
  BtsNavigationEngineFrame* frame, BtsDrivenMovement* movement);
+/** ABI 1.96: pure thread-safe continuous action evaluator. No live body or action callbacks.
+ * Paired retain/release hooks are required for non-null user_data; hooks must not throw.
+ * Sampling returns a complete valid movement state. */
+typedef struct BtsActionTrajectoryCallbacks {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    float duration;
+    uint32_t reserved;
+    void* user_data;
+    BtsNavigationStatus(BTS_NATIVE_CALL* sample)(void* user_data, float seconds, BtsMovementState* output);
+    void(BTS_NATIVE_CALL* retain)(void* user_data);
+    void(BTS_NATIVE_CALL* release)(void* user_data);
+} BtsActionTrajectoryCallbacks;
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_custom(
+    const BtsActionTrajectoryCallbacks* callbacks, BtsActionTrajectory** output);
+
 /** ABI 1.95: immutable ballistic/guided curve; no live callback or collision certificate.
  * Duration and handle publish only on success. The input guide storage is copied, bounded first. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_create(
@@ -6089,6 +6105,8 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
     BtsNavigationStatus(BTS_NATIVE_CALL* action_trajectory_create)(const BtsMotionPlanActionInfo*, const BtsVec3*, uint64_t, BtsActionTrajectory**, float*);
     void(BTS_NATIVE_CALL* action_trajectory_destroy)(BtsActionTrajectory*);
     BtsNavigationStatus(BTS_NATIVE_CALL* action_trajectory_sample)(const BtsActionTrajectory*, float, BtsMovementState*);
+    /* ABI 1.96 tail. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* action_trajectory_custom)(const BtsActionTrajectoryCallbacks*, BtsActionTrajectory**);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.
