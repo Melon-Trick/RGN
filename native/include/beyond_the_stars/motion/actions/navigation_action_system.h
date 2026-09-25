@@ -155,6 +155,13 @@ public:
     bool unregisterHandlers(std::span<const NavAction> actions);
     bool unregisterTransitionHandler(NavTransitionId transition);
 
+    /// Inspect the selected registration without invoking a factory or consuming capacity.
+    [[nodiscard]] bool externallyDriven(const TransitionTraversal& traversal);
+
+    /// Allocation-free proposal guard. A queued acknowledgement requires an unchanged pose.
+    [[nodiscard]] bool acceptsExternalProposal(NavigationActionExecutionId execution,
+                                               bool unchanged) const;
+
     /// Copies traversal only after identity/capacity checks and memory admission. Input remains
     /// caller-owned. Memory-admission failure throws std::bad_alloc after returning capacity;
     /// NavigationService translates admission failure into PathStatus::budgetExceeded.

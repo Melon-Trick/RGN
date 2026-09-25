@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 100,
+    BTS_NATIVE_ABI_VERSION_MINOR = 101,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -2071,6 +2071,18 @@ bts_navigation_engine_update(BtsNavigationEngine* engine,
                              const BtsMovementState* state,
                              float delta_time,
                              BtsNavigationEngineFrame* output_frame);
+/** ABI 1.101: admit a pure host proposal before advancing the external action. Apply
+ * proposed only when output_frame->movement.valid; rejection preserves its clock and ack. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_update_action(BtsNavigationEngine* engine,
+                                    const BtsNavigationEngineHandle* agent,
+                                    uint64_t execution,
+                                    uint64_t request,
+                                    const BtsMovementState* observed,
+                                    const BtsMovementState* proposed,
+                                    float delta_time,
+                                    BtsNavigationEngineFrame* output_frame);
+
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_get_status(const BtsNavigationEngine* engine,
                                  const BtsNavigationEngineHandle* agent,
@@ -6186,6 +6198,14 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
     BtsNavigationStatus(BTS_NATIVE_CALL* playback_complete_action)(BtsNavigationPlayback*, uint64_t, uint64_t, BtsNavigationActionOutcome);
     BtsNavigationStatus(BTS_NATIVE_CALL* playback_motion_plan)(const BtsNavigationPlayback*, BtsMotionPlan**);
     BtsNavigationStatus(BTS_NATIVE_CALL* reservations_publish_prepared)(BtsReservations*, const BtsPreparedReservation*, uint64_t, const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_update_action)(BtsNavigationEngine*,
+                                                               const BtsNavigationEngineHandle*,
+                                                               uint64_t,
+                                                               uint64_t,
+                                                               const BtsMovementState*,
+                                                               const BtsMovementState*,
+                                                               float,
+                                                               BtsNavigationEngineFrame*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

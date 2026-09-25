@@ -177,6 +177,17 @@ public:
                                 const NavigationDrivenForecast& observed,
                                 const NavigationMotionScheduleSettings& settings = {}) const;
     [[nodiscard]] NavigationServiceOutput status(NavigationAgentHandle agent) const;
+    /// Execute one pure host proposal for the current external action. Identity, occupancy and
+    /// clock admission precede lifecycle advancement; rejected proposals preserve the action.
+    /// Apply proposed only when movement.valid. Contact/terrain remain host responsibilities.
+    /// Ordinary update() does not advance a reserved external action without this proposal.
+    [[nodiscard]] NavigationServiceOutput updateAction(NavigationAgentHandle agent,
+                                                       NavigationActionExecutionId execution,
+                                                       NavigationMoveRequestId request,
+                                                       const MovementState& observed,
+                                                       const MovementState& proposed,
+                                                       float deltaTime);
+
     /// External action awaiting host execution. Repeated polls do not advance it.
     [[nodiscard]] std::optional<NavigationPendingAction>
     pendingAction(NavigationAgentHandle agent) const;
@@ -199,7 +210,8 @@ private:
     [[nodiscard]] NavigationServiceOutput updateImpl(NavigationAgentHandle agent,
                                                      const MovementState& state,
                                                      float deltaTime,
-                                                     const NavigationDrivenForecast* dynamics);
+                                                     const NavigationDrivenForecast* dynamics,
+                                                     const MovementState* actionProposal = nullptr);
     friend struct engine_detail::ServicePlanning;
     friend struct engine_detail::RegionPublication;
     struct Implementation;

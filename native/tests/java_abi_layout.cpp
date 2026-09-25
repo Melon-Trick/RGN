@@ -2048,6 +2048,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, engine_navigate);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_cancel);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_update);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_update_action);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_get_status);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_get_route);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_capture_ground_debug);

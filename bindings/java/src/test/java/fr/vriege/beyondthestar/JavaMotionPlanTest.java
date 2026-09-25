@@ -137,11 +137,11 @@ final class JavaMotionPlanTest {
                     engine.actions()
                             .register(NavigationActionTarget.ACTION, actionId, new NavigationActionPolicy(1, 9));
                     JavaActionTest.exercise(
-                            engine, agent, NavigationActionTarget.TRANSITION, link, new Vec3(0.5F, 1.5F, 1.5F));
+                            sdk, engine, agent, NavigationActionTarget.TRANSITION, link, new Vec3(0.5F, 1.5F, 1.5F));
                     engine.actions().unregister(NavigationActionTarget.ACTION, actionId);
                     agent.navigate(new Vec3(0.5F, 1.5F, 1.5F), new Vec3(11.5F, 1.5F, 1.5F));
                     JavaActionTest.exercise(
-                            engine, agent, NavigationActionTarget.ACTION, actionId, new Vec3(0.5F, 1.5F, 1.5F));
+                            sdk, engine, agent, NavigationActionTarget.ACTION, actionId, new Vec3(0.5F, 1.5F, 1.5F));
                     agent.navigate(new Vec3(0.5F, 1.5F, 1.5F), new Vec3(11.5F, 1.5F, 1.5F));
                     playback = agent.snapshotPlayback();
                 }
@@ -235,7 +235,12 @@ final class JavaMotionPlanTest {
                     }
                 }
                 JavaActionTest.exercise(
-                        engine, agent, NavigationActionTarget.DOMAIN, NavigationDomains.GROUND, new Vec3(-2, 0, 0));
+                        sdk,
+                        engine,
+                        agent,
+                        NavigationActionTarget.DOMAIN,
+                        NavigationDomains.GROUND,
+                        new Vec3(-2, 0, 0));
             }
         }
     }

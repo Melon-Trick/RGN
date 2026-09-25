@@ -1190,6 +1190,37 @@ public final class NavigationEngine extends NativeResource {
         }
     }
 
+    NavigationEngineFrame updateAction(
+            int index,
+            int generation,
+            PendingNavigationAction action,
+            MovementState observed,
+            MovementState proposed,
+            float dt) {
+        Objects.requireNonNull(observed, "observed");
+        Objects.requireNonNull(proposed, "proposed");
+        return withBorrowedHandle(current -> {
+            try (var arena = Arena.ofConfined()) {
+                var state = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
+                var next = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
+                var output = NativeMemory.structure(arena, NativeMemory.ENGINE_FRAME_SIZE);
+                NativeMemory.writeMovementState(state, observed);
+                NativeMemory.writeMovementState(next, proposed);
+                nativeFunctions()
+                        .engineUpdateAction(
+                                current,
+                                writeHandle(arena, index, generation),
+                                action.executionId(),
+                                action.requestId(),
+                                state,
+                                next,
+                                dt,
+                                output);
+                return NativeEngineFrames.read(output);
+            }
+        });
+    }
+
     NavigationPlayback snapshotPlayback(int index, int generation) {
         return withBorrowedHandle(current -> {
             try (var arena = Arena.ofConfined()) {

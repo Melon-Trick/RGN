@@ -1,4 +1,3 @@
-#include <beyond_the_stars/engine/navigation_playback.h>
 #include <beyond_the_stars/engine/agents/destination_queue.h>
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_frame.h>
@@ -8,6 +7,7 @@
 #include <beyond_the_stars/engine/navigation_engine_state.h>
 #include <beyond_the_stars/engine/navigation_engine_traffic.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/engine/navigation_playback.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/session/service_planning.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
@@ -323,6 +323,15 @@ void NavigationEngine::cancelAll() {
     }
 }
 
+NavigationEngineFrame NavigationEngine::updateAction(NavigationEngineAgentHandle agent,
+                                                     NavigationActionExecutionId execution,
+                                                     NavigationMoveRequestId request,
+                                                     const MovementState& observed,
+                                                     const MovementState& proposed,
+                                                     float deltaTime) {
+    return updateImpl(agent, observed, deltaTime, nullptr, &proposed, execution, request);
+}
+
 NavigationEngineFrame NavigationEngine::update(NavigationEngineAgentHandle agent,
                                                const MovementState& state,
                                                float deltaTime) {
@@ -336,16 +345,25 @@ NavigationEngineFrame NavigationEngine::drive(NavigationEngineAgentHandle agent,
 NavigationEngineFrame NavigationEngine::updateImpl(NavigationEngineAgentHandle agent,
                                                    const MovementState& state,
                                                    float deltaTime,
-                                                   const NavigationDrivenForecast* dynamics) {
+                                                   const NavigationDrivenForecast* dynamics,
+                                                   const MovementState* actionProposal,
+                                                   NavigationActionExecutionId execution,
+                                                   NavigationMoveRequestId actionRequest) {
     if (!implementation_)
         return failedFrame(agent, "navigation engine is invalid");
-    if ((dynamics && !dynamics->valid()) || !state.valid() || !std::isfinite(deltaTime)
-        || deltaTime <= 0.0F)
+    if ((dynamics && !dynamics->valid()) || (actionProposal && !actionProposal->valid())
+        || !state.valid() || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
         return failedFrame(agent, "invalid observed state or update interval");
     std::scoped_lock operationLock(implementation_->operationMutex);
     const auto binding = implementation_->agents.resolve(agent);
     if (!binding)
         return failedFrame(agent, "unknown or stale navigation agent");
+    if (actionProposal) {
+        const auto pending = implementation_->service.pendingAction(binding->serviceAgent);
+        if (!pending || pending->execution.id != execution
+            || pending->execution.request != actionRequest)
+            return failedFrame(agent, "invalid or stale external action proposal");
+    }
     if (binding->runtime) {
         binding->runtime->lastPosition = state.position;
         binding->runtime->hasObservation = true;
@@ -396,8 +414,14 @@ NavigationEngineFrame NavigationEngine::updateImpl(NavigationEngineAgentHandle a
     }
     engine_detail::updateTraffic(*implementation_, *binding, state, deltaTime, dynamics);
     NavigationServiceOutput output =
-        dynamics ? implementation_->service.drive(binding->serviceAgent, *dynamics, deltaTime)
-                 : implementation_->service.update(binding->serviceAgent, state, deltaTime);
+        actionProposal ? implementation_->service.updateAction(binding->serviceAgent,
+                                                               execution,
+                                                               actionRequest,
+                                                               state,
+                                                               *actionProposal,
+                                                               deltaTime)
+        : dynamics     ? implementation_->service.drive(binding->serviceAgent, *dynamics, deltaTime)
+                       : implementation_->service.update(binding->serviceAgent, state, deltaTime);
     if ((output.replanRequired
          || (output.state == NavigationServiceState::failed
              && output.pathStatus == PathStatus::staleVolume))

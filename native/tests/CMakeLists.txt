@@ -622,3 +622,5 @@ target_include_directories(beyond-the-stars.navigator-api PRIVATE "${PROJECT_SOU
 target_link_libraries(beyond-the-stars.navigator-api PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.navigator-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
+beyond_the_stars_native_test(beyond-the-stars.engine-action-execution engine_action_execution_tests.cpp)

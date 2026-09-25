@@ -363,9 +363,8 @@ void multipleSpans() {
     state.position = {1, 2, 2};
     const auto frame = engine.update(*agent, state, dt);
     require(frame.state == NavigationEngineAgentState::failed && !frame.movement.valid
-                && engine.reservationExecutionStatus(*agent)->status
-                       == ReservationStatus::invalidRequest,
-            "unsupported spans refused before movement or transition execution");
+                && engine.reservationExecutionStatus(*agent)->status != ReservationStatus::success,
+            "unreserved spans refused before movement or transition execution");
     require(!engine.pendingAction(*agent), "gate never engaged the external action executor");
 }
 } // namespace

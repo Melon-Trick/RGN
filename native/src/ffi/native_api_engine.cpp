@@ -311,3 +311,32 @@ bts_navigation_engine_navigate_query(BtsNavigationEngine* engine,
 }
 
 } // extern "C"
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_update_action(BtsNavigationEngine* engine,
+                                    const BtsNavigationEngineHandle* agent,
+                                    uint64_t execution,
+                                    uint64_t request,
+                                    const BtsMovementState* observed,
+                                    const BtsMovementState* proposed,
+                                    float delta_time,
+                                    BtsNavigationEngineFrame* output) {
+    using namespace beyond_the_stars;
+    using namespace beyond_the_stars::ffi_detail;
+    if (!engine || !engine->value || !agent || !agentHandle(*agent).valid() || !execution
+        || !request || !validStructure(observed, movementStateSize)
+        || !validStructure(proposed, movementStateSize) || !validStructure(output, engineFrameSize)
+        || !std::isfinite(delta_time) || delta_time <= 0 || !convertMovementState(*observed).valid()
+        || !convertMovementState(*proposed).valid())
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid external action proposal");
+    return protect([&] {
+        const auto frame = engine->value->updateAction(agentHandle(*agent),
+                                                       execution,
+                                                       request,
+                                                       convertMovementState(*observed),
+                                                       convertMovementState(*proposed),
+                                                       delta_time);
+        copyFrame(frame, *output);
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}

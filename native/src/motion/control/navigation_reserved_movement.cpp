@@ -42,7 +42,8 @@ stationaryReservationWait(const MovementController& controller,
 NavigationReservedMovement executeReservedMovement(MovementController& controller,
                                                    const NavigationReservationExecution& execution,
                                                    const MovementState& state,
-                                                   float deltaTime) {
+                                                   float deltaTime,
+                                                   bool actionDeparture) {
     NavigationReservedMovement result;
     const auto* plan = controller.motionPlan();
     if (!execution.valid() || !controller.valid() || execution.radius < controller.agent().radius
@@ -78,12 +79,15 @@ NavigationReservedMovement executeReservedMovement(MovementController& controlle
         execution.identity,
         execution.radius,
         {state.position + execution.centerOffset, seconds},
-        {state.position + movement.desiredVelocity * deltaTime + execution.centerOffset,
+        {state.position
+             + (actionDeparture && movement.reachedPathEnd ? Vec3{}
+                                                           : movement.desiredVelocity * deltaTime)
+             + execution.centerOffset,
          seconds + static_cast<double>(deltaTime)});
     if (result.reservation.status != ReservationStatus::success)
         return result;
     // Proximity cannot discard residual momentum before the reserved goal dwell.
-    if (movement.reachedPathEnd
+    if (!actionDeparture && movement.reachedPathEnd
         && (movement.desiredVelocity != Vec3{} || movement.desiredAcceleration != Vec3{}))
         movement.reachedPathEnd = false;
     result.movement = movement;

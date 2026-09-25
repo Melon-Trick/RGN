@@ -15,7 +15,8 @@ namespace beyond_the_stars {
 /// A body with nonzero velocity/acceleration must have a compatible braking schedule; the gate
 /// never forces it to rest. Retiming and observation-only agents remain unsupported.
 /// Continuous controllers and pure action proposals use their respective execution functions;
-/// sharing this binding does not compose their phases into an Engine action route.
+/// Engine composes external actions through updateAction(); callbacks with physical side effects
+/// require a pure host proposal adapter.
 /// One table/identity may bind to only one agent per service. The host must preserve that
 /// uniqueness across different engines/services too. Serialize table publication with updates
 /// and application of commands; a later concurrent replacement cannot revoke a returned command.
@@ -54,9 +55,12 @@ struct NavigationReservedMovement {
 /// Shared Engine/host/Studio execution of a reserved controller step. On rejection no movement
 /// is authorized; the caller must keep the physical occupancy and recover before resuming.
 /// Rejected proposals preserve the controller's cursors/progress without copying its route.
+/// actionDeparture selects the neutral handoff tick emitted by NavigationService at a departure;
+/// it preserves transition momentum semantics instead of imposing final goal braking.
 [[nodiscard]] NavigationReservedMovement
 executeReservedMovement(MovementController& controller,
                         const NavigationReservationExecution& execution,
                         const MovementState& state,
-                        float deltaTime);
+                        float deltaTime,
+                        bool actionDeparture = false);
 } // namespace beyond_the_stars

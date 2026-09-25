@@ -98,9 +98,10 @@ bool NavigationService::setReservationExecution(
         return false;
     if (execution
         && (!execution->valid() || execution->radius < selected->profile.radius
-            || selected->observation.noLocomotion || selected->actionExecution
-            || (selected->plan
-                && (selected->plan->segmentCount() != 1 || selected->plan->departure(0)))))
+            || selected->observation.noLocomotion
+            || (selected->actionExecution
+                && !implementation_->actions.acceptsExternalProposal(*selected->actionExecution,
+                                                                     true))))
         return false;
     if (execution)
         for (const auto& slot : implementation_->agents) {
@@ -121,6 +122,26 @@ NavigationService::reservationExecutionStatus(NavigationAgentHandle agent) const
     return selected && selected->reservationExecution ? selected->reservationResult : std::nullopt;
 }
 
+NavigationServiceOutput NavigationService::updateAction(NavigationAgentHandle agent,
+                                                        NavigationActionExecutionId execution,
+                                                        NavigationMoveRequestId request,
+                                                        const MovementState& observed,
+                                                        const MovementState& proposed,
+                                                        float deltaTime) {
+    auto* selected = implementation_ ? implementation_->resolve(agent) : nullptr;
+    if (!selected || selected->state != NavigationServiceState::executingTransition
+        || selected->actionExecution != execution || selected->request != request
+        || !observed.valid() || !proposed.valid() || !std::isfinite(deltaTime) || deltaTime <= 0
+        || !std::isfinite(proposed.velocity.length())
+        || !((proposed.acceleration - observed.acceleration) / deltaTime).finite()) {
+        auto result = status(agent);
+        result.movement = {};
+        result.message = "invalid or stale external action proposal";
+        return result;
+    }
+    return updateImpl(agent, observed, deltaTime, nullptr, &proposed);
+}
+
 NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
                                                   const MovementState& state,
                                                   float deltaTime) {
@@ -134,7 +155,8 @@ NavigationServiceOutput NavigationService::drive(NavigationAgentHandle agent,
 NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agent,
                                                       const MovementState& state,
                                                       float deltaTime,
-                                                      const NavigationDrivenForecast* dynamics) {
+                                                      const NavigationDrivenForecast* dynamics,
+                                                      const MovementState* actionProposal) {
     if (!implementation_)
         return {};
     auto* selected = implementation_->resolve(agent);
@@ -162,17 +184,6 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
         output.driven = driven;
         return output;
     };
-    // Reject unsupported physical execution before an action handler can be called. A binding
-    // survives replanning, so every newly installed route must satisfy this contract too.
-    if (selected->reservationExecution && selected->plan
-        && (selected->plan->segmentCount() != 1 || selected->plan->departure(0))) {
-        selected->reservationResult =
-            NavigationReservationConflict{ReservationStatus::invalidRequest};
-        implementation_->fail(*selected,
-                              PathStatus::invalidRequest,
-                              "reservation execution requires a single locomotion span");
-        return finish();
-    }
     if (selected->state == NavigationServiceState::executingTransition) {
         if (!selected->actionExecution || !selected->plan
             || !selected->plan->departure(selected->segmentIndex)) {
@@ -181,10 +192,46 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
                                   "transition execution state is inconsistent");
             return finish();
         }
+        MovementCommand admitted;
+        if (selected->reservationExecution || actionProposal) {
+            if (!actionProposal) {
+                auto output = finish();
+                output.message = "external action requires an observed-state movement proposal";
+                return output;
+            }
+            const bool unchanged = actionProposal->position == state.position
+                                   && actionProposal->velocity == state.velocity
+                                   && actionProposal->acceleration == state.acceleration;
+            if (!implementation_->actions.acceptsExternalProposal(*selected->actionExecution,
+                                                                  unchanged))
+                return finish();
+            if (selected->reservationExecution) {
+                const auto& gate = *selected->reservationExecution;
+                const double seconds = gate.table->info().seconds;
+                selected->reservationResult =
+                    gate.table->checkStep(gate.revision,
+                                          gate.identity,
+                                          gate.radius,
+                                          {state.position + gate.centerOffset, seconds},
+                                          {actionProposal->position + gate.centerOffset,
+                                           seconds + static_cast<double>(deltaTime)});
+                if (selected->reservationResult->status != ReservationStatus::success)
+                    return finish();
+            }
+            admitted.valid = true;
+            admitted.target = actionProposal->position;
+            admitted.desiredVelocity = actionProposal->velocity;
+            admitted.desiredAcceleration = actionProposal->acceleration;
+            admitted.desiredForward = actionProposal->forward;
+            admitted.desiredUp = actionProposal->up;
+            admitted.desiredSpeed = actionProposal->velocity.length();
+            admitted.desiredDirection = actionProposal->velocity.normalized(0);
+            admitted.desiredJerk = (actionProposal->acceleration - state.acceleration) / deltaTime;
+        }
         const NavigationActionStatus actionStatus = implementation_->actions.update(
             *selected->actionExecution, state.position, deltaTime, state.support);
         if (actionStatus == NavigationActionStatus::running)
-            return finish();
+            return finish(std::move(admitted));
         static_cast<void>(implementation_->actions.release(*selected->actionExecution));
         selected->actionExecution.reset();
         if (actionStatus != NavigationActionStatus::succeeded) {
@@ -219,6 +266,11 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
                                   PathStatus::staleVolume,
                                   "remaining route publication changed during action execution");
         }
+        if (selected->state == NavigationServiceState::followingPath && actionProposal
+            && actionProposal->position == state.position
+            && actionProposal->velocity == state.velocity
+            && actionProposal->acceleration == state.acceleration)
+            return finish(std::move(admitted));
         return finish();
     }
 
@@ -266,7 +318,11 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
         driven->movement = movement;
     } else if (selected->reservationExecution) {
         const auto reserved = executeReservedMovement(
-            selected->controller, *selected->reservationExecution, state, deltaTime);
+            selected->controller,
+            *selected->reservationExecution,
+            state,
+            deltaTime,
+            selected->plan && selected->plan->departure(selected->segmentIndex));
         selected->reservationResult = reserved.reservation;
         movement = reserved.movement;
     } else {
@@ -325,6 +381,12 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
         implementation_->fail(*selected,
                               PathStatus::invalidRequest,
                               "agent does not support the selected traversal action");
+        return finish();
+    }
+    if (selected->reservationExecution && !implementation_->actions.externallyDriven(transition)) {
+        implementation_->fail(*selected,
+                              PathStatus::invalidRequest,
+                              "reserved actions require externally proposed movement");
         return finish();
     }
     try {

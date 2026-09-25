@@ -2,6 +2,9 @@ package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationStatus;
+import fr.vriege.beyondthestar.navigation.coordination.TimedPoint;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgentState;
@@ -14,12 +17,14 @@ import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.movement.MovementSupport;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
+import java.util.List;
 
 /** Simulated host observations, not Minecraft movement. Exercises the actual native protocol. */
 final class JavaActionTest {
     private JavaActionTest() {}
 
     static void exercise(
+            BeyondTheStars sdk,
             NavigationEngine engine,
             NavigationEngineAgent agent,
             NavigationActionTarget target,
@@ -102,6 +107,41 @@ final class JavaActionTest {
                     require(
                             other.pendingAction().orElseThrow().elapsedSeconds() == action.elapsedSeconds(),
                             "captures have independent clocks");
+                }
+                try (var table = sdk.reservations(c -> c.maximumPoints(64))) {
+                    var observed = new MovementState(position, Vec3.ZERO, Vec3.ZERO, Vec3.FORWARD, Vec3.UP);
+                    require(table.advance(1, 0) == ReservationStatus.SUCCESS, "action clock");
+                    require(
+                            table.reserve(1, 777, 2, List.of(new TimedPoint(position, 0), new TimedPoint(position, 2)))
+                                            .status()
+                                    == ReservationStatus.SUCCESS,
+                            "action occupancy");
+                    agent.reservations(ReservationExecution.of(table, 1, 777).body(1, Vec3.ZERO));
+                    require(!agent.update(observed, .1F).movement().valid(), "reserved action needs proposal");
+                    require(
+                            agent.pendingAction().orElseThrow().equals(action),
+                            "ordinary update preserves action clock");
+                    var outside = new MovementState(
+                            new Vec3(position.x(), position.y() + 100, position.z()),
+                            Vec3.ZERO,
+                            Vec3.ZERO,
+                            Vec3.FORWARD,
+                            Vec3.UP);
+                    require(
+                            !agent.updateAction(action, observed, outside, .1F)
+                                    .movement()
+                                    .valid(),
+                            "out-of-schedule proposal refused");
+                    require(agent.pendingAction().orElseThrow().equals(action), "refusal preserves native action");
+                    require(
+                            agent.updateAction(action, observed, observed, .1F)
+                                    .movement()
+                                    .valid(),
+                            "scheduled proposal admitted");
+                    require(
+                            agent.pendingAction().orElseThrow().elapsedSeconds() > action.elapsedSeconds(),
+                            "accepted proposal advances native clock");
+                    agent.withoutReservations();
                 }
                 rejected(() -> engine.actions().unregister(target, identity));
                 var forged = new PendingNavigationAction(

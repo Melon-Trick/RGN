@@ -1622,7 +1622,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 100;
+    private static final int REQUIRED_ABI_MINOR = 101;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1805,6 +1805,7 @@ public final class NativeFunctions {
     private final MethodHandle engineNavigate;
     private final MethodHandle engineCancel;
     private final MethodHandle engineUpdate;
+    private final MethodHandle engineUpdateAction;
     private final MethodHandle engineGetStatus;
     private final MethodHandle engineGetRoute;
     private final MethodHandle engineCaptureGroundDebug;
@@ -2681,6 +2682,11 @@ public final class NativeFunctions {
                 bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_CUSTOM, ofInt(ADDRESS, ADDRESS));
         engineCapturePlayback =
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_CAPTURE_PLAYBACK, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineUpdateAction = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_UPDATE_ACTION,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
         reservationsPublishPrepared = bind(
                 linker,
                 dispatch,
@@ -4021,6 +4027,18 @@ public final class NativeFunctions {
     public MemorySegment engineCapturePlayback(MemorySegment engine, MemorySegment agent, Arena arena) {
         return NativeCallbackOwner.invoke(
                 () -> outputHandle(engineCapturePlayback, "navigation playback", arena, engine, agent));
+    }
+
+    public void engineUpdateAction(
+            MemorySegment engine,
+            MemorySegment agent,
+            long execution,
+            long request,
+            MemorySegment observed,
+            MemorySegment proposed,
+            float dt,
+            MemorySegment output) {
+        check(intCall(engineUpdateAction, engine, agent, execution, request, observed, proposed, dt, output));
     }
 
     public void reservationsPublishPrepared(

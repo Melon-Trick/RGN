@@ -288,6 +288,17 @@ public:
     [[nodiscard]] std::unique_ptr<NavigationPlayback>
     snapshotPlayback(NavigationEngineAgentHandle agent) const;
     /// Host-polled action. Polling does not advance timers or execute movement.
+    /// Execute one pure host proposal for the current external action. Identity, occupancy and
+    /// clock admission precede lifecycle advancement; rejected proposals preserve the action.
+    /// Apply proposed only when movement.valid. Contact/terrain remain host responsibilities.
+    /// Ordinary update() does not advance a reserved external action without this proposal.
+    [[nodiscard]] NavigationEngineFrame updateAction(NavigationEngineAgentHandle agent,
+                                                     NavigationActionExecutionId execution,
+                                                     NavigationMoveRequestId request,
+                                                     const MovementState& observed,
+                                                     const MovementState& proposed,
+                                                     float deltaTime);
+
     [[nodiscard]] std::optional<NavigationPendingAction>
     pendingAction(NavigationEngineAgentHandle agent) const;
     /// Queues success/failure; the next update validates the observed landing before resuming.
@@ -398,7 +409,10 @@ private:
     [[nodiscard]] NavigationEngineFrame updateImpl(NavigationEngineAgentHandle agent,
                                                    const MovementState& state,
                                                    float deltaTime,
-                                                   const NavigationDrivenForecast* dynamics);
+                                                   const NavigationDrivenForecast* dynamics,
+                                                   const MovementState* actionProposal = nullptr,
+                                                   NavigationActionExecutionId execution = 0,
+                                                   NavigationMoveRequestId request = 0);
     [[nodiscard]] std::optional<NavTransitionId>
     connectRegionsImpl(const NavigationConnection& connection,
                        const TrajectoryConstraint* collision,

@@ -86,6 +86,24 @@ bool NavigationActionSystem::unregisterTransitionHandler(NavTransitionId transit
     return true;
 }
 
+bool NavigationActionSystem::acceptsExternalProposal(NavigationActionExecutionId execution,
+                                                     bool unchanged) const {
+    std::lock_guard lock(mutex_);
+    const auto found = active_.find(execution);
+    if (found == active_.end())
+        return false;
+    const auto& active = *found->second;
+    return active.state.mode == NavigationActionExecutionMode::external
+           && active.state.status == NavigationActionStatus::running
+           && (!active.pendingOutcome || unchanged);
+}
+
+bool NavigationActionSystem::externallyDriven(const TransitionTraversal& traversal) {
+    std::lock_guard lock(mutex_);
+    const auto* selected = select(traversal);
+    return selected && selected->registration.mode == NavigationActionExecutionMode::external;
+}
+
 std::optional<NavigationActionExecutionId>
 NavigationActionSystem::begin(NavigationMoveRequestId request,
                               const TransitionTraversal& traversal,

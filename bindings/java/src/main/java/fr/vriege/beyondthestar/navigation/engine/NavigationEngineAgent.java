@@ -287,11 +287,31 @@ public final class NavigationEngineAgent implements AutoCloseable {
      * @param outcome observed physical result
      */
     public void completeAction(PendingNavigationAction action, NavigationActionOutcome outcome) {
+        requireActionOwner(action);
+        engine.completeAction(index, generation, action, outcome);
+    }
+
+    /**
+     * Admits a pure host action proposal before advancing its clock or consuming its acknowledgement.
+     * Apply proposed only when the returned movement is valid. Reservation rejection preserves the
+     * execution. The host remains responsible for terrain collision and physical contact.
+     * @param action current action captured from this agent
+     * @param observed current physical state
+     * @param proposed predicted physical state at the end of the tick
+     * @param deltaTime simulation interval in seconds
+     * @return lifecycle and admission result
+     */
+    public NavigationEngineFrame updateAction(
+            PendingNavigationAction action, MovementState observed, MovementState proposed, float deltaTime) {
+        requireActionOwner(action);
+        return engine.updateAction(index, generation, action, observed, proposed, deltaTime);
+    }
+
+    private void requireActionOwner(PendingNavigationAction action) {
         requireOpen();
         if (Objects.requireNonNull(action, "action").agent() != this) {
             throw new IllegalArgumentException("action belongs to a different navigation agent");
         }
-        engine.completeAction(index, generation, action, outcome);
     }
 
     /** Stops this agent and discards its remaining destinations; world maintenance continues. */
