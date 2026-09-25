@@ -1,9 +1,26 @@
-# Courbes d’action pures — ABI 1.97
+# Courbes d’action pures — ABI 1.98
 
 `NavigationActionTrajectory` décrit une courbe immuable dans le temps. Elle
 renvoie position, vitesse et accélération sans déclencher de callback d’action,
 modifier un corps ou dépendre d’un axe de gravité imposé. Le contrat sert aussi
 aux sauts, chutes et rails de Studio, dont l’ancienne évaluation a été retirée.
+
+`executeReservedAction` / `ActionTrajectory.advanceReserved` proposent un tick
+depuis la pose observée et vérifient tout son déplacement contre la réservation.
+Le résultat contient un pas seulement en cas d’admission. Un refus ne consomme
+pas l’horloge locale ; après admission, l’hôte applique son mouvement puis conserve
+`elapsedSeconds`. Le binding utilise la configuration chaînée commune :
+
+```java
+var binding = ReservationExecution.of(table, revision, agentId).body(radius, offset);
+var proposal = curve.advanceReserved(elapsed, observed, dt, binding);
+```
+
+Ce contrôle ne transforme pas une courbe en physique complète : le départ différé,
+la réception, l’autorisation/capacité du lien et la reprise d’un corps en vol sont
+gérés par l’exécuteur. Refuser une commande n’arrête pas un corps déjà en mouvement.
+Le trajet composite réservé Engine/Studio reste à raccorder. Une action terminée
+ne peut pas être prolongée implicitement en occupation stationnaire.
 
 ```cpp
 auto curve = makeActionTrajectory({}, {4, 0, 0}, 0, [](auto& physics) {

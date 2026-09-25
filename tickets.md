@@ -60,7 +60,7 @@ ne résout pas rétroactivement ses écarts ni la dette d'horloge REG-002.
 
 | Ticket | Type | Statut | Acquis | Prochaine action / limite | Preuve |
 | --- | --- | --- | --- | --- | --- |
-| [ARCH-001](debt.md#arch-001) | architecture | Partiel | Coordination, LPA*/D* Lite/flow fields, CBS et cibles de formation autonomes C++/C/Java ; congestion raccordée aux requêtes Engine ; suivi SDK `noLocomotion` et recalcul après déviation ; 483 fonctions et 46 configurations contrôlées | Prévision, suivi, recalage et freinage réservé cinématique Engine/Studio raccordés ; départs différés et replans géométriques atomiques Engine raccordés ; modèles Engine/Studio raccordés ; compléter actions réservées et consommateurs des autres services ; capacités/chemins fins CBS encore ouverts | [CBS](docs/multi_agent_planning.md), [preuves](test/benchmarks/reports/mapf-20260922/README.md) |
+| [ARCH-001](debt.md#arch-001) | architecture | Partiel | Coordination, LPA*/D* Lite/flow fields, CBS et cibles de formation autonomes C++/C/Java ; congestion raccordée aux requêtes Engine ; suivi SDK `noLocomotion` et recalcul après déviation ; 484 fonctions et 46 configurations contrôlées | Prévision, suivi, recalage et freinage réservé cinématique Engine/Studio raccordés ; départs différés et replans géométriques atomiques Engine raccordés ; modèles Engine/Studio raccordés ; compléter actions réservées et consommateurs des autres services ; capacités/chemins fins CBS encore ouverts | [CBS](docs/multi_agent_planning.md), [preuves](test/benchmarks/reports/mapf-20260922/README.md) |
 | [EDIT-001](debt.md#edit-001) | fonctionnalité | Partiel | 24/24 cartes et 24 variantes Windows/Linux ; vol par agent ; Chronologie et runner partagés ; saut hors portée corrigé, Windows 135/135 | Reprise Linux du saut ; décollage/atterrissage automatique ; coût des maillages détaillés, grands imports, physique/contact, confort global, alternatives, streaming/hiérarchie et macOS | [Saut](test/benchmarks/reports/jump-range-20260916/README.md), [fluidité](test/benchmarks/reports/map-fluidity-20260915/README.md), [Vol](test/benchmarks/reports/agent-flight-20260915/README.md) |
 | [STREAM-001](debt.md#stream-001) | bug | Partiel | 88 tests fonctionnels ; campagne globale du 14 septembre acceptée ; 1 536 comparaisons ; endpoints exacts préservés | Endpoints exacts corrigés ; audit strict refusé sur 2 110 points : plages de jonction et arrondis à examiner ; six extras, 49 écarts d’actions et campagne temporelle encore ouverts | [Audit et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md), [estimations](test/benchmarks/reports/ground-estimates-20260914/README.md) |
 | [LINT-002](debt.md#lint-002) | qualité | Ouvert | 254/270 unités passent ; 21 diagnostics sur 16 unités restent | Traiter les diagnostics, conserver les contrats des fixtures et refaire le scan global | [Dernier état](test/benchmarks/reports/morton-lut/README.md) |
@@ -303,3 +303,16 @@ gardent durées et actions ; deux comparaisons historiques contrôlées passent.
 483 fonctions / 46 familles contrôlées. Suite : composer marche/action/contact et
 leur reprise réservée dans Engine/Studio ; les autres intégrations PLAN-001 restent
 ouvertes. [Preuves](test/benchmarks/reports/action-schedules-20260925/README.md).
+
+
+Lot PLAN-001 ABI 1.98 : admission native d’un pas d’action réservé depuis la pose
+observée, exposée C++/C/Java avec le binding chaîné commun de réservation. Un refus
+ne publie aucun pas et ne consomme pas l’horloge ; les sorties C restent intactes.
+Les contrôles couvrent déviation, génération périmée, traversée trop longue et
+moment final avant contact. 9 contrats ciblés + Java FFM/check/publication passent
+en 29,77 s ; le dernier enrichissement du contrat natif passe séparément, ainsi
+que 3 contrats minimaux et 5 unités clang-tidy. 484 fonctions / 46 familles.
+Suite : composer les phases de déplacement/action/contact dans le même exécuteur
+et sa prévision Engine/Studio, puis les autres intégrations PLAN-001. Aucun ticket
+clos. [Contrat](docs/action_trajectories.md),
+[preuves](test/benchmarks/reports/reserved-actions-20260925/README.md).
