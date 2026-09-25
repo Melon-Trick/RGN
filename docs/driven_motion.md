@@ -1,4 +1,4 @@
-# Mouvement physique et réservations — ABI 1.93
+# Mouvement physique et réservations — ABI 1.94
 
 `driveMovement` relie un `MovementController` à un modèle stateless
 `INavigationMotionModel`. Le solveur partagé ajuste les actuateurs, intègre le
@@ -80,6 +80,41 @@ Java proposent l’admission d’un groupe physique ; après succès elles appli
 également le mode de freinage aux contrôleurs participants. L’API C++ générale
 laisse cette dernière publication au consommateur, comme avant.
 
+## Agents Engine
+
+`engine.drive(agent, observation, dt)` conserve le cycle normal de l’agent :
+requêtes asynchrones, déviation, invalidation du terrain, file de destinations et
+arrivée. `observation` est un `NavigationDrivenForecast` possédant le modèle, ses
+réglages et l’état complet. Une surcharge accepte modèle, état et lambda
+`DrivenSetup`. La proposition physique est dans `frame.driven` ; les frames en
+attente d’un chemin n’en ont pas. Appliquer son `next`, après validation corporelle
+par l’hôte. Ne pas intégrer une seconde fois `frame.movement.desiredVelocity`.
+L’exécution libre n’exige pas le parking ; les horaires avec occupation finale
+l’exigent. Une action ne bascule pas implicitement sur le contrôleur cinématique.
+
+```java
+var next = agent.drive(model, observed, dt, settings -> settings.parking());
+var preview = agent.drivenSchedule(model, observed, settings -> settings.parking(), timing);
+var group = List.of(new NavigationReservationObservation(agent, model, observed,
+    settings -> settings.parking()));
+var recovery = engine.recoverReservations(table, group, settings -> settings
+    .step(dt).steps(4096).points(10000).delay());
+```
+
+`NavigationReservationObservation::dynamics` est optionnel côté C++ : un groupe
+peut mélanger modèles et cinématique. Reprise, replan après édition, changement
+collectif de buts, arbitrage de trafic et affectation de formation consomment
+cette même observation. Les coûts de formation proviennent des horaires du modèle
+réel de chaque agent. La configuration et l’état fournis à la prévision et au
+rejeu doivent être identiques ; l’hôte reste propriétaire du corps et du temps.
+L’arbitrage automatique individuel utilise aussi le modèle pour ses deux candidats.
+
+L’ABI ajoute `engine_driven_step/schedule` et les cinq opérations
+`engine_model_*`, avec `BtsReservationModelObservation`. Son pointeur `dynamics`
+peut être nul pour un membre cinématique. Les anciens points d’entrée restent
+compatibles. Java choisit la représentation adaptée au groupe et garde tous les
+modèles empruntés jusqu’au retour natif, y compris pendant leurs callbacks.
+
 ## Studio
 
 L’option Réservations utilise le même pilote physique que la prévision. ORCA ne
@@ -96,7 +131,6 @@ Ce chemin accepte un `MotionPlan` continu, sans action de départ. Les sauts,
 échelles et autres actions ont besoin d’une prévision pure de leur exécuteur ;
 appeler un callback d’action réel pendant une prévision serait incorrect.
 Le SDK ne résout pas les contacts ou forces du terrain. Le véhicule et le modèle
-6-DoF restent des intégrateurs simplifiés. L’orchestration automatique des
-modèles dans les agents Engine reste distincte de ce contrôleur public et du
-runner Studio. Les adaptateurs fins incrémentaux, formations mobiles, CBS
+6-DoF restent des intégrateurs simplifiés. Les adaptateurs fins incrémentaux,
+formations mobiles, CBS
 physique et GPU ne sont pas clos par ce raccordement.

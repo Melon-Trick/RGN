@@ -64,8 +64,7 @@ les scores, le travail de prévision et la durée du dernier arbitrage.
 
 Le calcul individuel est synchrone et désactivé par défaut. Une tentative comprend
 une recherche et deux prévisions bornées ; l'intervalle n'est pas un budget en
-millisecondes. Actions, modèles dynamiques et `noLocomotion` restent exclus de
-ce comparateur cinématique.
+millisecondes. Les modèles physiques utilisent le même pilote et les mêmes états complets que leur exécution. Actions et `noLocomotion` restent exclus de ce comparateur.
 
 ## Groupes réservés
 
@@ -119,8 +118,7 @@ Une future reprise sur une observation plus récente reste distincte de ce
 modèle de simulation figée. Les callbacks externes Studio ne sont pas exécutés
 sur ce worker ; l'Engine conserve sa composition des politiques hôte.
 
-Le groupe couvre actuellement les segments cinématiques continus Ground et
-Volume. Les actions réservées et modèles dynamiques restent à raccorder ;
+Le groupe couvre les segments continus Ground et Volume, cinématiques ou pilotés par modèle physique, dans Engine et Studio (ABI 1.94). Les actions réservées restent à raccorder ;
 l'hystérésis borne les changements, sans prétendre résoudre tout équilibre
 de trafic d'une foule. Les formations/CBS et les alternatives géométriques
 coordonnées restent suivies séparément dans PLAN-001.

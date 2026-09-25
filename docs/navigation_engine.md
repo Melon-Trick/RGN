@@ -4,10 +4,12 @@
 runtime workflow: register or build navigable regions, create agents, request motion,
 apply frame outputs, and inspect routes or diagnostics.
 
-The newer [coordination](navigation_coordination.md), [LPA*/flow-field](incremental_routes.md),
-[CBS](multi_agent_planning.md) and [formation](formations.md) services are currently standalone.
-Their automatic Engine/Studio orchestration and physical execution remain tracked in
-[PLAN-001 and ARCH-001](../tickets.md); creating an Engine does not activate them.
+[Coordination](navigation_coordination.md), observed reservation recovery and formation
+assignment are exposed by Engine with explicit opt-in configuration. The
+[physical execution contract](driven_motion.md) also supports retained models, mixed groups,
+route changes and traffic comparison. The [LPA*/flow-field](incremental_routes.md)
+and [CBS](multi_agent_planning.md) fine-domain consumers, action forecasts and moving
+formations remain tracked in [PLAN-001 and ARCH-001](../tickets.md).
 
 ## Configure in one call
 

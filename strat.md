@@ -3,8 +3,8 @@
 ## État courant — 25 septembre 2026
 
 L'unification recensée est livrée : contrats, stratégies et adaptateurs partagés,
-API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.93,
-470 fonctions C et 46 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
+API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.94,
+477 fonctions C et 46 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
 décrit le périmètre et les refus explicites ; les ports n'imposent pas une
 représentation unique à Ground, Surface et Volume.
 
@@ -4840,7 +4840,7 @@ runner utilisent `driveMotionModel`, ses quotas et ses poids issus du schéma
 commun. L’adaptateur propre à l’éditeur a été retiré. Les callbacks de modèle
 sont purs ; aucune prévision ne doit déplacer un objet réel. [Contrat](docs/motion_driver.md).
 La prévision et l’exécution réservées partagent désormais chaque pas réel du
-modèle, une observation complète et l’admission atomique (ABI 1.93). Le parking
+modèle, une observation complète et l’admission atomique (ABI 1.94). Le parking
 est une capacité explicite de l’hôte ; une vitesse cible n’est pas une preuve
 de tenue de pose. Vérifier le déplacement intégré contre le terrain et l’horaire,
 et restaurer le contrôleur sur refus. Les callbacks de modèle restent purs.
@@ -4848,3 +4848,17 @@ Studio capture cet état dans ses continuations et compare les routes sur worker
 sans faire avancer le temps simulé. L’orchestration Engine et les actions demandent
 encore des adaptateurs dédiés au même contrat. [Contrat](docs/driven_motion.md),
 [preuves](test/benchmarks/reports/driven-motion-20260925/README.md).
+
+
+Lot PLAN-001 ABI 1.94 : modèles physiques raccordés au cycle de vie des agents
+Engine, aux reprises/objectifs/formations réservés et à l’arbitrage individuel
+et collectif C++/C/Java. Studio accepte les modèles dans ses affectations et
+arbitrages ; les observations gardent orientation, vitesses, rapport et commandes.
+201/201 tests fonctionnels et 143/143 minimaux passent avant le dernier raccord
+Studio ; les quatre consommateurs concernés passent ensuite. Java FFM,
+build/publication et les 21 comparaisons contrôlées passent, seuils inchangés.
+Le garde couvre 477 entrées et 46 configurations. Les trois clones d’imports
+Java et 167 fichiers AST partiellement parsés restent visibles.
+Suite : prévision pure des actions, adaptateurs fins incrémentaux/flow fields,
+formations mobiles, CBS physique et GPU. Aucun ticket clos.
+[Preuves](test/benchmarks/reports/engine-driven-20260925/README.md).

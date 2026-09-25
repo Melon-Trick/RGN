@@ -1914,7 +1914,7 @@ autres métriques identiques) passent les mesures contrôlées. Arbitrage collec
 asynchrone, actions et modèles réservés, adaptateurs fins, formations/CBS et GPU
 restent ouverts. [Preuves](test/benchmarks/reports/traffic-arbitration-20260924/README.md).
 
-Lot courant PLAN-001, ABI 1.93 : prévision et exécution réservée des modèles
+Lot PLAN-001, ABI 1.93 : prévision et exécution réservée des modèles
 physiques raccordées au contrôleur C++/C/Java et à Studio. Les modèles conservent
 orientation, vitesses, rapport et commandes lors des reprises ; les groupes
 mixtes partagent l’admission atomique. Cinq scènes auparavant refusées aboutissent
@@ -1931,3 +1931,17 @@ physique et GPU. Aucune clôture globale n’est déduite de ce lot.
 Les preuves du [pilote partagé](test/benchmarks/reports/model-driver-20260925/README.md)
 et de l’[arbitrage cinématique](test/benchmarks/reports/reserved-traffic-20260924/README.md)
 restent conservées.
+
+
+Lot PLAN-001 ABI 1.94 : modèles physiques raccordés au cycle de vie des agents
+Engine, aux reprises/objectifs/formations réservés et à l’arbitrage individuel
+et collectif C++/C/Java. Studio accepte les modèles dans ses affectations et
+arbitrages ; les observations gardent orientation, vitesses, rapport et commandes.
+201/201 tests fonctionnels et 143/143 minimaux passent avant le dernier raccord
+Studio ; les quatre consommateurs concernés passent ensuite. Java FFM,
+build/publication et les 21 comparaisons contrôlées passent, seuils inchangés.
+Le garde couvre 477 entrées et 46 configurations. Les trois clones d’imports
+Java et 167 fichiers AST partiellement parsés restent visibles.
+Suite : prévision pure des actions, adaptateurs fins incrémentaux/flow fields,
+formations mobiles, CBS physique et GPU. Aucun ticket clos.
+[Preuves](test/benchmarks/reports/engine-driven-20260925/README.md).
