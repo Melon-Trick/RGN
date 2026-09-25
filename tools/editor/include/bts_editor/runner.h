@@ -92,7 +92,7 @@ public:
     static constexpr float timeStep = 1.F / 60.F;
     bool rebuild(const Document& document, const RunnerContinuation* continuation = nullptr);
     bool reset(const Document& document);
-    /// Continuous kinematic actors only; the worker validates new geometry before publication.
+    /// Continuous actors with complete observations; the worker validates geometry before publication.
     [[nodiscard]] std::optional<RunnerContinuation> continuation() const;
     bool step(const Document& document);
     /// GUI forecasts run on an isolated worker; headless defaults to synchronous execution.

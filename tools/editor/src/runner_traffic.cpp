@@ -40,8 +40,7 @@ void Runner::reconsiderTraffic(ActorState& state,
         }
         // External callbacks may carry edge-reference semantics. This Studio adapter cannot
         // recompose them for a forecast; Engine supports composition in its retained query path.
-        if (state.reservation || state.actions || state.model
-            || definition.query.policies.generic) {
+        if (state.reservation || state.actions || definition.query.policies.generic) {
             result.decision = NavigationTrafficDecision::unsupported;
             return;
         }
@@ -64,12 +63,14 @@ void Runner::reconsiderTraffic(ActorState& state,
             result.decision = NavigationTrafficDecision::unsupported;
             return;
         }
+        const auto dynamics = state.drivenForecast(definition);
         result = compareTrafficRoutes(state.controller,
                                       candidate.controller,
                                       state.observedMovement(),
                                       *captured,
                                       settings,
-                                      definition.query.execution);
+                                      definition.query.execution,
+                                      state.model ? &dynamics : nullptr);
         if (result.decision != NavigationTrafficDecision::replaced)
             return;
         state.controller = std::move(candidate.controller);

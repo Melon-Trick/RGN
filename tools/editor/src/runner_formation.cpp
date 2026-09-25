@@ -1,4 +1,5 @@
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/planning/coordination/navigation_formation.h>
 
 #include <algorithm>
@@ -54,10 +55,9 @@ bool Runner::prepareFormation(const Document& document) {
         const auto& actor = actors_[i];
         if (!definition.enabled || definition.behavior.kind == BehaviorKind::idle)
             continue;
-        if (definition.behavior.kind != BehaviorKind::once
-            || definition.dynamics.kind != DynamicsKind::kinematic || actor.model)
+        if (definition.behavior.kind != BehaviorKind::once)
             return rejected(PathStatus::invalidRequest,
-                            "Formation : trajets simples cinematiques requis");
+                            "Formation : trajets simples requis");
         if (agents.size() >= program.settings.maximumAgents)
             return rejected(PathStatus::budgetExceeded, "Formation : plafond d'agents");
         const float navigationRadius = bodyClearanceRadius(definition.body,
@@ -105,6 +105,7 @@ bool Runner::prepareFormation(const Document& document) {
         candidate.velocity = live.velocity;
         candidate.acceleration = live.acceleration;
         candidate.dynamics = live.dynamics;
+        candidate.model = live.model;
         candidate.groundProvider = live.groundProvider;
         candidate.targets = {slot.position};
         static_cast<void>(planLeg(candidate, document.actors[index], document, false));
@@ -126,13 +127,14 @@ bool Runner::prepareFormation(const Document& document) {
                 return rejected(candidate.route.status, "Formation : recherche refusee");
             if (!candidate.runnable || candidate.actions)
                 continue;
-            const auto forecast =
-                buildMotionSchedule(candidate.controller,
-                                    candidate.observedMovement(),
-                                    NavigationMotionScheduleSettings{}
-                                        .step(timeStep)
-                                        .steps(document.reservationRecovery.maximumSteps)
-                                        .hold(document.reservationRecovery.goalHoldSeconds));
+            const auto settings = NavigationMotionScheduleSettings{}.step(timeStep)
+                .steps(document.reservationRecovery.maximumSteps)
+                .hold(document.reservationRecovery.goalHoldSeconds);
+            const auto dynamics = candidate.drivenForecast(document.actors[indices[row]]);
+            const auto forecast = candidate.model
+                ? buildDrivenSchedule(candidate.controller, *dynamics.model, dynamics.settings,
+                                      dynamics.observed, settings).schedule
+                : buildMotionSchedule(candidate.controller, candidate.observedMovement(), settings);
             formationForecastSteps = forecast.steps;
             if (forecast.status == PathStatus::noPath)
                 continue;

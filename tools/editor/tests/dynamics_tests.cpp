@@ -3,6 +3,7 @@
 #include <beyond_the_stars/motion/models/navigation_motion_driver.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/planning/coordination/navigation_formation.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <chrono>
@@ -124,7 +125,10 @@ void fitting() {
     }
     require(rejected, "invalid custom model output must not be published");
 }
-void reservedContracts(const std::filesystem::path& source, const std::filesystem::path& output) {
+void reservedContracts(const std::filesystem::path& source,
+                       const std::filesystem::path& output,
+                       bool formation = false) {
+    std::filesystem::create_directories(output);
     for (bool flight : {false, true}) {
         for (bool reverse : {false, true}) {
             auto document =
@@ -139,6 +143,11 @@ void reservedContracts(const std::filesystem::path& source, const std::filesyste
                 actor.dynamics.environment.fluidDensity = 0;
                 actor.dynamics.sixDof.maximumControlTorque = {};
                 actor.dynamics.sixDof.stallSpeed = 0;
+            }
+            if (formation) {
+                document.formation.enabled = true;
+                document.formation.settings.layout(NavigationFormationShape::custom);
+                document.formation.slots = {{1, actor.goal, 4}};
             }
             document.reservationsEnabled = true;
             document.trafficEnabled = true;
@@ -192,6 +201,8 @@ void reservedContracts(const std::filesystem::path& source, const std::filesyste
                     "reserved physical arrival");
         }
     }
+    if (formation)
+        return;
     auto document = scene(source, DynamicsKind::vehicle);
     document.actors.push_back(document.actors.front());
     document.actors[1].start = {0, -8, 0};
@@ -209,6 +220,38 @@ void reservedContracts(const std::filesystem::path& source, const std::filesyste
     saveRunReport(document, runner, output / "reserved-crossing.json", true);
     require(runner.report().navigation() == RunVerdict::succeeded && !runner.report().failed(),
             "crossing physical vehicles must both arrive");
+}
+void ordinaryModelTraffic(const std::filesystem::path& source) {
+    for (const auto kind : {DynamicsKind::vehicle, DynamicsKind::sixDof}) {
+        auto document = scene(source, kind);
+        auto& actor = document.actors.front();
+        if (kind == DynamicsKind::sixDof) {
+            actor.navigationDomain = navigation_domains::volume;
+            static_cast<void>(actor.profile.domains.allow(navigation_domains::volume));
+            actor.start = {.5F, .5F, 3.5F};
+            actor.goal = {.5F, .5F, 5.5F};
+            actor.dynamics.environment.gravity = {};
+            actor.dynamics.environment.fluidDensity = 0;
+            actor.dynamics.sixDof.maximumControlTorque = {};
+            actor.dynamics.sixDof.stallSpeed = 0;
+        }
+        document.trafficEnabled = true;
+        actor.traffic.automatic().interval(.1).cooldown(0).prediction(Runner::timeStep, 3600);
+        Runner runner;
+        require(runner.rebuild(document) && !runner.report().failed(), "model traffic scene");
+        for (int i = 0; i < 30; ++i)
+            require(runner.step(document), "model traffic preserves execution");
+        const auto& observed = runner.actors().front();
+        std::cout << "traffic model=" << static_cast<int>(kind)
+                  << " checks=" << observed.trafficChecks
+                  << " status=" << static_cast<int>(observed.trafficResult.status)
+                  << " decision=" << static_cast<int>(observed.trafficResult.decision)
+                  << " steps=" << observed.trafficResult.forecastSteps << "\n";
+        require(observed.trafficChecks > 0 && observed.trafficResult.status == PathStatus::success
+                    && (observed.trafficResult.decision == NavigationTrafficDecision::retained
+                        || observed.trafficResult.decision == NavigationTrafficDecision::replaced),
+                "ordinary model traffic uses physical forecasts");
+    }
 }
 void runnerContracts(const std::filesystem::path& source, const std::filesystem::path& output) {
     for (bool reverse : {false, true}) {
@@ -379,7 +422,9 @@ int main(int argc, char** argv) {
         rejectActions(argv[3]);
         persistence(argv[1], output);
         runnerContracts(argv[1], output);
+        ordinaryModelTraffic(argv[1]);
         reservedContracts(argv[1], output);
+        reservedContracts(argv[1], output / "formations", true);
         std::cout << "dynamics contracts passed\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
