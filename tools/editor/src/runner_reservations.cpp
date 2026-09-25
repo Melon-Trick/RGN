@@ -156,7 +156,7 @@ bool Runner::reserveLeg(std::size_t index, const Document& document) {
     auto& actor = actors_[index];
     if (!reservations_ || !actor.reservation || !actor.runnable || actor.arrived)
         return true;
-    if (actor.actions || actor.velocity != Vec3{} || actor.acceleration != Vec3{}
+    if (actor.velocity != Vec3{} || actor.acceleration != Vec3{}
         || (actor.model && !actor.drivenForecast(document.actors[index]).canHold()))
         return failReservation(
             index, "reservation_executor_unsupported", "Reservation : executant dynamique requis");
@@ -167,15 +167,19 @@ bool Runner::reserveLeg(std::size_t index, const Document& document) {
                       .step(timeStep)
                       .offset(actor.reservation->centerOffset);
     const auto physical = actor.drivenForecast(document.actors[index]);
+    std::string previewFailure;
     const auto preview =
-        actor.model
+        actor.actions ? actor.actions->schedule(actor.observedMovement(), config, &previewFailure)
+        : actor.model
             ? buildDrivenSchedule(
                   actor.controller, *actor.model, physical.settings, physical.observed, config)
                   .schedule
             : buildMotionSchedule(actor.controller, actor.observedMovement(), config);
     if (preview.status != PathStatus::success)
-        return failReservation(
-            index, "reservation_preview_failed", "Horaire physique non disponible");
+        return failReservation(index,
+                               "reservation_preview_failed",
+                               previewFailure.empty() ? "Horaire physique non disponible"
+                                                      : previewFailure.c_str());
     const auto schedule = reservations_->schedule(1,
                                                   index + 1,
                                                   actor.reservation->radius
@@ -185,6 +189,7 @@ bool Runner::reserveLeg(std::size_t index, const Document& document) {
     if (schedule.conflict.status != ReservationStatus::success)
         return failReservation(index, "reservation_schedule_failed", "Aucun creneau reserve");
     actor.reservedPoints = schedule.points;
+    actor.actionReservationStart = seconds + schedule.delaySeconds;
     ++actor.routeRevision;
     actor.status = schedule.delaySeconds > 0 ? "Depart differe" : "Trajet reserve";
     return true;

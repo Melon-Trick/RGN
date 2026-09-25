@@ -1,3 +1,4 @@
+#include <bts_editor/action_session.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
@@ -298,6 +299,7 @@ bool Runner::stepFrame(const Document& document) {
         auto& actor = actors_[index];
         const auto& definition = document.actors[index];
         actor.actionPosition.reset();
+        actor.actionState.reset();
         actor.proposedDynamics.reset();
         actor.actionSupport.reset();
         actor.landed = false;
@@ -317,8 +319,36 @@ bool Runner::stepFrame(const Document& document) {
         const auto observation = actor.observedMovement();
         MovementCommand command;
         if (actor.actions) {
-            auto frame =
-                actor.actions->step(actor.position, actor.velocity, actor.acceleration, timeStep);
+            ActionFrame frame;
+            if (actor.reservation && seconds < actor.actionReservationStart) {
+                if (actor.velocity != Vec3{} || actor.acceleration != Vec3{})
+                    return failReservation(
+                        index, "action_delay_moving", "Attente impossible en mouvement");
+                frame.movement.valid = true;
+                frame.movement.target = actor.position;
+                frame.movement.desiredForward = observation.forward;
+                frame.movement.desiredUp = observation.up;
+                if (const auto* plan = actor.actions->motionPlan())
+                    frame.support = plan->segment(0);
+            } else {
+                frame = actor.actions->step(
+                    actor.position, actor.velocity, actor.acceleration, timeStep);
+            }
+            if (actor.reservation) {
+                actor.actionState = frame.apply(observation, timeStep);
+                if (!actor.actionState)
+                    return failReservation(index, "action_step_invalid", "Pas d'action invalide");
+                actor.reservationResult = reservations_->checkStep(
+                    actor.reservation->revision,
+                    actor.reservation->identity,
+                    actor.reservation->radius,
+                    {actor.position + actor.reservation->centerOffset, seconds},
+                    {actor.actionState->position + actor.reservation->centerOffset,
+                     seconds + static_cast<double>(timeStep)});
+                if (actor.reservationResult.status != ReservationStatus::success)
+                    return failReservation(
+                        index, "action_reservation_deviation", "Action hors reservation");
+            }
             command = frame.movement;
             actor.actionPosition = frame.position;
             actor.actionSupport = std::move(frame.support);
@@ -487,7 +517,10 @@ bool Runner::stepFrame(const Document& document) {
         if (!actor.runnable)
             continue;
         const auto previousVelocity = actor.velocity;
-        if (actor.proposedDynamics) {
+        if (actor.actionState) {
+            actor.position = actor.actionState->position;
+            actor.velocity = actor.actionState->velocity;
+        } else if (actor.proposedDynamics) {
             actor.dynamics = *actor.proposedDynamics;
             actor.position = actor.dynamics.motion.state.transform.translation;
             actor.velocity = actor.dynamics.motion.state.linearVelocity;
@@ -502,12 +535,15 @@ bool Runner::stepFrame(const Document& document) {
         if (!avoidance_->setPosition(actor.avoidanceId, actor.position + actor.avoidanceOffset))
             return false;
         actor.proposedDynamics.reset();
-        actor.acceleration = actor.reservation && !actor.model
+        actor.acceleration = actor.actionState ? actor.actionState->acceleration
+                             : actor.reservation && !actor.model
                                  ? actor.movement.desiredAcceleration
                                  : (actor.velocity - previousVelocity) / timeStep;
         if (actor.reservation && !actor.model) {
-            actor.dynamics.motion.state.transform.forward = actor.movement.desiredForward;
-            actor.dynamics.motion.state.transform.up = actor.movement.desiredUp;
+            actor.dynamics.motion.state.transform.forward =
+                actor.actionState ? actor.actionState->forward : actor.movement.desiredForward;
+            actor.dynamics.motion.state.transform.up =
+                actor.actionState ? actor.actionState->up : actor.movement.desiredUp;
         }
         if (actor.arrived && (actor.parked || actor.waitRemaining > 0))
             actor.acceleration = {};

@@ -34,9 +34,11 @@ struct ActorState {
     std::optional<beyond_the_stars::NavigationReservationExecution> reservation;
     std::vector<beyond_the_stars::NavigationTimedPoint> reservedPoints;
     beyond_the_stars::NavigationReservationConflict reservationResult;
+    double actionReservationStart{};
     std::shared_ptr<const beyond_the_stars::GroundNavigationProvider> groundProvider;
     std::unique_ptr<ActionSession> actions;
     std::optional<Vec3> actionPosition;
+    std::optional<beyond_the_stars::MovementState> actionState;
     std::optional<beyond_the_stars::MotionPlan> actionSupport;
     bool landed{};
     std::shared_ptr<const beyond_the_stars::INavigationMotionModel> model;
@@ -92,7 +94,8 @@ public:
     static constexpr float timeStep = 1.F / 60.F;
     bool rebuild(const Document& document, const RunnerContinuation* continuation = nullptr);
     bool reset(const Document& document);
-    /// Continuous actors with complete observations; the worker validates geometry before publication.
+    /// Continuous actors with complete observations; the worker validates geometry before
+    /// publication.
     [[nodiscard]] std::optional<RunnerContinuation> continuation() const;
     bool step(const Document& document);
     /// GUI forecasts run on an isolated worker; headless defaults to synchronous execution.

@@ -14,6 +14,8 @@ struct ActionFrame {
     std::string failure;
     std::string message;
     bool landed{};
+    [[nodiscard]] std::optional<beyond_the_stars::MovementState>
+    apply(const beyond_the_stars::MovementState& observed, float dt) const;
 };
 class ActionSession {
 public:
@@ -23,6 +25,11 @@ public:
                   const BodyAudit& collision);
     bool plan(Vec3 start, Vec3 goal, const beyond_the_stars::QueryOptions& options);
     [[nodiscard]] ActionFrame step(Vec3 position, Vec3 velocity, Vec3 acceleration, float timeStep);
+    [[nodiscard]] std::unique_ptr<ActionSession> snapshot() const;
+    [[nodiscard]] beyond_the_stars::NavigationMotionSchedule
+    schedule(const beyond_the_stars::MovementState& observed,
+             const beyond_the_stars::NavigationMotionScheduleSettings& settings,
+             std::string* diagnostic = nullptr) const;
     [[nodiscard]] const beyond_the_stars::PathResult& route() const {
         return route_;
     }
@@ -43,6 +50,7 @@ public:
     }
 
 private:
+    ActionSession(beyond_the_stars::NavigationService service, const ActionSession& source);
     beyond_the_stars::NavigationService service_;
     beyond_the_stars::NavigationAgentHandle agent_;
     ActorDefinition actor_;

@@ -3,7 +3,7 @@ if(NOT BEYONDTHESTARS_NATIVE_ENABLE_GROUND OR NOT BEYONDTHESTARS_NATIVE_ENABLE_A
 endif()
 
 include("${PROJECT_SOURCE_DIR}/cmake/jolt.cmake")
-add_library(bts_editor_model STATIC src/action_session.cpp src/action_trajectory.cpp src/agent_capabilities.cpp src/runner_capabilities.cpp src/body_audit.cpp src/run_report.cpp src/run_timeline.cpp src/runner_audit.cpp src/document.cpp src/runner.cpp src/runner_behavior.cpp src/motion_preview.cpp src/behavior.cpp src/actor_body.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
+add_library(bts_editor_model STATIC src/action_session.cpp src/action_session_preview.cpp src/action_trajectory.cpp src/agent_capabilities.cpp src/runner_capabilities.cpp src/body_audit.cpp src/run_report.cpp src/run_timeline.cpp src/runner_audit.cpp src/document.cpp src/runner.cpp src/runner_behavior.cpp src/motion_preview.cpp src/behavior.cpp src/actor_body.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
     "${PROJECT_SOURCE_DIR}/test/lab/src/terrain.cpp"
     "${PROJECT_SOURCE_DIR}/test/lab/src/scenario.cpp")
 target_include_directories(bts_editor_model PUBLIC include
@@ -67,6 +67,12 @@ add_test(NAME beyond-the-stars.editor-formations COMMAND beyond-the-stars.editor
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json" "${CMAKE_CURRENT_BINARY_DIR}/formation-tests")
 set_tests_properties(beyond-the-stars.editor-formations PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 240)
 add_executable(beyond-the-stars.editor-reservation-tests tests/reservation_tests.cpp)
+add_executable(beyond-the-stars.editor-action-reservation-tests tests/action_reservation_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-action-reservation-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-action-reservation-tests)
+add_test(NAME beyond-the-stars.editor-action-reservations COMMAND beyond-the-stars.editor-action-reservation-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign" "${CMAKE_CURRENT_BINARY_DIR}/action-reservation-tests")
+set_tests_properties(beyond-the-stars.editor-action-reservations PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
 target_link_libraries(beyond-the-stars.editor-reservation-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-reservation-tests)
 add_test(NAME beyond-the-stars.editor-reservations COMMAND beyond-the-stars.editor-reservation-tests
