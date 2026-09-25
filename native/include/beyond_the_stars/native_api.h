@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 107,
+    BTS_NATIVE_ABI_VERSION_MINOR = 108,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4949,6 +4949,15 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_formati
     BtsFormationAssignment* assignments, uint64_t assignmentCapacity,
     BtsReservationRecoveryBuffer* output);
 
+/** ABI 1.108: compare and atomically replace reserved routes with pure action prediction.
+ * Same borrowed callback rules as recover_playback. Both candidates preserve their per-edge
+ * provider provenance. Engaged actions cannot be replaced; unsupported mixed models refuse. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_traffic_playback(BtsNavigationEngine* engine, BtsReservations* table,
+    const BtsReservationModelObservation* observations, uint64_t count,
+    const BtsActionPredictionCallback* predictors, void* const* contexts,
+    const BtsTrafficSettings* traffic, const BtsReservationRecoverySettings* recovery,
+    BtsReservationRecoveryBuffer* current, BtsReservationRecoveryBuffer* candidate, BtsTrafficInfo* info);
+
 /** ABI 1.98: reserved action tick. On reservation refusal only conflict is written;
  * state and next_elapsed remain untouched. Does not mutate playback or action lifecycle. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_reserved_step(
@@ -6274,6 +6283,11 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
     const BtsReservationRecoverySettings* recovery, BtsFormationInfo* placement,
     BtsFormationAssignment* assignments, uint64_t assignmentCapacity,
     BtsReservationRecoveryBuffer* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_traffic_playback)(BtsNavigationEngine* engine, BtsReservations* table,
+    const BtsReservationModelObservation* observations, uint64_t count,
+    const BtsActionPredictionCallback* predictors, void* const* contexts,
+    const BtsTrafficSettings* traffic, const BtsReservationRecoverySettings* recovery,
+    BtsReservationRecoveryBuffer* current, BtsReservationRecoveryBuffer* candidate, BtsTrafficInfo* info);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

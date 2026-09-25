@@ -3,6 +3,7 @@
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
+#include <beyond_the_stars/motion/control/traffic_schedule_score.h>
 
 #include <chrono>
 #include <cstddef>
@@ -16,9 +17,11 @@
 
 #include "beyond_the_stars/engine/session/navigation_service.h"
 #include "beyond_the_stars/motion/control/movement_controller.h"
+#include "beyond_the_stars/motion/control/traffic_forecast.h"
 #include "beyond_the_stars/motion/trajectory/motion_plan.h"
 #include "beyond_the_stars/planning/coordination/navigation_reservations.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
 
 namespace beyond_the_stars::engine_detail {
 bool ServicePlanning::usesReservations(const NavigationService& service,
@@ -47,7 +50,7 @@ ServicePlanning::replanReservations(NavigationService& service,
         NavigationService::Implementation::Agent* agent{};
         Work work;
         std::optional<MovementController> controller;
-        std::unique_ptr<NavigationService> playback;
+        std::unique_ptr<NavigationService> playback, currentPlayback;
         bool newRequest{};
     };
     std::vector<Replacement> replacements;
@@ -55,6 +58,35 @@ ServicePlanning::replanReservations(NavigationService& service,
     std::vector<NavigationReservationRecoveryAgent> group;
     group.reserve(requests.size());
     std::vector<motion_detail::RecoveryForecast> forecasts(requests.size());
+    std::vector<motion_detail::TrafficForecast> currentTraffic(admission ? requests.size() : 0),
+        candidateTraffic(admission ? requests.size() : 0);
+    const auto forecastTraffic = [](NavigationService& playback,
+                                    const ReservationReplan& request,
+                                    const NavigationService::Implementation::Agent& agent) {
+        auto stamps = std::make_shared<std::vector<TrajectoryConstraintStamp>>();
+        const auto plan = playback.motionPlan(request.observation.agent);
+        motion_detail::TrafficForecast forecast;
+        forecast.destination = plan->path().points.back().position;
+        forecast.motion = {[&playback,
+                            handle = request.observation.agent,
+                            observed = request.observation.observed,
+                            predict = request.observation.actionPrediction,
+                            stamps](const auto& settings) {
+                               return NavigationService::Implementation::forecastPlayback(
+                                   playback, handle, observed, settings, predict, stamps.get());
+                           },
+                           true};
+        forecast.score = [stamps,
+                          speed = agent.profile.maximumSpeed,
+                          offset = agent.reservationExecution->centerOffset](auto points,
+                                                                             const auto& traffic,
+                                                                             const auto& control,
+                                                                             double& seconds) {
+            return motion_detail::scoreTrafficSchedule(
+                {points, {}, speed, offset, *stamps}, traffic, control, seconds);
+        };
+        return forecast;
+    };
     auto nextRequest = implementation->nextRequest;
     for (std::size_t i = 0; i < requests.size(); ++i) {
         result.failedAgent = i;
@@ -112,7 +144,7 @@ ServicePlanning::replanReservations(NavigationService& service,
                 return result;
             const bool composite = work.plan->segmentCount() != 1 || work.plan->departure(0);
             if (composite) {
-                if (settings.braking || request.observation.dynamics || admission)
+                if (settings.braking || request.observation.dynamics)
                     return result;
                 replacement.playback = implementation->snapshotPlayback(
                     request.observation.agent, &work.route, &*work.plan, work.request);
@@ -137,6 +169,19 @@ ServicePlanning::replanReservations(NavigationService& service,
                 replacement.controller.emplace(agent->profile, agent->controllerSettings);
                 if (!replacement.controller->setMotionPlan(*work.plan))
                     return result;
+            }
+        }
+        if (admission) {
+            if (replacement.playback)
+                candidateTraffic[i] = forecastTraffic(*replacement.playback, request, *agent);
+            if (agent->plan && (agent->plan->segmentCount() != 1 || agent->plan->departure(0))) {
+                if (request.observation.dynamics)
+                    return result;
+                replacement.currentPlayback =
+                    implementation->snapshotPlayback(request.observation.agent);
+                if (!replacement.currentPlayback)
+                    return result;
+                currentTraffic[i] = forecastTraffic(*replacement.currentPlayback, request, *agent);
             }
         }
         replacements.push_back(std::move(replacement));
@@ -193,7 +238,8 @@ ServicePlanning::replanReservations(NavigationService& service,
                 replacements[i].controller ? &replacements[i].agent->controller : nullptr;
             current.push_back(std::move(observed));
         }
-        auto admitted = admission(current, group, validate, admissionControl);
+        auto admitted =
+            admission(current, group, validate, admissionControl, currentTraffic, candidateTraffic);
         result = std::move(admitted.recovery);
         if (!admitted.accepted)
             return result;

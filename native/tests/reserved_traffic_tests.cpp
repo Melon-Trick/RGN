@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/motion/control/navigation_reserved_traffic.h>
+#include <beyond_the_stars/motion/control/traffic_schedule_score.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/world/volume/volume.h>
@@ -12,6 +13,7 @@
 #include <initializer_list>
 #include <iostream>
 #include <memory>
+#include <span>
 #include <stdexcept>
 #include <vector>
 
@@ -35,6 +37,42 @@ constexpr float dt = .03125F;
 void require(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
+}
+void provenance() {
+    const std::array points{NavigationTimedPoint{{0, 0, 0}, 0},
+                            NavigationTimedPoint{{1, 0, 0}, 1},
+                            NavigationTimedPoint{{2, 0, 0}, 2},
+                            NavigationTimedPoint{{2, 0, 0}, 3}};
+    const std::array stamps{TrajectoryConstraintStamp{navigation_domains::ground, 11, 1},
+                            TrajectoryConstraintStamp{navigation_domains::volume, 22, 2},
+                            TrajectoryConstraintStamp{navigation_domains::volume, 22, 2}};
+    NavigationQueryCallbacks policy;
+    policy.traversalCost([](const auto& context) {
+        const bool first = context.from.x < 1;
+        require(context.source == (first ? 11U : 22U) && context.revision == (first ? 1U : 2U)
+                    && context.domain
+                           == (first ? navigation_domains::ground : navigation_domains::volume),
+                "edge keeps its actual source, revision and domain");
+        return 1.F;
+    });
+    double seconds{};
+    require(motion_detail::scoreTrafficSchedule({points, {}, 1, {}, stamps}, policy, {}, seconds)
+                    == PathStatus::success
+                && seconds == 5,
+            "composite provenance and arrival cost");
+    const std::array delayed{NavigationTimedPoint{{0, 0, 0}, 0},
+                             NavigationTimedPoint{{0, 0, 0}, 2},
+                             NavigationTimedPoint{{1, 0, 0}, 3},
+                             NavigationTimedPoint{{2, 0, 0}, 4},
+                             NavigationTimedPoint{{2, 0, 0}, 5}};
+    require(motion_detail::scoreTrafficSchedule({delayed, {}, 1, {}, stamps}, policy, {}, seconds)
+                    == PathStatus::success
+                && seconds == 8,
+            "departure delay inherits first provenance");
+    require(motion_detail::scoreTrafficSchedule(
+                {points, {}, 1, {}, std::span(stamps).first(1)}, policy, {}, seconds)
+                == PathStatus::invalidRequest,
+            "truncated provenance refused");
 }
 MovementController controller(const std::shared_ptr<const TrajectoryConstraint>& constraint,
                               std::initializer_list<Vec3> points) {
@@ -272,6 +310,7 @@ void engineScenario(bool reverse) {
 } // namespace
 int main() {
     try {
+        provenance();
         scenario(false);
         scenario(true);
         waiting();

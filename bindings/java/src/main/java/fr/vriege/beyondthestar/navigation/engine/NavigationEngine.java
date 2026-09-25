@@ -1041,10 +1041,13 @@ public final class NavigationEngine extends NativeResource {
                         nativeFunctions(),
                         engine,
                         source,
-                        recoveryObservations(arena, group),
+                        recoveryObservations(arena, group, true),
                         group.size(),
                         traffic,
-                        recovery);
+                        recovery,
+                        group.stream()
+                                .map(NavigationReservationObservation::actionPrediction)
+                                .toList());
             }
         });
     }
@@ -1078,14 +1081,7 @@ public final class NavigationEngine extends NativeResource {
     }
 
     private NativeReservationRecovery.Observations recoveryObservations(
-            Arena arena, List<NavigationReservationObservation> group) {
-        return recoveryObservations(arena, group, false);
-    }
-
-    private NativeReservationRecovery.Observations recoveryObservations(
             Arena arena, List<NavigationReservationObservation> group, boolean playback) {
-        if (!playback && group.stream().anyMatch(item -> item.actionPrediction() != null))
-            throw new UnsupportedOperationException("action predictions are not yet supported by traffic arbitration");
         boolean models = playback || group.stream().anyMatch(item -> item.model() != null);
         long stride =
                 models ? NativeAbi.ReservationModelObservation.SIZE : NativeAbi.ReservationRecoveryObservation.SIZE;

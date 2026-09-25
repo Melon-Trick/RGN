@@ -21,6 +21,12 @@ PathStatus motion_detail::scoreTrafficSchedule(const TrafficScheduleView& schedu
     const auto points = schedule.points;
     if (points.size() < 2 || !std::isfinite(schedule.maximumSpeed) || schedule.maximumSpeed <= 0)
         return PathStatus::invalidRequest;
+    const auto stamps = schedule.stamps;
+    const std::size_t extra = stamps.empty() ? 0 : points.size() - 1 - stamps.size();
+    if (!stamps.empty()
+        && (stamps.size() > points.size() - 1 || extra > 1
+            || (extra && points[0].position != points[1].position)))
+        return PathStatus::invalidRequest;
     seconds = points[points.size() - 2].seconds - points.front().seconds;
     QueryPolicyContext context;
     context.domain = schedule.stamp.domain;
@@ -31,6 +37,14 @@ PathStatus motion_detail::scoreTrafficSchedule(const TrafficScheduleView& schedu
         const auto status = query_detail::interruptionStatus(control);
         if (status != PathStatus::success)
             return status;
+        if (!stamps.empty()) {
+            const auto& stamp = stamps[i > extra ? i - 1 - extra : 0];
+            if (!stamp.domain.valid())
+                return PathStatus::invalidRequest;
+            context.domain = stamp.domain;
+            context.source = stamp.source;
+            context.revision = stamp.revision;
+        }
         context.from = points[i - 1].position - schedule.centerOffset;
         context.to = points[i].position - schedule.centerOffset;
         const float cost = traffic.evaluate(context);
@@ -107,7 +121,10 @@ NavigationTrafficResult compareTrafficRoutes(const MovementController& current,
         if (result.status != PathStatus::success || schedule.points.empty())
             return false;
         result.status = motion_detail::scoreTrafficSchedule(
-            {schedule.points, *stamp, controller.agent().maximumSpeed}, traffic, control, output);
+            {schedule.points, *stamp, controller.agent().maximumSpeed, {}, {}},
+            traffic,
+            control,
+            output);
         return result.status == PathStatus::success;
     };
     if (!score(current, result.currentSeconds) || !score(candidate, result.candidateSeconds))

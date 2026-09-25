@@ -82,7 +82,10 @@ NavigationReservedTrafficResult NavigationEngine::reconsiderReservations(
                 std::make_shared<planning_detail::TrafficQueryPolicy>(
                     capture, query.pathfinding.policies.generic);
             const auto* destination = runtime.destinations.current();
-            queries.push_back({{binding->serviceAgent, observation.state(), observation.dynamics},
+            queries.push_back({{binding->serviceAgent,
+                                observation.state(),
+                                observation.dynamics,
+                                observation.actionPrediction},
                                destination ? std::optional<Vec3>{*destination} : std::nullopt,
                                std::move(query)});
             bindings.push_back(*binding);

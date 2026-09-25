@@ -161,6 +161,15 @@ struct NavigationService::Implementation {
 
     /// Capture either the live cursor or an uncommitted candidate route. Candidate controllers
     /// start on their first segment; no live action, route or reservation is changed.
+    /// Shared isolated playback with optional per-edge query provenance for traffic scoring.
+    [[nodiscard]] static NavigationMotionSchedule
+    forecastPlayback(const NavigationService& source,
+                     NavigationAgentHandle handle,
+                     const MovementState& initial,
+                     const NavigationMotionScheduleSettings& settings,
+                     const NavigationActionPredictor& actions,
+                     std::vector<TrajectoryConstraintStamp>* stamps = nullptr);
+
     [[nodiscard]] std::unique_ptr<NavigationService>
     snapshotPlayback(NavigationAgentHandle handle,
                      const MultiDomainPathResult* route = nullptr,

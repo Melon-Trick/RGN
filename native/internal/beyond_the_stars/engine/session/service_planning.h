@@ -3,6 +3,7 @@
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/motion/control/navigation_reserved_traffic.h>
 #include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
+#include <beyond_the_stars/motion/control/traffic_forecast.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_formation.h>
@@ -52,7 +53,9 @@ struct ServicePlanning {
         std::span<const NavigationReservationRecoveryAgent> current,
         std::span<const NavigationReservationRecoveryAgent> candidate,
         const std::function<PathStatus()>& validate,
-        const std::function<PathStatus()>& interrupt)>;
+        const std::function<PathStatus()>& interrupt,
+        std::span<const motion_detail::TrafficForecast> currentForecasts,
+        std::span<const motion_detail::TrafficForecast> candidateForecasts)>;
     [[nodiscard]] static NavigationReservedTrafficResult
     reconsiderReservations(NavigationService& service,
                            NavigationReservations& table,

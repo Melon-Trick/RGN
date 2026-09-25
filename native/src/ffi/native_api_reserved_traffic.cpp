@@ -1,3 +1,4 @@
+#include <beyond_the_stars/ffi/native_action_prediction.h>
 #include <beyond_the_stars/ffi/native_api_coordination_internal.h> // IWYU pragma: keep -- complete BtsReservations handle.
 #include <beyond_the_stars/ffi/native_api_reservation_shared.h>
 #include <beyond_the_stars/ffi/native_api_traffic_shared.h>
@@ -10,7 +11,6 @@
 
 using namespace beyond_the_stars::ffi_detail;
 
-
 namespace {
 template <class Observation>
 BtsNavigationStatus BTS_NATIVE_CALL
@@ -22,11 +22,14 @@ modelAdapter_reconsider_reservations(BtsNavigationEngine* engine,
                                      const BtsReservationRecoverySettings* recovery,
                                      BtsReservationRecoveryBuffer* current,
                                      BtsReservationRecoveryBuffer* candidate,
-                                     BtsTrafficInfo* info) {
+                                     BtsTrafficInfo* info,
+                                     const BtsActionPredictionCallback* predictors = nullptr,
+                                     void* const* contexts = nullptr) {
     const auto config = recoverySettings(recovery);
     const auto routing = trafficSettings(traffic);
     if (!engine || !engine->value || !table || !table->value || !observations || !count || !config
         || !routing || count > config->maximumAgents
+        || ((predictors == nullptr) != (contexts == nullptr))
         || !validStructure(info, sizeof(BtsTrafficInfo)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reserved traffic input");
     for (const auto* buffer : {current, candidate}) {
@@ -35,9 +38,12 @@ modelAdapter_reconsider_reservations(BtsNavigationEngine* engine,
             return status;
     }
     return protect([&]() -> BtsNavigationStatus {
-        const auto group = recoveryObservations(observations, static_cast<std::size_t>(count));
+        auto group = recoveryObservations(observations, static_cast<std::size_t>(count));
         if (!group)
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reserved traffic observations");
+        if (predictors)
+            for (std::size_t i = 0; i < count; ++i)
+                (*group)[i].actionPrediction = actionPredictor(predictors[i], contexts[i]);
         const auto result =
             engine->value->reconsiderReservations(*table->value, *group, *routing, *config);
         copyRecovery(result.current, *current);
@@ -73,4 +79,29 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_model_reconsider_reser
     BtsTrafficInfo* info) {
     return modelAdapter_reconsider_reservations(
         engine, table, observations, count, traffic, recovery, current, candidate, info);
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_traffic_playback(BtsNavigationEngine* engine,
+                                       BtsReservations* table,
+                                       const BtsReservationModelObservation* observations,
+                                       uint64_t count,
+                                       const BtsActionPredictionCallback* predictors,
+                                       void* const* contexts,
+                                       const BtsTrafficSettings* traffic,
+                                       const BtsReservationRecoverySettings* recovery,
+                                       BtsReservationRecoveryBuffer* current,
+                                       BtsReservationRecoveryBuffer* candidate,
+                                       BtsTrafficInfo* info) {
+    return modelAdapter_reconsider_reservations(engine,
+                                                table,
+                                                observations,
+                                                count,
+                                                traffic,
+                                                recovery,
+                                                current,
+                                                candidate,
+                                                info,
+                                                predictors,
+                                                contexts);
 }

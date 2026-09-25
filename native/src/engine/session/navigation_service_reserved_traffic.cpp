@@ -12,6 +12,7 @@
 #include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
 #include "beyond_the_stars/motion/control/navigation_reserved_traffic.h"
 #include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
+#include "beyond_the_stars/motion/control/traffic_forecast.h"
 #include "beyond_the_stars/planning/coordination/navigation_reservations.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "beyond_the_stars/planning/core/navigation_query_policy.h"
@@ -49,7 +50,9 @@ NavigationReservedTrafficResult ServicePlanning::reconsiderReservations(
         [&](const auto& current,
             const auto& candidate,
             const auto& validate,
-            const auto& interrupt) {
+            const auto& interrupt,
+            const auto& currentForecasts,
+            const auto& candidateForecasts) {
             std::vector<NavigationReservedTrafficAgent> group;
             group.reserve(candidate.size());
             for (std::size_t i = 0; i < candidate.size(); ++i)
@@ -58,7 +61,14 @@ NavigationReservedTrafficResult ServicePlanning::reconsiderReservations(
                                  candidate[i].execution,
                                  candidate[i].observed,
                                  candidate[i].dynamics});
-            result = compareReservedTraffic(table, group, *traffic, settings, recovery, control);
+            result = motion_detail::compareReservedTrafficChecked(table,
+                                                                  group,
+                                                                  *traffic,
+                                                                  settings,
+                                                                  recovery,
+                                                                  control,
+                                                                  currentForecasts,
+                                                                  candidateForecasts);
             compared = true;
             ReservationAdmission admission{std::move(result.candidate), false};
             if (result.traffic.decision != NavigationTrafficDecision::replaced)

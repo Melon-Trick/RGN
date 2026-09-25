@@ -5,6 +5,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -15,6 +16,7 @@
 #include "beyond_the_stars/motion/control/navigation_motion_schedule.h"
 #include "beyond_the_stars/planning/coordination/navigation_reservations.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
 
 namespace beyond_the_stars {
 NavigationMotionSchedule
@@ -28,12 +30,24 @@ NavigationService::playbackSchedule(NavigationAgentHandle handle,
                                     const MovementState& initial,
                                     const NavigationMotionScheduleSettings& settings,
                                     const NavigationActionPredictor& actions) const {
+    return Implementation::forecastPlayback(*this, handle, initial, settings, actions);
+}
+NavigationMotionSchedule NavigationService::Implementation::forecastPlayback(
+    const NavigationService& source,
+    NavigationAgentHandle handle,
+    const MovementState& initial,
+    const NavigationMotionScheduleSettings& settings,
+    const NavigationActionPredictor& actions,
+    std::vector<TrajectoryConstraintStamp>* stamps) {
+    if (stamps)
+        stamps->clear();
+    std::vector<TrajectoryConstraintStamp> provenance;
     NavigationMotionSchedule result;
     if (!initial.valid() || !settings.valid())
         return result;
     if (settings.braking)
-        return reservationTrajectory(handle, initial, settings);
-    auto copy = snapshotPlayback(handle);
+        return source.reservationTrajectory(handle, initial, settings);
+    auto copy = source.snapshotPlayback(handle);
     if (!copy)
         return result;
     const auto plan = copy->motionPlan(handle);
@@ -45,6 +59,10 @@ NavigationService::playbackSchedule(NavigationAgentHandle handle,
     if (!points.front().position.finite())
         return result;
     for (std::size_t i = 0; i < settings.maximumSteps; ++i) {
+        const auto leaf = stamps ? plan->segment(copy->status(handle).segmentIndex) : std::nullopt;
+        const auto stamp = leaf ? leaf->constraintStamp() : std::nullopt;
+        if (stamps && !stamp)
+            return result;
         NavigationServiceOutput frame;
         auto next = state;
         if (const auto pending = copy->pendingAction(handle)) {
@@ -110,10 +128,17 @@ NavigationService::playbackSchedule(NavigationAgentHandle handle,
             || !(state.position + settings.centerOffset).finite())
             return result;
         points.push_back({state.position + settings.centerOffset, seconds});
+        if (stamps)
+            provenance.push_back(*stamp);
         if (frame.state == NavigationServiceState::succeeded) {
             if (state.velocity != Vec3{} || state.acceleration != Vec3{}
                 || !motion_detail::appendScheduleHold(points, settings.goalHoldSeconds))
                 return result;
+            if (stamps) {
+                if (settings.goalHoldSeconds > 0)
+                    provenance.push_back(*stamp);
+                *stamps = std::move(provenance);
+            }
             result.status = PathStatus::success;
             result.terminal = state;
             result.points = std::move(points);

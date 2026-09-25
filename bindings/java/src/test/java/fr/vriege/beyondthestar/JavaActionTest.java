@@ -3,6 +3,8 @@ package fr.vriege.beyondthestar;
 import fr.vriege.beyondthestar.geometry.NavigationTransform;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.NavigationDomains;
+import fr.vriege.beyondthestar.navigation.coordination.CongestionScope;
 import fr.vriege.beyondthestar.navigation.coordination.FormationShape;
 import fr.vriege.beyondthestar.navigation.coordination.FormationSlot;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
@@ -12,6 +14,7 @@ import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgentState;
 import fr.vriege.beyondthestar.navigation.engine.NavigationReservationObservation;
+import fr.vriege.beyondthestar.navigation.engine.TrafficDecision;
 import fr.vriege.beyondthestar.navigation.engine.actions.ActionPrediction;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
@@ -21,6 +24,7 @@ import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.movement.MovementSupport;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.util.List;
@@ -93,6 +97,20 @@ final class JavaActionTest {
                         "formation preserves callback exception");
             }
             require(agent.status().requestId() == before, "refused formation keeps live request");
+            try (var traffic = sdk.congestion(c -> c.scope(CongestionScope.WORLD))) {
+                traffic.advance(new TrajectoryConstraintStamp(NavigationDomains.VOLUME, 91, 1), 0);
+                engine.congestion(traffic);
+                var comparison = engine.reconsiderReservations(
+                        table,
+                        List.of(member),
+                        c -> c.maximumForecastSteps(4096).forecastTimeStep(.03125F),
+                        c -> c.steps(4096).step(.03125F));
+                require(
+                        comparison.traffic().status() == PathResultStatus.SUCCESS
+                                && comparison.traffic().decision() == TrafficDecision.RETAINED,
+                        "Java action traffic comparison retains equal executable futures");
+                engine.congestion(null);
+            }
             agent.withoutReservations();
         }
         Vec3 position = start;

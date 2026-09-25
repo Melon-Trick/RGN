@@ -74,6 +74,7 @@ beyond_the_stars_native_test(beyond-the-stars.traffic-collection traffic_collect
 beyond_the_stars_native_test(beyond-the-stars.traffic-arbitration traffic_arbitration_tests.cpp
     "${PROJECT_BINARY_DIR}/traffic-arbitration.csv")
 beyond_the_stars_native_test(beyond-the-stars.reserved-traffic reserved_traffic_tests.cpp)
+target_include_directories(beyond-the-stars.reserved-traffic PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.reservation-batch reservation_batch_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.driven-motion driven_motion_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.engine-driven engine_driven_tests.cpp)

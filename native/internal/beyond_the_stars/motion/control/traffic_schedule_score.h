@@ -11,6 +11,9 @@ struct TrafficScheduleView {
     TrajectoryConstraintStamp stamp;
     float maximumSpeed{};
     Vec3 centerOffset{};
+    /// Optional provenance per original edge, including the terminal hold. The scheduler may
+    /// prepend exactly one stationary departure edge; that edge inherits the first stamp.
+    std::span<const TrajectoryConstraintStamp> stamps;
 };
 /// The final knot holds the arrived body; its penultimate knot is physical arrival.
 /// Departure waits count toward duration, while the terminal occupancy hold does not.

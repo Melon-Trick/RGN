@@ -1622,7 +1622,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 107;
+    private static final int REQUIRED_ABI_MINOR = 108;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1806,6 +1806,7 @@ public final class NativeFunctions {
     private final MethodHandle engineCancel;
     private final MethodHandle engineUpdate;
     private final MethodHandle engineUpdateAction;
+    private final MethodHandle engineTrafficPlayback;
     private final MethodHandle engineFormationPlayback;
     private final MethodHandle engineReplanPlayback;
     private final MethodHandle engineRecoverPlayback;
@@ -2692,6 +2693,13 @@ public final class NativeFunctions {
                 bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_CUSTOM, ofInt(ADDRESS, ADDRESS));
         engineCapturePlayback =
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_CAPTURE_PLAYBACK, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineTrafficPlayback = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_TRAFFIC_PLAYBACK,
+                ofInt(
+                        ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS,
+                        ADDRESS));
         engineFormationPlayback = bind(
                 linker,
                 dispatch,
@@ -4068,6 +4076,33 @@ public final class NativeFunctions {
     public MemorySegment engineCapturePlayback(MemorySegment engine, MemorySegment agent, Arena arena) {
         return NativeCallbackOwner.invoke(
                 () -> outputHandle(engineCapturePlayback, "navigation playback", arena, engine, agent));
+    }
+
+    public void engineTrafficPlayback(
+            MemorySegment engine,
+            MemorySegment table,
+            MemorySegment observations,
+            long count,
+            MemorySegment predictors,
+            MemorySegment contexts,
+            MemorySegment traffic,
+            MemorySegment recovery,
+            MemorySegment current,
+            MemorySegment candidate,
+            MemorySegment info) {
+        check(intCall(
+                engineTrafficPlayback,
+                engine,
+                table,
+                observations,
+                count,
+                predictors,
+                contexts,
+                traffic,
+                recovery,
+                current,
+                candidate,
+                info));
     }
 
     public void engineFormationPlayback(

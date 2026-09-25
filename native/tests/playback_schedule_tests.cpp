@@ -1,5 +1,8 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_playback.h>
+#include <beyond_the_stars/motion/control/navigation_reserved_traffic.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
 #include <array>
@@ -21,6 +24,7 @@
 #include "beyond_the_stars/motion/actions/navigation_action_system.h"
 #include "beyond_the_stars/motion/control/movement_controller.h"
 #include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
+#include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
 #include "beyond_the_stars/motion/models/navigation_support_state.h"
 #include "beyond_the_stars/navigation/foundation/navigation_action.h"
 #include "beyond_the_stars/navigation/foundation/navigation_transform.h"
@@ -69,6 +73,16 @@ void exercise(bool reverse, bool twoActions, const std::filesystem::path& output
                          })
                 .has_value(),
             "link");
+    require(engine
+                .connect(reverse ? right.region : left.region,
+                         reverse ? left.region : right.region,
+                         [&](auto& b) {
+                             b.at(reverse ? Vec3{7, 3.25F, 2} : Vec3{3, 3.25F, 2},
+                                  reverse ? Vec3{3, 3.25F, 2} : Vec3{7, 3.25F, 2})
+                                 .action(action);
+                         })
+                .has_value(),
+            "alternative action link");
     if (twoActions) {
         const auto third = engine.volume(
             TriangleSoup{}, {{12, 0, 0}, {16, 4, 4}}, [](auto& b) { b.voxelSize(.5F); });
@@ -100,7 +114,7 @@ void exercise(bool reverse, bool twoActions, const std::filesystem::path& output
         NavigationMotionScheduleSettings{}.step(.03125F).steps(2048).hold(2).offset({0, 0, .25F});
     require(playback->schedule(initial, settings).status == PathStatus::invalidRequest,
             "missing action physics refused");
-    const auto schedule = playback->schedule(initial, settings, predict);
+    auto schedule = playback->schedule(initial, settings, predict);
     require(schedule.status == PathStatus::success, "composite schedule succeeds");
     auto braking = settings;
     braking.brake();
@@ -200,6 +214,33 @@ void exercise(bool reverse, bool twoActions, const std::filesystem::path& output
         require(formed.admission.schedules[0].points[tick].position
                     == schedule.points[tick].position,
                 "formation uses exact same full-route prediction");
+    auto congestion = std::make_shared<NavigationCongestion>(
+        NavigationCongestionSettings{}.appliesTo(CongestionScope::world));
+    require(congestion->advance({navigation_domains::volume, 91, 1}, 0)
+                && engine.setCongestion(congestion),
+            "composite traffic capture");
+    if (twoActions)
+        require(congestion->observe(1, {{2.5F, 1.5F, 1}, {7.5F, 2.5F, 3}}, 100),
+                "pressure on lower action approach");
+    const auto compared = engine.reconsiderReservations(
+        *table,
+        observations,
+        NavigationTrafficSettings{}.prediction(settings.timeStep, settings.maximumSteps),
+        recoverySettings);
+    require(compared.traffic.status == PathStatus::success
+                && compared.traffic.decision
+                       == (twoActions ? NavigationTrafficDecision::replaced
+                                      : NavigationTrafficDecision::retained)
+                && compared.current.schedules.size() == 1
+                && compared.candidate.schedules.size() == 1,
+            "composite traffic retains equal routes and replaces congested alternatives");
+    require(compared.current.schedules[0].points.size() == schedule.points.size(),
+            "traffic accounts for the complete action route");
+    if (twoActions) {
+        require(compared.traffic.candidateSeconds < compared.traffic.currentSeconds,
+                "replacement improves physical traffic score");
+        schedule = compared.candidate.schedules[0];
+    }
     auto state = initial;
     std::vector<Vec3> observedPositions{initial.position + settings.centerOffset};
     bool acknowledgement{};
