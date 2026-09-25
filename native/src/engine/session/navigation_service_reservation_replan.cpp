@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <functional>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <span>
 #include <utility>
@@ -46,12 +47,14 @@ ServicePlanning::replanReservations(NavigationService& service,
         NavigationService::Implementation::Agent* agent{};
         Work work;
         std::optional<MovementController> controller;
+        std::unique_ptr<NavigationService> playback;
         bool newRequest{};
     };
     std::vector<Replacement> replacements;
     replacements.reserve(requests.size());
     std::vector<NavigationReservationRecoveryAgent> group;
     group.reserve(requests.size());
+    std::vector<motion_detail::RecoveryForecast> forecasts(requests.size());
     auto nextRequest = implementation->nextRequest;
     for (std::size_t i = 0; i < requests.size(); ++i) {
         result.failedAgent = i;
@@ -59,6 +62,7 @@ ServicePlanning::replanReservations(NavigationService& service,
         auto* agent = implementation->resolve(request.observation.agent);
         if (!agent || !agent->reservationExecution || agent->observation.noLocomotion
             || agent->actionExecution || agent->planningCancellation || !request.settings.valid()
+            || (request.observation.dynamics && request.observation.actionPrediction)
             || !request.observation.valid()
             || (request.destination && !request.destination->finite()))
             return result;
@@ -104,11 +108,36 @@ ServicePlanning::replanReservations(NavigationService& service,
                 refused(PathStatus::budgetExceeded);
                 return result;
             }
-            if (!work.plan || work.plan->segmentCount() != 1 || work.plan->departure(0))
+            if (!work.plan)
                 return result;
-            replacement.controller.emplace(agent->profile, agent->controllerSettings);
-            if (!replacement.controller->setMotionPlan(*work.plan))
-                return result;
+            const bool composite = work.plan->segmentCount() != 1 || work.plan->departure(0);
+            if (composite) {
+                if (settings.braking || request.observation.dynamics || admission)
+                    return result;
+                replacement.playback = implementation->snapshotPlayback(
+                    request.observation.agent, &work.route, &*work.plan, work.request);
+                if (!replacement.playback)
+                    return result;
+                replacement.controller = snapshotMotionController(
+                    replacement.playback->implementation_->resolve(request.observation.agent)
+                        ->controller);
+                if (!replacement.controller)
+                    return result;
+                forecasts[i] = {[&,
+                                 i,
+                                 handle = request.observation.agent,
+                                 observed = request.observation.observed,
+                                 predict = request.observation.actionPrediction](
+                                    const NavigationMotionScheduleSettings& preview) {
+                                    return replacements[i].playback->playbackSchedule(
+                                        handle, observed, preview, predict);
+                                },
+                                true};
+            } else {
+                replacement.controller.emplace(agent->profile, agent->controllerSettings);
+                if (!replacement.controller->setMotionPlan(*work.plan))
+                    return result;
+            }
         }
         replacements.push_back(std::move(replacement));
         const auto& prepared = replacements.back();
@@ -170,7 +199,7 @@ ServicePlanning::replanReservations(NavigationService& service,
             return result;
     } else {
         result = motion_detail::recoverMotionReservationsChecked(
-            table, group, settings, validate, admissionControl);
+            table, group, settings, validate, admissionControl, forecasts);
     }
     if (invalidAgent != std::numeric_limits<std::size_t>::max())
         result.failedAgent = invalidAgent;
@@ -181,7 +210,7 @@ ServicePlanning::replanReservations(NavigationService& service,
         if (prepared.controller) {
             if (prepared.newRequest)
                 agent.request = prepared.work.request;
-            beyond_the_stars::NavigationService::Implementation::installContinuousRoute(
+            beyond_the_stars::NavigationService::Implementation::installPreparedRoute(
                 agent,
                 std::move(*prepared.controller),
                 std::move(prepared.work.route),

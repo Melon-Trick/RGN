@@ -55,8 +55,6 @@ NavigationReservationRecovery reconcileReservations(
         requests.reserve(observations.size());
     for (std::size_t i = 0; i < observations.size(); ++i) {
         result.failedAgent = i;
-        if (replan && observations[i].actionPrediction)
-            return result;
         const auto binding = implementation_->agents.resolve(observations[i].agent);
         if (!binding || !binding->runtime)
             return result;

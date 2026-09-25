@@ -503,3 +503,4 @@ bts_navigation_domain_routes_info
 bts_navigation_engine_set_domain_routes
 bts_navigation_playback_schedule
 bts_navigation_engine_recover_playback
+bts_navigation_engine_replan_playback

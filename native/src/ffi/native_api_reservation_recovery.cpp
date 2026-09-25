@@ -38,10 +38,13 @@ BtsNavigationStatus reconcileReservations(bool replan,
                                           uint64_t pointCapacity,
                                           BtsReservationRecoveryInfo* info,
                                           const BtsVec3* destinations = nullptr,
-                                          const FormationInput* formation = nullptr) {
+                                          const FormationInput* formation = nullptr,
+                                          const BtsActionPredictionCallback* predictors = nullptr,
+                                          void* const* contexts = nullptr) {
     const auto configuration = recoverySettings(settings);
     if (!engine || !engine->value || !table || !table->value || !observations || !count
-        || !configuration || count > configuration->maximumAgents)
+        || !configuration || count > configuration->maximumAgents
+        || ((predictors == nullptr) != (contexts == nullptr)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reservation recovery input");
     BtsReservationRecoveryBuffer buffer = BTS_RESERVATION_RECOVERY_BUFFER_INIT;
     buffer.schedules = schedules;
@@ -54,9 +57,12 @@ BtsNavigationStatus reconcileReservations(bool replan,
         return storage;
     return protect([&]() -> BtsNavigationStatus {
         const auto& config = *configuration;
-        const auto group = recoveryObservations(observations, static_cast<std::size_t>(count));
+        auto group = recoveryObservations(observations, static_cast<std::size_t>(count));
         if (!group)
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid recovery movement observation");
+        if (predictors)
+            for (std::size_t i = 0; i < count; ++i)
+                (*group)[i].actionPrediction = actionPredictor(predictors[i], contexts[i]);
         const auto& converted = *group;
         std::vector<Vec3> goals;
         if (destinations) {
@@ -428,6 +434,36 @@ bts_navigation_engine_model_navigate_formation(BtsNavigationEngine* engine,
                                            info);
 }
 
+namespace {
+BtsNavigationStatus playbackReservations(bool replan,
+                                         BtsNavigationEngine* engine,
+                                         BtsReservations* table,
+                                         const BtsReservationModelObservation* observations,
+                                         uint64_t count,
+                                         const BtsActionPredictionCallback* predictors,
+                                         void* const* contexts,
+                                         const BtsVec3* goals,
+                                         const BtsReservationRecoverySettings* settings,
+                                         BtsReservationRecoveryBuffer* output) {
+    if (!validStructure(output, sizeof(BtsReservationRecoveryBuffer)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid playback recovery output");
+    return reconcileReservations(replan,
+                                 engine,
+                                 table,
+                                 observations,
+                                 count,
+                                 settings,
+                                 output->schedules,
+                                 output->schedule_capacity,
+                                 output->points,
+                                 output->point_capacity,
+                                 output->info,
+                                 goals,
+                                 nullptr,
+                                 predictors,
+                                 contexts);
+}
+} // namespace
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_recover_playback(BtsNavigationEngine* engine,
                                        BtsReservations* table,
@@ -437,24 +473,27 @@ bts_navigation_engine_recover_playback(BtsNavigationEngine* engine,
                                        void* const* contexts,
                                        const BtsReservationRecoverySettings* settings,
                                        BtsReservationRecoveryBuffer* output) {
-    const auto configuration = recoverySettings(settings);
-    if (!engine || !engine->value || !table || !table->value || !observations || !count
-        || !configuration || count > configuration->maximumAgents
-        || ((predictors == nullptr) != (contexts == nullptr)))
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid playback recovery input");
-    const auto storage = recoveryBufferStatus(output, count, configuration->maximumPoints);
-    if (storage != BTS_NAVIGATION_SUCCESS)
-        return storage;
-    return protect([&]() -> BtsNavigationStatus {
-        auto group = recoveryObservations(observations, static_cast<std::size_t>(count));
-        if (!group)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid recovery observation");
-        if (predictors)
-            for (std::size_t i = 0; i < count; ++i)
-                (*group)[i].actionPrediction = actionPredictor(predictors[i], contexts[i]);
-        const auto result =
-            engine->value->recoverReservations(*table->value, *group, *configuration);
-        copyRecovery(result, *output);
-        return BTS_NAVIGATION_SUCCESS;
-    });
+    return playbackReservations(
+        false, engine, table, observations, count, predictors, contexts, nullptr, settings, output);
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_replan_playback(BtsNavigationEngine* engine,
+                                      BtsReservations* table,
+                                      const BtsReservationModelObservation* observations,
+                                      uint64_t count,
+                                      const BtsActionPredictionCallback* predictors,
+                                      void* const* contexts,
+                                      const BtsVec3* destinations,
+                                      const BtsReservationRecoverySettings* settings,
+                                      BtsReservationRecoveryBuffer* output) {
+    return playbackReservations(true,
+                                engine,
+                                table,
+                                observations,
+                                count,
+                                predictors,
+                                contexts,
+                                destinations,
+                                settings,
+                                output);
 }

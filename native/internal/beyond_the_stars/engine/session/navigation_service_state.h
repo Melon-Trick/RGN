@@ -131,10 +131,10 @@ struct NavigationService::Implementation {
     }
 
     /// Publication after candidate validation/admission. Preserve request identity and host state.
-    static void installContinuousRoute(Agent& agent,
-                                       MovementController controller,
-                                       MultiDomainPathResult route,
-                                       std::optional<MotionPlan> plan) noexcept {
+    static void installPreparedRoute(Agent& agent,
+                                     MovementController controller,
+                                     MultiDomainPathResult route,
+                                     std::optional<MotionPlan> plan) noexcept {
         static_assert(std::is_nothrow_move_assignable_v<MovementController>);
         static_assert(std::is_nothrow_move_assignable_v<MultiDomainPathResult>);
         static_assert(std::is_nothrow_move_assignable_v<std::optional<MotionPlan>>);
@@ -158,6 +158,14 @@ struct NavigationService::Implementation {
         agent.state = NavigationServiceState::followingPath;
         return true;
     }
+
+    /// Capture either the live cursor or an uncommitted candidate route. Candidate controllers
+    /// start on their first segment; no live action, route or reservation is changed.
+    [[nodiscard]] std::unique_ptr<NavigationService>
+    snapshotPlayback(NavigationAgentHandle handle,
+                     const MultiDomainPathResult* route = nullptr,
+                     const MotionPlan* plan = nullptr,
+                     NavigationMoveRequestId request = 0) const;
 
     // Only not-yet-consumed provider ranges matter. An action already handed to the host keeps
     // its request/execution identity; this guard runs before walking or after action completion.

@@ -166,6 +166,14 @@ void exercise(bool reverse, bool twoActions, const std::filesystem::path& output
     for (std::size_t tick = 0; tick < schedule.points.size(); ++tick)
         require(prepared.schedules[0].points[tick].position == schedule.points[tick].position,
                 "recovery shares the exact full playback forecast");
+    const auto replanned = engine.replanReservations(*table, observations, recoverySettings);
+    require(replanned.status == PathStatus::success && replanned.schedules.size() == 1,
+            "Engine replans uncommitted action route");
+    require(replanned.schedules[0].points.size() == schedule.points.size(),
+            "replan timeline length");
+    for (std::size_t tick = 0; tick < schedule.points.size(); ++tick)
+        require(replanned.schedules[0].points[tick].position == schedule.points[tick].position,
+                "candidate playback matches installed route exactly");
     auto state = initial;
     std::vector<Vec3> observedPositions{initial.position + settings.centerOffset};
     bool acknowledgement{};
@@ -202,6 +210,9 @@ void exercise(bool reverse, bool twoActions, const std::filesystem::path& output
                         "recovery observation clock");
                 observations[0].observed = state;
                 const auto before = engine.pendingAction(*agent);
+                require(engine.replanReservations(*table, observations, recoverySettings).status
+                            == PathStatus::invalidRequest,
+                        "engaged action cannot be replaced midair");
                 const auto recovered =
                     engine.recoverReservations(*table, observations, recoverySettings);
                 require(recovered.status == PathStatus::success, "Engine resumes an active action");
@@ -321,6 +332,10 @@ void groupAtomicity() {
     require(refused.status == PathStatus::invalidRequest && refused.failedAgent == 1,
             "second host refusal rejects whole group");
     unchanged();
+    require(engine.replanReservations(*table, observations, settings).status
+                == PathStatus::invalidRequest,
+            "missing second predictor rejects candidate group");
+    unchanged();
     observations[1].prediction(
         [](const auto&, const auto&, float) -> std::optional<NavigationActionPrediction> {
             throw std::runtime_error("group prediction sentinel");
@@ -334,12 +349,33 @@ void groupAtomicity() {
     }
     unchanged();
     observations[1].prediction(predict);
+    const auto replanned = engine.replanReservations(*table, observations, settings);
+    require(replanned.status == PathStatus::success,
+            "two composite candidate routes published together");
+    unchanged();
     auto quota = settings;
     quota.points(success.schedules[0].points.size() + 2);
     require(engine.recoverReservations(*table, observations, quota).status
                 == PathStatus::budgetExceeded,
             "second forecast shares group quota");
     unchanged();
+    const std::array goals{Vec3{8, 2, 2}, Vec3{8, 10, 2}};
+    const auto oldRequest = engine.status(observations[0].agent).request;
+    observations[1].prediction({});
+    require(engine.navigateReservations(*table, observations, goals, settings).status
+                == PathStatus::invalidRequest,
+            "new goals cannot publish a partially predictable group");
+    require(engine.status(observations[0].agent).request == oldRequest
+                && engine.status(observations[0].agent).destination == Vec3{9, 2, 2},
+            "failed new goals preserve request identities and destination queue");
+    unchanged();
+    observations[1].prediction(predict);
+    const auto redirected = engine.navigateReservations(*table, observations, goals, settings);
+    require(redirected.status == PathStatus::success, "new composite goals admitted atomically");
+    for (std::size_t i = 0; i < observations.size(); ++i)
+        require(engine.status(observations[i].agent).destination == goals[i], "new goal published");
+    require(engine.status(observations[0].agent).request != oldRequest,
+            "new request identity published");
     std::cout << "group: complete forecasts, second-agent refusal/exception/budget preserve both "
                  "routes\n";
 }

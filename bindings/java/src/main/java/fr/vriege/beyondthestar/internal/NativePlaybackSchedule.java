@@ -69,7 +69,9 @@ public final class NativePlaybackSchedule {
             MemorySegment table,
             MemorySegment observations,
             List<ActionPredictor> predictors,
-            ReservationRecoveryConfig config) {
+            ReservationRecoveryConfig config,
+            boolean replan,
+            MemorySegment goals) {
         var owners = new ArrayList<NativeCallbackOwner>();
         try (var arena = Arena.ofConfined()) {
             var callbacks = arena.allocate(ADDRESS, predictors.size());
@@ -84,15 +86,27 @@ public final class NativePlaybackSchedule {
             var buffers = NativeReservationRecovery.allocate(arena, predictors.size(), config);
             var output = NativeReservationRecovery.descriptor(arena, buffers, predictors.size());
             return NativeCallbackOwner.invokeChecked(() -> {
-                functions.engineRecoverPlayback(
-                        engine,
-                        table,
-                        observations,
-                        predictors.size(),
-                        callbacks,
-                        contexts,
-                        buffers.settings(),
-                        output);
+                if (replan)
+                    functions.engineReplanPlayback(
+                            engine,
+                            table,
+                            observations,
+                            predictors.size(),
+                            callbacks,
+                            contexts,
+                            goals,
+                            buffers.settings(),
+                            output);
+                else
+                    functions.engineRecoverPlayback(
+                            engine,
+                            table,
+                            observations,
+                            predictors.size(),
+                            callbacks,
+                            contexts,
+                            buffers.settings(),
+                            output);
                 return NativeReservationRecovery.read(buffers, predictors.size());
             });
         } finally {

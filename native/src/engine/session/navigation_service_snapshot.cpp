@@ -5,21 +5,40 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <utility>
+
+#include "beyond_the_stars/motion/actions/navigation_action_system.h"
+#include "beyond_the_stars/motion/trajectory/motion_plan.h"
+#include "beyond_the_stars/planning/core/navigation_domain_route.h"
 
 namespace beyond_the_stars {
 std::unique_ptr<NavigationService>
 NavigationService::snapshotPlayback(NavigationAgentHandle handle) const {
-    const auto* source = implementation_ ? implementation_->resolve(handle) : nullptr;
-    if (!source || !source->plan || source->observation.noLocomotion
-        || (source->state != NavigationServiceState::followingPath
-            && source->state != NavigationServiceState::executingTransition
-            && source->state != NavigationServiceState::succeeded)
-        || !implementation_->remainingRouteCurrent(*source, source->segmentIndex))
+    return implementation_ ? implementation_->snapshotPlayback(handle) : nullptr;
+}
+std::unique_ptr<NavigationService> NavigationService::Implementation::snapshotPlayback(
+    NavigationAgentHandle handle,
+    const MultiDomainPathResult* replacementRoute,
+    const MotionPlan* replacementPlan,
+    NavigationMoveRequestId replacementRequest) const {
+    const auto* source = resolve(handle);
+    const bool replacing = replacementRoute && replacementPlan;
+    if (!source || source->observation.noLocomotion)
         return {};
-    auto result = std::make_unique<NavigationService>(implementation_->settings);
+    if (replacing) {
+        if (source->actionExecution || !routeCurrent(*replacementRoute))
+            return {};
+    } else if (!source->plan
+               || (source->state != NavigationServiceState::followingPath
+                   && source->state != NavigationServiceState::executingTransition
+                   && source->state != NavigationServiceState::succeeded)
+               || !remainingRouteCurrent(*source, source->segmentIndex))
+        return {};
+    auto result = std::make_unique<NavigationService>(settings);
     auto& copy = *result->implementation_;
-    if (!implementation_->actions.snapshotExternalTo(copy.actions, source->actionExecution))
+    if (!actions.snapshotExternalTo(copy.actions,
+                                    replacing ? std::nullopt : source->actionExecution))
         return {};
     copy.playbackSnapshot = true;
     copy.agents.resize(static_cast<std::size_t>(handle.index()) + 1);
@@ -28,29 +47,38 @@ NavigationService::snapshotPlayback(NavigationAgentHandle handle) const {
     slot.value = foundation_detail::makeBudgetUnique<Implementation::Agent>(
         copy.agentMemory.get(), source->profile, source->controllerSettings, source->observation);
     auto& agent = *slot.value;
-    if (source->controller.motionPlan()) {
+    if (!replacing && source->controller.motionPlan()) {
         auto controller = snapshotMotionController(source->controller);
         if (!controller)
             return {};
         agent.controller = std::move(*controller);
     }
-    agent.observedProgress = source->observedProgress;
-    agent.arrivalTolerance = source->arrivalTolerance;
-    agent.observationSeconds = source->observationSeconds;
-    agent.observedEdge = source->observedEdge;
-    agent.replanRequired = source->replanRequired;
-    agent.state = source->state;
-    agent.request = source->request;
-    agent.destination = source->destination;
-    agent.pathStatus = source->pathStatus;
-    agent.route = source->route;
-    agent.plan = source->plan;
-    agent.segmentIndex = source->segmentIndex;
-    agent.actionExecution = source->actionExecution;
-    agent.message = source->message;
+    if (replacing) {
+        agent.route = *replacementRoute;
+        agent.plan = *replacementPlan;
+        agent.request = replacementRequest;
+        agent.pathStatus = agent.route.query.status;
+        if (!copy.activateSegment(agent, 0))
+            return {};
+    } else {
+        agent.observedProgress = source->observedProgress;
+        agent.arrivalTolerance = source->arrivalTolerance;
+        agent.observationSeconds = source->observationSeconds;
+        agent.observedEdge = source->observedEdge;
+        agent.replanRequired = source->replanRequired;
+        agent.state = source->state;
+        agent.request = source->request;
+        agent.destination = source->destination;
+        agent.pathStatus = source->pathStatus;
+        agent.route = source->route;
+        agent.plan = source->plan;
+        agent.segmentIndex = source->segmentIndex;
+        agent.actionExecution = source->actionExecution;
+        agent.message = source->message;
+    }
     copy.liveAgents = 1;
-    copy.nextRequest = implementation_->nextRequest;
-    for (const auto& segment : source->route.segments) {
+    copy.nextRequest = nextRequest;
+    for (const auto& segment : agent.route.segments) {
         auto provider = segment.providerSnapshot.lock();
         if (provider)
             copy.playbackProviders.push_back(std::move(provider));

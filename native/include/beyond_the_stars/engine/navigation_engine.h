@@ -330,7 +330,8 @@ public:
         const NavigationReservationRecoverySettings& settings = {});
     /// Recompute retained destinations/settings on current providers, then atomically admit
     /// routes, controllers and schedules from the observed group. A failure preserves all
-    /// previous routes and reservations. Actions, noLocomotion and pending async work refuse.
+    /// previous routes and reservations. Predicted external actions are supported before
+    /// engagement. Running actions, noLocomotion and pending async work refuse.
     /// The table's world frame/revision must remain current; serialize world edits with calls.
     [[nodiscard]] NavigationReservationRecovery replanReservations(
         NavigationReservations& table,

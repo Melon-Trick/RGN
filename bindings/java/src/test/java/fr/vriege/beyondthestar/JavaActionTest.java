@@ -36,6 +36,32 @@ final class JavaActionTest {
         engine.actions().register(target, identity, new NavigationActionPolicy(1, 3).withLandingSupport(true));
         rejected(() -> engine.actions().register(target, identity, NavigationActionPolicy.DEFAULT));
         require(agent.pendingAction().isEmpty(), "poll before action entry must be empty");
+        try (var table = sdk.reservations(c -> c.maximumPoints(8192))) {
+            require(table.advance(1, 0) == ReservationStatus.SUCCESS, "candidate clock");
+            agent.reservations(ReservationExecution.of(table, 1, 909).body(1, Vec3.ZERO));
+            var initial =
+                    new MovementState(start, Vec3.ZERO, Vec3.ZERO, Vec3.FORWARD, Vec3.UP, MovementSupport.SUPPORTED);
+            var member = new NavigationReservationObservation(agent, initial)
+                    .prediction((context, state, dt) -> new ActionPrediction(
+                            new MovementState(
+                                    context.traversal().landing(),
+                                    Vec3.ZERO,
+                                    Vec3.ZERO,
+                                    Vec3.FORWARD,
+                                    Vec3.UP,
+                                    MovementSupport.SUPPORTED),
+                            true));
+            var candidate = engine.replanReservations(table, List.of(member), c -> c.steps(4096));
+            require(candidate.status() == PathResultStatus.SUCCESS, "Java candidate action route admitted");
+            require(agent.pendingAction().isEmpty(), "candidate prediction never starts live action");
+            var goal = agent.status().destination();
+            require(
+                    engine.navigateReservations(table, List.of(member), List.of(goal), c -> c.steps(4096))
+                                    .status()
+                            == PathResultStatus.SUCCESS,
+                    "Java explicit destination array follows composite admission");
+            agent.withoutReservations();
+        }
         Vec3 position = start;
         PendingNavigationAction retained = null;
         for (int iteration = 0; iteration < 100; ++iteration) {
@@ -211,12 +237,11 @@ final class JavaActionTest {
                     require(
                             agent.pendingAction().orElseThrow().equals(unchanged),
                             "successful recovery preserves action clock");
-                    try {
-                        engine.replanReservations(table, List.of(recovery), c -> c.steps(4096));
-                        throw new AssertionError("action predictor silently dropped by replan");
-                    } catch (UnsupportedOperationException expected) {
-                        /* explicit unsupported capability */
-                    }
+                    require(
+                            engine.replanReservations(table, List.of(recovery), c -> c.steps(4096))
+                                            .status()
+                                    == PathResultStatus.INVALID_REQUEST,
+                            "running action cannot be replaced by replan");
                     agent.withoutReservations();
                 }
                 rejected(() -> engine.actions().unregister(target, identity));

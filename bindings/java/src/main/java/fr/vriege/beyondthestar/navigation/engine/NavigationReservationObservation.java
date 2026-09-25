@@ -53,7 +53,7 @@ public record NavigationReservationObservation(
         this(agent, observed, model, dynamics, config, null);
     }
     /** Attaches a pure action predictor for synchronous reservation recovery.
-     * Geometric replanning/formation calls do not support this extension yet.
+     * Recovery and replanning support this extension; an engaged action cannot be replaced.
      * @param value pure predictor, or null to detach
      * @return new immutable observation
      */

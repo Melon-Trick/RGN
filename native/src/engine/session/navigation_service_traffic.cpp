@@ -90,7 +90,7 @@ ServicePlanning::reconsiderTraffic(NavigationService& service,
         }
         // The Engine owner lock serializes mutations/cancellation. Commit owns no fallible copy
         // and keeps request identity, destination queue and observed momentum.
-        beyond_the_stars::NavigationService::Implementation::installContinuousRoute(
+        beyond_the_stars::NavigationService::Implementation::installPreparedRoute(
             *agent, std::move(candidate), std::move(work.route), std::move(work.plan));
     } catch (const std::bad_alloc&) {
         result.decision = NavigationTrafficDecision::failed;

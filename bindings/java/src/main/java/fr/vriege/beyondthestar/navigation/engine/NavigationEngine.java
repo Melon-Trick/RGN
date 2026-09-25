@@ -883,8 +883,9 @@ public final class NavigationEngine extends NativeResource {
     }
 
     /** Requeries retained destinations and request policies, then atomically replaces routes,
-     * controllers and schedules. Failure preserves the previous group. Requires continuous
-     * kinematic routes and serialized world edits, clock updates and observations.
+     * controllers and schedules. Failure preserves the previous group. Pure predictors on
+     * observations support external actions before engagement; running actions cannot be
+     * replaced. Serialize world edits, clock updates and observations.
      * @param table table attached to all observations
      * @param observations complete observed group
      * @param config bounded integration and storage options
@@ -1125,11 +1126,16 @@ public final class NavigationEngine extends NativeResource {
         if (!destinations.isEmpty() && destinations.size() != group.size())
             throw new IllegalArgumentException("one destination is required per observation");
         boolean playback = group.stream().anyMatch(item -> item.actionPrediction() != null);
-        if (playback && (replan || !destinations.isEmpty()))
-            throw new UnsupportedOperationException("action geometric replanning is unsupported");
         return withRecoveryGroup(table, group, (engine, source) -> {
             try (var arena = Arena.ofConfined()) {
                 var input = recoveryObservations(arena, group, playback);
+                var goals = MemorySegment.NULL;
+                if (!destinations.isEmpty()) {
+                    goals = arena.allocate(
+                            Math.multiplyExact((long) destinations.size(), NativeAbi.Size.VEC3), Float.BYTES);
+                    for (int i = 0; i < destinations.size(); ++i)
+                        NativeMemory.writeVec3(goals, (long) i * NativeAbi.Size.VEC3, destinations.get(i));
+                }
                 if (playback)
                     return NativePlaybackSchedule.recover(
                             nativeFunctions(),
@@ -1139,14 +1145,9 @@ public final class NavigationEngine extends NativeResource {
                             group.stream()
                                     .map(NavigationReservationObservation::actionPrediction)
                                     .toList(),
-                            config);
-                var goals = MemorySegment.NULL;
-                if (!destinations.isEmpty()) {
-                    goals = arena.allocate(
-                            Math.multiplyExact((long) destinations.size(), NativeAbi.Size.VEC3), Float.BYTES);
-                    for (int i = 0; i < destinations.size(); ++i)
-                        NativeMemory.writeVec3(goals, (long) i * NativeAbi.Size.VEC3, destinations.get(i));
-                }
+                            config,
+                            replan,
+                            goals);
                 return NativeReservationRecovery.recover(
                         nativeFunctions(), engine, source, input, group.size(), config, replan, goals);
             }
