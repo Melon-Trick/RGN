@@ -183,8 +183,17 @@ bool followsContinuousSnapshots() {
                           "look-ahead must cross a certified storage seam");
     }
     state.position = {7, 1, 0};
+    const auto braking = service.update(*agent, state, 0.05F);
+    ok &= require(braking.state == NavigationServiceState::followingPath && braking.movement.valid
+                      && !braking.movement.reachedPathEnd && braking.movement.desiredVelocity.x > 0
+                      && braking.movement.desiredAcceleration.x < 0,
+                  "the final destination must retain physical braking while the host is moving");
+    // This fixture supplies observations, not a physical integration. Report actual rest before
+    // expecting terminal success, just as it supplied each position across the storage seam.
+    state.velocity = {};
+    state.acceleration = {};
     ok &= require(service.update(*agent, state, 0.05F).state == NavigationServiceState::succeeded,
-                  "the actual destination must still terminate the route");
+                  "the actual destination must terminate once the observed body has stopped");
     return ok;
 }
 
