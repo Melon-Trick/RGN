@@ -217,3 +217,46 @@ Le tick suivant reprend le segment de locomotion. Les captures isolées et
 `publishPrepared` restent les briques de prévision et de reprise collective hôte.
 La reprise géométrique des actions et la composition automatique avec tous les
 modèles physiques restent ouvertes. [Preuves](../test/benchmarks/reports/engine-action-execution-20260925/README.md).
+
+## Prévision d'une route complète — ABI 1.104
+
+`NavigationPlayback.schedule` déroule maintenant la locomotion, les actions et
+leurs réceptions sur une seconde copie isolée. Son curseur source reste intact,
+y compris en cas d'erreur, de plafond ou d'exception du modèle hôte.
+
+```java
+try (var playback = agent.snapshotPlayback()) {
+    var forecast = playback.schedule(observed,
+        c -> c.start(tableSeconds).step(dt).steps(4096).hold(1),
+        (action, state, step) -> hostPhysics.predict(action, state, step));
+    // ActionPrediction contient l'observation suivante et le booléen complete.
+    // Vérifier forecast.status() avant de publier avec publishPrepared.
+}
+```
+
+C++ expose la même opération `playback->schedule(observed, configure, predictor)`
+et `NavigationActionPrediction`. C expose `bts_navigation_playback_schedule` avec
+un callback synchrone et un contexte emprunté. Le handle d'action reçu dans ce
+callback est seulement lisible pendant l'appel : ne pas le détruire. Java copie
+ses champs dans `ActionPredictionContext`, sans poignée d'acquittement réel.
+
+Le modèle prédit depuis **l'observation courante**, pas depuis un point de départ
+nominal auquel il téléporterait le corps. L'horloge fournie précède le tick ; le
+natif avance ensuite exactement une fois avec le même protocole `updateAction`
+que l'exécution réservée. `complete=true` est consommé au tick suivant, à pose
+inchangée, avec vérification du support requis et de la surface d'arrivée. Un
+acquittement déjà en attente ne rappelle pas le modèle de cette action.
+
+La locomotion utilise l'intégrateur cinématique natif et le support retenu ; le
+modèle hôte reste responsable de la physique, du contact et des collisions des
+actions. Il doit être pur et déterministe, sans déplacer de corps réels ni
+modifier le monde pendant la prévision. Un retour vide refuse la prévision ;
+aucun horaire partiel n'est publié. L'arrêt final exige vitesse et accélération
+nulles. Les prévisions reprennent aussi une action en cours et ses futures actions.
+
+Le freinage d'un segment continu utilise le prévisionneur existant. Les routes
+avec actions le refusent : les arrêter exige un modèle physique approprié.
+La publication/reprise collective, le recalcul
+géométrique et la connexion automatique de ce modèle aux groupes Engine restent
+distincts ; Studio conserve son modèle hôte partagé avec son propre runner.
+[Validation et figure](../test/benchmarks/reports/playback-schedule-20260925/README.md).

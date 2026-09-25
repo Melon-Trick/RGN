@@ -4,7 +4,7 @@
 
 L'unification recensée est livrée : contrats, stratégies et adaptateurs partagés,
 API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.98,
-498 fonctions C et 46 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
+499 fonctions C et 46 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
 décrit le périmètre et les refus explicites ; les ports n'imposent pas une
 représentation unique à Ground, Surface et Volume.
 
@@ -4942,3 +4942,10 @@ avec chaînes C++/Java et ABI C. Le partage conserve les actions et les révisio
 Restent les graphes fins internes aux terrains, Studio et les mesures multi-agents,
 puis formations/CBS physiques et GPU. Aucun point clos.
 [Contrat](docs/incremental_routes.md), [preuves](test/benchmarks/reports/domain-routing-20260925/README.md).
+
+Prévision composée (ABI 1.104) : le natif déroule maintenant la route complète
+sur une lecture isolée, avec modèle pur des actions C++/C/Java et configuration
+chaînée. Rejeu réservé exact, captures en action et après acquittement validés ;
+la reprise/reconstruction automatique des groupes Engine, le freinage des actions,
+les graphes fins incrémentaux, Studio, formations/CBS physiques et GPU restent
+ouverts. [Preuves](test/benchmarks/reports/playback-schedule-20260925/README.md).
