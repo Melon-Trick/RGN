@@ -124,3 +124,7 @@ La validité des paramètres possédés est calculée à la construction et suit
 copies/affectations. Le déplacement d'un véhicule invalide explicitement sa source.
 Cela évite de parcourir la boîte de vitesses à chaque pas, tout en conservant la
 validation des entrées et sorties de chaque intégration.
+
+Le [pilotage partagé](motion_driver.md), exposé depuis l’ABI 1.92, transforme une
+vitesse cible en actionneurs par recherche bornée. Studio utilise cette même
+implémentation ; le host conserve la validation des contacts et réservations.

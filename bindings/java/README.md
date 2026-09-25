@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.91. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.92. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -327,6 +327,9 @@ models, plus retained registries. Configure built-ins with a setup callback;
 all settings share generated native/Java defaults. A model integrates a state,
 controls and environment for one time step. It does not install a physics runner
 inside Engine. See [ownership, examples and errors](../../docs/motion_models.md).
+The shared actuator driver is available through MotionModel.drive, with fluent
+MotionDriverSetup configuration and measured model-call counts. Studio uses the
+same implementation; see [driver settings and usage](../../docs/motion_driver.md).
 
 See [tactical queries](../../docs/tactical_queries.md) for retained region graphs and ranking.
 

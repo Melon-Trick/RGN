@@ -252,3 +252,13 @@ Le garde couvre 465 fonctions et 44 configurations. Actions/modèles réservés,
 réconciliation depuis une pose plus récente, graphes fins incrémentaux/flow fields
 et autres consommateurs PLAN-001 restent ouverts ; ce lot ne clôture pas ARCH-001.
 [Contrat](../docs/traffic_routing.md), [preuves](../test/benchmarks/reports/reserved-traffic-20260924/README.md).
+
+### Pilotage des modèles — ABI 1.92, 25 septembre 2026
+
+`navigation_motion_driver.h` définit la configuration et le résultat communs du
+pilotage sans état. La recherche d’actionneurs est dans son unité native dédiée ;
+Studio la consomme directement et compose les réglages dans `ActorDynamics.driver`.
+C++/C/Java exposent les cinq champs, les modèles personnalisés et le nombre réel
+d’évaluations. Les réglages et erreurs restent observables en UI, JSON et rapports.
+Le garde couvre désormais 466 entrées et 45 configurations. Les prévisions
+réservées des modèles et des actions restent ouvertes ; [contrat](motion_driver.md).

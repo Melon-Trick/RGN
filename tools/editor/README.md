@@ -61,6 +61,8 @@ sont conservés dans les scènes et utilisés à l'identique en headless.
 Les [modèles dynamiques par agent](../../docs/editor_dynamics.md) partagent le runner
 GUI/headless : paramètres natifs, registres hôtes retenus, contrôles de poses,
 chronologie et rapports. Popup agent → Modèle dynamique ; Chronologie → Dynamique.
+Le [pilotage des actionneurs](../../docs/motion_driver.md) est partagé avec le SDK
+C++/C/Java ; ses poids d’orientation et de rotation sont configurables dans Pilotage.
 Les contacts physiques restent distincts des balayages de collision.
 
 Les calques natifs et les rapports utilisent le [contrat commun d'inspection](../../docs/navigation_inspection.md).

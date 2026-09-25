@@ -3,8 +3,9 @@
 L'éditeur et son runner headless consomment les mêmes modèles natifs
 `INavigationMotionModel` et le registre `NavigationMotionModelRegistry`.
 Les modèles intégrés et leurs paramètres restent ceux de l'[API C++/C/Java](motion_models.md).
-Le pilotage de l'éditeur est un consommateur de ces contrats, pas une seconde implémentation
-véhicule ou 6-DoF.
+Le [pilotage des actionneurs](motion_driver.md) est désormais natif et partagé avec
+C++/C/Java (ABI 1.92). Studio compose sa configuration dans ActorDynamics.driver ;
+les anciennes clés JSON sont conservées.
 
 Dans la popup d'un agent, **Modèle dynamique** sélectionne cinématique, véhicule,
 six degrés de liberté ou identifiant enregistré. Les scènes anciennes gardent

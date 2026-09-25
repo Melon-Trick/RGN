@@ -1914,17 +1914,18 @@ autres métriques identiques) passent les mesures contrôlées. Arbitrage collec
 asynchrone, actions et modèles réservés, adaptateurs fins, formations/CBS et GPU
 restent ouverts. [Preuves](test/benchmarks/reports/traffic-arbitration-20260924/README.md).
 
-Lot courant PLAN-001, ABI 1.91 : arbitrage collectif des groupes cinématiques
-réservés Engine C++/C/Java et Studio. Les deux prévisions partagent observations,
-trafic et table capturés ; attentes comprises, gain minimal, délai entre changements
-et publication atomique. Studio compare sur worker, fige le temps simulé et
-rejette les résultats périmés ; le compteur de pas n'avance plus pendant l'attente.
-198 contrats fonctionnels complets et 140 minimaux passent ; huit variantes Studio,
-Java/publication et la parité de 465 fonctions / 44 configurations sont vérifiées.
-Les captures GUI sol/vol reproduisent exactement les 330 pas et les traces headless.
-Les 32 cas Recast conservent leurs traces : 26 arrivées, six refus préexistants.
-Les 21 benchmarks contrôlés passent contre `209a4af3`, aux seuils inchangés ;
-28 unités clang-tidy passent. Les limites AST et les quatre clones d'imports Java restent visibles.
-Suite : prévision/exécution des actions et modèles réservés, adaptateurs fins
-incrémentaux/flow fields, alternatives/formations mobiles, CBS physique et GPU.
-Aucun ticket clos. [Preuves](test/benchmarks/reports/reserved-traffic-20260924/README.md).
+Lot courant PLAN-001, ABI 1.92 : pilotage des modèles physiques partagé par le
+noyau C++/C/Java et Studio, avec cinq paramètres chaînés, quotas et comptage des
+appels au modèle. L’ancien solveur et son adaptateur Studio sont retirés. Les
+219 tests complets, 140 minimaux et 32 consommateurs finaux passent, ainsi que
+Java FFM/build/publication, 466 entrées / 45 configurations et neuf unités clang-tidy.
+Cinq rapports dynamiques conservent exactement leurs trajectoires, états, vitesses
+et résultats ; les deux sens véhicule/vol et le refus de sortie du support sont
+conservés. Les 21 benchmarks contrôlés passent contre `209a4af3`, sans seuil modifié.
+L’audit conserve quatre clones d’imports Java et 163 fichiers AST partiellement parsés.
+Suite : prévisions/exécution réservées des modèles et actions, adaptateurs fins
+incrémentaux/flow fields, formations mobiles, CBS physique et GPU. Aucune case de
+ce périmètre n’est close par une simple extraction de pilotage.
+[Preuves](test/benchmarks/reports/model-driver-20260925/README.md).
+L’arbitrage collectif cinématique reste validé par le
+[lot ABI 1.91](test/benchmarks/reports/reserved-traffic-20260924/README.md).

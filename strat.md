@@ -1,10 +1,10 @@
 # Stratégie de navigation
 
-## État courant — 24 septembre 2026
+## État courant — 25 septembre 2026
 
 L'unification recensée est livrée : contrats, stratégies et adaptateurs partagés,
-API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.84,
-457 fonctions C et 42 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
+API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.92,
+466 fonctions C et 45 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
 décrit le périmètre et les refus explicites ; les ports n'imposent pas une
 représentation unique à Ground, Surface et Volume.
 
@@ -4832,3 +4832,14 @@ Prochaine extension : un contrat de prévision sans effet de bord pour les actio
 et modèles, puis consommation des mêmes horaires par leur exécuteur. Ne jamais
 appeler les callbacks d'action réels pendant une exploration de candidats.
 [Contrat public](docs/traffic_routing.md).
+
+### Pilotage physique partagé — 25 septembre 2026
+
+Le solveur d’actionneurs de Studio est déplacé dans `motion/models`. Le SDK et le
+runner utilisent `driveMotionModel`, ses quotas et ses poids issus du schéma
+commun. L’adaptateur propre à l’éditeur a été retiré. Les callbacks de modèle
+sont purs ; aucune prévision ne doit déplacer un objet réel. [Contrat](docs/motion_driver.md).
+La suite concrète reste la prévision et l’exécution réservées : recopier l’état
+dynamique complet, partager chaque pas avec le runner, vérifier le corps balayé
+et admettre atomiquement les horaires. Une extraction du pilotage ne suffit pas
+à déclarer ce raccordement livré.
