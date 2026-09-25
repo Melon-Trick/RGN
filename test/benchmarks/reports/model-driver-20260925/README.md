@@ -1,7 +1,7 @@
 # PLAN-001 — pilotage physique commun
 
 Windows ARM64, Release, LLVM MinGW 20260826. Base du lot : `65adc372`.
-Code : `0dda0348`, `8c402c77`. Référence des benchmarks : `209a4af3`.
+Code : `0dda0348`, `8c402c77`, `29b8975f`. Référence des benchmarks : `209a4af3`.
 Les sources validées sont identifiées dans `source-sha256.json`.
 
 Le solveur d'actionneurs auparavant propre à Studio est désormais dans le noyau
@@ -61,3 +61,9 @@ Ce lot ne livre pas encore les prévisions et reprises réservées des modèles 
 actions. PLAN-001 reste ouvert pour ce raccordement, les adaptateurs incrémentaux
 et flow fields, les formations mobiles, CBS physique et GPU. Aucune nouvelle
 validation Linux/macOS n'est revendiquée.
+
+Les captures de debug sont bornées à 2 048 primitives et signalent les couches
+tronquées. Les rapports véhicule passent de 108 Mo à 2,2 Mo ; routes et traces
+physiques restent complètes et identiques. Ce réglage de diagnostic ne change
+aucun seuil d'acceptation de navigation. Le test ciblé et clang-tidy repassent
+après cet ajustement (`capture-tests.log`, `tidy-capture.log`).
