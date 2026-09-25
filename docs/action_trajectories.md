@@ -1,4 +1,4 @@
-# Courbes d’action pures — ABI 1.99
+# Courbes d’action pures — ABI 1.100
 
 `NavigationActionTrajectory` décrit une courbe immuable dans le temps. Elle
 renvoie position, vitesse et accélération sans déclencher de callback d’action,
@@ -111,7 +111,7 @@ callback hôte. Les points représentent les déplacements entre ticks, pas une
 certification des arcs non échantillonnés ; le corps balayé reste à contrôler.
 Les récupérations de groupes exigent toujours une attente finale positive.
 
-Studio compose désormais marche, action et réception dans ses prévisions et son exécution réservée. Les reprises collectives et le consommateur Engine restent à raccorder. Les stratégies sont
+Studio compose désormais marche, action et réception dans ses prévisions et son exécution réservée. La reprise temporelle collective Studio est raccordée ; le consommateur Engine reste à raccorder. Les stratégies sont
 partagées dans les trois API ; leurs
 points d’entrée ne créent ni lien ni exécution `NavigationActionSystem`.
 
@@ -153,3 +153,30 @@ déplacement appliqué est contrôlé sur tout le tick. Sa réception inélastiq
 existante est commune à la prévision et à l’exécution : ce n’est pas une simulation
 de contact. L’arrivée finale attend la fin effective du freinage avant de réserver
 une immobilité. [Contrats et limites](../test/benchmarks/reports/action-playback-20260925/README.md).
+
+## Publication de prévisions composées
+
+L’hôte peut admettre ensemble des prévisions obtenues avec sa lecture isolée :
+
+```java
+var prepared = PreparedReservation.of(binding, observation, schedule).waiting(true);
+var recovery = reservations.publishPrepared(List.of(prepared), settings -> settings
+    .delay(true).orders(4).step(1F / 60).hold(1));
+```
+
+C++ expose `publishMotionReservations(table, forecasts, settings)` avec
+`NavigationPreparedReservation` ; C expose `bts_reservations_publish_prepared`.
+La configuration est celle de la reprise des contrôleurs et modèles. Chaque
+prévision commence à la pose observée et à l’horloge de la table, se termine à
+l’arrêt et comprend une attente finale. Un refus conserve toutes les occupations.
+L’hôte revalide terrain et actions avant publication, puis applique les horaires
+retournés à son exécuteur. La table certifie seulement l’occupation sphérique.
+
+`.waiting(true)` autorise une attente seulement si vitesse et accélération sont
+nulles et si l’action peut patienter. La recherche de priorités décalées exige
+actuellement que tout le groupe puisse attendre ; sinon les prévisions sont
+admises à horaires fixes. `.braking(true)` désigne des prévisions de freinage déjà
+calculées ; ce service ne les invente pas. Studio refuse le freinage en action,
+mais peut republier un groupe pendant un saut sans suspendre son horloge.
+Le replan géométrique des actions et le consommateur Engine restent ouverts.
+[Preuves](../test/benchmarks/reports/prepared-reservations-20260925/README.md).

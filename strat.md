@@ -4,7 +4,7 @@
 
 L'unification recensée est livrée : contrats, stratégies et adaptateurs partagés,
 API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.98,
-491 fonctions C et 46 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
+492 fonctions C et 46 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
 décrit le périmètre et les refus explicites ; les ports n'imposent pas une
 représentation unique à Ground, Surface et Volume.
 
@@ -4923,15 +4923,15 @@ clos. [Contrat](docs/action_trajectories.md),
 [preuves](test/benchmarks/reports/reserved-actions-20260925/README.md).
 
 
-Lot PLAN-001 ABI 1.99 : capture indépendante du curseur et des actions externes
-C++/C/Java, conservant horloge et acquittement sans avancer l’agent réel. Studio
-prévoit et exécute les routes réservées échelle/parkour dans les deux sens (4/4),
-avec attente initiale et arrêt final cinématique. L’ancien contrat des modèles a
-révélé une régression d’arrivée ; corrigée sans modifier le test : 9/9 contrats
-Engine/réservations/Studio passent, dont le corpus Recast. Les 9 contrats ABI et
-la suite Java/publication passent ; profil minimal 3/3. Les deux comparatifs
-kinematic-pathfinding/trajectory passent avec contrôles référence conservés.
-La réception reste la politique inélastique Studio, sans certification de contact.
-Prochaine action : admission/reprise collective des prévisions d’actions puis
-exécution Engine ; intégrations incrémentales/flow fields, formations/CBS et GPU
-restent ouvertes. [Preuves et limites](test/benchmarks/reports/action-playback-20260925/README.md).
+Lot PLAN-001 ABI 1.100 : publication atomique de prévisions hôtes C++/C/Java,
+partageant les quotas et priorités des modèles/contrôleurs. Studio reprend les
+routes marche/action depuis l’observation courante, y compris pendant un saut ;
+6 parcours échelle/parkour passent dans les deux sens, dont deux groupes avec
+attente réellement exécutée. Le support d’un agent arrivé reste conservé pendant
+la navigation des autres ; l’échec initial est retenu. 9 contrats consommateurs,
+9 contrats ciblés avec Java FFM/check/publication et 3 contrats minimaux passent.
+Le recalage de 64 agents mesure 49,37 ms contre 49,48 ms, contrôles acceptés.
+Prochaine action : actions réservées Engine, puis intégrations incrémentales/flow
+fields, formations/CBS et GPU. Réception physique, freinage en action et replan
+géométrique des actions restent ouverts. Aucun ticket clos.
+[Preuves et limites](test/benchmarks/reports/prepared-reservations-20260925/README.md).
