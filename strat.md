@@ -4971,3 +4971,12 @@ vol. Campagne Windows complète : 228/228, Python, Java et publication réussis 
 Reconstruction Studio avec actions, freinage en action, modèles composés,
 arbitrage composite et les autres intégrations PLAN-001 restent ouverts.
 [Preuves](test/benchmarks/reports/action-group-replan-20260925/README.md).
+
+
+Studio : reconstruction des routes avec actions avant engagement et entre deux
+actions validée sur échelle/parkour aller-retour. Pose, vitesse, accélération,
+temps et compteurs d'actions sont conservés ; une édition refusée laisse la scène
+active intacte. Le test échoue sur la version précédente puis passe avec le
+correctif ; six contrats Studio, dont le corpus de reconstruction externe,
+passent. Les actions engagées gardent leur reprise temporelle et ne sont pas
+remplacées géométriquement. [Preuves](test/benchmarks/reports/studio-action-replan-20260925/README.md).
