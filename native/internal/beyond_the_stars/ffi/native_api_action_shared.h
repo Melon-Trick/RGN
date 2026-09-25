@@ -3,7 +3,42 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 
+#include <optional>
+#include <span>
+
 namespace beyond_the_stars::ffi_detail {
+
+/// Shared envelope fields of connection and captured-action descriptors. Bounds are checked by
+/// caller.
+template <class Descriptor>
+std::optional<NavigationTransitionConstraint> readActionConstraint(const Descriptor& value,
+                                                                   std::span<const BtsVec3> guide) {
+    NavigationTransitionConstraint result;
+    switch (value.motion) {
+        case BTS_NAVIGATION_TRANSITION_UNCONSTRAINED:
+            result.motion = NavigationTransitionMotion::unconstrained;
+            break;
+        case BTS_NAVIGATION_TRANSITION_BALLISTIC:
+            result.motion = NavigationTransitionMotion::ballistic;
+            break;
+        case BTS_NAVIGATION_TRANSITION_GUIDED:
+            result.motion = NavigationTransitionMotion::guided;
+            break;
+        default:
+            return {};
+    }
+    result.entryDirection = convert(value.entry_direction);
+    result.exitDirection = convert(value.exit_direction);
+    result.directionToleranceRadians = value.direction_tolerance_radians;
+    result.minimumSpeed = value.minimum_speed;
+    result.maximumSpeed = value.maximum_speed;
+    result.duration = value.duration;
+    result.gravity = convert(value.gravity);
+    result.guidePoints.reserve(guide.size());
+    for (const auto point : guide)
+        result.guidePoints.push_back(convert(point));
+    return result.valid() ? std::optional{std::move(result)} : std::nullopt;
+}
 
 /// One encoding contract for prepared MotionPlan departures and captured active actions.
 /// Caller validates the legacy prefix; write optional provenance only if the tail fits.

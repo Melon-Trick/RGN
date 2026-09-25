@@ -10,6 +10,7 @@ import fr.vriege.beyondthestar.geometry.NavigationTransform;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeActionTrajectories;
 import fr.vriege.beyondthestar.internal.NativeArchiveIO;
 import fr.vriege.beyondthestar.internal.NativeArchiveMemory;
 import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
@@ -45,6 +46,8 @@ import fr.vriege.beyondthestar.navigation.coordination.ReservationSetup;
 import fr.vriege.beyondthestar.navigation.coordination.Reservations;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
+import fr.vriege.beyondthestar.navigation.engine.NavigationLinkConstraint;
+import fr.vriege.beyondthestar.navigation.engine.NavigationLinkPhysics;
 import fr.vriege.beyondthestar.navigation.events.NavigationEvents;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigation;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
@@ -64,6 +67,7 @@ import fr.vriege.beyondthestar.navigation.scheduler.SchedulerConfig;
 import fr.vriege.beyondthestar.navigation.steering.SteeringConfig;
 import fr.vriege.beyondthestar.navigation.steering.SteeringObservation;
 import fr.vriege.beyondthestar.navigation.steering.SteeringSetup;
+import fr.vriege.beyondthestar.navigation.trajectory.ActionTrajectory;
 import fr.vriege.beyondthestar.navigation.trajectory.RetainedTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.world.ChunkLimits;
@@ -521,6 +525,27 @@ public final class BeyondTheStars {
      * @return dynamics factories */
     public MotionModels motionModels() {
         return new MotionModels(nativeFunctions);
+    }
+
+    /** Prepares an immutable native ballistic/guided curve, without creating a link.
+     * @param from takeoff position
+     * @param to landing position
+     * @param maximumGuidePoints retained guide budget
+     * @param configure chained physical envelope
+     * @return owned pure curve */
+    public ActionTrajectory actionTrajectory(
+            Vec3 from, Vec3 to, int maximumGuidePoints, Consumer<NavigationLinkPhysics> configure) {
+        return actionTrajectory(from, to, maximumGuidePoints, NavigationLinkConstraint.configure(configure));
+    }
+    /** Prepares a curve from an existing action envelope.
+     * @param from takeoff position
+     * @param to landing position
+     * @param maximumGuidePoints retained guide budget
+     * @param constraint physical envelope
+     * @return owned pure curve */
+    public ActionTrajectory actionTrajectory(
+            Vec3 from, Vec3 to, int maximumGuidePoints, NavigationLinkConstraint constraint) {
+        return NativeActionTrajectories.create(nativeFunctions, from, to, constraint, maximumGuidePoints);
     }
 
     private final NativeFunctions nativeFunctions;

@@ -1387,6 +1387,9 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, engine_model_reconsider_reservations);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_driven_step);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_driven_schedule);
+        BTS_EMIT_OFFSET(BtsNativeApi, action_trajectory_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, action_trajectory_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, action_trajectory_sample);
         BTS_EMIT_SIZE(BtsDrivenInput);
         BTS_EMIT_OFFSET(BtsDrivenInput, controller);
         BTS_EMIT_OFFSET(BtsDrivenInput, model);

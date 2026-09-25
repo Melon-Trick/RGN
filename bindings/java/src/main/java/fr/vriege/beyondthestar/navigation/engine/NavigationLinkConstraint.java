@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.navigation.engine;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Optional physical envelope for a semantic connection between navigation regions.
@@ -52,6 +53,15 @@ public record NavigationLinkConstraint(
         if (motion == NavigationTransitionMotion.GUIDED && (maximumSpeed == 0.0F || guidePoints.size() < 2)) {
             throw new IllegalArgumentException("guided links require speed and at least two guide points");
         }
+    }
+
+    /** Configures a shared physical envelope without publishing a link.
+     * @param configure callback-local chained settings
+     * @return immutable validated envelope */
+    public static NavigationLinkConstraint configure(Consumer<NavigationLinkPhysics> configure) {
+        var setup = new NavigationLinkPhysics();
+        Objects.requireNonNull(configure).accept(setup);
+        return setup.snapshot();
     }
 
     /**

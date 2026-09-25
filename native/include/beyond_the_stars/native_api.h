@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 94,
+    BTS_NATIVE_ABI_VERSION_MINOR = 95,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -879,6 +879,8 @@ enum {
     BTS_NAVIGATION_SUPPORT_UNSUPPORTED = 1,
     BTS_NAVIGATION_SUPPORT_SUPPORTED = 2
 };
+
+typedef struct BtsActionTrajectory BtsActionTrajectory;
 
 typedef struct BtsMovementState {
     uint32_t struct_size;
@@ -4837,6 +4839,16 @@ bts_navigation_engine_model_reconsider_reservations(BtsNavigationEngine* engine,
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_driven_step(BtsNavigationEngine* engine,
  const BtsNavigationEngineHandle* agent, const BtsDrivenInput* input, float dt,
  BtsNavigationEngineFrame* frame, BtsDrivenMovement* movement);
+/** ABI 1.95: immutable ballistic/guided curve; no live callback or collision certificate.
+ * Duration and handle publish only on success. The input guide storage is copied, bounded first. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_create(
+    const BtsMotionPlanActionInfo* action, const BtsVec3* guide, uint64_t maximum_guide_points,
+    BtsActionTrajectory** output, float* duration);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_action_trajectory_destroy(BtsActionTrajectory* trajectory);
+/** Endpoint velocity is pre-contact. Rejects non-finite/out-of-range time without writing output. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_sample(
+    const BtsActionTrajectory* trajectory, float seconds, BtsMovementState* output);
+
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_driven_schedule(const BtsNavigationEngine* engine,
  const BtsNavigationEngineHandle* agent, const BtsDrivenInput* input,
  const BtsMotionScheduleSettings* settings, BtsTimedPoint* points, uint64_t capacity,
@@ -6073,6 +6085,10 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
  const BtsNavigationEngineHandle* agent, const BtsDrivenInput* input,
  const BtsMotionScheduleSettings* settings, BtsTimedPoint* points, uint64_t capacity,
  BtsDrivenScheduleInfo* output);
+    /* ABI 1.95 tail. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* action_trajectory_create)(const BtsMotionPlanActionInfo*, const BtsVec3*, uint64_t, BtsActionTrajectory**, float*);
+    void(BTS_NATIVE_CALL* action_trajectory_destroy)(BtsActionTrajectory*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* action_trajectory_sample)(const BtsActionTrajectory*, float, BtsMovementState*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

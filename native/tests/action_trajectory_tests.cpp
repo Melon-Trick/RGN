@@ -1,0 +1,119 @@
+#include <beyond_the_stars/motion/actions/navigation_action_trajectory.h>
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/planning/core/navigation_domain_route.h>
+
+#include <exception>
+#include <future>
+#include <iostream>
+#include <limits>
+#include <stdexcept>
+#include <vector>
+using namespace beyond_the_stars;
+namespace {
+void require(bool value, const char* message) {
+    if (!value)
+        throw std::runtime_error(message);
+}
+void contracts() {
+    const auto arc = makeActionTrajectory({}, {4, 0, 0}, 0, [](auto& p) {
+        p.motion(NavigationTransitionMotion::ballistic)
+            .durationSeconds(2)
+            .gravity({0, 0, -2})
+            .entryDirection(Vec3{2, 0, 2}.normalized())
+            .maximumSpeed(3);
+    });
+    require(arc && arc->duration() == 2, "ballistic envelope");
+    require(arc->sample(1)->position == Vec3{2, 0, 1} && arc->sample(1)->velocity == Vec3{2, 0, 0},
+            "analytic apex");
+    require(arc->sample(2)->position == Vec3{4, 0, 0} && arc->sample(2)->velocity == Vec3{2, 0, -2},
+            "landing keeps pre-contact momentum");
+    require(!arc->sample(-1) && !arc->sample(3)
+                && !arc->sample(std::numeric_limits<float>::quiet_NaN()),
+            "invalid time is refused");
+    const auto rotated = makeActionTrajectory({}, {0, 4, 0}, 0, [](auto& p) {
+        p.motion(NavigationTransitionMotion::ballistic)
+            .durationSeconds(2)
+            .gravity({-2, 0, 0})
+            .entryDirection(Vec3{2, 2, 0}.normalized())
+            .maximumSpeed(3);
+    });
+    require(rotated && rotated->sample(1)->position == Vec3{1, 2, 0}, "host-neutral gravity");
+    NavigationTransitionConstraint guide;
+    guide.motion = NavigationTransitionMotion::guided;
+    guide.maximumSpeed = 1;
+    guide.guidePoints = {{}, {}, {1, 0, 0}, {1, 0, 0}, {1, 1, 0}};
+    const auto rail = makeActionTrajectory({}, {1, 1, 0}, guide, 5);
+    require(rail && rail->duration() == 2 && rail->sample(1)->velocity == Vec3{0, 1, 0},
+            "duplicate knots and right-sided tangent");
+    require(!makeActionTrajectory({}, {1, 1, 0}, guide, 4), "bounded guide storage");
+    require(!makeActionTrajectory({}, {2, 1, 0}, guide, 5), "exact authored endpoints");
+    guide.duration = 1;
+    require(!makeActionTrajectory({}, {1, 1, 0}, guide, 5), "rail cannot exceed speed envelope");
+    guide.duration = 2;
+    guide.entryDirection = {-1, 0, 0};
+    guide.directionToleranceRadians = .1F;
+    require(!makeActionTrajectory({}, {1, 1, 0}, guide, 5), "rail direction contract");
+    require(!makeActionTrajectory({}, {1, 0, 0}, NavigationTransitionConstraint{}, 0),
+            "unconstrained action needs host forecast");
+    std::vector<std::future<bool>> workers;
+    workers.reserve(8);
+    for (int i = 0; i < 8; ++i)
+        workers.push_back(std::async(std::launch::async, [arc, rail] {
+            for (int j = 0; j < 1000; ++j)
+                if (arc->sample(1)->position != Vec3{2, 0, 1}
+                    || rail->sample(.5F)->position != Vec3{.5F, 0, 0})
+                    return false;
+            return true;
+        }));
+    for (auto& worker : workers)
+        require(worker.get(), "immutable concurrent sampling");
+}
+void abi() {
+    BtsMotionPlanActionInfo action = BTS_MOTION_PLAN_ACTION_INFO_INIT;
+    action.motion = BTS_NAVIGATION_TRANSITION_GUIDED;
+    action.maximum_speed = 1;
+    action.takeoff = {0, 0, 0};
+    action.landing = {1, 0, 0};
+    action.guide_point_count = 2;
+    BtsVec3 guide[] = {{0, 0, 0}, {1, 0, 0}};
+    BtsActionTrajectory* curve = nullptr;
+    float duration = -1;
+    require(bts_action_trajectory_create(&action, guide, 1, &curve, &duration)
+                    == BTS_NAVIGATION_BUDGET_EXCEEDED
+                && !curve && duration == -1,
+            "ABI budget publishes no curve");
+    require(bts_action_trajectory_create(&action, guide, 2, &curve, &duration)
+                    == BTS_NAVIGATION_SUCCESS
+                && curve && duration == 1,
+            "ABI create");
+    guide[1] = {100, 0, 0};
+    BtsMovementState out = BTS_MOVEMENT_STATE_INIT;
+    require(bts_action_trajectory_sample(curve, .5F, &out) == BTS_NAVIGATION_SUCCESS
+                && out.position.x == .5F && out.velocity.x == 1,
+            "ABI owns guide storage");
+    require(bts_action_trajectory_sample(curve, 2, &out) == BTS_NAVIGATION_INVALID_ARGUMENT
+                && out.position.x == .5F,
+            "ABI invalid sample leaves output");
+    bts_action_trajectory_destroy(curve);
+    action.motion = 999;
+    require(bts_action_trajectory_create(&action, guide, 2, &curve, &duration)
+                    == BTS_NAVIGATION_INVALID_ARGUMENT
+                && !curve,
+            "ABI unknown motion is invalid");
+    action.motion = BTS_NAVIGATION_TRANSITION_UNCONSTRAINED;
+    action.guide_point_count = 0;
+    require(bts_action_trajectory_create(&action, nullptr, 0, &curve, &duration)
+                    == BTS_NAVIGATION_NOT_SUPPORTED
+                && !curve,
+            "ABI unconstrained action is explicitly unsupported");
+}
+} // namespace
+int main() {
+    try {
+        contracts();
+        abi();
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << '\n';
+        return 1;
+    }
+}

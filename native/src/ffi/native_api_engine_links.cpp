@@ -1,17 +1,18 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/ffi/host_trajectory_constraint.h>
+#include <beyond_the_stars/ffi/native_api_action_shared.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <span>
 #include <utility>
 
 namespace beyond_the_stars::ffi_detail {
@@ -21,21 +22,6 @@ std::optional<NavigationConnection> convertConnection(const BtsNavigationConnect
         || connection->guide_point_count > std::numeric_limits<std::size_t>::max()
         || (connection->guide_point_count != 0 && !connection->guide_points))
         return std::nullopt;
-
-    NavigationTransitionMotion motion = NavigationTransitionMotion::unconstrained;
-    switch (connection->motion) {
-        case BTS_NAVIGATION_TRANSITION_UNCONSTRAINED:
-            motion = NavigationTransitionMotion::unconstrained;
-            break;
-        case BTS_NAVIGATION_TRANSITION_BALLISTIC:
-            motion = NavigationTransitionMotion::ballistic;
-            break;
-        case BTS_NAVIGATION_TRANSITION_GUIDED:
-            motion = NavigationTransitionMotion::guided;
-            break;
-        default:
-            return std::nullopt;
-    }
 
     NavigationConnection converted;
     converted.from = regionHandle(connection->from_region);
@@ -47,19 +33,13 @@ std::optional<NavigationConnection> convertConnection(const BtsNavigationConnect
     converted.bidirectional = connection->bidirectional != 0;
     converted.enabled = connection->enabled != 0;
     converted.userData = connection->user_data;
-    converted.constraint.motion = motion;
-    converted.constraint.entryDirection = convert(connection->entry_direction);
-    converted.constraint.exitDirection = convert(connection->exit_direction);
-    converted.constraint.directionToleranceRadians = connection->direction_tolerance_radians;
-    converted.constraint.minimumSpeed = connection->minimum_speed;
-    converted.constraint.maximumSpeed = connection->maximum_speed;
-    converted.constraint.duration = connection->duration;
-    converted.constraint.gravity = convert(connection->gravity);
-    converted.constraint.guidePoints.reserve(
-        static_cast<std::size_t>(connection->guide_point_count));
-    for (std::size_t index = 0; index < static_cast<std::size_t>(connection->guide_point_count);
-         ++index)
-        converted.constraint.guidePoints.push_back(convert(connection->guide_points[index]));
+    auto constraint =
+        readActionConstraint(*connection,
+                             std::span{connection->guide_points,
+                                       static_cast<std::size_t>(connection->guide_point_count)});
+    if (!constraint)
+        return std::nullopt;
+    converted.constraint = std::move(*constraint);
     return converted.valid() ? std::optional{std::move(converted)} : std::nullopt;
 }
 

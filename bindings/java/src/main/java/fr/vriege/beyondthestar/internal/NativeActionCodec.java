@@ -22,6 +22,25 @@ import java.util.Optional;
 public final class NativeActionCodec {
     private NativeActionCodec() {}
 
+    public static MemorySegment writeEnvelope(Arena arena, Vec3 from, Vec3 to, NavigationLinkConstraint c) {
+        var value = NativeMemory.structure(arena, NativeAbi.Size.MOTION_PLAN_ACTION_INFO);
+        value.set(JAVA_INT, NativeAbi.MotionPlanActionInfo.MOTION, c.motion().ordinal());
+        NativeMemory.writeVec3(value, NativeAbi.MotionPlanActionInfo.TAKEOFF, from);
+        NativeMemory.writeVec3(value, NativeAbi.MotionPlanActionInfo.LANDING, to);
+        NativeMemory.writeVec3(value, NativeAbi.MotionPlanActionInfo.ENTRY_DIRECTION, c.entryDirection());
+        NativeMemory.writeVec3(value, NativeAbi.MotionPlanActionInfo.EXIT_DIRECTION, c.exitDirection());
+        value.set(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.DIRECTION_TOLERANCE, c.directionToleranceRadians());
+        value.set(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.MINIMUM_SPEED, c.minimumSpeed());
+        value.set(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.MAXIMUM_SPEED, c.maximumSpeed());
+        value.set(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.DURATION, c.durationSeconds());
+        NativeMemory.writeVec3(value, NativeAbi.MotionPlanActionInfo.GRAVITY, c.gravity());
+        value.set(
+                JAVA_LONG,
+                NativeAbi.MotionPlanActionInfo.GUIDE_POINT_COUNT,
+                c.guidePoints().size());
+        return value;
+    }
+
     public static MemorySegment writePolicy(Arena arena, NavigationActionPolicy policy) {
         MemorySegment output = NativeMemory.structure(arena, NativeAbi.Size.ACTION_POLICY);
         output.set(JAVA_LONG, NativeAbi.ActionPolicy.CAPACITY, policy.capacity());

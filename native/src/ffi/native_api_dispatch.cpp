@@ -500,6 +500,9 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.engine_model_reconsider_reservations = &bts_navigation_engine_model_reconsider_reservations;
     api.engine_driven_step = &bts_navigation_engine_driven_step;
     api.engine_driven_schedule = &bts_navigation_engine_driven_schedule;
+    api.action_trajectory_create = &bts_action_trajectory_create;
+    api.action_trajectory_destroy = &bts_action_trajectory_destroy;
+    api.action_trajectory_sample = &bts_action_trajectory_sample;
 
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));

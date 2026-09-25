@@ -1680,7 +1680,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3848;
+        public static final int NATIVE_API = 3872;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -2007,6 +2007,9 @@ public final class NativeAbi {
         public static final long ENGINE_MODEL_RECONSIDER_RESERVATIONS = 3824;
         public static final long ENGINE_DRIVEN_STEP = 3832;
         public static final long ENGINE_DRIVEN_SCHEDULE = 3840;
+        public static final long ACTION_TRAJECTORY_CREATE = 3848;
+        public static final long ACTION_TRAJECTORY_DESTROY = 3856;
+        public static final long ACTION_TRAJECTORY_SAMPLE = 3864;
         public static final long DRIVEN_RESERVED_STEP = 3776;
         public static final long DRIVEN_SCHEDULE = 3768;
         public static final long DRIVEN_STEP = 3760;
@@ -4945,6 +4948,9 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_model_reconsider_reservations", Api.ENGINE_MODEL_RECONSIDER_RESERVATIONS),
                 entry("BtsNativeApi.engine_driven_step", Api.ENGINE_DRIVEN_STEP),
                 entry("BtsNativeApi.engine_driven_schedule", Api.ENGINE_DRIVEN_SCHEDULE),
+                entry("BtsNativeApi.action_trajectory_create", Api.ACTION_TRAJECTORY_CREATE),
+                entry("BtsNativeApi.action_trajectory_destroy", Api.ACTION_TRAJECTORY_DESTROY),
+                entry("BtsNativeApi.action_trajectory_sample", Api.ACTION_TRAJECTORY_SAMPLE),
                 entry("BtsDrivenInput.size", DrivenInput.SIZE),
                 entry("BtsDrivenInput.controller", DrivenInput.CONTROLLER),
                 entry("BtsDrivenInput.model", DrivenInput.MODEL),

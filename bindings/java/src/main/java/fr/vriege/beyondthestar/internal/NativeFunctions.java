@@ -1622,7 +1622,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 94;
+    private static final int REQUIRED_ABI_MINOR = 95;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1664,6 +1664,7 @@ public final class NativeFunctions {
     private final MethodHandle engineModelReconsiderReservations;
     private final MethodHandle engineDrivenStep;
     private final MethodHandle engineDrivenSchedule;
+    private final MethodHandle actionTrajectoryCreate, actionTrajectoryDestroy, actionTrajectorySample;
     private final MethodHandle drivenRecover;
     private final MethodHandle motionModelDrive;
     private final MethodHandle motionModelRegistryCreate;
@@ -2658,6 +2659,15 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.ENGINE_DRIVEN_SCHEDULE,
                 ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        actionTrajectoryCreate = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ACTION_TRAJECTORY_CREATE,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        actionTrajectoryDestroy = bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_DESTROY, ofVoid(ADDRESS));
+        actionTrajectorySample =
+                bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_SAMPLE, ofInt(ADDRESS, JAVA_FLOAT, ADDRESS));
+
         drivenRecover = bind(
                 linker, dispatch, NativeAbi.Api.DRIVEN_RECOVER, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
         motionModelDrive = bind(
@@ -3547,6 +3557,23 @@ public final class NativeFunctions {
             check(intCall(engineDrivenStep, engine, agent, input, dt, frame, movement));
             return null;
         });
+    }
+
+    public void actionTrajectoryCreate(
+            MemorySegment action,
+            MemorySegment guide,
+            long maximumGuidePoints,
+            MemorySegment output,
+            MemorySegment duration) {
+        check(intCall(actionTrajectoryCreate, action, guide, maximumGuidePoints, output, duration));
+    }
+
+    public void actionTrajectoryDestroy(MemorySegment trajectory) {
+        voidCall(actionTrajectoryDestroy, trajectory);
+    }
+
+    public void actionTrajectorySample(MemorySegment trajectory, float seconds, MemorySegment output) {
+        check(intCall(actionTrajectorySample, trajectory, seconds, output));
     }
 
     public void engineDrivenSchedule(

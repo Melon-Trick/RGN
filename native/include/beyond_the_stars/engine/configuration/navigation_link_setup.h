@@ -1,7 +1,7 @@
 #pragma once
 
-#include <beyond_the_stars/engine/configuration/navigation_link_physics.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/planning/core/navigation_link_physics.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <cstdint>

@@ -43,6 +43,7 @@ public final class JavaBindingTestSuite {
         JavaMotionModelTest.run();
         JavaDrivenMotionTest.run();
         JavaEngineDrivenTest.run();
+        JavaActionTrajectoryTest.run();
         JavaProviderTest.run();
         JavaPlannerTest.run();
         JavaQueryServicesTest.run();
