@@ -23,6 +23,8 @@
 #include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
 #include "beyond_the_stars/motion/models/navigation_support_state.h"
 #include "beyond_the_stars/navigation/foundation/navigation_action.h"
+#include "beyond_the_stars/navigation/foundation/navigation_transform.h"
+#include "beyond_the_stars/planning/coordination/navigation_formation.h"
 #include "beyond_the_stars/planning/coordination/navigation_reservations.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 
@@ -174,6 +176,30 @@ void exercise(bool reverse, bool twoActions, const std::filesystem::path& output
     for (std::size_t tick = 0; tick < schedule.points.size(); ++tick)
         require(replanned.schedules[0].points[tick].position == schedule.points[tick].position,
                 "candidate playback matches installed route exactly");
+    const auto formation = NavigationFormationSettings{}.layout(NavigationFormationShape::custom);
+    const std::array slots{NavigationFormationSlot{1, reverse ? Vec3{1, 2, 2} : far, 1}};
+    const auto previousRequest = engine.status(*agent).request;
+    auto refusedObservations = observations;
+    refusedObservations[0].prediction(
+        [](const auto&, const auto&, float) -> std::optional<NavigationActionPrediction> {
+            return {};
+        });
+    const auto refusedFormation = engine.navigateFormation(
+        *table, refusedObservations, NavigationTransform{}, formation, recoverySettings, slots);
+    require(refusedFormation.placement.status != PathStatus::success
+                && engine.status(*agent).request == previousRequest,
+            "formation prediction refusal preserves live request");
+    const auto formed = engine.navigateFormation(
+        *table, observations, NavigationTransform{}, formation, recoverySettings, slots);
+    require(formed.placement.status == PathStatus::success
+                && formed.admission.status == PathStatus::success,
+            "formation follows composite action route");
+    require(formed.admission.schedules[0].points.size() == schedule.points.size(),
+            "formation timeline length");
+    for (std::size_t tick = 0; tick < schedule.points.size(); ++tick)
+        require(formed.admission.schedules[0].points[tick].position
+                    == schedule.points[tick].position,
+                "formation uses exact same full-route prediction");
     auto state = initial;
     std::vector<Vec3> observedPositions{initial.position + settings.centerOffset};
     bool acknowledgement{};
@@ -352,6 +378,24 @@ void groupAtomicity() {
     const auto replanned = engine.replanReservations(*table, observations, settings);
     require(replanned.status == PathStatus::success,
             "two composite candidate routes published together");
+    unchanged();
+    const auto formation = NavigationFormationSettings{}.layout(NavigationFormationShape::custom);
+    const std::array slots{NavigationFormationSlot{1, {9, 2, 2}, 1},
+                           NavigationFormationSlot{2, {9, 10, 2}, 1}};
+    observations[1].prediction({});
+    require(engine.navigateFormation(
+                      *table, observations, NavigationTransform{}, formation, settings, slots)
+                    .placement.status
+                != PathStatus::success,
+            "second formation predictor missing refuses group");
+    unchanged();
+    observations[1].prediction(predict);
+    const auto formed = engine.navigateFormation(
+        *table, observations, NavigationTransform{}, formation, settings, slots);
+    require(formed.placement.status == PathStatus::success
+                && formed.admission.status == PathStatus::success
+                && formed.placement.assignments.size() == 2,
+            "two composite formation members admitted");
     unchanged();
     auto quota = settings;
     quota.points(success.schedules[0].points.size() + 2);

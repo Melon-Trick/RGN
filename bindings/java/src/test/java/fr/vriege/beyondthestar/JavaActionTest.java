@@ -1,7 +1,10 @@
 package fr.vriege.beyondthestar;
 
+import fr.vriege.beyondthestar.geometry.NavigationTransform;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.coordination.FormationShape;
+import fr.vriege.beyondthestar.navigation.coordination.FormationSlot;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationStatus;
 import fr.vriege.beyondthestar.navigation.coordination.TimedPoint;
@@ -60,6 +63,36 @@ final class JavaActionTest {
                                     .status()
                             == PathResultStatus.SUCCESS,
                     "Java explicit destination array follows composite admission");
+            var formed = engine.navigateFormation(
+                    table,
+                    List.of(member),
+                    NavigationTransform.at(Vec3.ZERO),
+                    c -> c.shape(FormationShape.CUSTOM),
+                    List.of(new FormationSlot(1, goal, 2)),
+                    c -> c.steps(4096));
+            require(
+                    formed.placement().info().status() == PathResultStatus.SUCCESS
+                            && formed.admission().status() == PathResultStatus.SUCCESS,
+                    "Java formation admits native composite route");
+            var before = agent.status().requestId();
+            try {
+                engine.navigateFormation(
+                        table,
+                        List.of(member.prediction((context, state, dt) -> {
+                            throw new IllegalStateException("formation-worker-prediction");
+                        })),
+                        NavigationTransform.at(Vec3.ZERO),
+                        c -> c.shape(FormationShape.CUSTOM),
+                        List.of(new FormationSlot(1, goal, 2)),
+                        c -> c.steps(4096));
+                throw new AssertionError("formation callback exception lost");
+            } catch (IllegalStateException expected) {
+                require(
+                        expected.getCause() != null
+                                && expected.getCause().getMessage().equals("formation-worker-prediction"),
+                        "formation preserves callback exception");
+            }
+            require(agent.status().requestId() == before, "refused formation keeps live request");
             agent.withoutReservations();
         }
         Vec3 position = start;

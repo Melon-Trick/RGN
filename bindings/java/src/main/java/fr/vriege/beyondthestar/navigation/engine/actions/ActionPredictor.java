@@ -2,7 +2,8 @@ package fr.vriege.beyondthestar.navigation.engine.actions;
 
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 
-/** Pure synchronous action physics. Never change a live body or acknowledge a real action. */
+/** Pure synchronous action physics. Never change a live body or acknowledge a real action.
+ * Formation evaluation may call the same predictor concurrently; implementations must be thread-safe. */
 @FunctionalInterface
 public interface ActionPredictor {
     /** Predicts and collision-checks one action tick; no implicit native landing impulse.

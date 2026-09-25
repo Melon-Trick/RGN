@@ -1622,7 +1622,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 106;
+    private static final int REQUIRED_ABI_MINOR = 107;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1806,6 +1806,7 @@ public final class NativeFunctions {
     private final MethodHandle engineCancel;
     private final MethodHandle engineUpdate;
     private final MethodHandle engineUpdateAction;
+    private final MethodHandle engineFormationPlayback;
     private final MethodHandle engineReplanPlayback;
     private final MethodHandle engineRecoverPlayback;
     private final MethodHandle playbackSchedule;
@@ -2691,6 +2692,13 @@ public final class NativeFunctions {
                 bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_CUSTOM, ofInt(ADDRESS, ADDRESS));
         engineCapturePlayback =
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_CAPTURE_PLAYBACK, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineFormationPlayback = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_FORMATION_PLAYBACK,
+                ofInt(
+                        ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, JAVA_LONG,
+                        ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
         engineReplanPlayback = bind(
                 linker,
                 dispatch,
@@ -4060,6 +4068,41 @@ public final class NativeFunctions {
     public MemorySegment engineCapturePlayback(MemorySegment engine, MemorySegment agent, Arena arena) {
         return NativeCallbackOwner.invoke(
                 () -> outputHandle(engineCapturePlayback, "navigation playback", arena, engine, agent));
+    }
+
+    public void engineFormationPlayback(
+            MemorySegment engine,
+            MemorySegment table,
+            MemorySegment observations,
+            long count,
+            MemorySegment predictors,
+            MemorySegment contexts,
+            MemorySegment frame,
+            MemorySegment formation,
+            MemorySegment slots,
+            long slotCount,
+            MemorySegment recovery,
+            MemorySegment placement,
+            MemorySegment assignments,
+            long assignmentCapacity,
+            MemorySegment output) {
+        check(intCall(
+                engineFormationPlayback,
+                engine,
+                table,
+                observations,
+                count,
+                predictors,
+                contexts,
+                frame,
+                formation,
+                slots,
+                slotCount,
+                recovery,
+                placement,
+                assignments,
+                assignmentCapacity,
+                output));
     }
 
     public void engineReplanPlayback(

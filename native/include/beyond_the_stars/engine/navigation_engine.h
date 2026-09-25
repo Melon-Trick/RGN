@@ -369,6 +369,8 @@ public:
     /// Independent candidate queries use up to settings.workerCount scoped consumers including
     /// this caller. All join before deterministic assignment and atomic publication. The operation
     /// remains synchronous; these consumers are separate from the Engine scheduler's queue.
+    /// Observations may supply pure, thread-safe action predictors for composite routes.
+    /// Engaged actions and combined driven/action execution on one agent remain unsupported.
     [[nodiscard]] NavigationFormationExecution navigateFormation(
         NavigationReservations& table,
         std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,

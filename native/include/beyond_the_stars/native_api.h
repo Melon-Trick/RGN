@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 106,
+    BTS_NATIVE_ABI_VERSION_MINOR = 107,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4937,6 +4937,18 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_recover
  * borrowed callback contract as recover_playback; no Engine reentry or world/table mutation. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_replan_playback(BtsNavigationEngine*, BtsReservations*, const BtsReservationModelObservation*, uint64_t, const BtsActionPredictionCallback*, void* const*, const BtsVec3*, const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*);
 
+/** ABI 1.107: assign reachable formation targets and atomically reserve composite routes.
+ * Pure borrowed predictors may be called concurrently by formation workers. No Engine
+ * reentry, live movement or world/table mutation. Engaged actions cannot be replaced. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_formation_playback(BtsNavigationEngine* engine, BtsReservations* table,
+    const BtsReservationModelObservation* observations, uint64_t count,
+    const BtsActionPredictionCallback* predictors, void* const* contexts,
+    const BtsPluginTransform* frame, const BtsFormationSettings* formation,
+    const BtsFormationSlot* slots, uint64_t slotCount,
+    const BtsReservationRecoverySettings* recovery, BtsFormationInfo* placement,
+    BtsFormationAssignment* assignments, uint64_t assignmentCapacity,
+    BtsReservationRecoveryBuffer* output);
+
 /** ABI 1.98: reserved action tick. On reservation refusal only conflict is written;
  * state and next_elapsed remain untouched. Does not mutate playback or action lifecycle. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_reserved_step(
@@ -6254,6 +6266,14 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
     BtsNavigationStatus(BTS_NATIVE_CALL* playback_schedule)(const BtsNavigationPlayback*, const BtsMovementState*, const BtsMotionScheduleSettings*, BtsActionPredictionCallback, void*, BtsTimedPoint*, uint64_t, uint64_t*, BtsMovementState*, uint64_t*, uint32_t*);
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_recover_playback)(BtsNavigationEngine*, BtsReservations*, const BtsReservationModelObservation*, uint64_t, const BtsActionPredictionCallback*, void* const*, const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*);
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_replan_playback)(BtsNavigationEngine*, BtsReservations*, const BtsReservationModelObservation*, uint64_t, const BtsActionPredictionCallback*, void* const*, const BtsVec3*, const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_formation_playback)(BtsNavigationEngine* engine, BtsReservations* table,
+    const BtsReservationModelObservation* observations, uint64_t count,
+    const BtsActionPredictionCallback* predictors, void* const* contexts,
+    const BtsPluginTransform* frame, const BtsFormationSettings* formation,
+    const BtsFormationSlot* slots, uint64_t slotCount,
+    const BtsReservationRecoverySettings* recovery, BtsFormationInfo* placement,
+    BtsFormationAssignment* assignments, uint64_t assignmentCapacity,
+    BtsReservationRecoveryBuffer* output);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

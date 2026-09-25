@@ -6,9 +6,10 @@ import fr.vriege.beyondthestar.navigation.coordination.FormationExecution;
 import fr.vriege.beyondthestar.navigation.coordination.FormationResult;
 import fr.vriege.beyondthestar.navigation.coordination.FormationSlot;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
-import java.lang.foreign.Arena;
+import fr.vriege.beyondthestar.navigation.engine.actions.ActionPredictor;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
+import java.util.Objects;
 
 /** Single-call formation publication with output storage admitted before mutation. */
 public final class NativeFormationExecution {
@@ -23,30 +24,49 @@ public final class NativeFormationExecution {
             NavigationTransform frame,
             FormationConfig formation,
             List<FormationSlot> slots,
-            ReservationRecoveryConfig recovery) {
-        try (var arena = Arena.ofConfined()) {
+            ReservationRecoveryConfig recovery,
+            List<ActionPredictor> predictors) {
+        return NativePlaybackSchedule.withPredictors(functions, predictors, (arena, callbacks, contexts) -> {
             var buffers = NativeReservationRecovery.allocate(arena, count, recovery);
             var info = NativeMemory.structure(arena, NativeAbi.FormationInfo.SIZE);
             var assignments = arena.allocate(Math.multiplyExact((long) count, NativeAbi.FormationAssignment.SIZE), 8);
-            functions.engineNavigateFormation(
-                    observations.models(),
-                    engine,
-                    table,
-                    observations.storage(),
-                    count,
-                    NativeGeometry.writeTransform(arena, frame),
-                    NativeFormation.writeSettings(arena, formation),
-                    NativeFormation.writeSlots(arena, slots),
-                    slots.size(),
-                    buffers.settings(),
-                    info,
-                    assignments,
-                    count,
-                    buffers.schedules(),
-                    count,
-                    buffers.points(),
-                    recovery.maximumPoints(),
-                    buffers.info());
+            if (predictors.stream().allMatch(Objects::isNull))
+                functions.engineNavigateFormation(
+                        observations.models(),
+                        engine,
+                        table,
+                        observations.storage(),
+                        count,
+                        NativeGeometry.writeTransform(arena, frame),
+                        NativeFormation.writeSettings(arena, formation),
+                        NativeFormation.writeSlots(arena, slots),
+                        slots.size(),
+                        buffers.settings(),
+                        info,
+                        assignments,
+                        count,
+                        buffers.schedules(),
+                        count,
+                        buffers.points(),
+                        recovery.maximumPoints(),
+                        buffers.info());
+            else
+                functions.engineFormationPlayback(
+                        engine,
+                        table,
+                        observations.storage(),
+                        count,
+                        callbacks,
+                        contexts,
+                        NativeGeometry.writeTransform(arena, frame),
+                        NativeFormation.writeSettings(arena, formation),
+                        NativeFormation.writeSlots(arena, slots),
+                        slots.size(),
+                        buffers.settings(),
+                        info,
+                        assignments,
+                        count,
+                        NativeReservationRecovery.descriptor(arena, buffers, count));
             var placement = NativeFormation.readInfo(info);
             if (placement.assignmentCount() < 0 || placement.assignmentCount() > count)
                 throw new IllegalStateException("invalid native formation assignment count");
@@ -54,6 +74,6 @@ public final class NativeFormationExecution {
                     new FormationResult(
                             placement, NativeFormation.readAssignments(assignments, placement.assignmentCount())),
                     NativeReservationRecovery.read(buffers, count));
-        }
+        });
     }
 }

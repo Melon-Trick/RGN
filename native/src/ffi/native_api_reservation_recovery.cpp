@@ -187,7 +187,9 @@ modelAdapter_navigate_formation(BtsNavigationEngine* engine,
                                 uint64_t scheduleCapacity,
                                 BtsTimedPoint* points,
                                 uint64_t pointCapacity,
-                                BtsReservationRecoveryInfo* info) {
+                                BtsReservationRecoveryInfo* info,
+                                const BtsActionPredictionCallback* predictors = nullptr,
+                                void* const* contexts = nullptr) {
     if (!frame || !validStructure(formation, sizeof(*formation))
         || !validStructure(placement, sizeof(*placement)) || !validBuffer(slots, slotCount))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid formation navigation input");
@@ -215,7 +217,9 @@ modelAdapter_navigate_formation(BtsNavigationEngine* engine,
                                  pointCapacity,
                                  info,
                                  nullptr,
-                                 &input);
+                                 &input,
+                                 predictors,
+                                 contexts);
 }
 } // namespace
 BtsNavigationStatus BTS_NATIVE_CALL
@@ -496,4 +500,43 @@ bts_navigation_engine_replan_playback(BtsNavigationEngine* engine,
                                 destinations,
                                 settings,
                                 output);
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_formation_playback(BtsNavigationEngine* engine,
+                                         BtsReservations* table,
+                                         const BtsReservationModelObservation* observations,
+                                         uint64_t count,
+                                         const BtsActionPredictionCallback* predictors,
+                                         void* const* contexts,
+                                         const BtsPluginTransform* frame,
+                                         const BtsFormationSettings* formation,
+                                         const BtsFormationSlot* slots,
+                                         uint64_t slotCount,
+                                         const BtsReservationRecoverySettings* recovery,
+                                         BtsFormationInfo* placement,
+                                         BtsFormationAssignment* assignments,
+                                         uint64_t assignmentCapacity,
+                                         BtsReservationRecoveryBuffer* output) {
+    if (!validStructure(output, sizeof(BtsReservationRecoveryBuffer)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid playback formation output");
+    return modelAdapter_navigate_formation(engine,
+                                           table,
+                                           observations,
+                                           count,
+                                           frame,
+                                           formation,
+                                           slots,
+                                           slotCount,
+                                           recovery,
+                                           placement,
+                                           assignments,
+                                           assignmentCapacity,
+                                           output->schedules,
+                                           output->schedule_capacity,
+                                           output->points,
+                                           output->point_capacity,
+                                           output->info,
+                                           predictors,
+                                           contexts);
 }

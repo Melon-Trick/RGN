@@ -100,7 +100,8 @@ ServicePlanning::assignFormation(NavigationService& service,
             const auto* agent = implementation->resolve(request.observation.agent);
             if (!agent || !agent->reservationExecution || agent->observation.noLocomotion
                 || agent->actionExecution || agent->planningCancellation
-                || !request.observation.valid() || !request.settings.valid())
+                || !request.observation.valid() || !request.settings.valid()
+                || (request.observation.dynamics && request.observation.actionPrediction))
                 throw Failure{PathStatus::invalidRequest};
             const float radius = agent->reservationExecution->radius + recovery.trackingMargin;
             if (!std::isfinite(radius))
@@ -163,26 +164,40 @@ ServicePlanning::assignFormation(NavigationService& service,
                 throw Failure{work.route.query.status};
             if (work.plan && work.plan->status() == MotionPlanStatus::budgetExceeded)
                 throw Failure{PathStatus::budgetExceeded};
-            // The physical execution contract currently covers one continuous span with its
-            // observed execution model.
-            if (!work.plan || work.plan->segmentCount() != 1 || work.plan->departure(0))
-                return;
-            MovementController controller(runtime[row]->profile, runtime[row]->controllerSettings);
-            if (!controller.setMotionPlan(*work.plan))
+            if (!work.plan)
                 return;
             const auto settings = NavigationMotionScheduleSettings{}
                                       .step(recovery.timeStep)
                                       .steps(recovery.maximumSteps)
                                       .hold(recovery.goalHoldSeconds);
-            const auto& dynamics = request.observation.dynamics;
-            const auto forecast =
-                dynamics ? buildDrivenSchedule(controller,
-                                               *dynamics->model,
-                                               dynamics->settings,
-                                               dynamics->observed,
-                                               settings)
-                               .schedule
-                         : buildMotionSchedule(controller, request.observation.state(), settings);
+            NavigationMotionSchedule forecast;
+            if (work.plan->segmentCount() != 1 || work.plan->departure(0)) {
+                if (request.observation.dynamics)
+                    return;
+                auto playback = implementation->snapshotPlayback(
+                    request.observation.agent, &work.route, &*work.plan, work.request);
+                if (!playback)
+                    return;
+                forecast = playback->playbackSchedule(request.observation.agent,
+                                                      request.observation.observed,
+                                                      settings,
+                                                      request.observation.actionPrediction);
+            } else {
+                MovementController controller(runtime[row]->profile,
+                                              runtime[row]->controllerSettings);
+                if (!controller.setMotionPlan(*work.plan))
+                    return;
+                const auto& dynamics = request.observation.dynamics;
+                forecast =
+                    dynamics
+                        ? buildDrivenSchedule(controller,
+                                              *dynamics->model,
+                                              dynamics->settings,
+                                              dynamics->observed,
+                                              settings)
+                              .schedule
+                        : buildMotionSchedule(controller, request.observation.state(), settings);
+            }
             if (forecast.status == PathStatus::noPath)
                 return;
             if (forecast.status != PathStatus::success)

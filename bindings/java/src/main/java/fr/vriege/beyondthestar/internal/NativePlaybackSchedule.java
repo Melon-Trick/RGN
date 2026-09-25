@@ -72,6 +72,40 @@ public final class NativePlaybackSchedule {
             ReservationRecoveryConfig config,
             boolean replan,
             MemorySegment goals) {
+        return withPredictors(functions, predictors, (arena, callbacks, contexts) -> {
+            var buffers = NativeReservationRecovery.allocate(arena, predictors.size(), config);
+            var output = NativeReservationRecovery.descriptor(arena, buffers, predictors.size());
+            if (replan)
+                functions.engineReplanPlayback(
+                        engine,
+                        table,
+                        observations,
+                        predictors.size(),
+                        callbacks,
+                        contexts,
+                        goals,
+                        buffers.settings(),
+                        output);
+            else
+                functions.engineRecoverPlayback(
+                        engine,
+                        table,
+                        observations,
+                        predictors.size(),
+                        callbacks,
+                        contexts,
+                        buffers.settings(),
+                        output);
+            return NativeReservationRecovery.read(buffers, predictors.size());
+        });
+    }
+
+    @FunctionalInterface
+    interface PredictionCall<T> {
+        T invoke(Arena arena, MemorySegment callbacks, MemorySegment contexts);
+    }
+
+    static <T> T withPredictors(NativeFunctions functions, List<ActionPredictor> predictors, PredictionCall<T> call) {
         var owners = new ArrayList<NativeCallbackOwner>();
         try (var arena = Arena.ofConfined()) {
             var callbacks = arena.allocate(ADDRESS, predictors.size());
@@ -83,31 +117,14 @@ public final class NativePlaybackSchedule {
                 callbacks.setAtIndex(ADDRESS, i, predictor == null ? MemorySegment.NULL : PREDICT);
                 contexts.setAtIndex(ADDRESS, i, owner.token());
             }
-            var buffers = NativeReservationRecovery.allocate(arena, predictors.size(), config);
-            var output = NativeReservationRecovery.descriptor(arena, buffers, predictors.size());
             return NativeCallbackOwner.invokeChecked(() -> {
-                if (replan)
-                    functions.engineReplanPlayback(
-                            engine,
-                            table,
-                            observations,
-                            predictors.size(),
-                            callbacks,
-                            contexts,
-                            goals,
-                            buffers.settings(),
-                            output);
-                else
-                    functions.engineRecoverPlayback(
-                            engine,
-                            table,
-                            observations,
-                            predictors.size(),
-                            callbacks,
-                            contexts,
-                            buffers.settings(),
-                            output);
-                return NativeReservationRecovery.read(buffers, predictors.size());
+                try {
+                    return call.invoke(arena, callbacks, contexts);
+                } finally {
+                    // Native formation workers have independent Java thread-local scopes.
+                    // Inspect the shared owner after workers join, including native refusals.
+                    for (var owner : owners) owner.rethrowFailure("action prediction failed");
+                }
             });
         } finally {
             for (var owner : owners) owner.close();
