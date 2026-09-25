@@ -1,4 +1,5 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -44,12 +45,14 @@ bool Runner::recoverReservations(const Document& document, std::size_t trigger, 
         const auto& actor = actors_[i];
         if (!actor.reservation)
             continue;
-        if (actor.actions || actor.model)
+        if (actor.actions)
             return failReservation(
                 i, "reservation_executor_unsupported", "Reservation : executant dynamique requis");
         group.push_back({actor.runnable && !actor.arrived ? &actor.controller : nullptr,
                          *actor.reservation,
                          actor.observedMovement()});
+        if (actor.model)
+            group.back().dynamics = actor.drivenForecast(document.actors[i]);
         indices.push_back(i);
     }
     auto config = document.reservationRecovery;
@@ -153,7 +156,8 @@ bool Runner::reserveLeg(std::size_t index, const Document& document) {
     auto& actor = actors_[index];
     if (!reservations_ || !actor.reservation || !actor.runnable || actor.arrived)
         return true;
-    if (actor.actions || actor.model || actor.velocity != Vec3{} || actor.acceleration != Vec3{})
+    if (actor.actions || actor.velocity != Vec3{} || actor.acceleration != Vec3{}
+        || (actor.model && !actor.drivenForecast(document.actors[index]).canHold()))
         return failReservation(
             index, "reservation_executor_unsupported", "Reservation : executant dynamique requis");
     auto config = NavigationMotionScheduleSettings{}
@@ -162,7 +166,13 @@ bool Runner::reserveLeg(std::size_t index, const Document& document) {
                       .start(seconds)
                       .step(timeStep)
                       .offset(actor.reservation->centerOffset);
-    const auto preview = buildMotionSchedule(actor.controller, actor.observedMovement(), config);
+    const auto physical = actor.drivenForecast(document.actors[index]);
+    const auto preview =
+        actor.model
+            ? buildDrivenSchedule(
+                  actor.controller, *actor.model, physical.settings, physical.observed, config)
+                  .schedule
+            : buildMotionSchedule(actor.controller, actor.observedMovement(), config);
     if (preview.status != PathStatus::success)
         return failReservation(
             index, "reservation_preview_failed", "Horaire physique non disponible");

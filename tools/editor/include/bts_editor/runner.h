@@ -1,6 +1,7 @@
 #pragma once
 #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/volume/volume.h>
@@ -66,6 +67,18 @@ struct ActorState {
             state.up = dynamics.motion.state.transform.up;
         }
         return state;
+    }
+    [[nodiscard]] beyond_the_stars::NavigationDrivenForecast
+    drivenForecast(const ActorDefinition& definition) const {
+        beyond_the_stars::NavigationDrivenForecast result;
+        result.model = model;
+        result.settings.actuators(definition.dynamics.driver)
+            .medium(definition.dynamics.environment)
+            .parking();
+        result.observed.motion = dynamics.motion;
+        result.observed.control = dynamics.control;
+        result.observed.observedAcceleration = acceleration;
+        return result;
     }
 };
 class Runner {

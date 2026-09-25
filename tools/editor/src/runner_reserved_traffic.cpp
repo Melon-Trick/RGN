@@ -1,3 +1,4 @@
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_reserved_traffic.h>
 
 #include <algorithm>
@@ -33,6 +34,7 @@ struct Runner::TrafficWork {
     std::vector<std::size_t> indices;
     std::vector<MovementController> controllers;
     std::vector<MovementState> observations;
+    std::vector<std::optional<NavigationDrivenForecast>> dynamics;
     std::vector<ActorState> candidates;
     std::vector<NavigationReservationExecution> executions;
     NavigationReservedTrafficResult result;
@@ -68,7 +70,7 @@ bool Runner::reconsiderReservedTraffic(const Document& document, bool asynchrono
         if (!actor.reservation)
             continue;
         const auto& policy = document.actors[i].query.policies;
-        supported &= !actor.actions && !actor.model && !policy.generic && !policy.queryFilter
+        supported &= !actor.actions && !policy.generic && !policy.queryFilter
                      && !policy.heuristicCalculator && !policy.traversalCostCalculator;
         work->indices.push_back(i);
         auto controller = snapshotMotionController(actor.controller);
@@ -76,6 +78,8 @@ bool Runner::reconsiderReservedTraffic(const Document& document, bool asynchrono
             supported = false;
         work->controllers.push_back(controller ? std::move(*controller) : MovementController{});
         work->observations.push_back(actor.observedMovement());
+        work->dynamics.push_back(
+            actor.model ? std::optional{actor.drivenForecast(document.actors[i])} : std::nullopt);
         work->executions.push_back(*actor.reservation);
         ActorState candidate;
         candidate.position = actor.position;
@@ -122,7 +126,8 @@ bool Runner::reconsiderReservedTraffic(const Document& document, bool asynchrono
                     group.push_back({moving ? &work->controllers[i] : nullptr,
                                      moving ? &candidate.controller : nullptr,
                                      work->executions[i],
-                                     work->observations[i]});
+                                     work->observations[i],
+                                     work->dynamics[i]});
                 }
                 if (valid) {
                     auto config = snapshot.groupTraffic;

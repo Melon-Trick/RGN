@@ -1,6 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/models/navigation_motion_driver.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -20,6 +21,7 @@ class RunnerContinuation {
         float waitRemaining{};
         bool arrived{}, parked{};
         std::uint64_t formationSlot{};
+        std::optional<beyond_the_stars::NavigationMotionDriverResult> dynamics{};
     };
     std::vector<Actor> actors_;
     std::string configuration_;

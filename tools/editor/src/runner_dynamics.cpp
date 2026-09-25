@@ -12,7 +12,7 @@ namespace bts_editor {
 bool Runner::proposeDynamics(const Document& document) {
     for (std::size_t i = 0; i < actors_.size(); ++i) {
         auto& actor = actors_[i];
-        if (!actor.model || !actor.runnable || actor.parked)
+        if (!actor.model || !actor.runnable || actor.parked || actor.reservation)
             continue;
         try {
             const auto target = avoidance_->velocity(actor.avoidanceId);

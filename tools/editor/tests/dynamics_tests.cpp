@@ -1,7 +1,9 @@
 #include <beyond_the_stars/engine/registry/navigation_motion_model_registry.h>
+#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
 #include <beyond_the_stars/motion/models/navigation_motion_driver.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <chrono>
 #include <cstddef>
@@ -121,6 +123,92 @@ void fitting() {
         rejected = true;
     }
     require(rejected, "invalid custom model output must not be published");
+}
+void reservedContracts(const std::filesystem::path& source, const std::filesystem::path& output) {
+    for (bool flight : {false, true}) {
+        for (bool reverse : {false, true}) {
+            auto document =
+                scene(source, flight ? DynamicsKind::sixDof : DynamicsKind::vehicle, reverse);
+            auto& actor = document.actors.front();
+            if (flight) {
+                actor.navigationDomain = navigation_domains::volume;
+                static_cast<void>(actor.profile.domains.allow(navigation_domains::volume));
+                actor.start = {.5F, .5F, reverse ? 5.5F : 3.5F};
+                actor.goal = {.5F, .5F, reverse ? 3.5F : 5.5F};
+                actor.dynamics.environment.gravity = {};
+                actor.dynamics.environment.fluidDensity = 0;
+                actor.dynamics.sixDof.maximumControlTorque = {};
+                actor.dynamics.sixDof.stallSpeed = 0;
+            }
+            document.reservationsEnabled = true;
+            document.trafficEnabled = true;
+            document.reservationRecovery.steps(3600).hold(2).delay().orders(2);
+            Runner runner;
+            require(runner.rebuild(document) && !runner.report().failed(),
+                    "model reservations must build");
+            for (int i = 0; i < 30; ++i)
+                require(runner.step(document), "initial reserved physical steps");
+            require(runner.reconsiderReservedTraffic(document, true)
+                        && runner.finishReservedTraffic(document, true),
+                    "model traffic worker must complete");
+            require(runner.actors()[0].trafficResult.decision
+                            != NavigationTrafficDecision::unsupported
+                        && runner.actors()[0].trafficResult.status == PathStatus::success,
+                    "model traffic comparison must forecast both physical schedules");
+            const auto before = runner.actors()[0].dynamics;
+            const auto observation = runner.continuation();
+            require(observation.has_value(),
+                    "model continuation must retain complete observations");
+            auto blocked = document.snapshot();
+            blocked.addBox(before.motion.state.transform.translation + Vec3{0, 0, .9F}, {2, 2, 2});
+            require(!runner.rebuild(blocked, &*observation)
+                        && runner.actors()[0].dynamics.motion.state.transform
+                               == before.motion.state.transform,
+                    "overlapping edit must preserve the live model and schedule");
+            document.addBox({0, 8, 1}, {2, 2, 2});
+            require(runner.rebuild(document, &*observation) && !runner.report().failed(),
+                    "model reservations must rebuild from moving observations");
+            require(runner.actors()[0].dynamics.motion.state.transform
+                            == before.motion.state.transform
+                        && runner.actors()[0].dynamics.motion.state.linearVelocity
+                               == before.motion.state.linearVelocity
+                        && runner.actors()[0].dynamics.motion.state.angularVelocity
+                               == before.motion.state.angularVelocity
+                        && runner.actors()[0].dynamics.motion.state.gear == before.motion.state.gear
+                        && runner.actors()[0].dynamics.control.throttle == before.control.throttle,
+                    "continuation cannot reset orientation, momentum, gear or previous controls");
+            runner.requestReservationRecovery(true);
+            require(runner.step(document), "model group braking admission");
+            for (int i = 0; i < 300; ++i)
+                require(runner.step(document), "model braking execution");
+            runner.requestReservationRecovery();
+            for (int i = 0; i < 3600 && !runner.actors()[0].arrived; ++i)
+                require(runner.step(document), "model reserved execution after recovery");
+            const auto stem = std::string("reserved-") + (flight ? "flight-" : "vehicle-")
+                              + (reverse ? "reverse" : "forward");
+            saveDocument(document, output / (stem + "-scene.json"));
+            saveRunReport(document, runner, output / (stem + ".json"), true);
+            require(runner.actors()[0].arrived && !runner.report().failed(),
+                    "reserved physical arrival");
+        }
+    }
+    auto document = scene(source, DynamicsKind::vehicle);
+    document.actors.push_back(document.actors.front());
+    document.actors[1].start = {0, -8, 0};
+    document.actors[1].goal = {0, 8, 0};
+    document.actors[1].dynamics.forward = {0, 1, 0};
+    document.reservationsEnabled = true;
+    document.reservationDelaySteps = 600;
+    document.reservationRecovery.steps(3600).hold(2).delay().orders(2);
+    Runner runner;
+    require(runner.rebuild(document) && !runner.report().failed(), "crossing vehicles admission");
+    saveRunReport(document, runner, output / "reserved-crossing-initial.json", true);
+    for (int i = 0; i < 3600 && runner.report().navigation() != RunVerdict::succeeded; ++i)
+        require(runner.step(document), "crossing vehicles must execute their schedules");
+    saveDocument(document, output / "reserved-crossing-scene.json");
+    saveRunReport(document, runner, output / "reserved-crossing.json", true);
+    require(runner.report().navigation() == RunVerdict::succeeded && !runner.report().failed(),
+            "crossing physical vehicles must both arrive");
 }
 void runnerContracts(const std::filesystem::path& source, const std::filesystem::path& output) {
     for (bool reverse : {false, true}) {
@@ -291,6 +379,7 @@ int main(int argc, char** argv) {
         rejectActions(argv[3]);
         persistence(argv[1], output);
         runnerContracts(argv[1], output);
+        reservedContracts(argv[1], output);
         std::cout << "dynamics contracts passed\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

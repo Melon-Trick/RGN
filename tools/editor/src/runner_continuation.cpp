@@ -31,7 +31,8 @@ std::optional<RunnerContinuation> Runner::continuation() const {
     result.seconds_ = seconds;
     result.actors_.reserve(actors_.size());
     for (const auto& actor : actors_) {
-        if (actor.actions || actor.model || !actor.observedMovement().valid()
+        if (actor.actions || !actor.observedMovement().valid()
+            || (actor.model && !actor.dynamics.motion.valid())
             || (!actor.targets.empty() && !actor.runnable))
             return {};
         result.actors_.push_back({actor.observedMovement(),
@@ -43,6 +44,8 @@ std::optional<RunnerContinuation> Runner::continuation() const {
                                   actor.arrived,
                                   actor.parked,
                                   actor.formationSlot});
+        if (actor.model)
+            result.actors_.back().dynamics = actor.dynamics;
     }
     return result;
 }

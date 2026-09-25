@@ -1,9 +1,11 @@
 #include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
+#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/world/volume/volume_builder.h>
 
 #include <algorithm>
@@ -190,6 +192,8 @@ bool Runner::reset(const Document& document, const RunnerContinuation* continuat
             state.acceleration = observed.movement.acceleration;
             state.dynamics.motion.state.transform.forward = observed.movement.forward;
             state.dynamics.motion.state.transform.up = observed.movement.up;
+            if (observed.dynamics)
+                state.dynamics = *observed.dynamics;
             state.targets = observed.targets;
             state.targetIndex = observed.targetIndex;
             state.completedLegs = observed.completedLegs;
@@ -228,7 +232,7 @@ bool Runner::reset(const Document& document, const RunnerContinuation* continuat
                 state.dynamics.motion.state.transform.forward = definition.dynamics.forward;
                 state.dynamics.motion.state.transform.up = definition.dynamics.up;
             }
-            if (continuation && (state.actions || state.model))
+            if (continuation && state.actions)
                 throw std::invalid_argument("Reprise : executant dynamique requis");
         } catch (const std::exception& error) {
             state.runnable = false;
@@ -304,6 +308,8 @@ bool Runner::stepFrame(const Document& document) {
         if (halted_)
             return false;
         if (!actor.runnable || actor.arrived) {
+            if (actor.reservation && actor.model)
+                actor.preferred = {};
             static_cast<void>(avoidance_->setPreferredVelocity(actor.avoidanceId, {}));
             continue;
         }
@@ -327,6 +333,20 @@ bool Runner::stepFrame(const Document& document) {
             }
             if (frame.position)
                 actor.status = frame.message;
+        } else if (actor.reservation && actor.model) {
+            const auto physical = actor.drivenForecast(definition);
+            const auto step = executeReservedDrivenMovement(actor.controller,
+                                                            *actor.model,
+                                                            physical.settings,
+                                                            physical.observed,
+                                                            *actor.reservation,
+                                                            timeStep);
+            actor.reservationResult = step.reservation;
+            if (step.reservation.status == ReservationStatus::success) {
+                command = step.driven.movement;
+                actor.proposedDynamics = DynamicsFrame{
+                    step.driven.next.motion, step.driven.next.control, step.driven.modelSteps};
+            }
         } else if (actor.reservation) {
             const auto step = executeReservedMovement(
                 actor.controller, *actor.reservation, observation, timeStep);
@@ -441,7 +461,9 @@ bool Runner::stepFrame(const Document& document) {
                     : other.actionPosition.value_or(
                           other.position
                           + (other.runnable
-                                 ? avoidance_->velocity(other.avoidanceId).value_or(Vec3{})
+                                 ? (other.reservation
+                                        ? other.preferred
+                                        : avoidance_->velocity(other.avoidanceId).value_or(Vec3{}))
                                        * timeStep
                                  : Vec3{}));
             hit = BodyAudit::actors(document.actors[i],
@@ -480,9 +502,10 @@ bool Runner::stepFrame(const Document& document) {
         if (!avoidance_->setPosition(actor.avoidanceId, actor.position + actor.avoidanceOffset))
             return false;
         actor.proposedDynamics.reset();
-        actor.acceleration = actor.reservation ? actor.movement.desiredAcceleration
-                                               : (actor.velocity - previousVelocity) / timeStep;
-        if (actor.reservation) {
+        actor.acceleration = actor.reservation && !actor.model
+                                 ? actor.movement.desiredAcceleration
+                                 : (actor.velocity - previousVelocity) / timeStep;
+        if (actor.reservation && !actor.model) {
             actor.dynamics.motion.state.transform.forward = actor.movement.desiredForward;
             actor.dynamics.motion.state.transform.up = actor.movement.desiredUp;
         }
