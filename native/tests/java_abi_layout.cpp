@@ -1391,6 +1391,8 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, action_trajectory_destroy);
         BTS_EMIT_OFFSET(BtsNativeApi, action_trajectory_sample);
         BTS_EMIT_OFFSET(BtsNativeApi, action_trajectory_custom);
+        BTS_EMIT_OFFSET(BtsNativeApi, action_trajectory_advance);
+        BTS_EMIT_OFFSET(BtsNativeApi, action_trajectory_schedule);
         BTS_EMIT_SIZE(BtsActionTrajectoryCallbacks);
         BTS_EMIT_OFFSET(BtsActionTrajectoryCallbacks, duration);
         BTS_EMIT_OFFSET(BtsActionTrajectoryCallbacks, user_data);

@@ -42,19 +42,47 @@ public final class NativeMotionSchedules {
             MemorySegment agent,
             MovementState state,
             MotionScheduleConfig config) {
+        return preview(config, (arena, settings, points, capacity, count, terminal, steps, status) -> {
+            var initial = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
+            NativeMemory.writeMovementState(initial, state);
+            functions.engineReservationTrajectory(
+                    engine, agent, initial, settings, points, capacity, count, terminal, steps, status);
+        });
+    }
+
+    public static MotionSchedule actionPreview(
+            NativeFunctions functions, MemorySegment curve, float elapsed, MotionScheduleConfig config) {
+        return preview(
+                config,
+                (arena, settings, points, capacity, count, terminal, steps, status) ->
+                        functions.actionTrajectorySchedule(
+                                curve, elapsed, settings, points, capacity, count, terminal, steps, status));
+    }
+
+    @FunctionalInterface
+    private interface ScheduleCall {
+        void run(
+                Arena arena,
+                MemorySegment settings,
+                MemorySegment points,
+                long capacity,
+                MemorySegment count,
+                MemorySegment terminal,
+                MemorySegment steps,
+                MemorySegment status);
+    }
+
+    private static MotionSchedule preview(MotionScheduleConfig config, ScheduleCall call) {
         try (var arena = Arena.ofConfined()) {
             var settings = NativeMemory.structure(arena, NativeAbi.MotionScheduleSettings.SIZE);
             writeSettings(settings, config);
-            var initial = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-            NativeMemory.writeMovementState(initial, state);
             var terminal = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
             long capacity = Math.addExact(config.maximumSteps(), 2);
             var points = arena.allocate(Math.multiplyExact(capacity, NativeAbi.TimedPoint.SIZE), 8);
             var count = arena.allocate(JAVA_LONG);
             var steps = arena.allocate(JAVA_LONG);
             var status = arena.allocate(JAVA_INT);
-            functions.engineReservationTrajectory(
-                    engine, agent, initial, settings, points, capacity, count, terminal, steps, status);
+            call.run(arena, settings, points, capacity, count, terminal, steps, status);
             return new MotionSchedule(
                     PathResultStatus.values()[status.get(JAVA_INT, 0)],
                     NativeTimedPoints.read(points, count.get(JAVA_LONG, 0)),

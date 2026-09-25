@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 96,
+    BTS_NATIVE_ABI_VERSION_MINOR = 97,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4860,6 +4860,26 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_custom(
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_create(
     const BtsMotionPlanActionInfo* action, const BtsVec3* guide, uint64_t maximum_guide_points,
     BtsActionTrajectory** output, float* duration);
+/** ABI 1.97: pure action playback and bounded fixed-tick preview.
+ * Schedule capacity must be at least maximum_steps + 2 before any host sample is called.
+ * Zero goal dwell composes a moving endpoint; positive dwell requires a resting endpoint.
+ * Neither operation executes action handlers or certifies swept collision. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_action_trajectory_advance(const BtsActionTrajectory*,
+                              float elapsed_seconds,
+                              float delta_time,
+                              BtsMovementState* output,
+                              float* next_elapsed_seconds);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_action_trajectory_schedule(const BtsActionTrajectory*,
+                               float elapsed_seconds,
+                               const BtsMotionScheduleSettings*,
+                               BtsTimedPoint*,
+                               uint64_t capacity,
+                               uint64_t* count,
+                               BtsMovementState* terminal,
+                               uint64_t* steps,
+                               uint32_t* path_status);
 BTS_NATIVE_API void BTS_NATIVE_CALL bts_action_trajectory_destroy(BtsActionTrajectory* trajectory);
 /** Endpoint velocity is pre-contact. Rejects non-finite/out-of-range time without writing output. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_sample(
@@ -6107,6 +6127,19 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
     BtsNavigationStatus(BTS_NATIVE_CALL* action_trajectory_sample)(const BtsActionTrajectory*, float, BtsMovementState*);
     /* ABI 1.96 tail. */
     BtsNavigationStatus(BTS_NATIVE_CALL* action_trajectory_custom)(const BtsActionTrajectoryCallbacks*, BtsActionTrajectory**);
+    /* ABI 1.97 tail. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* action_trajectory_advance)(
+        const BtsActionTrajectory*, float, float, BtsMovementState*, float*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* action_trajectory_schedule)(
+        const BtsActionTrajectory*,
+        float,
+        const BtsMotionScheduleSettings*,
+        BtsTimedPoint*,
+        uint64_t,
+        uint64_t*,
+        BtsMovementState*,
+        uint64_t*,
+        uint32_t*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

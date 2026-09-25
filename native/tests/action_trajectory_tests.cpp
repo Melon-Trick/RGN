@@ -1,8 +1,14 @@
+#include <beyond_the_stars/motion/actions/navigation_action_schedule.h>
 #include <beyond_the_stars/motion/actions/navigation_action_trajectory.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <atomic>
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <future>
 #include <iostream>
@@ -45,6 +51,16 @@ void callbacks() {
     require(bts_action_trajectory_custom(&config, &curve) == BTS_NAVIGATION_SUCCESS && curve
                 && state.retains == 1 && state.calls == 0,
             "custom curve retained without sampling");
+    BtsMotionScheduleSettings preview = BTS_MOTION_SCHEDULE_SETTINGS_INIT;
+    preview.goal_hold_seconds = 0;
+    BtsMovementState terminal = BTS_MOVEMENT_STATE_INIT;
+    std::uint64_t count = 99, steps = 99;
+    std::uint32_t status = 99;
+    require(bts_action_trajectory_schedule(
+                curve, 0, &preview, nullptr, 0, &count, &terminal, &steps, &status)
+                    == BTS_NAVIGATION_BUDGET_EXCEEDED
+                && state.calls == 0 && count == 99,
+            "preview capacity checked before host callback or output writes");
     BtsMovementState out = BTS_MOVEMENT_STATE_INIT;
     require(bts_action_trajectory_sample(curve, -1, &out) == BTS_NAVIGATION_INVALID_ARGUMENT
                 && state.calls == 0,
@@ -81,6 +97,53 @@ void callbacks() {
     require(bts_action_trajectory_custom(&config, &curve) == BTS_NAVIGATION_INVALID_ARGUMENT
                 && !curve && state.retains == 1,
             "non-null host data requires ownership hooks");
+}
+void schedules() {
+    const auto arc = makeActionTrajectory({}, {4, 0, 0}, 0, [](auto& p) {
+        p.motion(NavigationTransitionMotion::ballistic)
+            .durationSeconds(2)
+            .gravity({0, 0, -2})
+            .entryDirection(Vec3{1, 0, 1}.normalized())
+            .maximumSpeed(3);
+    });
+    auto config = NavigationMotionScheduleSettings{}.start(10).step(.1F).steps(40).hold(0);
+    const auto schedule = buildActionSchedule(*arc, .5F, config);
+    require(schedule.status == PathStatus::success && schedule.points.front().seconds == 10
+                && schedule.terminal.velocity == Vec3{2, 0, -2},
+            "resume keeps pre-contact state");
+    NavigationReservations table;
+    require(table.advance(1, 0) == ReservationStatus::success, "table generation");
+    require(table.reserve(1, 1, .1F, schedule.points).status == ReservationStatus::success,
+            "action points admitted by ordinary reservation table");
+    float elapsed = .5F;
+    Vec3 previous = arc->sample(elapsed)->position;
+    for (std::size_t i = 1; i < schedule.points.size(); ++i) {
+        const auto next = advanceActionTrajectory(*arc, elapsed, config.timeStep);
+        require(next && next->state.position == schedule.points[i].position,
+                "forecast and playback are identical");
+        require(table.checkStep(1,
+                                1,
+                                .1F,
+                                {previous, schedule.points[i - 1].seconds},
+                                {next->state.position, schedule.points[i].seconds})
+                        .status
+                    == ReservationStatus::success,
+                "every action tick stays in reserved tube");
+        elapsed = next->elapsedSeconds;
+        previous = next->state.position;
+    }
+    require(elapsed == arc->duration(), "playback reaches exact endpoint");
+    require(table.reserve(1, 2, .1F, schedule.points).status == ReservationStatus::conflict,
+            "overlapping actions conflict");
+    require(buildActionSchedule(*arc, 0, config.hold(1)).points.empty(),
+            "moving landing cannot fabricate a stationary hold");
+    const auto limited = buildActionSchedule(*arc, 0, config.hold(0).steps(1));
+    require(limited.status == PathStatus::budgetExceeded && limited.points.empty(),
+            "budget failure never publishes a partial action");
+    require(!advanceActionTrajectory(*arc, 0, 0) && !advanceActionTrajectory(*arc, -1, .1F),
+            "invalid playback clock");
+    require(!NavigationReservationRecoverySettings{}.hold(0).valid(),
+            "group recovery still requires occupied goals");
 }
 void contracts() {
     const auto arc = makeActionTrajectory({}, {4, 0, 0}, 0, [](auto& p) {
@@ -179,6 +242,7 @@ void abi() {
 int main() {
     try {
         contracts();
+        schedules();
         callbacks();
         abi();
     } catch (const std::exception& e) {

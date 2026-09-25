@@ -7,8 +7,6 @@ namespace beyond_the_stars::ffi_detail {
 std::optional<NavigationDrivenForecast> drivenForecast(const BtsDrivenInput*, bool needsController);
 BtsDrivenState encodeDriven(const NavigationDrivenState&) noexcept;
 BtsDrivenMovement encodeDriven(const NavigationDrivenMovement&) noexcept;
-std::optional<NavigationMotionScheduleSettings>
-drivenScheduleSettings(const BtsMotionScheduleSettings*);
 BtsNavigationStatus copyDrivenSchedule(const NavigationDrivenSchedule&,
                                        BtsTimedPoint*,
                                        uint64_t,

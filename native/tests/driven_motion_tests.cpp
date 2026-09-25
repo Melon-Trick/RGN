@@ -91,6 +91,14 @@ void replay(NavigationEngine& engine, bool flight, bool reverse) {
                                               : static_cast<const INavigationMotionModel&>(vehicle);
     const auto config = NavigationMotionScheduleSettings{}.step(dt).steps(4096).hold(2);
     const auto prediction = buildDrivenSchedule(controller, model, dynamics, state, config);
+    auto withoutHold = config;
+    withoutHold.hold(0);
+    const auto composable = buildDrivenSchedule(controller, model, dynamics, state, withoutHold);
+    require(composable.schedule.status == PathStatus::success
+                && composable.schedule.steps == prediction.schedule.steps
+                && composable.schedule.points.size() + 1 == prediction.schedule.points.size()
+                && composable.schedule.terminal.position == prediction.schedule.terminal.position,
+            "model schedule without dwell preserves physical integration");
     std::cout << "flight=" << flight << " reverse=" << reverse
               << " status=" << static_cast<int>(prediction.schedule.status)
               << " steps=" << prediction.schedule.steps << " model_calls=" << prediction.modelSteps

@@ -1,6 +1,7 @@
 #include <beyond_the_stars/motion/control/command_application.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/control/schedule_hold.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -17,7 +18,7 @@ bool NavigationMotionScheduleSettings::valid() const noexcept {
     return std::isfinite(startSeconds) && startSeconds >= 0 && std::isfinite(timeStep)
            && timeStep > 0 && maximumSteps > 0
            && maximumSteps <= std::numeric_limits<std::size_t>::max() - 2
-           && std::isfinite(goalHoldSeconds) && goalHoldSeconds > 0 && centerOffset.finite();
+           && std::isfinite(goalHoldSeconds) && goalHoldSeconds >= 0 && centerOffset.finite();
 }
 std::optional<MovementController> snapshotMotionController(const MovementController& source) {
     const auto* plan = source.motionPlan();
@@ -67,10 +68,8 @@ NavigationMotionSchedule buildMotionSchedule(const MovementController& source,
             return result;
         if ((command.reachedPathEnd || settings.braking) && state.velocity == Vec3{}
             && state.acceleration == Vec3{}) {
-            const double end = seconds + settings.goalHoldSeconds;
-            if (!std::isfinite(end) || end <= seconds)
+            if (!motion_detail::appendScheduleHold(points, settings.goalHoldSeconds))
                 return result;
-            points.push_back({state.position + settings.centerOffset, end});
             result.points = std::move(points);
             result.terminal = state;
             result.status = PathStatus::success;

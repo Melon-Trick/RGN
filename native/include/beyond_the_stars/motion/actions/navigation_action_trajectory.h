@@ -24,6 +24,14 @@ public:
     /// never an implicit stop/landing impulse. Unsupported/non-finite states return no value.
     [[nodiscard]] virtual std::optional<MovementState> sample(float seconds) const = 0;
 };
+struct NavigationActionStep {
+    MovementState state;
+    float elapsedSeconds{};
+};
+/// Advance a pure local playback clock by one tick, clamping only at the action endpoint.
+/// No mutation on failure, no implicit contact or acknowledgement. Invalid host states fail.
+[[nodiscard]] std::optional<NavigationActionStep> advanceActionTrajectory(
+    const NavigationActionTrajectory& trajectory, float elapsedSeconds, float deltaTime);
 /// Prepare a ballistic/guided envelope once; null means an unsupported or infeasible envelope.
 /// Bounds guide storage before copying. Does not call a live action or assume a gravity axis.
 [[nodiscard]] std::shared_ptr<const NavigationActionTrajectory>

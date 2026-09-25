@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.engine.NavigationTransitionMotion;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
+import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import fr.vriege.beyondthestar.navigation.trajectory.ActionTrajectory;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
@@ -32,6 +33,23 @@ final class JavaActionTrajectoryTest {
             check(
                     curve.sample(.5F).position().equals(new Vec3(.25F, 0, 0)),
                     "custom curve owns callback after factory return");
+            var preview = curve.schedule(
+                    .5F, settings -> settings.start(10).step(.25F).steps(8));
+            check(preview.status() == PathResultStatus.SUCCESS && preview.steps() == 6, "native action preview");
+            check(preview.terminal().position().equals(new Vec3(4, 0, 0)), "preview terminal");
+            var step = curve.advance(.5F, .25F);
+            check(
+                    step.elapsedSeconds() == .75F
+                            && !step.completed()
+                            && step.state().position().equals(new Vec3(.5625F, 0, 0)),
+                    "native playback clock");
+            check(curve.advance(1.9F, 1).completed(), "playback clamps endpoint");
+            check(
+                    curve.schedule(0, settings -> settings.step(.25F).steps(8).hold(1))
+                                    .status()
+                            == PathResultStatus.INVALID_REQUEST,
+                    "moving endpoint cannot invent a landing");
+
             try {
                 var work = IntStream.range(0, 100)
                         .mapToObj(i -> (Callable<Boolean>)

@@ -3,6 +3,7 @@
 #include <beyond_the_stars/ffi/native_api_driven_shared.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/native_api_schedule_shared.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/native_api.h>
 
@@ -44,7 +45,7 @@ bts_navigation_engine_driven_schedule(const BtsNavigationEngine* engine,
                                       BtsDrivenScheduleInfo* output) {
     if (!engine || !engine->value || !agent || !agentHandle(*agent).valid()
         || !validStructure(input, sizeof(*input)) || input->controller
-        || !drivenScheduleSettings(settings) || (!points && capacity)
+        || !motionScheduleSettings(settings) || (!points && capacity)
         || !validStructure(output, sizeof(*output)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine model preview");
     return protect([&]() -> BtsNavigationStatus {
@@ -52,7 +53,7 @@ bts_navigation_engine_driven_schedule(const BtsNavigationEngine* engine,
         if (!observed)
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine preview observation");
         const auto result = engine->value->drivenReservationTrajectory(
-            agentHandle(*agent), *observed, *drivenScheduleSettings(settings));
+            agentHandle(*agent), *observed, *motionScheduleSettings(settings));
         return copyDrivenSchedule(result, points, capacity, output);
     });
 }

@@ -1,13 +1,19 @@
 package fr.vriege.beyondthestar.navigation.trajectory;
 
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeMotionSchedules;
+import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
+import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
+import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleSetup;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.function.Consumer;
 
 /** Immutable native action curve; sampling never triggers a live action or certifies collision/contact. */
 @SuppressWarnings("exports")
@@ -38,6 +44,43 @@ public final class ActionTrajectory extends NativeResource {
                 return NativeMotionSchedules.readState(out);
             }
         });
+    }
+
+    /** Advances a pure local clock. The caller keeps its previous clock if the proposal is rejected.
+     * @param elapsedSeconds current local clock
+     * @param deltaTime simulation tick
+     * @return proposed sample and clamped clock */
+    public ActionStep advance(float elapsedSeconds, float deltaTime) {
+        return withBorrowedHandle(value -> {
+            try (var arena = Arena.ofConfined()) {
+                var out = NativeMemory.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+                var next = arena.allocate(JAVA_FLOAT);
+                nativeFunctions().actionTrajectoryAdvance(value, elapsedSeconds, deltaTime, out, next);
+                float seconds = next.get(JAVA_FLOAT, 0);
+                return new ActionStep(NativeMotionSchedules.readState(out), seconds, seconds == duration);
+            }
+        });
+    }
+
+    /** Previews tick displacements without changing the action or acknowledging completion.
+     * A moving endpoint requires hold(0); contact and continuation must be supplied separately.
+     * @param elapsedSeconds current local clock
+     * @param config bounded sampling and optional dwell
+     * @return native points, terminal state and status */
+    public MotionSchedule schedule(float elapsedSeconds, MotionScheduleConfig config) {
+        return withBorrowedHandle(
+                value -> NativeMotionSchedules.actionPreview(nativeFunctions(), value, elapsedSeconds, config));
+    }
+
+    /** Configures an action preview fluently, initially with no goal dwell.
+     * @param elapsedSeconds current local clock
+     * @param configure settings changes
+     * @return native preview */
+    public MotionSchedule schedule(float elapsedSeconds, Consumer<MotionScheduleSetup> configure) {
+        return schedule(elapsedSeconds, MotionScheduleConfig.configure(setup -> {
+            setup.hold(0);
+            configure.accept(setup);
+        }));
     }
 
     @Override

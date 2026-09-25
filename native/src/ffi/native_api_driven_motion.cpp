@@ -3,6 +3,7 @@
 #include <beyond_the_stars/ffi/native_api_driven_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/ffi/native_api_reservation_shared.h>
+#include <beyond_the_stars/ffi/native_api_schedule_shared.h>
 #include <beyond_the_stars/ffi/native_motion_model_handle.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
@@ -11,7 +12,6 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <cmath>
-#include <limits>
 #include <optional>
 #include <vector>
 
@@ -79,29 +79,13 @@ BtsDrivenMovement encodeDriven(const NavigationDrivenMovement& movement) noexcep
 }
 namespace {
 NavigationReservationExecution execution(const BtsReservations& table,
-                                                const BtsDrivenReservationBody& body) {
+                                         const BtsDrivenReservationBody& body) {
     return NavigationReservationExecution{}
         .source(table.value)
         .owner(body.revision, body.identity)
         .body(body.radius, convert(body.center_offset));
 }
 } // namespace
-std::optional<NavigationMotionScheduleSettings>
-drivenScheduleSettings(const BtsMotionScheduleSettings* settings) {
-    if (!validStructure(settings, sizeof(*settings))
-        || settings->maximum_steps > std::numeric_limits<std::size_t>::max() - 2
-        || settings->braking > 1 || settings->reserved || settings->reserved2
-        || settings->reserved3)
-        return std::nullopt;
-    auto config = NavigationMotionScheduleSettings{}
-                      .start(settings->start_seconds)
-                      .step(settings->time_step)
-                      .steps(static_cast<std::size_t>(settings->maximum_steps))
-                      .hold(settings->goal_hold_seconds)
-                      .offset(convert(settings->center_offset))
-                      .brake(settings->braking != 0);
-    return config.valid() ? std::optional{config} : std::nullopt;
-}
 BtsNavigationStatus copyDrivenSchedule(const NavigationDrivenSchedule& result,
                                        BtsTimedPoint* points,
                                        uint64_t capacity,
@@ -144,7 +128,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_driven_schedule(const BtsDrivenInput* in
                                                         BtsTimedPoint* points,
                                                         uint64_t capacity,
                                                         BtsDrivenScheduleInfo* output) {
-    if (!validStructure(output, sizeof(*output)) || !drivenScheduleSettings(settings)
+    if (!validStructure(output, sizeof(*output)) || !motionScheduleSettings(settings)
         || (!points && capacity))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid driven preview storage or settings");
     return protect([&]() -> BtsNavigationStatus {
@@ -155,7 +139,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_driven_schedule(const BtsDrivenInput* in
                                                 *source->model,
                                                 source->settings,
                                                 source->observed,
-                                                *drivenScheduleSettings(settings));
+                                                *motionScheduleSettings(settings));
         return copyDrivenSchedule(result, points, capacity, output);
     });
 }

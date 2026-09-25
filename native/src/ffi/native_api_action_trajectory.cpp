@@ -1,6 +1,8 @@
 #include <beyond_the_stars/ffi/native_action_trajectory_handle.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/ffi/native_api_action_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/native_api_schedule_shared.h>
+#include <beyond_the_stars/motion/actions/navigation_action_schedule.h>
 #include <beyond_the_stars/motion/actions/navigation_action_trajectory.h>
 #include <beyond_the_stars/native_api.h>
 
@@ -44,6 +46,51 @@ bts_action_trajectory_create(const BtsMotionPlanActionInfo* action,
         handle->value = std::move(value);
         *duration = handle->value->duration();
         *output = handle.release();
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_action_trajectory_advance(const BtsActionTrajectory* trajectory,
+                              float elapsed,
+                              float deltaTime,
+                              BtsMovementState* output,
+                              float* nextElapsed) {
+    if (!trajectory || !trajectory->value || !validStructure(output, sizeof(*output))
+        || !nextElapsed)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid action advance output");
+    return protect([&]() -> BtsNavigationStatus {
+        const auto next = advanceActionTrajectory(*trajectory->value, elapsed, deltaTime);
+        if (!next)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid action advance");
+        copyMovementState(next->state, *output);
+        *nextElapsed = next->elapsedSeconds;
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_action_trajectory_schedule(const BtsActionTrajectory* trajectory,
+                               float elapsed,
+                               const BtsMotionScheduleSettings* settings,
+                               BtsTimedPoint* points,
+                               uint64_t capacity,
+                               uint64_t* count,
+                               BtsMovementState* terminal,
+                               uint64_t* steps,
+                               uint32_t* status) {
+    const auto config = motionScheduleSettings(settings);
+    if (!trajectory || !trajectory->value || !config || !count || !steps || !status
+        || !validStructure(terminal, sizeof(*terminal)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid action preview");
+    if (!points || capacity < config->maximumSteps + 2)
+        return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "action preview capacity");
+    return protect([&]() -> BtsNavigationStatus {
+        const auto result = buildActionSchedule(*trajectory->value, elapsed, *config);
+        *count = result.points.size();
+        *steps = result.steps;
+        *status = static_cast<uint32_t>(result.status);
+        for (std::size_t i = 0; i < result.points.size(); ++i)
+            points[i] = {convert(result.points[i].position), 0, result.points[i].seconds};
+        copyMovementState(result.terminal, *terminal);
         return BTS_NAVIGATION_SUCCESS;
     });
 }

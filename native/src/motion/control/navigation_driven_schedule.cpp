@@ -1,6 +1,7 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/control/schedule_hold.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -50,10 +51,8 @@ NavigationDrivenSchedule buildDrivenSchedule(const MovementController& controlle
             return result;
         points.push_back({position, seconds});
         if (next.status == NavigationDrivenStatus::parked) {
-            const double end = seconds + settings.goalHoldSeconds;
-            if (!std::isfinite(end) || end <= seconds)
+            if (!motion_detail::appendScheduleHold(points, settings.goalHoldSeconds))
                 return result;
-            points.push_back({position, end});
             result.schedule.points = std::move(points);
             result.schedule.terminal = state.movementState();
             result.schedule.status = PathStatus::success;

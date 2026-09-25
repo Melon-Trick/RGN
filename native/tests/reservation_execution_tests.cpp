@@ -71,6 +71,14 @@ void execution(std::ostream* evidence) {
     require(preview.status == PathStatus::success && preview.points.size() > 20
                 && preview.terminal.velocity == Vec3{} && preview.terminal.acceleration == Vec3{},
             "physical schedule previews complete controller braking and goal dwell");
+    const auto composable =
+        buildMotionSchedule(previewController,
+                            initial(),
+                            NavigationMotionScheduleSettings{}.step(dt).offset(offset).hold(0));
+    require(composable.status == PathStatus::success && composable.steps == preview.steps
+                && composable.points.size() + 1 == preview.points.size()
+                && composable.terminal.position == preview.terminal.position,
+            "zero dwell preserves continuous playback and removes only goal hold");
     const auto installed = engine.reservationTrajectory(
         *baseline, initial(), NavigationMotionScheduleSettings{}.step(dt).offset(offset));
     require(installed.status == PathStatus::success && installed.steps == preview.steps

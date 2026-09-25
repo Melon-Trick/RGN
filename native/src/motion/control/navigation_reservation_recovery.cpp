@@ -23,8 +23,8 @@ bool NavigationReservationRecoverySettings::valid() const noexcept {
                .steps(maximumSteps)
                .hold(goalHoldSeconds)
                .valid()
-           && std::isfinite(trackingMargin) && trackingMargin >= 0 && maximumAgents > 0
-           && maximumPoints >= 2 && maximumPriorityOrders > 0;
+           && goalHoldSeconds > 0 && std::isfinite(trackingMargin) && trackingMargin >= 0
+           && maximumAgents > 0 && maximumPoints >= 2 && maximumPriorityOrders > 0;
 }
 NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
     NavigationReservations& table,

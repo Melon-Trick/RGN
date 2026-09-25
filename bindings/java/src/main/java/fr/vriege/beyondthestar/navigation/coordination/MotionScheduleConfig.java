@@ -39,7 +39,7 @@ public record MotionScheduleConfig(
                 || maximumSteps <= 0
                 || maximumSteps > Integer.MAX_VALUE - 2L
                 || !Double.isFinite(goalHoldSeconds)
-                || goalHoldSeconds <= 0) throw new IllegalArgumentException("invalid motion schedule");
+                || goalHoldSeconds < 0) throw new IllegalArgumentException("invalid motion schedule");
     }
     /** Shared defaults.
      * @return preview configuration */

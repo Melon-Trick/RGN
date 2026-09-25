@@ -41,7 +41,7 @@ public final class MotionScheduleSetup {
         maximumSteps = value;
         return this;
     }
-    /** Occupied goal dwell.
+    /** Occupied goal dwell; zero omits it for explicit composition with the next segment.
      * @param value seconds
      * @return this */
     public MotionScheduleSetup hold(double value) {

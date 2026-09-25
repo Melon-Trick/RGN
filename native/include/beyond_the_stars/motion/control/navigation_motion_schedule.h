@@ -30,6 +30,7 @@ struct NavigationMotionScheduleSettings {
         maximumSteps = value;
         return *this;
     }
+    /// Zero omits dwell for explicit composition; it does not authorize an unoccupied goal.
     NavigationMotionScheduleSettings& hold(double value) noexcept {
         goalHoldSeconds = value;
         return *this;
