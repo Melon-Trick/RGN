@@ -8,6 +8,7 @@
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/engine/navigation_playback.h>
 #include <beyond_the_stars/motion/control/driven_motion_setup.h>
 
 #include <functional>
@@ -282,6 +283,10 @@ public:
                                 const NavigationDrivenForecast& observed,
                                 const NavigationMotionScheduleSettings& settings = {}) const;
     [[nodiscard]] NavigationEngineFrame status(NavigationEngineAgentHandle agent) const;
+    /// Capture external-only playback of the installed route; refuse pending replans/async work.
+    /// Caller-owned snapshot memory; no live action is started and reservations are detached.
+    [[nodiscard]] std::unique_ptr<NavigationPlayback>
+    snapshotPlayback(NavigationEngineAgentHandle agent) const;
     /// Host-polled action. Polling does not advance timers or execute movement.
     [[nodiscard]] std::optional<NavigationPendingAction>
     pendingAction(NavigationEngineAgentHandle agent) const;

@@ -169,7 +169,7 @@ struct NavigationService::Implementation {
                     && segment.provider != firstProvider))
                 continue;
             const auto source = segment.providerSnapshot.lock();
-            const auto current = planner.provider(segment.provider);
+            const auto current = playbackSnapshot ? source : planner.provider(segment.provider);
             if (!source || source != current
                 || current->queryRevision() != segment.providerRevision)
                 return false;
@@ -181,7 +181,7 @@ struct NavigationService::Implementation {
         if (!routeProvidersCurrent(route))
             return false;
         for (const auto& transition : route.transitions)
-            if (!planner.transitionCurrent(transition))
+            if (!playbackSnapshot && !planner.transitionCurrent(transition))
                 return false;
         return true;
     }
@@ -195,7 +195,8 @@ struct NavigationService::Implementation {
         // Completed/engaged departures are excluded once the destination segment is activated.
         for (std::size_t current = index; current < agent.plan->segmentCount(); ++current) {
             const auto* departure = agent.plan->departure(current);
-            if (departure && departure->transition != 0 && !planner.transitionCurrent(*departure))
+            if (departure && departure->transition != 0 && !playbackSnapshot
+                && !planner.transitionCurrent(*departure))
                 return false;
         }
         return true;
@@ -253,6 +254,8 @@ struct NavigationService::Implementation {
     foundation_detail::BudgetVector<AgentSlot> agents;
     NavigationMoveRequestId nextRequest{1};
     std::size_t liveAgents{};
+    bool playbackSnapshot{};
+    std::vector<std::shared_ptr<const INavigationProvider>> playbackProviders;
 };
 
 } // namespace beyond_the_stars

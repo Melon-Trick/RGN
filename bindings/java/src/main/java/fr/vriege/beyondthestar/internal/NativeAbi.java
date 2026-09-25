@@ -1680,7 +1680,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3904;
+        public static final int NATIVE_API = 3960;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -2008,6 +2008,13 @@ public final class NativeAbi {
     public static final class Api {
         public static final long ACTION_TRAJECTORY_CUSTOM = 3872;
         public static final long ACTION_TRAJECTORY_ADVANCE = 3880;
+        public static final long ENGINE_CAPTURE_PLAYBACK = 3904;
+        public static final long PLAYBACK_DESTROY = 3912;
+        public static final long PLAYBACK_UPDATE = 3920;
+        public static final long PLAYBACK_STATUS = 3928;
+        public static final long PLAYBACK_CAPTURE_ACTION = 3936;
+        public static final long PLAYBACK_COMPLETE_ACTION = 3944;
+        public static final long PLAYBACK_MOTION_PLAN = 3952;
         public static final long ACTION_TRAJECTORY_RESERVED_STEP = 3896;
         public static final long ACTION_TRAJECTORY_SCHEDULE = 3888;
         public static final long DRIVEN_RECOVER = 3784;
@@ -4963,6 +4970,13 @@ public final class NativeAbi {
                 entry("BtsNativeApi.action_trajectory_destroy", Api.ACTION_TRAJECTORY_DESTROY),
                 entry("BtsNativeApi.action_trajectory_sample", Api.ACTION_TRAJECTORY_SAMPLE),
                 entry("BtsNativeApi.action_trajectory_custom", Api.ACTION_TRAJECTORY_CUSTOM),
+                entry("BtsNativeApi.engine_capture_playback", Api.ENGINE_CAPTURE_PLAYBACK),
+                entry("BtsNativeApi.playback_destroy", Api.PLAYBACK_DESTROY),
+                entry("BtsNativeApi.playback_update", Api.PLAYBACK_UPDATE),
+                entry("BtsNativeApi.playback_status", Api.PLAYBACK_STATUS),
+                entry("BtsNativeApi.playback_capture_action", Api.PLAYBACK_CAPTURE_ACTION),
+                entry("BtsNativeApi.playback_complete_action", Api.PLAYBACK_COMPLETE_ACTION),
+                entry("BtsNativeApi.playback_motion_plan", Api.PLAYBACK_MOTION_PLAN),
                 entry("BtsNativeApi.action_trajectory_reserved_step", Api.ACTION_TRAJECTORY_RESERVED_STEP),
                 entry("BtsNativeApi.action_trajectory_advance", Api.ACTION_TRAJECTORY_ADVANCE),
                 entry("BtsNativeApi.action_trajectory_schedule", Api.ACTION_TRAJECTORY_SCHEDULE),

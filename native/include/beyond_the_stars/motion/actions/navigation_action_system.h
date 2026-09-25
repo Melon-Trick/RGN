@@ -184,6 +184,13 @@ public:
     execution(NavigationActionExecutionId id) const;
     [[nodiscard]] std::size_t activeCount() const noexcept;
 
+    /// Copy an external-only registry and optionally one execution into an empty isolated system.
+    /// Other active executions retain their capacity but cannot advance in the copy. No host
+    /// callback is invoked. Caller serializes mutations across capture; false leaves target empty.
+    /// Returned snapshot storage, like execution() value snapshots, is caller-owned memory.
+    bool snapshotExternalTo(NavigationActionSystem& target,
+                            std::optional<NavigationActionExecutionId> execution) const;
+
 private:
     struct RegisteredHandler {
         NavigationActionRegistration registration;

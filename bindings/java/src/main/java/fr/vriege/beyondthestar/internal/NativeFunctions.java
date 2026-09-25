@@ -1622,7 +1622,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 98;
+    private static final int REQUIRED_ABI_MINOR = 99;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1665,6 +1665,13 @@ public final class NativeFunctions {
     private final MethodHandle engineDrivenStep;
     private final MethodHandle engineDrivenSchedule;
     private final MethodHandle actionTrajectoryCreate, actionTrajectoryDestroy, actionTrajectorySample;
+    private final MethodHandle engineCapturePlayback;
+    private final MethodHandle playbackDestroy;
+    private final MethodHandle playbackUpdate;
+    private final MethodHandle playbackStatus;
+    private final MethodHandle playbackCaptureAction;
+    private final MethodHandle playbackCompleteAction;
+    private final MethodHandle playbackMotionPlan;
     private final MethodHandle actionTrajectoryReservedStep;
     private final MethodHandle actionTrajectoryCustom, actionTrajectoryAdvance, actionTrajectorySchedule;
     private final MethodHandle drivenRecover;
@@ -2671,6 +2678,19 @@ public final class NativeFunctions {
                 bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_SAMPLE, ofInt(ADDRESS, JAVA_FLOAT, ADDRESS));
         actionTrajectoryCustom =
                 bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_CUSTOM, ofInt(ADDRESS, ADDRESS));
+        engineCapturePlayback =
+                bind(linker, dispatch, NativeAbi.Api.ENGINE_CAPTURE_PLAYBACK, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        playbackDestroy = bind(linker, dispatch, NativeAbi.Api.PLAYBACK_DESTROY, ofVoid(ADDRESS));
+        playbackUpdate =
+                bind(linker, dispatch, NativeAbi.Api.PLAYBACK_UPDATE, ofInt(ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
+        playbackStatus = bind(linker, dispatch, NativeAbi.Api.PLAYBACK_STATUS, ofInt(ADDRESS, ADDRESS));
+        playbackCaptureAction = bind(linker, dispatch, NativeAbi.Api.PLAYBACK_CAPTURE_ACTION, ofInt(ADDRESS, ADDRESS));
+        playbackCompleteAction = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.PLAYBACK_COMPLETE_ACTION,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_INT));
+        playbackMotionPlan = bind(linker, dispatch, NativeAbi.Api.PLAYBACK_MOTION_PLAN, ofInt(ADDRESS, ADDRESS));
         actionTrajectoryReservedStep = bind(
                 linker,
                 dispatch,
@@ -3990,6 +4010,42 @@ public final class NativeFunctions {
             float deltaTime,
             MemorySegment outputFrame) {
         check(intCall(engineUpdate, engine, agent, state, deltaTime, outputFrame));
+    }
+
+    public MemorySegment engineCapturePlayback(MemorySegment engine, MemorySegment agent, Arena arena) {
+        return NativeCallbackOwner.invoke(
+                () -> outputHandle(engineCapturePlayback, "navigation playback", arena, engine, agent));
+    }
+
+    public void playbackDestroy(MemorySegment playback) {
+        voidCall(playbackDestroy, playback);
+    }
+
+    public void playbackUpdate(MemorySegment playback, MemorySegment state, float dt, MemorySegment frame) {
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(playbackUpdate, playback, state, dt, frame));
+            return null;
+        });
+    }
+
+    public void playbackStatus(MemorySegment playback, MemorySegment frame) {
+        check(intCall(playbackStatus, playback, frame));
+    }
+
+    public MemorySegment playbackCaptureAction(MemorySegment playback, Arena arena) {
+        MemorySegment output = arena.allocate(ADDRESS);
+        int status = intCall(playbackCaptureAction, playback, output);
+        if (status == NativeStatus.NOT_READY.nativeValue()) return MemorySegment.NULL;
+        check(status);
+        return output.get(ADDRESS, 0);
+    }
+
+    public void playbackCompleteAction(MemorySegment playback, long execution, long request, int outcome) {
+        check(intCall(playbackCompleteAction, playback, execution, request, outcome));
+    }
+
+    public MemorySegment playbackMotionPlan(MemorySegment playback, Arena arena) {
+        return outputHandle(playbackMotionPlan, "playback motion plan", arena, playback);
     }
 
     public void engineStatus(MemorySegment engine, MemorySegment agent, MemorySegment outputFrame) {

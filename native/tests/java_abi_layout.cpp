@@ -1391,6 +1391,13 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, action_trajectory_destroy);
         BTS_EMIT_OFFSET(BtsNativeApi, action_trajectory_sample);
         BTS_EMIT_OFFSET(BtsNativeApi, action_trajectory_custom);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_capture_playback);
+        BTS_EMIT_OFFSET(BtsNativeApi, playback_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, playback_update);
+        BTS_EMIT_OFFSET(BtsNativeApi, playback_status);
+        BTS_EMIT_OFFSET(BtsNativeApi, playback_capture_action);
+        BTS_EMIT_OFFSET(BtsNativeApi, playback_complete_action);
+        BTS_EMIT_OFFSET(BtsNativeApi, playback_motion_plan);
         BTS_EMIT_OFFSET(BtsNativeApi, action_trajectory_reserved_step);
         BTS_EMIT_OFFSET(BtsNativeApi, action_trajectory_advance);
         BTS_EMIT_OFFSET(BtsNativeApi, action_trajectory_schedule);

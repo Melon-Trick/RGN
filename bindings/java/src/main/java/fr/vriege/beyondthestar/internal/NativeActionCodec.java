@@ -56,6 +56,28 @@ public final class NativeActionCodec {
             NavigationEngineAgent owner,
             Arena arena) {
         MemorySegment action = functions.engineCapturePendingAction(engine, agent, arena);
+        return readCapture(
+                functions,
+                action,
+                arena,
+                (execution, request, segment, elapsed, timeout, traversal, support) -> new PendingNavigationAction(
+                        owner, execution, request, segment, elapsed, timeout, traversal, support));
+    }
+
+    @FunctionalInterface
+    public interface ActionFactory<T> {
+        T create(
+                long execution,
+                long request,
+                long segment,
+                float elapsed,
+                float timeout,
+                MotionPlanAction traversal,
+                boolean support);
+    }
+
+    public static <T> Optional<T> readCapture(
+            NativeFunctions functions, MemorySegment action, Arena arena, ActionFactory<T> factory) {
         if (action.equals(MemorySegment.NULL)) return Optional.empty();
         try {
             MemorySegment info = NativeMemory.structure(arena, NativeAbi.Size.ACTION_INFO);
@@ -66,8 +88,7 @@ public final class NativeActionCodec {
             functions.actionCopyGuidePoints(action, 0, count, points);
             List<Vec3> guide = new ArrayList<>(count);
             for (int i = 0; i < count; ++i) guide.add(NativeMemory.readVec3(points, (long) i * NativeAbi.Size.VEC3));
-            return Optional.of(new PendingNavigationAction(
-                    owner,
+            return Optional.of(factory.create(
                     info.get(JAVA_LONG, NativeAbi.ActionInfo.EXECUTION_ID),
                     info.get(JAVA_LONG, NativeAbi.ActionInfo.REQUEST_ID),
                     info.get(JAVA_LONG, NativeAbi.ActionInfo.SEGMENT_INDEX),

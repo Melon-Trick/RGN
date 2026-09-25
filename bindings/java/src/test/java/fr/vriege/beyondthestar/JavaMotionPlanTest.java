@@ -7,7 +7,9 @@ import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.NavigationActions;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgentState;
 import fr.vriege.beyondthestar.navigation.engine.NavigationLinkConstraint;
+import fr.vriege.beyondthestar.navigation.engine.NavigationPlayback;
 import fr.vriege.beyondthestar.navigation.engine.NavigationTransitionMotion;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
@@ -35,6 +37,7 @@ final class JavaMotionPlanTest {
             groundComfortRoom(sdk);
         }
         MotionPlanSegment retained = null;
+        NavigationPlayback playback = null;
         try {
             try (NavigationEngine engine = sdk.createNavigationEngine()) {
                 var left = engine.buildVolume(
@@ -139,7 +142,18 @@ final class JavaMotionPlanTest {
                     agent.navigate(new Vec3(0.5F, 1.5F, 1.5F), new Vec3(11.5F, 1.5F, 1.5F));
                     JavaActionTest.exercise(
                             engine, agent, NavigationActionTarget.ACTION, actionId, new Vec3(0.5F, 1.5F, 1.5F));
+                    agent.navigate(new Vec3(0.5F, 1.5F, 1.5F), new Vec3(11.5F, 1.5F, 1.5F));
+                    playback = agent.snapshotPlayback();
                 }
+            }
+            var predicted = playback.update(
+                    new MovementState(new Vec3(0.5F, 1.5F, 1.5F), Vec3.ZERO, Vec3.ZERO, Vec3.FORWARD, Vec3.UP), 0.1F);
+            require(
+                    predicted.state() == NavigationEngineAgentState.MOVING
+                            && predicted.movement().valid(),
+                    "playback retains provider payloads after engine and agent destruction");
+            try (var plan = playback.motionPlan()) {
+                require(plan.segmentCount() == 2, "complete captured route survives owner destruction");
             }
             try (var path = retained.plan().sourcePath()) {
                 require(path.pointCount() >= 2, "leaf must outlive Engine and source providers");
@@ -151,6 +165,7 @@ final class JavaMotionPlanTest {
                         "certified Volume samples must remain available after Engine destruction");
             }
         } finally {
+            if (playback != null) playback.close();
             if (retained != null) {
                 retained.close();
             }
@@ -313,6 +328,7 @@ final class JavaMotionPlanTest {
                 defaults.maximumTriangleReferences(),
                 false);
         MotionPlanSegment retained = null;
+        NavigationPlayback playback = null;
         try {
             try (var engine = sdk.createNavigationEngine()) {
                 engine.buildGroundStream(

@@ -75,7 +75,8 @@ engine_detail::ServicePlanning::begin(NavigationService& service,
                                       Vec3 destination,
                                       NavigationServiceRequestSettings settings) {
     auto* implementation_ = service.implementation_.get();
-    if (!implementation_ || !start.finite() || !destination.finite() || !settings.valid())
+    if (!implementation_ || implementation_->playbackSnapshot || !start.finite()
+        || !destination.finite() || !settings.valid())
         return std::nullopt;
     auto* selected = implementation_->resolve(agent);
     if (!selected || implementation_->nextRequest == 0

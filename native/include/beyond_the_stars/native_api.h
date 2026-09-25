@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 98,
+    BTS_NATIVE_ABI_VERSION_MINOR = 99,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -881,6 +881,7 @@ enum {
 };
 
 typedef struct BtsActionTrajectory BtsActionTrajectory;
+typedef struct BtsNavigationPlayback BtsNavigationPlayback;
 
 typedef struct BtsMovementState {
     uint32_t struct_size;
@@ -4860,6 +4861,15 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_custom(
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_create(
     const BtsMotionPlanActionInfo* action, const BtsVec3* guide, uint64_t maximum_guide_points,
     BtsActionTrajectory** output, float* duration);
+/** ABI 1.99: isolated external-only agent playback; no live callbacks or replanning. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_capture_playback(const BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsNavigationPlayback**);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_playback_destroy(BtsNavigationPlayback*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_playback_update(BtsNavigationPlayback*, const BtsMovementState*, float, BtsNavigationEngineFrame*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_playback_status(const BtsNavigationPlayback*, BtsNavigationEngineFrame*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_playback_capture_action(const BtsNavigationPlayback*, BtsNavigationAction**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_playback_complete_action(BtsNavigationPlayback*, uint64_t, uint64_t, BtsNavigationActionOutcome);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_playback_motion_plan(const BtsNavigationPlayback*, BtsMotionPlan**);
+
 /** ABI 1.98: reserved action tick. On reservation refusal only conflict is written;
  * state and next_elapsed remain untouched. Does not mutate playback or action lifecycle. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_reserved_step(
@@ -6152,6 +6162,14 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
         const BtsActionTrajectory*, float, const BtsReservations*, uint64_t, uint64_t,
         float, const BtsVec3*, const BtsMovementState*, float,
         BtsMovementState*, float*, BtsReservationConflict*);
+    /* ABI 1.99 tail. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_capture_playback)(const BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsNavigationPlayback**);
+    void(BTS_NATIVE_CALL* playback_destroy)(BtsNavigationPlayback*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* playback_update)(BtsNavigationPlayback*, const BtsMovementState*, float, BtsNavigationEngineFrame*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* playback_status)(const BtsNavigationPlayback*, BtsNavigationEngineFrame*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* playback_capture_action)(const BtsNavigationPlayback*, BtsNavigationAction**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* playback_complete_action)(BtsNavigationPlayback*, uint64_t, uint64_t, BtsNavigationActionOutcome);
+    BtsNavigationStatus(BTS_NATIVE_CALL* playback_motion_plan)(const BtsNavigationPlayback*, BtsMotionPlan**);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

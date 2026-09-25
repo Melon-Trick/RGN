@@ -61,6 +61,48 @@ final class JavaActionTest {
                         require(action.agent() == agent, "request must retain its originating Java owner");
                     }
                 }
+                try (var playback = agent.snapshotPlayback();
+                        var other = agent.snapshotPlayback()) {
+                    var preview = playback.pendingAction().orElseThrow();
+                    require(
+                            preview.traversal().equals(action.traversal())
+                                    && preview.elapsedSeconds() == action.elapsedSeconds(),
+                            "snapshot retains the current action and clock");
+                    try (var plan = playback.motionPlan()) {
+                        require(
+                                plan.departure(preview.segmentIndex())
+                                        .orElseThrow()
+                                        .equals(preview.traversal()),
+                                "playback plan retains action payload");
+                    }
+                    try {
+                        other.completeAction(preview, NavigationActionOutcome.SUCCEEDED);
+                        throw new AssertionError("foreign playback acknowledgement accepted");
+                    } catch (IllegalArgumentException expected) {
+                        /* ownership guard */
+                    }
+                    var observation = new MovementState(
+                            action.traversal().landing(),
+                            Vec3.ZERO,
+                            Vec3.ZERO,
+                            Vec3.FORWARD,
+                            Vec3.UP,
+                            MovementSupport.SUPPORTED);
+                    rejected(() -> playback.update(observation, Float.NaN));
+                    require(
+                            playback.pendingAction().orElseThrow().equals(preview),
+                            "invalid tick leaves capture unchanged");
+                    playback.completeAction(preview, NavigationActionOutcome.SUCCEEDED);
+                    rejected(() -> playback.completeAction(preview, NavigationActionOutcome.SUCCEEDED));
+                    var predicted = playback.update(observation, 0.1F);
+                    require(predicted.state() != NavigationEngineAgentState.FAILED, "isolated landing accepted");
+                    require(
+                            agent.pendingAction().orElseThrow().equals(action),
+                            "preview must not acknowledge or tick live agent");
+                    require(
+                            other.pendingAction().orElseThrow().elapsedSeconds() == action.elapsedSeconds(),
+                            "captures have independent clocks");
+                }
                 rejected(() -> engine.actions().unregister(target, identity));
                 var forged = new PendingNavigationAction(
                         agent,

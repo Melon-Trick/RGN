@@ -12,6 +12,7 @@
 #include <new>
 #include <optional>
 #include <stdexcept>
+#include <utility>
 
 namespace {
 using namespace beyond_the_stars;
@@ -370,6 +371,40 @@ bool landingSupportAdmission() {
     }
     return ok;
 }
+bool isolatedExternalSnapshot() {
+    NavigationActionSystem live;
+    const auto transition = traversal();
+    if (!live.registerHandler(transition.action, NavigationActionRegistration::external(2, 5)))
+        return false;
+    const auto id = live.begin(1, transition, {});
+    if (!id || live.update(*id, {}, .25F) != NavigationActionStatus::running
+        || !live.completeExternal(*id, 1, NavigationActionStatus::succeeded))
+        return false;
+    NavigationActionSystem copy;
+    bool ok = require(live.snapshotExternalTo(copy, *id), "external playback capture");
+    ok &= require(copy.execution(*id)->elapsedSeconds == .25F
+                      && copy.update(*id, {}, .25F) == NavigationActionStatus::succeeded,
+                  "copy preserves elapsed time and queued acknowledgement");
+    ok &= require(live.execution(*id)->status == NavigationActionStatus::running
+                      && live.execution(*id)->elapsedSeconds == .25F,
+                  "playback must not consume live lifecycle");
+    ok &= require(!live.snapshotExternalTo(copy, *id), "nonempty destination is not overwritten");
+    NavigationActionSystem empty;
+    ok &= require(!live.snapshotExternalTo(empty, 9999), "unknown execution must be rejected");
+    ok &= require(!live.snapshotExternalTo(live, *id), "cannot snapshot into self");
+    NavigationActionSystem callbacks;
+    Observations observations;
+    NavigationActionRegistration registration;
+    registration.factory = [&]() { return std::make_unique<Handler>(observations, callbacks); };
+    ok &= require(callbacks.registerHandler(transition.action, std::move(registration)),
+                  "callback registration");
+    ok &= require(!callbacks.snapshotExternalTo(empty, std::nullopt) && observations.created == 0
+                      && empty.activeCount() == 0,
+                  "capture must not invoke or copy live callback executors");
+
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -380,5 +415,6 @@ int main() {
     ok &= retainedExecutions(false);
     ok &= retainedExecutions(true);
     ok &= landingSupportAdmission();
+    ok &= isolatedExternalSnapshot();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

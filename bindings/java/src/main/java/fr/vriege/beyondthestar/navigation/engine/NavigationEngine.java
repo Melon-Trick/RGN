@@ -1144,7 +1144,8 @@ public final class NavigationEngine extends NativeResource {
                                 dt,
                                 frame,
                                 movement);
-                return new NavigationDrivenFrame(readFrame(frame), NativeDrivenMotion.readMovement(movement));
+                return new NavigationDrivenFrame(
+                        NativeEngineFrames.read(frame), NativeDrivenMotion.readMovement(movement));
             }
         });
     }
@@ -1185,15 +1186,25 @@ public final class NavigationEngine extends NativeResource {
             NativeMemory.writeMovementState(nativeState, state);
             nativeFunctions()
                     .engineUpdate(handle(), writeHandle(arena, index, generation), nativeState, deltaTime, result);
-            return readFrame(result);
+            return NativeEngineFrames.read(result);
         }
+    }
+
+    NavigationPlayback snapshotPlayback(int index, int generation) {
+        return withBorrowedHandle(current -> {
+            try (var arena = Arena.ofConfined()) {
+                return new NavigationPlayback(
+                        nativeFunctions(),
+                        nativeFunctions().engineCapturePlayback(current, writeHandle(arena, index, generation), arena));
+            }
+        });
     }
 
     NavigationEngineFrame status(int index, int generation) {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment result = NativeMemory.structure(arena, NativeMemory.ENGINE_FRAME_SIZE);
             nativeFunctions().engineStatus(handle(), writeHandle(arena, index, generation), result);
-            return readFrame(result);
+            return NativeEngineFrames.read(result);
         }
     }
 
@@ -1287,18 +1298,5 @@ public final class NavigationEngine extends NativeResource {
                 value.get(JAVA_INT, NativeAbi.EngineRegionInfo.HANDLE + NativeAbi.EngineHandle.GENERATION),
                 value.get(JAVA_LONG, NativeAbi.EngineRegionInfo.DOMAIN),
                 NativeMemory.readBounds(value, NativeAbi.EngineRegionInfo.BOUNDS));
-    }
-
-    private static NavigationEngineFrame readFrame(MemorySegment value) {
-        return new NavigationEngineFrame(
-                value.get(JAVA_LONG, NativeAbi.EngineFrame.REQUEST_ID),
-                NavigationEngineAgentState.fromNative(value.get(JAVA_INT, NativeAbi.EngineFrame.STATE)),
-                NativeStatus.fromNative(value.get(JAVA_INT, NativeAbi.EngineFrame.PATH_STATUS)),
-                NativeMemory.readMovementCommand(value, NativeAbi.EngineFrame.MOVEMENT),
-                NativeMemory.readVec3(value, NativeAbi.EngineFrame.DESTINATION),
-                value.get(JAVA_LONG, NativeAbi.EngineFrame.SEGMENT_INDEX),
-                value.get(JAVA_LONG, NativeAbi.EngineFrame.SEGMENT_COUNT),
-                value.get(JAVA_INT, NativeAbi.EngineFrame.HAS_TRANSITION) != 0,
-                NativeMemory.readMovementProgress(value, NativeAbi.EngineFrame.PROGRESS));
     }
 }

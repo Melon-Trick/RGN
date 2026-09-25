@@ -102,6 +102,15 @@ public:
 
     [[nodiscard]] bool valid() const noexcept;
 
+    /// Isolated playback of an existing external-only agent, preserving its handle, controller,
+    /// action clock and queued acknowledgement. No planning or live callback is performed.
+    /// Reservations are detached: the copy predicts proposals before admission. Provider payloads
+    /// are retained at capture; the source must revalidate its route before publishing a forecast.
+    /// Serialize capture with all service mutations. Returns null for callback-backed registries,
+    /// stale routes and non-executable states. Snapshot values allocate caller-owned storage.
+    [[nodiscard]] std::unique_ptr<NavigationService>
+    snapshotPlayback(NavigationAgentHandle handle) const;
+
     [[nodiscard]] std::optional<NavProviderId>
     registerProvider(std::shared_ptr<const INavigationProvider> provider);
     bool replaceProvider(NavProviderId provider,

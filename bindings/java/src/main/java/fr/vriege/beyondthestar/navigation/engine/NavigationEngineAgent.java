@@ -232,6 +232,16 @@ public final class NavigationEngineAgent implements AutoCloseable {
     }
 
     /**
+     * Captures the installed route, follower cursor and external action clock without advancing this agent.
+     * Reservations and queued destinations are not copied; the playback never replans.
+     * @return independently owned playback; close after use
+     */
+    public NavigationPlayback snapshotPlayback() {
+        requireOpen();
+        return engine.snapshotPlayback(index, generation);
+    }
+
+    /**
      * Reads state without advancing the follower.
      *
      * @return current immutable frame snapshot

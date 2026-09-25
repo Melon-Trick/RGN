@@ -1,5 +1,7 @@
+#include <beyond_the_stars/engine/navigation_playback.h>
 #include <beyond_the_stars/engine/agents/destination_queue.h>
 #include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/engine/navigation_engine_frame.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_scheduler.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
@@ -33,42 +35,6 @@
 
 namespace beyond_the_stars {
 namespace {
-
-NavigationEngineAgentState facadeState(NavigationServiceState state) noexcept {
-    switch (state) {
-        case NavigationServiceState::idle:
-            return NavigationEngineAgentState::idle;
-        case NavigationServiceState::followingPath:
-            return NavigationEngineAgentState::moving;
-        case NavigationServiceState::executingTransition:
-            return NavigationEngineAgentState::traversing;
-        case NavigationServiceState::succeeded:
-            return NavigationEngineAgentState::succeeded;
-        case NavigationServiceState::failed:
-            return NavigationEngineAgentState::failed;
-        case NavigationServiceState::cancelled:
-            return NavigationEngineAgentState::cancelled;
-    }
-    return NavigationEngineAgentState::unknown;
-}
-
-NavigationEngineFrame facadeFrame(NavigationEngineAgentHandle agent,
-                                  NavigationServiceOutput output) {
-    NavigationEngineFrame frame;
-    frame.agent = agent;
-    frame.request = output.request;
-    frame.state = facadeState(output.state);
-    frame.movement = std::move(output.movement);
-    frame.progress = output.progress;
-    frame.traversal = std::move(output.transition);
-    frame.pathStatus = output.pathStatus;
-    frame.destination = output.destination;
-    frame.segmentIndex = output.segmentIndex;
-    frame.segmentCount = output.segmentCount;
-    frame.message = std::move(output.message);
-    frame.driven = std::move(output.driven);
-    return frame;
-}
 
 NavigationEngineFrame failedFrame(NavigationEngineAgentHandle agent, std::string message) {
     NavigationEngineFrame frame;
@@ -402,7 +368,8 @@ NavigationEngineFrame NavigationEngine::updateImpl(NavigationEngineAgentHandle a
                != NavigationServiceState::executingTransition) {
         if (engine_detail::ServicePlanning::usesReservations(implementation_->service,
                                                              binding->serviceAgent)) {
-            auto frame = facadeFrame(agent, implementation_->service.status(binding->serviceAgent));
+            auto frame = engine_detail::playbackFrame(
+                agent, implementation_->service.status(binding->serviceAgent));
             frame.state = NavigationEngineAgentState::awaitingPath;
             frame.movement = {};
             frame.message = "reserved group requires observed-state replanning";
@@ -421,7 +388,8 @@ NavigationEngineFrame NavigationEngine::updateImpl(NavigationEngineAgentHandle a
                 implementation_->automaticRepaths.fetch_add(1, std::memory_order_relaxed);
             return requestFrame(agent, *binding->runtime, *request);
         }
-        auto frame = facadeFrame(agent, implementation_->service.status(binding->serviceAgent));
+        auto frame = engine_detail::playbackFrame(
+            agent, implementation_->service.status(binding->serviceAgent));
         frame.state = NavigationEngineAgentState::awaitingPath;
         frame.message = "navigation scheduler at capacity; recovery pending";
         return frame;
@@ -435,7 +403,7 @@ NavigationEngineFrame NavigationEngine::updateImpl(NavigationEngineAgentHandle a
              && output.pathStatus == PathStatus::staleVolume))
         && binding->runtime && binding->runtime->destinations.current()) {
         binding->runtime->pendingRepath = true;
-        auto frame = facadeFrame(agent, std::move(output));
+        auto frame = engine_detail::playbackFrame(agent, std::move(output));
         frame.state = NavigationEngineAgentState::awaitingPath;
         return frame;
     }
@@ -445,13 +413,13 @@ NavigationEngineFrame NavigationEngine::updateImpl(NavigationEngineAgentHandle a
         if (!next)
             return failedFrame(agent, "destination queue advanced without a next destination");
         binding->runtime->pendingRepath = true;
-        auto frame = facadeFrame(agent, std::move(output));
+        auto frame = engine_detail::playbackFrame(agent, std::move(output));
         frame.state = NavigationEngineAgentState::awaitingPath;
         frame.movement = {};
         frame.destination = *next;
         return frame;
     }
-    return facadeFrame(agent, std::move(output));
+    return engine_detail::playbackFrame(agent, std::move(output));
 }
 
 NavigationEngineFrame NavigationEngine::status(NavigationEngineAgentHandle agent) const {
@@ -466,7 +434,8 @@ NavigationEngineFrame NavigationEngine::status(NavigationEngineAgentHandle agent
     if (request
         && (!request->ready() || request->state() != NavigationEngineRequestState::succeeded))
         return requestFrame(agent, *binding->runtime, *request);
-    auto frame = facadeFrame(agent, implementation_->service.status(binding->serviceAgent));
+    auto frame =
+        engine_detail::playbackFrame(agent, implementation_->service.status(binding->serviceAgent));
     if (binding->runtime && binding->runtime->pendingRepath
         && frame.state != NavigationEngineAgentState::traversing)
         frame.state = NavigationEngineAgentState::awaitingPath;
@@ -537,6 +506,21 @@ NavigationEngine::pendingAction(NavigationEngineAgentHandle agent) const {
     std::scoped_lock operationLock(implementation_->operationMutex);
     const auto binding = implementation_->agents.resolve(agent);
     return binding ? implementation_->service.pendingAction(binding->serviceAgent) : std::nullopt;
+}
+
+std::unique_ptr<NavigationPlayback>
+NavigationEngine::snapshotPlayback(NavigationEngineAgentHandle agent) const {
+    if (!implementation_)
+        return {};
+    std::scoped_lock lock(implementation_->operationMutex);
+    const auto binding = implementation_->agents.resolve(agent);
+    if (!binding || !binding->runtime || binding->runtime->pendingRepath
+        || binding->runtime->asyncRequest.load())
+        return {};
+    auto service = implementation_->service.snapshotPlayback(binding->serviceAgent);
+    return service ? std::unique_ptr<NavigationPlayback>{new NavigationPlayback(
+                         std::move(service), binding->serviceAgent, agent)}
+                   : nullptr;
 }
 
 bool NavigationEngine::completeAction(NavigationEngineAgentHandle agent,
