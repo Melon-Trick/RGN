@@ -291,9 +291,17 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
     if (!movement.reachedPathEnd)
         return finish(std::move(movement));
 
-    selected->controller.clear();
     const auto* departure =
         selected->plan ? selected->plan->departure(selected->segmentIndex) : nullptr;
+    // A geometric endpoint is not yet a resting body. Keep the final controller alive
+    // until its ordinary acceleration/jerk-limited stop completes; goal dwell must not
+    // fabricate a zero-velocity observation or discard the final braking tick.
+    if (!departure && !dynamics
+        && (movement.desiredVelocity != Vec3{} || movement.desiredAcceleration != Vec3{})) {
+        movement.reachedPathEnd = false;
+        return finish(std::move(movement));
+    }
+    selected->controller.clear();
     if (!departure) {
         selected->state = NavigationServiceState::succeeded;
         selected->message = "destination reached";
