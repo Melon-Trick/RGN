@@ -91,9 +91,13 @@ void drawActorDynamics(Application& app, ActorDefinition& actor) {
             ImGui::TreePop();
         }
         if (ImGui::TreeNode("Pilotage")) {
-            changed |= ImGui::SliderFloat("Horizon (s)", &config.horizon, .01F, 2.F);
-            changed |= ImGui::SliderInt("Pas de prediction", &config.predictionSteps, 1, 16);
-            changed |= ImGui::SliderInt("Iterations", &config.sweeps, 1, 4);
+            changed |= ImGui::SliderFloat("Horizon (s)", &config.driver.horizon, .01F, 2.F);
+            changed |= ImGui::SliderInt("Pas de prediction", &config.driver.predictionSteps, 1, 16);
+            changed |= ImGui::SliderInt("Iterations", &config.driver.sweeps, 1, 4);
+            changed |= ImGui::InputDouble(
+                "Poids orientation", &config.driver.orientationWeight, .01, .1, "%.3f");
+            changed |= ImGui::InputDouble(
+                "Poids rotation", &config.driver.angularVelocityWeight, .01, .1, "%.3f");
             ImGui::TreePop();
         }
         if (!config.valid())

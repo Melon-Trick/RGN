@@ -1,19 +1,22 @@
 #pragma once
-#include "value_json.h"
 #include <stdexcept>
 #include <utility>
 
 #include <bts_editor/dynamics_fields.h>
 #include <nlohmann/json.hpp>
+
+#include "value_json.h"
 namespace bts_editor {
 inline void to_json(nlohmann::json& j, const ActorDynamics& value) {
     j = {{"kind", static_cast<int>(value.kind)},
          {"modelName", value.modelName},
          {"forward", jsonValue(value.forward)},
          {"up", jsonValue(value.up)},
-         {"horizon", value.horizon},
-         {"predictionSteps", value.predictionSteps},
-         {"sweeps", value.sweeps}};
+         {"horizon", value.driver.horizon},
+         {"predictionSteps", value.driver.predictionSteps},
+         {"sweeps", value.driver.sweeps},
+         {"orientationWeight", value.driver.orientationWeight},
+         {"angularVelocityWeight", value.driver.angularVelocityWeight}};
     const auto write = [&](const char* group) {
         return [&, group](const char* key, const char*, const auto& v) {
             j[group][key] = jsonValue(v);
@@ -27,9 +30,12 @@ inline void from_json(const nlohmann::json& j, ActorDynamics& value) {
     ActorDynamics result;
     result.kind = static_cast<DynamicsKind>(j.value("kind", 0));
     result.modelName = j.value("modelName", std::string{});
-    result.horizon = j.value("horizon", result.horizon);
-    result.predictionSteps = j.value("predictionSteps", result.predictionSteps);
-    result.sweeps = j.value("sweeps", result.sweeps);
+    result.driver.horizon = j.value("horizon", result.driver.horizon);
+    result.driver.predictionSteps = j.value("predictionSteps", result.driver.predictionSteps);
+    result.driver.sweeps = j.value("sweeps", result.driver.sweeps);
+    result.driver.orientationWeight = j.value("orientationWeight", result.driver.orientationWeight);
+    result.driver.angularVelocityWeight =
+        j.value("angularVelocityWeight", result.driver.angularVelocityWeight);
     if (j.contains("forward"))
         readJsonValue(j.at("forward"), result.forward);
     if (j.contains("up"))

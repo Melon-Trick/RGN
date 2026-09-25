@@ -1,4 +1,5 @@
 #include <beyond_the_stars/engine/registry/navigation_motion_model_registry.h>
+#include <beyond_the_stars/motion/models/navigation_motion_driver.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 
@@ -71,20 +72,23 @@ void fitting() {
     config.kind = DynamicsKind::vehicle;
     NavigationMotionState state;
     GroundVehicleMotionModel vehicle(config.vehicle);
-    const auto fitted = driveModel(vehicle, config, state, {}, {3, 0, 0}, Runner::timeStep);
+    const auto fitted = driveMotionModel(
+        vehicle, config.driver, config.environment, state, {}, {3, 0, 0}, Runner::timeStep);
     const auto actual = vehicle.step(state, fitted.control, config.environment, Runner::timeStep);
     require(fitted.motion.state.transform == actual.state.transform
                 && fitted.motion.state.linearVelocity == actual.state.linearVelocity,
             "driver must publish the native integrated state, never desired velocity");
-    const auto gentle = driveModel(vehicle, config, state, {}, {.003F, 0, 0}, Runner::timeStep);
+    const auto gentle = driveMotionModel(
+        vehicle, config.driver, config.environment, state, {}, {.003F, 0, 0}, Runner::timeStep);
     require(gentle.control.throttle > 0 && gentle.motion.state.linearVelocity.x > 0,
             "actuator dead zone must not swallow a small positive tracking command");
     require(fitted.control.throttle > 0 && fitted.motion.state.linearVelocity.x > 0
                 && fitted.motion.state.linearVelocity.x < 3,
             "vehicle must accelerate progressively");
-    require(fitted.modelSteps <= (std::size_t{2} + 63 * static_cast<std::size_t>(config.sweeps))
-                                         * (static_cast<std::size_t>(config.predictionSteps) + 1)
-                                     + 1,
+    require(fitted.modelSteps
+                <= (std::size_t{2} + 63 * static_cast<std::size_t>(config.driver.sweeps))
+                           * (static_cast<std::size_t>(config.driver.predictionSteps) + 1)
+                       + 1,
             "model calls must stay within the configured bound");
     config.kind = DynamicsKind::sixDof;
     config.sixDof.mass = 10;
@@ -92,7 +96,8 @@ void fitting() {
     config.environment.gravity = {};
     config.environment.fluidDensity = 0;
     SixDofMotionModel flight(config.sixDof);
-    const auto lifted = driveModel(flight, config, state, {}, {0, 0, 2}, Runner::timeStep);
+    const auto lifted = driveMotionModel(
+        flight, config.driver, config.environment, state, {}, {0, 0, 2}, Runner::timeStep);
     require(lifted.control.lift > 0 && lifted.motion.state.linearVelocity.z > 0,
             "six-dof must use native lift controls to move vertically");
     require(lifted.motion.state.transform
@@ -102,13 +107,15 @@ void fitting() {
     LiftModel custom;
     config.kind = DynamicsKind::registered;
     config.modelName = "custom";
-    const auto command = driveModel(custom, config, state, {}, {1, -1, 2}, Runner::timeStep);
+    const auto command = driveMotionModel(
+        custom, config.driver, config.environment, state, {}, {1, -1, 2}, Runner::timeStep);
     require((command.motion.state.linearVelocity - Vec3{1, -1, 2}).length() < .01F,
             "same actuator fitter must consume an independently implemented model");
     custom.invalid = true;
     bool rejected = false;
     try {
-        static_cast<void>(driveModel(custom, config, state, {}, {}, Runner::timeStep));
+        static_cast<void>(driveMotionModel(
+            custom, config.driver, config.environment, state, {}, {}, Runner::timeStep));
     } catch (const std::runtime_error&) {
         rejected = true;
     }
@@ -125,8 +132,10 @@ void runnerContracts(const std::filesystem::path& source, const std::filesystem:
             if (!runner.step(document))
                 break;
         }
-        saveRunReport(
-            document, runner, output / (reverse ? "vehicle-reverse.json" : "vehicle-forward.json"));
+        saveRunReport(document,
+                      runner,
+                      output / (reverse ? "vehicle-reverse.json" : "vehicle-forward.json"),
+                      true);
         require(!runner.report().failed() && runner.actors()[0].arrived,
                 "native vehicle must complete a feasible flat route in both directions");
         const auto& history = runner.timeline().frames();
@@ -152,7 +161,8 @@ void runnerContracts(const std::filesystem::path& source, const std::filesystem:
         for (int i = 0; i < 3600 && !runner.actors()[0].arrived; ++i)
             if (!runner.step(document))
                 break;
-        saveRunReport(document, runner, output / (reverse ? "flight-down.json" : "flight-up.json"));
+        saveRunReport(
+            document, runner, output / (reverse ? "flight-down.json" : "flight-up.json"), true);
         require(!runner.report().failed() && runner.actors()[0].arrived,
                 "six-dof lift controls must complete vertical volume routes in both directions");
     }
@@ -174,7 +184,7 @@ void runnerContracts(const std::filesystem::path& source, const std::filesystem:
     require(!runner.step(document) && runner.actors()[0].position == old
                 && runner.report().agents[0].failure->code == "support_exit",
             "out-of-support dynamics must reject the frame before publishing any pose");
-    saveRunReport(document, runner, output / "rejected-motion.json");
+    saveRunReport(document, runner, output / "rejected-motion.json", true);
     model->escape = false;
     model->invalid = true;
     require(registry->registerModel(id, model) && runner.reset(document),
@@ -236,8 +246,10 @@ void persistence(const std::filesystem::path& source, const std::filesystem::pat
     c.vehicle.gearRatios = {5, 3, 2};
     c.environment.gravity = {0, 0, -4};
     c.modelName = "future.model";
-    c.predictionSteps = 7;
-    c.sweeps = 3;
+    c.driver.predictionSteps = 7;
+    c.driver.sweeps = 3;
+    c.driver.orientationWeight = .7;
+    c.driver.angularVelocityWeight = .08;
     const auto file = output / "settings.json";
     saveDocument(document, file);
     require(documentJson(loadDocument(file)) == documentJson(document),
