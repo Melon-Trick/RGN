@@ -77,15 +77,13 @@ BtsDrivenMovement encodeDriven(const NavigationDrivenMovement& movement) noexcep
     result.model_steps = movement.modelSteps;
     return result;
 }
-namespace {
-NavigationReservationExecution execution(const BtsReservations& table,
-                                         const BtsDrivenReservationBody& body) {
+NavigationReservationExecution reservationExecution(const BtsReservations& table,
+                                                    const BtsDrivenReservationBody& body) {
     return NavigationReservationExecution{}
         .source(table.value)
         .owner(body.revision, body.identity)
         .body(body.radius, convert(body.center_offset));
 }
-} // namespace
 BtsNavigationStatus copyDrivenSchedule(const NavigationDrivenSchedule& result,
                                        BtsTimedPoint* points,
                                        uint64_t capacity,
@@ -159,7 +157,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_driven_reserved_step(const BtsDrivenInpu
                                                           *source->model,
                                                           source->settings,
                                                           source->observed,
-                                                          execution(*table, *body),
+                                                          reservationExecution(*table, *body),
                                                           dt);
         BtsReservedDrivenMovement encoded{};
         encoded.struct_size = sizeof(encoded);
@@ -197,7 +195,7 @@ bts_driven_recover(BtsReservations* table,
                 return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid physical group member");
             const auto* controller = agents[i].input.controller;
             group.push_back({controller ? controller->value.get() : nullptr,
-                             execution(*table, agents[i].body),
+                             reservationExecution(*table, agents[i].body),
                              {},
                              *model});
         }

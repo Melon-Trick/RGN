@@ -1622,7 +1622,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 99;
+    private static final int REQUIRED_ABI_MINOR = 100;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1666,6 +1666,7 @@ public final class NativeFunctions {
     private final MethodHandle engineDrivenSchedule;
     private final MethodHandle actionTrajectoryCreate, actionTrajectoryDestroy, actionTrajectorySample;
     private final MethodHandle engineCapturePlayback;
+    private final MethodHandle reservationsPublishPrepared;
     private final MethodHandle playbackDestroy;
     private final MethodHandle playbackUpdate;
     private final MethodHandle playbackStatus;
@@ -2680,6 +2681,11 @@ public final class NativeFunctions {
                 bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_CUSTOM, ofInt(ADDRESS, ADDRESS));
         engineCapturePlayback =
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_CAPTURE_PLAYBACK, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        reservationsPublishPrepared = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.RESERVATIONS_PUBLISH_PREPARED,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
         playbackDestroy = bind(linker, dispatch, NativeAbi.Api.PLAYBACK_DESTROY, ofVoid(ADDRESS));
         playbackUpdate =
                 bind(linker, dispatch, NativeAbi.Api.PLAYBACK_UPDATE, ofInt(ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
@@ -4015,6 +4021,11 @@ public final class NativeFunctions {
     public MemorySegment engineCapturePlayback(MemorySegment engine, MemorySegment agent, Arena arena) {
         return NativeCallbackOwner.invoke(
                 () -> outputHandle(engineCapturePlayback, "navigation playback", arena, engine, agent));
+    }
+
+    public void reservationsPublishPrepared(
+            MemorySegment table, MemorySegment agents, long count, MemorySegment settings, MemorySegment output) {
+        check(intCall(reservationsPublishPrepared, table, agents, count, settings, output));
     }
 
     public void playbackDestroy(MemorySegment playback) {

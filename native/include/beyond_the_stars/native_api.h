@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 99,
+    BTS_NATIVE_ABI_VERSION_MINOR = 100,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4770,6 +4770,21 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_driven_reserved_step(cons
  * are required for each input. All output storage is checked before publishing; controller braking
  * mode changes only after successful admission. Other owners remain reserved. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_driven_recover(BtsReservations*, const BtsDrivenReservationAgent*, uint64_t count, const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*);
+/** ABI 1.100: borrowed complete forecast. schedule->point_offset must be zero and its
+ * point_count must equal point_count below. The terminal state must be at rest. */
+typedef struct BtsPreparedReservation {
+    BtsDrivenReservationBody body;
+    const BtsMovementState* observed;
+    const BtsReservationRecoverySchedule* schedule;
+    const BtsTimedPoint* points;
+    uint64_t point_count;
+    uint32_t can_wait, reserved;
+} BtsPreparedReservation;
+/** Atomic admission of pure forecasts. No body or executor is advanced. All buffers are
+ * validated before publication; rejection preserves the table. Shares recovery policy. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_reservations_publish_prepared(
+    BtsReservations*, const BtsPreparedReservation*, uint64_t count,
+    const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*);
 /** ABI 1.94: optional pure model forecast; null dynamics keeps the kinematic observation. */
 typedef struct BtsReservationModelObservation {
     BtsReservationRecoveryObservation base;
@@ -6170,6 +6185,7 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
     BtsNavigationStatus(BTS_NATIVE_CALL* playback_capture_action)(const BtsNavigationPlayback*, BtsNavigationAction**);
     BtsNavigationStatus(BTS_NATIVE_CALL* playback_complete_action)(BtsNavigationPlayback*, uint64_t, uint64_t, BtsNavigationActionOutcome);
     BtsNavigationStatus(BTS_NATIVE_CALL* playback_motion_plan)(const BtsNavigationPlayback*, BtsMotionPlan**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* reservations_publish_prepared)(BtsReservations*, const BtsPreparedReservation*, uint64_t, const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

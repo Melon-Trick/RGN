@@ -98,6 +98,26 @@ struct NavigationReservationRecovery {
     std::size_t failedAgent{std::numeric_limits<std::size_t>::max()};
     std::vector<NavigationMotionSchedule> schedules;
 };
+/// Pure host forecast, including explicit final rest/contact policy. The table certifies only
+/// spherical occupancy, not terrain or action execution. canWait additionally requires the
+/// observed body at rest; set false for an action that cannot pause even at zero velocity.
+struct NavigationPreparedReservation {
+    NavigationReservationExecution execution;
+    MovementState observed;
+    NavigationMotionSchedule schedule;
+    bool canWait{};
+};
+/// Admit already computed forecasts atomically using the same bounded priority scheduler as
+/// recoverMotionReservations. Consumes the forecasts, never moves bodies or advances executors.
+/// Every route starts at the table clock and observed sphere centre, ends at rest and includes
+/// goal dwell. Failure preserves all published reservations. Callers revalidate their terrain
+/// and action contracts immediately before calling. settings.braking identifies stop forecasts;
+/// it does not synthesize braking. After success apply the returned departure times to playback.
+[[nodiscard]] NavigationReservationRecovery
+publishMotionReservations(NavigationReservations& table,
+                          std::vector<NavigationPreparedReservation> agents,
+                          const NavigationReservationRecoverySettings& settings = {});
+
 /// Preview the complete group from actual positions/velocities/accelerations, then atomically
 /// replace its schedules. Untouched owners remain obstacles. The brake option simulates a
 /// bounded stop; only bodies already at rest may wait when delay() is enabled. Failure preserves

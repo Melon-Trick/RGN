@@ -313,6 +313,7 @@ beyond_the_stars_c_api_test(beyond-the-stars.c-api-corridor c_api_corridor_tests
 beyond_the_stars_c_api_test(beyond-the-stars.c-api-volume-corridor c_api_volume_corridor_tests.c)
 beyond_the_stars_c_api_test(beyond-the-stars.c-api-guided-links c_api_guided_links_tests.c)
 beyond_the_stars_c_api_test(beyond-the-stars.c-api-engine-memory c_api_engine_memory_tests.c)
+beyond_the_stars_c_api_test(beyond-the-stars.c-api-prepared-reservations c_api_prepared_reservations_tests.c)
 beyond_the_stars_native_test(beyond-the-stars.c-api-exceptions c_api_exceptions_tests.cpp)
 # Use the actual compiled ABI objects so scalar allocation injection also reaches the boundary
 # on Windows, where replacement new in an executable does not interpose a separate DLL.

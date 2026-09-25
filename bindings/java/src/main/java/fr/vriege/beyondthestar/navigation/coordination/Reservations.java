@@ -12,6 +12,7 @@ import fr.vriege.beyondthestar.internal.NativeDrivenMotion;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativePreparedReservations;
 import fr.vriege.beyondthestar.internal.NativeTimedPoints;
 import fr.vriege.beyondthestar.navigation.models.DrivenReservationObservation;
 import fr.vriege.beyondthestar.runtime.NativeResource;
@@ -43,6 +44,22 @@ public final class Reservations extends NativeResource {
     public ReservationRecovery recoverDriven(
             List<DrivenReservationObservation> observations, Consumer<ReservationRecoverySetup> configure) {
         return recoverDriven(observations, ReservationRecoveryConfig.configure(configure));
+    }
+
+    /** Atomically admits complete pure forecasts with bounded priority search.
+     * @param forecasts observations and schedules from the same simulation clock
+     * @param config admission and departure policy
+     * @return admitted schedules; neither bodies nor executors are advanced */
+    public ReservationRecovery publishPrepared(List<PreparedReservation> forecasts, ReservationRecoveryConfig config) {
+        return NativePreparedReservations.publish(nativeFunctions(), this, forecasts, config);
+    }
+    /** Configures atomic forecast admission through the shared recovery builder.
+     * @param forecasts complete forecasts
+     * @param configure callback-local admission policy
+     * @return admission result */
+    public ReservationRecovery publishPrepared(
+            List<PreparedReservation> forecasts, Consumer<ReservationRecoverySetup> configure) {
+        return publishPrepared(forecasts, ReservationRecoveryConfig.configure(configure));
     }
 
     private final long maximumPoints;

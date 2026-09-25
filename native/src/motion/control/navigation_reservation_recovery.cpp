@@ -3,7 +3,6 @@
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/coordination/reservation_batch_scheduler.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
@@ -33,13 +32,8 @@ NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
     const std::function<PathStatus()>& beforePublication,
     const std::function<PathStatus()>& admissionControl) {
     NavigationReservationRecovery result;
-    if (!settings.valid() || agents.empty())
-        return result;
-    if (agents.size() > settings.maximumAgents || agents.size() > settings.maximumPoints / 2) {
-        result.status = PathStatus::budgetExceeded;
-        result.conflict.status = ReservationStatus::budgetExceeded;
-        return result;
-    }
+    if (const auto invalid = motion_detail::invalidRecoveryGroup(agents.size(), settings))
+        return *invalid;
     const auto stamp = table.info();
     std::vector<std::uint64_t> identities;
     identities.reserve(agents.size());
@@ -110,54 +104,17 @@ NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
         pointCount += schedule.points.size();
         result.schedules.push_back(std::move(schedule));
     }
-    std::vector<NavigationReservationRequest> requests;
-    requests.reserve(agents.size());
+    std::vector<NavigationPreparedReservation> prepared;
+    prepared.reserve(agents.size());
     for (std::size_t i = 0; i < agents.size(); ++i)
-        requests.push_back({agents[i].execution.identity,
-                            agents[i].execution.radius + settings.trackingMargin,
-                            result.schedules[i].points});
-    result.failedAgent = std::numeric_limits<std::size_t>::max();
-    if (beforePublication) {
-        const auto status = beforePublication();
-        if (status != PathStatus::success) {
-            result.status = status;
-            result.conflict.status = status == PathStatus::staleVolume
-                                         ? ReservationStatus::stale
-                                         : ReservationStatus::invalidRequest;
-            return result;
-        }
-    }
-    const bool resting =
-        std::ranges::all_of(agents, [](const auto& agent) { return agent.canHold(); });
-    if (settings.delayDeparture && !settings.braking && resting) {
-        std::vector<coordination_detail::MutableReservationRequest> scheduled;
-        scheduled.reserve(agents.size());
-        for (std::size_t i = 0; i < agents.size(); ++i)
-            scheduled.push_back(
-                {requests[i].agent, requests[i].radius, &result.schedules[i].points});
-        auto admissionStatus = PathStatus::success;
-        const auto continueSearch = [&]() {
-            admissionStatus = admissionControl ? admissionControl() : PathStatus::success;
-            return admissionStatus == PathStatus::success;
-        };
-        result.conflict = coordination_detail::ReservationBatchScheduler::schedule(
-            table,
-            stamp.revision,
-            scheduled,
-            static_cast<double>(settings.timeStep),
-            settings.maximumPoints,
-            settings.maximumPriorityOrders,
-            continueSearch);
-        if (admissionStatus != PathStatus::success) {
-            result.status = admissionStatus;
-            return result;
-        }
-    } else {
-        result.conflict = table.reserveAll(stamp.revision, requests);
-    }
-    result.status = motion_detail::reservationPathStatus(result.conflict.status);
-    return result;
+        prepared.push_back({agents[i].execution,
+                            agents[i].observation(),
+                            std::move(result.schedules[i]),
+                            agents[i].canHold()});
+    return motion_detail::publishMotionReservationsChecked(
+        table, std::move(prepared), settings, beforePublication, admissionControl);
 }
+
 NavigationReservationRecovery
 recoverMotionReservations(NavigationReservations& table,
                           std::span<const NavigationReservationRecoveryAgent> agents,

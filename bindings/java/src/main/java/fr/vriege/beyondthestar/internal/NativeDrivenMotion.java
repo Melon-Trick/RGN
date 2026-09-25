@@ -117,13 +117,6 @@ public final class NativeDrivenMotion {
                 out.get(JAVA_LONG, NativeAbi.DrivenScheduleInfo.MODEL_STEPS));
     }
 
-    private static void body(MemorySegment out, ReservationExecution binding) {
-        out.set(JAVA_LONG, NativeAbi.DrivenReservationBody.REVISION, binding.revision());
-        out.set(JAVA_LONG, NativeAbi.DrivenReservationBody.IDENTITY, binding.identity());
-        out.set(JAVA_FLOAT, NativeAbi.DrivenReservationBody.RADIUS, binding.radius());
-        NativeMemory.writeVec3(out, NativeAbi.DrivenReservationBody.CENTER_OFFSET, binding.centerOffset());
-    }
-
     public static ReservedDrivenMovement reservedStep(
             NativeFunctions functions,
             MemorySegment controller,
@@ -135,7 +128,7 @@ public final class NativeDrivenMotion {
             MemorySegment table) {
         try (var arena = Arena.ofConfined()) {
             var sphere = arena.allocate(NativeAbi.DrivenReservationBody.SIZE, 8);
-            body(sphere, binding);
+            NativeReservation.writeBody(sphere, binding);
             var out = NativeMemory.structure(arena, NativeAbi.ReservedDrivenMovement.SIZE);
             functions.drivenReservedStep(input(arena, controller, model, config, state), table, sphere, dt, out);
             return new ReservedDrivenMovement(
@@ -174,7 +167,8 @@ public final class NativeDrivenMotion {
                             (long) i * NativeAbi.DrivenReservationAgent.SIZE, NativeAbi.DrivenReservationAgent.SIZE);
                     agent.asSlice(NativeAbi.DrivenReservationAgent.INPUT, NativeAbi.DrivenInput.SIZE)
                             .copyFrom(input(arena, controller, model, entry.config(), entry.observed()));
-                    body(agent.asSlice(NativeAbi.DrivenReservationAgent.BODY), entry.execution());
+                    NativeReservation.writeBody(
+                            agent.asSlice(NativeAbi.DrivenReservationAgent.BODY), entry.execution());
                 }
                 var buffers = NativeReservationRecovery.allocate(arena, observations.size(), config);
                 functions.drivenRecover(

@@ -1528,6 +1528,19 @@ public final class NativeAbi {
         private DrivenScheduleInfo() {}
     }
 
+    public static final class PreparedReservation {
+        public static final int SIZE = 72;
+        public static final long BODY = 0;
+        public static final long OBSERVED = 32;
+        public static final long SCHEDULE = 40;
+        public static final long POINTS = 48;
+        public static final long POINT_COUNT = 56;
+        public static final long CAN_WAIT = 64;
+        public static final long RESERVED = 68;
+
+        private PreparedReservation() {}
+    }
+
     public static final class DrivenReservationBody {
         public static final int SIZE = 32;
         public static final long REVISION = 0;
@@ -1680,7 +1693,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3960;
+        public static final int NATIVE_API = 3968;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -2015,6 +2028,7 @@ public final class NativeAbi {
         public static final long PLAYBACK_CAPTURE_ACTION = 3936;
         public static final long PLAYBACK_COMPLETE_ACTION = 3944;
         public static final long PLAYBACK_MOTION_PLAN = 3952;
+        public static final long RESERVATIONS_PUBLISH_PREPARED = 3960;
         public static final long ACTION_TRAJECTORY_RESERVED_STEP = 3896;
         public static final long ACTION_TRAJECTORY_SCHEDULE = 3888;
         public static final long DRIVEN_RECOVER = 3784;
@@ -5002,6 +5016,15 @@ public final class NativeAbi {
                 entry("BtsDrivenScheduleInfo.model_steps", DrivenScheduleInfo.MODEL_STEPS),
                 entry("BtsDrivenScheduleInfo.point_count", DrivenScheduleInfo.POINT_COUNT),
                 entry("BtsDrivenScheduleInfo.terminal", DrivenScheduleInfo.TERMINAL),
+                entry("BtsPreparedReservation.size", PreparedReservation.SIZE),
+                entry("BtsPreparedReservation.body", PreparedReservation.BODY),
+                entry("BtsPreparedReservation.observed", PreparedReservation.OBSERVED),
+                entry("BtsPreparedReservation.schedule", PreparedReservation.SCHEDULE),
+                entry("BtsPreparedReservation.points", PreparedReservation.POINTS),
+                entry("BtsPreparedReservation.point_count", PreparedReservation.POINT_COUNT),
+                entry("BtsPreparedReservation.can_wait", PreparedReservation.CAN_WAIT),
+                entry("BtsPreparedReservation.reserved", PreparedReservation.RESERVED),
+                entry("BtsNativeApi.reservations_publish_prepared", Api.RESERVATIONS_PUBLISH_PREPARED),
                 entry("BtsDrivenReservationBody.size", DrivenReservationBody.SIZE),
                 entry("BtsDrivenReservationBody.revision", DrivenReservationBody.REVISION),
                 entry("BtsDrivenReservationBody.identity", DrivenReservationBody.IDENTITY),

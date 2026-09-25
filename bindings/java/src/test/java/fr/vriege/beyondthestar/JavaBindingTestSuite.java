@@ -36,6 +36,7 @@ public final class JavaBindingTestSuite {
         JavaQuerySourceTest.run();
         JavaQueryPolicyTest.run();
         JavaCoordinationTest.run();
+        JavaPreparedReservationsTest.run();
         JavaIncrementalTest.run();
         JavaMapfTest.run();
         JavaFormationTest.run();

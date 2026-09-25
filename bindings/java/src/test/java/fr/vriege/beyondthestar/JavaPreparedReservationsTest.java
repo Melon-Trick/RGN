@@ -1,0 +1,85 @@
+package fr.vriege.beyondthestar;
+
+import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
+import fr.vriege.beyondthestar.navigation.coordination.PreparedReservation;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationStatus;
+import fr.vriege.beyondthestar.navigation.coordination.TimedPoint;
+import fr.vriege.beyondthestar.navigation.movement.MovementState;
+import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
+import java.util.List;
+
+final class JavaPreparedReservationsTest {
+    private JavaPreparedReservationsTest() {}
+
+    private static MovementState state(Vec3 position) {
+        return new MovementState(position, Vec3.ZERO, Vec3.ZERO, Vec3.FORWARD, Vec3.UP);
+    }
+
+    private static MotionSchedule forecast(Vec3 start, Vec3 goal) {
+        return new MotionSchedule(
+                PathResultStatus.SUCCESS,
+                List.of(new TimedPoint(start, 0), new TimedPoint(goal, 4), new TimedPoint(goal, 5)),
+                state(goal),
+                16);
+    }
+
+    static void run() {
+        var sdk = BeyondTheStars.loadDefault();
+        try (var table = sdk.reservations(
+                        c -> c.maximumPoints(128).maximumDelaySteps(32).delayStepSeconds(.25));
+                var foreign = sdk.reservations(c -> c.maximumPoints(128))) {
+            require(table.advance(1, 0) == ReservationStatus.SUCCESS, "clock");
+            var fromA = new Vec3(-2, 0, 0);
+            var toA = new Vec3(2, 0, 0);
+            var fromB = new Vec3(0, -2, 0);
+            var toB = new Vec3(0, 2, 0);
+            var a = PreparedReservation.of(
+                    ReservationExecution.of(table, 1, 1).body(.4F, Vec3.ZERO), state(fromA), forecast(fromA, toA));
+            var b = PreparedReservation.of(
+                    ReservationExecution.of(table, 1, 2).body(.4F, Vec3.ZERO), state(fromB), forecast(fromB, toB));
+            var config = ReservationRecoveryConfig.configure(c -> c.step(.25F)
+                    .margin(0)
+                    .steps(64)
+                    .points(128)
+                    .agents(2)
+                    .hold(1)
+                    .delay(true)
+                    .orders(2));
+            var rejected = table.publishPrepared(List.of(a, b), config);
+            require(
+                    rejected.status() == PathResultStatus.NO_PATH
+                            && table.info().agents() == 0,
+                    "non-pausable crossing refuses atomically");
+            var result = table.publishPrepared(List.of(a.waiting(true), b.waiting(true)), config);
+            require(
+                    result.status() == PathResultStatus.SUCCESS
+                            && result.schedules().size() == 2,
+                    "native priorities admit crossing");
+            require(
+                    result.schedules().stream().anyMatch(s -> s.points().size() > 3),
+                    "conflicting crossing needs a real start wait");
+            var before = table.info();
+            var invalid =
+                    new MotionSchedule(PathResultStatus.SUCCESS, a.schedule().points(), state(fromA), 16);
+            var refused = table.publishPrepared(
+                    List.of(PreparedReservation.of(a.execution(), a.observed(), invalid)), config);
+            require(
+                    refused.status() == PathResultStatus.INVALID_REQUEST && before.equals(table.info()),
+                    "bad terminal preserves table");
+            try {
+                foreign.publishPrepared(List.of(a), config);
+                throw new AssertionError("foreign table accepted");
+            } catch (IllegalArgumentException expected) {
+                /* checked before mutation */
+            }
+        }
+        System.out.println("Java prepared reservation contracts passed");
+    }
+
+    private static void require(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+}

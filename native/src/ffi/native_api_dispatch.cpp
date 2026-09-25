@@ -505,6 +505,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.action_trajectory_sample = &bts_action_trajectory_sample;
     api.action_trajectory_custom = &bts_action_trajectory_custom;
     api.engine_capture_playback = &bts_navigation_engine_capture_playback;
+    api.reservations_publish_prepared = &bts_reservations_publish_prepared;
     api.playback_destroy = &bts_navigation_playback_destroy;
     api.playback_update = &bts_navigation_playback_update;
     api.playback_status = &bts_navigation_playback_status;

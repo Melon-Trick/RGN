@@ -1424,6 +1424,15 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsDrivenScheduleInfo, model_steps);
         BTS_EMIT_OFFSET(BtsDrivenScheduleInfo, point_count);
         BTS_EMIT_OFFSET(BtsDrivenScheduleInfo, terminal);
+        BTS_EMIT_SIZE(BtsPreparedReservation);
+        BTS_EMIT_OFFSET(BtsPreparedReservation, body);
+        BTS_EMIT_OFFSET(BtsPreparedReservation, observed);
+        BTS_EMIT_OFFSET(BtsPreparedReservation, schedule);
+        BTS_EMIT_OFFSET(BtsPreparedReservation, points);
+        BTS_EMIT_OFFSET(BtsPreparedReservation, point_count);
+        BTS_EMIT_OFFSET(BtsPreparedReservation, can_wait);
+        BTS_EMIT_OFFSET(BtsPreparedReservation, reserved);
+        BTS_EMIT_OFFSET(BtsNativeApi, reservations_publish_prepared);
         BTS_EMIT_SIZE(BtsDrivenReservationBody);
         BTS_EMIT_OFFSET(BtsDrivenReservationBody, revision);
         BTS_EMIT_OFFSET(BtsDrivenReservationBody, identity);

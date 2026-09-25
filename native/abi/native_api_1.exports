@@ -494,3 +494,4 @@ bts_navigation_playback_status
 bts_navigation_playback_capture_action
 bts_navigation_playback_complete_action
 bts_navigation_playback_motion_plan
+bts_reservations_publish_prepared
