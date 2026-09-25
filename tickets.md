@@ -60,7 +60,7 @@ ne résout pas rétroactivement ses écarts ni la dette d'horloge REG-002.
 
 | Ticket | Type | Statut | Acquis | Prochaine action / limite | Preuve |
 | --- | --- | --- | --- | --- | --- |
-| [ARCH-001](debt.md#arch-001) | architecture | Partiel | Coordination, LPA*/D* Lite/flow fields, CBS et cibles de formation autonomes C++/C/Java ; congestion raccordée aux requêtes Engine ; suivi SDK `noLocomotion` et recalcul après déviation ; 492 fonctions et 46 configurations contrôlées | Prévision, suivi, recalage et freinage réservé cinématique Engine/Studio raccordés ; départs différés et replans géométriques atomiques Engine raccordés ; modèles Engine/Studio raccordés ; compléter actions réservées et consommateurs des autres services ; capacités/chemins fins CBS encore ouverts | [CBS](docs/multi_agent_planning.md), [preuves](test/benchmarks/reports/mapf-20260922/README.md) |
+| [ARCH-001](debt.md#arch-001) | architecture | Partiel | Coordination, LPA*/D* Lite/flow fields, CBS et cibles de formation autonomes C++/C/Java ; congestion raccordée aux requêtes Engine ; suivi SDK `noLocomotion` et recalcul après déviation ; 493 fonctions et 46 configurations contrôlées | Prévision, suivi, recalage et freinage réservé cinématique Engine/Studio raccordés ; départs différés et replans géométriques atomiques Engine raccordés ; modèles Engine/Studio raccordés ; compléter actions réservées et consommateurs des autres services ; capacités/chemins fins CBS encore ouverts | [CBS](docs/multi_agent_planning.md), [preuves](test/benchmarks/reports/mapf-20260922/README.md) |
 | [EDIT-001](debt.md#edit-001) | fonctionnalité | Partiel | 24/24 cartes et 24 variantes Windows/Linux ; vol par agent ; Chronologie et runner partagés ; saut hors portée corrigé, Windows 135/135 | Reprise Linux du saut ; décollage/atterrissage automatique ; coût des maillages détaillés, grands imports, physique/contact, confort global, alternatives, streaming/hiérarchie et macOS | [Saut](test/benchmarks/reports/jump-range-20260916/README.md), [fluidité](test/benchmarks/reports/map-fluidity-20260915/README.md), [Vol](test/benchmarks/reports/agent-flight-20260915/README.md) |
 | [STREAM-001](debt.md#stream-001) | bug | Partiel | 88 tests fonctionnels ; campagne globale du 14 septembre acceptée ; 1 536 comparaisons ; endpoints exacts préservés | Endpoints exacts corrigés ; audit strict refusé sur 2 110 points : plages de jonction et arrondis à examiner ; six extras, 49 écarts d’actions et campagne temporelle encore ouverts | [Audit et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md), [estimations](test/benchmarks/reports/ground-estimates-20260914/README.md) |
 | [LINT-002](debt.md#lint-002) | qualité | Ouvert | 254/270 unités passent ; 21 diagnostics sur 16 unités restent | Traiter les diagnostics, conserver les contrats des fixtures et refaire le scan global | [Dernier état](test/benchmarks/reports/morton-lut/README.md) |
@@ -318,15 +318,14 @@ clos. [Contrat](docs/action_trajectories.md),
 [preuves](test/benchmarks/reports/reserved-actions-20260925/README.md).
 
 
-Lot PLAN-001 ABI 1.100 : publication atomique de prévisions hôtes C++/C/Java,
-partageant les quotas et priorités des modèles/contrôleurs. Studio reprend les
-routes marche/action depuis l’observation courante, y compris pendant un saut ;
-6 parcours échelle/parkour passent dans les deux sens, dont deux groupes avec
-attente réellement exécutée. Le support d’un agent arrivé reste conservé pendant
-la navigation des autres ; l’échec initial est retenu. 9 contrats consommateurs,
-9 contrats ciblés avec Java FFM/check/publication et 3 contrats minimaux passent.
-Le recalage de 64 agents mesure 49,37 ms contre 49,48 ms, contrôles acceptés.
-Prochaine action : actions réservées Engine, puis intégrations incrémentales/flow
-fields, formations/CBS et GPU. Réception physique, freinage en action et replan
-géométrique des actions restent ouverts. Aucun ticket clos.
-[Preuves et limites](test/benchmarks/reports/prepared-reservations-20260925/README.md).
+Lot PLAN-001 ABI 1.101 : les agents Engine exécutent des propositions physiques
+externes sous réservation C++/C/Java. Un refus conserve l’horloge et l’acquittement ;
+les callbacks à effets réels sont refusés avant leur factory. Deux routes composites
+aller/retour reproduisent exactement le mouvement hôte sans réservation ; les
+contrats Java couvrent aussi les liens Ground. Les 9 contrats ABI/actions et la
+suite Java FFM/check/publication passent en 25,43 s ; 10 consommateurs existants,
+le nouveau contrat Engine et 3 contrôles minimaux passent. Studio conserve la
+reprise temporelle collective des actions livrée en ABI 1.100.
+Suite : composition automatique des prévisions Engine et reprise géométrique des
+actions ; intégrer les services incrémentaux/flow fields, formations/CBS et GPU.
+Aucun ticket clos. [Preuves et limites](test/benchmarks/reports/engine-action-execution-20260925/README.md).

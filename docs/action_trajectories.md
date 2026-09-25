@@ -1,4 +1,4 @@
-# Courbes d’action pures — ABI 1.100
+# Courbes d’action pures — ABI 1.101
 
 `NavigationActionTrajectory` décrit une courbe immuable dans le temps. Elle
 renvoie position, vitesse et accélération sans déclencher de callback d’action,
@@ -111,7 +111,7 @@ callback hôte. Les points représentent les déplacements entre ticks, pas une
 certification des arcs non échantillonnés ; le corps balayé reste à contrôler.
 Les récupérations de groupes exigent toujours une attente finale positive.
 
-Studio compose désormais marche, action et réception dans ses prévisions et son exécution réservée. La reprise temporelle collective Studio est raccordée ; le consommateur Engine reste à raccorder. Les stratégies sont
+Studio compose désormais marche, action et réception dans ses prévisions et son exécution réservée. La reprise temporelle collective Studio est raccordée ; Engine accepte les propositions d’action externes réservées décrites ci-dessous. Les stratégies sont
 partagées dans les trois API ; leurs
 points d’entrée ne créent ni lien ni exécution `NavigationActionSystem`.
 
@@ -178,5 +178,42 @@ actuellement que tout le groupe puisse attendre ; sinon les prévisions sont
 admises à horaires fixes. `.braking(true)` désigne des prévisions de freinage déjà
 calculées ; ce service ne les invente pas. Studio refuse le freinage en action,
 mais peut republier un groupe pendant un saut sans suspendre son horloge.
-Le replan géométrique des actions et le consommateur Engine restent ouverts.
+Le replan géométrique des actions et leur orchestration automatique Engine restent ouverts.
 [Preuves](../test/benchmarks/reports/prepared-reservations-20260925/README.md).
+
+## Actions réservées dans Engine
+
+L’agent conserve son binding `.reservations(...)` pendant toute une route
+composée. La locomotion passe par `update`, l’action externe par `updateAction` :
+
+```java
+var action = agent.pendingAction().orElseThrow();
+var proposed = curve.advance(localTime, dt).state();
+var frame = agent.updateAction(action, observed, proposed, dt);
+if (frame.movement().valid()) {
+    // Appliquer proposed au corps ; avancer aussi le temps local.
+}
+```
+
+C++ expose `engine.updateAction(agent, execution, request, observed, proposed, dt)` ;
+C expose `bts_navigation_engine_update_action` (ABI 1.101). L’identité provient de
+l’action en attente. La proposition peut provenir d’une courbe native, d’un modèle
+hôte ou d’un autre simulateur pur. Valider ses collisions et limites physiques
+avant de la soumettre ; elle ne doit pas déplacer le corps avant admission.
+Le résultat est une autorisation d’appliquer **l’état proposé entier** : pour une
+courbe accélérée, intégrer seulement sa vitesse finale ne reproduit pas sa position.
+Les collisions du terrain, les limites physiques et le contact restent à vérifier
+par l’hôte ; la réservation certifie le segment entre les deux observations.
+
+Un refus préserve le curseur, l’horloge et l’acquittement en attente. `update()` seul
+n’avance pas une action réservée et renvoie un mouvement invalide. L’hôte avance
+la table une seule fois par tick et sérialise proposition, admission et application.
+Les callbacks qui peuvent produire des effets réels sont refusés avant leur factory.
+
+Après réception, `completeAction(..., SUCCEEDED)` conserve le contrôle du support.
+Au tick qui consomme cet acquittement, proposer l’observation inchangée ; une
+proposition de déplacement supplémentaire est refusée sans consommer l’acquittement.
+Le tick suivant reprend le segment de locomotion. Les captures isolées et
+`publishPrepared` restent les briques de prévision et de reprise collective hôte.
+La reprise géométrique des actions et la composition automatique avec tous les
+modèles physiques restent ouvertes. [Preuves](../test/benchmarks/reports/engine-action-execution-20260925/README.md).

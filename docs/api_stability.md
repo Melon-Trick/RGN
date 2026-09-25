@@ -1,3 +1,11 @@
+## ABI 1.101 — Propositions d’action Engine
+
+`engine_update_action` est ajouté à l’offset **3 968** ; la table mesure
+**3 976 octets**, avec **493 fonctions C**. Les layouts antérieurs restent
+inchangés ; observation, proposition et résultat réutilisent les structures
+existantes. Les appels natifs et Java vérifient l’identité de l’action avant
+admission. [Contrat](action_trajectories.md#actions-réservées-dans-engine).
+
 ## ABI 1.80 — Prévision des horaires physiques
 
 Ajout en fin de dispatch de `engine_reservation_trajectory` et de

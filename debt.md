@@ -2006,15 +2006,14 @@ clos. [Contrat](docs/action_trajectories.md),
 [preuves](test/benchmarks/reports/reserved-actions-20260925/README.md).
 
 
-Lot PLAN-001 ABI 1.100 : publication atomique de prévisions hôtes C++/C/Java,
-partageant les quotas et priorités des modèles/contrôleurs. Studio reprend les
-routes marche/action depuis l’observation courante, y compris pendant un saut ;
-6 parcours échelle/parkour passent dans les deux sens, dont deux groupes avec
-attente réellement exécutée. Le support d’un agent arrivé reste conservé pendant
-la navigation des autres ; l’échec initial est retenu. 9 contrats consommateurs,
-9 contrats ciblés avec Java FFM/check/publication et 3 contrats minimaux passent.
-Le recalage de 64 agents mesure 49,37 ms contre 49,48 ms, contrôles acceptés.
-Prochaine action : actions réservées Engine, puis intégrations incrémentales/flow
-fields, formations/CBS et GPU. Réception physique, freinage en action et replan
-géométrique des actions restent ouverts. Aucun ticket clos.
-[Preuves et limites](test/benchmarks/reports/prepared-reservations-20260925/README.md).
+Lot PLAN-001 ABI 1.101 : les agents Engine exécutent des propositions physiques
+externes sous réservation C++/C/Java. Un refus conserve l’horloge et l’acquittement ;
+les callbacks à effets réels sont refusés avant leur factory. Deux routes composites
+aller/retour reproduisent exactement le mouvement hôte sans réservation ; les
+contrats Java couvrent aussi les liens Ground. Les 9 contrats ABI/actions et la
+suite Java FFM/check/publication passent en 25,43 s ; 10 consommateurs existants,
+le nouveau contrat Engine et 3 contrôles minimaux passent. Studio conserve la
+reprise temporelle collective des actions livrée en ABI 1.100.
+Suite : composition automatique des prévisions Engine et reprise géométrique des
+actions ; intégrer les services incrémentaux/flow fields, formations/CBS et GPU.
+Aucun ticket clos. [Preuves et limites](test/benchmarks/reports/engine-action-execution-20260925/README.md).
