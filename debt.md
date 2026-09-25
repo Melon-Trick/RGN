@@ -2074,3 +2074,13 @@ les douze variantes Studio et les anciens contrats/corpus sont conservés.
 Alternatives d'affectation, forme maintenue en mouvement, CBS physique, graphes
 fins incrémentaux et GPU restent ouverts.
 [Preuves](test/benchmarks/reports/formation-actions-20260925/README.md).
+
+
+Arbitrage composite Engine (ABI 1.108) : les prévisions pures des actions portent
+une provenance par segment et partagent l'admission atomique C++/C/Java.
+Une alternative avec un autre lien est réellement exécutée ; le refus avant
+correction est retenu. Windows 229/229, Python 62, Java/publication passent en
+6 min 33 s ; minimal 2/2, onze unités clang-tidy et deux comparatifs contrôlés
+passent. Les trois anciens clones d'imports restent. Prochaine action : ce
+comparateur dans Studio, puis graphes fins incrémentaux, formations/CBS et GPU.
+[Preuves et limites](test/benchmarks/reports/action-traffic-20260925/README.md).

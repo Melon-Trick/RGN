@@ -118,7 +118,7 @@ Une future reprise sur une observation plus récente reste distincte de ce
 modèle de simulation figée. Les callbacks externes Studio ne sont pas exécutés
 sur ce worker ; l'Engine conserve sa composition des politiques hôte.
 
-Le groupe couvre les segments continus Ground et Volume, cinématiques ou pilotés par modèle physique, dans Engine et Studio (ABI 1.94). Les actions réservées restent à raccorder ;
+Le groupe couvre les segments continus Ground et Volume, cinématiques ou pilotés par modèle physique, dans Engine et Studio (ABI 1.94). Engine couvre aussi les routes composites avec actions prédites (ABI 1.108) ; leur arbitrage Studio reste à raccorder.
 l'hystérésis borne les changements, sans prétendre résoudre tout équilibre
 de trafic d'une foule. Les formations/CBS et les alternatives géométriques
 coordonnées restent suivies séparément dans PLAN-001.
@@ -137,3 +137,29 @@ les contraintes natives retenues. Les callbacks de support partagés doivent
 Lazy Theta* conserve désormais l’arête ordinaire lorsqu’un raccourci visible
 coûte davantage. Le test pondéré couvre A*, Theta* et Lazy Theta*, trois échelles
 et les deux directions, avec un échec démontré sur l’ancienne implémentation.
+
+
+## Actions réservées Engine — ABI 1.108
+
+Les observations de `reconsiderReservations` portent le même `actionPrediction`
+que `replanReservations` et `navigateFormation`. La prévision déroule toute la
+route sur une copie isolée, avec le prédicteur pur de chaque agent, avant de
+comparer les horaires admis. Aucun callback d'action réel n'est invoqué.
+L'appel C correspondant est `bts_navigation_engine_traffic_playback` ; Java choisit
+ce transport automatiquement dès qu'une observation fournit un prédicteur.
+Les configurations chaînées de trafic et de récupération restent communes.
+
+Chaque arête prédite conserve le domaine, la source et la révision du segment
+quitté ; le segment suivant prend le relais après l'acquittement de l'action.
+Une attente ajoutée au départ reprend la première provenance. Le coût de
+congestion suit donc les providers traversés et ne réutilise pas celui de la
+première portion sur tout le trajet. Les attentes de départ comptent dans le
+score, le dwell final protège le but sans rallonger le temps d'arrivée.
+
+Les deux itinéraires doivent terminer au même but. Un prédicteur absent/refusé,
+un quota épuisé ou une révision périmée conserve tout le groupe. La publication
+reste atomique et garde les identités de demandes. Une action déjà engagée
+n'est pas remplacée géométriquement ; sa reprise temporelle est distincte.
+L'association d'un modèle dynamique et d'un prédicteur d'action pour le même
+agent reste non prise en charge. L'arbitrage individuel et celui de Studio
+restent limités aux routes continues dans ce lot.
