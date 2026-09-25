@@ -58,6 +58,7 @@ public:
 };
 Document scene(const std::filesystem::path& source, DynamicsKind kind, bool reverse = false) {
     auto document = loadDocument(source);
+    document.inspection.capacity(2048);
     auto& actor = document.actors.front();
     actor.start = reverse ? Vec3{8, 0, 0} : Vec3{-8, 0, 0};
     actor.goal = actor.start * -1;
@@ -230,6 +231,7 @@ void collision(const std::filesystem::path& source) {
 }
 void rejectActions(const std::filesystem::path& source) {
     auto document = loadDocument(source);
+    document.inspection.capacity(2048);
     for (auto& actor : document.actors)
         actor.dynamics.kind = DynamicsKind::vehicle;
     Runner runner;
