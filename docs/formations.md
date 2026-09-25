@@ -117,11 +117,28 @@ Les plafonds bornent les cardinalités et le travail, avec délai et annulation.
 Ce ne sont pas encore des plafonds globaux de mémoire en octets. Tout résultat
 incomplet, annulé ou en dépassement de budget reste vide.
 
-La navigation fine, l'évitement, les [réservations](navigation_coordination.md), le
-[CBS](multi_agent_planning.md) et les adaptateurs Engine/Studio doivent encore
-être orchestrés pour exécuter dispersion et rassemblement. Les nouveaux contrôles,
-la persistance et les vues sont suivis sous ARCH-001 ; ils ne sont pas annoncés
-comme déjà intégrés à l'éditeur.
+Engine et [Studio](studio_formations.md) évaluent les places avec les chemins fins
+et leur durée physique, puis publient les objectifs et réservations du groupe
+atomiquement. La forme finale est atteinte ; la conservation de cette forme en
+mouvement et la coordination par [CBS](multi_agent_planning.md) restent ouvertes.
+
+## Routes avec actions — ABI 1.107
+
+`navigateFormation` conserve ses chaînes de configuration C++/Java. Une observation
+peut fournir `.prediction(...)`, comme pour le recalcul réservé. La matrice utilise
+alors la prévision complète de la route candidate, avec ses actions ; l'admission
+finale utilise le même modèle. Un callback pur peut être appelé simultanément pour
+plusieurs places : il doit être déterministe et thread-safe, sans réentrer dans
+l'Engine ni modifier le monde, la table ou un corps réel. Java transporte le
+callback ; aucun algorithme n'est recopié dans le binding.
+
+L'ABI ajoute `bts_navigation_engine_formation_playback`, avec tableaux de
+prédicteurs/contextes, observations modèles et buffer de récupération commun.
+Les prédicteurs nuls conviennent aux membres continus d'un groupe mixte.
+Un refus de prévision ou d'admission préserve les routes et réservations actives.
+Les anciennes entrées C restent compatibles. Une action engagée ne peut pas être
+remplacée ; les combinaisons dynamique/action et le freinage en action restent
+explicitement refusés.
 
 Référence de l'affectation : H. W. Kuhn, [The Hungarian method for the assignment
 problem (1955)](https://doi.org/10.1002/nav.3800020109).

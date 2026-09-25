@@ -2063,3 +2063,14 @@ active intacte. Le test échoue sur la version précédente puis passe avec le
 correctif ; six contrats Studio, dont le corpus de reconstruction externe,
 passent. Les actions engagées gardent leur reprise temporelle et ne sont pas
 remplacées géométriquement. [Preuves](test/benchmarks/reports/studio-action-replan-20260925/README.md).
+
+
+Formations avec actions (ABI 1.107) : Engine C++/C/Java évalue les routes
+composites par prévision pure, puis publie objectifs et réservations ensemble.
+Studio utilise sa capture physique partagée, avec les capacités individuelles.
+Les callbacks Java peuvent venir des workers ; ownership et erreurs sont contrôlés
+après leur jonction. Deux régressions échouent avant correction, puis passent ;
+les douze variantes Studio et les anciens contrats/corpus sont conservés.
+Alternatives d'affectation, forme maintenue en mouvement, CBS physique, graphes
+fins incrémentaux et GPU restent ouverts.
+[Preuves](test/benchmarks/reports/formation-actions-20260925/README.md).
