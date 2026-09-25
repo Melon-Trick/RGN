@@ -5,6 +5,7 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
+#include <future>
 #include <limits>
 #include <memory>
 #include <string>
@@ -81,6 +82,18 @@ public:
     /// Continuous kinematic actors only; the worker validates new geometry before publication.
     [[nodiscard]] std::optional<RunnerContinuation> continuation() const;
     bool step(const Document& document);
+    /// GUI forecasts run on an isolated worker; headless defaults to synchronous execution.
+    void asynchronousTraffic(bool enabled) noexcept {
+        asynchronousTraffic_ = enabled;
+    }
+    [[nodiscard]] bool trafficBusy() const noexcept {
+        return trafficWork_.valid();
+    }
+    /// Uses the simulation fixed step for both physical schedules. The interval/cooldown apply
+    /// to automatic and explicit requests alike. Returns false when deferred or unavailable.
+    bool reconsiderReservedTraffic(const Document& document, bool asynchronous = false);
+    /// Publishes only when revision and simulated time still match the captured group.
+    bool finishReservedTraffic(const Document& document, bool wait = false);
     /// Queue a group preview at the next fixed-step boundary, without editing the scene.
     void requestReservationRecovery(bool braking = false) noexcept {
         reservationRecoveryRequested_ = true;
@@ -132,6 +145,11 @@ public:
     std::string message;
 
 private:
+    struct TrafficWork;
+    std::future<std::shared_ptr<TrafficWork>> trafficWork_;
+    bool asynchronousTraffic_{};
+    double nextGroupTrafficCheck_{},
+        lastGroupTrafficSwitch_{-std::numeric_limits<double>::infinity()};
     bool prepareFormation(const Document& document);
     std::string actorConfiguration_;
     bool continuationSupported_{};

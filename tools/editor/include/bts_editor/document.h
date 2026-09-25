@@ -136,6 +136,7 @@ struct Document {
     std::size_t reservationDelaySteps{100};
     beyond_the_stars::NavigationReservationRecoverySettings reservationRecovery;
     bool trafficEnabled{};
+    beyond_the_stars::NavigationTrafficSettings groupTraffic;
     float trafficPadding{1}, trafficPressure{2};
     double trafficInterval{.25};
     beyond_the_stars::NavigationCongestionSettings trafficSettings =

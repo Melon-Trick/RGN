@@ -169,6 +169,11 @@ Document loadDocument(const std::filesystem::path& path) {
     if (data.contains("traffic")) {
         const auto& traffic = data.at("traffic");
         result.trafficEnabled = traffic.value("enabled", false);
+        if (traffic.contains("group_routing"))
+            result.groupTraffic =
+                traffic.at("group_routing").get<beyond_the_stars::NavigationTrafficSettings>();
+        if (!result.groupTraffic.valid())
+            throw std::runtime_error("Configuration de trafic collectif invalide");
         result.trafficPadding = traffic.value("padding", 1.F);
         result.trafficPressure = traffic.value("pressure", 2.F);
         result.trafficInterval = traffic.value("interval_seconds", .25);
@@ -340,6 +345,7 @@ Json documentJson(const Document& document) {
     data["ground"] = document.ground;
     data["formation"] = document.formation;
     data["traffic"] = {{"enabled", document.trafficEnabled},
+                       {"group_routing", document.groupTraffic},
                        {"padding", document.trafficPadding},
                        {"pressure", document.trafficPressure},
                        {"interval_seconds", document.trafficInterval},

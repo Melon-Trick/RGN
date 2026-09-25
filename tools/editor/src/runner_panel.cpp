@@ -80,6 +80,25 @@ void drawRunnerControls(Application& app) {
         changed |= ImGui::SliderFloat("Filtrage", &settings.blendFactor, .01F, 1);
         changed |= ImGui::SliderFloat("Seuil de variation", &settings.deadband, 0, 5);
         changed |= ImGui::InputFloat("Penalite maximale", &settings.maximumPenalty);
+        if (ImGui::TreeNode("Arbitrage du groupe reserve")) {
+            auto& group = document.groupTraffic;
+            changed |= ImGui::Checkbox("Reevaluer le groupe", &group.enabled);
+            changed |= ImGui::InputDouble("Intervalle du groupe (s)", &group.intervalSeconds);
+            changed |= ImGui::InputDouble("Delai entre changements (s)", &group.cooldownSeconds);
+            changed |= ImGui::InputDouble("Gain minimum (s)", &group.minimumGainSeconds);
+            changed |= ImGui::InputDouble("Gain relatif (0-1)", &group.minimumGainRatio);
+            auto budget = static_cast<std::uint64_t>(group.maximumForecastSteps);
+            if (ImGui::InputScalar("Budget de prevision", ImGuiDataType_U64, &budget)) {
+                group.maximumForecastSteps = static_cast<std::size_t>(budget);
+                changed = true;
+            }
+            ImGui::Text("Pas physique : %.6f s", Runner::timeStep);
+            if (app.runner.trafficBusy())
+                ImGui::TextUnformatted("Comparaison en cours");
+            if (!group.valid())
+                ImGui::TextUnformatted("Parametres invalides");
+            ImGui::TreePop();
+        }
         ImGui::Text("Collectes : %zu", app.runner.trafficCollections);
         if (changed) {
             app.changed();

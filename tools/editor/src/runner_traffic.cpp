@@ -24,7 +24,7 @@ void Runner::reconsiderTraffic(ActorState& state,
                                const Document& document) {
     using namespace beyond_the_stars;
     const auto& settings = definition.traffic;
-    if (!settings.enabled || !traffic_ || seconds < state.nextTrafficCheck
+    if (state.reservation || !settings.enabled || !traffic_ || seconds < state.nextTrafficCheck
         || seconds - state.lastTrafficSwitch < settings.cooldownSeconds)
         return;
     state.nextTrafficCheck = seconds + settings.intervalSeconds;

@@ -96,6 +96,8 @@ void prepareInitialRun() {
             complete = true;
             break;
         }
+        if (app->runner.trafficBusy())
+            break;
     }
     if (!complete)
         return;

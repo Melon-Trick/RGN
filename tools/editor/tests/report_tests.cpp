@@ -227,10 +227,12 @@ void corpusContracts(const std::filesystem::path& corpus,
                      const std::filesystem::path& output,
                      std::string_view mode) {
     const bool traffic = mode == "traffic";
+    const bool groupTraffic = mode == "reserved-traffic";
     const bool formation = mode == "formation";
     const bool reservations = !mode.empty() && !traffic;
     const bool replan = mode == "replan";
-    const bool recover = reservations && mode != "reservations" && !replan && !formation;
+    const bool recover =
+        reservations && mode != "reservations" && !replan && !formation && !groupTraffic;
     const bool braking = mode == "braking" || mode == "temporal";
     auto document = loadDocument(corpus);
     Runner runner;
@@ -247,6 +249,11 @@ void corpusContracts(const std::filesystem::path& corpus,
     if (traffic) {
         document.trafficEnabled = true;
         document.actors.front().traffic.automatic().interval(2).cooldown(5).gain(.5, .1);
+    }
+    if (groupTraffic) {
+        document.trafficEnabled = true;
+        document.groupTraffic.automatic().interval(10000).gain(100000, 1).prediction(
+            Runner::timeStep, document.reservationRecovery.maximumSteps);
     }
     document.reservationRecovery.delay(mode == "temporal");
     // Reproducible external corpus selection.
@@ -318,6 +325,12 @@ void corpusContracts(const std::filesystem::path& corpus,
                             "external moving path must recover its allocation");
                     require(runner.report().navigation() == RunVerdict::succeeded,
                             "every recovered external path must arrive");
+                }
+                if (groupTraffic && runner.actors().front().runnable) {
+                    require(runner.actors().front().trafficChecks > 0,
+                            "external reserved route exercises collective arbitration");
+                    require(runner.actors().front().trafficSwitches == 0,
+                            "external high gain threshold preserves the original certified route");
                 }
                 succeeded += runner.report().navigation() == RunVerdict::succeeded ? 1 : 0;
                 const auto name = "recast-" + std::to_string(pair) + "-" + std::to_string(phase)

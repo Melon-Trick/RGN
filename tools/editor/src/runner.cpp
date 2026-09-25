@@ -52,6 +52,12 @@ bool Runner::rebuildPrepared(const Document& document, const RunnerContinuation*
     }
     const auto start = Clock::now();
     buildMetrics = {};
+    if (trafficWork_.valid()) {
+        trafficWork_.wait();
+        trafficWork_ = {};
+    }
+    nextGroupTrafficCheck_ = 0;
+    lastGroupTrafficSwitch_ = -std::numeric_limits<double>::infinity();
     actors_.clear();
     ground_.reset();
     report_ = {};
@@ -275,10 +281,15 @@ bool Runner::stepFrame(const Document& document) {
     if (halted_ || !current(document) || !avoidance_ || actors_.size() != document.actors.size())
         return false;
     const auto started = Clock::now();
+    if (trafficBusy() && !finishReservedTraffic(document))
+        return true;
     if (!maintainReservations(document))
         return false;
     if (traffic_ && seconds >= nextTrafficCollection_ && !collectTraffic(document))
         return false;
+    if (document.groupTraffic.enabled && reconsiderReservedTraffic(document, asynchronousTraffic_)
+        && trafficBusy())
+        return true;
     for (std::size_t index = 0; index < actors_.size(); ++index) {
         auto& actor = actors_[index];
         const auto& definition = document.actors[index];

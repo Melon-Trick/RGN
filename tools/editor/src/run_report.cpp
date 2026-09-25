@@ -180,6 +180,8 @@ void saveRunReport(const Document& document,
         data["reservations"]["agents"].push_back(std::move(row));
     }
     data["traffic"] = {{"enabled", document.trafficEnabled},
+                       {"group_routing", document.groupTraffic},
+                       {"group_forecast_time_step", Runner::timeStep},
                        {"collections", runner.trafficCollections},
                        {"observations", nlohmann::json::array()}};
     for (const auto& row : runner.trafficObservations())

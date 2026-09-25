@@ -11,7 +11,7 @@ target_include_directories(bts_editor_model PUBLIC include
 target_include_directories(bts_editor_model SYSTEM PUBLIC
     "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
 target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native PRIVATE Jolt)
-target_sources(bts_editor_model PRIVATE src/scene_job.cpp src/ground_motion.cpp src/actor_dynamics.cpp src/runner_dynamics.cpp src/runner_traffic.cpp)
+target_sources(bts_editor_model PRIVATE src/scene_job.cpp src/ground_motion.cpp src/actor_dynamics.cpp src/runner_dynamics.cpp src/runner_traffic.cpp src/runner_reserved_traffic.cpp)
 target_sources(bts_editor_model PRIVATE src/runner_reservations.cpp src/runner_continuation.cpp)
 target_sources(bts_editor_model PRIVATE src/runner_formation.cpp)
 target_include_directories(bts_editor_model SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
@@ -72,6 +72,13 @@ bts_enable_clang_tidy(beyond-the-stars.editor-reservation-tests)
 add_test(NAME beyond-the-stars.editor-reservations COMMAND beyond-the-stars.editor-reservation-tests
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json" "${CMAKE_CURRENT_BINARY_DIR}/reservation-tests")
 set_tests_properties(beyond-the-stars.editor-reservations PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
+add_executable(beyond-the-stars.editor-reserved-traffic-tests tests/reserved_traffic_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-reserved-traffic-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-reserved-traffic-tests)
+add_test(NAME beyond-the-stars.editor-reserved-traffic COMMAND beyond-the-stars.editor-reserved-traffic-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json"
+    "${PROJECT_BINARY_DIR}/editor-reserved-traffic")
+set_tests_properties(beyond-the-stars.editor-reserved-traffic PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 180)
 add_executable(beyond-the-stars.editor-traffic-tests tests/traffic_tests.cpp)
 target_link_libraries(beyond-the-stars.editor-traffic-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-traffic-tests)
@@ -128,6 +135,10 @@ add_test(NAME beyond-the-stars.editor-traffic-corpus COMMAND beyond-the-stars.ed
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
     "${CMAKE_CURRENT_BINARY_DIR}/traffic-corpus" traffic)
 set_tests_properties(beyond-the-stars.editor-traffic-corpus PROPERTIES LABELS "editor;navigation;collision;corpus" TIMEOUT 180)
+add_test(NAME beyond-the-stars.editor-reserved-traffic-corpus COMMAND beyond-the-stars.editor-report-tests
+    "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
+    "${CMAKE_CURRENT_BINARY_DIR}/reserved-traffic-corpus" reserved-traffic)
+set_tests_properties(beyond-the-stars.editor-reserved-traffic-corpus PROPERTIES LABELS "editor;navigation;collision;corpus" TIMEOUT 180)
 add_test(NAME beyond-the-stars.editor-formation-corpus COMMAND beyond-the-stars.editor-report-tests
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
     "${CMAKE_CURRENT_BINARY_DIR}/formation-corpus" formation)

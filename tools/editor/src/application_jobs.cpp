@@ -44,6 +44,8 @@ void Application::open(const std::string& path) {
     }
 }
 void Application::pollJob() {
+    if (runner.trafficBusy())
+        static_cast<void>(runner.finishReservedTraffic(document));
     auto prepared = job.poll();
     if (!prepared)
         return;
@@ -70,6 +72,7 @@ void Application::pollJob() {
         terrainCamera.frame(document.geometryBounds());
     }
     runner = std::move(*prepared->runner);
+    runner.asynchronousTraffic(true);
     importMs = prepared->importMs;
     accumulator = 0;
     timelineIndex = -1;

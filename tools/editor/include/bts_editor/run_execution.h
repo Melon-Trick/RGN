@@ -14,9 +14,12 @@ public:
             return false;
         if (steps_ < maximumSteps_ && !runner.report().failed()
             && runner.report().navigation() == RunVerdict::running) {
-            ++steps_;
-            if (runner.step(document))
+            const auto before = runner.report().steps;
+            if (runner.step(document)) {
+                if (runner.report().steps > before)
+                    ++steps_;
                 return true;
+            }
         }
         runner.finishReport();
         finished_ = true;
