@@ -1,4 +1,5 @@
 #include <beyond_the_stars/engine/navigation_playback.h>
+#include <beyond_the_stars/ffi/native_action_prediction.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/ffi/native_api_schedule_shared.h>
@@ -34,22 +35,7 @@ bts_navigation_playback_schedule(const BtsNavigationPlayback* playback,
     if (!points || capacity < config->maximumSteps + 2)
         return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "playback forecast capacity");
     return protect([&]() -> BtsNavigationStatus {
-        NavigationActionPredictor predictor;
-        if (predict)
-            predictor = [=](const NavigationPendingAction& pending,
-                            const MovementState& observed,
-                            float dt) -> std::optional<NavigationActionPrediction> {
-                const BtsNavigationAction request{pending};
-                BtsMovementState input = BTS_MOVEMENT_STATE_INIT;
-                BtsMovementState output = BTS_MOVEMENT_STATE_INIT;
-                copyMovementState(observed, input);
-                uint32_t complete{};
-                if (predict(userData, &request, &input, dt, &output, &complete)
-                        != BTS_NAVIGATION_SUCCESS
-                    || complete > 1 || !validStructure(&output, movementStateSize))
-                    return {};
-                return NavigationActionPrediction{convertMovementState(output), complete != 0};
-            };
+        const auto predictor = actionPredictor(predict, userData);
         const auto result =
             playback->value->schedule(convertMovementState(*initial), *config, predictor);
         *count = result.points.size();

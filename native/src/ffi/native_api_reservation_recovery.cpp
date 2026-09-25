@@ -1,4 +1,5 @@
 #include <beyond_the_stars/ffi/copy_range.h>
+#include <beyond_the_stars/ffi/native_action_prediction.h>
 #include <beyond_the_stars/ffi/native_api_coordination_internal.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/ffi/native_api_formation_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
@@ -282,7 +283,6 @@ bts_navigation_engine_navigate_reservations(BtsNavigationEngine* engine,
                                               info);
 }
 
-
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_navigate_formation(BtsNavigationEngine* engine,
                                          BtsReservations* table,
@@ -426,4 +426,35 @@ bts_navigation_engine_model_navigate_formation(BtsNavigationEngine* engine,
                                            points,
                                            pointCapacity,
                                            info);
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_recover_playback(BtsNavigationEngine* engine,
+                                       BtsReservations* table,
+                                       const BtsReservationModelObservation* observations,
+                                       uint64_t count,
+                                       const BtsActionPredictionCallback* predictors,
+                                       void* const* contexts,
+                                       const BtsReservationRecoverySettings* settings,
+                                       BtsReservationRecoveryBuffer* output) {
+    const auto configuration = recoverySettings(settings);
+    if (!engine || !engine->value || !table || !table->value || !observations || !count
+        || !configuration || count > configuration->maximumAgents
+        || ((predictors == nullptr) != (contexts == nullptr)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid playback recovery input");
+    const auto storage = recoveryBufferStatus(output, count, configuration->maximumPoints);
+    if (storage != BTS_NAVIGATION_SUCCESS)
+        return storage;
+    return protect([&]() -> BtsNavigationStatus {
+        auto group = recoveryObservations(observations, static_cast<std::size_t>(count));
+        if (!group)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid recovery observation");
+        if (predictors)
+            for (std::size_t i = 0; i < count; ++i)
+                (*group)[i].actionPrediction = actionPredictor(predictors[i], contexts[i]);
+        const auto result =
+            engine->value->recoverReservations(*table->value, *group, *configuration);
+        copyRecovery(result, *output);
+        return BTS_NAVIGATION_SUCCESS;
+    });
 }

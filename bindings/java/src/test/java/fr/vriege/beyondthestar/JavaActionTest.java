@@ -8,6 +8,7 @@ import fr.vriege.beyondthestar.navigation.coordination.TimedPoint;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgentState;
+import fr.vriege.beyondthestar.navigation.engine.NavigationReservationObservation;
 import fr.vriege.beyondthestar.navigation.engine.actions.ActionPrediction;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
@@ -137,7 +138,8 @@ final class JavaActionTest {
                             other.pendingAction().orElseThrow().elapsedSeconds() == action.elapsedSeconds(),
                             "captures have independent clocks");
                 }
-                try (var table = sdk.reservations(c -> c.maximumPoints(64))) {
+                try (var table = sdk.reservations(c -> c.maximumPoints(4096));
+                        var parked = engine.createAgent(AgentProfile.defaults(), MovementControllerConfig.defaults())) {
                     var observed = new MovementState(position, Vec3.ZERO, Vec3.ZERO, Vec3.FORWARD, Vec3.UP);
                     require(table.advance(1, 0) == ReservationStatus.SUCCESS, "action clock");
                     require(
@@ -146,6 +148,7 @@ final class JavaActionTest {
                                     == ReservationStatus.SUCCESS,
                             "action occupancy");
                     agent.reservations(ReservationExecution.of(table, 1, 777).body(1, Vec3.ZERO));
+                    parked.reservations(ReservationExecution.of(table, 1, 778).body(1, Vec3.ZERO));
                     require(!agent.update(observed, .1F).movement().valid(), "reserved action needs proposal");
                     require(
                             agent.pendingAction().orElseThrow().equals(action),
@@ -170,6 +173,50 @@ final class JavaActionTest {
                     require(
                             agent.pendingAction().orElseThrow().elapsedSeconds() > action.elapsedSeconds(),
                             "accepted proposal advances native clock");
+                    var unchanged = agent.pendingAction().orElseThrow();
+                    var landing = new MovementState(
+                            action.traversal().landing(),
+                            Vec3.ZERO,
+                            Vec3.ZERO,
+                            Vec3.FORWARD,
+                            Vec3.UP,
+                            MovementSupport.SUPPORTED);
+                    var failedPrediction = new NavigationReservationObservation(agent, observed)
+                            .prediction((context, previous, dt) -> {
+                                throw new IllegalArgumentException("group sentinel");
+                            });
+                    try {
+                        engine.recoverReservations(table, List.of(failedPrediction), c -> c.steps(4096));
+                        throw new AssertionError("group callback exception swallowed");
+                    } catch (IllegalStateException expected) {
+                        require(
+                                expected.getCause() instanceof IllegalArgumentException,
+                                "group exception crosses upcall");
+                    }
+                    require(agent.pendingAction().orElseThrow().equals(unchanged), "failed recovery preserves action");
+                    var recovery = new NavigationReservationObservation(agent, observed)
+                            .prediction((context, previous, dt) -> {
+                                require(
+                                        context.traversal().equals(action.traversal()),
+                                        "recovery retains action payload");
+                                return new ActionPrediction(landing, true);
+                            });
+                    var recovered = engine.recoverReservations(
+                            table,
+                            List.of(recovery, new NavigationReservationObservation(parked, outside)),
+                            c -> c.steps(4096));
+                    require(
+                            recovered.status() == PathResultStatus.SUCCESS,
+                            "Java action recovery publishes native schedule");
+                    require(
+                            agent.pendingAction().orElseThrow().equals(unchanged),
+                            "successful recovery preserves action clock");
+                    try {
+                        engine.replanReservations(table, List.of(recovery), c -> c.steps(4096));
+                        throw new AssertionError("action predictor silently dropped by replan");
+                    } catch (UnsupportedOperationException expected) {
+                        /* explicit unsupported capability */
+                    }
                     agent.withoutReservations();
                 }
                 rejected(() -> engine.actions().unregister(target, identity));

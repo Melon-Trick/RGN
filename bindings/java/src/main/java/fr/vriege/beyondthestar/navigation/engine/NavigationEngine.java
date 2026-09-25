@@ -21,6 +21,7 @@ import fr.vriege.beyondthestar.internal.NativeGroundInfo;
 import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeMotionSchedules;
+import fr.vriege.beyondthestar.internal.NativePlaybackSchedule;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
 import fr.vriege.beyondthestar.internal.NativeReservationRecovery;
@@ -870,8 +871,8 @@ public final class NavigationEngine extends NativeResource {
 
     /** Replaces a complete group atomically from actual host states at the table clock.
      * Failure preserves schedules and retained controllers; success resumes recoverable agents.
-     * Serialize world edits, table updates and movement with this call. Actions and dynamic
-     * models are unsupported. A conflict requires physical braking or replanning by the host.
+     * Serialize world edits, table updates and movement with this call. Pure action
+     * predictors on observations enable composite kinematic routes; physical models support continuous routes. A conflict requires physical braking or replanning by the host.
      * @param table initialized table already attached to all observed agents
      * @param observations complete recovery group
      * @param config bounded integration and storage limits
@@ -1074,7 +1075,14 @@ public final class NavigationEngine extends NativeResource {
 
     private NativeReservationRecovery.Observations recoveryObservations(
             Arena arena, List<NavigationReservationObservation> group) {
-        boolean models = group.stream().anyMatch(item -> item.model() != null);
+        return recoveryObservations(arena, group, false);
+    }
+
+    private NativeReservationRecovery.Observations recoveryObservations(
+            Arena arena, List<NavigationReservationObservation> group, boolean playback) {
+        if (!playback && group.stream().anyMatch(item -> item.actionPrediction() != null))
+            throw new UnsupportedOperationException("action predictions currently support reservation recovery only");
+        boolean models = playback || group.stream().anyMatch(item -> item.model() != null);
         long stride =
                 models ? NativeAbi.ReservationModelObservation.SIZE : NativeAbi.ReservationRecoveryObservation.SIZE;
         var input = arena.allocate(Math.multiplyExact((long) group.size(), stride), 8);
@@ -1116,9 +1124,22 @@ public final class NavigationEngine extends NativeResource {
             throw new IllegalArgumentException("invalid recovery group size");
         if (!destinations.isEmpty() && destinations.size() != group.size())
             throw new IllegalArgumentException("one destination is required per observation");
+        boolean playback = group.stream().anyMatch(item -> item.actionPrediction() != null);
+        if (playback && (replan || !destinations.isEmpty()))
+            throw new UnsupportedOperationException("action geometric replanning is unsupported");
         return withRecoveryGroup(table, group, (engine, source) -> {
             try (var arena = Arena.ofConfined()) {
-                var input = recoveryObservations(arena, group);
+                var input = recoveryObservations(arena, group, playback);
+                if (playback)
+                    return NativePlaybackSchedule.recover(
+                            nativeFunctions(),
+                            engine,
+                            source,
+                            input.storage(),
+                            group.stream()
+                                    .map(NavigationReservationObservation::actionPrediction)
+                                    .toList(),
+                            config);
                 var goals = MemorySegment.NULL;
                 if (!destinations.isEmpty()) {
                     goals = arena.allocate(

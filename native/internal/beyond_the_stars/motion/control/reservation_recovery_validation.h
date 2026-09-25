@@ -34,6 +34,12 @@ invalidRecoveryGroup(std::size_t count, const NavigationReservationRecoverySetti
     }
     return std::nullopt;
 }
+/// Engine adapter for a complete route; kernel admission stays shared with controller/model
+/// forecasts. Empty callback retains the ordinary controller behavior.
+struct RecoveryForecast {
+    std::function<NavigationMotionSchedule(const NavigationMotionScheduleSettings&)> predict;
+    bool canWait{};
+};
 /// Runs the owner's generation/cancellation check after all preview callbacks, before admission.
 /// The owner serializes world publication for the entire operation. The callback must not mutate
 /// the table; a refusal preserves its previous contents and every live controller.
@@ -44,7 +50,8 @@ recoverMotionReservationsChecked(NavigationReservations& table,
                                  std::span<const NavigationReservationRecoveryAgent> agents,
                                  const NavigationReservationRecoverySettings& settings,
                                  const std::function<PathStatus()>& beforePublication,
-                                 const std::function<PathStatus()>& admissionControl);
+                                 const std::function<PathStatus()>& admissionControl,
+                                 std::span<const RecoveryForecast> forecasts = {});
 [[nodiscard]] NavigationReservationRecovery
 publishMotionReservationsChecked(NavigationReservations& table,
                                  std::vector<NavigationPreparedReservation> agents,

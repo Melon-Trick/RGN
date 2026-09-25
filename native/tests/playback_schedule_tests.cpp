@@ -2,6 +2,7 @@
 #include <beyond_the_stars/engine/navigation_playback.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
+#include <array>
 #include <cstddef>
 #include <exception>
 #include <filesystem>
@@ -16,8 +17,10 @@
 #include <vector>
 
 #include "beyond_the_stars/engine/navigation_engine_types.h"
+#include "beyond_the_stars/motion/actions/navigation_action_prediction.h"
 #include "beyond_the_stars/motion/actions/navigation_action_system.h"
 #include "beyond_the_stars/motion/control/movement_controller.h"
+#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
 #include "beyond_the_stars/motion/models/navigation_support_state.h"
 #include "beyond_the_stars/navigation/foundation/navigation_action.h"
 #include "beyond_the_stars/planning/coordination/navigation_reservations.h"
@@ -148,6 +151,21 @@ void exercise(bool reverse, bool twoActions, const std::filesystem::path& output
                 NavigationReservationExecution{}.source(table).owner(1, 42).body(
                     .25F, settings.centerOffset)),
             "binding");
+    const auto recoverySettings = NavigationReservationRecoverySettings{}
+                                      .step(settings.timeStep)
+                                      .steps(settings.maximumSteps)
+                                      .hold(settings.goalHoldSeconds);
+    std::array observations{
+        NavigationReservationObservation<NavigationEngineAgentHandle>{*agent, initial}};
+    observations[0].prediction(predict);
+    const auto prepared = engine.recoverReservations(*table, observations, recoverySettings);
+    require(prepared.status == PathStatus::success && prepared.schedules.size() == 1,
+            "Engine composes initial action reservations");
+    require(prepared.schedules[0].points.size() == schedule.points.size(),
+            "initial recovery length");
+    for (std::size_t tick = 0; tick < schedule.points.size(); ++tick)
+        require(prepared.schedules[0].points[tick].position == schedule.points[tick].position,
+                "recovery shares the exact full playback forecast");
     auto state = initial;
     std::vector<Vec3> observedPositions{initial.position + settings.centerOffset};
     bool acknowledgement{};
@@ -178,6 +196,24 @@ void exercise(bool reverse, bool twoActions, const std::filesystem::path& output
                 for (std::size_t tick = 0; tick < future.points.size(); ++tick)
                     require(future.points[tick].position == schedule.points[i + 1 + tick].position,
                             "midair capture preserves complete future path");
+                require(table->advance(
+                            1, static_cast<double>(i + 1) * static_cast<double>(settings.timeStep))
+                            == ReservationStatus::success,
+                        "recovery observation clock");
+                observations[0].observed = state;
+                const auto before = engine.pendingAction(*agent);
+                const auto recovered =
+                    engine.recoverReservations(*table, observations, recoverySettings);
+                require(recovered.status == PathStatus::success, "Engine resumes an active action");
+                require(recovered.schedules[0].points.size() == future.points.size(),
+                        "recovered suffix length");
+                for (std::size_t tick = 0; tick < future.points.size(); ++tick)
+                    require(recovered.schedules[0].points[tick].position
+                                == future.points[tick].position,
+                            "recovered action keeps exact future");
+                require(engine.pendingAction(*agent)->execution.elapsedSeconds
+                            == before->execution.elapsedSeconds,
+                        "recovery cannot advance the live action clock");
             }
 
             if (next.complete) {
@@ -231,10 +267,87 @@ void exercise(bool reverse, bool twoActions, const std::filesystem::path& output
     std::cout << "reverse=" << reverse << " actions=" << (twoActions ? 2 : 1)
               << " exact_ticks=" << schedule.steps << '\n';
 }
+void groupAtomicity() {
+    NavigationEngine engine;
+    auto table = std::make_shared<NavigationReservations>();
+    require(table->advance(1, 0) == ReservationStatus::success, "group clock");
+    const auto action = NavAction::fromName("test.group-transfer");
+    require(
+        engine.registerTraversalAction(action, NavigationActionRegistration::external(2, 10, true)),
+        "group action");
+    std::array<NavigationReservationObservation<NavigationEngineAgentHandle>, 2> observations;
+    for (std::size_t i = 0; i < observations.size(); ++i) {
+        const float y = static_cast<float>(i) * 8;
+        const auto left = engine.volume(
+            TriangleSoup{}, {{0, y, 0}, {4, y + 4, 4}}, [](auto& b) { b.voxelSize(.5F); });
+        const auto right = engine.volume(
+            TriangleSoup{}, {{6, y, 0}, {10, y + 4, 4}}, [](auto& b) { b.voxelSize(.5F); });
+        require(left && right, "group regions");
+        require(engine
+                    .connect(left.region,
+                             right.region,
+                             [&](auto& b) { b.at({3, y + 2, 2}, {7, y + 2, 2}).action(action); })
+                    .has_value(),
+                "group link");
+        const auto agent = engine.agent([&](auto& a) {
+            a.flight().actions({action}).radius(.25F).height(.5F).speed(2).reservations(
+                NavigationReservationExecution{}.source(table).owner(1, i + 1).body(.25F));
+        });
+        require(agent.has_value(), "group agent");
+        observations[i].agent = *agent;
+        observations[i].observed.position = {1, y + 2, 2};
+        observations[i].observed.support = NavigationSupportState::supported;
+        observations[i].prediction(predict);
+        require(engine.navigate(*agent, observations[i].observed.position, {9, y + 2, 2}).pathStatus
+                    == PathStatus::success,
+                "group route");
+    }
+    const auto settings = NavigationReservationRecoverySettings{}.step(.03125F).steps(2048).hold(2);
+    const auto success = engine.recoverReservations(*table, observations, settings);
+    require(success.status == PathStatus::success && success.schedules.size() == 2,
+            "two action routes admitted");
+    const auto unchanged = [&] {
+        for (std::size_t i = 0; i < observations.size(); ++i) {
+            require(engine.status(observations[i].agent).state == NavigationEngineAgentState::moving
+                        && !engine.pendingAction(observations[i].agent),
+                    "failure preserves live cursors");
+            for (const auto& point : success.schedules[i].points)
+                require(table->sample(1, i + 1, point.seconds).position == point.position,
+                        "failure preserves every published knot of both agents");
+        }
+    };
+    observations[1].prediction({});
+    const auto refused = engine.recoverReservations(*table, observations, settings);
+    require(refused.status == PathStatus::invalidRequest && refused.failedAgent == 1,
+            "second host refusal rejects whole group");
+    unchanged();
+    observations[1].prediction(
+        [](const auto&, const auto&, float) -> std::optional<NavigationActionPrediction> {
+            throw std::runtime_error("group prediction sentinel");
+        });
+    try {
+        static_cast<void>(engine.recoverReservations(*table, observations, settings));
+        require(false, "group exception swallowed");
+    } catch (const std::runtime_error& error) {
+        require(std::string_view(error.what()) == "group prediction sentinel",
+                "group exception preserved");
+    }
+    unchanged();
+    observations[1].prediction(predict);
+    auto quota = settings;
+    quota.points(success.schedules[0].points.size() + 2);
+    require(engine.recoverReservations(*table, observations, quota).status
+                == PathStatus::budgetExceeded,
+            "second forecast shares group quota");
+    unchanged();
+    std::cout << "group: complete forecasts, second-agent refusal/exception/budget preserve both "
+                 "routes\n";
+}
 } // namespace
 int main(int argc, char* argv[]) {
     try {
         const auto output = argc > 1 ? std::filesystem::path(argv[1]) : std::filesystem::path{};
+        groupAtomicity();
         for (bool twoActions : {false, true}) {
             exercise(false, twoActions, output);
             exercise(true, twoActions, output);

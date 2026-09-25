@@ -1,5 +1,6 @@
 package fr.vriege.beyondthestar.navigation.engine;
 
+import fr.vriege.beyondthestar.navigation.engine.actions.ActionPredictor;
 import fr.vriege.beyondthestar.navigation.models.DrivenConfig;
 import fr.vriege.beyondthestar.navigation.models.DrivenSetup;
 import fr.vriege.beyondthestar.navigation.models.DrivenState;
@@ -13,17 +14,21 @@ import java.util.function.Consumer;
  * @param observed controller state; derived from dynamics when supplied
  * @param model optional retained physical model
  * @param dynamics complete physical observation, required with model
- * @param config physical actuator/environment/parking settings, required with model */
+ * @param config physical actuator/environment/parking settings, required with model
+ * @param actionPrediction optional pure action model for kinematic composite recovery */
 public record NavigationReservationObservation(
         NavigationEngineAgent agent,
         MovementState observed,
         MotionModel model,
         DrivenState dynamics,
-        DrivenConfig config) {
+        DrivenConfig config,
+        ActionPredictor actionPrediction) {
     /** Validates the model observation as one complete bundle. */
     public NavigationReservationObservation {
         Objects.requireNonNull(agent);
         if (model != null) {
+            if (actionPrediction != null)
+                throw new IllegalArgumentException("combined driven/action playback is unsupported");
             Objects.requireNonNull(dynamics);
             Objects.requireNonNull(config);
             observed = dynamics.movementState();
@@ -31,6 +36,29 @@ public record NavigationReservationObservation(
             throw new IllegalArgumentException("physical observation requires a model");
         }
         Objects.requireNonNull(observed);
+    }
+    /** Preserves the original complete observation constructor.
+     * @param agent owned agent
+     * @param observed kinematic observation
+     * @param model optional physical model
+     * @param dynamics optional complete physical state
+     * @param config physical settings
+     */
+    public NavigationReservationObservation(
+            NavigationEngineAgent agent,
+            MovementState observed,
+            MotionModel model,
+            DrivenState dynamics,
+            DrivenConfig config) {
+        this(agent, observed, model, dynamics, config, null);
+    }
+    /** Attaches a pure action predictor for synchronous reservation recovery.
+     * Geometric replanning/formation calls do not support this extension yet.
+     * @param value pure predictor, or null to detach
+     * @return new immutable observation
+     */
+    public NavigationReservationObservation prediction(ActionPredictor value) {
+        return new NavigationReservationObservation(agent, observed, model, dynamics, config, value);
     }
     /** Creates a kinematic observation.
      * @param agent owned agent

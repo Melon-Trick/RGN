@@ -1622,7 +1622,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 104;
+    private static final int REQUIRED_ABI_MINOR = 105;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1806,6 +1806,7 @@ public final class NativeFunctions {
     private final MethodHandle engineCancel;
     private final MethodHandle engineUpdate;
     private final MethodHandle engineUpdateAction;
+    private final MethodHandle engineRecoverPlayback;
     private final MethodHandle playbackSchedule;
     private final MethodHandle domainRoutesCreate;
     private final MethodHandle domainRoutesDestroy;
@@ -2689,6 +2690,11 @@ public final class NativeFunctions {
                 bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_CUSTOM, ofInt(ADDRESS, ADDRESS));
         engineCapturePlayback =
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_CAPTURE_PLAYBACK, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineRecoverPlayback = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_RECOVER_PLAYBACK,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
         playbackSchedule = bind(
                 linker,
                 dispatch,
@@ -4048,6 +4054,19 @@ public final class NativeFunctions {
     public MemorySegment engineCapturePlayback(MemorySegment engine, MemorySegment agent, Arena arena) {
         return NativeCallbackOwner.invoke(
                 () -> outputHandle(engineCapturePlayback, "navigation playback", arena, engine, agent));
+    }
+
+    public void engineRecoverPlayback(
+            MemorySegment engine,
+            MemorySegment table,
+            MemorySegment observations,
+            long count,
+            MemorySegment predictors,
+            MemorySegment contexts,
+            MemorySegment settings,
+            MemorySegment output) {
+        check(intCall(
+                engineRecoverPlayback, engine, table, observations, count, predictors, contexts, settings, output));
     }
 
     public void playbackSchedule(

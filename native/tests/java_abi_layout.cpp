@@ -2049,6 +2049,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, engine_cancel);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_update);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_update_action);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_recover_playback);
         BTS_EMIT_OFFSET(BtsNativeApi, playback_schedule);
         BTS_EMIT_OFFSET(BtsNativeApi, domain_routes_create);
         BTS_EMIT_OFFSET(BtsNativeApi, domain_routes_destroy);

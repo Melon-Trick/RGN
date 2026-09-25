@@ -8,15 +8,6 @@
 #include <utility>
 
 namespace beyond_the_stars {
-/// Pure action prediction, including the host's collision/contact policy. No live body changes.
-struct NavigationActionPrediction {
-    MovementState state;
-    bool complete{};
-};
-/// Called before the isolated action clock advances. Return no value when the swept body or
-/// action cannot be predicted. Completion is acknowledged on the next observed landing tick.
-using NavigationActionPredictor = std::function<std::optional<NavigationActionPrediction>(
-    const NavigationPendingAction&, const MovementState&, float)>;
 /// Isolated execution cursor for a captured route. The host supplies observations and pure
 /// action proposals; updates/acknowledgements cannot affect the originating Engine agent.
 /// No route search, destination queue, automatic replan or live action callback runs here.

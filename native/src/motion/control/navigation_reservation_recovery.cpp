@@ -30,8 +30,11 @@ NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
     std::span<const NavigationReservationRecoveryAgent> agents,
     const NavigationReservationRecoverySettings& settings,
     const std::function<PathStatus()>& beforePublication,
-    const std::function<PathStatus()>& admissionControl) {
+    const std::function<PathStatus()>& admissionControl,
+    std::span<const RecoveryForecast> forecasts) {
     NavigationReservationRecovery result;
+    if (!forecasts.empty() && forecasts.size() != agents.size())
+        return result;
     if (const auto invalid = motion_detail::invalidRecoveryGroup(agents.size(), settings))
         return *invalid;
     const auto stamp = table.info();
@@ -61,14 +64,15 @@ NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
     for (std::size_t i = 0; i < agents.size(); ++i) {
         result.failedAgent = i;
         const auto& agent = agents[i];
+        const auto* forecast = !forecasts.empty() && forecasts[i].predict ? &forecasts[i] : nullptr;
         NavigationMotionSchedule schedule;
         const auto remaining = settings.maximumPoints - pointCount;
-        if (remaining < (agent.controller ? 3U : 2U)) {
+        if (remaining < ((agent.controller || forecast) ? 3U : 2U)) {
             result.status = PathStatus::budgetExceeded;
             result.conflict.status = ReservationStatus::budgetExceeded;
             return result;
         }
-        if (agent.controller) {
+        if (agent.controller || forecast) {
             const auto preview = NavigationMotionScheduleSettings{}
                                      .start(stamp.seconds)
                                      .step(settings.timeStep)
@@ -76,7 +80,8 @@ NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
                                      .hold(settings.goalHoldSeconds)
                                      .brake(settings.braking)
                                      .offset(agent.execution.centerOffset);
-            schedule = agent.dynamics
+            schedule = forecast ? forecast->predict(preview)
+                       : agent.dynamics
                            ? buildDrivenSchedule(*agent.controller,
                                                  *agent.dynamics->model,
                                                  agent.dynamics->settings,
@@ -101,16 +106,23 @@ NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
                                          : ReservationStatus::invalidRequest;
             return result;
         }
+        if (schedule.points.size() > remaining || schedule.steps > settings.maximumSteps) {
+            result.status = PathStatus::budgetExceeded;
+            result.conflict.status = ReservationStatus::budgetExceeded;
+            return result;
+        }
         pointCount += schedule.points.size();
         result.schedules.push_back(std::move(schedule));
     }
     std::vector<NavigationPreparedReservation> prepared;
     prepared.reserve(agents.size());
     for (std::size_t i = 0; i < agents.size(); ++i)
-        prepared.push_back({agents[i].execution,
-                            agents[i].observation(),
-                            std::move(result.schedules[i]),
-                            agents[i].canHold()});
+        prepared.push_back(
+            {agents[i].execution,
+             agents[i].observation(),
+             std::move(result.schedules[i]),
+             agents[i].canHold()
+                 && (forecasts.empty() || !forecasts[i].predict || forecasts[i].canWait)});
     return motion_detail::publishMotionReservationsChecked(
         table, std::move(prepared), settings, beforePublication, admissionControl);
 }

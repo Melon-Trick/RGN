@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 104,
+    BTS_NATIVE_ABI_VERSION_MINOR = 105,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4925,6 +4925,12 @@ typedef BtsNavigationStatus(BTS_NATIVE_CALL* BtsActionPredictionCallback)(
  * required before calling the host. No partial points are returned on refusal. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_playback_schedule(const BtsNavigationPlayback*, const BtsMovementState*, const BtsMotionScheduleSettings*, BtsActionPredictionCallback, void*, BtsTimedPoint*, uint64_t, uint64_t*, BtsMovementState*, uint64_t*, uint32_t*);
 
+/** ABI 1.105: atomic recovery of a mixed group of continuous models and externally
+ * predicted action routes. One optional predictor/context per observation. Arrays and callbacks
+ * are synchronous borrows. No action braking or geometric replanning; failure preserves all
+ * live cursors and reservations. The caller serializes terrain, table and observations. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_recover_playback(BtsNavigationEngine*, BtsReservations*, const BtsReservationModelObservation*, uint64_t, const BtsActionPredictionCallback*, void* const*, const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*);
+
 /** ABI 1.98: reserved action tick. On reservation refusal only conflict is written;
  * state and next_elapsed remain untouched. Does not mutate playback or action lifecycle. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_reserved_step(
@@ -6240,6 +6246,7 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
     BtsNavigationStatus(BTS_NATIVE_CALL* domain_routes_info)(const BtsDomainRoutes* routes, BtsIncrementalInfo* info);
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_set_domain_routes)(BtsNavigationEngine* engine, const BtsNavigationEngineHandle* agent, const BtsDomainRoutes* routes);
     BtsNavigationStatus(BTS_NATIVE_CALL* playback_schedule)(const BtsNavigationPlayback*, const BtsMovementState*, const BtsMotionScheduleSettings*, BtsActionPredictionCallback, void*, BtsTimedPoint*, uint64_t, uint64_t*, BtsMovementState*, uint64_t*, uint32_t*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_recover_playback)(BtsNavigationEngine*, BtsReservations*, const BtsReservationModelObservation*, uint64_t, const BtsActionPredictionCallback*, void* const*, const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

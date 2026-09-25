@@ -6,6 +6,8 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 
 import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationRecovery;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
 import fr.vriege.beyondthestar.navigation.engine.actions.ActionPredictionContext;
 import fr.vriege.beyondthestar.navigation.engine.actions.ActionPredictor;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
@@ -13,6 +15,8 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.MemorySegment;
 import java.lang.invoke.MethodHandles;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Synchronous borrowed callback bridge; the route scheduler remains entirely native. */
 public final class NativePlaybackSchedule {
@@ -56,6 +60,43 @@ public final class NativePlaybackSchedule {
                                 steps,
                                 status);
                     }));
+        }
+    }
+
+    public static ReservationRecovery recover(
+            NativeFunctions functions,
+            MemorySegment engine,
+            MemorySegment table,
+            MemorySegment observations,
+            List<ActionPredictor> predictors,
+            ReservationRecoveryConfig config) {
+        var owners = new ArrayList<NativeCallbackOwner>();
+        try (var arena = Arena.ofConfined()) {
+            var callbacks = arena.allocate(ADDRESS, predictors.size());
+            var contexts = arena.allocate(ADDRESS, predictors.size());
+            for (int i = 0; i < predictors.size(); ++i) {
+                var predictor = predictors.get(i);
+                var owner = new NativeCallbackOwner(predictor == null ? null : new Callback(functions, predictor));
+                owners.add(owner);
+                callbacks.setAtIndex(ADDRESS, i, predictor == null ? MemorySegment.NULL : PREDICT);
+                contexts.setAtIndex(ADDRESS, i, owner.token());
+            }
+            var buffers = NativeReservationRecovery.allocate(arena, predictors.size(), config);
+            var output = NativeReservationRecovery.descriptor(arena, buffers, predictors.size());
+            return NativeCallbackOwner.invokeChecked(() -> {
+                functions.engineRecoverPlayback(
+                        engine,
+                        table,
+                        observations,
+                        predictors.size(),
+                        callbacks,
+                        contexts,
+                        buffers.settings(),
+                        output);
+                return NativeReservationRecovery.read(buffers, predictors.size());
+            });
+        } finally {
+            for (var owner : owners) owner.close();
         }
     }
 

@@ -1,11 +1,13 @@
 #pragma once
 
+#include <beyond_the_stars/motion/actions/navigation_action_prediction.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 
 #include <limits>
 #include <span>
+#include <utility>
 
 namespace beyond_the_stars {
 template <class AgentHandle>
@@ -13,6 +15,12 @@ struct NavigationReservationObservation {
     AgentHandle agent;
     MovementState observed;
     std::optional<NavigationDrivenForecast> dynamics = std::nullopt;
+    /// Pure predictor for composite playback recovery; borrowed for the synchronous call.
+    NavigationActionPredictor actionPrediction = nullptr;
+    NavigationReservationObservation& prediction(NavigationActionPredictor value) {
+        actionPrediction = std::move(value);
+        return *this;
+    }
     [[nodiscard]] MovementState state() const noexcept {
         return dynamics ? dynamics->observed.movementState() : observed;
     }

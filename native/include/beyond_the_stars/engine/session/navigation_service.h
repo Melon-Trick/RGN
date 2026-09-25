@@ -143,6 +143,13 @@ public:
     reservationTrajectory(NavigationAgentHandle handle,
                           const MovementState& initial,
                           const NavigationMotionScheduleSettings& settings = {}) const;
+    /// Pure complete-route preview on an isolated cursor; action collision/contact use the host
+    /// predictor. The live request, execution clock and reservations remain unchanged.
+    [[nodiscard]] NavigationMotionSchedule
+    playbackSchedule(NavigationAgentHandle handle,
+                     const MovementState& initial,
+                     const NavigationMotionScheduleSettings& settings,
+                     const NavigationActionPredictor& actions = {}) const;
     /// Atomic recovery of an observed group already attached to this table. Explicitly refused
     /// movements may resume only after every replacement schedule has been admitted.
     [[nodiscard]] NavigationReservationRecovery recoverReservations(
@@ -211,7 +218,6 @@ public:
     void clearDiagnostics() noexcept;
 
 private:
-    friend class NavigationPlayback;
     [[nodiscard]] NavigationServiceOutput updateImpl(NavigationAgentHandle agent,
                                                      const MovementState& state,
                                                      float deltaTime,

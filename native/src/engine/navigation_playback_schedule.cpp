@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "beyond_the_stars/engine/session/navigation_service.h"
+#include "beyond_the_stars/motion/actions/navigation_action_prediction.h"
 #include "beyond_the_stars/motion/actions/navigation_action_system.h"
 #include "beyond_the_stars/motion/control/movement_controller.h"
 #include "beyond_the_stars/motion/control/navigation_motion_schedule.h"
@@ -20,15 +21,22 @@ NavigationMotionSchedule
 NavigationPlayback::schedule(const MovementState& initial,
                              const NavigationMotionScheduleSettings& settings,
                              const NavigationActionPredictor& actions) const {
+    return service_->playbackSchedule(agent_, initial, settings, actions);
+}
+NavigationMotionSchedule
+NavigationService::playbackSchedule(NavigationAgentHandle handle,
+                                    const MovementState& initial,
+                                    const NavigationMotionScheduleSettings& settings,
+                                    const NavigationActionPredictor& actions) const {
     NavigationMotionSchedule result;
     if (!initial.valid() || !settings.valid())
         return result;
     if (settings.braking)
-        return service_->reservationTrajectory(agent_, initial, settings);
-    auto copy = service_->snapshotPlayback(agent_);
+        return reservationTrajectory(handle, initial, settings);
+    auto copy = snapshotPlayback(handle);
     if (!copy)
         return result;
-    const auto plan = copy->motionPlan(agent_);
+    const auto plan = copy->motionPlan(handle);
     if (!plan)
         return result;
     auto state = initial;
@@ -39,7 +47,7 @@ NavigationPlayback::schedule(const MovementState& initial,
     for (std::size_t i = 0; i < settings.maximumSteps; ++i) {
         NavigationServiceOutput frame;
         auto next = state;
-        if (const auto pending = copy->pendingAction(agent_)) {
+        if (const auto pending = copy->pendingAction(handle)) {
             bool complete{};
             // A captured queued acknowledgement consumes an unchanged observation. Never
             // call the host predictor again or advance an action twice in the same tick.
@@ -53,7 +61,7 @@ NavigationPlayback::schedule(const MovementState& initial,
                 next = prediction->state;
                 complete = prediction->complete;
             }
-            frame = copy->updateAction(agent_,
+            frame = copy->updateAction(handle,
                                        pending->execution.id,
                                        pending->execution.request,
                                        state,
@@ -62,13 +70,13 @@ NavigationPlayback::schedule(const MovementState& initial,
             if (frame.state != NavigationServiceState::failed && !frame.movement.valid)
                 return result;
             if (complete && frame.state == NavigationServiceState::executingTransition
-                && !copy->completeAction(agent_,
+                && !copy->completeAction(handle,
                                          pending->execution.id,
                                          pending->execution.request,
                                          NavigationActionStatus::succeeded))
                 return result;
         } else {
-            frame = copy->update(agent_, state, settings.timeStep);
+            frame = copy->update(handle, state, settings.timeStep);
             if (frame.movement.valid)
                 motion_detail::applyCommand(next, frame.movement, settings.timeStep);
             else if (frame.state == NavigationServiceState::followingPath

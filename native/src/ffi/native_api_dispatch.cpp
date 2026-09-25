@@ -523,6 +523,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.action_trajectory_advance = &bts_action_trajectory_advance;
     api.action_trajectory_schedule = &bts_action_trajectory_schedule;
 
+    api.engine_recover_playback = &bts_navigation_engine_recover_playback;
     api.playback_schedule = &bts_navigation_playback_schedule;
 
     const std::size_t outputSize = output_api->struct_size;
