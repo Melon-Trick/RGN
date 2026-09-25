@@ -538,3 +538,17 @@ courbure et dégagement selon les poids de l'agent. Chaque candidat respecte les
 mêmes budgets de fitting et le même support ; le score de confort n'est pas une
 preuve de collision. Les acteurs Ground bornent l'évitement au plan horizontal
 en conservant la vitesse verticale demandée par leur suivi du terrain.
+
+### Arbitrage collectif du trafic
+
+Dans la Chronologie, activer la collecte du trafic, les réservations et
+**Trafic global → Arbitrage du groupe réservé → Réévaluer le groupe**. Les
+réglages de gain, délai et budget sont persistés et exportés. Les scores
+incluent les attentes de départ. Une alternative n'est appliquée que si elle
+est exécutable et améliore assez le score du groupe entier.
+
+La prévision GUI tourne sur un worker ; le temps simulé attend sa fin tandis
+que le rendu reste disponible. Le headless utilise le même calcul et la même
+publication. Une modification de scène rejette le résultat en attente. Ce
+mode couvre les segments cinématiques continus Ground et Volume ; les actions
+et modèles dynamiques ne sont pas encore admis. [Contrat C++/C/Java](../../docs/traffic_routing.md).

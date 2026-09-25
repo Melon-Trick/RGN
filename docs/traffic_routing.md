@@ -1,6 +1,6 @@
 # Reconsidérer un trajet sous congestion
 
-ABI 1.89. La collecte de trafic modifie le coût des prochaines recherches.
+ABI 1.91. La collecte de trafic modifie le coût des prochaines recherches.
 L’arbitrage, activé séparément **par agent**, permet aussi de remplacer un trajet
 déjà suivi. L’avoidance locale continue à traiter les interactions immédiates.
 
@@ -62,19 +62,79 @@ captures de la chronologie. GUI et headless utilisent le même runner et le mêm
 comparateur natif. Le rapport contient le nombre de vérifications/changements,
 les scores, le travail de prévision et la durée du dernier arbitrage.
 
-Le calcul est actuellement **synchrone**, désactivé par défaut. Une tentative
-comprend une recherche et jusqu’à deux prévisions de `maximumForecastSteps` pas.
-L’intervalle ne constitue pas un budget en millisecondes. Réduire les quotas ou
-espacer les vérifications pour les grands groupes ; la préparation asynchrone
-avec réconciliation depuis une observation plus récente reste à développer.
+Le calcul individuel est synchrone et désactivé par défaut. Une tentative comprend
+une recherche et deux prévisions bornées ; l'intervalle n'est pas un budget en
+millisecondes. Actions, modèles dynamiques et `noLocomotion` restent exclus de
+ce comparateur cinématique.
 
-Le contrat couvre un segment cinématique continu, au sol ou en volume. Les
-réservations demandent une décision collective suivie d’une nouvelle admission ;
-les actions, modèles dynamiques et `noLocomotion` ne sont pas arbitrés ici et
-retournent `UNSUPPORTED`. Studio refuse également ses politiques génériques
-externes dans cet adaptateur ; Engine compose celles de sa demande retenue.
-L’hystérésis par agent ne garantit pas l’absence d’oscillation collective dans
-une foule : ce point reste suivi dans PLAN-001.
+## Groupes réservés
+
+`engine.reconsiderReservations(table, observations, trafficSettings, recoverySettings)`
+recherche des alternatives pour les destinations retenues, compare deux horaires
+réalisables puis publie le groupe entier uniquement si le gain le justifie. Les
+deux horaires partent des mêmes observations, de la même table capturée et du
+même trafic. Les temps d'attente avant départ comptent dans la somme des durées
+d'arrivée ; les occupations finales des buts ne la gonflent pas.
+
+```cpp
+auto result = engine.reconsiderReservations(table, observations,
+    NavigationTrafficSettings{}.interval(2).cooldown(5).gain(.5, .1)
+        .prediction(dt, 4096),
+    NavigationReservationRecoverySettings{}.step(dt).steps(4096)
+        .points(100000).delay().orders(8));
+```
+
+```java
+var result = engine.reconsiderReservations(table, observations,
+    t -> t.intervalSeconds(2).cooldownSeconds(5)
+        .minimumGainSeconds(.5).minimumGainRatio(.1)
+        .forecastTimeStep(dt).maximumForecastSteps(4096),
+    r -> r.step(dt).steps(4096).points(100000).delay(true)
+        .orders(8));
+```
+
+L'appel Engine est explicite et synchrone. Il respecte l'intervalle et le délai
+entre changements, même si l'appelant réorganise des groupes qui partagent des
+agents. Il ne modifie pas l'identité des demandes. Une échéance, annulation,
+capacité insuffisante ou réservation tierce incompatible conserve les routes
+et horaires actifs. L'hôte sérialise les mutations du monde, l'horloge de la
+table et les observations pendant cet appel, comme pour `replanReservations`.
+
+Seul `result.traffic.decision == replaced` confirme la publication Engine.
+`current` est toujours une prévision privée ; un statut `success` dans l'une des
+deux prévisions ne suffit pas à prouver une publication. Le noyau pur
+`compareReservedTraffic` ne publie jamais, même quand il recommande `replaced`.
+Le C ABI utilise `bts_navigation_engine_reconsider_reservations` avec deux
+`BtsReservationRecoveryBuffer`. Les deux capacités sont contrôlées avant la
+mutation ; ne jamais réessayer automatiquement un appel mutateur.
+
+Dans Studio : **Chronologie → Trafic global → Arbitrage du groupe réservé**.
+Activer la collecte et les réservations, puis la réévaluation du groupe. Le
+worker utilise les mêmes comparateurs et contrôleurs que le headless, avec le
+pas physique de la simulation. Le rendu continue ; le temps simulé attend le
+résultat. Le retour est rejeté si la scène ou le temps simulé a changé. Les
+réglages sont persistés dans `traffic.group_routing`, le pas effectif figure
+dans le rapport et les diagnostics sont conservés par acteur dans la timeline.
+Une future reprise sur une observation plus récente reste distincte de ce
+modèle de simulation figée. Les callbacks externes Studio ne sont pas exécutés
+sur ce worker ; l'Engine conserve sa composition des politiques hôte.
+
+Le groupe couvre actuellement les segments cinématiques continus Ground et
+Volume. Les actions réservées et modèles dynamiques restent à raccorder ;
+l'hystérésis borne les changements, sans prétendre résoudre tout équilibre
+de trafic d'une foule. Les formations/CBS et les alternatives géométriques
+coordonnées restent suivies séparément dans PLAN-001.
+
+## Captures de contrôleurs
+
+`snapshotMotionController(controller)` capture le plan, les curseurs, la
+progression et le freinage pour une prévision indépendante. Le plan doit être
+continu ; un contrôleur sans ce plan est refusé. C expose
+`bts_movement_controller_snapshot` et `bts_movement_controller_set_motion_plan` ;
+Java expose `controller.snapshot()` et `controller.setMotionPlan(plan)`. Le
+snapshot doit être fermé séparément ; fermer le handle du plan ne détruit pas
+les contraintes natives retenues. Les callbacks de support partagés doivent
+être immuables ou thread-safe avant toute prévision concurrente.
 
 Lazy Theta* conserve désormais l’arête ordinaire lorsqu’un raccourci visible
 coûte davantage. Le test pondéré couvre A*, Theta* et Lazy Theta*, trois échelles

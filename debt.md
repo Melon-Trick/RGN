@@ -1914,14 +1914,17 @@ autres métriques identiques) passent les mesures contrôlées. Arbitrage collec
 asynchrone, actions et modèles réservés, adaptateurs fins, formations/CBS et GPU
 restent ouverts. [Preuves](test/benchmarks/reports/traffic-arbitration-20260924/README.md).
 
-Lot courant PLAN-001, ABI 1.90 : formations Studio avec réservations, reprise,
-persistance et rapports ; génération des places partagée C++/C/Java. 216/216
-contrats complets, 139/139 minimaux, 48/48 scènes Studio et Java passent.
-20 benchmarks stricts et le pipeline après revue géométrique passent ; le
-ralentissement cinématique détecté puis corrigé reste dans les preuves.
-Le corpus Recast conserve six refus individuels sur 32 cas ; 26 formations arrivent.
-26 unités clang-tidy passent ; quatre clones d'imports Java et 160 fichiers avec
-erreurs AST empêchent de revendiquer un audit global sans réserve.
-Suite : arbitrage collectif, actions/modèles réservés, adaptateurs fins,
-alternatives/formations mobiles, CBS physique et GPU. Aucun ticket clos.
-[Preuves et limites](test/benchmarks/reports/studio-formations-20260924/README.md).
+Lot courant PLAN-001, ABI 1.91 : arbitrage collectif des groupes cinématiques
+réservés Engine C++/C/Java et Studio. Les deux prévisions partagent observations,
+trafic et table capturés ; attentes comprises, gain minimal, délai entre changements
+et publication atomique. Studio compare sur worker, fige le temps simulé et
+rejette les résultats périmés ; le compteur de pas n'avance plus pendant l'attente.
+198 contrats fonctionnels complets et 140 minimaux passent ; huit variantes Studio,
+Java/publication et la parité de 465 fonctions / 44 configurations sont vérifiées.
+Les captures GUI sol/vol reproduisent exactement les 330 pas et les traces headless.
+Les 32 cas Recast conservent leurs traces : 26 arrivées, six refus préexistants.
+Les 21 benchmarks contrôlés passent contre `209a4af3`, aux seuils inchangés ;
+28 unités clang-tidy passent. Les limites AST et les quatre clones d'imports Java restent visibles.
+Suite : prévision/exécution des actions et modèles réservés, adaptateurs fins
+incrémentaux/flow fields, alternatives/formations mobiles, CBS physique et GPU.
+Aucun ticket clos. [Preuves](test/benchmarks/reports/reserved-traffic-20260924/README.md).

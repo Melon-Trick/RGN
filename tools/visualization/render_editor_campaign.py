@@ -150,16 +150,24 @@ def main():
         handles.append(Line2D([], [], color="#c63b51", label="Trafic : zones de cout observees", lw=2))
     for name, report in reports:
         fig = plt.figure(figsize=(12, 10), facecolor="#f4f6f8")
+        fig.subplots_adjust(bottom=.17, top=.91)
         ax = fig.add_subplot(projection="3d")
         draw(ax, report, view=args.view, minimum_box_edge=args.minimum_region_edge)
         first = report["agents"][0]
         fig.text(
             0.5,
-            0.07,
+            0.09,
             f"Construction {report['build_ms']:.1f} ms · Recherche {first['query_ms']:.1f} ms · Vitesse max {first['maximum_speed_m_s']:.2f} m/s",
             ha="center",
             fontsize=10,
         )
+        group = report.get("traffic", {}).get("group_routing", {})
+        metric = first.get("traffic_routing", {})
+        if group.get("enabled") and metric.get("checks", 0):
+            fig.text(.5, .12,
+                     f"Arbitrage collectif {metric['last_check_ms']:.3f} ms · "
+                     f"{metric['checks']} comparaisons · {metric['switches']} changements",
+                     ha="center", fontsize=10)
         fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False)
         fig.savefig(args.output / (name + ".png"), dpi=130)
         plt.close(fig)

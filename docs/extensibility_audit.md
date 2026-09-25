@@ -236,3 +236,19 @@ réalisables, l’arrêt/récupération du groupe et le consommateur Studio rest
 ouverts ; cette livraison ne clôture ni PLAN-001 ni ARCH-001.
 
 [Preuves du contrôle Engine](../test/benchmarks/reports/reservation-execution-20260923/README.md).
+
+### Arbitrage collectif — ABI 1.91, 24 septembre 2026
+
+Le noyau `compareReservedTraffic` partage l'intégration, l'ordonnancement et le
+score avec les services existants. Engine compose les politiques de requête,
+Studio prépare une alternative sur worker ; tous deux admettent exactement les
+horaires comparés avant remplacement. Le codec C de récupération et ses tampons
+sont partagés ; Java utilise les mêmes builders et résultats immuables.
+La capture de contrôleur et l'installation d'un `MotionPlan` sont aussi exposées
+C/Java. Les réglages Studio, snapshots, persistance, rapport et timeline consomment
+ce contrat. L'attente asynchrone ne consomme pas de pas physique.
+
+Le garde couvre 465 fonctions et 44 configurations. Actions/modèles réservés,
+réconciliation depuis une pose plus récente, graphes fins incrémentaux/flow fields
+et autres consommateurs PLAN-001 restent ouverts ; ce lot ne clôture pas ARCH-001.
+[Contrat](../docs/traffic_routing.md), [preuves](../test/benchmarks/reports/reserved-traffic-20260924/README.md).

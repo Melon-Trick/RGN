@@ -60,7 +60,7 @@ ne résout pas rétroactivement ses écarts ni la dette d'horloge REG-002.
 
 | Ticket | Type | Statut | Acquis | Prochaine action / limite | Preuve |
 | --- | --- | --- | --- | --- | --- |
-| [ARCH-001](debt.md#arch-001) | architecture | Partiel | Coordination, LPA*/D* Lite/flow fields, CBS et cibles de formation autonomes C++/C/Java ; congestion raccordée aux requêtes Engine ; suivi SDK `noLocomotion` et recalcul après déviation ; 461 fonctions et 44 configurations contrôlées | Prévision, suivi, recalage et freinage réservé cinématique Engine/Studio raccordés ; départs différés et replans géométriques atomiques Engine raccordés ; compléter actions réservées, modèles dynamiques et consommateurs des autres services ; capacités/chemins fins CBS encore ouverts | [CBS](docs/multi_agent_planning.md), [preuves](test/benchmarks/reports/mapf-20260922/README.md) |
+| [ARCH-001](debt.md#arch-001) | architecture | Partiel | Coordination, LPA*/D* Lite/flow fields, CBS et cibles de formation autonomes C++/C/Java ; congestion raccordée aux requêtes Engine ; suivi SDK `noLocomotion` et recalcul après déviation ; 465 fonctions et 44 configurations contrôlées | Prévision, suivi, recalage et freinage réservé cinématique Engine/Studio raccordés ; départs différés et replans géométriques atomiques Engine raccordés ; compléter actions réservées, modèles dynamiques et consommateurs des autres services ; capacités/chemins fins CBS encore ouverts | [CBS](docs/multi_agent_planning.md), [preuves](test/benchmarks/reports/mapf-20260922/README.md) |
 | [EDIT-001](debt.md#edit-001) | fonctionnalité | Partiel | 24/24 cartes et 24 variantes Windows/Linux ; vol par agent ; Chronologie et runner partagés ; saut hors portée corrigé, Windows 135/135 | Reprise Linux du saut ; décollage/atterrissage automatique ; coût des maillages détaillés, grands imports, physique/contact, confort global, alternatives, streaming/hiérarchie et macOS | [Saut](test/benchmarks/reports/jump-range-20260916/README.md), [fluidité](test/benchmarks/reports/map-fluidity-20260915/README.md), [Vol](test/benchmarks/reports/agent-flight-20260915/README.md) |
 | [STREAM-001](debt.md#stream-001) | bug | Partiel | 88 tests fonctionnels ; campagne globale du 14 septembre acceptée ; 1 536 comparaisons ; endpoints exacts préservés | Endpoints exacts corrigés ; audit strict refusé sur 2 110 points : plages de jonction et arrondis à examiner ; six extras, 49 écarts d’actions et campagne temporelle encore ouverts | [Audit et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md), [estimations](test/benchmarks/reports/ground-estimates-20260914/README.md) |
 | [LINT-002](debt.md#lint-002) | qualité | Ouvert | 254/270 unités passent ; 21 diagnostics sur 16 unités restent | Traiter les diagnostics, conserver les contrats des fixtures et refaire le scan global | [Dernier état](test/benchmarks/reports/morton-lut/README.md) |
@@ -226,14 +226,17 @@ autres métriques identiques) passent les mesures contrôlées. Arbitrage collec
 asynchrone, actions et modèles réservés, adaptateurs fins, formations/CBS et GPU
 restent ouverts. [Preuves](test/benchmarks/reports/traffic-arbitration-20260924/README.md).
 
-Lot courant PLAN-001, ABI 1.90 : formations Studio avec réservations, reprise,
-persistance et rapports ; génération des places partagée C++/C/Java. 216/216
-contrats complets, 139/139 minimaux, 48/48 scènes Studio et Java passent.
-20 benchmarks stricts et le pipeline après revue géométrique passent ; le
-ralentissement cinématique détecté puis corrigé reste dans les preuves.
-Le corpus Recast conserve six refus individuels sur 32 cas ; 26 formations arrivent.
-26 unités clang-tidy passent ; quatre clones d'imports Java et 160 fichiers avec
-erreurs AST empêchent de revendiquer un audit global sans réserve.
-Suite : arbitrage collectif, actions/modèles réservés, adaptateurs fins,
-alternatives/formations mobiles, CBS physique et GPU. Aucun ticket clos.
-[Preuves et limites](test/benchmarks/reports/studio-formations-20260924/README.md).
+Lot courant PLAN-001, ABI 1.91 : arbitrage collectif des groupes cinématiques
+réservés Engine C++/C/Java et Studio. Les deux prévisions partagent observations,
+trafic et table capturés ; attentes comprises, gain minimal, délai entre changements
+et publication atomique. Studio compare sur worker, fige le temps simulé et
+rejette les résultats périmés ; le compteur de pas n'avance plus pendant l'attente.
+198 contrats fonctionnels complets et 140 minimaux passent ; huit variantes Studio,
+Java/publication et la parité de 465 fonctions / 44 configurations sont vérifiées.
+Les captures GUI sol/vol reproduisent exactement les 330 pas et les traces headless.
+Les 32 cas Recast conservent leurs traces : 26 arrivées, six refus préexistants.
+Les 21 benchmarks contrôlés passent contre `209a4af3`, aux seuils inchangés ;
+28 unités clang-tidy passent. Les limites AST et les quatre clones d'imports Java restent visibles.
+Suite : prévision/exécution des actions et modèles réservés, adaptateurs fins
+incrémentaux/flow fields, alternatives/formations mobiles, CBS physique et GPU.
+Aucun ticket clos. [Preuves](test/benchmarks/reports/reserved-traffic-20260924/README.md).

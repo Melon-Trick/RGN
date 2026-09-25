@@ -4810,3 +4810,25 @@ L'arrêt exact des résidus flottants respecte les limites d'accélération et d
 La formation rejoint des places finales ; la forme rigide en mouvement, les
 alternatives après conflit, les actions et modèles réservés restent à intégrer.
 [Contrat du consommateur](docs/studio_formations.md).
+
+### PLAN-001 — arbitrage collectif, ABI 1.91
+
+Comparer deux horaires réalisables depuis les mêmes observations, la même table
+et le même trafic. Compter les attentes de départ dans la somme des temps
+jusqu'à l'arrivée ; les occupations finales protègent les buts mais n'augmentent
+pas ce score. La comparaison pure ne publie rien. L'admission finale revérifie
+les tiers et les générations, puis installe le groupe sans allocation supplémentaire.
+Les horloges d'hystérésis Engine appartiennent aux agents afin qu'un groupe
+chevauchant ne contourne pas le délai du précédent.
+
+La capture du contrôleur conserve curseurs, progression et freinage ; le code
+est partagé par les prévisions physiques et le worker Studio. L'interface reste
+rendue pendant le calcul ; le temps simulé attend. Les captures GUI et headless
+doivent conserver les mêmes pas réels : une attente ne consomme pas de budget
+d'exécution. Ne pas confondre ce modèle avec une réconciliation sur une pose
+plus récente, ni avec la simulation d'un actionneur externe.
+
+Prochaine extension : un contrat de prévision sans effet de bord pour les actions
+et modèles, puis consommation des mêmes horaires par leur exécuteur. Ne jamais
+appeler les callbacks d'action réels pendant une exploration de candidats.
+[Contrat public](docs/traffic_routing.md).
