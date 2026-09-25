@@ -2004,3 +2004,17 @@ Suite : composer les phases de déplacement/action/contact dans le même exécut
 et sa prévision Engine/Studio, puis les autres intégrations PLAN-001. Aucun ticket
 clos. [Contrat](docs/action_trajectories.md),
 [preuves](test/benchmarks/reports/reserved-actions-20260925/README.md).
+
+
+Lot PLAN-001 ABI 1.99 : capture indépendante du curseur et des actions externes
+C++/C/Java, conservant horloge et acquittement sans avancer l’agent réel. Studio
+prévoit et exécute les routes réservées échelle/parkour dans les deux sens (4/4),
+avec attente initiale et arrêt final cinématique. L’ancien contrat des modèles a
+révélé une régression d’arrivée ; corrigée sans modifier le test : 9/9 contrats
+Engine/réservations/Studio passent, dont le corpus Recast. Les 9 contrats ABI et
+la suite Java/publication passent ; profil minimal 3/3. Les deux comparatifs
+kinematic-pathfinding/trajectory passent avec contrôles référence conservés.
+La réception reste la politique inélastique Studio, sans certification de contact.
+Prochaine action : admission/reprise collective des prévisions d’actions puis
+exécution Engine ; intégrations incrémentales/flow fields, formations/CBS et GPU
+restent ouvertes. [Preuves et limites](test/benchmarks/reports/action-playback-20260925/README.md).

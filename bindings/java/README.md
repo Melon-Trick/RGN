@@ -354,3 +354,10 @@ layouts take an empty slot list. See [group navigation](../../docs/group_navigat
 for ownership, quotas, indexing and execution limits.
 
 Physical models also share [controller execution, forecasts and reservations](../../docs/driven_motion.md), including fluent `DrivenConfig` and group recovery.
+
+
+`agent.snapshotPlayback()` capture une lecture native indépendante du trajet,
+y compris une action externe déjà commencée. Les observations et acquittements
+de cette capture n’avancent pas l’agent réel. Le handle se ferme avec
+`try-with-resources` ; aucun algorithme n’est recopié en Java.
+[Protocole et limites](../../docs/action_trajectories.md#lecture-isolée-dune-route-installée).

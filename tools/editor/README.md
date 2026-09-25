@@ -564,3 +564,11 @@ avec la prévision C++/C/Java (ABI 1.97). La reprise d’une courbe garde son ho
 locale ; la réception n’est pas inventée par la prévision. Cela ne lève pas encore
 le refus des routes à actions dans les réservations de groupes Studio.
 [Contrat et composition](../../docs/action_trajectories.md).
+
+
+Les réservations prennent en charge les trajets Studio composés de marche,
+échelles et sauts : la prévision rejoue le même `ActionSession` sur une capture
+indépendante. Départ différé, contrôle du déplacement à chaque tick et arrêt final
+partagent les règles du runner. La réception reste la politique inélastique Studio ;
+les reprises collectives avec actions restent ouvertes.
+[Validation](../../test/benchmarks/reports/action-playback-20260925/README.md).

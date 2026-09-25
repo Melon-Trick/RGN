@@ -1,4 +1,4 @@
-# Courbes d’action pures — ABI 1.98
+# Courbes d’action pures — ABI 1.99
 
 `NavigationActionTrajectory` décrit une courbe immuable dans le temps. Elle
 renvoie position, vitesse et accélération sans déclencher de callback d’action,
@@ -111,10 +111,45 @@ callback hôte. Les points représentent les déplacements entre ticks, pas une
 certification des arcs non échantillonnés ; le corps balayé reste à contrôler.
 Les récupérations de groupes exigent toujours une attente finale positive.
 
-La composition des routes réservées reste à raccorder. Les stratégies sont
+Studio compose désormais marche, action et réception dans ses prévisions et son exécution réservée. Les reprises collectives et le consommateur Engine restent à raccorder. Les stratégies sont
 partagées dans les trois API ; leurs
 points d’entrée ne créent ni lien ni exécution `NavigationActionSystem`.
 
 La configuration C++ commune vit dans `planning/core/navigation_link_physics.h` ;
 l’ancien include sous `engine/configuration` reste compatible. Les couches motion
 et planning ne dépendent pas d’Engine. [Preuves](../test/benchmarks/reports/action-trajectories-20260925/README.md).
+
+
+## Lecture isolée d’une route installée
+
+`NavigationEngine::snapshotPlayback(agent)` et `agent.snapshotPlayback()` en Java
+capturent le curseur, les supports, le segment courant, l’action externe et son
+horloge. C expose `bts_navigation_engine_capture_playback` et les opérations
+`bts_navigation_playback_*`. Chaque capture possède ses propres acquittements :
+une prévision ne valide aucune action de l’agent réel.
+
+```java
+try (var playback = agent.snapshotPlayback()) {
+    var intent = playback.update(predictedObservation, dt);
+    playback.pendingAction().ifPresent(action -> {
+        // Simuler côté hôte, puis transmettre la prochaine observation de réception.
+        playback.completeAction(action, NavigationActionOutcome.SUCCEEDED);
+    });
+}
+```
+
+L’exemple montre le protocole, pas un simulateur de corps. Les callbacks d’action
+qui exécutent des effets réels ne sont jamais copiés ; un registre qui en contient
+refuse la capture. Les autres occupations de capacité restent conservées, sans
+simuler leur libération future. La capture survit à la destruction de son Engine,
+mais vérifie toujours la révision des supports retenus. Elle ne recherche pas de
+route, ne copie ni réservations ni file de destinations et ne peut pas replanifier.
+L’hôte sérialise capture, mutations du monde et utilisation d’une même lecture.
+Ces copies utilisent du stockage détenu par l’appelant, hors quota retenu Engine.
+
+Studio utilise le même cycle marche/action que son runner pour prévoir les routes
+réservées. Les délais de départ suspendent réellement l’horloge d’action ; chaque
+déplacement appliqué est contrôlé sur tout le tick. Sa réception inélastique
+existante est commune à la prévision et à l’exécution : ce n’est pas une simulation
+de contact. L’arrivée finale attend la fin effective du freinage avant de réserver
+une immobilité. [Contrats et limites](../test/benchmarks/reports/action-playback-20260925/README.md).
