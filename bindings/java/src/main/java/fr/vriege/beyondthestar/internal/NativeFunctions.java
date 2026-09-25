@@ -22,7 +22,7 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.90. */
+/** Strongly typed downcalls for ABI 1.91. */
 public final class NativeFunctions {
     private final MethodHandle engineAgentCreateConfigured;
 
@@ -45,6 +45,30 @@ public final class NativeFunctions {
     private final MethodHandle engineNavigateReservations;
     private final MethodHandle engineNavigateFormation;
     private final MethodHandle formationLayout;
+    private final MethodHandle engineReconsiderReservations;
+
+    public void engineReconsiderReservations(
+            MemorySegment engine,
+            MemorySegment table,
+            MemorySegment observations,
+            long count,
+            MemorySegment traffic,
+            MemorySegment recovery,
+            MemorySegment current,
+            MemorySegment candidate,
+            MemorySegment info) {
+        check(intCall(
+                engineReconsiderReservations,
+                engine,
+                table,
+                observations,
+                count,
+                traffic,
+                recovery,
+                current,
+                candidate,
+                info));
+    }
 
     public void formationLayout(
             MemorySegment settings,
@@ -1573,7 +1597,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 90;
+    private static final int REQUIRED_ABI_MINOR = 91;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1678,6 +1702,18 @@ public final class NativeFunctions {
     private final MethodHandle trajectoryDestroy;
     private final MethodHandle trajectoryGetInfo;
     private final MethodHandle trajectorySample;
+    private final MethodHandle movementSetMotionPlan;
+
+    public void movementSetMotionPlan(MemorySegment controller, MemorySegment plan) {
+        check(intCall(movementSetMotionPlan, controller, plan));
+    }
+
+    private final MethodHandle movementSnapshot;
+
+    public MemorySegment movementSnapshot(MemorySegment controller, Arena arena) {
+        return outputHandle(movementSnapshot, "controller snapshot", arena, controller);
+    }
+
     private final MethodHandle movementCreate;
     private final MethodHandle movementDestroy;
     private final MethodHandle movementSetPath;
@@ -1928,6 +1964,8 @@ public final class NativeFunctions {
         trajectoryDestroy = bind(linker, dispatch, NativeAbi.Api.TRAJECTORY_DESTROY, ofVoid(ADDRESS));
         trajectoryGetInfo = bind(linker, dispatch, NativeAbi.Api.TRAJECTORY_GET_INFO, ofInt(ADDRESS, ADDRESS));
         trajectorySample = bind(linker, dispatch, NativeAbi.Api.TRAJECTORY_SAMPLE, ofInt(ADDRESS, JAVA_FLOAT, ADDRESS));
+        movementSetMotionPlan = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_SET_MOTION_PLAN, ofInt(ADDRESS, ADDRESS));
+        movementSnapshot = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_SNAPSHOT, ofInt(ADDRESS, ADDRESS));
         movementCreate = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_CREATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
         movementDestroy = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_DESTROY, ofVoid(ADDRESS));
         movementSetPath = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_SET_PATH, ofInt(ADDRESS, ADDRESS));
@@ -2195,6 +2233,11 @@ public final class NativeFunctions {
                 ofInt(
                         ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG,
                         ADDRESS));
+        engineReconsiderReservations = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_RECONSIDER_RESERVATIONS,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
         formationLayout = bind(
                 linker,
                 dispatch,

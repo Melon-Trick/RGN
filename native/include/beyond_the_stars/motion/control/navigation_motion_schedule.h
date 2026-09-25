@@ -46,6 +46,12 @@ struct NavigationMotionSchedule {
     MovementState terminal;
     std::size_t steps{};
 };
+/// Isolated continuous-plan controller with the same cursor, progress and braking state.
+/// Returns no value for controllers without one retained continuous MotionPlan. Shared support
+/// constraints must be immutable or thread-safe when the snapshot is used on another thread.
+[[nodiscard]] std::optional<MovementController>
+snapshotMotionController(const MovementController& source);
+
 /// Preview the actual controller at a fixed simulation step, including braking to rest.
 /// The copy preserves the live controller's cursor and progress. Never publishes a partial
 /// schedule on failure. settings.braking selects stopping instead of following, independently

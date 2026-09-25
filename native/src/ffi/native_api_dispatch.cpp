@@ -91,6 +91,8 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.engine_connect_regions = &bts_navigation_engine_connect_regions;
     api.engine_build_ground_stream = &bts_navigation_engine_build_ground_stream;
     api.engine_synchronize_ground_stream = &bts_navigation_engine_synchronize_ground_stream;
+    api.movement_set_motion_plan = &bts_movement_controller_set_motion_plan;
+    api.movement_snapshot = &bts_movement_controller_snapshot;
     api.movement_get_progress = &bts_movement_controller_get_progress;
     api.engine_navigate_async = &bts_navigation_engine_navigate_async;
     api.engine_navigate_through = &bts_navigation_engine_navigate_through;
@@ -473,6 +475,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.engine_set_traffic = &bts_navigation_engine_set_traffic;
     api.engine_get_traffic = &bts_navigation_engine_get_traffic;
     api.formation_layout = &bts_navigation_formation_layout;
+    api.engine_reconsider_reservations = &bts_navigation_engine_reconsider_reservations;
     api.formation_create = &bts_navigation_formation_create;
     api.formation_destroy = &bts_navigation_formation_destroy;
     api.formation_frame = &bts_navigation_formation_frame;

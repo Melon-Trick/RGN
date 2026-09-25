@@ -1,0 +1,45 @@
+#include <beyond_the_stars/ffi/native_api_coordination_internal.h> // IWYU pragma: keep -- complete BtsReservations handle.
+#include <beyond_the_stars/ffi/native_api_reservation_shared.h>
+#include <beyond_the_stars/ffi/native_api_traffic_shared.h>
+
+#include <cstddef>
+#include <cstdint>
+
+#include "beyond_the_stars/ffi/native_api_internal.h"
+#include "beyond_the_stars/native_api.h"
+
+using namespace beyond_the_stars::ffi_detail;
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_reconsider_reservations(BtsNavigationEngine* engine,
+                                              BtsReservations* table,
+                                              const BtsReservationRecoveryObservation* observations,
+                                              std::uint64_t count,
+                                              const BtsTrafficSettings* traffic,
+                                              const BtsReservationRecoverySettings* recovery,
+                                              BtsReservationRecoveryBuffer* current,
+                                              BtsReservationRecoveryBuffer* candidate,
+                                              BtsTrafficInfo* info) {
+    const auto config = recoverySettings(recovery);
+    const auto routing = trafficSettings(traffic);
+    if (!engine || !engine->value || !table || !table->value || !observations || !count || !config
+        || !routing || count > config->maximumAgents
+        || !validStructure(info, sizeof(BtsTrafficInfo)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reserved traffic input");
+    for (const auto* buffer : {current, candidate}) {
+        const auto status = recoveryBufferStatus(buffer, count, config->maximumPoints);
+        if (status != BTS_NAVIGATION_SUCCESS)
+            return status;
+    }
+    return protect([&]() -> BtsNavigationStatus {
+        const auto group = recoveryObservations(observations, static_cast<std::size_t>(count));
+        if (!group)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reserved traffic observations");
+        const auto result =
+            engine->value->reconsiderReservations(*table->value, *group, *routing, *config);
+        copyRecovery(result.current, *current);
+        copyRecovery(result.candidate, *candidate);
+        copyTraffic(result.traffic, *info);
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}

@@ -8,13 +8,26 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <memory>
 #include <mutex>
 #include <numeric>
+#include <shared_mutex>
 #include <span>
 #include <utility>
 #include <vector>
 
 namespace beyond_the_stars::coordination_detail {
+std::shared_ptr<NavigationReservations>
+ReservationBatchScheduler::snapshot(const NavigationReservations& table) {
+    std::shared_lock lock(table.mutex_);
+    auto result = std::make_shared<NavigationReservations>(table.settings_);
+    result->reservations_ = table.reservations_;
+    result->revision_ = table.revision_;
+    result->seconds_ = table.seconds_;
+    result->pointCount_ = table.pointCount_;
+    return result;
+}
+
 NavigationReservationConflict
 ReservationBatchScheduler::schedule(NavigationReservations& table,
                                     std::uint64_t revision,

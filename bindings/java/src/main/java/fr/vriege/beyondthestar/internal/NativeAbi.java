@@ -2,8 +2,21 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.90. */
+/** Canonical 64-bit memory contract for native ABI 1.91. */
 public final class NativeAbi {
+    public static final class ReservationRecoveryBuffer {
+        public static final int SIZE = 48;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long SCHEDULES = 8;
+        public static final long SCHEDULE_CAPACITY = 16;
+        public static final long POINTS = 24;
+        public static final long POINT_CAPACITY = 32;
+        public static final long INFO = 40;
+
+        private ReservationRecoveryBuffer() {}
+    }
+
     public static final class FormationLayoutInfo {
         public static final int SIZE = 48;
         public static final long STRUCT_SIZE = 0;
@@ -1560,7 +1573,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3728;
+        public static final int NATIVE_API = 3752;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1909,6 +1922,9 @@ public final class NativeAbi {
         public static final long ENGINE_SET_TRAFFIC = 3704;
         public static final long ENGINE_GET_TRAFFIC = 3712;
         public static final long FORMATION_LAYOUT = 3720;
+        public static final long ENGINE_RECONSIDER_RESERVATIONS = 3728;
+        public static final long MOVEMENT_SNAPSHOT = 3736;
+        public static final long MOVEMENT_SET_MOTION_PLAN = 3744;
         public static final long MAPF_CREATE = 3424;
         public static final long MAPF_DESTROY = 3432;
         public static final long MAPF_ADD = 3440;
@@ -3103,6 +3119,17 @@ public final class NativeAbi {
                 entry("BtsFormationLayoutInfo.evaluations", FormationLayoutInfo.EVALUATIONS),
                 entry("BtsFormationLayoutInfo.slot_count", FormationLayoutInfo.SLOT_COUNT),
                 entry("BtsNativeApi.formation_layout", Api.FORMATION_LAYOUT),
+                entry("BtsNativeApi.movement_snapshot", Api.MOVEMENT_SNAPSHOT),
+                entry("BtsNativeApi.movement_set_motion_plan", Api.MOVEMENT_SET_MOTION_PLAN),
+                entry("BtsNativeApi.engine_reconsider_reservations", Api.ENGINE_RECONSIDER_RESERVATIONS),
+                entry("BtsReservationRecoveryBuffer.size", ReservationRecoveryBuffer.SIZE),
+                entry("BtsReservationRecoveryBuffer.struct_size", ReservationRecoveryBuffer.STRUCT_SIZE),
+                entry("BtsReservationRecoveryBuffer.struct_version", ReservationRecoveryBuffer.STRUCT_VERSION),
+                entry("BtsReservationRecoveryBuffer.schedules", ReservationRecoveryBuffer.SCHEDULES),
+                entry("BtsReservationRecoveryBuffer.schedule_capacity", ReservationRecoveryBuffer.SCHEDULE_CAPACITY),
+                entry("BtsReservationRecoveryBuffer.points", ReservationRecoveryBuffer.POINTS),
+                entry("BtsReservationRecoveryBuffer.point_capacity", ReservationRecoveryBuffer.POINT_CAPACITY),
+                entry("BtsReservationRecoveryBuffer.info", ReservationRecoveryBuffer.INFO),
                 entry("BtsFormationInfo.struct_size", FormationInfo.STRUCT_SIZE),
                 entry("BtsFormationInfo.struct_version", FormationInfo.STRUCT_VERSION),
                 entry("BtsFormationInfo.status", FormationInfo.STATUS),

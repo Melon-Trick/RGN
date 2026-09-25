@@ -1,4 +1,5 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/motion/models/navigation_support_state.h>
 
@@ -280,3 +281,32 @@ bts_movement_controller_get_braking(const BtsMovementController* controller, uin
     return BTS_NAVIGATION_SUCCESS;
 }
 } // extern "C"
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_movement_controller_snapshot(
+    const BtsMovementController* controller, BtsMovementController** output) {
+    using namespace beyond_the_stars::ffi_detail;
+    if (!controller || !controller->value || !output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid controller snapshot input");
+    *output = nullptr;
+    return protect([&]() -> BtsNavigationStatus {
+        auto copied = beyond_the_stars::snapshotMotionController(*controller->value);
+        if (!copied)
+            return fail(BTS_NAVIGATION_NOT_READY, "continuous retained motion plan required");
+        auto result = std::make_unique<BtsMovementController>();
+        result->value = std::make_unique<beyond_the_stars::MovementController>(std::move(*copied));
+        *output = result.release();
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_movement_controller_set_motion_plan(
+    BtsMovementController* controller, const BtsMotionPlan* plan) {
+    using namespace beyond_the_stars::ffi_detail;
+    if (!controller || !controller->value || !plan)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid controller motion plan input");
+    return protect([&]() -> BtsNavigationStatus {
+        return controller->value->setMotionPlan(plan->value)
+                   ? BTS_NAVIGATION_SUCCESS
+                   : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "controller motion plan rejected");
+    });
+}

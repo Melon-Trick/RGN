@@ -42,6 +42,7 @@
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNavigationTrajectoryInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNavigatorInfo), BTS_NATIVE_STRUCT_VERSION_1, BTS_MOVE_IDLE, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsRaycastQuery), BTS_NATIVE_STRUCT_VERSION_1, {0, 0, 0}, {0, 0, 0}, 0, 0}",
+  "native/include/beyond_the_stars/native_api.h: {sizeof(BtsReservationRecoveryBuffer), BTS_NATIVE_STRUCT_VERSION_1, NULL, 0, NULL, 0, NULL}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsSegmentEvaluation), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsSemanticPolicySettings), BTS_NATIVE_STRUCT_VERSION_1, UINT32_MAX, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsSpatialProjection), BTS_NATIVE_STRUCT_VERSION_1, {0, 0, 0}, {0, 0, 0}, 0, 0}",

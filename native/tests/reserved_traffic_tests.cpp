@@ -1,0 +1,284 @@
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/motion/control/navigation_reserved_traffic.h>
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
+#include <beyond_the_stars/world/volume/volume.h>
+
+#include <array>
+#include <atomic>
+#include <cmath>
+#include <cstddef>
+#include <exception>
+#include <initializer_list>
+#include <iostream>
+#include <memory>
+#include <stdexcept>
+#include <vector>
+
+#include "beyond_the_stars/engine/navigation_engine_types.h"
+#include "beyond_the_stars/motion/actions/navigation_action_system.h"
+#include "beyond_the_stars/motion/agent/agent_profile.h"
+#include "beyond_the_stars/motion/control/movement_controller.h"
+#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
+#include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
+#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
+#include "beyond_the_stars/navigation/foundation/navigation_types.h"
+#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
+#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "beyond_the_stars/planning/core/navigation_query_policy.h"
+#include "beyond_the_stars/planning/core/query_options.h"
+#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
+
+using namespace beyond_the_stars;
+namespace {
+constexpr float dt = .03125F;
+void require(bool value, const char* message) {
+    if (!value)
+        throw std::runtime_error(message);
+}
+MovementController controller(const std::shared_ptr<const TrajectoryConstraint>& constraint,
+                              std::initializer_list<Vec3> points) {
+    NavigationAgentProfile profile;
+    profile.radius = .25F;
+    profile.maximumSpeed = 3;
+    MovementController result(profile);
+    Path path;
+    for (const auto point : points)
+        path.points.push_back({point});
+    require(result.setMotionPlan(MotionPlan::buildConstrained(path, constraint, profile.radius)),
+            "physical route");
+    return result;
+}
+void scenario(bool reverse) {
+    const auto volume = Volume::empty({{-12, -8, -3}, {12, 8, 3}}, {.5F, 0});
+    require(static_cast<bool>(volume), "volume");
+    auto constraint =
+        std::make_shared<VolumeTrajectoryConstraint>(volume.volume->immutableSnapshot());
+    const float sign = reverse ? -1.F : 1.F;
+    std::array current{controller(constraint, {{-8 * sign, -2, 0}, {8 * sign, -2, 0}}),
+                       controller(constraint, {{-8 * sign, 2, 0}, {8 * sign, 2, 0}})};
+    std::array candidate{
+        controller(constraint,
+                   {{-8 * sign, -2, 0}, {-3 * sign, -5, 0}, {3 * sign, -5, 0}, {8 * sign, -2, 0}}),
+        controller(constraint,
+                   {{-8 * sign, 2, 0}, {-3 * sign, 5, 0}, {3 * sign, 5, 0}, {8 * sign, 2, 0}})};
+    auto table = std::make_shared<NavigationReservations>();
+    require(table->advance(1, 0) == ReservationStatus::success, "clock");
+    const std::array thirdParty{NavigationTimedPoint{{0, 0, 0}, 0},
+                                NavigationTimedPoint{{0, 0, 0}, 200}};
+    require(table->reserve(1, 99, .5F, thirdParty).status == ReservationStatus::success,
+            "third party");
+    std::array<NavigationReservedTrafficAgent, 2> agents;
+    for (std::size_t i = 0; i < agents.size(); ++i) {
+        agents[i].current = &current[i];
+        agents[i].candidate = &candidate[i];
+        agents[i].observed.position = current[i].path().points.front().position;
+        agents[i].execution.source(table).owner(1, i + 1).body(.5F);
+    }
+    NavigationCongestion congestion(NavigationCongestionSettings{}
+                                        .appliesTo(CongestionScope::world)
+                                        .blend(1)
+                                        .hysteresis(0)
+                                        .penalty(100));
+    require(congestion.advance(constraint->stamp(), 0)
+                && congestion.observe(1, {{-3, -3, -3}, {3, 3, 3}}, 30),
+            "traffic");
+    const auto traffic = congestion.capture();
+    auto settings = NavigationTrafficSettings{}.prediction(dt, 2048).gain(.1, .01);
+    auto recovery =
+        NavigationReservationRecoverySettings{}.step(dt).steps(2048).points(10000).delay().orders(
+            2);
+    auto result = compareReservedTraffic(*table, agents, *traffic, settings, recovery);
+    require(result.traffic.decision == NavigationTrafficDecision::replaced
+                && result.candidate.status == PathStatus::success
+                && result.traffic.candidateSeconds < result.traffic.currentSeconds,
+            "joint physical forecasts prefer avoiding congestion");
+    require(table->info().agents == 1 && table->sample(1, 99, 0).position == Vec3{}
+                && table->sample(1, 1, 0).status != ReservationStatus::success,
+            "comparison publishes no alternative and preserves third parties");
+    auto strict = settings;
+    strict.gain(100000, 1);
+    require(compareReservedTraffic(*table, agents, *traffic, strict, recovery).traffic.decision
+                == NavigationTrafficDecision::retained,
+            "group gain threshold");
+    auto quota = settings;
+    quota.prediction(dt, 1);
+    require(compareReservedTraffic(*table, agents, *traffic, quota, recovery).traffic.status
+                == PathStatus::budgetExceeded,
+            "forecast quota");
+    auto mismatched = recovery;
+    mismatched.step(dt * 2);
+    require(compareReservedTraffic(*table, agents, *traffic, settings, mismatched).traffic.status
+                == PathStatus::invalidRequest,
+            "fixed steps must agree");
+    QueryControl control;
+    control.cancellationFlag = std::make_shared<std::atomic_bool>(true);
+    require(
+        compareReservedTraffic(*table, agents, *traffic, settings, recovery, control).traffic.status
+            == PathStatus::cancelled,
+        "cancellation");
+    const std::array blocked{NavigationTimedPoint{{0, 5, 0}, 0},
+                             NavigationTimedPoint{{0, 5, 0}, 200}};
+    require(table->reserve(1, 100, 1, blocked).status == ReservationStatus::success,
+            "block alternative");
+    result = compareReservedTraffic(*table, agents, *traffic, settings, recovery);
+    require(result.current.status == PathStatus::success
+                && result.candidate.status == PathStatus::budgetExceeded
+                && result.traffic.decision == NavigationTrafficDecision::failed,
+            "exhausted departure-delay search remains a budget refusal");
+    result = compareReservedTraffic(*table, agents, *traffic, settings, recovery.delay(false));
+    require(result.current.status == PathStatus::success
+                && result.candidate.status == PathStatus::noPath
+                && result.traffic.decision == NavigationTrafficDecision::failed
+                && table->info().agents == 2,
+            "third-party conflict never publishes a cheaper route");
+    std::cout << "group_traffic reverse=" << reverse << " isolated=1 conflict_retained=1\n";
+}
+void waiting() {
+    const auto volume = Volume::empty({{-12, -12, -3}, {12, 12, 3}}, {.5F, 0});
+    require(static_cast<bool>(volume), "crossing volume");
+    auto constraint =
+        std::make_shared<VolumeTrajectoryConstraint>(volume.volume->immutableSnapshot());
+    std::array paths{controller(constraint, {{-6, 0, 0}, {6, 0, 0}}),
+                     controller(constraint, {{0, -6, 0}, {0, 6, 0}})};
+    auto table = std::make_shared<NavigationReservations>();
+    require(table->advance(1, 0) == ReservationStatus::success, "crossing clock");
+    std::array<NavigationReservedTrafficAgent, 2> agents;
+    for (std::size_t i = 0; i < agents.size(); ++i) {
+        agents[i].current = agents[i].candidate = &paths[i];
+        agents[i].observed.position = paths[i].path().points.front().position;
+        agents[i].execution.source(table).owner(1, i + 1).body(.5F);
+    }
+    NavigationQueryCallbacks empty;
+    empty.traversalCost([](const auto&) { return 0; });
+    const auto result = compareReservedTraffic(
+        *table,
+        agents,
+        empty,
+        NavigationTrafficSettings{}.prediction(dt, 2048),
+        NavigationReservationRecoverySettings{}.step(dt).steps(2048).points(10000).delay().orders(
+            2));
+    require(result.traffic.decision == NavigationTrafficDecision::retained
+                && result.current.status == PathStatus::success,
+            "equal crossing alternatives");
+    double expected{}, physical{};
+    for (const auto& schedule : result.current.schedules) {
+        expected +=
+            schedule.points[schedule.points.size() - 2].seconds - schedule.points.front().seconds;
+        physical += static_cast<double>(schedule.steps) * static_cast<double>(dt);
+    }
+    require(expected > physical && std::abs(result.traffic.currentSeconds - expected) < 1.e-9
+                && table->info().agents == 0,
+            "departure waits count; extended goal holds do not");
+}
+void engineScenario(bool reverse) {
+    NavigationEngine engine;
+    const auto volume = Volume::empty({{-12, -8, -3}, {12, 8, 3}}, {.5F, 0});
+    require(static_cast<bool>(volume) && static_cast<bool>(engine.addVolume(volume.volume)),
+            "engine volume");
+    auto table = std::make_shared<NavigationReservations>();
+    require(table->advance(1, 0) == ReservationStatus::success, "engine clock");
+    auto congestion = std::make_shared<NavigationCongestion>(NavigationCongestionSettings{}
+                                                                 .appliesTo(CongestionScope::world)
+                                                                 .blend(1)
+                                                                 .hysteresis(0)
+                                                                 .penalty(100));
+    const TrajectoryConstraintStamp stamp{navigation_domains::volume, 91, 1};
+    require(congestion->advance(stamp, 0) && engine.setCongestion(congestion), "engine traffic");
+    std::array<NavigationReservationObservation<NavigationEngineAgentHandle>, 2> observations;
+    std::array<NavigationMoveRequestId, 2> identities;
+    const float sign = reverse ? -1.F : 1.F;
+    for (std::size_t i = 0; i < observations.size(); ++i) {
+        const auto agent = engine.agent([&](auto& setup) {
+            setup.flight().radius(.25F).height(.5F).speed(3).reservations(
+                NavigationReservationExecution{}.source(table).owner(1, i + 1).body(.5F));
+        });
+        require(agent.has_value(), "engine reserved agent");
+        observations[i].agent = *agent;
+        observations[i].observed.position = {-8 * sign, i ? 2.F : -2.F, 0};
+        require(engine.navigate(*agent,
+                                observations[i].observed.position,
+                                {8 * sign, observations[i].observed.position.y, 0})
+                        .pathStatus
+                    == PathStatus::success,
+                "engine initial route");
+        identities[i] = engine.status(*agent).request;
+    }
+    const auto recovery =
+        NavigationReservationRecoverySettings{}.step(dt).steps(2048).points(10000).delay().orders(
+            2);
+    auto settings =
+        NavigationTrafficSettings{}.interval(.5).cooldown(2).gain(.1, .01).prediction(dt, 2048);
+    require(engine.recoverReservations(*table, observations, recovery).status
+                == PathStatus::success,
+            "initial admission");
+    require(congestion->observe(1, {{-3, -3, -3}, {3, 3, 3}}, 30), "engine congestion increase");
+    const auto result = engine.reconsiderReservations(*table, observations, settings, recovery);
+    std::cout << "engine group reverse=" << reverse
+              << " decision=" << static_cast<int>(result.traffic.decision)
+              << " status=" << static_cast<int>(result.traffic.status) << '\n';
+    require(result.traffic.decision == NavigationTrafficDecision::replaced
+                && result.candidate.status == PathStatus::success && table->info().agents == 2,
+            "engine admits the whole improved group");
+    require(engine.reconsiderReservations(*table, observations, settings, recovery).traffic.decision
+                == NavigationTrafficDecision::deferred,
+            "group interval prevents repeated computation");
+    require(congestion->collect(stamp, 0, {}), "congestion clears");
+    std::size_t frame{};
+    for (; frame < 2048; ++frame) {
+        const double now = static_cast<double>(frame) * static_cast<double>(dt);
+        require(table->advance(1, now) == ReservationStatus::success, "execution clock");
+        if (frame == 32)
+            require(engine.reconsiderReservations(*table, observations, settings, recovery)
+                            .traffic.decision
+                        == NavigationTrafficDecision::deferred,
+                    "cooldown prevents collective oscillation");
+        if (frame == 72) {
+            const auto old = table->sample(1, 1, now);
+            const auto route = engine.route(observations[0].agent);
+            auto tiny = settings;
+            tiny.cooldown(0).prediction(dt, 1);
+            const auto refused =
+                engine.reconsiderReservations(*table, observations, tiny, recovery);
+            require(refused.traffic.decision == NavigationTrafficDecision::failed
+                        && refused.traffic.status == PathStatus::budgetExceeded
+                        && table->sample(1, 1, now).position == old.position
+                        && engine.route(observations[0].agent)->path.length == route->path.length,
+                    "failed group replacement preserves live routes and schedules");
+        }
+        bool complete = true;
+        for (std::size_t i = 0; i < observations.size(); ++i) {
+            auto& observation = observations[i];
+            require(engine.status(observation.agent).request == identities[i],
+                    "request identity retained");
+            if (engine.status(observation.agent).state == NavigationEngineAgentState::succeeded)
+                continue;
+            complete = false;
+            const auto command = engine.update(observation.agent, observation.observed, dt);
+            require(command.movement.valid, "joint reserved physical command");
+            observation.observed.position += command.movement.desiredVelocity * dt;
+            observation.observed.velocity = command.movement.desiredVelocity;
+            observation.observed.acceleration = command.movement.desiredAcceleration;
+            observation.observed.forward = command.movement.desiredForward;
+            observation.observed.up = command.movement.desiredUp;
+        }
+        require(distance(observations[0].observed.position, observations[1].observed.position) > 1,
+                "executed bodies remain separated");
+        if (complete)
+            break;
+    }
+    require(frame < 2048, "both agents physically arrive after group reconsideration");
+}
+} // namespace
+int main() {
+    try {
+        scenario(false);
+        scenario(true);
+        waiting();
+        engineScenario(false);
+        engineScenario(true);
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

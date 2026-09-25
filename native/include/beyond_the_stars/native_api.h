@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 90,
+    BTS_NATIVE_ABI_VERSION_MINOR = 91,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -1861,6 +1861,13 @@ bts_movement_controller_update(BtsMovementController* controller,
                                BtsMovementCommand* output_command);
 BTS_NATIVE_API void BTS_NATIVE_CALL
 bts_movement_controller_clear(BtsMovementController* controller);
+/** Installs one continuous immutable plan, retaining its constraints independently of the handle. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_movement_controller_set_motion_plan(
+    BtsMovementController* controller, const BtsMotionPlan* plan);
+/** Isolated continuous MotionPlan controller. NOT_READY if no supported retained plan exists.
+ * Shared constraint callbacks must be thread-safe before using the snapshot on another thread. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_movement_controller_snapshot(
+    const BtsMovementController* controller, BtsMovementController** output_controller);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_movement_controller_get_progress(
     const BtsMovementController* controller, BtsMovementProgress* output_progress);
 /** @} */
@@ -4641,6 +4648,26 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_set_tra
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_get_traffic(
     const BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsTrafficInfo*);
 
+/** Borrowed bounded output storage. Every field must remain alive for the call. */
+typedef struct BtsReservationRecoveryBuffer {
+    uint32_t struct_size, struct_version;
+    BtsReservationRecoverySchedule* schedules;
+    uint64_t schedule_capacity;
+    BtsTimedPoint* points;
+    uint64_t point_capacity;
+    BtsReservationRecoveryInfo* info;
+} BtsReservationRecoveryBuffer;
+#define BTS_RESERVATION_RECOVERY_BUFFER_INIT \
+    {sizeof(BtsReservationRecoveryBuffer), BTS_NATIVE_STRUCT_VERSION_1, NULL, 0, NULL, 0, NULL}
+/** ABI 1.91: collective traffic reconsideration. Both buffers must admit the complete bounded
+ * output before any mutation. Only REPLACED means candidate schedules/routes were published.
+ * Current and candidate are independently rescheduled physical previews, including waits.
+ * Fixed steps must agree; interval/cooldown use the table clock. No automatic table advance. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_reconsider_reservations(
+    BtsNavigationEngine*, BtsReservations*, const BtsReservationRecoveryObservation*, uint64_t agent_count,
+    const BtsTrafficSettings*, const BtsReservationRecoverySettings*,
+    BtsReservationRecoveryBuffer* current, BtsReservationRecoveryBuffer* candidate, BtsTrafficInfo*);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -5794,6 +5821,12 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_get_traffic)(const BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsTrafficInfo*);
     BtsNavigationStatus(BTS_NATIVE_CALL* formation_layout)(const BtsFormationSettings*,
         const BtsPluginTransform*, uint64_t, float, BtsFormationLayoutInfo*, BtsFormationSlot*, uint64_t);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_reconsider_reservations)(BtsNavigationEngine*, BtsReservations*,
+        const BtsReservationRecoveryObservation*, uint64_t, const BtsTrafficSettings*,
+        const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*,
+        BtsReservationRecoveryBuffer*, BtsTrafficInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* movement_snapshot)(const BtsMovementController*, BtsMovementController**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* movement_set_motion_plan)(BtsMovementController*, const BtsMotionPlan*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

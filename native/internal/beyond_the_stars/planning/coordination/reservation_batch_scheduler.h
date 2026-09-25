@@ -3,6 +3,7 @@
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 
 #include <functional>
+#include <memory>
 
 namespace beyond_the_stars::coordination_detail {
 /// Internal transaction adapter. All bodies must already be at rest at points.front().
@@ -14,6 +15,11 @@ struct MutableReservationRequest {
 };
 class ReservationBatchScheduler final {
 public:
+    /// Coherent private table for evaluating alternatives without publishing them. The caller
+    /// owns the snapshot; every later admission into the live table must still be checked.
+    [[nodiscard]] static std::shared_ptr<NavigationReservations>
+    snapshot(const NavigationReservations& table);
+
     /// Stable input-order priority, reusing the table's bounded departure search. Occupy every
     /// unplanned start and every arrived goal through the group's latest possible arrival.
     /// Align delays to quantum; preserve the original maximum total delay, and both point quotas.

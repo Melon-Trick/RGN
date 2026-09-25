@@ -4,6 +4,7 @@ import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
+import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
@@ -45,6 +46,36 @@ public final class MovementController extends NativeResource {
      */
     public MovementController(NativeFunctions nativeFunctions, MemorySegment handle) {
         super(nativeFunctions, handle);
+    }
+
+    /** Installs one continuous plan with independently retained native terrain constraints.
+     * The input plan handle may be closed after this call. Composite/action plans are rejected.
+     * @param plan immutable plan from this SDK instance
+     * @throws NativeException if the plan is not executable by this controller
+     */
+    public void setMotionPlan(MotionPlan plan) {
+        Objects.requireNonNull(plan);
+        requireSameLibrary(plan);
+        nativeFunctions().movementSetMotionPlan(handle(), handleOf(plan));
+        retainedPath = null;
+        retainedVolume = null;
+        latestProgress = initialProgress();
+    }
+
+    /** Captures independent progress for a retained continuous motion plan.
+     * Shared terrain constraints must be immutable or thread-safe for concurrent prediction.
+     * @return owned controller; close it independently
+     * @throws NativeException with NOT_READY if no supported retained plan exists
+     */
+    public MovementController snapshot() {
+        try (var arena = Arena.ofConfined()) {
+            var copy =
+                    new MovementController(nativeFunctions(), nativeFunctions().movementSnapshot(handle(), arena));
+            copy.retainedPath = retainedPath;
+            copy.retainedVolume = retainedVolume;
+            copy.latestProgress = latestProgress;
+            return copy;
+        }
     }
 
     /**

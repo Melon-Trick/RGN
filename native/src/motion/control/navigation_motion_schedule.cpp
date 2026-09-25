@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -18,21 +19,30 @@ bool NavigationMotionScheduleSettings::valid() const noexcept {
            && maximumSteps <= std::numeric_limits<std::size_t>::max() - 2
            && std::isfinite(goalHoldSeconds) && goalHoldSeconds > 0 && centerOffset.finite();
 }
+std::optional<MovementController> snapshotMotionController(const MovementController& source) {
+    const auto* plan = source.motionPlan();
+    if (!source.valid() || !plan || plan->segmentCount() != 1 || plan->departure(0))
+        return std::nullopt;
+    MovementController controller(source.agent_, source.settings_);
+    if (!controller.setMotionPlan(*plan))
+        return std::nullopt;
+    controller.follower_ = source.follower_;
+    controller.trajectoryCursor_ = source.trajectoryCursor_;
+    controller.progressMonitor_ = source.progressMonitor_;
+    controller.trajectoryTracker_ = source.trajectoryTracker_;
+    controller.braking_ = source.braking_;
+    return controller;
+}
 NavigationMotionSchedule buildMotionSchedule(const MovementController& source,
                                              const MovementState& initial,
                                              const NavigationMotionScheduleSettings& settings) {
     NavigationMotionSchedule result;
     if (!settings.valid() || !initial.valid() || !source.valid())
         return result;
-    const auto* plan = source.motionPlan();
-    if (!plan || plan->segmentCount() != 1 || plan->departure(0))
+    auto snapshot = snapshotMotionController(source);
+    if (!snapshot)
         return result;
-    MovementController controller(source.agent_, source.settings_);
-    if (!controller.setMotionPlan(*plan))
-        return result;
-    controller.follower_ = source.follower_;
-    controller.trajectoryCursor_ = source.trajectoryCursor_;
-    controller.progressMonitor_ = source.progressMonitor_;
+    auto& controller = *snapshot;
     controller.braking(settings.braking);
     auto state = initial;
     std::vector<NavigationTimedPoint> points;

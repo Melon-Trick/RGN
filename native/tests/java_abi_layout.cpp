@@ -77,6 +77,17 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsFormationLayoutInfo, evaluations);
         BTS_EMIT_OFFSET(BtsFormationLayoutInfo, slot_count);
         BTS_EMIT_OFFSET(BtsNativeApi, formation_layout);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_reconsider_reservations);
+        BTS_EMIT_OFFSET(BtsNativeApi, movement_snapshot);
+        BTS_EMIT_OFFSET(BtsNativeApi, movement_set_motion_plan);
+        BTS_EMIT_SIZE(BtsReservationRecoveryBuffer);
+        BTS_EMIT_OFFSET(BtsReservationRecoveryBuffer, struct_size);
+        BTS_EMIT_OFFSET(BtsReservationRecoveryBuffer, struct_version);
+        BTS_EMIT_OFFSET(BtsReservationRecoveryBuffer, schedules);
+        BTS_EMIT_OFFSET(BtsReservationRecoveryBuffer, schedule_capacity);
+        BTS_EMIT_OFFSET(BtsReservationRecoveryBuffer, points);
+        BTS_EMIT_OFFSET(BtsReservationRecoveryBuffer, point_capacity);
+        BTS_EMIT_OFFSET(BtsReservationRecoveryBuffer, info);
         BTS_EMIT_SIZE(BtsFormationInfo);
         BTS_EMIT_OFFSET(BtsFormationInfo, struct_size);
         BTS_EMIT_OFFSET(BtsFormationInfo, struct_version);

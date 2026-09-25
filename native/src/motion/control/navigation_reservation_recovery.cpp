@@ -148,23 +148,7 @@ NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
     } else {
         result.conflict = table.reserveAll(stamp.revision, requests);
     }
-    switch (result.conflict.status) {
-        case ReservationStatus::success:
-            result.status = PathStatus::success;
-            break;
-        case ReservationStatus::conflict:
-            result.status = PathStatus::noPath;
-            break;
-        case ReservationStatus::stale:
-            result.status = PathStatus::staleVolume;
-            break;
-        case ReservationStatus::budgetExceeded:
-            result.status = PathStatus::budgetExceeded;
-            break;
-        case ReservationStatus::invalidRequest:
-            result.status = PathStatus::invalidRequest;
-            break;
-    }
+    result.status = motion_detail::reservationPathStatus(result.conflict.status);
     return result;
 }
 NavigationReservationRecovery

@@ -106,9 +106,13 @@ bool NavigationEngine::setReservationExecution(
         return false;
     std::scoped_lock operationLock(implementation_->operationMutex);
     const auto binding = implementation_->agents.resolve(agent);
-    return binding
-           && implementation_->service.setReservationExecution(binding->serviceAgent,
-                                                               std::move(execution));
+    if (!binding
+        || !implementation_->service.setReservationExecution(binding->serviceAgent,
+                                                             std::move(execution)))
+        return false;
+    if (binding->runtime)
+        binding->runtime->groupTrafficClock.reset();
+    return true;
 }
 
 std::optional<NavigationReservationConflict>

@@ -31,7 +31,8 @@ ServicePlanning::replanReservations(NavigationService& service,
                                     NavigationReservations& table,
                                     std::span<const ReservationReplan> requests,
                                     const NavigationReservationRecoverySettings& settings,
-                                    const std::function<PathStatus()>& generationCheck) {
+                                    const std::function<PathStatus()>& generationCheck,
+                                    const ReservationAdmissionStrategy& admission) {
     NavigationReservationRecovery result;
     auto* implementation = service.implementation_.get();
     if (!implementation || !settings.valid() || requests.empty())
@@ -119,11 +120,6 @@ ServicePlanning::replanReservations(NavigationService& service,
     // cancellation after those callbacks, immediately before the shared table publication.
     std::size_t invalidAgent = std::numeric_limits<std::size_t>::max();
     const auto admissionControl = [&]() {
-        if (generationCheck) {
-            const auto status = generationCheck();
-            if (status != PathStatus::success)
-                return status;
-        }
         for (std::size_t i = 0; i < replacements.size(); ++i) {
             const auto& prepared = replacements[i];
             if (!prepared.controller)
@@ -138,24 +134,43 @@ ServicePlanning::replanReservations(NavigationService& service,
         invalidAgent = std::numeric_limits<std::size_t>::max();
         return PathStatus::success;
     };
-    result = motion_detail::recoverMotionReservationsChecked(
-        table,
-        group,
-        settings,
-        [&]() {
-            const auto status = admissionControl();
+    const auto validate = [&]() {
+        if (generationCheck) {
+            const auto status = generationCheck();
             if (status != PathStatus::success)
                 return status;
-            for (std::size_t i = 0; i < replacements.size(); ++i) {
-                if (replacements[i].controller
-                    && !implementation->routeCurrent(replacements[i].work.route)) {
-                    invalidAgent = i;
-                    return PathStatus::staleVolume;
-                }
+        }
+        const auto status = admissionControl();
+        if (status != PathStatus::success)
+            return status;
+        for (std::size_t i = 0; i < replacements.size(); ++i) {
+            const auto& prepared = replacements[i];
+            if (prepared.controller
+                && (!implementation->routeCurrent(prepared.work.route)
+                    || (admission && !implementation->routeCurrent(prepared.agent->route)))) {
+                invalidAgent = i;
+                return PathStatus::staleVolume;
             }
-            return PathStatus::success;
-        },
-        admissionControl);
+        }
+        return PathStatus::success;
+    };
+    if (admission) {
+        std::vector<NavigationReservationRecoveryAgent> current;
+        current.reserve(group.size());
+        for (std::size_t i = 0; i < group.size(); ++i) {
+            auto observed = group[i];
+            observed.controller =
+                replacements[i].controller ? &replacements[i].agent->controller : nullptr;
+            current.push_back(std::move(observed));
+        }
+        auto admitted = admission(current, group, validate, admissionControl);
+        result = std::move(admitted.recovery);
+        if (!admitted.accepted)
+            return result;
+    } else {
+        result = motion_detail::recoverMotionReservationsChecked(
+            table, group, settings, validate, admissionControl);
+    }
     if (invalidAgent != std::numeric_limits<std::size_t>::max())
         result.failedAgent = invalidAgent;
     if (result.status != PathStatus::success)

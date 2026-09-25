@@ -134,6 +134,7 @@ private:
     [[nodiscard]] bool needsAnticipation(const MovementState& state, float deltaTime);
     MovementCommand updateStep(const MovementState& state, float deltaTime, bool anticipate);
     friend class motion_detail::ControllerStepTransaction;
+    friend std::optional<MovementController> snapshotMotionController(const MovementController&);
     friend NavigationMotionSchedule buildMotionSchedule(const MovementController&,
                                                         const MovementState&,
                                                         const NavigationMotionScheduleSettings&);

@@ -4,7 +4,9 @@ import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import java.util.List;
 import java.util.Objects;
 
-/** Atomic recovery outcome. Only SUCCESS means the entire group was published.
+/** Recovery or scheduling preview outcome. For direct recovery/navigation operations,
+ * SUCCESS means the entire group was published. Within ReservedTrafficResult these are
+ * private previews: only the outer REPLACED traffic decision confirms publication.
  * Failed outcomes may retain a prefix of diagnostic previews, never published schedules.
  * @param status planning/admission outcome
  * @param conflict reservation admission detail

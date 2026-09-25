@@ -22,6 +22,7 @@ import fr.vriege.beyondthestar.internal.NativeMotionSchedules;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
 import fr.vriege.beyondthestar.internal.NativeReservationRecovery;
+import fr.vriege.beyondthestar.internal.NativeReservedTraffic;
 import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.internal.NativeTraffic;
 import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
@@ -39,6 +40,7 @@ import fr.vriege.beyondthestar.navigation.coordination.ReservationRecovery;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoverySetup;
 import fr.vriege.beyondthestar.navigation.coordination.Reservations;
+import fr.vriege.beyondthestar.navigation.coordination.ReservedTrafficResult;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
@@ -975,6 +977,57 @@ public final class NavigationEngine extends NativeResource {
                 FormationConfig.configure(formation),
                 slots,
                 ReservationRecoveryConfig.configure(recovery));
+    }
+
+    /** Compares complete reserved routes against one captured traffic state and publishes
+     * only a sufficiently better, conflict-free group. Interval and cooldown use the table clock.
+     * Both forecasts include departure waits and use the same observations and fixed step.
+     * Requires continuous kinematic routes and serialized world/clock/observation updates.
+     * @param table attached initialized table
+     * @param observations complete group of actual states
+     * @param traffic hysteresis and forecast limits
+     * @param recovery scheduling limits; time step must match the traffic forecast
+     * @return decision and both diagnostic previews
+     */
+    public ReservedTrafficResult reconsiderReservations(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            TrafficConfig traffic,
+            ReservationRecoveryConfig recovery) {
+        Objects.requireNonNull(table);
+        Objects.requireNonNull(traffic);
+        Objects.requireNonNull(recovery);
+        var group = List.copyOf(observations);
+        if (group.isEmpty() || group.size() > recovery.maximumAgents())
+            throw new IllegalArgumentException("invalid traffic group size");
+        return withBorrowedHandle(engine -> table.borrow(nativeFunctions(), source -> {
+            try (var arena = Arena.ofConfined()) {
+                return NativeReservedTraffic.reconsider(
+                        nativeFunctions(),
+                        engine,
+                        source,
+                        recoveryObservations(arena, group),
+                        group.size(),
+                        traffic,
+                        recovery);
+            }
+        }));
+    }
+
+    /** Reconsiders a reserved group with fluent configuration.
+     * @param table attached initialized table
+     * @param observations actual physical states
+     * @param traffic traffic and hysteresis configuration
+     * @param recovery scheduling configuration with matching fixed step
+     * @return collective publication decision and previews
+     */
+    public ReservedTrafficResult reconsiderReservations(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            Consumer<TrafficSetup> traffic,
+            Consumer<ReservationRecoverySetup> recovery) {
+        return reconsiderReservations(
+                table, observations, TrafficConfig.configure(traffic), ReservationRecoveryConfig.configure(recovery));
     }
 
     private MemorySegment recoveryObservations(Arena arena, List<NavigationReservationObservation> group) {

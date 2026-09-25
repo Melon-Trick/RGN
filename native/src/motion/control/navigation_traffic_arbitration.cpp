@@ -1,4 +1,5 @@
 #include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
+#include <beyond_the_stars/motion/control/traffic_schedule_score.h>
 #include <beyond_the_stars/planning/core/query_interruption.h>
 
 #include <cmath>
@@ -12,6 +13,43 @@
 #include "beyond_the_stars/planning/core/query_options.h"
 
 namespace beyond_the_stars {
+PathStatus motion_detail::scoreTrafficSchedule(const TrafficScheduleView& schedule,
+                                               const NavigationQueryPolicy& traffic,
+                                               const QueryControl& control,
+                                               double& seconds) {
+    const auto points = schedule.points;
+    if (points.size() < 2 || !std::isfinite(schedule.maximumSpeed) || schedule.maximumSpeed <= 0)
+        return PathStatus::invalidRequest;
+    seconds = points[points.size() - 2].seconds - points.front().seconds;
+    QueryPolicyContext context;
+    context.domain = schedule.stamp.domain;
+    context.source = schedule.stamp.source;
+    context.revision = schedule.stamp.revision;
+    context.operation = QueryPolicyOperation::traversalCost;
+    for (std::size_t i = 1; i < points.size(); ++i) {
+        const auto status = query_detail::interruptionStatus(control);
+        if (status != PathStatus::success)
+            return status;
+        context.from = points[i - 1].position - schedule.centerOffset;
+        context.to = points[i].position - schedule.centerOffset;
+        const float cost = traffic.evaluate(context);
+        if (!std::isfinite(cost) || cost < 0)
+            return PathStatus::invalidRequest;
+        seconds += static_cast<double>(cost) / static_cast<double>(schedule.maximumSpeed);
+    }
+    return std::isfinite(seconds) && seconds >= 0 ? PathStatus::success
+                                                  : PathStatus::invalidRequest;
+}
+
+void motion_detail::decideTrafficGain(NavigationTrafficResult& result,
+                                      const NavigationTrafficSettings& settings) {
+    const double gain = result.currentSeconds - result.candidateSeconds;
+    result.decision = gain > 0 && gain >= settings.minimumGainSeconds
+                              && gain >= result.currentSeconds * settings.minimumGainRatio
+                          ? NavigationTrafficDecision::replaced
+                          : NavigationTrafficDecision::retained;
+}
+
 bool NavigationTrafficSettings::valid() const noexcept {
     return std::isfinite(intervalSeconds) && intervalSeconds > 0 && std::isfinite(cooldownSeconds)
            && cooldownSeconds >= 0 && std::isfinite(minimumGainSeconds) && minimumGainSeconds >= 0
@@ -60,35 +98,13 @@ NavigationTrafficResult compareTrafficRoutes(const MovementController& current,
         result.status = schedule.status;
         if (result.status != PathStatus::success || schedule.points.empty())
             return false;
-        output = schedule.points.back().seconds - prediction.goalHoldSeconds;
-        QueryPolicyContext context;
-        context.domain = stamp->domain;
-        context.source = stamp->source;
-        context.revision = stamp->revision;
-        context.operation = QueryPolicyOperation::traversalCost;
-        for (std::size_t i = 1; i < schedule.points.size(); ++i) {
-            result.status = query_detail::interruptionStatus(control);
-            if (result.status != PathStatus::success)
-                return false;
-            context.from = schedule.points[i - 1].position;
-            context.to = schedule.points[i].position;
-            const float cost = traffic.evaluate(context);
-            if (!std::isfinite(cost) || cost < 0) {
-                result.status = PathStatus::invalidRequest;
-                return false;
-            }
-            output +=
-                static_cast<double>(cost) / static_cast<double>(controller.agent().maximumSpeed);
-        }
-        return std::isfinite(output);
+        result.status = motion_detail::scoreTrafficSchedule(
+            {schedule.points, *stamp, controller.agent().maximumSpeed}, traffic, control, output);
+        return result.status == PathStatus::success;
     };
     if (!score(current, result.currentSeconds) || !score(candidate, result.candidateSeconds))
         return result;
-    const double gain = result.currentSeconds - result.candidateSeconds;
-    result.decision = gain > 0 && gain >= settings.minimumGainSeconds
-                              && gain >= result.currentSeconds * settings.minimumGainRatio
-                          ? NavigationTrafficDecision::replaced
-                          : NavigationTrafficDecision::retained;
+    motion_detail::decideTrafficGain(result, settings);
     return result;
 }
 } // namespace beyond_the_stars

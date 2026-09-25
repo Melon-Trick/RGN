@@ -1,5 +1,6 @@
 package fr.vriege.beyondthestar.internal;
 
+import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
@@ -96,6 +97,19 @@ public final class NativeReservationRecovery {
         var points = arena.allocate(Math.multiplyExact(config.maximumPoints(), NativeAbi.TimedPoint.SIZE), 8);
         var info = NativeMemory.structure(arena, NativeAbi.ReservationRecoveryInfo.SIZE);
         return new Buffers(settings, schedules, points, info);
+    }
+
+    public static MemorySegment descriptor(Arena arena, Buffers buffers, int count) {
+        var output = NativeMemory.structure(arena, NativeAbi.ReservationRecoveryBuffer.SIZE);
+        output.set(ADDRESS, NativeAbi.ReservationRecoveryBuffer.SCHEDULES, buffers.schedules());
+        output.set(JAVA_LONG, NativeAbi.ReservationRecoveryBuffer.SCHEDULE_CAPACITY, count);
+        output.set(ADDRESS, NativeAbi.ReservationRecoveryBuffer.POINTS, buffers.points());
+        output.set(
+                JAVA_LONG,
+                NativeAbi.ReservationRecoveryBuffer.POINT_CAPACITY,
+                buffers.points().byteSize() / NativeAbi.TimedPoint.SIZE);
+        output.set(ADDRESS, NativeAbi.ReservationRecoveryBuffer.INFO, buffers.info());
+        return output;
     }
 
     public static ReservationRecovery read(Buffers buffers, int count) {

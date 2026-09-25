@@ -19,6 +19,7 @@ import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgentState;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
 import fr.vriege.beyondthestar.navigation.engine.NavigationReservationObservation;
+import fr.vriege.beyondthestar.navigation.engine.TrafficConfig;
 import fr.vriege.beyondthestar.navigation.engine.TrafficDecision;
 import fr.vriege.beyondthestar.navigation.movement.MovementCommand;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
@@ -145,6 +146,8 @@ final class JavaCoordinationTest {
         var sdk = BeyondTheStars.loadDefault();
         formationLayout(sdk);
         trafficArbitration(sdk);
+        reservedTraffic(sdk, false);
+        reservedTraffic(sdk, true);
         try (var table = sdk.reservations(s -> s.maximumAgents(2).maximumPoints(4))) {
             var left = List.of(new TimedPoint(new Vec3(-2, 0, 0), 0), new TimedPoint(new Vec3(-2, 0, 0), 4));
             var right = List.of(new TimedPoint(new Vec3(2, 0, 0), 0), new TimedPoint(new Vec3(2, 0, 0), 4));
@@ -310,6 +313,116 @@ final class JavaCoordinationTest {
             throw new AssertionError("closed handle accepted");
         } catch (IllegalStateException expected) {
             /* checked ownership */
+        }
+    }
+
+    private static void reservedTraffic(BeyondTheStars sdk, boolean reverse) {
+        float dt = .03125F;
+        float sign = reverse ? -1 : 1;
+        var bounds = new Bounds3(new Vec3(-12, -8, -3), new Vec3(12, 8, 3));
+        try (var volume = sdk.createVolume(
+                        VolumeConfig.configure(bounds, s -> s.voxelSize(.5F).obstaclePadding(0)));
+                var engine = sdk.createNavigationEngine(NavigationEngineConfig.defaults());
+                var traffic = sdk.congestion(s -> s.scope(CongestionScope.WORLD)
+                        .blendFactor(1)
+                        .deadband(0)
+                        .maximumPenalty(100));
+                var table = sdk.reservations(s -> s.maximumPoints(10000));
+                var first =
+                        engine.agent(s -> s.flight().radius(.25F).height(.5F).speed(3));
+                var second =
+                        engine.agent(s -> s.flight().radius(.25F).height(.5F).speed(3))) {
+            engine.addVolume(volume);
+            table.advance(1, 0);
+            traffic.advance(new TrajectoryConstraintStamp(NavigationDomains.VOLUME, 91, 1), 0);
+            engine.congestion(traffic);
+            var agents = List.of(first, second);
+            var states = new MovementState[] {
+                MovementState.stationaryAt(new Vec3(-8 * sign, -2, 0)),
+                MovementState.stationaryAt(new Vec3(-8 * sign, 2, 0))
+            };
+            for (int i = 0; i < 2; ++i) {
+                agents.get(i)
+                        .reservations(ReservationExecution.of(table, 1, i + 1).body(.5F, Vec3.ZERO));
+                agents.get(i)
+                        .navigate(
+                                states[i].position(),
+                                new Vec3(8 * sign, states[i].position().y(), 0));
+            }
+            try (var controller =
+                    sdk.createMovementController(AgentProfile.defaults(), MovementControllerConfig.defaults())) {
+                try {
+                    controller.snapshot().close();
+                    throw new AssertionError("empty controller snapshot accepted");
+                } catch (NativeException expected) {
+                    check(expected.status() == NativeStatus.NOT_READY, "unsupported snapshot is explicit");
+                }
+                try (var plan = first.motionPlan()) {
+                    controller.setMotionPlan(plan);
+                }
+                var state = states[0];
+                for (int i = 0; i < 8; ++i) state = integrate(state, controller.update(state, dt), dt);
+                try (var copy = controller.snapshot()) {
+                    check(copy.progress().equals(controller.progress()), "snapshot preserves native progress");
+                    check(
+                            copy.update(state, dt).equals(controller.update(state, dt)),
+                            "snapshot preserves the next command");
+                    controller.clear();
+                    check(copy.update(state, dt).valid(), "snapshot retains its plan independently");
+                }
+            }
+            var observations = List.of(
+                    new NavigationReservationObservation(first, states[0]),
+                    new NavigationReservationObservation(second, states[1]));
+            check(
+                    engine.recoverReservations(
+                                            table,
+                                            observations,
+                                            s -> s.step(dt)
+                                                    .steps(2048)
+                                                    .points(10000)
+                                                    .delay(true))
+                                    .status()
+                            == PathResultStatus.SUCCESS,
+                    "FFM initial reserved group");
+            traffic.observe(1, new Bounds3(new Vec3(-3, -3, -3), new Vec3(3, 3, 3)), 30);
+            var settings = TrafficConfig.configure(s -> s.enabled(true)
+                    .intervalSeconds(.5)
+                    .cooldownSeconds(2)
+                    .minimumGainSeconds(.1)
+                    .minimumGainRatio(.01)
+                    .forecastTimeStep(dt)
+                    .maximumForecastSteps(2048));
+            var recovery = ReservationRecoveryConfig.configure(
+                    s -> s.step(dt).steps(2048).points(10000).delay(true));
+            var result = engine.reconsiderReservations(table, observations, settings, recovery);
+            check(
+                    result.traffic().decision() == TrafficDecision.REPLACED
+                            && result.traffic().candidateSeconds()
+                                    < result.traffic().currentSeconds()
+                            && result.current().schedules().size() == 2
+                            && result.candidate().schedules().size() == 2,
+                    "FFM collective traffic publishes an improved complete group");
+            check(
+                    engine.reconsiderReservations(table, observations, settings, recovery)
+                                    .traffic()
+                                    .decision()
+                            == TrafficDecision.DEFERRED,
+                    "FFM group cooldown");
+            int frame = 0;
+            for (; frame < 2048; ++frame) {
+                table.advance(1, frame * (double) dt);
+                boolean complete = true;
+                for (int i = 0; i < 2; ++i) {
+                    if (agents.get(i).status().state() == NavigationEngineAgentState.SUCCEEDED) continue;
+                    complete = false;
+                    var command = agents.get(i).update(states[i], dt).movement();
+                    check(command.valid(), "FFM reserved traffic remains physically executable");
+                    states[i] = integrate(states[i], command, dt);
+                }
+                if (complete) break;
+            }
+            check(frame < 2048, "FFM both agents arrive after collective traffic arbitration");
         }
     }
 

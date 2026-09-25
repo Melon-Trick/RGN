@@ -239,6 +239,40 @@ void brakingAbiPrefixes() {
     require(recover() == BTS_NAVIGATION_INVALID_ARGUMENT, "zero order quota refused");
     recovery.maximum_priority_orders = 2;
     require(recover() == BTS_NAVIGATION_SUCCESS, "full priority extension accepted");
+    BtsTrafficSettings traffic = BTS_TRAFFIC_SETTINGS_INIT;
+    BtsTrafficInfo decision = BTS_TRAFFIC_INFO_INIT;
+    BtsReservationRecoveryInfo candidateInfo = BTS_RESERVATION_RECOVERY_INFO_INIT;
+    BtsReservationRecoverySchedule candidateSchedule{};
+    std::array<BtsTimedPoint, 2> candidatePoints{};
+    BtsReservationRecoveryBuffer current = BTS_RESERVATION_RECOVERY_BUFFER_INIT;
+    current.schedules = &schedule;
+    current.schedule_capacity = 1;
+    current.points = points.data();
+    current.point_capacity = points.size();
+    current.info = &info;
+    auto candidate = current;
+    candidate.schedules = &candidateSchedule;
+    candidate.points = candidatePoints.data();
+    candidate.info = &candidateInfo;
+    const auto compare = [&] {
+        return bts_navigation_engine_reconsider_reservations(
+            engine, table, &observation, 1, &traffic, &recovery, &current, &candidate, &decision);
+    };
+    info.failed_agent = candidateInfo.failed_agent = 919;
+    for (auto* buffer : {&current, &candidate}) {
+        buffer->point_capacity = 1;
+        require(compare() == BTS_NAVIGATION_BUDGET_EXCEEDED && info.failed_agent == 919
+                    && candidateInfo.failed_agent == 919,
+                "both traffic capacities checked before mutation or any output write");
+        buffer->point_capacity = 2;
+        buffer->struct_size = 8;
+        require(compare() == BTS_NAVIGATION_INVALID_ARGUMENT,
+                "partial traffic output descriptor refused");
+        buffer->struct_size = sizeof(*buffer);
+    }
+    require(compare() == BTS_NAVIGATION_SUCCESS && decision.decision == BTS_TRAFFIC_FAILED
+                && decision.status == BTS_PATH_INVALID_REQUEST,
+            "traffic transport returns typed engine refusal");
     BtsFormationSettings formation = BTS_FORMATION_SETTINGS_INIT;
     BtsFormationInfo placement = BTS_FORMATION_INFO_INIT;
     BtsFormationAssignment assignment{};

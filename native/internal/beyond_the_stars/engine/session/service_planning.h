@@ -1,6 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/engine/session/navigation_service.h>
+#include <beyond_the_stars/motion/control/navigation_reserved_traffic.h>
 #include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -39,6 +40,25 @@ struct ServicePlanning {
         bool newRequest{};
         std::uint64_t previousSlot{};
     };
+    struct ReservationAdmission {
+        NavigationReservationRecovery recovery;
+        bool accepted{};
+    };
+    /// Internal admission policy: prepare/compare without touching live controllers. accepted
+    /// means the exact returned schedules have already been atomically published. Run validate
+    /// after every host callback, before publication; interrupt only reads flags/clock.
+    using ReservationAdmissionStrategy = std::function<ReservationAdmission(
+        std::span<const NavigationReservationRecoveryAgent> current,
+        std::span<const NavigationReservationRecoveryAgent> candidate,
+        const std::function<PathStatus()>& validate,
+        const std::function<PathStatus()>& interrupt)>;
+    [[nodiscard]] static NavigationReservedTrafficResult
+    reconsiderReservations(NavigationService& service,
+                           NavigationReservations& table,
+                           std::span<const ReservationReplan> requests,
+                           const NavigationTrafficSettings& trafficSettings,
+                           const NavigationReservationRecoverySettings& recovery,
+                           const std::shared_ptr<const NavigationQueryPolicy>& traffic);
     /// Prepare complete replacement routes and controllers before publishing any schedule.
     /// No begin()/publish(): those accept one request and cannot roll back a group. The owner
     /// serializes provider changes, cancellation and observations for this synchronous call.
@@ -47,7 +67,8 @@ struct ServicePlanning {
                        NavigationReservations& table,
                        std::span<const ReservationReplan> requests,
                        const NavigationReservationRecoverySettings& settings,
-                       const std::function<PathStatus()>& generationCheck);
+                       const std::function<PathStatus()>& generationCheck,
+                       const ReservationAdmissionStrategy& admission = {});
 
     struct FormationWork {
         NavigationFormationResult placement;

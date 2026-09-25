@@ -1,0 +1,33 @@
+#pragma once
+
+#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
+#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
+
+namespace beyond_the_stars {
+struct NavigationReservedTrafficAgent {
+    const MovementController* current{};
+    const MovementController* candidate{};
+    NavigationReservationExecution execution;
+    MovementState observed;
+};
+struct NavigationReservedTrafficResult {
+    NavigationTrafficResult traffic;
+    NavigationReservationRecovery current;
+    NavigationReservationRecovery candidate;
+};
+/// Pure group comparison, including bounded departure delays and third-party reservations.
+/// Both alternatives are rescheduled from the same observations, table snapshot and traffic
+/// capture. Scores sum physical arrival seconds and traffic costs across the group. Goal holds
+/// preserve occupancy but do not inflate arrival time. A null pair holds an already resting body.
+/// Recovery and traffic fixed steps must agree; both forecast-step quotas are enforced.
+/// This does not publish either alternative, even when decision is replaced. Consumers must
+/// recheck source generations and atomically admit the exact candidate schedules before switching.
+/// Continuous kinematic routes only; no actions, external physics or observation-only execution.
+[[nodiscard]] NavigationReservedTrafficResult
+compareReservedTraffic(const NavigationReservations& table,
+                       std::span<const NavigationReservedTrafficAgent> agents,
+                       const NavigationQueryPolicy& traffic,
+                       const NavigationTrafficSettings& settings,
+                       const NavigationReservationRecoverySettings& recovery,
+                       const QueryControl& control = {});
+} // namespace beyond_the_stars

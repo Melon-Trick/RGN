@@ -57,6 +57,13 @@ struct RegionBinding {
 };
 
 struct AgentRuntime {
+    struct GroupTrafficClock {
+        const NavigationReservations* table{};
+        std::uint64_t revision{};
+        NavigationMoveRequestId request{};
+        double attempted{};
+        std::optional<double> switched;
+    };
     explicit AgentRuntime(const RetainedMemoryBudget* budget = nullptr) : destinations(budget) {}
 
     NavigationAgentSettings settings;
@@ -72,6 +79,7 @@ struct AgentRuntime {
     NavigationTrafficResult trafficResult;
     NavigationMoveRequestId trafficRequest{};
     double trafficElapsed{}, trafficSinceSwitch{};
+    std::optional<GroupTrafficClock> groupTrafficClock;
 };
 
 struct AgentBinding {

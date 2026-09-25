@@ -18,6 +18,7 @@
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
+#include <beyond_the_stars/motion/control/navigation_reserved_traffic.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/world/volume/volume_build_settings.h>
@@ -298,6 +299,19 @@ public:
         NavigationReservations& table,
         std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
         const NavigationReservationRecoverySettings& settings = {});
+
+    /// Reconsider the complete reserved group's retained goals against one traffic capture.
+    /// Compare feasible physical schedules, including waits, then publish all controllers and
+    /// reservations only on a material aggregate gain. Every refusal preserves active routes.
+    /// interval/cooldown use the table's simulation clock and apply to each participating agent;
+    /// overlapping groups therefore cannot bypass cooldown. A new move or binding resets it.
+    /// Call after observing the whole group and advancing its table clock. The traffic and
+    /// recovery fixed steps must agree. Continuous kinematic movement only; synchronous.
+    [[nodiscard]] NavigationReservedTrafficResult reconsiderReservations(
+        NavigationReservations& table,
+        std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
+        const NavigationTrafficSettings& traffic = {},
+        const NavigationReservationRecoverySettings& recovery = {});
 
     /// Start or replace the whole group's destinations, fine paths and physical schedules
     /// atomically. Destinations correspond to observations in input order; each agent keeps its
