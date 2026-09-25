@@ -1,0 +1,3 @@
+[0/2] Re-checking globbed directories...
+[1/3] Building CXX object native/tests/CMakeFiles/beyond-the-stars.action-trajectory.dir/action_trajectory_tests.cpp.obj
+[2/3] Linking CXX executable native\tests\beyond-the-stars.action-trajectory.exe

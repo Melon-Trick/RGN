@@ -1,0 +1,57 @@
+# Boucle courte de développement
+
+Depuis la racine, avec Python et JDK 25, réutiliser un arbre CMake déjà configuré :
+
+```sh
+python tools/test/development.py --scope actions
+python tools/test/development.py --scope bindings
+python tools/test/development.py --scope full
+```
+
+`actions` construit cinq cibles et leurs dépendances, lance neuf contrats CTest,
+puis **toute la suite Java FFM**, les contrats Java, Spotless et Javadoc.
+Gradle compile une seule fois ; il réutilise ses classes pour `nativeTest`.
+Il n'est donc pas nécessaire de relancer `run_tests.ps1` après ce passage.
+`--publication` ajoute les artefacts et leur vérification Maven au même graphe.
+
+`full` construit toutes les cibles, lance tout le catalogue CTest du build, les
+tests Python des outils et Java. CTest conserve les timeouts, fixtures et
+`RUN_SERIAL` des benchmarks. Ne pas lancer plusieurs campagnes sur le même build.
+Les comparaisons temporelles référence/candidat restent dans
+[NATIVE_REGRESSION.md](NATIVE_REGRESSION.md), pour les changements de navigation
+ou de performance qui les nécessitent. Elles ne sont pas rejouées à chaque
+correction de documentation ou de transport FFI.
+
+Sans `--scope`, le mode automatique examine les modifications suivies et non
+suivies depuis `--base HEAD`. Java seul sélectionne `bindings`, Markdown seul
+sélectionne `docs`. Tout autre changement, les suppressions, les changements de
+sélecteur et un arbre propre choisissent prudemment `full`. Pour examiner la
+sélection sans exécuter :
+
+```sh
+python tools/test/development.py --base HEAD~1 --plan
+```
+
+Les profils explicites sont des **boucles de travail ciblées**, pas une preuve
+que tous les fichiers modifiés sont couverts. Par exemple, un changement de
+balistique exige ensuite les replays Studio/externes dans les deux sens ; le
+profil `actions` seul ne suffit pas à le clôturer. Les profils, cibles et noms
+exacts de tests sont configurés dans [development.json](development.json).
+Une inscription manquante, désactivée, dupliquée ou ignorée fait échouer le run.
+
+Les compilations sont incrémentales, les tests sont toujours réexécutés : aucun
+ancien succès n'est recyclé. Chaque run écrit des logs, un JUnit et un rapport
+atomique horodaté dans `build/development/`, avec portée, configuration, fichiers
+modifiés et durée par étape. `passed` signifie uniquement que cette sélection
+a réussi ; `performance_gate` reste faux.
+
+Windows utilise par défaut `build/Windows/native-dev`, Linux/macOS
+`build/native-dev`. `--build`, `--configuration`, `--jobs`, `--cmake`, `--ctest`,
+`--library` et `--layout-tool` permettent d'utiliser les autres arbres, notamment
+le minimal. Les outils CMake embarqués sont détectés s'ils sont absents du PATH.
+Le runner ne reconfigure pas les options du build et ne télécharge rien.
+
+Si nécessaire, configurer auparavant le preset adapté avec CMake ; le runner
+réutilise son type de build. Sur Windows, définir `JAVA_HOME` vers le JDK 25.
+L'ancien runner PowerShell reste disponible pour les environnements MinGW qui
+nécessitent un processus CTest isolé par test.

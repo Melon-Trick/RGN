@@ -1,0 +1,451 @@
+test_changed_endpoints_failures_and_cost_regressions (test_compare_congestion_corpus.CongestionComparisonTest.test_changed_endpoints_failures_and_cost_regressions) ... ok
+test_recovery (test_compare_congestion_corpus.CongestionComparisonTest.test_recovery) ... ok
+test_replaced_sample_is_not_a_recovery (test_compare_congestion_corpus.CongestionComparisonTest.test_replaced_sample_is_not_a_recovery) ... ok
+test_git_selection_preserves_deletions_renames_and_untracked (test_development.DevelopmentTests.test_git_selection_preserves_deletions_renames_and_untracked) ... ok
+test_junit_must_cover_exact_selection_without_skips (test_development.DevelopmentTests.test_junit_must_cover_exact_selection_without_skips) ... ok
+test_missing_disabled_duplicate_tests_fail (test_development.DevelopmentTests.test_missing_disabled_duplicate_tests_fail) ... ok
+test_narrow_automatic_scope (test_development.DevelopmentTests.test_narrow_automatic_scope) ... ok
+test_policy_rejects_unbuildable_or_ambiguous_scope (test_development.DevelopmentTests.test_policy_rejects_unbuildable_or_ambiguous_scope) ... ok
+test_unknown_and_empty_changes_require_full (test_development.DevelopmentTests.test_unknown_and_empty_changes_require_full) ... ok
+test_algorithm_registration_and_binding_drift (test_java_api_parity.ConfigurationParityTest.test_algorithm_registration_and_binding_drift) ... ok
+test_current_contracts (test_java_api_parity.ConfigurationParityTest.test_current_contracts) ... ok
+test_removed_configuration_fields_and_setters (test_java_api_parity.ConfigurationParityTest.test_removed_configuration_fields_and_setters) ... ok
+test_native_build_is_preserved (test_java_runner_output.JavaOutputSafety.test_native_build_is_preserved) ... ok
+test_non_class_file_in_output_is_preserved (test_java_runner_output.JavaOutputSafety.test_non_class_file_in_output_is_preserved) ... ok
+test_real_cmake_accepts_valid_boundaries (test_native_regression.BenchmarkContractTests.test_real_cmake_accepts_valid_boundaries) ... ERROR
+test_real_cmake_rejects_broken_function_and_slowdown (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_broken_function_and_slowdown) ... 
+  test_real_cmake_rejects_broken_function_and_slowdown (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_broken_function_and_slowdown) (baseline='count==32\n') ... ERROR
+  test_real_cmake_rejects_broken_function_and_slowdown (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_broken_function_and_slowdown) (baseline='time_ms<=320\n') ... ERROR
+  test_real_cmake_rejects_broken_function_and_slowdown (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_broken_function_and_slowdown) (baseline='count>=2\n') ... ERROR
+test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) ... 
+  test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) (value='nan') ... ERROR
+  test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) (value='NaN') ... ERROR
+  test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) (value='inf') ... ERROR
+  test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) (value='-inf') ... ERROR
+  test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) (value='1e9999') ... ERROR
+  test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) (value='word') ... ERROR
+  test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) (value='') ... ERROR
+test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) ... 
+  test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) (baseline='') ... ERROR
+  test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) (baseline='count=1\n') ... ERROR
+  test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) (baseline='count=1\n') ... ERROR
+  test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) (baseline='count=1\ncount=1\n') ... ERROR
+  test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) (baseline='count<1\n') ... ERROR
+  test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) (baseline='count<=NaN\n') ... ERROR
+  test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) (baseline='count<=1e9999\n') ... ERROR
+test_lock_does_not_isolate_from_ordinary_tests (test_native_regression.BenchmarkIsolationTests.test_lock_does_not_isolate_from_ordinary_tests) ... ok
+test_missing_benchmarks_are_not_an_isolation_pass (test_native_regression.BenchmarkIsolationTests.test_missing_benchmarks_are_not_an_isolation_pass) ... ok
+test_serial_contracts_allow_parallel_functional_tests (test_native_regression.BenchmarkIsolationTests.test_serial_contracts_allow_parallel_functional_tests) ... ok
+test_failure_invalidates_old_success_report (test_native_regression.ComparisonTests.test_failure_invalidates_old_success_report) ... ok
+test_functional_mutation_and_resource_regression (test_native_regression.ComparisonTests.test_functional_mutation_and_resource_regression) ... ok
+test_historical_real_benchmark_outputs (test_native_regression.ComparisonTests.test_historical_real_benchmark_outputs) ... ok
+test_junit_cannot_hide_skips_or_no_tests (test_native_regression.ComparisonTests.test_junit_cannot_hide_skips_or_no_tests) ... ok
+test_performance_gate_rejects_relative_and_absolute_slowdowns (test_native_regression.ComparisonTests.test_performance_gate_rejects_relative_and_absolute_slowdowns) ... ok
+test_removed_disabled_and_missing_external_tests_fail (test_native_regression.ComparisonTests.test_removed_disabled_and_missing_external_tests_fail) ... ok
+test_reviewed_text_ignores_checkout_newlines_but_not_changed_limits (test_native_regression.ComparisonTests.test_reviewed_text_ignores_checkout_newlines_but_not_changed_limits) ... ok
+test_control_behavior_change_is_not_classified_as_noise (test_regression_catalogs.CatalogTests.test_control_behavior_change_is_not_classified_as_noise) ... ok
+test_passing_campaign_keeps_warmups_controls_and_alternation (test_regression_catalogs.CatalogTests.test_passing_campaign_keeps_warmups_controls_and_alternation) ... ok
+test_stable_controls_do_not_excuse_slowdown_or_identical_binaries (test_regression_catalogs.CatalogTests.test_stable_controls_do_not_excuse_slowdown_or_identical_binaries) ... ok
+test_timing_failure_keeps_the_complete_catalog_inventory_without_retry (test_regression_catalogs.CatalogTests.test_timing_failure_keeps_the_complete_catalog_inventory_without_retry) ... ok
+test_unstable_reference_blocks_faster_candidate (test_regression_catalogs.CatalogTests.test_unstable_reference_blocks_faster_candidate) ... ok
+test_default_full_inventory_remains_available (test_regression_diagnostics.DiagnosticTests.test_default_full_inventory_remains_available) ... ok
+test_internal_ceiling_blocks_even_when_process_times_pass (test_regression_diagnostics.DiagnosticTests.test_internal_ceiling_blocks_even_when_process_times_pass) ... ok
+failure
+test_resource_collection_preserves_failed_process_and_exact_deltas (test_regression_diagnostics.DiagnosticTests.test_resource_collection_preserves_failed_process_and_exact_deltas) ... ok
+test_selected_timer_is_required_finite_and_positive (test_regression_diagnostics.DiagnosticTests.test_selected_timer_is_required_finite_and_positive) ... ok
+test_unknown_selection_and_orphan_ceiling_are_rejected (test_regression_diagnostics.DiagnosticTests.test_unknown_selection_and_orphan_ceiling_are_rejected) ... ok
+test_warmup_spike_is_retained_and_blocks_without_retry (test_regression_diagnostics.DiagnosticTests.test_warmup_spike_is_retained_and_blocks_without_retry) ... ok
+test_catalog_validity_and_progress_are_not_timing_telemetry (test_regression_policy.ExtensionTests.test_catalog_validity_and_progress_are_not_timing_telemetry) ... ok
+check-failure0
+check-failure1
+check-failure2
+check-success
+test_real_process_extension_requires_fresh_explicit_success (test_regression_policy.ExtensionTests.test_real_process_extension_requires_fresh_explicit_success) ... ok
+timeout
+test_timeout_remains_a_failure (test_regression_policy.ExtensionTests.test_timeout_remains_a_failure) ... ok
+test_argument_templates_preserve_spaces_and_reject_attribute_access (test_regression_policy.PolicyTests.test_argument_templates_preserve_spaces_and_reject_attribute_access) ... ok
+test_custom_metric_names_work_without_engine_changes (test_regression_policy.PolicyTests.test_custom_metric_names_work_without_engine_changes) ... ok
+test_engine_import_does_not_load_domain_adapters (test_regression_policy.PolicyTests.test_engine_import_does_not_load_domain_adapters) ... ok
+test_inheritance_and_fingerprint_include_effective_settings (test_regression_policy.PolicyTests.test_inheritance_and_fingerprint_include_effective_settings) ... ok
+test_invalid_policies_fail_closed (test_regression_policy.PolicyTests.test_invalid_policies_fail_closed) ... ok
+test_manifest_variants_and_multiconfiguration_cache (test_regression_policy.PolicyTests.test_manifest_variants_and_multiconfiguration_cache) ... ok
+test_profiles_share_policy_and_core_has_no_ground_dependency (test_regression_policy.PolicyTests.test_profiles_share_policy_and_core_has_no_ground_dependency) ... ok
+test_live_reader_delays_replacement_without_losing_report (test_regression_report.ReportPublicationTests.test_live_reader_delays_replacement_without_losing_report) ... ok
+test_other_filesystem_failures_are_not_retried (test_regression_report.ReportPublicationTests.test_other_filesystem_failures_are_not_retried) ... ok
+test_persistent_lock_remains_a_bounded_failure (test_regression_report.ReportPublicationTests.test_persistent_lock_remains_a_bounded_failure) ... ok
+test_archived_reg002_stays_failed_without_retrospective_noise_excuse (test_regression_timing.TimingTests.test_archived_reg002_stays_failed_without_retrospective_noise_excuse) ... ok
+test_calibration_keeps_all_timing_failures_without_retry (test_regression_timing.TimingTests.test_calibration_keeps_all_timing_failures_without_retry) ... ok
+test_controls_are_required_and_finite (test_regression_timing.TimingTests.test_controls_are_required_and_finite) ... ok
+warmup-sample-1-reference
+test_failed_process_and_invalid_cli_leave_failed_report (test_regression_timing.TimingTests.test_failed_process_and_invalid_cli_leave_failed_report) ... ok
+test_fixed_schedule_raw_samples_and_legacy_policy (test_regression_timing.TimingTests.test_fixed_schedule_raw_samples_and_legacy_policy) ... ok
+test_functional_and_resource_control_faults_cannot_be_excused_as_noise (test_regression_timing.TimingTests.test_functional_and_resource_control_faults_cannot_be_excused_as_noise) ... ok
+test_identical_commands_can_fail_without_retrying (test_regression_timing.TimingTests.test_identical_commands_can_fail_without_retrying) ... ok
+test_reference_control_policy_is_boolean_and_legacy_profiles_remain_valid (test_regression_timing.TimingTests.test_reference_control_policy_is_boolean_and_legacy_profiles_remain_valid) ... ok
+test_stable_control_does_not_relax_candidate_limit (test_regression_timing.TimingTests.test_stable_control_does_not_relax_candidate_limit) ... ok
+test_unstable_control_blocks_even_a_faster_candidate_in_both_directions (test_regression_timing.TimingTests.test_unstable_control_blocks_even_a_faster_candidate_in_both_directions) ... ok
+
+======================================================================
+ERROR: test_real_cmake_accepts_valid_boundaries (test_native_regression.BenchmarkContractTests.test_real_cmake_accepts_valid_boundaries)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 64, in test_real_cmake_accepts_valid_boundaries
+    result = self.execute("count==32\ntime_ms<=320\nminimum>=.5\nlegacy=old\n",
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_broken_function_and_slowdown (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_broken_function_and_slowdown) (baseline='count==32\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 79, in test_real_cmake_rejects_broken_function_and_slowdown
+    self.assertNotEqual(self.execute(baseline, output).returncode, 0)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_broken_function_and_slowdown (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_broken_function_and_slowdown) (baseline='time_ms<=320\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 79, in test_real_cmake_rejects_broken_function_and_slowdown
+    self.assertNotEqual(self.execute(baseline, output).returncode, 0)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_broken_function_and_slowdown (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_broken_function_and_slowdown) (baseline='count>=2\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 79, in test_real_cmake_rejects_broken_function_and_slowdown
+    self.assertNotEqual(self.execute(baseline, output).returncode, 0)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) (value='nan')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 71, in test_real_cmake_rejects_invalid_numeric_results
+    result = self.execute("time_ms>=1\n", f"time_ms={value}\n")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) (value='NaN')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 71, in test_real_cmake_rejects_invalid_numeric_results
+    result = self.execute("time_ms>=1\n", f"time_ms={value}\n")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) (value='inf')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 71, in test_real_cmake_rejects_invalid_numeric_results
+    result = self.execute("time_ms>=1\n", f"time_ms={value}\n")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) (value='-inf')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 71, in test_real_cmake_rejects_invalid_numeric_results
+    result = self.execute("time_ms>=1\n", f"time_ms={value}\n")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) (value='1e9999')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 71, in test_real_cmake_rejects_invalid_numeric_results
+    result = self.execute("time_ms>=1\n", f"time_ms={value}\n")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) (value='word')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 71, in test_real_cmake_rejects_invalid_numeric_results
+    result = self.execute("time_ms>=1\n", f"time_ms={value}\n")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) (value='')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 71, in test_real_cmake_rejects_invalid_numeric_results
+    result = self.execute("time_ms>=1\n", f"time_ms={value}\n")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) (baseline='')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 89, in test_real_cmake_rejects_schema_and_baseline_corruption
+    self.assertNotEqual(self.execute(baseline, output).returncode, 0)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) (baseline='count=1\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 89, in test_real_cmake_rejects_schema_and_baseline_corruption
+    self.assertNotEqual(self.execute(baseline, output).returncode, 0)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) (baseline='count=1\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 89, in test_real_cmake_rejects_schema_and_baseline_corruption
+    self.assertNotEqual(self.execute(baseline, output).returncode, 0)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) (baseline='count=1\ncount=1\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 89, in test_real_cmake_rejects_schema_and_baseline_corruption
+    self.assertNotEqual(self.execute(baseline, output).returncode, 0)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) (baseline='count<1\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 89, in test_real_cmake_rejects_schema_and_baseline_corruption
+    self.assertNotEqual(self.execute(baseline, output).returncode, 0)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) (baseline='count<=NaN\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 89, in test_real_cmake_rejects_schema_and_baseline_corruption
+    self.assertNotEqual(self.execute(baseline, output).returncode, 0)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+======================================================================
+ERROR: test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) (baseline='count<=1e9999\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 89, in test_real_cmake_rejects_schema_and_baseline_corruption
+    self.assertNotEqual(self.execute(baseline, output).returncode, 0)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_native_regression.py", line 55, in execute
+    return subprocess.run([os.environ.get("CMAKE", "cmake"),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\vriegert\AppData\Local\Programs\Python\Python312-arm64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Le fichier sp�cifi� est introuvable
+
+----------------------------------------------------------------------
+Ran 62 tests in 7.788s
+
+FAILED (errors=18)

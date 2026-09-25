@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "scopes": {
+    "docs": {"targets": [], "tests": [], "java": false, "python": false},
+    "tools": {"targets": [], "tests": [], "java": false, "python": true},
+    "bindings": {
+      "targets": ["beyond_the_stars_c", "beyond-the-stars.java-abi-layout"],
+      "tests": ["java-abi-layout", "c-api-v1-7-layout", "java-api-parity", "java-parity-guard", "configuration-contract"],
+      "java": true,
+      "python": false
+    },
+    "actions": {
+      "targets": ["beyond-the-stars.action-trajectory", "beyond-the-stars.action-lifecycle", "beyond-the-stars.motion-route", "beyond-the-stars.semantic-api", "beyond-the-stars.java-abi-layout"],
+      "tests": ["action-trajectory", "action-lifecycle", "motion-route", "semantic-api", "java-abi-layout", "c-api-v1-7-layout", "java-api-parity", "java-parity-guard", "configuration-contract"],
+      "java": true,
+      "python": false
+    },
+    "full": {"targets": null, "tests": null, "java": true, "python": true}
+  }
+}

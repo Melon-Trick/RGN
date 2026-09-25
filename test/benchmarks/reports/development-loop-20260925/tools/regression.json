@@ -1,0 +1,90 @@
+{
+  "passed": true,
+  "stages": [
+    {
+      "name": "diff",
+      "command": [
+        "git",
+        "-C",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars",
+        "diff",
+        "--check",
+        "HEAD",
+        "--"
+      ],
+      "passed": true,
+      "elapsed_ms": 127.24700000001121,
+      "exit_code": 0
+    },
+    {
+      "name": "revision",
+      "command": [
+        "git",
+        "-C",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars",
+        "rev-parse",
+        "HEAD"
+      ],
+      "passed": true,
+      "elapsed_ms": 62.692500000025575,
+      "exit_code": 0
+    },
+    {
+      "name": "python",
+      "command": [
+        "C:\\Users\\vriegert\\AppData\\Local\\Programs\\Python\\Python312-arm64\\python.exe",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\tools\\test",
+        "-p",
+        "test*.py"
+      ],
+      "passed": true,
+      "elapsed_ms": 8668.64739999994,
+      "exit_code": 0
+    }
+  ],
+  "kind": "development-feedback",
+  "scope": "tools",
+  "requested_scope": "tools",
+  "changed_files": [
+    ".github/workflows/native.yml",
+    "README.md",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/BeyondTheStars.java",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeAbi.java",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeActionTrajectoryStrategy.java",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/internal/NativeFunctions.java",
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation/trajectory/ActionTrajectoryStrategy.java",
+    "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaActionTrajectoryTest.java",
+    "docs/action_trajectories.md",
+    "native/abi/native_api_1.exports",
+    "native/cmake/sources.cmake",
+    "native/include/beyond_the_stars/native_api.h",
+    "native/internal/beyond_the_stars/ffi/native_action_trajectory_handle.h",
+    "native/src/ffi/native_api_action_trajectory.cpp",
+    "native/src/ffi/native_api_action_trajectory_custom.cpp",
+    "native/src/ffi/native_api_dispatch.cpp",
+    "native/tests/action_trajectory_tests.cpp",
+    "native/tests/java_abi_layout.cpp",
+    "tools/editor/examples/port-montagne-2.json",
+    "tools/test/DEVELOPMENT.md",
+    "tools/test/NATIVE_REGRESSION.md",
+    "tools/test/development.json",
+    "tools/test/development.py",
+    "tools/test/regression/cmake.py",
+    "tools/test/test_development.py"
+  ],
+  "policy_sha256": "43a9a1f7824c2c1f8e2cd97d6f396b01d29217a5aeb7612400af7507cc638347",
+  "selection": {
+    "targets": [],
+    "tests": [],
+    "java": false,
+    "python": true
+  },
+  "performance_gate": false,
+  "publication": false,
+  "head": "6452aec6f679c41f9b210b76685e40c8fe88024d",
+  "elapsed_seconds": 9.113653699999986
+}

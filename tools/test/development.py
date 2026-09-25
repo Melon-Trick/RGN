@@ -1,0 +1,211 @@
+"""Incremental development feedback; never a substitute for the performance gate."""
+
+import argparse
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import time
+import uuid
+
+from regression.cmake import cache, read_cache
+from regression.core import Report, check_catalogs, check_junit, digest
+
+ROOT = Path(__file__).resolve().parents[2]
+POLICY = Path(__file__).with_name("development.json")
+
+
+def load_policy(path):
+    policy = json.loads(path.read_text(encoding="utf-8"))
+    if set(policy) != {"version", "scopes"} or policy["version"] != 1:
+        raise ValueError("Unsupported development policy")
+    for name, scope in policy["scopes"].items():
+        if not re.fullmatch(r"[a-z][a-z0-9-]*", name) or set(scope) != {"targets", "tests", "java", "python"}:
+            raise ValueError(f"Invalid scope: {name}")
+        for key in ("targets", "tests"):
+            entries = scope[key]
+            if entries is not None and (not isinstance(entries, list) or
+                    any(not isinstance(entry, str) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", entry) for entry in entries) or
+                    len(set(entries)) != len(entries)):
+                raise ValueError(f"Invalid {key}: {name}")
+        if any(type(scope[key]) is not bool for key in ("java", "python")):
+            raise ValueError(f"Expected boolean switches: {name}")
+        if (scope["targets"] is None) != (scope["tests"] is None):
+            raise ValueError("Full test selection requires a full build")
+        if bool(scope["targets"]) != bool(scope["tests"]):
+            raise ValueError("Targeted tests and build targets must both be present")
+    if not {"docs", "tools", "bindings", "full"} <= policy["scopes"].keys():
+        raise ValueError("Missing automatic scopes")
+    return policy
+
+
+def changed_files(base, source=ROOT):
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(source), *args]).decode("utf-8").split("\0")
+    # --no-renames retains both old and new paths, including deleted public headers.
+    return sorted(set(filter(None, git("diff", "--name-only", "--no-renames", "-z", base, "--") +
+                             git("ls-files", "--others", "--exclude-standard", "-z"))))
+
+
+def automatic_scope(paths):
+    # Unknown paths, native changes and fixture changes deliberately fall back to full.
+    # Empty worktrees also mean full: they may follow an unvalidated commit.
+    categories = set()
+    for name in paths:
+        if name.endswith(".md"):
+            categories.add("docs")
+        elif name.startswith("bindings/java/"):
+            categories.add("bindings")
+        elif name.startswith(("tools/test/", "tools/lint/")):
+            # A changed test selector or guard cannot certify itself with a narrow run.
+            return "full"
+        else:
+            return "full"
+    return "bindings" if categories == {"bindings"} or categories == {"docs", "bindings"} else (
+        "docs" if categories == {"docs"} else "full")
+
+
+def select_tests(catalog, suffixes):
+    names = {test["name"] for test in catalog["tests"]}
+    selected = names if suffixes is None else {f"beyond-the-stars.{suffix}" for suffix in suffixes}
+    missing = selected - names
+    if missing:
+        raise ValueError(f"Required CTest contracts missing: {sorted(missing)}")
+    filtered = {"tests": [test for test in catalog["tests"] if test["name"] in selected]}
+    check_catalogs(filtered, filtered, [])  # Refuse disabled, duplicate or empty selections.
+    return sorted(selected)
+
+
+def resolve_tool(name, explicit=None):
+    if explicit:
+        return str(Path(explicit).resolve())
+    bundled = ROOT / "build/toolchains/editor-build-tools/cmake/data/bin" / (name + (".exe" if os.name == "nt" else ""))
+    result = shutil.which(name) or (str(bundled) if bundled.is_file() else None)
+    if result is None:
+        raise ValueError(f"{name} not found; specify --{name}")
+    return result
+
+
+def native_steps(args, scope, report):
+    cmake, ctest = resolve_tool("cmake", args.cmake), resolve_tool("ctest", args.ctest)
+    build = args.build.resolve()
+    args.configuration = args.configuration or read_cache(build).get("CMAKE_BUILD_TYPE") or "Debug"
+    config = cache(build, {"configuration": args.configuration, "required_cache": {}})
+    if Path(config["CMAKE_HOME_DIRECTORY"]).resolve() != ROOT:
+        raise ValueError("Build belongs to another checkout")
+    report.data["configuration"] = {key: value for key, value in config.items()
+                                    if key.startswith(("CMAKE_", "BEYONDTHESTARS_"))}
+    command = [cmake, "--build", build, "--config", args.configuration, "--parallel", args.jobs]
+    if scope["targets"] is not None:
+        command.extend(["--target", *scope["targets"]])
+    # Always ask the build system to check dependencies; never trust an old test receipt.
+    report.run("build", command, args.timeout)
+    catalog = json.loads(report.run("catalog", [ctest, "--test-dir", build, "-C", args.configuration,
+                                               "--show-only=json-v1"], args.timeout))
+    selected = select_tests(catalog, scope["tests"])
+    report.data["selected_tests"] = selected
+    report.data["catalog_count"] = len(catalog["tests"])
+    junit = report.output / "tests.xml"
+    command = [ctest, "--test-dir", build, "-C", args.configuration, "--parallel", args.jobs,
+               "--output-on-failure", "--no-tests=error", "--output-junit", junit]
+    if scope["tests"] is not None:
+        command.extend(["-R", "^(" + "|".join(re.escape(name) for name in selected) + ")$"])
+    # CTest retains RUN_SERIAL, fixtures, resource locks and timeouts from the original catalog.
+    report.run("tests", command, args.timeout)
+    report.data["tests"] = check_junit(junit, selected)
+
+
+def java_steps(args, report):
+    build = args.build.resolve()
+    library = args.library
+    if library is None:
+        candidates = [path for path in (build / "native").rglob("*beyond_the_stars_c.*")
+                      if path.suffix in (".dll", ".so", ".dylib")]
+        if len(candidates) != 1:
+            raise ValueError("Specify --library (no unique native shared library)")
+        library = candidates[0]
+    layout = args.layout_tool
+    if layout is None:
+        candidates = list((build / "native/tests").rglob("beyond-the-stars.java-abi-layout" +
+                                                                      (".exe" if os.name == "nt" else "")))
+        if len(candidates) != 1:
+            raise ValueError("Specify --layout-tool (no unique ABI probe)")
+        layout = candidates[0]
+    wrapper = ROOT / "bindings/java" / ("gradlew.bat" if os.name == "nt" else "gradlew")
+    # nativeTest already exists. One Gradle graph compiles once, reuses inputs and runs the full FFM suite.
+    command = [wrapper, "-p", ROOT / "bindings/java", "--console=plain", "check", "nativeTest",
+               f"-Dbeyondthestars.native.library={library.resolve()}",
+               f"-Dbeyondthestars.native.abi.layout.tool={layout.resolve()}"]
+    if args.publication:
+        command.extend(["build", "verifyPublication"])
+    report.run("java", command, args.timeout)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scope", default="auto", help="auto, docs, tools, bindings, actions or full")
+    parser.add_argument("--policy", type=Path, default=POLICY)
+    parser.add_argument("--base", default="HEAD", help="Git revision compared with working tree, including untracked files")
+    parser.add_argument("--build", type=Path, default=ROOT / ("build/Windows/native-dev" if os.name == "nt" else "build/native-dev"))
+    parser.add_argument("--configuration", help="Existing build type; defaults to Debug for multi-config generators")
+    parser.add_argument("--jobs", type=int, default=min(os.cpu_count() or 2, 4))
+    parser.add_argument("--timeout", type=int, default=1800)
+    parser.add_argument("--cmake")
+    parser.add_argument("--ctest")
+    parser.add_argument("--library", type=Path)
+    parser.add_argument("--layout-tool", type=Path)
+    parser.add_argument("--publication", action="store_true")
+    parser.add_argument("--output", type=Path, default=ROOT / "build/development")
+    parser.add_argument("--plan", action="store_true", help="Print selection without running builds or tests")
+    args = parser.parse_args()
+    if args.jobs < 1 or args.timeout < 1:
+        parser.error("jobs and timeout must be positive")
+    started = time.perf_counter()
+    policy = load_policy(args.policy)
+    changes = changed_files(args.base)
+    name = automatic_scope(changes) if args.scope == "auto" else args.scope
+    if name not in policy["scopes"]:
+        parser.error(f"Unknown scope: {name}")
+    scope = policy["scopes"][name]
+    if args.publication and not scope["java"]:
+        parser.error("Publication requires a scope that validates Java")
+    metadata = {"kind": "development-feedback", "scope": name, "requested_scope": args.scope,
+                "changed_files": changes, "policy_sha256": digest(args.policy), "selection": scope,
+                "performance_gate": False, "publication": args.publication}
+    if args.plan:
+        print(json.dumps(metadata, indent=2))
+        return 0
+    # Unique output prevents stale JUnit reuse and concurrent report replacement.
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]
+    report = Report(args.output / stamp, **metadata)
+    print(f"Scope: {name}; report: {report.path}", flush=True)
+    try:
+        report.run("diff", ["git", "-C", ROOT, "diff", "--check", args.base, "--"], args.timeout)
+        report.data["head"] = report.run("revision", ["git", "-C", ROOT, "rev-parse", "HEAD"], args.timeout).strip()
+        if scope["targets"] is None or scope["targets"]:
+            native_steps(args, scope, report)
+        if scope["python"]:
+            os.environ["CMAKE"] = resolve_tool("cmake", args.cmake or os.environ.get("CMAKE"))
+            report.run("python", [sys.executable, "-m", "unittest", "discover", "-s",
+                                  ROOT / "tools/test", "-p", "test*.py"], args.timeout)
+        if scope["java"]:
+            java_steps(args, report)
+        report.data["passed"] = True
+    except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as error:
+        report.data["error"] = str(error)
+        print(error, file=sys.stderr)
+    finally:
+        report.data["elapsed_seconds"] = time.perf_counter() - started
+        report.save()
+        for stage in report.data["stages"]:
+            print(f"{stage['name']}: {stage.get('elapsed_ms', 0) / 1000:.2f} s; passed={stage['passed']}")
+        print(f"Total: {report.data['elapsed_seconds']:.2f} s; passed={report.data['passed']}")
+    return 0 if report.data["passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -397,7 +397,19 @@ deliberately disabled to preserve the SDK's structured `{@snippet}` examples:
 .\tools\format\run_java_format.ps1 -Check
 ```
 
-The complete native Windows suite can be built and tested directly from
+For incremental development feedback, use an existing configured build:
+
+```sh
+python tools/test/development.py --scope actions
+python tools/test/development.py --scope bindings
+```
+
+This builds only the selected targets, checks the exact CTest selection and runs
+the complete Java FFM suite through Gradle without compiling Java twice.
+Use `--scope full` for the configured full suite; controlled performance campaigns
+remain separate. [Scopes, automatic selection and measured reports](tools/test/DEVELOPMENT.md).
+
+The complete native Windows suite can also be built and tested directly from
 PowerShell. The runner discovers CLion, exposes its MinGW runtime DLLs and
 isolates each CTest child when required, preventing blocked Windows loader
 dialogs:

@@ -1,0 +1,30 @@
+Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev
+    Start   2: beyond-the-stars.java-parity-guard
+    Start   4: beyond-the-stars.java-api-parity
+    Start  28: beyond-the-stars.action-trajectory
+    Start   5: beyond-the-stars.configuration-contract
+1/9 Test  #28: beyond-the-stars.action-trajectory ........   Passed    0.03 sec
+    Start 114: beyond-the-stars.c-api-v1-7-layout
+2/9 Test #114: beyond-the-stars.c-api-v1-7-layout ........   Passed    0.04 sec
+    Start 159: beyond-the-stars.semantic-api
+3/9 Test   #5: beyond-the-stars.configuration-contract ...   Passed    0.09 sec
+    Start  67: beyond-the-stars.action-lifecycle
+4/9 Test  #67: beyond-the-stars.action-lifecycle .........   Passed    0.01 sec
+    Start  68: beyond-the-stars.motion-route
+5/9 Test  #68: beyond-the-stars.motion-route .............   Passed    0.01 sec
+    Start 113: beyond-the-stars.java-abi-layout
+6/9 Test #113: beyond-the-stars.java-abi-layout ..........   Passed    0.01 sec
+7/9 Test #159: beyond-the-stars.semantic-api .............   Passed    0.10 sec
+8/9 Test   #4: beyond-the-stars.java-api-parity ..........   Passed    0.27 sec
+9/9 Test   #2: beyond-the-stars.java-parity-guard ........   Passed    4.18 sec
+
+100% tests passed out of 9
+
+Label Time Summary:
+architecture     =   0.39 sec*proc (4 tests)
+bindings         =   4.46 sec*proc (2 tests)
+configuration    =   0.09 sec*proc (1 test)
+kernel           =   0.03 sec*proc (2 tests)
+regression       =   4.18 sec*proc (1 test)
+
+Total Test time (real) =   4.19 sec

@@ -4873,3 +4873,13 @@ rejeux échelle/parkour dans les deux sens gardent leurs durées, actions et pha
 lentes. Aucun ticket clos : composer les actions dans les réservations, puis
 adaptateurs fins incrémentaux/flow fields, formations mobiles, CBS physique et GPU.
 [Contrat](docs/action_trajectories.md), [preuves](test/benchmarks/reports/action-trajectories-20260925/README.md).
+
+
+Lot REG-002 du 25 septembre : boucle de développement incrémentale configurable,
+sélection automatique prudente et compilation Java unique via Gradle nativeTest.
+Neuf contrats ciblés + toute la suite Java passent en 45,86 s au premier passage,
+13,18 s à chaud (publication comprise), 14,11 s après modification du test natif.
+Les 62 tests Python passent ; les campagnes complètes restent nécessaires selon
+le changement. Aucun résultat de test recyclé, aucun seuil réduit. L’horloge WSL
+et les pics historiques restent ouverts. [Commande](tools/test/DEVELOPMENT.md),
+[mesures et limites](test/benchmarks/reports/development-loop-20260925/README.md).

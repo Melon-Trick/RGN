@@ -6,12 +6,18 @@ import re
 from .core import text_sha
 
 
-def cache(build, policy):
+def read_cache(build):
+    """Read the configured build without selecting or changing its configuration."""
     result = {}
     for line in (build / "CMakeCache.txt").read_text(encoding="utf-8").splitlines():
         if re.match(r"^[^#/][^:]*:[^=]+=", line):
             key, value = line.split("=", 1)
             result[key.split(":", 1)[0]] = value
+    return result
+
+
+def cache(build, policy):
+    result = read_cache(build)
     configuration = policy["configuration"]
     if result.get("CMAKE_CONFIGURATION_TYPES"):
         if configuration not in result["CMAKE_CONFIGURATION_TYPES"].split(";"):

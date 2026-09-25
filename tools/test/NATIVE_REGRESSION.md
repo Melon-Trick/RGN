@@ -5,6 +5,10 @@ the candidate with the same Release compiler/options, then replays their existin
 tests and historical benchmarks. A nonzero exit blocks the CI job. Making that job
 a required merge check is a repository setting, not configured by this script.
 
+For edit/build/test feedback between these campaigns, use the
+[incremental development runner](DEVELOPMENT.md). It builds selected targets and
+reuses Gradle compilation, but does not certify reference/candidate performance.
+
 ## Profiles and modules
 
 The CLI delegates to `regression/engine.py`; `core.py` owns process reports,

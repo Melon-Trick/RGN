@@ -37,6 +37,11 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 
 ## Validation
 
+- For edit/build/test feedback, use `tools/test/development.py` and its documented scopes
+  in `tools/test/DEVELOPMENT.md`. Reuse configured build trees and Gradle's `nativeTest`
+  instead of compiling Java again with the standalone runner after a Gradle check.
+  A targeted pass covers only its listed tests; expand validation before closing behavior
+  or performance work. Do not repeat unchanged broad campaigns after documentation/FFI-only edits.
 - Match validation to the change. For navigation behavior or performance changes, replay the
   existing contracts and external Recast corpus, including edited worlds and both route directions.
   Add a focused regression that fails before the fix. Synthetic fixtures supplement external cases.

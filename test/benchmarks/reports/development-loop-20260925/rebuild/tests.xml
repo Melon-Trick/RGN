@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="9"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="asus-dyb-02"
+	time="4"
+	timestamp="2026-09-25T13:33:24"
+	>
+	<testcase name="beyond-the-stars.java-parity-guard" classname="beyond-the-stars.java-parity-guard" time="4.18083" status="run">
+		<properties>
+			<property name="cmake_labels" value="bindings;regression"/>
+		</properties>
+		<system-out>...
+----------------------------------------------------------------------
+Ran 3 tests in 3.982s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.java-api-parity" classname="beyond-the-stars.java-api-parity" time="0.274655" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;bindings"/>
+		</properties>
+		<system-out>Java parity: 481 C entries, 46 configurations; passed
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.configuration-contract" classname="beyond-the-stars.configuration-contract" time="0.0906278" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;configuration"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.action-trajectory" classname="beyond-the-stars.action-trajectory" time="0.032225" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.action-lifecycle" classname="beyond-the-stars.action-lifecycle" time="0.0141094" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;kernel"/>
+		</properties>
+		<system-out>callback_begin_failure_points=5
+external_begin_failure_points=4
+callback_update_allocations=0 bytes=0
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.motion-route" classname="beyond-the-stars.motion-route" time="0.0122345" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;kernel"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.java-abi-layout" classname="beyond-the-stars.java-abi-layout" time="0.0121046" status="run">
+		<properties/>
+		<system-out>pointer.size=8
+BtsNativeApi.engine_agent_create_configured=3584
+BtsNavigationObservationSettings.size=24
+BtsNavigationObservationSettings.struct_size=0
+BtsNavigationObservationSettings.struct_version=4
+BtsNavigationObservationSettings.no_locomotion=8
+BtsNavigationObservationSettings.replan_on_deviation=12
+BtsNavigationObservationSettings.maximum_deviation=16
+BtsNavigationObservationSettings.replan_interval_seconds=20
+BtsFormationSettings.size=72
+BtsFormationSettings.struct_size=0
+BtsFormationSettings.struct_version=4
+BtsFormationSettings.maximum_agents=8
+BtsFormationSettings.maximum_slots=16
+BtsFormationSettings.maximum_evaluations=24
+BtsFormationSettings.shape=32
+BtsFormationSettings.reserved=36
+BtsFormationSettings.columns=40
+BtsFormationSettings.spacing=48
+BtsFormationSettings.corridor_width=52
+BtsFormationSettings.clearance_margin=56
+BtsFormationSettings.reserved2=60
+BtsFormationSettings.switch_penalty=64
+BtsFormationAgent.size=40
+BtsFormationAgent.id=0
+BtsFormationAgent.position=8
+BtsFormationAgent.radiu...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.c-api-v1-7-layout" classname="beyond-the-stars.c-api-v1-7-layout" time="0.0371435" status="run">
+		<properties/>
+		<system-out>-- C ABI 1.7 layout and dispatch baseline matches.
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.semantic-api" classname="beyond-the-stars.semantic-api" time="0.100541" status="run">
+		<properties/>
+		<system-out>domain=7321773233912512452 direction=0 default=5.83095 empty-policy=8 weighted=24
+domain=7321773233912512452 direction=1 default=5.83095 empty-policy=8 weighted=24
+domain=11626159027743021041 direction=0 default=4.47214 empty-policy=3.77124 weighted=11.3137
+domain=11626159027743021041 direction=1 default=4.47214 empty-policy=3.77124 weighted=11.3137
+domain=1078695491815567197 direction=0 default=4.47214 empty-policy=4.47214 weighted=13.4164
+domain=1078695491815567197 direction=1 default=4.47214 empty-policy=4.47214 weighted=13.4164
+Semantic API contracts passed
+</system-out>
+	</testcase>
+</testsuite>
