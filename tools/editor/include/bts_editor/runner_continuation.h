@@ -22,6 +22,7 @@ class RunnerContinuation {
         bool arrived{}, parked{};
         std::uint64_t formationSlot{};
         std::optional<beyond_the_stars::NavigationMotionDriverResult> dynamics{};
+        std::size_t completedActions{};
     };
     std::vector<Actor> actors_;
     std::string configuration_;

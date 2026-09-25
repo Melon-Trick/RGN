@@ -199,6 +199,7 @@ bool Runner::reset(const Document& document, const RunnerContinuation* continuat
             state.targetIndex = observed.targetIndex;
             state.completedLegs = observed.completedLegs;
             state.completedCycles = observed.completedCycles;
+            state.previousActions = observed.completedActions;
             state.waitRemaining = observed.waitRemaining;
             state.formationSlot = observed.formationSlot;
         }
@@ -233,8 +234,6 @@ bool Runner::reset(const Document& document, const RunnerContinuation* continuat
                 state.dynamics.motion.state.transform.forward = definition.dynamics.forward;
                 state.dynamics.motion.state.transform.up = definition.dynamics.up;
             }
-            if (continuation && state.actions)
-                throw std::invalid_argument("Reprise : executant dynamique requis");
         } catch (const std::exception& error) {
             state.runnable = false;
             state.planningFailure = "dynamics_unavailable";

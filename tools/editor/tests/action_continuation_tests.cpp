@@ -1,0 +1,101 @@
+#include <exception>
+#include <filesystem>
+#include <iostream>
+#include <string>
+#include <utility>
+
+#include <bts_editor/document.h>
+#include <bts_editor/run_report.h>
+#include <bts_editor/runner.h>
+#include <bts_editor/runner_continuation.h>
+#include <bts_editor/scene_json.h>
+#include <bts_editor/scene_object.h>
+
+#include "assertions.h"
+
+using namespace bts_editor;
+using editor_tests::require;
+namespace {
+void exercise(Document scene, const std::filesystem::path& output) {
+    scene.reservationsEnabled = true;
+    scene.reservationRecovery.steps(7200).hold(2).delay().orders(2);
+    scene.reservationDelaySteps = 600;
+    scene.ground.maximumInspectionCells = 0;
+    Runner runner;
+    require(runner.rebuild(scene) && !runner.report().failed(), "initial action route");
+    for (int i = 0; i < 30 && runner.actors().front().velocity == Vec3{}; ++i)
+        require(runner.step(scene), "approach");
+    const auto observation = runner.actors().front().observedMovement();
+    require(observation.velocity != Vec3{}, "moving observation");
+    const auto capture = runner.continuation();
+    require(capture.has_value(), "composite route can be rebuilt before action engagement");
+    const double time = runner.seconds;
+    auto blocked = scene.snapshot();
+    blocked.addObject(makeObject(ObjectKind::box, observation.position + Vec3{0, 0, .9F}));
+    require(!runner.rebuild(blocked, &*capture), "overlapping edit refuses candidate");
+    require(runner.seconds == time && runner.actors().front().position == observation.position
+                && runner.actors().front().velocity == observation.velocity
+                && runner.actors().front().acceleration == observation.acceleration,
+            "refused edit preserves complete live observation");
+    scene.addObject(makeObject(ObjectKind::box, {0, 8, 1}));
+    require(runner.rebuild(scene, &*capture) && !runner.report().failed(),
+            "edited composite route admitted");
+    require(runner.seconds == time && runner.actors().front().position == observation.position
+                && runner.actors().front().velocity == observation.velocity
+                && runner.actors().front().acceleration == observation.acceleration,
+            "new route retains momentum and time");
+    bool engaged = false, continuedAfterAction = false;
+    for (int tick = 0; tick < 7200 && runner.report().navigation() != RunVerdict::succeeded;
+         ++tick) {
+        const auto& actor = runner.actors().front();
+        if (actor.actionPosition) {
+            require(!runner.continuation(), "engaged action cannot be geometrically replaced");
+            engaged = true;
+        }
+        const auto completed = actor.actions->completedActions() + actor.previousActions;
+        if (!continuedAfterAction && completed > 0 && actor.actions->canWait() && !actor.arrived) {
+            const auto after = runner.continuation();
+            require(after.has_value(), "post-landing continuation");
+            require(runner.rebuild(scene, &*after) && !runner.report().failed(),
+                    "replan after landing");
+            require(runner.actors().front().previousActions == completed,
+                    "reconstruction preserves completed action count");
+            continuedAfterAction = true;
+        }
+        if (!runner.step(scene)) {
+            saveRunReport(scene, runner, output, true);
+            std::cerr << runner.message << '\n';
+            require(false, "edited route executes with body/contact audits");
+        }
+    }
+    require(engaged && continuedAfterAction && runner.report().navigation() == RunVerdict::succeeded
+                && !runner.report().failed(),
+            "edited composite route arrives");
+    require(runner.actors().front().velocity == Vec3{}
+                && runner.actors().front().acceleration == Vec3{},
+            "physical terminal rest");
+    saveRunReport(scene, runner, output, true);
+}
+} // namespace
+int main(int argc, char** argv) {
+    try {
+        require(argc == 3, "campaign and report directories");
+        const std::filesystem::path output(argv[2]);
+        std::filesystem::create_directories(output);
+        for (const std::string name : {"ladder-loading-dock", "parkour-islands"})
+            for (const bool reverse : {false, true}) {
+                auto scene = loadDocument(std::filesystem::path(argv[1]) / (name + ".json"));
+                scene.name += reverse ? " / retour" : " / aller";
+                if (reverse)
+                    for (auto& actor : scene.actors)
+                        std::swap(actor.start, actor.goal);
+                std::cout << name << " reverse=" << reverse << '\n';
+                exercise(std::move(scene),
+                         output / (name + (reverse ? "-reverse.json" : "-forward.json")));
+            }
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

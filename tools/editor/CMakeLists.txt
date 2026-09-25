@@ -73,6 +73,14 @@ bts_enable_clang_tidy(beyond-the-stars.editor-action-reservation-tests)
 add_test(NAME beyond-the-stars.editor-action-reservations COMMAND beyond-the-stars.editor-action-reservation-tests
     "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign" "${CMAKE_CURRENT_BINARY_DIR}/action-reservation-tests")
 set_tests_properties(beyond-the-stars.editor-action-reservations PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
+
+add_executable(beyond-the-stars.editor-action-continuation-tests tests/action_continuation_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-action-continuation-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-action-continuation-tests)
+add_test(NAME beyond-the-stars.editor-action-continuation COMMAND beyond-the-stars.editor-action-continuation-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign" "${CMAKE_CURRENT_BINARY_DIR}/action-continuation-tests")
+set_tests_properties(beyond-the-stars.editor-action-continuation PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
+
 target_link_libraries(beyond-the-stars.editor-reservation-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-reservation-tests)
 add_test(NAME beyond-the-stars.editor-reservations COMMAND beyond-the-stars.editor-reservation-tests

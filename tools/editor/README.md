@@ -27,7 +27,10 @@ Chronologie → **Réservations temporelles** active séparément les horaires d
 contrôleur, les attentes et l’arrêt complet. Réglages, rapports et calque
 **Réservations** suivent le même runner GUI/headless ; la chronologie conserve
 les horaires des anciens trajets. Les modèles dynamiques utilisent la même
-prévision et les mêmes actuateurs à l’exécution ; les actions restent refusées. **Recaler le groupe** active la reprise d'un horaire absent
+prévision et les mêmes actuateurs à l’exécution ; leur combinaison avec des actions
+reste refusée. Les routes cinématiques peuvent composer marche, saut, chute,
+échelle et escalade avec le même exécuteur hôte à la prévision et à l'exécution.
+**Recaler le groupe** active la reprise d'un horaire absent
 ou d'une observation hors marge ; **Reprendre / recaler** la demande au prochain
 pas, en conservant vitesse et accélération. Le résultat est atomique pour le
 groupe. **Freiner le groupe** prévoit puis exécute un arrêt avec les limites
@@ -47,7 +50,10 @@ Un refus conserve le runner précédent ; la scène éditée reste disponible po
 correction. Les agents doivent conserver leur configuration et leur ordre.
 Cette reprise accepte les déplacements continus Ground/Volume, cinématiques ou
 avec modèle dynamique ; l’orientation, les rapports et les commandes sont aussi
-conservés. Actions et politiques hôtes personnalisées restent refusées.
+conservés. Les routes cinématiques avec actions sont aussi acceptées avant
+engagement et après réception, en conservant le compteur des actions terminées.
+Une action en cours et les politiques hôtes personnalisées refusent cette
+reconstruction ; **Reprendre / recaler** conserve l'action en cours et son horaire.
 Le rapport et la timeline démarrent un nouvel épisode de géométrie à l'heure
 conservée (`report_start_s`), sans mélanger les traces de terrains différents.
 Le runner headless expose la même capture `continuation()` et
