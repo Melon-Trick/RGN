@@ -3,8 +3,8 @@
 ## État courant — 25 septembre 2026
 
 L'unification recensée est livrée : contrats, stratégies et adaptateurs partagés,
-API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.95,
-480 fonctions C et 46 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
+API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.96,
+481 fonctions C et 46 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
 décrit le périmètre et les refus explicites ; les ports n'imposent pas une
 représentation unique à Ground, Surface et Volume.
 
@@ -4883,3 +4883,16 @@ Les 62 tests Python passent ; les campagnes complètes restent nécessaires selo
 le changement. Aucun résultat de test recyclé, aucun seuil réduit. L’horloge WSL
 et les pics historiques restent ouverts. [Commande](tools/test/DEVELOPMENT.md),
 [mesures et limites](test/benchmarks/reports/development-loop-20260925/README.md).
+
+
+Lot PLAN-001 ABI 1.96 : stratégies de courbes continues personnalisées exposées
+en C/Java, avec rétention commune, refus des états invalides, échantillonnage
+concurrent et remontée des exceptions Java sans empoisonner l’appel suivant.
+Neuf contrats ciblés et Java FFM/check/publication passent ; le dernier ajout
+d’ownership passe les trois contrats natifs/ABI, et les deux contrats minimaux
+ont passé avant ce dernier ajout de test. Les cinq unités modifiées passent
+clang-tidy après correction du test. Le garde couvre 481 entrées / 46 familles ;
+jscpd conserve trois clones d’imports Java préexistants. Suite : composition des
+actions réservées, puis adaptateurs fins, formations/CBS et GPU ; aucun ticket clos.
+[Contrat](docs/action_trajectories.md),
+[preuves](test/benchmarks/reports/action-callbacks-20260925/README.md).

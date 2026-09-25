@@ -1,0 +1,635 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "c_dispatch_entries": 481,
+  "editor_policies": {
+    "SearchPolicy": [
+      "algorithm",
+      "allowPartial",
+      "connectivity",
+      "heuristic",
+      "heuristicWeight",
+      "maximumExpandedNodes"
+    ],
+    "TraversalPolicy": [
+      "actionWeight",
+      "agentRadius",
+      "clearanceWeight",
+      "fixedTraversalCost",
+      "preferredClearance",
+      "slopeWeight"
+    ],
+    "PostProcessPolicy": [
+      "corridorSampleSpacing",
+      "maximumCorridorCells",
+      "postProcessCostTolerance",
+      "shortcutPath",
+      "smoothingSubdivisions"
+    ],
+    "TrajectoryPolicy": [
+      "maximumLateralAcceleration",
+      "maximumSpeed"
+    ],
+    "HierarchyPolicy": [
+      "enabled",
+      "maximumExpandedNodes",
+      "minimumDistanceVoxels"
+    ],
+    "KinematicLimits": [
+      "allowReverse",
+      "goalDirection",
+      "goalDirectionToleranceRadians",
+      "initialDirection",
+      "maximumPitchRadians",
+      "maximumTurnRadiansPerStep",
+      "minimumTurningRadius",
+      "requireGoalDirection",
+      "reverseCostMultiplier",
+      "verticalMovementCostMultiplier"
+    ],
+    "QueryPathPolicy": [
+      "hierarchy",
+      "kinematic",
+      "postProcessing",
+      "search",
+      "trajectory",
+      "traversal"
+    ]
+  },
+  "query_features": {
+    "HEURISTIC": 0,
+    "HEURISTIC_WEIGHT": 1,
+    "CONNECTIVITY": 2,
+    "EXPANSION_BUDGET": 3,
+    "PARTIAL_PATH": 4,
+    "AGENT_RADIUS": 5,
+    "CLEARANCE_PREFERENCE": 6,
+    "FIXED_TRAVERSAL_COST": 7,
+    "SLOPE_COST": 8,
+    "ACTION_COST": 9,
+    "SHORTCUT": 10,
+    "SUBDIVISION_SMOOTHING": 11,
+    "POST_PROCESS_COST_TOLERANCE": 12,
+    "CORRIDOR_SAMPLING": 13,
+    "CORRIDOR_CAPTURE": 14,
+    "TRAJECTORY_SPEED": 15,
+    "HIERARCHY": 16,
+    "KINEMATIC_LIMITS": 17,
+    "HEURISTIC_CALLBACK": 18,
+    "TRAVERSAL_COST_CALLBACK": 19,
+    "FILTER_CALLBACK": 20,
+    "OBSERVATION": 21,
+    "CANCELLATION": 22,
+    "DEADLINE": 23,
+    "SCRATCH_ADMISSION": 24,
+    "GENERIC_POLICY": 25
+  },
+  "inspection": {
+    "layers": {
+      "OCCUPIED_CELLS": 1,
+      "SURFACE": 2,
+      "REGIONS": 4,
+      "PARTITIONS": 8,
+      "LINKS": 16
+    },
+    "fields": [
+      "layers",
+      "maximumPrimitives",
+      "maximumScratchBytes",
+      "maximumWorkItems"
+    ]
+  },
+  "java_helpers": 474,
+  "configurations": {
+    "NavigationObservationSettings": {
+      "java": "NavigationObservationConfig",
+      "fields": [
+        "maximumDeviation",
+        "noLocomotion",
+        "replanIntervalSeconds",
+        "replanOnDeviation"
+      ]
+    },
+    "NavigationReservationExecution": {
+      "java": "ReservationExecution",
+      "fields": [
+        "centerOffset",
+        "identity",
+        "radius",
+        "revision",
+        "table"
+      ]
+    },
+    "MovementControllerSettings": {
+      "java": "MovementControllerConfig",
+      "fields": [
+        "lookAheadDistance",
+        "maximumPredictionSteps",
+        "maximumProgressSampleSeconds",
+        "minimumProgressDistance",
+        "motionPlan",
+        "slowdownDistance",
+        "stallTimeoutSeconds",
+        "waypointTolerance"
+      ]
+    },
+    "NavAreaMetadata": {
+      "java": "SemanticArea",
+      "fields": [
+        "action",
+        "blocked",
+        "bounds",
+        "id",
+        "priority",
+        "semantic",
+        "traversalCostMultiplier",
+        "userData"
+      ]
+    },
+    "NavigationShape": {
+      "java": "NavigationShape",
+      "fields": [
+        "forward",
+        "halfExtents",
+        "halfHeight",
+        "radius",
+        "type",
+        "up"
+      ]
+    },
+    "NavigationTransform": {
+      "java": "NavigationTransform",
+      "fields": [
+        "forward",
+        "translation",
+        "up"
+      ]
+    },
+    "NavigationModifierVolume": {
+      "java": "ModifierVolume",
+      "fields": [
+        "bounds",
+        "costMultiplier",
+        "enabled",
+        "id",
+        "usageFlags"
+      ]
+    },
+    "NavigationUsagePolicy": {
+      "java": "UsagePolicy",
+      "fields": [
+        "allowed",
+        "blocked",
+        "required"
+      ]
+    },
+    "ConeCastQuery": {
+      "java": "ConeCastQuery",
+      "fields": [
+        "direction",
+        "halfAngleRadians",
+        "length",
+        "maximumResults",
+        "origin"
+      ]
+    },
+    "NavigationFormationSettings": {
+      "java": "FormationConfig",
+      "fields": [
+        "clearanceMargin",
+        "columns",
+        "corridorWidth",
+        "maximumAgents",
+        "maximumEvaluations",
+        "maximumSlots",
+        "shape",
+        "spacing",
+        "switchPenalty"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationFormationAgent": {
+      "java": "FormationAgent",
+      "fields": [
+        "id",
+        "maximumSpeed",
+        "position",
+        "previousSlot",
+        "radius"
+      ],
+      "sphere_alias": "radius -> shape.radius"
+    },
+    "NavigationFormationSlot": {
+      "java": "FormationSlot",
+      "fields": [
+        "clearance",
+        "id",
+        "position"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationMapfSettings": {
+      "java": "MapfConfig",
+      "fields": [
+        "maximumAgents",
+        "maximumExpansions",
+        "maximumHighLevelNodes",
+        "maximumLowLevelStates",
+        "maximumNodes",
+        "maximumPortals",
+        "maximumRetainedSteps",
+        "maximumTimeSteps",
+        "timeStepSeconds"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationMapfAgent": {
+      "java": "MapfAgent",
+      "fields": [
+        "goal",
+        "id",
+        "maximumSpeed",
+        "radius",
+        "start"
+      ],
+      "sphere_alias": "radius -> shape.radius"
+    },
+    "NavigationIncrementalSettings": {
+      "java": "IncrementalConfig",
+      "fields": [
+        "algorithm",
+        "maximumExpansions",
+        "maximumNodes",
+        "maximumPortals"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationCongestionSettings": {
+      "java": "CongestionConfig",
+      "fields": [
+        "blendFactor",
+        "deadband",
+        "expirySeconds",
+        "halfLifeSeconds",
+        "maximumObservations",
+        "maximumPenalty",
+        "scope"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationReservationSettings": {
+      "java": "ReservationConfig",
+      "fields": [
+        "delayStepSeconds",
+        "maximumAgents",
+        "maximumDelaySteps",
+        "maximumPoints"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationTrafficSettings": {
+      "java": "TrafficConfig",
+      "fields": [
+        "cooldownSeconds",
+        "enabled",
+        "forecastTimeStep",
+        "intervalSeconds",
+        "maximumForecastSteps",
+        "minimumGainRatio",
+        "minimumGainSeconds"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationMotionScheduleSettings": {
+      "java": "MotionScheduleConfig",
+      "fields": [
+        "braking",
+        "centerOffset",
+        "goalHoldSeconds",
+        "maximumSteps",
+        "startSeconds",
+        "timeStep"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationReservationRecoverySettings": {
+      "java": "ReservationRecoveryConfig",
+      "fields": [
+        "braking",
+        "delayDeparture",
+        "goalHoldSeconds",
+        "maximumAgents",
+        "maximumPoints",
+        "maximumPriorityOrders",
+        "maximumSteps",
+        "timeStep",
+        "trackingMargin"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationResidencySettings": {
+      "java": "ResidencyConfig",
+      "fields": [
+        "evictUnderPressure",
+        "predictionSeconds",
+        "rebuildCostWeight",
+        "retentionDistance"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationResidencyHint": {
+      "java": "ResidencyHint",
+      "fields": [
+        "pinned",
+        "rebuildCostMs"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationPathBatchSettings": {
+      "java": "PathBatchConfig",
+      "fields": [
+        "maximumQueries",
+        "maximumResultBytes",
+        "workerCount"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationMoveSettings": {
+      "java": "NavigationMoveConfig",
+      "fields": [
+        "arrivalDistance",
+        "maximumInterVolumeGap",
+        "maximumQueryRuntime",
+        "maximumReplans",
+        "query",
+        "queryPriority",
+        "replanCheckInterval",
+        "trackedTargetRepathDistance",
+        "usage"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationTrajectoryTrackingSettings": {
+      "java": "TrajectoryTrackingConfig",
+      "fields": [
+        "maximumDeviation",
+        "maximumProjectionSamples",
+        "projectionSpacing",
+        "targetMovementThreshold"
+      ],
+      "sphere_alias": null
+    },
+    "TacticalBuildSettings": {
+      "java": "TacticalConfig",
+      "fields": [
+        "buildVisibility",
+        "maximumEnumeratedVoxels",
+        "maximumRegions",
+        "maximumVisibilityPairs"
+      ],
+      "sphere_alias": null
+    },
+    "TacticalQuery": {
+      "java": "TacticalQuery",
+      "fields": [
+        "distanceWeight",
+        "maximumResults",
+        "observers",
+        "origin",
+        "spaceWeight",
+        "visibility",
+        "visibilityWeight"
+      ],
+      "sphere_alias": null
+    },
+    "RaycastQuery": {
+      "java": "RaycastQuery",
+      "fields": [
+        "collectTraversal",
+        "end",
+        "radius",
+        "start"
+      ],
+      "sphere_alias": "radius -> shape.radius"
+    },
+    "NavigationSpatialQuerySettings": {
+      "java": "SpatialQueryConfig",
+      "fields": [
+        "agentRadius",
+        "maximumProjectionDistance",
+        "maximumVisitedVoxels",
+        "randomAttemptBudget",
+        "randomSeed",
+        "scratch"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationSemanticPolicySettings": {
+      "java": "SemanticPolicyConfig",
+      "fields": [
+        "allowBlockedAreas",
+        "allowedSemanticsMask"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationReplanSettings": {
+      "java": "ReplanConfig",
+      "fields": [
+        "enablePartialReplan",
+        "maximumRepairCandidates",
+        "maximumValidatedSegments"
+      ],
+      "sphere_alias": null
+    },
+    "AvoidanceSettings": {
+      "java": "OrcaConfig",
+      "fields": [
+        "defaultMaximumSpeed",
+        "defaultRadius",
+        "maximumNeighbours",
+        "neighbourDistance",
+        "timeHorizon",
+        "timeStep"
+      ],
+      "sphere_alias": null
+    },
+    "AvoidanceAgentSettings": {
+      "java": "OrcaAgentConfig",
+      "fields": [
+        "maximumNeighbours",
+        "maximumSpeed",
+        "neighbourDistance",
+        "radius",
+        "shape",
+        "timeHorizon",
+        "velocity",
+        "velocityPlaneNormal"
+      ],
+      "sphere_alias": "radius -> shape.radius"
+    },
+    "ContextSteeringSettings": {
+      "java": "ContextConfig",
+      "fields": [
+        "defaultPair",
+        "maximumNeighbours",
+        "pathWeight",
+        "predictionTime",
+        "recoveryDuration",
+        "stuckDuration",
+        "stuckSpeedThreshold",
+        "timeStep",
+        "velocityContinuityWeight",
+        "wallPadding"
+      ],
+      "sphere_alias": null
+    },
+    "ContextSteeringAgentSettings": {
+      "java": "ContextAgentConfig",
+      "fields": [
+        "externallyControlled",
+        "group",
+        "maximumAcceleration",
+        "maximumSpeed",
+        "priority",
+        "radius",
+        "shape"
+      ],
+      "sphere_alias": "radius -> shape.radius"
+    },
+    "ContextPairParameters": {
+      "java": "PairParameters",
+      "fields": [
+        "avoidanceWeight",
+        "cohesionDistance",
+        "cohesionWeight",
+        "ignore",
+        "repulsionDistance",
+        "repulsionWeight"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationDrivenSettings": {
+      "java": "DrivenConfig",
+      "fields": [
+        "driver",
+        "environment",
+        "parkingAngularSpeed",
+        "parkingEnabled",
+        "parkingSpeed"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationMotionDriverSettings": {
+      "java": "MotionDriverConfig",
+      "fields": [
+        "angularVelocityWeight",
+        "horizon",
+        "orientationWeight",
+        "predictionSteps",
+        "sweeps"
+      ],
+      "sphere_alias": null
+    },
+    "GroundVehicleMotionSettings": {
+      "java": "GroundVehicleMotionConfig",
+      "fields": [
+        "aerodynamicDrag",
+        "centerOfMassHeight",
+        "finalDriveRatio",
+        "gearRatios",
+        "idleEngineSpeed",
+        "mass",
+        "maximumBrakeForce",
+        "maximumEngineForce",
+        "maximumSteeringRadians",
+        "redlineEngineSpeed",
+        "rollingResistance",
+        "trackWidth",
+        "wheelBase",
+        "wheelRadius"
+      ],
+      "sphere_alias": null
+    },
+    "SixDofMotionSettings": {
+      "java": "SixDofMotionConfig",
+      "fields": [
+        "dragCoefficient",
+        "gravityScale",
+        "inertia",
+        "liftCoefficient",
+        "mass",
+        "maximumControlTorque",
+        "maximumLift",
+        "maximumThrust",
+        "stallSpeed",
+        "wingArea"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationChunkBuildSettings": {
+      "java": "ChunkBuildConfig",
+      "fields": [
+        "maximumBoundaryVoxelsPerChunk",
+        "maximumConnectionGap",
+        "maximumNeighboursPerVoxel",
+        "workerCount"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationStreamingSettings": {
+      "java": "StreamingConfig",
+      "fields": [
+        "maximumConnectionGap",
+        "maximumLoadedChunks",
+        "memoryBudgetBytes"
+      ],
+      "sphere_alias": null
+    },
+    "SurfaceNavigationRuntimeSettings": {
+      "java": "SurfaceStreamingConfig",
+      "fields": [
+        "maximumLoadedTiles",
+        "memoryBudgetBytes",
+        "transitions"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationResolutionBuildSettings": {
+      "java": "ResolutionConfig",
+      "fields": [
+        "maximumConnectionGap",
+        "maximumRegions",
+        "rejectOverlaps"
+      ],
+      "sphere_alias": null
+    },
+    "NavigationTransitionGenerationSettings": {
+      "java": "TransitionGenerationConfig",
+      "fields": [
+        "action",
+        "baseTraversalCost",
+        "bidirectional",
+        "costPerUnit",
+        "endpointInset",
+        "maximumGap",
+        "maximumGeneratedTransitions",
+        "maximumProviderPairs",
+        "requireMatchingDomains",
+        "validateEndpoints"
+      ],
+      "sphere_alias": null
+    },
+    "VolumeBuildSettings": {
+      "java": "VolumeConfig",
+      "fields": [
+        "maximumPropagatedDistance",
+        "maximumPropagatedDistanceFieldVoxelCount",
+        "maximumVoxelCount",
+        "obstaclePadding",
+        "voxelSize"
+      ]
+    }
+  },
+  "failures": [],
+  "scope": "C dispatch, query feature identities, avoidance/motion model configurations and inspection requests/layers; runtime semantics require the FFM suite; audited C++ service scope and explicit limitations are documented in docs/extensibility_audit.md."
+}

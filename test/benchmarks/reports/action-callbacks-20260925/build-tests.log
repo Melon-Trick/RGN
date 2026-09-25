@@ -1,0 +1,6 @@
+[0/2] Re-checking globbed directories...
+[1/6] Building CXX object native/CMakeFiles/bts_c_api.dir/src/ffi/native_api_action_trajectory_custom.cpp.obj
+[2/6] Building CXX object native/CMakeFiles/bts_c_api.dir/src/ffi/native_api_action_trajectory.cpp.obj
+[3/6] Building CXX object native/tests/CMakeFiles/beyond-the-stars.action-trajectory.dir/action_trajectory_tests.cpp.obj
+[4/6] Linking CXX shared library native\libbeyond_the_stars_c.dll
+[5/6] Linking CXX executable native\tests\beyond-the-stars.action-trajectory.exe

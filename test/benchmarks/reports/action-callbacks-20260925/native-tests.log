@@ -1,0 +1,9 @@
+Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev
+    Start  28: beyond-the-stars.action-trajectory
+1/2 Test  #28: beyond-the-stars.action-trajectory ...   Passed    0.05 sec
+    Start 113: beyond-the-stars.java-abi-layout
+2/2 Test #113: beyond-the-stars.java-abi-layout .....   Passed    0.03 sec
+
+100% tests passed out of 2
+
+Total Test time (real) =   0.14 sec

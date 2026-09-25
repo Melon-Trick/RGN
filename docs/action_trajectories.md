@@ -1,4 +1,4 @@
-# Courbes d’action pures — ABI 1.95
+# Courbes d’action pures — ABI 1.96
 
 `NavigationActionTrajectory` décrit une courbe immuable dans le temps. Elle
 renvoie position, vitesse et accélération sans déclencher de callback d’action,
@@ -48,8 +48,28 @@ conserve ses contrôles corporels et l’hôte SDK doit fournir les siens.
 Une action non contrainte, notamment une téléportation, n’est pas transformée
 en ligne droite ; la factory native la refuse et C/Java renvoient `NOT_SUPPORTED`.
 C++ permet une autre stratégie immuable en implémentant `duration()` et `sample()`.
-Les callbacks personnalisés C/Java et la composition des routes réservées restent
-à raccorder. Les stratégies actuelles sont partagées dans les trois API ; leurs
+L'ABI 1.96 expose aussi les stratégies hôtes C/Java :
+
+```java
+try (var curve = sdk.actionTrajectory(2, seconds -> new MovementState(
+        new Vec3(seconds * seconds, 0, 0), new Vec3(2 * seconds, 0, 0),
+        new Vec3(2, 0, 0), Vec3.FORWARD, Vec3.UP))) {
+    var sample = curve.sample(1);
+}
+```
+
+La durée et la stratégie sont retenues ensemble. Le callback doit être pur,
+déterministe, continu et sûr en concurrence ; il ne doit pas piloter le corps
+réel. C utilise `BtsActionTrajectoryCallbacks` avec `bts_action_trajectory_custom`.
+Les hooks retain/release sont présents ensemble dès que `user_data` est non nul ;
+un callback sans données peut les omettre. Java réutilise le
+registre de callbacks du SDK et empêche la fermeture réentrante du handle
+pendant un échantillonnage. Une exception hôte remonte avec sa cause, sans
+empoisonner l'appel suivant. Un temps ou un état invalide ne publie aucun résultat.
+La création retient le callback mais ne l'évalue pas.
+
+La composition des routes réservées reste à raccorder. Les stratégies sont
+partagées dans les trois API ; leurs
 points d’entrée ne créent ni lien ni exécution `NavigationActionSystem`.
 
 La configuration C++ commune vit dans `planning/core/navigation_link_physics.h` ;
