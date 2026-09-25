@@ -45,6 +45,7 @@ struct NavigationService::Implementation {
         std::mutex requestMutex;
         std::shared_ptr<std::atomic_bool> planningCancellation;
         MovementController controller;
+        std::shared_ptr<NavigationDomainRoutes> retainedRouting;
         std::optional<NavigationReservationExecution> reservationExecution;
         std::optional<NavigationReservationConflict> reservationResult;
         bool reservationRecoverable{};

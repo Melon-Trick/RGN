@@ -4,6 +4,7 @@
 #include <beyond_the_stars/engine/configuration/smoothing_setup.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
+#include <beyond_the_stars/planning/incremental/navigation_domain_routes.h>
 
 #include <functional>
 #include <optional>
@@ -13,6 +14,24 @@ namespace beyond_the_stars {
 /// Callback-local values; existing engine operations own validation and publication.
 class NavigationAgentSetup final {
 public:
+    NavigationAgentSetup& incremental(std::shared_ptr<NavigationDomainRoutes> routes) {
+        retainedRouting_ = std::move(routes);
+        return *this;
+    }
+    NavigationAgentSetup& incremental(NavigationIncrementalSettings settings = {},
+                                      bool flow = false) {
+        return incremental(std::make_shared<NavigationDomainRoutes>(settings, flow));
+    }
+    template <class Configure>
+        requires std::invocable<Configure, NavigationIncrementalSettings&>
+    NavigationAgentSetup& incremental(Configure&& configure, bool flow = false) {
+        NavigationIncrementalSettings settings;
+        std::invoke(std::forward<Configure>(configure), settings);
+        return incremental(settings, flow);
+    }
+    NavigationAgentSetup& flowField(NavigationIncrementalSettings settings = {}) {
+        return incremental(settings, true);
+    }
     NavigationAgentSetup& traffic(NavigationTrafficSettings value) {
         traffic_ = value;
         return *this;
@@ -133,6 +152,7 @@ private:
     friend class NavigationEngine;
     NavigationAgentSettings value_{};
     NavigationTrafficSettings traffic_;
+    std::shared_ptr<NavigationDomainRoutes> retainedRouting_;
     std::optional<NavigationReservationExecution> reservationExecution_;
 };
 } // namespace beyond_the_stars

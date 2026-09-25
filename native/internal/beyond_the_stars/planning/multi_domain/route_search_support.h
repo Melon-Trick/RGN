@@ -12,6 +12,23 @@
 namespace beyond_the_stars::multi_domain_detail {
 constexpr std::size_t invalidIndex = std::numeric_limits<std::size_t>::max();
 
+struct EndpointProjection {
+    NavProviderId provider{};
+    float distance{};
+    float tolerance{};
+};
+inline bool providerAllowed(const std::shared_ptr<const INavigationProvider>& provider,
+                            const MultiDomainSettings& settings) {
+    return provider && provider->valid() && settings.allowedDomains.allows(provider->domain());
+}
+std::optional<PathStatus>
+projectEndpoint(const MultiDomainGraph& graph,
+                Vec3 point,
+                foundation_detail::BudgetVector<EndpointProjection>& projections,
+                const QueryOptions& queryOptions,
+                const MultiDomainSettings& settings,
+                ProviderQueryReadSet& readSet);
+
 struct SearchNode {
     NavProviderId provider{};
     Vec3 position{};

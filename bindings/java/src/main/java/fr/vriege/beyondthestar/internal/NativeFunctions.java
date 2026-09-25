@@ -1622,7 +1622,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 102;
+    private static final int REQUIRED_ABI_MINOR = 103;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1806,6 +1806,12 @@ public final class NativeFunctions {
     private final MethodHandle engineCancel;
     private final MethodHandle engineUpdate;
     private final MethodHandle engineUpdateAction;
+    private final MethodHandle domainRoutesCreate;
+    private final MethodHandle domainRoutesDestroy;
+    private final MethodHandle domainRoutesClear;
+    private final MethodHandle domainRoutesInfo;
+    private final MethodHandle engineSetDomainRoutes;
+
     private final MethodHandle engineGetStatus;
     private final MethodHandle engineGetRoute;
     private final MethodHandle engineCaptureGroundDebug;
@@ -2682,6 +2688,13 @@ public final class NativeFunctions {
                 bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_CUSTOM, ofInt(ADDRESS, ADDRESS));
         engineCapturePlayback =
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_CAPTURE_PLAYBACK, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        domainRoutesCreate =
+                bind(linker, dispatch, NativeAbi.Api.DOMAIN_ROUTES_CREATE, ofInt(ADDRESS, JAVA_INT, ADDRESS));
+        domainRoutesDestroy = bind(linker, dispatch, NativeAbi.Api.DOMAIN_ROUTES_DESTROY, ofVoid(ADDRESS));
+        domainRoutesClear = bind(linker, dispatch, NativeAbi.Api.DOMAIN_ROUTES_CLEAR, ofInt(ADDRESS));
+        domainRoutesInfo = bind(linker, dispatch, NativeAbi.Api.DOMAIN_ROUTES_INFO, ofInt(ADDRESS, ADDRESS));
+        engineSetDomainRoutes =
+                bind(linker, dispatch, NativeAbi.Api.ENGINE_SET_DOMAIN_ROUTES, ofInt(ADDRESS, ADDRESS, ADDRESS));
         engineUpdateAction = bind(
                 linker,
                 dispatch,
@@ -4027,6 +4040,26 @@ public final class NativeFunctions {
     public MemorySegment engineCapturePlayback(MemorySegment engine, MemorySegment agent, Arena arena) {
         return NativeCallbackOwner.invoke(
                 () -> outputHandle(engineCapturePlayback, "navigation playback", arena, engine, agent));
+    }
+
+    public void domainRoutesCreate(MemorySegment settings, int flow, MemorySegment output) {
+        check(intCall(domainRoutesCreate, settings, flow, output));
+    }
+
+    public void domainRoutesDestroy(MemorySegment value) {
+        voidCall(domainRoutesDestroy, value);
+    }
+
+    public void domainRoutesClear(MemorySegment value) {
+        check(intCall(domainRoutesClear, value));
+    }
+
+    public void domainRoutesInfo(MemorySegment value, MemorySegment info) {
+        check(intCall(domainRoutesInfo, value, info));
+    }
+
+    public void engineSetDomainRoutes(MemorySegment engine, MemorySegment agent, MemorySegment routes) {
+        check(intCall(engineSetDomainRoutes, engine, agent, routes));
     }
 
     public void engineUpdateAction(

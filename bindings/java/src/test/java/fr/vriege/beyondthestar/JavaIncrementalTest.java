@@ -1,12 +1,14 @@
 package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import fr.vriege.beyondthestar.navigation.world.ConnectivityCostMode;
 import fr.vriege.beyondthestar.navigation.world.IncrementalAlgorithm;
 import fr.vriege.beyondthestar.navigation.world.TopologyNode;
 import fr.vriege.beyondthestar.navigation.world.TopologyPortal;
+import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import java.util.List;
 
 final class JavaIncrementalTest {
@@ -16,8 +18,40 @@ final class JavaIncrementalTest {
         for (var algorithm : IncrementalAlgorithm.values()) run(algorithm);
     }
 
+    // Deliberately close while the Engine still retains the native owner.
+    @SuppressWarnings("try")
+    private static void fineRoutes(BeyondTheStars sdk, IncrementalAlgorithm algorithm) {
+        for (boolean flow : new boolean[] {false, true}) {
+            try (var engine = sdk.createNavigationEngine();
+                    var routes = sdk.domainRoutes(c -> c.algorithm(algorithm), flow)) {
+                engine.buildVolume(
+                        new TriangleMesh(new float[0]),
+                        VolumeConfig.defaults(new Bounds3(Vec3.ZERO, new Vec3(4, 4, 4)), 1));
+                engine.buildVolume(
+                        new TriangleMesh(new float[0]),
+                        VolumeConfig.defaults(new Bounds3(new Vec3(3, 0, 0), new Vec3(7, 4, 4)), 1));
+                try (var agent = engine.agent(c -> c.flight().radius(.1F).incremental(routes))) {
+                    agent.navigate(new Vec3(.5F, 1.5F, 1.5F), new Vec3(6.5F, 1.5F, 1.5F));
+                    check(
+                            routes.info().status() == PathResultStatus.SUCCESS
+                                    && routes.info().nodeCount() >= 2,
+                            "Engine must consume retained fine routing through the builder");
+                    routes.clear();
+                    check(routes.info().generation() == 0, "explicit context reset");
+                    // Engine retains the native context independently of its Java owner.
+                    routes.close();
+                    agent.navigate(new Vec3(6.5F, 1.5F, 1.5F), new Vec3(.5F, 1.5F, 1.5F));
+                    agent.clearIncremental();
+                    agent.flowField(c -> c.algorithm(algorithm));
+                    agent.navigate(new Vec3(.5F, 1.5F, 1.5F), new Vec3(6.5F, 1.5F, 1.5F));
+                }
+            }
+        }
+    }
+
     private static void run(IncrementalAlgorithm algorithm) {
         var sdk = BeyondTheStars.loadDefault();
+        fineRoutes(sdk, algorithm);
         var nodes = List.of(
                 new TopologyNode(1, new Bounds3(Vec3.ZERO, new Vec3(1, 1, 1))),
                 new TopologyNode(2, new Bounds3(new Vec3(1, 0, 0), new Vec3(2, 1, 1))),

@@ -40,6 +40,11 @@ NavigationEngine::agent(const std::function<void(NavigationAgentSetup&)>& config
         static_cast<void>(destroyAgent(*agent));
         return std::nullopt;
     }
+    if (agent && setup.retainedRouting_
+        && !setRetainedRouting(*agent, std::move(setup.retainedRouting_))) {
+        static_cast<void>(destroyAgent(*agent));
+        return std::nullopt;
+    }
     return agent;
 }
 NavigationRegionResult

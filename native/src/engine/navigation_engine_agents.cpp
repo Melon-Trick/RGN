@@ -33,6 +33,8 @@
 #include <utility>
 #include <vector>
 
+#include "beyond_the_stars/planning/incremental/navigation_domain_routes.h"
+
 namespace beyond_the_stars {
 namespace {
 
@@ -67,6 +69,17 @@ NavigationEngineFrame requestFrame(NavigationEngineAgentHandle agent,
 }
 
 } // namespace
+
+bool NavigationEngine::setRetainedRouting(NavigationEngineAgentHandle agent,
+                                          std::shared_ptr<NavigationDomainRoutes> routing) {
+    if (!implementation_)
+        return false;
+    std::scoped_lock lock(implementation_->operationMutex);
+    const auto binding = implementation_->agents.resolve(agent);
+    return binding
+           && implementation_->service.setRetainedRouting(binding->serviceAgent,
+                                                          std::move(routing));
+}
 
 bool NavigationEngine::setReservationExecution(
     NavigationEngineAgentHandle agent, std::optional<NavigationReservationExecution> execution) {

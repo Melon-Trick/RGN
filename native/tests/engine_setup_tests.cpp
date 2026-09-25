@@ -1,10 +1,12 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/planning/incremental/navigation_domain_routes.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <memory>
 #include <stdexcept>
 #include <string_view>
 #include <vector>
@@ -16,6 +18,7 @@
 #include "beyond_the_stars/navigation/foundation/navigation_domain.h"
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
 #include "beyond_the_stars/planning/core/navigation_domain_route.h"
+#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
 #include "beyond_the_stars/world/geometry/trajectory_constraint.h"
 
 namespace {
@@ -172,6 +175,12 @@ void corpus(const std::filesystem::path& file) {
         const auto a = direct.createAgent(agentSettings);
         const auto b = fluent.agent([&](auto& setup) { setup.settings(agentSettings); });
         check(a && b, "corpus agents missing");
+        std::vector<std::shared_ptr<NavigationDomainRoutes>> retainedModes{nullptr};
+        for (const auto algorithm :
+             {IncrementalAlgorithm::reverseLpa, IncrementalAlgorithm::dStarLite})
+            for (bool flow : {false, true})
+                retainedModes.push_back(std::make_shared<NavigationDomainRoutes>(
+                    NavigationIncrementalSettings{}.strategy(algorithm), flow));
         std::vector<Vec3> samples;
         for (const auto& t : mesh.triangles) {
             const auto center = (t.a + t.b + t.c) / 3.F;
@@ -186,25 +195,29 @@ void corpus(const std::filesystem::path& file) {
                 const auto start = reverse ? samples[i] : samples[0];
                 const auto goal = reverse ? samples[0] : samples[i];
                 const auto oldResult = direct.navigate(*a, start, goal);
-                const auto newResult = fluent.navigate(*b, start, goal);
-                check(oldResult.status == newResult.status
-                          && oldResult.pathStatus == newResult.pathStatus,
-                      "fluent configuration changed corpus verdict");
-                ++compared;
-                if (!oldResult)
-                    continue;
-                const auto oldRoute = direct.route(*a);
-                const auto newRoute = fluent.route(*b);
-                check(oldRoute && newRoute, "corpus route payload missing");
-                check(oldRoute->path.points.size() == newRoute->path.points.size(),
-                      "route size changed");
-                for (std::size_t p = 0; p < oldRoute->path.points.size(); ++p)
-                    check(oldRoute->path.points[p].position == newRoute->path.points[p].position,
-                          "fluent configuration changed an external route point");
-                check(oldRoute->path.length == newRoute->path.length
-                          && oldRoute->path.cost == newRoute->path.cost,
-                      "fluent configuration changed route metrics");
-                ++successes;
+                for (const auto& retained : retainedModes) {
+                    check(fluent.setRetainedRouting(*b, retained), "attach corpus routing mode");
+                    const auto newResult = fluent.navigate(*b, start, goal);
+                    check(oldResult.status == newResult.status
+                              && oldResult.pathStatus == newResult.pathStatus,
+                          "fluent configuration changed corpus verdict");
+                    ++compared;
+                    if (!oldResult)
+                        continue;
+                    const auto oldRoute = direct.route(*a);
+                    const auto newRoute = fluent.route(*b);
+                    check(oldRoute && newRoute, "corpus route payload missing");
+                    check(oldRoute->path.points.size() == newRoute->path.points.size(),
+                          "route size changed");
+                    for (std::size_t p = 0; p < oldRoute->path.points.size(); ++p)
+                        check(oldRoute->path.points[p].position
+                                  == newRoute->path.points[p].position,
+                              "fluent configuration changed an external route point");
+                    check(oldRoute->path.length == newRoute->path.length
+                              && oldRoute->path.cost == newRoute->path.cost,
+                          "fluent configuration changed route metrics");
+                    ++successes;
+                }
             }
         }
     }

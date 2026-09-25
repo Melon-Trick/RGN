@@ -220,10 +220,14 @@ public:
     [[nodiscard]] std::optional<NavigationTrafficResult>
     trafficStatus(NavigationEngineAgentHandle agent) const;
     bool destroyAgent(NavigationEngineAgentHandle agent);
+    /// Retain a shared goal-routing context for subsequent queries and replans. Null detaches.
+    bool setRetainedRouting(NavigationEngineAgentHandle agent,
+                            std::shared_ptr<NavigationDomainRoutes> routing);
+
     /// Gate the ordinary controller against one reservation at the table's current time.
     /// Rejected commands publish no movement. The host must handle physical stopping/recovery;
     /// cancellation/destruction does not release reservations or certify a stopped body.
-    /// Only single-span locomotion is supported; action routes and noLocomotion are refused.
+    /// Continuous movement and external action proposals are supported; noLocomotion is refused.
     bool setReservationExecution(NavigationEngineAgentHandle agent,
                                  std::optional<NavigationReservationExecution> execution);
     [[nodiscard]] std::optional<NavigationReservationConflict>

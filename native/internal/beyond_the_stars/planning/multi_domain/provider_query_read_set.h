@@ -36,6 +36,22 @@ public:
         return query(id, provider, [&] { return provider->findPath(start, goal, options); });
     }
 
+    /// Admit a cached estimate only under its original provider publication.
+    bool observe(NavProviderId id,
+                 const std::shared_ptr<const INavigationProvider>& provider,
+                 std::uint64_t revision) {
+        const auto observed = query(id, provider, [] {
+            PathEstimate result;
+            result.status = PathStatus::success;
+            return result;
+        });
+        if (observed.status != PathStatus::success || entries_.at(id).revision != revision) {
+            stale_ = true;
+            return false;
+        }
+        return true;
+    }
+
     [[nodiscard]] bool current() const noexcept {
         if (stale_)
             return false;

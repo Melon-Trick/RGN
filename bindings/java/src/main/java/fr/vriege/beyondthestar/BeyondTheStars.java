@@ -73,6 +73,9 @@ import fr.vriege.beyondthestar.navigation.trajectory.ActionTrajectoryStrategy;
 import fr.vriege.beyondthestar.navigation.trajectory.RetainedTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.world.ChunkLimits;
+import fr.vriege.beyondthestar.navigation.world.DomainRoutes;
+import fr.vriege.beyondthestar.navigation.world.IncrementalConfig;
+import fr.vriege.beyondthestar.navigation.world.IncrementalSetup;
 import fr.vriege.beyondthestar.navigation.world.NavigationChunk;
 import fr.vriege.beyondthestar.navigation.world.NavigationConnectivity;
 import fr.vriege.beyondthestar.navigation.world.NavigationModifiers;
@@ -202,6 +205,22 @@ public final class BeyondTheStars {
                 arena -> NativeTrajectoryConstraint.retain(nativeFunctions, constraint, arena),
                 value -> new RetainedTrajectoryConstraint(nativeFunctions, value),
                 nativeFunctions::constraintDestroy);
+    }
+
+    /** Creates retained routing for fine provider paths, shareable by compatible agents.
+     * @param configure native limits and LPA-star/D-star Lite strategy
+     * @param flow repair every landing state for a shared goal
+     * @return owned native context */
+    public DomainRoutes domainRoutes(Consumer<IncrementalSetup> configure, boolean flow) {
+        return domainRoutes(IncrementalConfig.configure(configure), flow);
+    }
+
+    /** Creates retained routing from an immutable configuration.
+     * @param config native limits and strategy
+     * @param flow repair the complete goal field
+     * @return owned context */
+    public DomainRoutes domainRoutes(IncrementalConfig config, boolean flow) {
+        return DomainRoutes.create(nativeFunctions, config, flow);
     }
 
     /** Creates an empty native coarse graph.

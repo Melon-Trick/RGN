@@ -1693,7 +1693,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3976;
+        public static final int NATIVE_API = 4016;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -2030,6 +2030,12 @@ public final class NativeAbi {
         public static final long PLAYBACK_MOTION_PLAN = 3952;
         public static final long RESERVATIONS_PUBLISH_PREPARED = 3960;
         public static final long ENGINE_UPDATE_ACTION = 3968;
+        public static final long DOMAIN_ROUTES_CREATE = 3976;
+        public static final long DOMAIN_ROUTES_DESTROY = 3984;
+        public static final long DOMAIN_ROUTES_CLEAR = 3992;
+        public static final long DOMAIN_ROUTES_INFO = 4000;
+        public static final long ENGINE_SET_DOMAIN_ROUTES = 4008;
+
         public static final long ACTION_TRAJECTORY_RESERVED_STEP = 3896;
         public static final long ACTION_TRAJECTORY_SCHEDULE = 3888;
         public static final long DRIVEN_RECOVER = 3784;
@@ -5202,6 +5208,11 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_cancel", Api.ENGINE_CANCEL),
                 entry("BtsNativeApi.engine_update", Api.ENGINE_UPDATE),
                 entry("BtsNativeApi.engine_update_action", Api.ENGINE_UPDATE_ACTION),
+                entry("BtsNativeApi.domain_routes_create", Api.DOMAIN_ROUTES_CREATE),
+                entry("BtsNativeApi.domain_routes_destroy", Api.DOMAIN_ROUTES_DESTROY),
+                entry("BtsNativeApi.domain_routes_clear", Api.DOMAIN_ROUTES_CLEAR),
+                entry("BtsNativeApi.domain_routes_info", Api.DOMAIN_ROUTES_INFO),
+                entry("BtsNativeApi.engine_set_domain_routes", Api.ENGINE_SET_DOMAIN_ROUTES),
                 entry("BtsNativeApi.engine_get_status", Api.ENGINE_GET_STATUS),
                 entry("BtsNativeApi.engine_get_route", Api.ENGINE_GET_ROUTE),
                 entry("BtsNativeApi.engine_capture_ground_debug", Api.ENGINE_CAPTURE_GROUND_DEBUG),

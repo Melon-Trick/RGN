@@ -7,6 +7,9 @@ import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.RoutePreferences;
 import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
+import fr.vriege.beyondthestar.navigation.world.DomainRoutes;
+import fr.vriege.beyondthestar.navigation.world.IncrementalConfig;
+import fr.vriege.beyondthestar.navigation.world.IncrementalSetup;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -14,6 +17,43 @@ import java.util.function.Consumer;
 
 /** Callback-local configuration. The owning API validates and publishes after the callback returns. */
 public final class NavigationAgentSetup {
+    private DomainRoutes retainedRoutes;
+    private IncrementalConfig incrementalConfig;
+    private boolean flow;
+    /** Attaches a shared native goal context.
+     * @param value context
+     * @return this setup */
+    public NavigationAgentSetup incremental(DomainRoutes value) {
+        retainedRoutes = Objects.requireNonNull(value);
+        incrementalConfig = null;
+        return this;
+    }
+    /** Configures private retained fine routing.
+     * @param configure limits and strategy
+     * @return this setup */
+    public NavigationAgentSetup incremental(Consumer<IncrementalSetup> configure) {
+        incrementalConfig = IncrementalConfig.configure(configure);
+        retainedRoutes = null;
+        flow = false;
+        return this;
+    }
+    /** Configures full-field shared-goal repair.
+     * @param configure limits and strategy
+     * @return this setup */
+    public NavigationAgentSetup flowField(Consumer<IncrementalSetup> configure) {
+        incremental(configure);
+        flow = true;
+        return this;
+    }
+
+    void attachRouting(NavigationEngineAgent agent) {
+        if (retainedRoutes != null) agent.incremental(retainedRoutes);
+        else if (incrementalConfig != null) {
+            if (flow) agent.flowField(incrementalConfig);
+            else agent.incremental(incrementalConfig);
+        }
+    }
+
     private TrafficConfig traffic = TrafficConfig.defaults();
 
     TrafficConfig traffic() {

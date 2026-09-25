@@ -8,6 +8,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/incremental/navigation_domain_routes.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
 #include <cstddef>
@@ -16,6 +17,8 @@
 #include <memory>
 #include <stdexcept>
 #include <vector>
+
+#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
 using namespace beyond_the_stars;
 namespace {
 void require(bool value, const char* message) {
@@ -28,7 +31,7 @@ struct Tick {
     bool action{}, acknowledge{};
     NavigationEngineAgentState status{};
 };
-void exercise(bool reverse) {
+void exercise(bool reverse, const std::shared_ptr<NavigationDomainRoutes>& retained = {}) {
     NavigationEngine engine;
     const auto left =
         engine.volume(TriangleSoup{}, {{0, 0, 0}, {4, 4, 4}}, [](auto& v) { v.voxelSize(.5F); });
@@ -118,6 +121,7 @@ void exercise(bool reverse) {
             "forecast admitted");
     const auto guarded = create();
     require(guarded.has_value(), "guarded");
+    require(engine.setRetainedRouting(*guarded, retained), "retained guarded fine routing");
     require(engine.navigate(*guarded, initial.position, goal).pathStatus == PathStatus::success,
             "guarded route");
     require(engine.setReservationExecution(
@@ -227,6 +231,14 @@ int main() {
     try {
         exercise(false);
         exercise(true);
+        for (const auto algorithm :
+             {IncrementalAlgorithm::reverseLpa, IncrementalAlgorithm::dStarLite})
+            for (bool flow : {false, true}) {
+                auto retained = std::make_shared<NavigationDomainRoutes>(
+                    NavigationIncrementalSettings{}.strategy(algorithm), flow);
+                exercise(false, retained);
+                exercise(true, retained);
+            }
         return 0;
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

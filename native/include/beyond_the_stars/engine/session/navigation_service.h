@@ -129,6 +129,10 @@ public:
                   const MovementControllerSettings& movementSettings = {},
                   NavigationObservationSettings observation = {});
     bool unregisterAgent(NavigationAgentHandle agent);
+    /// Retain a shared goal-routing context for subsequent queries and replans. Null detaches.
+    bool setRetainedRouting(NavigationAgentHandle agent,
+                            std::shared_ptr<NavigationDomainRoutes> routing);
+
     /// Attach/detach the execution gate. Refusal preserves the previous binding. Passing an
     /// empty optional detaches explicitly; cancellation never releases occupied reservations.
     bool setReservationExecution(NavigationAgentHandle agent,

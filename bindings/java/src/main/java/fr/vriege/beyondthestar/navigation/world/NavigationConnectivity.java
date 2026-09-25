@@ -8,6 +8,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeIncremental;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeTopology;
 import fr.vriege.beyondthestar.navigation.coordination.MapfConfig;
@@ -49,14 +50,7 @@ public final class NavigationConnectivity extends NativeResource {
      * @return retained LPA* service */
     public IncrementalRoutes incremental(IncrementalConfig config) {
         try (var arena = Arena.ofConfined()) {
-            var settings = NativeMemory.structure(arena, NativeAbi.IncrementalSettings.SIZE);
-            settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_NODES, config.maximumNodes());
-            settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_PORTALS, config.maximumPortals());
-            settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_EXPANSIONS, config.maximumExpansions());
-            settings.set(
-                    JAVA_INT,
-                    NativeAbi.IncrementalSettings.ALGORITHM,
-                    config.algorithm().ordinal());
+            var settings = NativeIncremental.settings(arena, config);
             var out = arena.allocate(ADDRESS);
             nativeFunctions().incrementalCreate(handle(), settings, out);
             return new IncrementalRoutes(nativeFunctions(), out.get(ADDRESS, 0));

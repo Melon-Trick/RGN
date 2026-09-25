@@ -1,7 +1,6 @@
 #include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/navigation_query_policy.h>
 #include <beyond_the_stars/planning/core/query_options.h>
@@ -55,70 +54,20 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
 
     // The immutable graph is pinned by findPath for the whole query. Borrow its ownership entries
     // instead of incrementing/decrementing shared owners for every orientation and search state.
-    const auto providerAllowed = [&](const std::shared_ptr<const INavigationProvider>& provider) {
-        return provider && provider->valid() && settings.allowedDomains.allows(provider->domain());
-    };
-
     ProviderQueryReadSet readSet{memory};
-    struct EndpointProjection {
-        NavProviderId provider{};
-        float distance{};
-        float tolerance{};
-    };
-    const auto projectEndpoint = [&](Vec3 point, auto& projections) -> std::optional<PathStatus> {
-        if (!settings.nearestEndpointProjection)
-            return std::nullopt;
-        float nearestUpperBound = std::numeric_limits<float>::infinity();
-        std::optional<PathStatus> projectionFailure;
-        QueryOptions projectionOptions = queryOptions;
-        projectionOptions.search.allowPartial = false;
-        for (const ProviderEntry& entry : graph.providers()) {
-            if (!providerAllowed(entry.provider) || !entry.provider->bounds().contains(point))
-                continue;
-            if (const auto status = interrupted(queryOptions))
-                return status;
-            const auto projection =
-                readSet.estimate(entry.id, entry.provider, point, point, projectionOptions);
-            if (projection.status == PathStatus::cancelled
-                || projection.status == PathStatus::timedOut
-                || projection.status == PathStatus::budgetExceeded
-                || projection.status == PathStatus::staleVolume)
-                return projection.status;
-            if (projection.status != PathStatus::success || !projection.endpoint.finite()) {
-                if (projection.status == PathStatus::invalidRequest)
-                    projectionFailure = projection.status;
-                continue;
-            }
-            if (!std::isfinite(projection.endpointProjectionTolerance)
-                || projection.endpointProjectionTolerance < 0)
-                return PathStatus::invalidRequest;
-            const float separation = distance(point, projection.endpoint);
-            if (!std::isfinite(separation))
-                continue;
-            nearestUpperBound =
-                std::min(nearestUpperBound, separation + projection.endpointProjectionTolerance);
-            projections.push_back({entry.id, separation, projection.endpointProjectionTolerance});
-        }
-        // Compare uncertainty intervals from BOTH independent rasterizations. Reject a candidate
-        // only when its nearest possible distance exceeds another candidate's farthest possible
-        // distance. This is independent of registration order and route reachability. All reads
-        // belong to this pinned graph revision; a farther floor cannot win just by route cost.
-        std::erase_if(projections, [&](const EndpointProjection& projection) {
-            return projection.distance - projection.tolerance > nearestUpperBound + 1.0e-4F;
-        });
-        return projections.empty() ? projectionFailure : std::nullopt;
-    };
     foundation_detail::BudgetVector<EndpointProjection> startProjections{memory};
     foundation_detail::BudgetVector<EndpointProjection> goalProjections{memory};
     for (const auto& [point, projections] :
          {std::pair{start, &startProjections}, std::pair{goal, &goalProjections}}) {
-        if (const auto status = projectEndpoint(point, *projections))
+        if (const auto status =
+                projectEndpoint(graph, point, *projections, queryOptions, settings, readSet))
             return {*status, "multi-domain endpoint projection failed", {}, 0, {}};
     }
     if (settings.nearestEndpointProjection && startProjections.empty()) {
         const bool inside = std::any_of(
             graph.providers().begin(), graph.providers().end(), [&](const ProviderEntry& entry) {
-                return providerAllowed(entry.provider) && entry.provider->bounds().contains(start);
+                return providerAllowed(entry.provider, settings)
+                       && entry.provider->bounds().contains(start);
             });
         return {inside ? PathStatus::noPath : PathStatus::invalidRequest,
                 "no navigation surface projects the requested start",
@@ -163,7 +112,7 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
         return nodeBuckets[bucket];
     };
     for (const ProviderEntry& entry : graph.providers()) {
-        if (providerAllowed(entry.provider) && entry.provider->bounds().contains(start)
+        if (providerAllowed(entry.provider, settings) && entry.provider->bounds().contains(start)
             && admitsProjection(entry.id, startProjections))
             (void)nodeAt(entry.id, start);
     }
@@ -178,8 +127,8 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
         const OrientedTransition& orientation = graph.orientations()[index];
         if ((orientation.transition->action.valid()
              && !settings.actions.allows(orientation.transition->action))
-            || !providerAllowed(graph.provider(orientation.from))
-            || !providerAllowed(graph.provider(orientation.to)))
+            || !providerAllowed(graph.provider(orientation.from), settings)
+            || !providerAllowed(graph.provider(orientation.to), settings))
             continue;
         // Future provider queries depend on provider and position, not the incoming link.
         // Compare exact coordinates: nearby portal endpoints must remain distinct states.
@@ -191,7 +140,7 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
             & queryPolicyOperation(QueryPolicyOperation::traversalCost))) {
         foundation_detail::BudgetVector<NavProviderId> goalProviders{memory};
         for (const auto& entry : graph.providers())
-            if (providerAllowed(entry.provider) && entry.provider->bounds().contains(goal)
+            if (providerAllowed(entry.provider, settings) && entry.provider->bounds().contains(goal)
                 && admitsProjection(entry.id, goalProjections))
                 goalProviders.push_back(entry.id);
         return bidirectionalRouteSearch(graph,

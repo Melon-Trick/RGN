@@ -83,6 +83,12 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.engine_cancel = &bts_navigation_engine_cancel;
     api.engine_update = &bts_navigation_engine_update;
     api.engine_update_action = &bts_navigation_engine_update_action;
+    api.domain_routes_create = &bts_navigation_domain_routes_create;
+    api.domain_routes_destroy = &bts_navigation_domain_routes_destroy;
+    api.domain_routes_clear = &bts_navigation_domain_routes_clear;
+    api.domain_routes_info = &bts_navigation_domain_routes_info;
+    api.engine_set_domain_routes = &bts_navigation_engine_set_domain_routes;
+
     api.engine_get_status = &bts_navigation_engine_get_status;
     api.engine_get_route = &bts_navigation_engine_get_route;
     api.engine_capture_ground_debug = &bts_navigation_engine_capture_ground_debug;

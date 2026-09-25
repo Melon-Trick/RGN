@@ -13,6 +13,7 @@
 #include <beyond_the_stars/planning/multi_domain/multi_domain_route_search.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_store.h>
 #include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
+#include <beyond_the_stars/planning/multi_domain/retained_route_search.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -399,8 +400,12 @@ MultiDomainPathResult MultiDomainPlanner::findPath(Vec3 start,
             scratch.emplace(*budget, foundation_detail::BudgetMemoryResource::Reclamation::allowed);
         auto* memory = scratch ? &*scratch : nullptr;
         const auto graph = implementation_->store.snapshot();
-        auto search = multi_domain_detail::MultiDomainRouteSearch::find(
-            *graph, start, goal, effectiveOptions, settings, memory);
+        auto search =
+            settings.retained
+                ? multi_domain_detail::RetainedRouteAccess::find(
+                      *settings.retained, graph, start, goal, effectiveOptions, settings, memory)
+                : multi_domain_detail::MultiDomainRouteSearch::find(
+                      *graph, start, goal, effectiveOptions, settings, memory);
         multi_domain_detail::refinePortalRoute(*graph, effectiveOptions, search);
         if (!search.readSet.current()) {
             MultiDomainPathResult result;

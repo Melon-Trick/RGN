@@ -18,6 +18,9 @@ import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
+import fr.vriege.beyondthestar.navigation.world.DomainRoutes;
+import fr.vriege.beyondthestar.navigation.world.IncrementalConfig;
+import fr.vriege.beyondthestar.navigation.world.IncrementalSetup;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
@@ -312,6 +315,50 @@ public final class NavigationEngineAgent implements AutoCloseable {
         if (Objects.requireNonNull(action, "action").agent() != this) {
             throw new IllegalArgumentException("action belongs to a different navigation agent");
         }
+    }
+
+    /** Attaches shared retained fine routing to future requests and replans.
+     * @param routes native routing context
+     * @return this agent */
+    public NavigationEngineAgent incremental(DomainRoutes routes) {
+        requireOpen();
+        engine.incremental(index, generation, Objects.requireNonNull(routes));
+        return this;
+    }
+    /** Configures a private retained context through a chain.
+     * @param configure limits and strategy
+     * @return this agent */
+    public NavigationEngineAgent incremental(Consumer<IncrementalSetup> configure) {
+        return incremental(IncrementalConfig.configure(configure));
+    }
+    /** Configures full-field goal repair with fine provider paths.
+     * @param configure limits and strategy
+     * @return this agent */
+    public NavigationEngineAgent flowField(Consumer<IncrementalSetup> configure) {
+        return flowField(IncrementalConfig.configure(configure));
+    }
+    /** Configures a private retained goal context.
+     * @param config native limits and strategy
+     * @return this agent */
+    public NavigationEngineAgent incremental(IncrementalConfig config) {
+        requireOpen();
+        engine.incremental(index, generation, Objects.requireNonNull(config), false);
+        return this;
+    }
+    /** Configures full-field repair with a value configuration.
+     * @param config native limits and strategy
+     * @return this agent */
+    public NavigationEngineAgent flowField(IncrementalConfig config) {
+        requireOpen();
+        engine.incremental(index, generation, Objects.requireNonNull(config), true);
+        return this;
+    }
+    /** Detaches retained routing from future requests and replans.
+     * @return this agent */
+    public NavigationEngineAgent clearIncremental() {
+        requireOpen();
+        engine.incremental(index, generation, null);
+        return this;
     }
 
     /** Stops this agent and discards its remaining destinations; world maintenance continues. */

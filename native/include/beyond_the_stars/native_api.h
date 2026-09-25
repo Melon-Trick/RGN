@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 102,
+    BTS_NATIVE_ABI_VERSION_MINOR = 103,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4413,6 +4413,7 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_mapf_copy_step
 /** ABI 1.72: coarse reverse LPA* and flow fields. Status in info uses BTS_PATH_* values.
  * Fine paths/body clearance remain the responsibility of the domain query. */
 typedef struct BtsNavigationIncremental BtsNavigationIncremental;
+typedef struct BtsDomainRoutes BtsDomainRoutes;
 typedef struct BtsNavigationFlowField BtsNavigationFlowField;
 enum {
     BTS_INCREMENTAL_REVERSE_LPA = 0,
@@ -4437,6 +4438,15 @@ typedef struct BtsFlowEntry {
     uint32_t reachable;
     uint64_t portal_index;
 } BtsFlowEntry;
+
+/** ABI 1.103: retained complete routing through fine providers. flow=1 repairs all
+ * landing states. Agent attachment retains ownership; null detaches future queries.
+ * Changes to goal, policy or provider revisions invalidate cached fine costs. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_domain_routes_create(const BtsIncrementalSettings* settings, uint32_t flow, BtsDomainRoutes** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_domain_routes_destroy(BtsDomainRoutes* routes);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_domain_routes_clear(BtsDomainRoutes* routes);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_domain_routes_info(const BtsDomainRoutes* routes, BtsIncrementalInfo* info);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_set_domain_routes(BtsNavigationEngine* engine, const BtsNavigationEngineHandle* agent, const BtsDomainRoutes* routes);
 
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_incremental_create(const BtsNavigationConnectivityGraph* graph, const BtsIncrementalSettings* settings, BtsNavigationIncremental** output);
 BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_incremental_destroy(BtsNavigationIncremental* value);
@@ -6213,6 +6223,11 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
                                                                const BtsMovementState*,
                                                                float,
                                                                BtsNavigationEngineFrame*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* domain_routes_create)(const BtsIncrementalSettings* settings, uint32_t flow, BtsDomainRoutes** output);
+    void(BTS_NATIVE_CALL* domain_routes_destroy)(BtsDomainRoutes* routes);
+    BtsNavigationStatus(BTS_NATIVE_CALL* domain_routes_clear)(BtsDomainRoutes* routes);
+    BtsNavigationStatus(BTS_NATIVE_CALL* domain_routes_info)(const BtsDomainRoutes* routes, BtsIncrementalInfo* info);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_set_domain_routes)(BtsNavigationEngine* engine, const BtsNavigationEngineHandle* agent, const BtsDomainRoutes* routes);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

@@ -7,6 +7,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeIncremental;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeTopology;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
@@ -49,7 +50,7 @@ public final class IncrementalRoutes extends NativeResource {
         try (var arena = Arena.ofConfined()) {
             var info = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
             nativeFunctions().incrementalRefresh(handle(), goal, info);
-            return readInfo(info);
+            return NativeIncremental.info(info);
         }
     }
     /**
@@ -68,7 +69,7 @@ public final class IncrementalRoutes extends NativeResource {
             var result = route.address() == 0
                     ? Optional.<CoarseRoute>empty()
                     : Optional.of(NativeTopology.route(nativeFunctions(), unused -> route));
-            return new IncrementalResult(readInfo(info), result);
+            return new IncrementalResult(NativeIncremental.info(info), result);
         }
     }
     /**
@@ -80,7 +81,7 @@ public final class IncrementalRoutes extends NativeResource {
         try (var arena = Arena.ofConfined()) {
             var info = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
             nativeFunctions().incrementalInfo(handle(), info);
-            return readInfo(info);
+            return NativeIncremental.info(info);
         }
     }
     /**
@@ -96,7 +97,7 @@ public final class IncrementalRoutes extends NativeResource {
             try {
                 var data = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
                 nativeFunctions().flowInfo(field, data);
-                var info = readInfo(data);
+                var info = NativeIncremental.info(data);
                 long count = info.status() == PathResultStatus.SUCCESS ? info.nodeCount() : 0;
                 var buffer = arena.allocate(Math.multiplyExact(count, NativeAbi.FlowEntry.SIZE), 8);
                 nativeFunctions().flowCopyEntries(field, 0, count, buffer);
@@ -116,17 +117,5 @@ public final class IncrementalRoutes extends NativeResource {
                 nativeFunctions().flowDestroy(field);
             }
         }
-    }
-
-    private static IncrementalInfo readInfo(MemorySegment data) {
-        return new IncrementalInfo(
-                PathResultStatus.values()[data.get(JAVA_INT, NativeAbi.IncrementalInfo.STATUS)],
-                data.get(JAVA_LONG, NativeAbi.IncrementalInfo.GENERATION),
-                data.get(JAVA_LONG, NativeAbi.IncrementalInfo.GOAL),
-                data.get(JAVA_LONG, NativeAbi.IncrementalInfo.NODE_COUNT),
-                data.get(JAVA_LONG, NativeAbi.IncrementalInfo.PORTAL_COUNT),
-                data.get(JAVA_LONG, NativeAbi.IncrementalInfo.EXPANDED_NODES),
-                data.get(JAVA_LONG, NativeAbi.IncrementalInfo.REUSED_NODES),
-                data.get(JAVA_LONG, NativeAbi.IncrementalInfo.QUEUED_NODES));
     }
 }

@@ -69,6 +69,8 @@ import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
+import fr.vriege.beyondthestar.navigation.world.DomainRoutes;
+import fr.vriege.beyondthestar.navigation.world.IncrementalConfig;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeResource;
@@ -182,6 +184,7 @@ public final class NavigationEngine extends NativeResource {
         var agent = createAgent(setup.snapshot(), setup.movement(), setup.observation());
         try {
             agent.traffic(setup.traffic());
+            setup.attachRouting(agent);
             if (setup.reservationExecution() != null) agent.reservations(setup.reservationExecution());
             return agent;
         } catch (RuntimeException | Error failure) {
@@ -783,6 +786,25 @@ public final class NavigationEngine extends NativeResource {
                     result.get(JAVA_LONG, NativeAbi.EngineStartInfo.REQUEST_ID),
                     NativeStatus.fromNative(result.get(JAVA_INT, NativeAbi.EngineStartInfo.PATH_STATUS)));
         });
+    }
+
+    void incremental(int index, int generation, DomainRoutes routes) {
+        withBorrowedHandle(engine -> {
+            try (var arena = Arena.ofConfined()) {
+                nativeFunctions()
+                        .engineSetDomainRoutes(
+                                engine,
+                                writeHandle(arena, index, generation),
+                                routes == null ? MemorySegment.NULL : handleOf(routes));
+                return null;
+            }
+        });
+    }
+
+    void incremental(int index, int generation, IncrementalConfig config, boolean flow) {
+        try (var routes = DomainRoutes.create(nativeFunctions(), config, flow)) {
+            incremental(index, generation, routes);
+        }
     }
 
     void reservations(int index, int generation, ReservationExecution execution) {

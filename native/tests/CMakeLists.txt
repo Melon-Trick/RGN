@@ -59,6 +59,7 @@ foreach(corpus dungeon undulating)
     set_tests_properties(beyond-the-stars.mapf.${corpus} PROPERTIES LABELS "regression;corpus" TIMEOUT 180)
 endforeach()
 
+beyond_the_stars_native_test(beyond-the-stars.domain-incremental domain_incremental_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.incremental incremental_tests.cpp)
 foreach(corpus dungeon undulating)
     add_test(NAME beyond-the-stars.incremental.${corpus}

@@ -21,6 +21,7 @@
 #include <cstddef>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <utility>
@@ -89,6 +90,16 @@ void NavigationService::Implementation::observe(Agent& agent, Vec3 position, flo
     // following: arrival means the resolved endpoint; pathStatus still reports partial routes.
     if (!agent.replanRequired && selectedRemaining <= tolerance && nearest <= tolerance * tolerance)
         agent.state = NavigationServiceState::succeeded;
+}
+
+bool NavigationService::setRetainedRouting(NavigationAgentHandle agent,
+                                           std::shared_ptr<NavigationDomainRoutes> routing) {
+    auto* selected = implementation_ ? implementation_->resolve(agent) : nullptr;
+    if (!selected || implementation_->playbackSnapshot)
+        return false;
+    std::scoped_lock lock(selected->requestMutex);
+    selected->retainedRouting = std::move(routing);
+    return true;
 }
 
 bool NavigationService::setReservationExecution(

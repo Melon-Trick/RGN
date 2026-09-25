@@ -102,6 +102,8 @@ engine_detail::ServicePlanning::begin(NavigationService& service,
         // Stage every owning copy before cancelling/resetting the live request. Returning Work
         // after the acceptance boundary is a non-allocating move, including its optional owner.
         query.agent = selected->profile;
+        if (!query.routing.retained)
+            query.routing.retained = selected->retainedRouting;
         work.noLocomotion = selected->observation.noLocomotion;
         work.motionSettings = selected->controllerSettings.motionPlan;
         work.motionSettings.routing.apply(query.pathfinding, query.agent.radius);
@@ -135,6 +137,8 @@ engine_detail::ServicePlanning::prepareGoal(NavigationService& service,
     work.query.goal = destination;
     work.query.pathfinding = settings.pathfinding;
     work.query.routing = settings.routing;
+    if (!work.query.routing.retained)
+        work.query.routing.retained = agent->retainedRouting;
     work.noLocomotion = agent->observation.noLocomotion;
     work.motionSettings = agent->controllerSettings.motionPlan;
     work.motionSettings.routing.apply(work.query.pathfinding, work.query.agent.radius);
