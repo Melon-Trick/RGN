@@ -1,5 +1,4 @@
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/planning/coordination/navigation_formation.h>
 
 #include <algorithm>
@@ -56,8 +55,7 @@ bool Runner::prepareFormation(const Document& document) {
         if (!definition.enabled || definition.behavior.kind == BehaviorKind::idle)
             continue;
         if (definition.behavior.kind != BehaviorKind::once)
-            return rejected(PathStatus::invalidRequest,
-                            "Formation : trajets simples requis");
+            return rejected(PathStatus::invalidRequest, "Formation : trajets simples requis");
         if (agents.size() >= program.settings.maximumAgents)
             return rejected(PathStatus::budgetExceeded, "Formation : plafond d'agents");
         const float navigationRadius = bodyClearanceRadius(definition.body,
@@ -125,16 +123,14 @@ bool Runner::prepareFormation(const Document& document) {
                 && candidate.route.status != PathStatus::noPath
                 && candidate.route.status != PathStatus::partial)
                 return rejected(candidate.route.status, "Formation : recherche refusee");
-            if (!candidate.runnable || candidate.actions)
+            if (!candidate.runnable)
                 continue;
-            const auto settings = NavigationMotionScheduleSettings{}.step(timeStep)
-                .steps(document.reservationRecovery.maximumSteps)
-                .hold(document.reservationRecovery.goalHoldSeconds);
-            const auto dynamics = candidate.drivenForecast(document.actors[indices[row]]);
-            const auto forecast = candidate.model
-                ? buildDrivenSchedule(candidate.controller, *dynamics.model, dynamics.settings,
-                                      dynamics.observed, settings).schedule
-                : buildMotionSchedule(candidate.controller, candidate.observedMovement(), settings);
+            const auto settings = NavigationMotionScheduleSettings{}
+                                      .step(timeStep)
+                                      .steps(document.reservationRecovery.maximumSteps)
+                                      .hold(document.reservationRecovery.goalHoldSeconds);
+            const auto forecast =
+                candidate.reservationSchedule(document.actors[indices[row]], settings);
             formationForecastSteps = forecast.steps;
             if (forecast.status == PathStatus::noPath)
                 continue;
@@ -176,7 +172,7 @@ bool Runner::prepareFormation(const Document& document) {
         actor.targetIndex = 0;
         actor.formationSlot = assignment.slot;
         actor.parked = actor.arrived = false;
-        if (!planLeg(actor, document.actors[index], document, false) || actor.actions)
+        if (!planLeg(actor, document.actors[index], document, false))
             return rejected(actor.route.status == PathStatus::success ? PathStatus::noPath
                                                                       : actor.route.status,
                             "Formation : route finale refusee");

@@ -57,11 +57,18 @@ immuable. Les places personnalisées sont fournies par l'hôte, sans génératio
 Le groupe rejoint une disposition finale. Le maintien d'une forme rigide pendant
 tout le déplacement, la mesure automatique de la largeur du passage et la
 recherche d'une autre affectation après conflit de réservations restent à livrer.
-La matrice Studio est calculée en série dans le worker ; les actions, programmes
+La matrice Studio est calculée en série dans le worker. Les actions utilisent la
+même capture `ActionSession` que leurs réservations : marche, saut, chute,
+échelle et escalade suivent les capacités de chaque agent. Les programmes
 répétés ne sont pas admis dans cette opération. Les modèles physiques utilisent
 le [même pilote](driven_motion.md) pour la matrice, la prévision et l’exécution,
 avec leur état complet et un parking explicite. Ces limites
 restent suivies sous PLAN-001.
+
+Les formations avec actions sont vérifiées sur le dock et le parkour, aller/retour,
+avec deux agents dans le parkour. Le groupe peut recaler ses horaires pendant une
+action ; une reconstruction géométrique attend sa réception. La combinaison
+modèle dynamique/action n'est pas encore admise sur un même agent.
 
 Les tests `beyond-the-stars.editor-formations`, `formation-api`, `pathfinding`,
 `ground-path-support` et `movement-controller` couvrent les consommateurs et les

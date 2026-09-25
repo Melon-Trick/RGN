@@ -4,6 +4,8 @@
 puis réserve les déplacements physiques des agents. Ligne, colonne, grille,
 chevron, cercle et places libres sont enregistrés avec la scène. La reconstruction
 s'effectue dans le worker ; GUI et headless utilisent le même runner.
+Les routes avec sauts, échelles et escalade participent à l'affectation avec leurs
+durées physiques et les capacités individuelles des agents.
 [Utilisation, API et limites](../../docs/studio_formations.md).
 
 Les propriétés de l'agent exposent **Pas de prévision max** : 32 par défaut, 0 pour
@@ -567,8 +569,8 @@ ne sont pas encore admises ; les modèles dynamiques utilisent leurs horaires ph
 
 Le pas des courbes d’action utilise désormais `advanceActionTrajectory`, partagé
 avec la prévision C++/C/Java (ABI 1.97). La reprise d’une courbe garde son horloge
-locale ; la réception n’est pas inventée par la prévision. Cela ne lève pas encore
-le refus des routes à actions dans les réservations de groupes Studio.
+locale ; la réception n’est pas inventée par la prévision. Les réservations de
+groupes Studio utilisent la composition complète décrite ci-dessous.
 [Contrat et composition](../../docs/action_trajectories.md).
 
 
@@ -576,5 +578,6 @@ Les réservations prennent en charge les trajets Studio composés de marche,
 échelles et sauts : la prévision rejoue le même `ActionSession` sur une capture
 indépendante. Départ différé, contrôle du déplacement à chaque tick et arrêt final
 partagent les règles du runner. La réception reste la politique inélastique Studio ;
-les reprises collectives avec actions restent ouvertes.
+la reprise temporelle collective conserve les exécuteurs engagés ; la
+reconstruction géométrique attend leur réception.
 [Validation](../../test/benchmarks/reports/action-playback-20260925/README.md).
