@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.91. */
+/** Canonical 64-bit memory contract for native ABI 1.92. */
 public final class NativeAbi {
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
@@ -1468,6 +1468,26 @@ public final class NativeAbi {
         private MotionEnvironment() {}
     }
 
+    public static final class MotionDriverSettings {
+        public static final int SIZE = 40;
+        public static final long HORIZON = 8;
+        public static final long PREDICTION_STEPS = 12;
+        public static final long SWEEPS = 16;
+        public static final long ORIENTATION_WEIGHT = 24;
+        public static final long ANGULAR_VELOCITY_WEIGHT = 32;
+
+        private MotionDriverSettings() {}
+    }
+
+    public static final class MotionDriverResult {
+        public static final int SIZE = 176;
+        public static final long MOTION = 8;
+        public static final long CONTROL = 128;
+        public static final long MODEL_STEPS = 168;
+
+        private MotionDriverResult() {}
+    }
+
     public static final class MotionStep {
         public static final int SIZE = 120;
         public static final long STATE = 8;
@@ -1573,7 +1593,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3752;
+        public static final int NATIVE_API = 3760;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1925,6 +1945,7 @@ public final class NativeAbi {
         public static final long ENGINE_RECONSIDER_RESERVATIONS = 3728;
         public static final long MOVEMENT_SNAPSHOT = 3736;
         public static final long MOVEMENT_SET_MOTION_PLAN = 3744;
+        public static final long MOTION_MODEL_DRIVE = 3752;
         public static final long MAPF_CREATE = 3424;
         public static final long MAPF_DESTROY = 3432;
         public static final long MAPF_ADD = 3440;
@@ -4804,6 +4825,17 @@ public final class NativeAbi {
                 entry("BtsNativeApi.motion_model_custom", Api.MOTION_MODEL_CUSTOM),
                 entry("BtsNativeApi.motion_model_destroy", Api.MOTION_MODEL_DESTROY),
                 entry("BtsNativeApi.motion_model_step", Api.MOTION_MODEL_STEP),
+                entry("BtsNativeApi.motion_model_drive", Api.MOTION_MODEL_DRIVE),
+                entry("BtsMotionDriverSettings.size", MotionDriverSettings.SIZE),
+                entry("BtsMotionDriverSettings.horizon", MotionDriverSettings.HORIZON),
+                entry("BtsMotionDriverSettings.prediction_steps", MotionDriverSettings.PREDICTION_STEPS),
+                entry("BtsMotionDriverSettings.sweeps", MotionDriverSettings.SWEEPS),
+                entry("BtsMotionDriverSettings.orientation_weight", MotionDriverSettings.ORIENTATION_WEIGHT),
+                entry("BtsMotionDriverSettings.angular_velocity_weight", MotionDriverSettings.ANGULAR_VELOCITY_WEIGHT),
+                entry("BtsMotionDriverResult.size", MotionDriverResult.SIZE),
+                entry("BtsMotionDriverResult.motion", MotionDriverResult.MOTION),
+                entry("BtsMotionDriverResult.control", MotionDriverResult.CONTROL),
+                entry("BtsMotionDriverResult.model_steps", MotionDriverResult.MODEL_STEPS),
                 entry("BtsNativeApi.motion_model_registry_create", Api.MOTION_MODEL_REGISTRY_CREATE),
                 entry("BtsNativeApi.motion_model_registry_destroy", Api.MOTION_MODEL_REGISTRY_DESTROY),
                 entry("BtsNativeApi.motion_model_registry_register", Api.MOTION_MODEL_REGISTRY_REGISTER),

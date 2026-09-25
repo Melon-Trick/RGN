@@ -1,6 +1,11 @@
 {
   "schemaVersion": 3,
   "values": [
+    {"key":"motion.driver.horizon","domain":"motion","group":"driver","name":"horizon","type":"float","default":0.25,"unit":"seconds","classification":"setting","description":"Shared actuator search horizon."},
+    {"key":"motion.driver.predictionSteps","domain":"motion","group":"driver","name":"predictionSteps","type":"int32","default":4,"unit":"count","classification":"setting","description":"Shared actuator search predictionSteps."},
+    {"key":"motion.driver.sweeps","domain":"motion","group":"driver","name":"sweeps","type":"int32","default":2,"unit":"count","classification":"setting","description":"Shared actuator search sweeps."},
+    {"key":"motion.driver.orientationWeight","domain":"motion","group":"driver","name":"orientationWeight","type":"double","default":0.1,"unit":"ratio","classification":"setting","description":"Shared actuator search orientationWeight."},
+    {"key":"motion.driver.angularVelocityWeight","domain":"motion","group":"driver","name":"angularVelocityWeight","type":"double","default":0.02,"unit":"ratio","classification":"setting","description":"Shared actuator search angularVelocityWeight."},
     {"key":"runtime.traffic.enabled","domain":"runtime","group":"traffic","name":"enabled","type":"bool","default":false,"unit":"bool","classification":"setting","description":"Route traffic arbitration enabled."},
     {"key":"runtime.traffic.intervalSeconds","domain":"runtime","group":"traffic","name":"intervalSeconds","type":"double","default":2.0,"unit":"seconds","classification":"setting","description":"Route traffic arbitration intervalSeconds."},
     {"key":"runtime.traffic.cooldownSeconds","domain":"runtime","group":"traffic","name":"cooldownSeconds","type":"double","default":5.0,"unit":"seconds","classification":"setting","description":"Route traffic arbitration cooldownSeconds."},

@@ -1,13 +1,16 @@
 package fr.vriege.beyondthestar.navigation.models;
 
+import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeMotionDriver;
 import fr.vriege.beyondthestar.internal.NativeMotionMemory;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.function.Consumer;
 
 /** Retained stateless dynamics. Host code still owns collision/contact and applies the returned state.
  * Do not race destruction against another operation. Independent retained handles may step concurrently. */
@@ -43,6 +46,44 @@ public final class MotionModel extends NativeResource {
                 return NativeMotionMemory.readStep(output);
             }
         });
+    }
+
+    /** Fits actuators and integrates one step with this stateless model.
+     * @param state physical observation
+     * @param previous previous controls
+     * @param desiredVelocity controller target
+     * @param deltaTime simulation step in seconds
+     * @param environment world forces
+     * @param config bounded search settings
+     * @return physical prediction; no live body is moved
+     */
+    public MotionDriverResult drive(
+            MotionState state,
+            MotionControl previous,
+            Vec3 desiredVelocity,
+            float deltaTime,
+            MotionEnvironment environment,
+            MotionDriverConfig config) {
+        return withBorrowedHandle(model -> NativeMotionDriver.drive(
+                nativeFunctions(), model, state, previous, desiredVelocity, deltaTime, environment, config));
+    }
+    /** Configures a search for one step.
+     * @param state physical observation
+     * @param previous previous controls
+     * @param desiredVelocity controller target
+     * @param deltaTime simulation step
+     * @param environment world forces
+     * @param configure callback-local settings
+     * @return physical prediction
+     */
+    public MotionDriverResult drive(
+            MotionState state,
+            MotionControl previous,
+            Vec3 desiredVelocity,
+            float deltaTime,
+            MotionEnvironment environment,
+            Consumer<MotionDriverSetup> configure) {
+        return drive(state, previous, desiredVelocity, deltaTime, environment, MotionDriverConfig.configure(configure));
     }
 
     /** Returns the copied native diagnostic name.

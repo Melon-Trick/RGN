@@ -468,3 +468,4 @@ bts_surface_streaming_update
 bts_surface_streaming_update_invoker
 bts_navigation_engine_set_traffic
 bts_navigation_engine_get_traffic
+bts_motion_model_drive

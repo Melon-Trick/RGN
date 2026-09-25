@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.models.GroundVehicleMotionConfig;
 import fr.vriege.beyondthestar.navigation.models.MotionControl;
+import fr.vriege.beyondthestar.navigation.models.MotionDriverConfig;
 import fr.vriege.beyondthestar.navigation.models.MotionEnvironment;
 import fr.vriege.beyondthestar.navigation.models.MotionModel;
 import fr.vriege.beyondthestar.navigation.models.MotionState;
@@ -27,6 +28,37 @@ final class JavaMotionModelTest {
                 var vehicleBuilder = models.groundVehicle(c -> c.mass(1400)
                         .gearRatios(GroundVehicleMotionConfig.defaults().gearRatios()));
                 var flightBuilder = models.sixDof(c -> c.mass(1000).gravityScale(1))) {
+            var driverConfig = MotionDriverConfig.configure(c -> c.horizon(.1f)
+                    .predictionSteps(2)
+                    .sweeps(1)
+                    .orientationWeight(.2)
+                    .angularVelocityWeight(.04));
+            var driverState = MotionState.defaults();
+            var driverControl = new MotionControl(0, 0, 0, 0, 0, 0, 0);
+            for (float speed : new float[] {3, .01f, 0}) {
+                for (int tick = 0; tick < 20; ++tick) {
+                    var result = vehicle.drive(
+                            driverState, driverControl, new Vec3(speed, 0, 0), .02f, environment, driverConfig);
+                    var configuredResult = vehicle.drive(
+                            driverState,
+                            driverControl,
+                            new Vec3(speed, 0, 0),
+                            .02f,
+                            environment,
+                            c -> c.horizon(.1f)
+                                    .predictionSteps(2)
+                                    .sweeps(1)
+                                    .orientationWeight(.2)
+                                    .angularVelocityWeight(.04));
+                    check(result.equals(configuredResult), "driver fluent configuration parity");
+                    check(
+                            result.motion().equals(vehicle.step(driverState, result.control(), environment, .02f)),
+                            "driver must return actual integrated model output");
+                    check(result.modelSteps() > 0 && result.modelSteps() <= 199, "bounded actuator calls");
+                    driverState = result.motion().state();
+                    driverControl = result.control();
+                }
+            }
             check(vehicle.name().equals("ground-vehicle") && flight.name().equals("six-dof"), "model names");
             for (int i = 0; i < 1000; i++) {
                 var first = vehicle.step(state, control, environment, .002f);
@@ -98,6 +130,15 @@ final class JavaMotionModelTest {
                 check(registry.resolve(42).isEmpty() && !registry.unregister(42), "removed id still resolves");
                 var next = retained.step(MotionState.defaults(), control, environment, .5f);
                 check(next.state().position().x() == 1 && calls.get() == 1, "resolved callback lifetime");
+                calls.set(0);
+                var preview = retained.drive(
+                        MotionState.defaults(),
+                        control,
+                        Vec3.ZERO,
+                        .1f,
+                        environment,
+                        c -> c.predictionSteps(1).sweeps(1));
+                check(preview.modelSteps() == calls.get(), "custom driver accounting and retained lifetime");
                 fail.set(true);
                 try {
                     retained.step(MotionState.defaults(), control, environment, .5f);

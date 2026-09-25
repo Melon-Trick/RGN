@@ -1,4 +1,5 @@
 #pragma once
+#include <beyond_the_stars/motion/models/navigation_motion_driver.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 
 #include <functional>
@@ -168,5 +169,50 @@ makeSixDofMotionModel(const std::function<void(SixDofMotionSetup&)>& configure =
     if (!settings.valid())
         return {};
     return std::make_shared<SixDofMotionModel>(settings);
+}
+/// Callback-local actuator search configuration, shared by all native motion models.
+class MotionDriverSetup final {
+public:
+    MotionDriverSetup& horizon(float value) {
+        value_.horizon = value;
+        return *this;
+    }
+    MotionDriverSetup& predictionSteps(int value) {
+        value_.predictionSteps = value;
+        return *this;
+    }
+    MotionDriverSetup& sweeps(int value) {
+        value_.sweeps = value;
+        return *this;
+    }
+    MotionDriverSetup& orientationWeight(double value) {
+        value_.orientationWeight = value;
+        return *this;
+    }
+    MotionDriverSetup& angularVelocityWeight(double value) {
+        value_.angularVelocityWeight = value;
+        return *this;
+    }
+    [[nodiscard]] NavigationMotionDriverSettings settings() const {
+        return value_;
+    }
+
+private:
+    NavigationMotionDriverSettings value_;
+};
+/// Configures a bounded actuator search without a build/link operation.
+inline NavigationMotionDriverResult
+driveMotionModel(const INavigationMotionModel& model,
+                 const NavigationMotionState& state,
+                 NavigationMotionControl previous,
+                 Vec3 desiredVelocity,
+                 float deltaTime,
+                 const NavigationMotionEnvironment& environment = {},
+                 const std::function<void(MotionDriverSetup&)>& configure = {}) {
+    MotionDriverSetup setup;
+    if (configure)
+        configure(setup);
+    return driveMotionModel(
+        model, setup.settings(), environment, state, previous, desiredVelocity, deltaTime);
 }
 } // namespace beyond_the_stars

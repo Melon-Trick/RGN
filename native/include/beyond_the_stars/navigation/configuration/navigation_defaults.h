@@ -11,6 +11,14 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace motion::driver {
+inline constexpr float horizon = BTS_CONFIG_MOTION_DRIVER_HORIZON;
+inline constexpr int predictionSteps = BTS_CONFIG_MOTION_DRIVER_PREDICTION_STEPS;
+inline constexpr int sweeps = BTS_CONFIG_MOTION_DRIVER_SWEEPS;
+inline constexpr double orientationWeight = BTS_CONFIG_MOTION_DRIVER_ORIENTATION_WEIGHT;
+inline constexpr double angularVelocityWeight = BTS_CONFIG_MOTION_DRIVER_ANGULAR_VELOCITY_WEIGHT;
+} // namespace motion::driver
+
 namespace runtime::traffic {
 inline constexpr bool enabled = BTS_CONFIG_RUNTIME_TRAFFIC_ENABLED != 0;
 inline constexpr double intervalSeconds = BTS_CONFIG_RUNTIME_TRAFFIC_INTERVAL_SECONDS;

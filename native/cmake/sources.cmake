@@ -120,6 +120,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/navigation_reservation_recovery.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/navigation_reserved_movement.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/models/navigation_motion_model.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/models/navigation_motion_driver.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/diagnostics/navigation_diagnostics.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/world/navigation_modifier_system.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/agents/navigation_navigator.cpp"

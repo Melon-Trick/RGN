@@ -5,6 +5,7 @@
 #include <beyond_the_stars/ffi/native_registry_helpers.h>
 #include <beyond_the_stars/ffi/retained_host_callback.h>
 #include <beyond_the_stars/motion/models/motion_model_validation.h>
+#include <beyond_the_stars/motion/models/navigation_motion_driver.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/plugin_api.h>
 
@@ -142,6 +143,44 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_step(const BtsMotionModel* 
         const auto result = model->value->step(s, c, e, deltaTime);
         motion_detail::requireValidMotionStep(result);
         *output = plugin_detail::convert(result);
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_drive(const BtsMotionModel* model,
+                                                           const BtsMotionDriverSettings* settings,
+                                                           const BtsMotionEnvironment* environment,
+                                                           const BtsMotionState* state,
+                                                           const BtsMotionControl* previous,
+                                                           const BtsVec3* desired,
+                                                           float deltaTime,
+                                                           BtsMotionDriverResult* output) {
+    if (!model || !model->value || !validStructure(state, sizeof(*state))
+        || !validStructure(previous, sizeof(*previous))
+        || !validStructure(environment, sizeof(*environment))
+        || !validStructure(output, sizeof(*output)) || !desired || environment->grounded > 1
+        || (settings && !validStructure(settings, sizeof(*settings))))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid motion driver descriptor");
+    NavigationMotionDriverSettings config;
+    if (settings)
+        config = {settings->horizon,
+                  settings->prediction_steps,
+                  settings->sweeps,
+                  settings->orientation_weight,
+                  settings->angular_velocity_weight};
+    const auto s = plugin_detail::convert(*state);
+    const auto c = plugin_detail::convert(*previous);
+    const auto e = plugin_detail::convert(*environment);
+    const auto v = convert(*desired);
+    if (!config.valid() || !motion_detail::validMotionRequest(s, c, e, deltaTime) || !v.finite())
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid motion driver request");
+    return protect([&]() -> BtsNavigationStatus {
+        const auto result = driveMotionModel(*model->value, config, e, s, c, v, deltaTime);
+        const BtsMotionDriverResult encoded{sizeof(BtsMotionDriverResult),
+                                            1,
+                                            plugin_detail::convert(result.motion),
+                                            plugin_detail::convert(result.control),
+                                            result.modelSteps};
+        *output = encoded;
         return BTS_NAVIGATION_SUCCESS;
     });
 }

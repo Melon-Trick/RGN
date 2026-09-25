@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 91,
+    BTS_NATIVE_ABI_VERSION_MINOR = 92,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -220,6 +220,38 @@ typedef struct BtsSixDofMotionSettings {
 /** Null built-in settings select native defaults. Custom models are stateless retained objects.
  * Registry removal leaves resolved handles usable. No integration is performed by registration.
  * Step validates inputs and publishes output only on SUCCESS; caller initializes its header. */
+/** ABI 1.92: bounded stateless actuator fitting. No contact or reservation certificate. */
+typedef struct BtsMotionDriverSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    float horizon;
+    int32_t prediction_steps;
+    int32_t sweeps;
+    double orientation_weight;
+    double angular_velocity_weight;
+} BtsMotionDriverSettings;
+#define BTS_MOTION_DRIVER_SETTINGS_INIT {sizeof(BtsMotionDriverSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_MOTION_DRIVER_HORIZON, BTS_CONFIG_MOTION_DRIVER_PREDICTION_STEPS, BTS_CONFIG_MOTION_DRIVER_SWEEPS, BTS_CONFIG_MOTION_DRIVER_ORIENTATION_WEIGHT, BTS_CONFIG_MOTION_DRIVER_ANGULAR_VELOCITY_WEIGHT}
+typedef struct BtsMotionDriverResult {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsMotionStep motion;
+    BtsMotionControl control;
+    uint64_t model_steps;
+} BtsMotionDriverResult;
+static inline BtsMotionDriverResult
+bts_motion_driver_result_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
+    BtsMotionDriverResult result;
+    memset(&result, 0, sizeof(result));
+    result.struct_size = sizeof(result);
+    result.struct_version = BTS_NATIVE_STRUCT_VERSION_1;
+    return result;
+}
+#define BTS_MOTION_DRIVER_RESULT_INIT bts_motion_driver_result_init()
+/** Settings may be null for defaults. Output is unchanged on failure. Models must be stateless. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_drive(
+    const BtsMotionModel*, const BtsMotionDriverSettings*, const BtsMotionEnvironment*,
+    const BtsMotionState*, const BtsMotionControl*, const BtsVec3*, float, BtsMotionDriverResult*);
+
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_ground_vehicle(const BtsGroundVehicleMotionSettings*, BtsMotionModel**);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_six_dof(const BtsSixDofMotionSettings*, BtsMotionModel**);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_model_custom(const BtsMotionModelSettings*, BtsMotionModel**);
@@ -5827,6 +5859,8 @@ typedef struct BtsNativeApi {
         BtsReservationRecoveryBuffer*, BtsTrafficInfo*);
     BtsNavigationStatus(BTS_NATIVE_CALL* movement_snapshot)(const BtsMovementController*, BtsMovementController**);
     BtsNavigationStatus(BTS_NATIVE_CALL* movement_set_motion_plan)(BtsMovementController*, const BtsMotionPlan*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_model_drive)(const BtsMotionModel*, const BtsMotionDriverSettings*,
+        const BtsMotionEnvironment*, const BtsMotionState*, const BtsMotionControl*, const BtsVec3*, float, BtsMotionDriverResult*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

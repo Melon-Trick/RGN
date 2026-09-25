@@ -22,7 +22,7 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.91. */
+/** Strongly typed downcalls for ABI 1.92. */
 public final class NativeFunctions {
     private final MethodHandle engineAgentCreateConfigured;
 
@@ -1597,7 +1597,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 91;
+    private static final int REQUIRED_ABI_MINOR = 92;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1629,6 +1629,7 @@ public final class NativeFunctions {
     private final MethodHandle motionModelCustom;
     private final MethodHandle motionModelDestroy;
     private final MethodHandle motionModelStep;
+    private final MethodHandle motionModelDrive;
     private final MethodHandle motionModelRegistryCreate;
     private final MethodHandle motionModelRegistryDestroy;
     private final MethodHandle motionModelRegistryRegister;
@@ -2574,6 +2575,11 @@ public final class NativeFunctions {
         motionModelSixDof = bind(linker, dispatch, NativeAbi.Api.MOTION_MODEL_SIX_DOF, ofInt(ADDRESS, ADDRESS));
         motionModelCustom = bind(linker, dispatch, NativeAbi.Api.MOTION_MODEL_CUSTOM, ofInt(ADDRESS, ADDRESS));
         motionModelDestroy = bind(linker, dispatch, NativeAbi.Api.MOTION_MODEL_DESTROY, ofVoid(ADDRESS));
+        motionModelDrive = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MOTION_MODEL_DRIVE,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
         motionModelStep = bind(
                 linker,
                 dispatch,
@@ -3420,6 +3426,21 @@ public final class NativeFunctions {
 
     public void motionModelDestroy(MemorySegment a0) {
         voidCall(motionModelDestroy, a0);
+    }
+
+    public void motionModelDrive(
+            MemorySegment model,
+            MemorySegment config,
+            MemorySegment environment,
+            MemorySegment state,
+            MemorySegment previous,
+            MemorySegment desired,
+            float dt,
+            MemorySegment result) {
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(motionModelDrive, model, config, environment, state, previous, desired, dt, result));
+            return null;
+        });
     }
 
     public void motionModelStep(

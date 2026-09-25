@@ -1366,6 +1366,17 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsGroundVehicleMotionSettings, redline_engine_speed);
         BTS_EMIT_OFFSET(BtsGroundVehicleMotionSettings, gear_ratios);
         BTS_EMIT_OFFSET(BtsGroundVehicleMotionSettings, gear_count);
+        BTS_EMIT_OFFSET(BtsNativeApi, motion_model_drive);
+        BTS_EMIT_SIZE(BtsMotionDriverSettings);
+        BTS_EMIT_OFFSET(BtsMotionDriverSettings, horizon);
+        BTS_EMIT_OFFSET(BtsMotionDriverSettings, prediction_steps);
+        BTS_EMIT_OFFSET(BtsMotionDriverSettings, sweeps);
+        BTS_EMIT_OFFSET(BtsMotionDriverSettings, orientation_weight);
+        BTS_EMIT_OFFSET(BtsMotionDriverSettings, angular_velocity_weight);
+        BTS_EMIT_SIZE(BtsMotionDriverResult);
+        BTS_EMIT_OFFSET(BtsMotionDriverResult, motion);
+        BTS_EMIT_OFFSET(BtsMotionDriverResult, control);
+        BTS_EMIT_OFFSET(BtsMotionDriverResult, model_steps);
         BTS_EMIT_SIZE(BtsSixDofMotionSettings);
         BTS_EMIT_OFFSET(BtsSixDofMotionSettings, mass);
         BTS_EMIT_OFFSET(BtsSixDofMotionSettings, inertia);

@@ -174,6 +174,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.motion_model_six_dof = &bts_motion_model_six_dof;
     api.motion_model_custom = &bts_motion_model_custom;
     api.motion_model_destroy = &bts_motion_model_destroy;
+    api.motion_model_drive = &bts_motion_model_drive;
     api.motion_model_step = &bts_motion_model_step;
     api.motion_model_registry_create = &bts_motion_model_registry_create;
     api.motion_model_registry_destroy = &bts_motion_model_registry_destroy;

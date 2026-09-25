@@ -4,6 +4,11 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 
 | Key | Type | Default | Range | Unit | Class | Description |
 |---|---:|---:|---:|---|---|---|
+| `motion.driver.horizon` | float | `0.25` | - | seconds | setting | Shared actuator search horizon. |
+| `motion.driver.predictionSteps` | int32 | `4` | - | count | setting | Shared actuator search predictionSteps. |
+| `motion.driver.sweeps` | int32 | `2` | - | count | setting | Shared actuator search sweeps. |
+| `motion.driver.orientationWeight` | double | `0.1` | - | ratio | setting | Shared actuator search orientationWeight. |
+| `motion.driver.angularVelocityWeight` | double | `0.02` | - | ratio | setting | Shared actuator search angularVelocityWeight. |
 | `runtime.traffic.enabled` | bool | `False` | - | bool | setting | Route traffic arbitration enabled. |
 | `runtime.traffic.intervalSeconds` | double | `2.0` | - | seconds | setting | Route traffic arbitration intervalSeconds. |
 | `runtime.traffic.cooldownSeconds` | double | `5.0` | - | seconds | setting | Route traffic arbitration cooldownSeconds. |

@@ -1,7 +1,9 @@
 #include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
 #include <beyond_the_stars/motion/models/motion_model_setup.h>
+#include <beyond_the_stars/motion/models/navigation_motion_driver.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
 #include <atomic>
 #include <cstddef>
@@ -70,6 +72,68 @@ int32_t BTS_NATIVE_CALL step(void* value,
         throw std::runtime_error("host failure");
     return BTS_NAVIGATION_SUCCESS;
 }
+void driverParity() {
+    GroundVehicleMotionModel native;
+    BtsMotionModel* model{};
+    check(bts_motion_model_ground_vehicle(nullptr, &model) == BTS_NAVIGATION_SUCCESS,
+          "driver model");
+    NavigationMotionState state;
+    NavigationMotionControl control;
+    NavigationMotionEnvironment environment;
+    BtsMotionDriverSettings config = BTS_MOTION_DRIVER_SETTINGS_INIT;
+    const auto settings = MotionDriverSetup{}
+                              .horizon(.1F)
+                              .predictionSteps(2)
+                              .sweeps(1)
+                              .orientationWeight(.2)
+                              .angularVelocityWeight(.04)
+                              .settings();
+    config.horizon = settings.horizon;
+    config.prediction_steps = settings.predictionSteps;
+    config.sweeps = settings.sweeps;
+    config.orientation_weight = settings.orientationWeight;
+    config.angular_velocity_weight = settings.angularVelocityWeight;
+    for (const float speed : {3.F, .01F, 0.F}) {
+        for (int tick = 0; tick < 20; ++tick) {
+            const Vec3 desired{speed, 0, 0};
+            const auto expected =
+                driveMotionModel(native, settings, environment, state, control, desired, .02F);
+            auto s = plugin_detail::convert(state);
+            auto c = plugin_detail::convert(control);
+            auto e = plugin_detail::convert(environment);
+            BtsVec3 velocity{speed, 0, 0};
+            BtsMotionDriverResult result = BTS_MOTION_DRIVER_RESULT_INIT;
+            check(bts_motion_model_drive(model, &config, &e, &s, &c, &velocity, .02F, &result)
+                      == BTS_NAVIGATION_SUCCESS,
+                  "C driver call");
+            check(equal(result.motion, plugin_detail::convert(expected.motion))
+                      && result.control.throttle == expected.control.throttle
+                      && result.control.brake == expected.control.brake
+                      && result.model_steps == expected.modelSteps,
+                  "C++/C exact driver parity");
+            check(expected.modelSteps
+                      <= (std::size_t{2}
+                          + std::size_t{7} * 9U * static_cast<std::size_t>(settings.sweeps))
+                                 * (static_cast<std::size_t>(settings.predictionSteps) + 1U)
+                             + 1U,
+                  "driver model calls must remain bounded");
+            check(equal(result.motion,
+                        plugin_detail::convert(
+                            native.step(state, expected.control, environment, .02F))),
+                  "driver result must come from actual model integration");
+            result.model_steps = 42;
+            auto invalid = config;
+            invalid.sweeps = 0;
+            check(bts_motion_model_drive(model, &invalid, &e, &s, &c, &velocity, .02F, &result)
+                          == BTS_NAVIGATION_INVALID_ARGUMENT
+                      && result.model_steps == 42,
+                  "invalid driver must preserve output");
+            state = expected.motion.state;
+            control = expected.control;
+        }
+    }
+    bts_motion_model_destroy(model);
+}
 void ownershipAndFailures() {
     Host host;
     BtsMotionModelSettings settings{
@@ -124,6 +188,14 @@ void ownershipAndFailures() {
                   == BTS_NAVIGATION_INTERNAL_ERROR,
               "invalid callback is an explicit failure");
         check(equal(previous, output), "failure preserves output");
+        BtsMotionDriverResult driven = BTS_MOTION_DRIVER_RESULT_INIT;
+        driven.model_steps = 42;
+        BtsVec3 desired{};
+        check(bts_motion_model_drive(
+                  resolved, nullptr, &environment, &state, &control, &desired, .1F, &driven)
+                      == BTS_NAVIGATION_INTERNAL_ERROR
+                  && driven.model_steps == 42,
+              "driver failure preserves output, including callback failures");
     }
     host.failure = 0;
     const int calls = host.calls;
@@ -262,6 +334,7 @@ int main(int argc, char** argv) {
         check(csv.good(), "open CSV");
         csv << "model,seconds,x,y,z,speed\n";
         ownershipAndFailures();
+        driverParity();
         builtinParity(csv);
         settingsOwnership();
         std::cout << "Motion model ABI, ownership, failures and native parity passed\n";

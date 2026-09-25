@@ -151,6 +151,9 @@ def _audit(source) -> dict:
             "NavigationReplanSettings": ("ReplanConfig", "ReplanSetup", "ReplanSettings"),
         }, {}),
         ("motion/avoidance/avoidance_settings.h", "avoidance", SETTINGS, {"radius": "shape"}),
+        ("motion/models/navigation_motion_driver.h", "models", {
+            "NavigationMotionDriverSettings": ("MotionDriverConfig", "MotionDriverSetup", "MotionDriverSettings"),
+        }, {}),
         ("motion/models/navigation_motion_model.h", "models", {
             "GroundVehicleMotionSettings": ("GroundVehicleMotionConfig", "GroundVehicleMotionSetup", "GroundVehicleMotionSettings"),
             "SixDofMotionSettings": ("SixDofMotionConfig", "SixDofMotionSetup", "SixDofMotionSettings"),
