@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 97,
+    BTS_NATIVE_ABI_VERSION_MINOR = 98,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4860,6 +4860,13 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_custom(
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_create(
     const BtsMotionPlanActionInfo* action, const BtsVec3* guide, uint64_t maximum_guide_points,
     BtsActionTrajectory** output, float* duration);
+/** ABI 1.98: reserved action tick. On reservation refusal only conflict is written;
+ * state and next_elapsed remain untouched. Does not mutate playback or action lifecycle. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_reserved_step(
+    const BtsActionTrajectory*, float elapsed, const BtsReservations*, uint64_t revision,
+    uint64_t identity, float radius, const BtsVec3* offset, const BtsMovementState* observed,
+    float dt, BtsMovementState* state, float* next_elapsed, BtsReservationConflict* conflict);
+
 /** ABI 1.97: pure action playback and bounded fixed-tick preview.
  * Schedule capacity must be at least maximum_steps + 2 before any host sample is called.
  * Zero goal dwell composes a moving endpoint; positive dwell requires a resting endpoint.
@@ -6140,6 +6147,11 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
         BtsMovementState*,
         uint64_t*,
         uint32_t*);
+    /* ABI 1.98 tail. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* action_trajectory_reserved_step)(
+        const BtsActionTrajectory*, float, const BtsReservations*, uint64_t, uint64_t,
+        float, const BtsVec3*, const BtsMovementState*, float,
+        BtsMovementState*, float*, BtsReservationConflict*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

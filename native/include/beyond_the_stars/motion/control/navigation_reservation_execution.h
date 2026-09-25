@@ -13,7 +13,9 @@ namespace beyond_the_stars {
 /// it refuses commands outside the reserved tube rather than teleporting or changing speed.
 /// Stationary waits covering the entire update are executed without advancing the controller.
 /// A body with nonzero velocity/acceleration must have a compatible braking schedule; the gate
-/// never forces it to rest. Retiming, actions and observation-only agents remain unsupported.
+/// never forces it to rest. Retiming and observation-only agents remain unsupported.
+/// Continuous controllers and pure action proposals use their respective execution functions;
+/// sharing this binding does not compose their phases into an Engine action route.
 /// One table/identity may bind to only one agent per service. The host must preserve that
 /// uniqueness across different engines/services too. Serialize table publication with updates
 /// and application of commands; a later concurrent replacement cannot revoke a returned command.

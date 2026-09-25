@@ -1,6 +1,8 @@
 package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationStatus;
 import fr.vriege.beyondthestar.navigation.engine.NavigationTransitionMotion;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
@@ -95,6 +97,26 @@ final class JavaActionTrajectoryTest {
             check(curve.durationSeconds() == 2, "native duration");
             check(curve.sample(1).position().equals(new Vec3(2, 0, 1)), "native apex");
             check(curve.sample(2).velocity().equals(new Vec3(2, 0, -2)), "pre-contact velocity");
+            try (var table = sdk.reservations(s -> s.maximumPoints(16))) {
+                var schedule = curve.schedule(0, s -> s.start(10).step(.25F));
+                table.advance(1, 10);
+                check(
+                        table.reserve(1, 1, .3F, schedule.points()).status() == ReservationStatus.SUCCESS,
+                        "reserved action publication");
+                var execution = ReservationExecution.of(table, 1, 1).body(.2F, Vec3.ZERO);
+                var refusal = curve.advanceReserved(0, MovementState.stationaryAt(new Vec3(9, 0, 0)), .25F, execution);
+                check(
+                        refusal.step().isEmpty() && refusal.reservation().status() == ReservationStatus.CONFLICT,
+                        "deviation does not publish an executable tick");
+                var accepted = curve.advanceReserved(0, curve.sample(0), .25F, execution);
+                check(
+                        accepted.step()
+                                .orElseThrow()
+                                .state()
+                                .position()
+                                .equals(curve.sample(.25F).position()),
+                        "reserved native proposal matches forecast after refusal");
+            }
             boolean refused = false;
             try {
                 curve.sample(Float.NaN);

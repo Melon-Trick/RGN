@@ -504,6 +504,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.action_trajectory_destroy = &bts_action_trajectory_destroy;
     api.action_trajectory_sample = &bts_action_trajectory_sample;
     api.action_trajectory_custom = &bts_action_trajectory_custom;
+    api.action_trajectory_reserved_step = &bts_action_trajectory_reserved_step;
     api.action_trajectory_advance = &bts_action_trajectory_advance;
     api.action_trajectory_schedule = &bts_action_trajectory_schedule;
 

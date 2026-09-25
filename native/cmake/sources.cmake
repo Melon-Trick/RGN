@@ -124,6 +124,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/movement_prediction.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/navigation_motion_schedule.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/actions/navigation_action_schedule.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/actions/navigation_reserved_action.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/navigation_driven_motion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/navigation_driven_schedule.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/navigation_reserved_driven_movement.cpp"

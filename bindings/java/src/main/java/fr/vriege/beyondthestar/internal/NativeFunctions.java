@@ -1622,7 +1622,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 97;
+    private static final int REQUIRED_ABI_MINOR = 98;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1665,6 +1665,7 @@ public final class NativeFunctions {
     private final MethodHandle engineDrivenStep;
     private final MethodHandle engineDrivenSchedule;
     private final MethodHandle actionTrajectoryCreate, actionTrajectoryDestroy, actionTrajectorySample;
+    private final MethodHandle actionTrajectoryReservedStep;
     private final MethodHandle actionTrajectoryCustom, actionTrajectoryAdvance, actionTrajectorySchedule;
     private final MethodHandle drivenRecover;
     private final MethodHandle motionModelDrive;
@@ -2670,6 +2671,23 @@ public final class NativeFunctions {
                 bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_SAMPLE, ofInt(ADDRESS, JAVA_FLOAT, ADDRESS));
         actionTrajectoryCustom =
                 bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_CUSTOM, ofInt(ADDRESS, ADDRESS));
+        actionTrajectoryReservedStep = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ACTION_TRAJECTORY_RESERVED_STEP,
+                ofInt(
+                        ADDRESS,
+                        JAVA_FLOAT,
+                        ADDRESS,
+                        JAVA_LONG,
+                        JAVA_LONG,
+                        JAVA_FLOAT,
+                        ADDRESS,
+                        ADDRESS,
+                        JAVA_FLOAT,
+                        ADDRESS,
+                        ADDRESS,
+                        ADDRESS));
         actionTrajectoryAdvance = bind(
                 linker,
                 dispatch,
@@ -3568,6 +3586,38 @@ public final class NativeFunctions {
             MemorySegment movement) {
         NativeCallbackOwner.invoke(() -> {
             check(intCall(engineDrivenStep, engine, agent, input, dt, frame, movement));
+            return null;
+        });
+    }
+
+    public void actionTrajectoryReservedStep(
+            MemorySegment curve,
+            float elapsed,
+            MemorySegment table,
+            long revision,
+            long identity,
+            float radius,
+            MemorySegment offset,
+            MemorySegment observed,
+            float dt,
+            MemorySegment state,
+            MemorySegment next,
+            MemorySegment conflict) {
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(
+                    actionTrajectoryReservedStep,
+                    curve,
+                    elapsed,
+                    table,
+                    revision,
+                    identity,
+                    radius,
+                    offset,
+                    observed,
+                    dt,
+                    state,
+                    next,
+                    conflict));
             return null;
         });
     }

@@ -1,10 +1,14 @@
 #include <beyond_the_stars/ffi/native_action_trajectory_handle.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/ffi/native_api_action_shared.h>
+#include <beyond_the_stars/ffi/native_api_coordination_internal.h> // IWYU pragma: keep (opaque reservation handle)
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/ffi/native_api_schedule_shared.h>
 #include <beyond_the_stars/motion/actions/navigation_action_schedule.h>
 #include <beyond_the_stars/motion/actions/navigation_action_trajectory.h>
+#include <beyond_the_stars/motion/actions/navigation_reserved_action.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 
 #include <limits>
 #include <memory>
@@ -106,6 +110,46 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_sample(
         if (!state)
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "action time outside trajectory");
         copyMovementState(*state, *output);
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_action_trajectory_reserved_step(const BtsActionTrajectory* trajectory,
+                                    float elapsed,
+                                    const BtsReservations* table,
+                                    uint64_t revision,
+                                    uint64_t identity,
+                                    float radius,
+                                    const BtsVec3* offset,
+                                    const BtsMovementState* observed,
+                                    float dt,
+                                    BtsMovementState* state,
+                                    float* nextElapsed,
+                                    BtsReservationConflict* conflict) {
+    if (!trajectory || !trajectory->value || !table || !table->value || !offset
+        || !validStructure(observed, sizeof(*observed)) || !validStructure(state, sizeof(*state))
+        || !nextElapsed || !validStructure(conflict, sizeof(*conflict)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid reserved action input");
+    return protect([&]() -> BtsNavigationStatus {
+        const auto result = executeReservedAction(*trajectory->value,
+                                                  elapsed,
+                                                  NavigationReservationExecution{}
+                                                      .source(table->value)
+                                                      .owner(revision, identity)
+                                                      .body(radius, convert(*offset)),
+                                                  convertMovementState(*observed),
+                                                  dt);
+        *conflict = {sizeof(BtsReservationConflict),
+                     1,
+                     static_cast<uint32_t>(result.reservation.status),
+                     0,
+                     result.reservation.otherAgent,
+                     result.reservation.seconds};
+        if (result.step) {
+            copyMovementState(result.step->state, *state);
+            *nextElapsed = result.step->elapsedSeconds;
+        }
         return BTS_NAVIGATION_SUCCESS;
     });
 }

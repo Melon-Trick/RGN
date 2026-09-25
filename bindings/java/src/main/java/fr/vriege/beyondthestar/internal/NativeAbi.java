@@ -1680,7 +1680,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3896;
+        public static final int NATIVE_API = 3904;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -2008,6 +2008,7 @@ public final class NativeAbi {
     public static final class Api {
         public static final long ACTION_TRAJECTORY_CUSTOM = 3872;
         public static final long ACTION_TRAJECTORY_ADVANCE = 3880;
+        public static final long ACTION_TRAJECTORY_RESERVED_STEP = 3896;
         public static final long ACTION_TRAJECTORY_SCHEDULE = 3888;
         public static final long DRIVEN_RECOVER = 3784;
         public static final long ENGINE_MODEL_RECOVER_RESERVATIONS = 3792;
@@ -4962,6 +4963,7 @@ public final class NativeAbi {
                 entry("BtsNativeApi.action_trajectory_destroy", Api.ACTION_TRAJECTORY_DESTROY),
                 entry("BtsNativeApi.action_trajectory_sample", Api.ACTION_TRAJECTORY_SAMPLE),
                 entry("BtsNativeApi.action_trajectory_custom", Api.ACTION_TRAJECTORY_CUSTOM),
+                entry("BtsNativeApi.action_trajectory_reserved_step", Api.ACTION_TRAJECTORY_RESERVED_STEP),
                 entry("BtsNativeApi.action_trajectory_advance", Api.ACTION_TRAJECTORY_ADVANCE),
                 entry("BtsNativeApi.action_trajectory_schedule", Api.ACTION_TRAJECTORY_SCHEDULE),
                 entry("BtsActionTrajectoryCallbacks.size", ActionTrajectoryCallbacks.SIZE),

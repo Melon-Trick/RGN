@@ -3,9 +3,9 @@ package fr.vriege.beyondthestar.navigation.coordination;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import java.util.Objects;
 
-/** Engine execution gate; advance the table clock before updating participating agents.
- * It checks the ordinary controller's full linear step without changing acceleration/jerk.
- * It does not retime routes, execute actions, or physically stop a body after rejection.
+/** Shared reservation binding; advance the table clock before each simulation frame.
+ * Controller and action-trajectory executors check their full linear tick against this binding.
+ * It does not retime routes, compose action phases, or physically stop a body after rejection.
  * @param table retained native reservation table
  * @param revision authoritative world generation
  * @param identity reservation owner

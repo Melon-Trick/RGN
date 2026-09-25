@@ -1,5 +1,7 @@
 #include <beyond_the_stars/motion/actions/navigation_action_schedule.h>
 #include <beyond_the_stars/motion/actions/navigation_action_trajectory.h>
+#include <beyond_the_stars/motion/actions/navigation_reserved_action.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
@@ -13,6 +15,7 @@
 #include <future>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <stdexcept>
 #include <vector>
 using namespace beyond_the_stars;
@@ -145,6 +148,52 @@ void schedules() {
     require(!NavigationReservationRecoverySettings{}.hold(0).valid(),
             "group recovery still requires occupied goals");
 }
+void reservedPlayback() {
+    const auto arc = makeActionTrajectory({}, {4, 0, 0}, 0, [](auto& p) {
+        p.motion(NavigationTransitionMotion::ballistic)
+            .durationSeconds(2)
+            .gravity({0, 0, -2})
+            .entryDirection(Vec3{2, 0, 2}.normalized())
+            .maximumSpeed(3);
+    });
+    require(!!arc, "reserved ballistic curve");
+    auto table = std::make_shared<NavigationReservations>();
+    require(table->advance(1, 10) == ReservationStatus::success, "action clock");
+    const Vec3 offset{0, 0, 1};
+    const auto schedule = buildActionSchedule(
+        *arc, 0, NavigationMotionScheduleSettings{}.start(10).step(.25F).hold(0).offset(offset));
+    require(schedule.status == PathStatus::success
+                && table->reserve(1, 1, .3F, schedule.points).status == ReservationStatus::success,
+            "action admitted");
+    auto execution = NavigationReservationExecution{}.source(table).owner(1, 1).body(.2F, offset);
+    float elapsed = 0;
+    auto observed = *arc->sample(0);
+    require(!executeReservedAction(*arc, 0, execution, observed, 1).step,
+            "a long tick cannot skip a curved reserved interval");
+    for (std::size_t i = 1; i < schedule.points.size(); ++i) {
+        require(table->advance(1, schedule.points[i - 1].seconds) == ReservationStatus::success,
+                "advance absolute action clock");
+        auto deviated = observed;
+        deviated.position.y += 2;
+        const auto refused = executeReservedAction(*arc, elapsed, execution, deviated, .25F);
+        require(!refused.step && refused.reservation.status == ReservationStatus::conflict,
+                "observed deviation publishes no executable action tick");
+        const auto allowed = executeReservedAction(*arc, elapsed, execution, observed, .25F);
+        require(allowed.step && allowed.reservation.status == ReservationStatus::success,
+                "refusal leaves original tick usable");
+        require(allowed.step->state.position + offset == schedule.points[i].position,
+                "reserved execution is identical to forecast");
+        elapsed = allowed.step->elapsedSeconds;
+        observed = allowed.step->state;
+    }
+    require(elapsed == arc->duration() && observed.velocity.z < 0,
+            "reserved playback preserves landing momentum");
+    require(!executeReservedAction(*arc, elapsed, execution, observed, .25F).step,
+            "completed trajectory requires explicit contact/continuation");
+    const auto stale = executeReservedAction(*arc, 0, execution.owner(2, 1), observed, .25F);
+    require(!stale.step && stale.reservation.status == ReservationStatus::stale,
+            "stale reservation cannot execute action");
+}
 void contracts() {
     const auto arc = makeActionTrajectory({}, {4, 0, 0}, 0, [](auto& p) {
         p.motion(NavigationTransitionMotion::ballistic)
@@ -225,6 +274,35 @@ void abi() {
     require(bts_action_trajectory_sample(curve, 2, &out) == BTS_NAVIGATION_INVALID_ARGUMENT
                 && out.position.x == .5F,
             "ABI invalid sample leaves output");
+    BtsReservationSettings settings = BTS_RESERVATION_SETTINGS_INIT;
+    BtsReservations* table = nullptr;
+    std::uint32_t status = 99;
+    BtsReservationConflict conflict = BTS_RESERVATION_CONFLICT_INIT;
+    const BtsTimedPoint points[] = {{{0, 0, 0}, 0, 0}, {{1, 0, 0}, 0, 1}};
+    require(bts_navigation_reservations_create(&settings, &table) == BTS_NAVIGATION_SUCCESS
+                && bts_navigation_reservations_advance(table, 1, 0, &status)
+                       == BTS_NAVIGATION_SUCCESS
+                && bts_navigation_reservations_reserve(table, 1, 1, .2F, points, 2, &conflict)
+                       == BTS_NAVIGATION_SUCCESS,
+            "ABI reservation table");
+    BtsMovementState observed = BTS_MOVEMENT_STATE_INIT;
+    observed.position.x = 10;
+    const BtsVec3 offset{};
+    float elapsed = 17;
+    require(bts_action_trajectory_reserved_step(
+                curve, 0, table, 1, 1, .1F, &offset, &observed, .5F, &out, &elapsed, &conflict)
+                    == BTS_NAVIGATION_SUCCESS
+                && conflict.status == static_cast<std::uint32_t>(ReservationStatus::conflict)
+                && out.position.x == .5F && elapsed == 17,
+            "ABI rejected action preserves all proposal outputs");
+    observed.position.x = 0;
+    require(bts_action_trajectory_reserved_step(
+                curve, 0, table, 1, 1, .1F, &offset, &observed, .5F, &out, &elapsed, &conflict)
+                    == BTS_NAVIGATION_SUCCESS
+                && conflict.status == static_cast<std::uint32_t>(ReservationStatus::success)
+                && out.position.x == .5F && elapsed == .5F,
+            "ABI accepted action publishes proposal after refusal");
+    bts_navigation_reservations_destroy(table);
     bts_action_trajectory_destroy(curve);
     action.motion = 999;
     require(bts_action_trajectory_create(&action, guide, 2, &curve, &duration)
@@ -243,6 +321,7 @@ int main() {
     try {
         contracts();
         schedules();
+        reservedPlayback();
         callbacks();
         abi();
     } catch (const std::exception& e) {

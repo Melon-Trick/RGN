@@ -6,13 +6,18 @@ import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeMotionSchedules;
+import fr.vriege.beyondthestar.internal.NativeReservation;
 import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleSetup;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationStatus;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /** Immutable native action curve; sampling never triggers a live action or certifies collision/contact. */
@@ -58,6 +63,50 @@ public final class ActionTrajectory extends NativeResource {
                 nativeFunctions().actionTrajectoryAdvance(value, elapsedSeconds, deltaTime, out, next);
                 float seconds = next.get(JAVA_FLOAT, 0);
                 return new ActionStep(NativeMotionSchedules.readState(out), seconds, seconds == duration);
+            }
+        });
+    }
+
+    /** Checks a proposed action tick against its reservation from the actual observed pose.
+     * Refusal leaves the caller's local clock unchanged; airborne recovery remains the host's duty.
+     * @param elapsedSeconds local playback clock
+     * @param observed actual body state
+     * @param deltaTime simulation tick
+     * @param execution enclosing sphere and reservation binding
+     * @return admitted proposal, or a refusal with no step */
+    public ReservedActionStep advanceReserved(
+            float elapsedSeconds, MovementState observed, float deltaTime, ReservationExecution execution) {
+        return NativeResource.borrowAll(nativeFunctions(), List.of(this, execution.table()), handles -> {
+            try (var arena = Arena.ofConfined()) {
+                var input = NativeMemory.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+                NativeMemory.writeMovementState(input, observed);
+                var offset = arena.allocate(NativeAbi.Size.VEC3, 4);
+                NativeMemory.writeVec3(offset, 0, execution.centerOffset());
+                var output = NativeMemory.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
+                var next = arena.allocate(JAVA_FLOAT);
+                var conflict = NativeMemory.structure(arena, NativeAbi.ReservationConflict.SIZE);
+                nativeFunctions()
+                        .actionTrajectoryReservedStep(
+                                handles.get(0),
+                                elapsedSeconds,
+                                handles.get(1),
+                                execution.revision(),
+                                execution.identity(),
+                                execution.radius(),
+                                offset,
+                                input,
+                                deltaTime,
+                                output,
+                                next,
+                                conflict);
+                var result = NativeReservation.readConflict(conflict);
+                var step = result.status() == ReservationStatus.SUCCESS
+                        ? Optional.of(new ActionStep(
+                                NativeMotionSchedules.readState(output),
+                                next.get(JAVA_FLOAT, 0),
+                                next.get(JAVA_FLOAT, 0) == duration))
+                        : Optional.<ActionStep>empty();
+                return new ReservedActionStep(result, step);
             }
         });
     }
