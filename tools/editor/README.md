@@ -557,3 +557,10 @@ mode couvre les segments cinématiques continus Ground et Volume ; les actions
 ne sont pas encore admises ; les modèles dynamiques utilisent leurs horaires physiques. [Contrat C++/C/Java](../../docs/traffic_routing.md).
 
 [Prévision et exécution physique réservée](../../docs/driven_motion.md) : contrat partagé C++/C/Java, état complet, parking explicite et reprise atomique.
+
+
+Le pas des courbes d’action utilise désormais `advanceActionTrajectory`, partagé
+avec la prévision C++/C/Java (ABI 1.97). La reprise d’une courbe garde son horloge
+locale ; la réception n’est pas inventée par la prévision. Cela ne lève pas encore
+le refus des routes à actions dans les réservations de groupes Studio.
+[Contrat et composition](../../docs/action_trajectories.md).

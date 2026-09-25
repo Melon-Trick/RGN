@@ -1979,3 +1979,15 @@ jscpd conserve trois clones d’imports Java préexistants. Suite : composition 
 actions réservées, puis adaptateurs fins, formations/CBS et GPU ; aucun ticket clos.
 [Contrat](docs/action_trajectories.md),
 [preuves](test/benchmarks/reports/action-callbacks-20260925/README.md).
+
+
+Lot PLAN-001 ABI 1.97 : prévision d’actions isolées et pas de lecture partagés
+C++/C/Java/Studio, reprise depuis le temps local, contrôles de quota avant callback
+et aucun arrêt final inventé. Les horaires continus peuvent omettre leur attente
+pour être composés ; la récupération de groupes conserve une attente positive.
+9 contrats ciblés + Java/publication, 8 consommateurs dont corpus Recast, 3 minimaux
+et 14 unités clang-tidy passent. Les quatre replays échelle/parkour aller-retour
+gardent durées et actions ; deux comparaisons historiques contrôlées passent.
+483 fonctions / 46 familles contrôlées. Suite : composer marche/action/contact et
+leur reprise réservée dans Engine/Studio ; les autres intégrations PLAN-001 restent
+ouvertes. [Preuves](test/benchmarks/reports/action-schedules-20260925/README.md).

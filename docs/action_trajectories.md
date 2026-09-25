@@ -1,4 +1,4 @@
-# Courbes d’action pures — ABI 1.96
+# Courbes d’action pures — ABI 1.97
 
 `NavigationActionTrajectory` décrit une courbe immuable dans le temps. Elle
 renvoie position, vitesse et accélération sans déclencher de callback d’action,
@@ -67,6 +67,32 @@ registre de callbacks du SDK et empêche la fermeture réentrante du handle
 pendant un échantillonnage. Une exception hôte remonte avec sa cause, sans
 empoisonner l'appel suivant. Un temps ou un état invalide ne publie aucun résultat.
 La création retient le callback mais ne l'évalue pas.
+
+`advanceActionTrajectory(curve, elapsed, dt)` en C++ et `curve.advance(elapsed, dt)`
+en Java partagent le pas de lecture utilisé dans Studio. Le résultat conserve le
+temps local et l'état analytique ; si le déplacement proposé est refusé, l'hôte
+conserve son ancien temps. Atteindre la fin de la courbe ne confirme pas le contact.
+
+La prévision utilise ce même pas, depuis un temps local déjà avancé :
+
+```java
+var preview = curve.schedule(0.5F, sampling -> sampling
+    .start(10).step(1F / 60).steps(600).offset(Vec3.ZERO));
+```
+
+Le callback de configuration part avec `.hold(0)` pour permettre une continuation
+explicite. C++ expose `buildActionSchedule(curve, elapsed, settings)` ; C expose
+`bts_action_trajectory_schedule` et `bts_action_trajectory_advance`. Le transport
+des prévisions et les paramètres de temps sont partagés avec les horaires de
+locomotion. Les points peuvent être admis dans `NavigationReservations`, puis
+chaque déplacement linéaire contrôlé par `checkStep`.
+
+La prévision refuse une attente finale si vitesse ou accélération terminale est
+non nulle : elle n'invente pas de réception ou de freinage. Un quota épuisé ne
+publie aucun fragment. Le budget des sorties C est vérifié avant d'évaluer un
+callback hôte. Les points représentent les déplacements entre ticks, pas une
+certification des arcs non échantillonnés ; le corps balayé reste à contrôler.
+Les récupérations de groupes exigent toujours une attente finale positive.
 
 La composition des routes réservées reste à raccorder. Les stratégies sont
 partagées dans les trois API ; leurs
