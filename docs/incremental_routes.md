@@ -111,8 +111,66 @@ vitesse directement applicable à l'agent. Résoudre le portail avec le provider
 puis appliquer suivi, contraintes de mouvement et avoidance. Les réservations
 temporelles restent une admission distincte du choix de chemin.
 
-Les adaptateurs Engine/Studio, l'actualisation automatique depuis leurs domaines,
-la persistance, l'affichage interactif et le profilage de charge restent suivis
-sous PLAN-001/ARCH-001. Les graphes de triangles utilisés pour les preuves ne
-sont pas des navmeshes corporels. Voir les
-[contrats et preuves](../test/benchmarks/reports/incremental-20260922/README.md).
+## Routage retenu des agents Engine — ABI 1.103
+
+`NavigationDomainRoutes` raccorde le solveur au planificateur multi-domaines.
+Les états représentent les sorties des transitions ; les arêtes reprennent le
+coût des requêtes fines du provider, avec le profil et les politiques de l'agent.
+Les chemins sélectionnés sont matérialisés de nouveau, puis assemblés avec leurs
+corridors, actions et preuves de révision habituels. Les triangles de debug ne
+servent jamais de certificat de passage.
+
+```cpp
+auto agent = engine.agent([](auto& a) {
+    a.incremental([](auto& r) {
+        r.strategy(IncrementalAlgorithm::dStarLite).nodes(4096).portals(16384);
+    });
+});
+// Pour partager un objectif entre agents compatibles :
+auto routes = std::make_shared<NavigationDomainRoutes>(NavigationIncrementalSettings{}, true);
+auto other = engine.agent([&](auto& a) { a.incremental(routes); });
+```
+
+```java
+try (var routes = sdk.domainRoutes(c -> c.algorithm(IncrementalAlgorithm.D_STAR_LITE), true)) {
+    try (var agent = engine.agent(a -> a.flight().incremental(routes))) {
+        agent.navigate(start, goal);
+    }
+}
+// Contexte privé : agent.incremental(c -> c.algorithm(...));
+// Champ complet : agent.flowField(c -> c.maximumNodes(4096));
+// Retour au routage ordinaire : agent.clearIncremental();
+```
+
+En C, créer `BtsDomainRoutes` avec `bts_navigation_domain_routes_create` et
+`BTS_INCREMENTAL_SETTINGS_INIT`, puis l'attacher avec
+`bts_navigation_engine_set_domain_routes`. L'agent conserve le contexte après
+la destruction du handle hôte. Passer null détache les prochaines requêtes.
+`info` retourne les compteurs de la dernière réparation ; `clear` libère les
+coûts/identités retenus. Les identifiants goal/node sont internes à ce graphe.
+La réparation complète compte ses expansions dans le rapport, même si la lecture
+de la route qui suit n'en ajoute aucune.
+
+Les requêtes initiales, asynchrones et les replans Engine emploient le même
+raccordement de service. Chaque requête capture son contexte avant calcul.
+L'attachement ne remplace pas la route actuellement exécutée. Le partage sérialise
+les appels ; les callbacks ne doivent pas réentrer dans ce même contexte.
+Un objectif, profil, politique ou graphe différent invalide les coûts ; une
+mutation de provider invalide ses seules estimations. `clear` permet également
+une invalidation explicite par l'hôte. Les politiques personnalisées partagées
+restent immuables, comme dans le contrat de requête ordinaire.
+
+La préparation parcourt les paires état de sortie / transition accessible dans
+chaque provider. Les plafonds nœuds, portails candidats et expansions sont
+contrôlés ; l'admission mémoire globale en octets reste distincte. Après un
+changement de terrain, les valeurs LPA*/D* Lite sont réparées par identité stable.
+Les chemins partiels sont explicitement refusés dans ce mode. Les annulations
+sont vérifiées pendant les requêtes fines et avant publication ; la réparation
+coarse est bornée par son quota d'expansions.
+
+**Portée : routage entre providers et transitions.** Le solveur interne de chaque
+terrain reste celui choisi dans `QueryOptions`. Avec un seul provider sans
+transition, le chemin fin est recalculé normalement : aucun gain incrémental
+interne aux polygones ou voxels n'est revendiqué. La mutualisation fine de leurs
+graphes, les contrôles/persistance/rapports/vues Studio et les mesures multi-agents
+restent suivis sous PLAN-001/ARCH-001.

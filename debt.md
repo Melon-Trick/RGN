@@ -2019,8 +2019,9 @@ actions ; intégrer les services incrémentaux/flow fields, formations/CBS et GP
 Aucun ticket clos. [Preuves et limites](test/benchmarks/reports/engine-action-execution-20260925/README.md).
 
 
-Préparation des adaptateurs incrémentaux (ABI 1.102) : les coûts complets des
-arêtes sont exposés en C++/C/Java, sans double comptage géométrique ; générations
-et durées CBS restent distinctes. Les adaptateurs fins Engine/Studio demeurent
-la prochaine action, puis formations/CBS physiques et GPU. Aucun point clos.
-[Preuves](test/benchmarks/reports/weighted-connectivity-20260925/README.md).
+Routage retenu Engine (ABI 1.103) : contextes LPA*/D* Lite/champ complet
+raccordés aux segments fins des providers, aux capacités et aux replans des agents,
+avec chaînes C++/Java et ABI C. Le partage conserve les actions et les révisions.
+Restent les graphes fins internes aux terrains, Studio et les mesures multi-agents,
+puis formations/CBS physiques et GPU. Aucun point clos.
+[Contrat](docs/incremental_routes.md), [preuves](test/benchmarks/reports/domain-routing-20260925/README.md).
