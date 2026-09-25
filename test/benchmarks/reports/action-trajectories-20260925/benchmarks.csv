@@ -1,0 +1,4 @@
+benchmark,reference_ms,candidate_ms,verdict
+kinematic-pathfinding,1966.1475499742664,1966.3368000183254,passed
+link-publication,16.43604994751513,16.680250002536923,passed
+trajectory,86.92950004478917,86.81260008597746,passed

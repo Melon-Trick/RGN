@@ -1945,3 +1945,14 @@ Java et 167 fichiers AST partiellement parsés restent visibles.
 Suite : prévision pure des actions, adaptateurs fins incrémentaux/flow fields,
 formations mobiles, CBS physique et GPU. Aucun ticket clos.
 [Preuves](test/benchmarks/reports/engine-driven-20260925/README.md).
+
+
+Lot PLAN-001 ABI 1.95 : courbes d’actions pures balistiques/guidées partagées
+C++/C/Java et Studio. Stratégies séparées, configuration chaînée et état analytique
+sans callback réel. La configuration des liens est indépendante d’Engine ; son
+ancien include reste compatible. 202/202 contrats complets et 144/144 minimaux
+passent ; Java FFM/build/publication et neuf unités clang-tidy passent. Quatre
+rejeux échelle/parkour dans les deux sens gardent leurs durées, actions et phases
+lentes. Aucun ticket clos : composer les actions dans les réservations, puis
+adaptateurs fins incrémentaux/flow fields, formations mobiles, CBS physique et GPU.
+[Contrat](docs/action_trajectories.md), [preuves](test/benchmarks/reports/action-trajectories-20260925/README.md).

@@ -60,7 +60,7 @@ ne résout pas rétroactivement ses écarts ni la dette d'horloge REG-002.
 
 | Ticket | Type | Statut | Acquis | Prochaine action / limite | Preuve |
 | --- | --- | --- | --- | --- | --- |
-| [ARCH-001](debt.md#arch-001) | architecture | Partiel | Coordination, LPA*/D* Lite/flow fields, CBS et cibles de formation autonomes C++/C/Java ; congestion raccordée aux requêtes Engine ; suivi SDK `noLocomotion` et recalcul après déviation ; 477 fonctions et 46 configurations contrôlées | Prévision, suivi, recalage et freinage réservé cinématique Engine/Studio raccordés ; départs différés et replans géométriques atomiques Engine raccordés ; modèles Engine/Studio raccordés ; compléter actions réservées et consommateurs des autres services ; capacités/chemins fins CBS encore ouverts | [CBS](docs/multi_agent_planning.md), [preuves](test/benchmarks/reports/mapf-20260922/README.md) |
+| [ARCH-001](debt.md#arch-001) | architecture | Partiel | Coordination, LPA*/D* Lite/flow fields, CBS et cibles de formation autonomes C++/C/Java ; congestion raccordée aux requêtes Engine ; suivi SDK `noLocomotion` et recalcul après déviation ; 480 fonctions et 46 configurations contrôlées | Prévision, suivi, recalage et freinage réservé cinématique Engine/Studio raccordés ; départs différés et replans géométriques atomiques Engine raccordés ; modèles Engine/Studio raccordés ; compléter actions réservées et consommateurs des autres services ; capacités/chemins fins CBS encore ouverts | [CBS](docs/multi_agent_planning.md), [preuves](test/benchmarks/reports/mapf-20260922/README.md) |
 | [EDIT-001](debt.md#edit-001) | fonctionnalité | Partiel | 24/24 cartes et 24 variantes Windows/Linux ; vol par agent ; Chronologie et runner partagés ; saut hors portée corrigé, Windows 135/135 | Reprise Linux du saut ; décollage/atterrissage automatique ; coût des maillages détaillés, grands imports, physique/contact, confort global, alternatives, streaming/hiérarchie et macOS | [Saut](test/benchmarks/reports/jump-range-20260916/README.md), [fluidité](test/benchmarks/reports/map-fluidity-20260915/README.md), [Vol](test/benchmarks/reports/agent-flight-20260915/README.md) |
 | [STREAM-001](debt.md#stream-001) | bug | Partiel | 88 tests fonctionnels ; campagne globale du 14 septembre acceptée ; 1 536 comparaisons ; endpoints exacts préservés | Endpoints exacts corrigés ; audit strict refusé sur 2 110 points : plages de jonction et arrondis à examiner ; six extras, 49 écarts d’actions et campagne temporelle encore ouverts | [Audit et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md), [estimations](test/benchmarks/reports/ground-estimates-20260914/README.md) |
 | [LINT-002](debt.md#lint-002) | qualité | Ouvert | 254/270 unités passent ; 21 diagnostics sur 16 unités restent | Traiter les diagnostics, conserver les contrats des fixtures et refaire le scan global | [Dernier état](test/benchmarks/reports/morton-lut/README.md) |
@@ -257,3 +257,14 @@ Java et 167 fichiers AST partiellement parsés restent visibles.
 Suite : prévision pure des actions, adaptateurs fins incrémentaux/flow fields,
 formations mobiles, CBS physique et GPU. Aucun ticket clos.
 [Preuves](test/benchmarks/reports/engine-driven-20260925/README.md).
+
+
+Lot PLAN-001 ABI 1.95 : courbes d’actions pures balistiques/guidées partagées
+C++/C/Java et Studio. Stratégies séparées, configuration chaînée et état analytique
+sans callback réel. La configuration des liens est indépendante d’Engine ; son
+ancien include reste compatible. 202/202 contrats complets et 144/144 minimaux
+passent ; Java FFM/build/publication et neuf unités clang-tidy passent. Quatre
+rejeux échelle/parkour dans les deux sens gardent leurs durées, actions et phases
+lentes. Aucun ticket clos : composer les actions dans les réservations, puis
+adaptateurs fins incrémentaux/flow fields, formations mobiles, CBS physique et GPU.
+[Contrat](docs/action_trajectories.md), [preuves](test/benchmarks/reports/action-trajectories-20260925/README.md).

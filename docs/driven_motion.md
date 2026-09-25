@@ -129,7 +129,7 @@ pendant cette comparaison.
 
 Ce chemin accepte un `MotionPlan` continu, sans action de départ. Les sauts,
 échelles et autres actions ont besoin d’une prévision pure de leur exécuteur ;
-appeler un callback d’action réel pendant une prévision serait incorrect.
+appeler un callback d’action réel pendant une prévision serait incorrect. Les [courbes pures](action_trajectories.md) partagées existent ; leur composition dans les horaires réservés reste ouverte.
 Le SDK ne résout pas les contacts ou forces du terrain. Le véhicule et le modèle
 6-DoF restent des intégrateurs simplifiés. Les adaptateurs fins incrémentaux,
 formations mobiles, CBS

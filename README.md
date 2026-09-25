@@ -39,7 +39,7 @@ with six layouts, passage compression and caller-supplied route costs.
 ## Shared navigation contracts
 
 C++, the stable C ABI and Java share query policies, retained results, ownership,
-extension callbacks and configuration builders. ABI 1.94 exposes 477 functions;
+extension callbacks and configuration builders. ABI 1.95 exposes 480 functions;
 the parity guard checks 46 configuration families and editor policy codecs.
 
 Volume and Surface share an optional [terrain residency policy](docs/terrain_residency.md)
