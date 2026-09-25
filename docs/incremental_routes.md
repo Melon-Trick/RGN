@@ -47,6 +47,20 @@ Le champ `algorithm` accepte `BTS_INCREMENTAL_REVERSE_LPA` ou
 `BTS_INCREMENTAL_D_STAR_LITE`. Les anciens préfixes C de 32 octets restent acceptés
 avec LPA* ; les structures partielles et valeurs inconnues sont refusées.
 
+## Coût des arêtes
+
+Le mode historique ajoute au `traversalCost` la distance entre centres et portails.
+Depuis ABI 1.102, `rebuild(nodes, portals, ConnectivityCostMode::explicitCost)` en
+C++ et `rebuild(nodes, portals, ConnectivityCostMode.EXPLICIT)` en Java traitent
+ce champ comme le coût total de l'arête. En C : `BTS_CONNECTIVITY_WEIGHTED`.
+C'est le contrat à utiliser lorsqu'un adaptateur fournit déjà le coût d'un chemin
+fin. Les portails et leurs positions restent conservés ; une arête gratuite ne
+réduit jamais la durée physique CBS, calculée séparément depuis géométrie/vitesse.
+Le mode par défaut reste géométrique. Changer de mode publie une nouvelle
+génération et exige le même `refresh(goal)` qu'une mutation de topologie.
+Les coûts sont finis et positifs ou nuls ; les modes inconnus sont refusés avant
+publication. [Validation](../test/benchmarks/reports/weighted-connectivity-20260925/README.md).
+
 ## Réparation et générations
 
 Les deux stratégies partagent l'état et la boucle de réparation. LPA* inverse

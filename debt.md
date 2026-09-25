@@ -2017,3 +2017,10 @@ reprise temporelle collective des actions livrée en ABI 1.100.
 Suite : composition automatique des prévisions Engine et reprise géométrique des
 actions ; intégrer les services incrémentaux/flow fields, formations/CBS et GPU.
 Aucun ticket clos. [Preuves et limites](test/benchmarks/reports/engine-action-execution-20260925/README.md).
+
+
+Préparation des adaptateurs incrémentaux (ABI 1.102) : les coûts complets des
+arêtes sont exposés en C++/C/Java, sans double comptage géométrique ; générations
+et durées CBS restent distinctes. Les adaptateurs fins Engine/Studio demeurent
+la prochaine action, puis formations/CBS physiques et GPU. Aucun point clos.
+[Preuves](test/benchmarks/reports/weighted-connectivity-20260925/README.md).
