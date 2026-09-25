@@ -1,3 +1,4 @@
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
 #include <beyond_the_stars/motion/control/traffic_schedule_score.h>
 #include <beyond_the_stars/planning/core/query_interruption.h>
@@ -62,11 +63,12 @@ NavigationTrafficResult compareTrafficRoutes(const MovementController& current,
                                              const MovementState& observed,
                                              const NavigationQueryPolicy& traffic,
                                              const NavigationTrafficSettings& settings,
-                                             const QueryControl& control) {
+                                             const QueryControl& control,
+                                             const NavigationDrivenForecast* dynamics) {
     NavigationTrafficResult result;
     result.decision = NavigationTrafficDecision::failed;
     result.status = PathStatus::invalidRequest;
-    if (!settings.valid() || !observed.valid())
+    if (!settings.valid() || !observed.valid() || (dynamics && !dynamics->valid()))
         return result;
     if (current.isBraking() || candidate.isBraking() || current.path().points.empty()
         || candidate.path().points.empty()
@@ -93,7 +95,13 @@ NavigationTrafficResult compareTrafficRoutes(const MovementController& current,
         result.status = query_detail::interruptionStatus(control);
         if (result.status != PathStatus::success)
             return false;
-        const auto schedule = buildMotionSchedule(controller, observed, prediction);
+        const auto schedule = dynamics ? buildDrivenSchedule(controller,
+                                                             *dynamics->model,
+                                                             dynamics->settings,
+                                                             dynamics->observed,
+                                                             prediction)
+                                             .schedule
+                                       : buildMotionSchedule(controller, observed, prediction);
         result.forecastSteps += schedule.steps;
         result.status = schedule.status;
         if (result.status != PathStatus::success || schedule.points.empty())

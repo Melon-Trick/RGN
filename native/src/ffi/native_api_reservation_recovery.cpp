@@ -24,10 +24,11 @@ struct FormationInput {
     BtsFormationInfo* info{};
     BtsFormationAssignment* assignments{};
 };
+template <class Observation>
 BtsNavigationStatus reconcileReservations(bool replan,
                                           BtsNavigationEngine* engine,
                                           BtsReservations* table,
-                                          const BtsReservationRecoveryObservation* observations,
+                                          const Observation* observations,
                                           uint64_t count,
                                           const BtsReservationRecoverySettings* settings,
                                           BtsReservationRecoverySchedule* schedules,
@@ -83,17 +84,20 @@ BtsNavigationStatus reconcileReservations(bool replan,
 }
 
 } // namespace
+
+namespace {
+template <class Observation>
 BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_recover_reservations(BtsNavigationEngine* engine,
-                                           BtsReservations* table,
-                                           const BtsReservationRecoveryObservation* observations,
-                                           uint64_t count,
-                                           const BtsReservationRecoverySettings* settings,
-                                           BtsReservationRecoverySchedule* schedules,
-                                           uint64_t scheduleCapacity,
-                                           BtsTimedPoint* points,
-                                           uint64_t pointCapacity,
-                                           BtsReservationRecoveryInfo* info) {
+modelAdapter_recover_reservations(BtsNavigationEngine* engine,
+                                  BtsReservations* table,
+                                  const Observation* observations,
+                                  uint64_t count,
+                                  const BtsReservationRecoverySettings* settings,
+                                  BtsReservationRecoverySchedule* schedules,
+                                  uint64_t scheduleCapacity,
+                                  BtsTimedPoint* points,
+                                  uint64_t pointCapacity,
+                                  BtsReservationRecoveryInfo* info) {
     return reconcileReservations(false,
                                  engine,
                                  table,
@@ -106,17 +110,18 @@ bts_navigation_engine_recover_reservations(BtsNavigationEngine* engine,
                                  pointCapacity,
                                  info);
 }
+template <class Observation>
 BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_replan_reservations(BtsNavigationEngine* engine,
-                                          BtsReservations* table,
-                                          const BtsReservationRecoveryObservation* observations,
-                                          uint64_t count,
-                                          const BtsReservationRecoverySettings* settings,
-                                          BtsReservationRecoverySchedule* schedules,
-                                          uint64_t scheduleCapacity,
-                                          BtsTimedPoint* points,
-                                          uint64_t pointCapacity,
-                                          BtsReservationRecoveryInfo* info) {
+modelAdapter_replan_reservations(BtsNavigationEngine* engine,
+                                 BtsReservations* table,
+                                 const Observation* observations,
+                                 uint64_t count,
+                                 const BtsReservationRecoverySettings* settings,
+                                 BtsReservationRecoverySchedule* schedules,
+                                 uint64_t scheduleCapacity,
+                                 BtsTimedPoint* points,
+                                 uint64_t pointCapacity,
+                                 BtsReservationRecoveryInfo* info) {
     return reconcileReservations(true,
                                  engine,
                                  table,
@@ -129,18 +134,19 @@ bts_navigation_engine_replan_reservations(BtsNavigationEngine* engine,
                                  pointCapacity,
                                  info);
 }
+template <class Observation>
 BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_navigate_reservations(BtsNavigationEngine* engine,
-                                            BtsReservations* table,
-                                            const BtsReservationRecoveryObservation* observations,
-                                            uint64_t count,
-                                            const BtsVec3* destinations,
-                                            const BtsReservationRecoverySettings* settings,
-                                            BtsReservationRecoverySchedule* schedules,
-                                            uint64_t scheduleCapacity,
-                                            BtsTimedPoint* points,
-                                            uint64_t pointCapacity,
-                                            BtsReservationRecoveryInfo* info) {
+modelAdapter_navigate_reservations(BtsNavigationEngine* engine,
+                                   BtsReservations* table,
+                                   const Observation* observations,
+                                   uint64_t count,
+                                   const BtsVec3* destinations,
+                                   const BtsReservationRecoverySettings* settings,
+                                   BtsReservationRecoverySchedule* schedules,
+                                   uint64_t scheduleCapacity,
+                                   BtsTimedPoint* points,
+                                   uint64_t pointCapacity,
+                                   BtsReservationRecoveryInfo* info) {
     if (!destinations)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "group destinations are required");
     return reconcileReservations(true,
@@ -156,25 +162,25 @@ bts_navigation_engine_navigate_reservations(BtsNavigationEngine* engine,
                                  info,
                                  destinations);
 }
-
+template <class Observation>
 BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_navigate_formation(BtsNavigationEngine* engine,
-                                         BtsReservations* table,
-                                         const BtsReservationRecoveryObservation* observations,
-                                         uint64_t count,
-                                         const BtsPluginTransform* frame,
-                                         const BtsFormationSettings* formation,
-                                         const BtsFormationSlot* slots,
-                                         uint64_t slotCount,
-                                         const BtsReservationRecoverySettings* recovery,
-                                         BtsFormationInfo* placement,
-                                         BtsFormationAssignment* assignments,
-                                         uint64_t assignmentCapacity,
-                                         BtsReservationRecoverySchedule* schedules,
-                                         uint64_t scheduleCapacity,
-                                         BtsTimedPoint* points,
-                                         uint64_t pointCapacity,
-                                         BtsReservationRecoveryInfo* info) {
+modelAdapter_navigate_formation(BtsNavigationEngine* engine,
+                                BtsReservations* table,
+                                const Observation* observations,
+                                uint64_t count,
+                                const BtsPluginTransform* frame,
+                                const BtsFormationSettings* formation,
+                                const BtsFormationSlot* slots,
+                                uint64_t slotCount,
+                                const BtsReservationRecoverySettings* recovery,
+                                BtsFormationInfo* placement,
+                                BtsFormationAssignment* assignments,
+                                uint64_t assignmentCapacity,
+                                BtsReservationRecoverySchedule* schedules,
+                                uint64_t scheduleCapacity,
+                                BtsTimedPoint* points,
+                                uint64_t pointCapacity,
+                                BtsReservationRecoveryInfo* info) {
     if (!frame || !validStructure(formation, sizeof(*formation))
         || !validStructure(placement, sizeof(*placement)) || !validBuffer(slots, slotCount))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid formation navigation input");
@@ -203,4 +209,221 @@ bts_navigation_engine_navigate_formation(BtsNavigationEngine* engine,
                                  info,
                                  nullptr,
                                  &input);
+}
+} // namespace
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_recover_reservations(BtsNavigationEngine* engine,
+                                           BtsReservations* table,
+                                           const BtsReservationRecoveryObservation* observations,
+                                           uint64_t count,
+                                           const BtsReservationRecoverySettings* settings,
+                                           BtsReservationRecoverySchedule* schedules,
+                                           uint64_t scheduleCapacity,
+                                           BtsTimedPoint* points,
+                                           uint64_t pointCapacity,
+                                           BtsReservationRecoveryInfo* info) {
+    return modelAdapter_recover_reservations(engine,
+                                             table,
+                                             observations,
+                                             count,
+                                             settings,
+                                             schedules,
+                                             scheduleCapacity,
+                                             points,
+                                             pointCapacity,
+                                             info);
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_replan_reservations(BtsNavigationEngine* engine,
+                                          BtsReservations* table,
+                                          const BtsReservationRecoveryObservation* observations,
+                                          uint64_t count,
+                                          const BtsReservationRecoverySettings* settings,
+                                          BtsReservationRecoverySchedule* schedules,
+                                          uint64_t scheduleCapacity,
+                                          BtsTimedPoint* points,
+                                          uint64_t pointCapacity,
+                                          BtsReservationRecoveryInfo* info) {
+    return modelAdapter_replan_reservations(engine,
+                                            table,
+                                            observations,
+                                            count,
+                                            settings,
+                                            schedules,
+                                            scheduleCapacity,
+                                            points,
+                                            pointCapacity,
+                                            info);
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_navigate_reservations(BtsNavigationEngine* engine,
+                                            BtsReservations* table,
+                                            const BtsReservationRecoveryObservation* observations,
+                                            uint64_t count,
+                                            const BtsVec3* destinations,
+                                            const BtsReservationRecoverySettings* settings,
+                                            BtsReservationRecoverySchedule* schedules,
+                                            uint64_t scheduleCapacity,
+                                            BtsTimedPoint* points,
+                                            uint64_t pointCapacity,
+                                            BtsReservationRecoveryInfo* info) {
+    return modelAdapter_navigate_reservations(engine,
+                                              table,
+                                              observations,
+                                              count,
+                                              destinations,
+                                              settings,
+                                              schedules,
+                                              scheduleCapacity,
+                                              points,
+                                              pointCapacity,
+                                              info);
+}
+
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_navigate_formation(BtsNavigationEngine* engine,
+                                         BtsReservations* table,
+                                         const BtsReservationRecoveryObservation* observations,
+                                         uint64_t count,
+                                         const BtsPluginTransform* frame,
+                                         const BtsFormationSettings* formation,
+                                         const BtsFormationSlot* slots,
+                                         uint64_t slotCount,
+                                         const BtsReservationRecoverySettings* recovery,
+                                         BtsFormationInfo* placement,
+                                         BtsFormationAssignment* assignments,
+                                         uint64_t assignmentCapacity,
+                                         BtsReservationRecoverySchedule* schedules,
+                                         uint64_t scheduleCapacity,
+                                         BtsTimedPoint* points,
+                                         uint64_t pointCapacity,
+                                         BtsReservationRecoveryInfo* info) {
+    return modelAdapter_navigate_formation(engine,
+                                           table,
+                                           observations,
+                                           count,
+                                           frame,
+                                           formation,
+                                           slots,
+                                           slotCount,
+                                           recovery,
+                                           placement,
+                                           assignments,
+                                           assignmentCapacity,
+                                           schedules,
+                                           scheduleCapacity,
+                                           points,
+                                           pointCapacity,
+                                           info);
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_model_recover_reservations(BtsNavigationEngine* engine,
+                                                 BtsReservations* table,
+                                                 const BtsReservationModelObservation* observations,
+                                                 uint64_t count,
+                                                 const BtsReservationRecoverySettings* settings,
+                                                 BtsReservationRecoverySchedule* schedules,
+                                                 uint64_t scheduleCapacity,
+                                                 BtsTimedPoint* points,
+                                                 uint64_t pointCapacity,
+                                                 BtsReservationRecoveryInfo* info) {
+    return modelAdapter_recover_reservations(engine,
+                                             table,
+                                             observations,
+                                             count,
+                                             settings,
+                                             schedules,
+                                             scheduleCapacity,
+                                             points,
+                                             pointCapacity,
+                                             info);
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_model_replan_reservations(BtsNavigationEngine* engine,
+                                                BtsReservations* table,
+                                                const BtsReservationModelObservation* observations,
+                                                uint64_t count,
+                                                const BtsReservationRecoverySettings* settings,
+                                                BtsReservationRecoverySchedule* schedules,
+                                                uint64_t scheduleCapacity,
+                                                BtsTimedPoint* points,
+                                                uint64_t pointCapacity,
+                                                BtsReservationRecoveryInfo* info) {
+    return modelAdapter_replan_reservations(engine,
+                                            table,
+                                            observations,
+                                            count,
+                                            settings,
+                                            schedules,
+                                            scheduleCapacity,
+                                            points,
+                                            pointCapacity,
+                                            info);
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_model_navigate_reservations(
+    BtsNavigationEngine* engine,
+    BtsReservations* table,
+    const BtsReservationModelObservation* observations,
+    uint64_t count,
+    const BtsVec3* destinations,
+    const BtsReservationRecoverySettings* settings,
+    BtsReservationRecoverySchedule* schedules,
+    uint64_t scheduleCapacity,
+    BtsTimedPoint* points,
+    uint64_t pointCapacity,
+    BtsReservationRecoveryInfo* info) {
+    return modelAdapter_navigate_reservations(engine,
+                                              table,
+                                              observations,
+                                              count,
+                                              destinations,
+                                              settings,
+                                              schedules,
+                                              scheduleCapacity,
+                                              points,
+                                              pointCapacity,
+                                              info);
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_model_navigate_formation(BtsNavigationEngine* engine,
+                                               BtsReservations* table,
+                                               const BtsReservationModelObservation* observations,
+                                               uint64_t count,
+                                               const BtsPluginTransform* frame,
+                                               const BtsFormationSettings* formation,
+                                               const BtsFormationSlot* slots,
+                                               uint64_t slotCount,
+                                               const BtsReservationRecoverySettings* recovery,
+                                               BtsFormationInfo* placement,
+                                               BtsFormationAssignment* assignments,
+                                               uint64_t assignmentCapacity,
+                                               BtsReservationRecoverySchedule* schedules,
+                                               uint64_t scheduleCapacity,
+                                               BtsTimedPoint* points,
+                                               uint64_t pointCapacity,
+                                               BtsReservationRecoveryInfo* info) {
+    return modelAdapter_navigate_formation(engine,
+                                           table,
+                                           observations,
+                                           count,
+                                           frame,
+                                           formation,
+                                           slots,
+                                           slotCount,
+                                           recovery,
+                                           placement,
+                                           assignments,
+                                           assignmentCapacity,
+                                           schedules,
+                                           scheduleCapacity,
+                                           points,
+                                           pointCapacity,
+                                           info);
 }

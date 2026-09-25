@@ -1377,6 +1377,16 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsDrivenState, control);
         BTS_EMIT_OFFSET(BtsDrivenState, observed_acceleration);
         BTS_EMIT_OFFSET(BtsDrivenState, support);
+        BTS_EMIT_SIZE(BtsReservationModelObservation);
+        BTS_EMIT_OFFSET(BtsReservationModelObservation, base);
+        BTS_EMIT_OFFSET(BtsReservationModelObservation, dynamics);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_model_recover_reservations);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_model_replan_reservations);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_model_navigate_reservations);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_model_navigate_formation);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_model_reconsider_reservations);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_driven_step);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_driven_schedule);
         BTS_EMIT_SIZE(BtsDrivenInput);
         BTS_EMIT_OFFSET(BtsDrivenInput, controller);
         BTS_EMIT_OFFSET(BtsDrivenInput, model);

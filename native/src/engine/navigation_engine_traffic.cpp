@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/navigation_engine_traffic.h>
 #include <beyond_the_stars/engine/session/service_planning.h>
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 
 #include <algorithm>
@@ -45,7 +46,8 @@ namespace engine_detail {
 void updateTraffic(NavigationEngineState& engine,
                    const AgentBinding& binding,
                    const MovementState& observed,
-                   float deltaTime) {
+                   float deltaTime,
+                   const NavigationDrivenForecast* dynamics) {
     if (!binding.runtime || !binding.runtime->trafficSettings.enabled || !engine.congestion)
         return;
     auto& runtime = *binding.runtime;
@@ -78,7 +80,8 @@ void updateTraffic(NavigationEngineState& engine,
             observed,
             settings,
             {runtime.requestSettings.pathfinding, runtime.requestSettings.routing},
-            capture);
+            capture,
+            dynamics);
     } catch (const std::bad_alloc&) {
         runtime.trafficResult = {NavigationTrafficDecision::failed, PathStatus::budgetExceeded};
     } catch (const std::exception&) {

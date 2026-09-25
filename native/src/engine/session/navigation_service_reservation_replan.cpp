@@ -59,7 +59,7 @@ ServicePlanning::replanReservations(NavigationService& service,
         auto* agent = implementation->resolve(request.observation.agent);
         if (!agent || !agent->reservationExecution || agent->observation.noLocomotion
             || agent->actionExecution || agent->planningCancellation || !request.settings.valid()
-            || !request.observation.observed.valid()
+            || !request.observation.valid()
             || (request.destination && !request.destination->finite()))
             return result;
         Replacement replacement;
@@ -73,7 +73,7 @@ ServicePlanning::replanReservations(NavigationService& service,
             auto& work = replacement.work;
             work = prepareGoal(service,
                                request.observation.agent,
-                               request.observation.observed.position,
+                               request.observation.state().position,
                                *request.destination,
                                request.settings);
             work.request = request.newRequest ? nextRequest++ : agent->request;
@@ -114,7 +114,8 @@ ServicePlanning::replanReservations(NavigationService& service,
         const auto& prepared = replacements.back();
         group.push_back({prepared.controller ? &*prepared.controller : nullptr,
                          *agent->reservationExecution,
-                         request.observation.observed});
+                         request.observation.state(),
+                         request.observation.dynamics});
     }
     // Preview can invoke host collision constraints too. Check every captured generation and
     // cancellation after those callbacks, immediately before the shared table publication.

@@ -81,6 +81,14 @@ public final class NativeAbi {
         private ReservationRecoverySettings() {}
     }
 
+    public static final class ReservationModelObservation {
+        public static final int SIZE = 88;
+        public static final long BASE = 0;
+        public static final long DYNAMICS = 80;
+
+        private ReservationModelObservation() {}
+    }
+
     public static final class ReservationRecoveryObservation {
         public static final int SIZE = 80;
         public static final long AGENT = 0;
@@ -1672,7 +1680,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 3792;
+        public static final int NATIVE_API = 3848;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1992,6 +2000,13 @@ public final class NativeAbi {
 
     public static final class Api {
         public static final long DRIVEN_RECOVER = 3784;
+        public static final long ENGINE_MODEL_RECOVER_RESERVATIONS = 3792;
+        public static final long ENGINE_MODEL_REPLAN_RESERVATIONS = 3800;
+        public static final long ENGINE_MODEL_NAVIGATE_RESERVATIONS = 3808;
+        public static final long ENGINE_MODEL_NAVIGATE_FORMATION = 3816;
+        public static final long ENGINE_MODEL_RECONSIDER_RESERVATIONS = 3824;
+        public static final long ENGINE_DRIVEN_STEP = 3832;
+        public static final long ENGINE_DRIVEN_SCHEDULE = 3840;
         public static final long DRIVEN_RESERVED_STEP = 3776;
         public static final long DRIVEN_SCHEDULE = 3768;
         public static final long DRIVEN_STEP = 3760;
@@ -4920,6 +4935,16 @@ public final class NativeAbi {
                 entry("BtsDrivenState.control", DrivenState.CONTROL),
                 entry("BtsDrivenState.observed_acceleration", DrivenState.OBSERVED_ACCELERATION),
                 entry("BtsDrivenState.support", DrivenState.SUPPORT),
+                entry("BtsReservationModelObservation.size", ReservationModelObservation.SIZE),
+                entry("BtsReservationModelObservation.base", ReservationModelObservation.BASE),
+                entry("BtsReservationModelObservation.dynamics", ReservationModelObservation.DYNAMICS),
+                entry("BtsNativeApi.engine_model_recover_reservations", Api.ENGINE_MODEL_RECOVER_RESERVATIONS),
+                entry("BtsNativeApi.engine_model_replan_reservations", Api.ENGINE_MODEL_REPLAN_RESERVATIONS),
+                entry("BtsNativeApi.engine_model_navigate_reservations", Api.ENGINE_MODEL_NAVIGATE_RESERVATIONS),
+                entry("BtsNativeApi.engine_model_navigate_formation", Api.ENGINE_MODEL_NAVIGATE_FORMATION),
+                entry("BtsNativeApi.engine_model_reconsider_reservations", Api.ENGINE_MODEL_RECONSIDER_RESERVATIONS),
+                entry("BtsNativeApi.engine_driven_step", Api.ENGINE_DRIVEN_STEP),
+                entry("BtsNativeApi.engine_driven_schedule", Api.ENGINE_DRIVEN_SCHEDULE),
                 entry("BtsDrivenInput.size", DrivenInput.SIZE),
                 entry("BtsDrivenInput.controller", DrivenInput.CONTROLLER),
                 entry("BtsDrivenInput.model", DrivenInput.MODEL),

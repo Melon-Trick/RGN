@@ -66,7 +66,7 @@ NavigationReservationRecovery reconcileReservations(
         const auto pending = binding->runtime->asyncRequest.load();
         if (pending)
             return result;
-        group.push_back({binding->serviceAgent, observations[i].observed});
+        group.push_back({binding->serviceAgent, observations[i].state(), observations[i].dynamics});
         if (replan) {
             const auto* destination =
                 destinations.empty() ? binding->runtime->destinations.current() : &destinations[i];
@@ -119,7 +119,7 @@ NavigationReservationRecovery reconcileReservations(
         for (std::size_t i = 0; i < observations.size(); ++i) {
             const auto& observation = observations[i];
             const auto binding = implementation_->agents.resolve(observation.agent);
-            binding->runtime->lastPosition = observation.observed.position;
+            binding->runtime->lastPosition = observation.state().position;
             binding->runtime->hasObservation = true;
             if (replan)
                 binding->runtime->pendingRepath = false;

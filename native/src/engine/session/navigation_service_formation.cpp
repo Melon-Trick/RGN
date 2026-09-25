@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
 #include <beyond_the_stars/engine/session/service_planning.h>
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/navigation/foundation/scoped_workers.h>
 #include <beyond_the_stars/planning/coordination/formation_layout.h>
@@ -99,14 +100,14 @@ ServicePlanning::assignFormation(NavigationService& service,
             const auto* agent = implementation->resolve(request.observation.agent);
             if (!agent || !agent->reservationExecution || agent->observation.noLocomotion
                 || agent->actionExecution || agent->planningCancellation
-                || !request.observation.observed.valid() || !request.settings.valid())
+                || !request.observation.valid() || !request.settings.valid())
                 throw Failure{PathStatus::invalidRequest};
             const float radius = agent->reservationExecution->radius + recovery.trackingMargin;
             if (!std::isfinite(radius))
                 throw Failure{PathStatus::invalidRequest};
             maximumRadius = std::max(maximumRadius, radius);
             agents.push_back({i + 1,
-                              request.observation.observed.position,
+                              request.observation.state().position,
                               radius,
                               agent->profile.maximumSpeed,
                               request.previousSlot});
@@ -152,7 +153,7 @@ ServicePlanning::assignFormation(NavigationService& service,
                 return;
             auto work = prepareGoal(service,
                                     request.observation.agent,
-                                    request.observation.observed.position,
+                                    request.observation.state().position,
                                     slot.position,
                                     request.settings);
             if (work.route.query.status == PathStatus::noPath
@@ -162,18 +163,26 @@ ServicePlanning::assignFormation(NavigationService& service,
                 throw Failure{work.route.query.status};
             if (work.plan && work.plan->status() == MotionPlanStatus::budgetExceeded)
                 throw Failure{PathStatus::budgetExceeded};
-            // The physical execution contract currently covers one continuous kinematic span.
+            // The physical execution contract currently covers one continuous span with its
+            // observed execution model.
             if (!work.plan || work.plan->segmentCount() != 1 || work.plan->departure(0))
                 return;
             MovementController controller(runtime[row]->profile, runtime[row]->controllerSettings);
             if (!controller.setMotionPlan(*work.plan))
                 return;
-            const auto forecast = buildMotionSchedule(controller,
-                                                      request.observation.observed,
-                                                      NavigationMotionScheduleSettings{}
-                                                          .step(recovery.timeStep)
-                                                          .steps(recovery.maximumSteps)
-                                                          .hold(recovery.goalHoldSeconds));
+            const auto settings = NavigationMotionScheduleSettings{}
+                                      .step(recovery.timeStep)
+                                      .steps(recovery.maximumSteps)
+                                      .hold(recovery.goalHoldSeconds);
+            const auto& dynamics = request.observation.dynamics;
+            const auto forecast =
+                dynamics ? buildDrivenSchedule(controller,
+                                               *dynamics->model,
+                                               dynamics->settings,
+                                               dynamics->observed,
+                                               settings)
+                               .schedule
+                         : buildMotionSchedule(controller, request.observation.state(), settings);
             if (forecast.status == PathStatus::noPath)
                 return;
             if (forecast.status != PathStatus::success)

@@ -56,7 +56,8 @@ NavigationReservedTrafficResult ServicePlanning::reconsiderReservations(
                 group.push_back({current[i].controller,
                                  candidate[i].controller,
                                  candidate[i].execution,
-                                 candidate[i].observed});
+                                 candidate[i].observed,
+                                 candidate[i].dynamics});
             result = compareReservedTraffic(table, group, *traffic, settings, recovery, control);
             compared = true;
             ReservationAdmission admission{std::move(result.candidate), false};

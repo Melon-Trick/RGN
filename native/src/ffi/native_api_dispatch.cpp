@@ -493,6 +493,14 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.driven_schedule = &bts_driven_schedule;
     api.driven_reserved_step = &bts_driven_reserved_step;
     api.driven_recover = &bts_driven_recover;
+    api.engine_model_recover_reservations = &bts_navigation_engine_model_recover_reservations;
+    api.engine_model_replan_reservations = &bts_navigation_engine_model_replan_reservations;
+    api.engine_model_navigate_reservations = &bts_navigation_engine_model_navigate_reservations;
+    api.engine_model_navigate_formation = &bts_navigation_engine_model_navigate_formation;
+    api.engine_model_reconsider_reservations = &bts_navigation_engine_model_reconsider_reservations;
+    api.engine_driven_step = &bts_navigation_engine_driven_step;
+    api.engine_driven_schedule = &bts_navigation_engine_driven_schedule;
+
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

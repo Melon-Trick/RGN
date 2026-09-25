@@ -6,6 +6,7 @@
 #include <beyond_the_stars/engine/routing/agent_route_planner.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
@@ -77,6 +78,8 @@ struct NavigationServiceOutput {
     std::size_t segmentCount{};
     std::string message;
     bool replanRequired{};
+    /// Actual integrated proposal, present only for a model-driven update.
+    std::optional<NavigationDrivenMovement> driven = std::nullopt;
 };
 
 /// Owning composition root for providers, multi-domain routes, agents, actions and diagnostics.
@@ -156,6 +159,14 @@ public:
     /// Advances path following or the active semantic transition for one agent.
     [[nodiscard]] NavigationServiceOutput
     update(NavigationAgentHandle agent, const MovementState& state, float deltaTime);
+    /// Follow the ordinary agent lifecycle using the complete physical observation and model.
+    /// No host body is mutated. Apply frame.driven only after host collision acceptance.
+    [[nodiscard]] NavigationServiceOutput
+    drive(NavigationAgentHandle agent, const NavigationDrivenForecast& observed, float deltaTime);
+    [[nodiscard]] NavigationDrivenSchedule
+    drivenReservationTrajectory(NavigationAgentHandle handle,
+                                const NavigationDrivenForecast& observed,
+                                const NavigationMotionScheduleSettings& settings = {}) const;
     [[nodiscard]] NavigationServiceOutput status(NavigationAgentHandle agent) const;
     /// External action awaiting host execution. Repeated polls do not advance it.
     [[nodiscard]] std::optional<NavigationPendingAction>
@@ -176,6 +187,10 @@ public:
     void clearDiagnostics() noexcept;
 
 private:
+    [[nodiscard]] NavigationServiceOutput updateImpl(NavigationAgentHandle agent,
+                                                     const MovementState& state,
+                                                     float deltaTime,
+                                                     const NavigationDrivenForecast* dynamics);
     friend struct engine_detail::ServicePlanning;
     friend struct engine_detail::RegionPublication;
     struct Implementation;

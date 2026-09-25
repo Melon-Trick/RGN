@@ -10,16 +10,19 @@
 
 using namespace beyond_the_stars::ffi_detail;
 
+
+namespace {
+template <class Observation>
 BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_reconsider_reservations(BtsNavigationEngine* engine,
-                                              BtsReservations* table,
-                                              const BtsReservationRecoveryObservation* observations,
-                                              std::uint64_t count,
-                                              const BtsTrafficSettings* traffic,
-                                              const BtsReservationRecoverySettings* recovery,
-                                              BtsReservationRecoveryBuffer* current,
-                                              BtsReservationRecoveryBuffer* candidate,
-                                              BtsTrafficInfo* info) {
+modelAdapter_reconsider_reservations(BtsNavigationEngine* engine,
+                                     BtsReservations* table,
+                                     const Observation* observations,
+                                     std::uint64_t count,
+                                     const BtsTrafficSettings* traffic,
+                                     const BtsReservationRecoverySettings* recovery,
+                                     BtsReservationRecoveryBuffer* current,
+                                     BtsReservationRecoveryBuffer* candidate,
+                                     BtsTrafficInfo* info) {
     const auto config = recoverySettings(recovery);
     const auto routing = trafficSettings(traffic);
     if (!engine || !engine->value || !table || !table->value || !observations || !count || !config
@@ -42,4 +45,32 @@ bts_navigation_engine_reconsider_reservations(BtsNavigationEngine* engine,
         copyTraffic(result.traffic, *info);
         return BTS_NAVIGATION_SUCCESS;
     });
+}
+} // namespace
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_reconsider_reservations(BtsNavigationEngine* engine,
+                                              BtsReservations* table,
+                                              const BtsReservationRecoveryObservation* observations,
+                                              std::uint64_t count,
+                                              const BtsTrafficSettings* traffic,
+                                              const BtsReservationRecoverySettings* recovery,
+                                              BtsReservationRecoveryBuffer* current,
+                                              BtsReservationRecoveryBuffer* candidate,
+                                              BtsTrafficInfo* info) {
+    return modelAdapter_reconsider_reservations(
+        engine, table, observations, count, traffic, recovery, current, candidate, info);
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_model_reconsider_reservations(
+    BtsNavigationEngine* engine,
+    BtsReservations* table,
+    const BtsReservationModelObservation* observations,
+    std::uint64_t count,
+    const BtsTrafficSettings* traffic,
+    const BtsReservationRecoverySettings* recovery,
+    BtsReservationRecoveryBuffer* current,
+    BtsReservationRecoveryBuffer* candidate,
+    BtsTrafficInfo* info) {
+    return modelAdapter_reconsider_reservations(
+        engine, table, observations, count, traffic, recovery, current, candidate, info);
 }

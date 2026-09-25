@@ -2,6 +2,7 @@ package fr.vriege.beyondthestar.navigation.engine;
 
 import static fr.vriege.beyondthestar.internal.NativeGeometry.writeTriangles;
 import static fr.vriege.beyondthestar.internal.NativeReservation.readConflict;
+import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -12,6 +13,7 @@ import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeActionCodec;
+import fr.vriege.beyondthestar.internal.NativeDrivenMotion;
 import fr.vriege.beyondthestar.internal.NativeFormationExecution;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGroundDebug;
@@ -54,6 +56,10 @@ import fr.vriege.beyondthestar.navigation.ground.GroundStreamingUpdate;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionSetup;
 import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;
+import fr.vriege.beyondthestar.navigation.models.DrivenConfig;
+import fr.vriege.beyondthestar.navigation.models.DrivenSchedule;
+import fr.vriege.beyondthestar.navigation.models.DrivenState;
+import fr.vriege.beyondthestar.navigation.models.MotionModel;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
@@ -69,9 +75,11 @@ import fr.vriege.beyondthestar.runtime.NativeResource;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
 /** High-level owner for regions, agents, route following and native diagnostics. */
@@ -939,7 +947,7 @@ public final class NavigationEngine extends NativeResource {
                 || group.size() > recovery.maximumAgents()
                 || targets.size() > formation.maximumSlots())
             throw new IllegalArgumentException("invalid formation group or target count");
-        return withBorrowedHandle(engine -> table.borrow(nativeFunctions(), source -> {
+        return withRecoveryGroup(table, group, (engine, source) -> {
             try (var arena = Arena.ofConfined()) {
                 return NativeFormationExecution.navigate(
                         nativeFunctions(),
@@ -952,7 +960,7 @@ public final class NavigationEngine extends NativeResource {
                         targets,
                         recovery);
             }
-        }));
+        });
     }
     /** Assigns and starts a formation using fluent configuration.
      * @param table attached initialized table
@@ -1000,7 +1008,7 @@ public final class NavigationEngine extends NativeResource {
         var group = List.copyOf(observations);
         if (group.isEmpty() || group.size() > recovery.maximumAgents())
             throw new IllegalArgumentException("invalid traffic group size");
-        return withBorrowedHandle(engine -> table.borrow(nativeFunctions(), source -> {
+        return withRecoveryGroup(table, group, (engine, source) -> {
             try (var arena = Arena.ofConfined()) {
                 return NativeReservedTraffic.reconsider(
                         nativeFunctions(),
@@ -1011,7 +1019,7 @@ public final class NavigationEngine extends NativeResource {
                         traffic,
                         recovery);
             }
-        }));
+        });
     }
 
     /** Reconsiders a reserved group with fluent configuration.
@@ -1030,20 +1038,47 @@ public final class NavigationEngine extends NativeResource {
                 table, observations, TrafficConfig.configure(traffic), ReservationRecoveryConfig.configure(recovery));
     }
 
-    private MemorySegment recoveryObservations(Arena arena, List<NavigationReservationObservation> group) {
-        var input = arena.allocate(
-                Math.multiplyExact((long) group.size(), NativeAbi.ReservationRecoveryObservation.SIZE), 8);
+    private <T> T withRecoveryGroup(
+            Reservations table,
+            List<NavigationReservationObservation> group,
+            BiFunction<MemorySegment, MemorySegment, T> operation) {
+        var owners = new ArrayList<NativeResource>();
+        owners.add(this);
+        owners.add(table);
+        for (var observation : group) if (observation.model() != null) owners.add(observation.model());
+        return NativeResource.borrowAll(
+                nativeFunctions(), owners, handles -> operation.apply(handles.get(0), handles.get(1)));
+    }
+
+    private NativeReservationRecovery.Observations recoveryObservations(
+            Arena arena, List<NavigationReservationObservation> group) {
+        boolean models = group.stream().anyMatch(item -> item.model() != null);
+        long stride =
+                models ? NativeAbi.ReservationModelObservation.SIZE : NativeAbi.ReservationRecoveryObservation.SIZE;
+        var input = arena.allocate(Math.multiplyExact((long) group.size(), stride), 8);
         for (int i = 0; i < group.size(); ++i) {
-            var item = input.asSlice(
-                    (long) i * NativeAbi.ReservationRecoveryObservation.SIZE,
-                    NativeAbi.ReservationRecoveryObservation.SIZE);
+            var item = input.asSlice((long) i * stride, stride);
             var observation = group.get(i);
+            if (observation.model() != null) {
+                var modelInput = observation
+                        .model()
+                        .borrow(
+                                nativeFunctions(),
+                                model -> NativeDrivenMotion.input(
+                                        arena,
+                                        MemorySegment.NULL,
+                                        model,
+                                        observation.config(),
+                                        observation.dynamics()));
+                item.set(ADDRESS, NativeAbi.ReservationModelObservation.DYNAMICS, modelInput);
+            }
+
             observation.agent().writeRecoveryIdentity(this, item);
             var state = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
             NativeMemory.writeMovementState(state, observation.observed());
             MemorySegment.copy(state, 0, item, NativeAbi.ReservationRecoveryObservation.OBSERVED, state.byteSize());
         }
-        return input;
+        return new NativeReservationRecovery.Observations(input, models);
     }
 
     private ReservationRecovery reconcileReservations(
@@ -1059,7 +1094,7 @@ public final class NavigationEngine extends NativeResource {
             throw new IllegalArgumentException("invalid recovery group size");
         if (!destinations.isEmpty() && destinations.size() != group.size())
             throw new IllegalArgumentException("one destination is required per observation");
-        return withBorrowedHandle(engine -> table.borrow(nativeFunctions(), source -> {
+        return withRecoveryGroup(table, group, (engine, source) -> {
             try (var arena = Arena.ofConfined()) {
                 var input = recoveryObservations(arena, group);
                 var goals = MemorySegment.NULL;
@@ -1072,7 +1107,7 @@ public final class NavigationEngine extends NativeResource {
                 return NativeReservationRecovery.recover(
                         nativeFunctions(), engine, source, input, group.size(), config, replan, goals);
             }
-        }));
+        });
     }
     /** Recovers a group with fluent configuration.
      * @param table attached reservation table
@@ -1091,6 +1126,53 @@ public final class NavigationEngine extends NativeResource {
             try (var arena = Arena.ofConfined()) {
                 return NativeMotionSchedules.preview(
                         nativeFunctions(), engine, writeHandle(arena, index, generation), state, config);
+            }
+        });
+    }
+
+    NavigationDrivenFrame drive(
+            int index, int generation, MotionModel model, DrivenState state, float dt, DrivenConfig config) {
+        return NativeResource.borrowAll(nativeFunctions(), List.of(this, model), handles -> {
+            try (var arena = Arena.ofConfined()) {
+                var frame = NativeMemory.structure(arena, NativeMemory.ENGINE_FRAME_SIZE);
+                var movement = NativeMemory.structure(arena, NativeAbi.DrivenMovement.SIZE);
+                nativeFunctions()
+                        .engineDrivenStep(
+                                handles.get(0),
+                                writeHandle(arena, index, generation),
+                                NativeDrivenMotion.input(arena, MemorySegment.NULL, handles.get(1), config, state),
+                                dt,
+                                frame,
+                                movement);
+                return new NavigationDrivenFrame(readFrame(frame), NativeDrivenMotion.readMovement(movement));
+            }
+        });
+    }
+
+    DrivenSchedule drivenSchedule(
+            int index,
+            int generation,
+            MotionModel model,
+            DrivenState state,
+            DrivenConfig config,
+            MotionScheduleConfig schedule) {
+        return NativeResource.borrowAll(nativeFunctions(), List.of(this, model), handles -> {
+            try (var arena = Arena.ofConfined()) {
+                var settings = NativeMemory.structure(arena, NativeAbi.MotionScheduleSettings.SIZE);
+                NativeMotionSchedules.writeSettings(settings, schedule);
+                long capacity = Math.addExact(schedule.maximumSteps(), 2);
+                var points = arena.allocate(Math.multiplyExact(capacity, NativeAbi.TimedPoint.SIZE), 8);
+                var out = NativeMemory.structure(arena, NativeAbi.DrivenScheduleInfo.SIZE);
+                nativeFunctions()
+                        .engineDrivenSchedule(
+                                handles.get(0),
+                                writeHandle(arena, index, generation),
+                                NativeDrivenMotion.input(arena, MemorySegment.NULL, handles.get(1), config, state),
+                                settings,
+                                points,
+                                capacity,
+                                out);
+                return NativeDrivenMotion.readSchedule(out, points);
             }
         });
     }

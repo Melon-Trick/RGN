@@ -5,5 +5,6 @@ namespace beyond_the_stars::engine_detail {
 void updateTraffic(NavigationEngineState& engine,
                    const AgentBinding& binding,
                    const MovementState& observed,
-                   float deltaTime);
+                   float deltaTime,
+                   const NavigationDrivenForecast* dynamics = nullptr);
 } // namespace beyond_the_stars::engine_detail

@@ -48,6 +48,7 @@ public final class NativeFunctions {
     private final MethodHandle engineReconsiderReservations;
 
     public void engineReconsiderReservations(
+            boolean models,
             MemorySegment engine,
             MemorySegment table,
             MemorySegment observations,
@@ -57,17 +58,21 @@ public final class NativeFunctions {
             MemorySegment current,
             MemorySegment candidate,
             MemorySegment info) {
-        check(intCall(
-                engineReconsiderReservations,
-                engine,
-                table,
-                observations,
-                count,
-                traffic,
-                recovery,
-                current,
-                candidate,
-                info));
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(
+                    models ? engineModelReconsiderReservations : engineReconsiderReservations,
+                    engine,
+                    table,
+                    observations,
+                    count,
+                    traffic,
+                    recovery,
+                    current,
+                    candidate,
+                    info));
+
+            return null;
+        });
     }
 
     public void formationLayout(
@@ -93,6 +98,7 @@ public final class NativeFunctions {
     }
 
     public void engineRecoverReservations(
+            boolean models,
             MemorySegment engine,
             MemorySegment table,
             MemorySegment observations,
@@ -103,21 +109,26 @@ public final class NativeFunctions {
             MemorySegment points,
             long pointCapacity,
             MemorySegment info) {
-        check(intCall(
-                engineRecoverReservations,
-                engine,
-                table,
-                observations,
-                count,
-                settings,
-                schedules,
-                scheduleCapacity,
-                points,
-                pointCapacity,
-                info));
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(
+                    models ? engineModelRecoverReservations : engineRecoverReservations,
+                    engine,
+                    table,
+                    observations,
+                    count,
+                    settings,
+                    schedules,
+                    scheduleCapacity,
+                    points,
+                    pointCapacity,
+                    info));
+
+            return null;
+        });
     }
 
     public void engineReplanReservations(
+            boolean models,
             MemorySegment engine,
             MemorySegment table,
             MemorySegment observations,
@@ -128,21 +139,26 @@ public final class NativeFunctions {
             MemorySegment points,
             long pointCapacity,
             MemorySegment info) {
-        check(intCall(
-                engineReplanReservations,
-                engine,
-                table,
-                observations,
-                count,
-                settings,
-                schedules,
-                scheduleCapacity,
-                points,
-                pointCapacity,
-                info));
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(
+                    models ? engineModelReplanReservations : engineReplanReservations,
+                    engine,
+                    table,
+                    observations,
+                    count,
+                    settings,
+                    schedules,
+                    scheduleCapacity,
+                    points,
+                    pointCapacity,
+                    info));
+
+            return null;
+        });
     }
 
     public void engineNavigateReservations(
+            boolean models,
             MemorySegment engine,
             MemorySegment table,
             MemorySegment observations,
@@ -154,22 +170,27 @@ public final class NativeFunctions {
             MemorySegment points,
             long pointCapacity,
             MemorySegment info) {
-        check(intCall(
-                engineNavigateReservations,
-                engine,
-                table,
-                observations,
-                count,
-                destinations,
-                settings,
-                schedules,
-                scheduleCapacity,
-                points,
-                pointCapacity,
-                info));
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(
+                    models ? engineModelNavigateReservations : engineNavigateReservations,
+                    engine,
+                    table,
+                    observations,
+                    count,
+                    destinations,
+                    settings,
+                    schedules,
+                    scheduleCapacity,
+                    points,
+                    pointCapacity,
+                    info));
+
+            return null;
+        });
     }
 
     public void engineNavigateFormation(
+            boolean models,
             MemorySegment engine,
             MemorySegment table,
             MemorySegment observations,
@@ -187,25 +208,29 @@ public final class NativeFunctions {
             MemorySegment points,
             long pointCapacity,
             MemorySegment info) {
-        check(intCall(
-                engineNavigateFormation,
-                engine,
-                table,
-                observations,
-                count,
-                frame,
-                formation,
-                slots,
-                slotCount,
-                recovery,
-                placement,
-                assignments,
-                assignmentCapacity,
-                schedules,
-                scheduleCapacity,
-                points,
-                pointCapacity,
-                info));
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(
+                    models ? engineModelNavigateFormation : engineNavigateFormation,
+                    engine,
+                    table,
+                    observations,
+                    count,
+                    frame,
+                    formation,
+                    slots,
+                    slotCount,
+                    recovery,
+                    placement,
+                    assignments,
+                    assignmentCapacity,
+                    schedules,
+                    scheduleCapacity,
+                    points,
+                    pointCapacity,
+                    info));
+
+            return null;
+        });
     }
 
     private final MethodHandle engineReservationTrajectory;
@@ -1597,7 +1622,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 93;
+    private static final int REQUIRED_ABI_MINOR = 94;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1632,6 +1657,13 @@ public final class NativeFunctions {
     private final MethodHandle drivenStep;
     private final MethodHandle drivenSchedule;
     private final MethodHandle drivenReservedStep;
+    private final MethodHandle engineModelRecoverReservations;
+    private final MethodHandle engineModelReplanReservations;
+    private final MethodHandle engineModelNavigateReservations;
+    private final MethodHandle engineModelNavigateFormation;
+    private final MethodHandle engineModelReconsiderReservations;
+    private final MethodHandle engineDrivenStep;
+    private final MethodHandle engineDrivenSchedule;
     private final MethodHandle drivenRecover;
     private final MethodHandle motionModelDrive;
     private final MethodHandle motionModelRegistryCreate;
@@ -2587,6 +2619,45 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.DRIVEN_RESERVED_STEP,
                 ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
+        engineModelRecoverReservations = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_MODEL_RECOVER_RESERVATIONS,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS));
+        engineModelReplanReservations = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_MODEL_REPLAN_RESERVATIONS,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS));
+        engineModelNavigateReservations = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_MODEL_NAVIGATE_RESERVATIONS,
+                ofInt(
+                        ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG,
+                        ADDRESS));
+        engineModelNavigateFormation = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_MODEL_NAVIGATE_FORMATION,
+                ofInt(
+                        ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS,
+                        ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS));
+        engineModelReconsiderReservations = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_MODEL_RECONSIDER_RESERVATIONS,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        engineDrivenStep = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_DRIVEN_STEP,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS, ADDRESS));
+        engineDrivenSchedule = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_DRIVEN_SCHEDULE,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
         drivenRecover = bind(
                 linker, dispatch, NativeAbi.Api.DRIVEN_RECOVER, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
         motionModelDrive = bind(
@@ -3461,6 +3532,33 @@ public final class NativeFunctions {
             MemorySegment input, MemorySegment table, MemorySegment body, float dt, MemorySegment output) {
         NativeCallbackOwner.invoke(() -> {
             check(intCall(drivenReservedStep, input, table, body, dt, output));
+            return null;
+        });
+    }
+
+    public void engineDrivenStep(
+            MemorySegment engine,
+            MemorySegment agent,
+            MemorySegment input,
+            float dt,
+            MemorySegment frame,
+            MemorySegment movement) {
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(engineDrivenStep, engine, agent, input, dt, frame, movement));
+            return null;
+        });
+    }
+
+    public void engineDrivenSchedule(
+            MemorySegment engine,
+            MemorySegment agent,
+            MemorySegment input,
+            MemorySegment settings,
+            MemorySegment points,
+            long capacity,
+            MemorySegment output) {
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(engineDrivenSchedule, engine, agent, input, settings, points, capacity, output));
             return null;
         });
     }

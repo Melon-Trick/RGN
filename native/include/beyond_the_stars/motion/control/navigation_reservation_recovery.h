@@ -12,6 +12,13 @@ template <class AgentHandle>
 struct NavigationReservationObservation {
     AgentHandle agent;
     MovementState observed;
+    std::optional<NavigationDrivenForecast> dynamics = std::nullopt;
+    [[nodiscard]] MovementState state() const noexcept {
+        return dynamics ? dynamics->observed.movementState() : observed;
+    }
+    [[nodiscard]] bool valid() const noexcept {
+        return dynamics ? dynamics->valid() : observed.valid();
+    }
 };
 struct NavigationReservationRecoverySettings {
     float timeStep{configuration::defaults::runtime::motionSchedule::timeStep};

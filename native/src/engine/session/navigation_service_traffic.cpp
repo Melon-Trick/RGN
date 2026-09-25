@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
 #include <beyond_the_stars/engine/session/service_planning.h>
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/planning/coordination/traffic_query_policy.h>
 #include <beyond_the_stars/planning/core/query_interruption.h>
 
@@ -23,7 +24,8 @@ ServicePlanning::reconsiderTraffic(NavigationService& service,
                                    const MovementState& observed,
                                    const NavigationTrafficSettings& settings,
                                    NavigationServiceRequestSettings query,
-                                   const std::shared_ptr<const NavigationQueryPolicy>& traffic) {
+                                   const std::shared_ptr<const NavigationQueryPolicy>& traffic,
+                                   const NavigationDrivenForecast* dynamics) {
     NavigationTrafficResult result;
     auto* owner = service.implementation_.get();
     auto* agent = owner ? owner->resolve(handle) : nullptr;
@@ -74,7 +76,8 @@ ServicePlanning::reconsiderTraffic(NavigationService& service,
                                       observed,
                                       *traffic,
                                       settings,
-                                      work.query.pathfinding.execution);
+                                      work.query.pathfinding.execution,
+                                      dynamics);
         if (result.decision != NavigationTrafficDecision::replaced)
             return result;
         result.status = query_detail::interruptionStatus(work.query.pathfinding.execution);

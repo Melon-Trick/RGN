@@ -46,7 +46,7 @@ public final class NativeDrivenMotion {
                 MovementSupport.values()[in.get(JAVA_INT, NativeAbi.DrivenState.SUPPORT)]);
     }
 
-    private static MemorySegment input(
+    public static MemorySegment input(
             Arena arena, MemorySegment controller, MemorySegment model, DrivenConfig config, DrivenState state) {
         var settings = NativeMemory.structure(arena, NativeAbi.DrivenSettings.SIZE);
         NativeMotionDriver.writeSettings(
@@ -68,7 +68,7 @@ public final class NativeDrivenMotion {
         return result;
     }
 
-    private static DrivenMovement readMovement(MemorySegment value) {
+    public static DrivenMovement readMovement(MemorySegment value) {
         return new DrivenMovement(
                 DrivenStatus.values()[value.get(JAVA_INT, NativeAbi.DrivenMovement.STATUS)],
                 readState(value.asSlice(NativeAbi.DrivenMovement.NEXT)),
@@ -104,13 +104,17 @@ public final class NativeDrivenMotion {
             var points = arena.allocate(Math.multiplyExact(capacity, NativeAbi.TimedPoint.SIZE), 8);
             var out = NativeMemory.structure(arena, NativeAbi.DrivenScheduleInfo.SIZE);
             functions.drivenSchedule(input(arena, controller, model, config, state), settings, points, capacity, out);
-            return new DrivenSchedule(
-                    PathResultStatus.values()[out.get(JAVA_INT, NativeAbi.DrivenScheduleInfo.PATH_STATUS)],
-                    NativeTimedPoints.read(points, out.get(JAVA_LONG, NativeAbi.DrivenScheduleInfo.POINT_COUNT)),
-                    readState(out.asSlice(NativeAbi.DrivenScheduleInfo.TERMINAL)),
-                    out.get(JAVA_LONG, NativeAbi.DrivenScheduleInfo.STEPS),
-                    out.get(JAVA_LONG, NativeAbi.DrivenScheduleInfo.MODEL_STEPS));
+            return readSchedule(out, points);
         }
+    }
+
+    public static DrivenSchedule readSchedule(MemorySegment out, MemorySegment points) {
+        return new DrivenSchedule(
+                PathResultStatus.values()[out.get(JAVA_INT, NativeAbi.DrivenScheduleInfo.PATH_STATUS)],
+                NativeTimedPoints.read(points, out.get(JAVA_LONG, NativeAbi.DrivenScheduleInfo.POINT_COUNT)),
+                readState(out.asSlice(NativeAbi.DrivenScheduleInfo.TERMINAL)),
+                out.get(JAVA_LONG, NativeAbi.DrivenScheduleInfo.STEPS),
+                out.get(JAVA_LONG, NativeAbi.DrivenScheduleInfo.MODEL_STEPS));
     }
 
     private static void body(MemorySegment out, ReservationExecution binding) {

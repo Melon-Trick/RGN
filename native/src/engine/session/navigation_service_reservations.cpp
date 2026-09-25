@@ -1,6 +1,7 @@
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
@@ -26,6 +27,25 @@ NavigationService::reservationTrajectory(NavigationAgentHandle handle,
         return result;
     }
     return buildMotionSchedule(agent->controller, initial, settings);
+}
+
+NavigationDrivenSchedule NavigationService::drivenReservationTrajectory(
+    NavigationAgentHandle handle,
+    const NavigationDrivenForecast& observed,
+    const NavigationMotionScheduleSettings& settings) const {
+    const auto* agent = implementation_ ? implementation_->resolve(handle) : nullptr;
+    if (!agent || !observed.valid() || agent->observation.noLocomotion || agent->actionExecution
+        || !agent->plan || agent->plan->segmentCount() != 1 || agent->plan->departure(0)
+        || (agent->state != NavigationServiceState::followingPath
+            && !agent->reservationRecoverable))
+        return {};
+    if (!implementation_->remainingRouteCurrent(*agent, agent->segmentIndex)) {
+        NavigationDrivenSchedule result;
+        result.schedule.status = PathStatus::staleVolume;
+        return result;
+    }
+    return buildDrivenSchedule(
+        agent->controller, *observed.model, observed.settings, observed.observed, settings);
 }
 
 NavigationReservationRecovery NavigationService::recoverReservations(
@@ -64,7 +84,8 @@ NavigationReservationRecovery NavigationService::recoverReservations(
         }
         group.push_back({moving ? &agent->controller : nullptr,
                          *agent->reservationExecution,
-                         observations[i].observed});
+                         observations[i].state(),
+                         observations[i].dynamics});
     }
     result = recoverMotionReservations(table, group, settings);
     if (result.status != PathStatus::success)

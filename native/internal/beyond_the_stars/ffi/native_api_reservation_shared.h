@@ -1,4 +1,5 @@
 #pragma once
+#include <beyond_the_stars/ffi/native_api_driven_shared.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 
@@ -63,6 +64,31 @@ recoveryObservations(const BtsReservationRecoveryObservation* observations, std:
             return std::nullopt;
         result.push_back(
             {agentHandle(observations[i].agent), convertMovementState(observations[i].observed)});
+    }
+    return result;
+}
+inline std::optional<std::vector<NavigationReservationObservation<NavigationEngineAgentHandle>>>
+recoveryObservations(const BtsReservationModelObservation* observations, std::size_t count) {
+    if (!observations || !count)
+        return std::nullopt;
+    std::vector<NavigationReservationObservation<NavigationEngineAgentHandle>> result;
+    result.reserve(count);
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto& item = observations[i];
+        if (!validStructure(&item.base.observed, sizeof(BtsMovementState)))
+            return std::nullopt;
+        NavigationReservationObservation<NavigationEngineAgentHandle> converted{
+            agentHandle(item.base.agent), convertMovementState(item.base.observed)};
+        if (item.dynamics) {
+            if (!validStructure(item.dynamics, sizeof(*item.dynamics)) || item.dynamics->controller)
+                return std::nullopt;
+            converted.dynamics = drivenForecast(item.dynamics, false);
+            if (!converted.dynamics)
+                return std::nullopt;
+        }
+        if (!converted.valid())
+            return std::nullopt;
+        result.push_back(std::move(converted));
     }
     return result;
 }

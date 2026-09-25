@@ -9,6 +9,11 @@ import fr.vriege.beyondthestar.navigation.coordination.ReservationConflict;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
 import fr.vriege.beyondthestar.navigation.engine.actions.PendingNavigationAction;
+import fr.vriege.beyondthestar.navigation.models.DrivenConfig;
+import fr.vriege.beyondthestar.navigation.models.DrivenSchedule;
+import fr.vriege.beyondthestar.navigation.models.DrivenSetup;
+import fr.vriege.beyondthestar.navigation.models.DrivenState;
+import fr.vriege.beyondthestar.navigation.models.MotionModel;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
@@ -22,6 +27,60 @@ import java.util.function.Consumer;
 
 /** Stale-safe agent owned by one {@link NavigationEngine}. */
 public final class NavigationEngineAgent implements AutoCloseable {
+    /** Updates this agent using the shared physical controller and normal Engine lifecycle.
+     * @param model pure retained model
+     * @param observed complete actual state
+     * @param deltaTime fixed simulation step
+     * @param config actuator, environment and parking settings
+     * @return lifecycle and physical proposal */
+    public NavigationDrivenFrame drive(MotionModel model, DrivenState observed, float deltaTime, DrivenConfig config) {
+        requireOpen();
+        return engine.drive(
+                index,
+                generation,
+                Objects.requireNonNull(model),
+                Objects.requireNonNull(observed),
+                deltaTime,
+                Objects.requireNonNull(config));
+    }
+    /** Updates with a fluent physical configuration.
+     * @param model pure retained model
+     * @param observed complete actual state
+     * @param deltaTime fixed simulation step
+     * @param configure actuator, environment and parking configuration
+     * @return lifecycle and physical proposal */
+    public NavigationDrivenFrame drive(
+            MotionModel model, DrivenState observed, float deltaTime, Consumer<DrivenSetup> configure) {
+        return drive(model, observed, deltaTime, DrivenConfig.configure(configure));
+    }
+    /** Previews the same physical execution without advancing this agent.
+     * @param model pure retained model
+     * @param observed complete actual state
+     * @param config physical settings
+     * @param schedule timing and quota settings
+     * @return bounded complete physical schedule */
+    public DrivenSchedule drivenSchedule(
+            MotionModel model, DrivenState observed, DrivenConfig config, MotionScheduleConfig schedule) {
+        requireOpen();
+        return engine.drivenSchedule(
+                index,
+                generation,
+                Objects.requireNonNull(model),
+                Objects.requireNonNull(observed),
+                Objects.requireNonNull(config),
+                Objects.requireNonNull(schedule));
+    }
+    /** Previews physical motion with fluent configuration.
+     * @param model pure retained model
+     * @param observed actual state
+     * @param configure physical configuration
+     * @param schedule timing configuration
+     * @return complete preview */
+    public DrivenSchedule drivenSchedule(
+            MotionModel model, DrivenState observed, Consumer<DrivenSetup> configure, MotionScheduleConfig schedule) {
+        return drivenSchedule(model, observed, DrivenConfig.configure(configure), schedule);
+    }
+
     /** Configure automatic traffic reconsideration.
      * @param config arbitration limits
      * @return this */

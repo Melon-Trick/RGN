@@ -24,7 +24,7 @@ public final class NativeReservationRecovery {
             NativeFunctions functions,
             MemorySegment engine,
             MemorySegment table,
-            MemorySegment observations,
+            NativeReservationRecovery.Observations observations,
             int count,
             ReservationRecoveryConfig config,
             boolean replan,
@@ -37,9 +37,10 @@ public final class NativeReservationRecovery {
             var info = buffers.info();
             if (!destinations.equals(MemorySegment.NULL)) {
                 functions.engineNavigateReservations(
+                        observations.models(),
                         engine,
                         table,
-                        observations,
+                        observations.storage(),
                         count,
                         destinations,
                         settings,
@@ -50,9 +51,10 @@ public final class NativeReservationRecovery {
                         info);
             } else if (replan) {
                 functions.engineReplanReservations(
+                        observations.models(),
                         engine,
                         table,
-                        observations,
+                        observations.storage(),
                         count,
                         settings,
                         schedules,
@@ -62,9 +64,10 @@ public final class NativeReservationRecovery {
                         info);
             } else {
                 functions.engineRecoverReservations(
+                        observations.models(),
                         engine,
                         table,
-                        observations,
+                        observations.storage(),
                         count,
                         settings,
                         schedules,
@@ -76,6 +79,8 @@ public final class NativeReservationRecovery {
             return read(buffers, count);
         }
     }
+
+    public record Observations(MemorySegment storage, boolean models) {}
 
     public record Buffers(MemorySegment settings, MemorySegment schedules, MemorySegment points, MemorySegment info) {}
 

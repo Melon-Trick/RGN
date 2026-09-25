@@ -30,7 +30,8 @@ struct ServicePlanning {
                       const MovementState& observed,
                       const NavigationTrafficSettings& settings,
                       NavigationServiceRequestSettings query,
-                      const std::shared_ptr<const NavigationQueryPolicy>& traffic);
+                      const std::shared_ptr<const NavigationQueryPolicy>& traffic,
+                      const NavigationDrivenForecast* dynamics = nullptr);
     [[nodiscard]] static bool usesReservations(const NavigationService& service,
                                                NavigationAgentHandle handle);
     struct ReservationReplan {

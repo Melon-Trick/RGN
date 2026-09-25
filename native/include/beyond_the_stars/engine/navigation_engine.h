@@ -8,6 +8,7 @@
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/motion/control/driven_motion_setup.h>
 
 #include <functional>
 #if defined(BEYONDTHESTARS_HAS_GROUND)
@@ -264,6 +265,22 @@ public:
 
     [[nodiscard]] NavigationEngineFrame
     update(NavigationEngineAgentHandle agent, const MovementState& state, float deltaTime);
+    /// Follow the ordinary agent lifecycle using the complete physical observation and model.
+    /// No host body is mutated. Apply frame.driven only after host collision acceptance.
+    [[nodiscard]] NavigationEngineFrame drive(NavigationEngineAgentHandle agent,
+                                              const NavigationDrivenForecast& observed,
+                                              float deltaTime);
+    [[nodiscard]] NavigationEngineFrame drive(NavigationEngineAgentHandle agent,
+                                              std::shared_ptr<const INavigationMotionModel> model,
+                                              const NavigationDrivenState& observed,
+                                              float deltaTime,
+                                              const std::function<void(DrivenSetup&)>& configure) {
+        return drive(agent, {std::move(model), drivenSettings(configure), observed}, deltaTime);
+    }
+    [[nodiscard]] NavigationDrivenSchedule
+    drivenReservationTrajectory(NavigationEngineAgentHandle agent,
+                                const NavigationDrivenForecast& observed,
+                                const NavigationMotionScheduleSettings& settings = {}) const;
     [[nodiscard]] NavigationEngineFrame status(NavigationEngineAgentHandle agent) const;
     /// Host-polled action. Polling does not advance timers or execute movement.
     [[nodiscard]] std::optional<NavigationPendingAction>
@@ -373,6 +390,10 @@ public:
     void clearDiagnostics() noexcept;
 
 private:
+    [[nodiscard]] NavigationEngineFrame updateImpl(NavigationEngineAgentHandle agent,
+                                                   const MovementState& state,
+                                                   float deltaTime,
+                                                   const NavigationDrivenForecast* dynamics);
     [[nodiscard]] std::optional<NavTransitionId>
     connectRegionsImpl(const NavigationConnection& connection,
                        const TrajectoryConstraint* collision,

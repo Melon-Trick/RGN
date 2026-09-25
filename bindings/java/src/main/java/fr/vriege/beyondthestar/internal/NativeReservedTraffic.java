@@ -14,7 +14,7 @@ public final class NativeReservedTraffic {
             NativeFunctions functions,
             MemorySegment engine,
             MemorySegment table,
-            MemorySegment observations,
+            NativeReservationRecovery.Observations observations,
             int count,
             TrafficConfig traffic,
             ReservationRecoveryConfig recovery) {
@@ -23,9 +23,10 @@ public final class NativeReservedTraffic {
             var candidate = NativeReservationRecovery.allocate(arena, count, recovery);
             var info = NativeMemory.structure(arena, NativeAbi.TrafficInfo.SIZE);
             functions.engineReconsiderReservations(
+                    observations.models(),
                     engine,
                     table,
-                    observations,
+                    observations.storage(),
                     count,
                     NativeTraffic.write(arena, traffic),
                     current.settings(),

@@ -83,11 +83,10 @@ struct NavigationDrivenForecast {
     NavigationDrivenState observed;
 
     [[nodiscard]] bool valid() const noexcept {
-        return model && model->valid() && settings.valid() && settings.parkingEnabled
-               && observed.valid();
+        return model && model->valid() && settings.valid() && observed.valid();
     }
     [[nodiscard]] bool canHold() const noexcept {
-        return valid() && observed.motion.state.linearVelocity == Vec3{}
+        return valid() && settings.parkingEnabled && observed.motion.state.linearVelocity == Vec3{}
                && observed.motion.state.angularVelocity == Vec3{}
                && observed.observedAcceleration == Vec3{};
     }

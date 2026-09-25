@@ -55,7 +55,7 @@ NavigationReservedTrafficResult NavigationEngine::reconsiderReservations(
         queries.reserve(observations.size());
         for (const auto& observation : observations) {
             const auto binding = implementation_->agents.resolve(observation.agent);
-            if (!binding || !binding->runtime || !observation.observed.valid())
+            if (!binding || !binding->runtime || !observation.valid())
                 return result;
             const auto& runtime = *binding->runtime;
             if (runtime.pendingRepath) {
@@ -82,7 +82,7 @@ NavigationReservedTrafficResult NavigationEngine::reconsiderReservations(
                 std::make_shared<planning_detail::TrafficQueryPolicy>(
                     capture, query.pathfinding.policies.generic);
             const auto* destination = runtime.destinations.current();
-            queries.push_back({{binding->serviceAgent, observation.observed},
+            queries.push_back({{binding->serviceAgent, observation.state(), observation.dynamics},
                                destination ? std::optional<Vec3>{*destination} : std::nullopt,
                                std::move(query)});
             bindings.push_back(*binding);
@@ -105,7 +105,7 @@ NavigationReservedTrafficResult NavigationEngine::reconsiderReservations(
             for (std::size_t i = 0; i < bindings.size(); ++i) {
                 auto& runtime = *bindings[i].runtime;
                 runtime.groupTrafficClock->switched = stamp.seconds;
-                runtime.lastPosition = observations[i].observed.position;
+                runtime.lastPosition = observations[i].state().position;
                 runtime.hasObservation = true;
             }
     } catch (const std::bad_alloc&) {

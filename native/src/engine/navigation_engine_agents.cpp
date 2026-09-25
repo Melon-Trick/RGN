@@ -10,6 +10,7 @@
 #include <beyond_the_stars/engine/session/service_planning.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
@@ -65,6 +66,7 @@ NavigationEngineFrame facadeFrame(NavigationEngineAgentHandle agent,
     frame.segmentIndex = output.segmentIndex;
     frame.segmentCount = output.segmentCount;
     frame.message = std::move(output.message);
+    frame.driven = std::move(output.driven);
     return frame;
 }
 
@@ -358,9 +360,21 @@ void NavigationEngine::cancelAll() {
 NavigationEngineFrame NavigationEngine::update(NavigationEngineAgentHandle agent,
                                                const MovementState& state,
                                                float deltaTime) {
+    return updateImpl(agent, state, deltaTime, nullptr);
+}
+NavigationEngineFrame NavigationEngine::drive(NavigationEngineAgentHandle agent,
+                                              const NavigationDrivenForecast& observed,
+                                              float deltaTime) {
+    return updateImpl(agent, observed.observed.movementState(), deltaTime, &observed);
+}
+NavigationEngineFrame NavigationEngine::updateImpl(NavigationEngineAgentHandle agent,
+                                                   const MovementState& state,
+                                                   float deltaTime,
+                                                   const NavigationDrivenForecast* dynamics) {
     if (!implementation_)
         return failedFrame(agent, "navigation engine is invalid");
-    if (!state.valid() || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
+    if ((dynamics && !dynamics->valid()) || !state.valid() || !std::isfinite(deltaTime)
+        || deltaTime <= 0.0F)
         return failedFrame(agent, "invalid observed state or update interval");
     std::scoped_lock operationLock(implementation_->operationMutex);
     const auto binding = implementation_->agents.resolve(agent);
@@ -412,9 +426,10 @@ NavigationEngineFrame NavigationEngine::update(NavigationEngineAgentHandle agent
         frame.message = "navigation scheduler at capacity; recovery pending";
         return frame;
     }
-    engine_detail::updateTraffic(*implementation_, *binding, state, deltaTime);
+    engine_detail::updateTraffic(*implementation_, *binding, state, deltaTime, dynamics);
     NavigationServiceOutput output =
-        implementation_->service.update(binding->serviceAgent, state, deltaTime);
+        dynamics ? implementation_->service.drive(binding->serviceAgent, *dynamics, deltaTime)
+                 : implementation_->service.update(binding->serviceAgent, state, deltaTime);
     if ((output.replanRequired
          || (output.state == NavigationServiceState::failed
              && output.pathStatus == PathStatus::staleVolume))
@@ -485,6 +500,21 @@ std::optional<MotionPlan> NavigationEngine::motionPlan(NavigationEngineAgentHand
     std::scoped_lock operationLock(implementation_->operationMutex);
     const auto binding = implementation_->agents.resolve(agent);
     return binding ? implementation_->service.motionPlan(binding->serviceAgent) : std::nullopt;
+}
+
+NavigationDrivenSchedule NavigationEngine::drivenReservationTrajectory(
+    NavigationEngineAgentHandle agent,
+    const NavigationDrivenForecast& observed,
+    const NavigationMotionScheduleSettings& settings) const {
+    if (!implementation_ || !observed.valid())
+        return {};
+    std::scoped_lock lock(implementation_->operationMutex);
+    const auto binding = implementation_->agents.resolve(agent);
+    if (!binding || !binding->runtime || binding->runtime->pendingRepath
+        || binding->runtime->asyncRequest.load())
+        return {};
+    return implementation_->service.drivenReservationTrajectory(
+        binding->serviceAgent, observed, settings);
 }
 
 NavigationMotionSchedule

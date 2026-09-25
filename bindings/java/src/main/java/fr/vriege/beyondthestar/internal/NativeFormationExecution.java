@@ -18,7 +18,7 @@ public final class NativeFormationExecution {
             NativeFunctions functions,
             MemorySegment engine,
             MemorySegment table,
-            MemorySegment observations,
+            NativeReservationRecovery.Observations observations,
             int count,
             NavigationTransform frame,
             FormationConfig formation,
@@ -29,9 +29,10 @@ public final class NativeFormationExecution {
             var info = NativeMemory.structure(arena, NativeAbi.FormationInfo.SIZE);
             var assignments = arena.allocate(Math.multiplyExact((long) count, NativeAbi.FormationAssignment.SIZE), 8);
             functions.engineNavigateFormation(
+                    observations.models(),
                     engine,
                     table,
-                    observations,
+                    observations.storage(),
                     count,
                     NativeGeometry.writeTransform(arena, frame),
                     NativeFormation.writeSettings(arena, formation),

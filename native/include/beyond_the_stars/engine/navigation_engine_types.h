@@ -2,6 +2,7 @@
 
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/foundation/generational_handle.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -114,6 +115,8 @@ struct NavigationEngineFrame {
     std::size_t segmentIndex{};
     std::size_t segmentCount{};
     std::string message;
+    /// Actual integrated proposal, present only for a model-driven update.
+    std::optional<NavigationDrivenMovement> driven = std::nullopt;
 };
 
 /// Immutable route copy suitable for rendering, reporting and gameplay inspection.

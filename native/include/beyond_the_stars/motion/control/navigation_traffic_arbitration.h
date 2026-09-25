@@ -1,12 +1,13 @@
 #pragma once
-
+#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/planning/core/navigation_query_policy.h>
 
 namespace beyond_the_stars {
 /// Opt-in route reconsideration. Scores are physical travel seconds plus captured traffic cost
 /// divided by the agent's maximum speed. Host-specific search costs still select the candidate;
-/// they are not reinterpreted as seconds. Forecasts cover continuous kinematic movement only.
+/// they are not reinterpreted as seconds. Forecasts cover continuous kinematic or model-driven
+/// movement.
 struct NavigationTrafficSettings {
     bool enabled{configuration::defaults::runtime::traffic::enabled};
     double intervalSeconds{configuration::defaults::runtime::traffic::intervalSeconds};
@@ -63,5 +64,6 @@ compareTrafficRoutes(const MovementController& current,
                      const MovementState& observed,
                      const NavigationQueryPolicy& traffic,
                      const NavigationTrafficSettings& settings,
-                     const QueryControl& control = {});
+                     const QueryControl& control = {},
+                     const NavigationDrivenForecast* dynamics = nullptr);
 } // namespace beyond_the_stars
