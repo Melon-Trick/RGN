@@ -256,7 +256,43 @@ nulles. Les prévisions reprennent aussi une action en cours et ses futures acti
 
 Le freinage d'un segment continu utilise le prévisionneur existant. Les routes
 avec actions le refusent : les arrêter exige un modèle physique approprié.
-La publication/reprise collective, le recalcul
-géométrique et la connexion automatique de ce modèle aux groupes Engine restent
-distincts ; Studio conserve son modèle hôte partagé avec son propre runner.
+La reprise collective Engine utilise ce même prévisionneur depuis l'ABI 1.105,
+comme décrit ci-dessous. Studio conserve son modèle hôte partagé avec son runner.
 [Validation et figure](../test/benchmarks/reports/playback-schedule-20260925/README.md).
+
+## Reprise collective avec actions — ABI 1.105
+
+Attacher le prédicteur à l'observation de chaque agent concerné, puis demander une
+reprise ordinaire. Les agents continus et les modèles physiques sans actions
+peuvent appartenir au même groupe.
+
+```java
+var member = new NavigationReservationObservation(agent, observed)
+    .prediction((action, state, dt) -> hostPhysics.predict(action, state, dt));
+var outcome = engine.recoverReservations(table, List.of(member, otherMember),
+    c -> c.step(dt).steps(4096).hold(1).delay());
+```
+
+C++ fournit la même chaîne `NavigationReservationObservation.prediction(...)` ;
+le prédicteur reçoit `NavigationPendingAction`, l'état observé et le pas. C expose
+`bts_navigation_engine_recover_playback`, avec tableaux parallèles de callbacks
+et contextes empruntés ; une entrée callback nulle correspond à un agent continu.
+Les capacités des sorties sont vérifiées avant l'appel aux modèles.
+
+La prévision reprend aussi une action en cours sans avancer son exécuteur vivant.
+Le groupe n'est publié qu'après toutes les prévisions et la revalidation des
+routes retenues. Refus, exception ou plafond préservent les anciennes réservations
+et tous les curseurs. La table doit être à l'heure des observations. Une action
+en cours ne peut pas attendre artificiellement, même si sa vitesse instantanée
+est nulle ; le report de départ concerne les corps au repos avant l'action.
+
+Le prédicteur est synchrone, pur, déterministe, et peut être rappelé. Le verrou
+Engine est tenu : ne pas rappeler cet Engine, modifier le monde ou la table,
+ni avancer un corps/exécuteur réel depuis le callback. Les collisions et contacts
+des actions restent sa responsabilité, comme lors de l'exécution.
+
+Les replans géométriques, le freinage en action et l'association modèle dynamique
++ prédicteur sur un même agent sont explicitement refusés. Les actions déjà en
+échec nécessitent une politique de récupération physique distincte. Cette reprise
+conserve une route valide ; elle ne recrée pas son terrain.
+[Preuves](../test/benchmarks/reports/action-group-recovery-20260925/README.md).

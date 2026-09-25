@@ -4,7 +4,7 @@
 
 L'unification recensée est livrée : contrats, stratégies et adaptateurs partagés,
 API C++/C/Java, builders, services autonomes et consommateurs recensés. ABI 1.98,
-499 fonctions C et 46 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
+500 fonctions C et 46 familles contrôlées ; les intégrations PLAN-001 restent partielles. L'[inventaire des contrats](docs/extensibility_audit.md)
 décrit le périmètre et les refus explicites ; les ports n'imposent pas une
 représentation unique à Ground, Surface et Volume.
 
@@ -4949,3 +4949,14 @@ chaînée. Rejeu réservé exact, captures en action et après acquittement vali
 la reprise/reconstruction automatique des groupes Engine, le freinage des actions,
 les graphes fins incrémentaux, Studio, formations/CBS physiques et GPU restent
 ouverts. [Preuves](test/benchmarks/reports/playback-schedule-20260925/README.md).
+
+
+Reprise collective avec actions (ABI 1.105) : les observations Engine portent
+un prédicteur pur par agent, exposé C++/C/Java. Le groupe mixte est prédit puis
+publié atomiquement ; une action en cours garde son horloge et ne peut pas être
+retardée artificiellement. Refus du second agent, exception et quotas conservent
+les routes et réservations du groupe. Six contrats natifs, le corpus Recast,
+le profil minimal et les bindings/publication passent. Replan géométrique,
+freinage en action, reprise d'un exécuteur déjà échoué et composition avec un
+modèle dynamique restent ouverts ; puis adaptateurs fins incrémentaux,
+formations/CBS physiques et GPU. [Preuves](test/benchmarks/reports/action-group-recovery-20260925/README.md).
