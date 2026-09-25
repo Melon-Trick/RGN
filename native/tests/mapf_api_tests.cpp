@@ -33,14 +33,14 @@ int main() {
         const std::array<BtsNavigationTopologyNode, 2> nodes{
             {{1, {{0, 0, 0}, {0, 0, 0}}}, {2, {{2, 0, 0}, {2, 0, 0}}}}};
         const BtsNavigationTopologyPortal portal{1, 2, {0, 0, 0}, {2, 0, 0}, 0, 0, 77};
-        const BtsNavigationConnectivityInput input{sizeof(BtsNavigationConnectivityInput),
-                                                   BTS_NATIVE_STRUCT_VERSION_1,
-                                                   0,
-                                                   BTS_CONNECTIVITY_EXPLICIT,
-                                                   nodes.size(),
-                                                   nodes.data(),
-                                                   1,
-                                                   &portal};
+        BtsNavigationConnectivityInput input{sizeof(BtsNavigationConnectivityInput),
+                                             BTS_NATIVE_STRUCT_VERSION_1,
+                                             0,
+                                             BTS_CONNECTIVITY_EXPLICIT,
+                                             nodes.size(),
+                                             nodes.data(),
+                                             1,
+                                             &portal};
         require(bts_navigation_connectivity_rebuild(source, &input) == BTS_NAVIGATION_SUCCESS,
                 "explicit topology");
         require(bts_navigation_mapf_create(source, &settings, &raw) == BTS_NAVIGATION_SUCCESS,
@@ -56,6 +56,27 @@ int main() {
                 "duplicate owner");
         require(bts_navigation_mapf_execute(raw, -1) == BTS_NAVIGATION_INVALID_ARGUMENT,
                 "invalid deadline");
+        // A free routing objective must never turn a physical movement into a teleport.
+        input.mode = BTS_CONNECTIVITY_WEIGHTED;
+        require(bts_navigation_connectivity_rebuild(source, &input) == BTS_NAVIGATION_SUCCESS,
+                "weighted topology transport");
+        BtsNavigationTopologyInfo topology = {
+            sizeof(BtsNavigationTopologyInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0};
+        require(bts_navigation_connectivity_get_info(source, &topology) == BTS_NAVIGATION_SUCCESS,
+                "weighted publication");
+        const auto generation = topology.generation;
+        input.mode = 3;
+        require(bts_navigation_connectivity_rebuild(source, &input)
+                    == BTS_NAVIGATION_INVALID_ARGUMENT,
+                "unknown cost mode");
+        input.mode = BTS_CONNECTIVITY_WEIGHTED;
+        input.maximum_connection_gap = 1;
+        require(bts_navigation_connectivity_rebuild(source, &input)
+                    == BTS_NAVIGATION_INVALID_ARGUMENT,
+                "explicit costs reject generated-portal gap");
+        require(bts_navigation_connectivity_get_info(source, &topology) == BTS_NAVIGATION_SUCCESS
+                    && topology.generation == generation,
+                "refused topology preserves published graph");
         graph.reset();
         require(bts_navigation_mapf_execute(raw, 10) == BTS_NAVIGATION_SUCCESS,
                 "retained source execution");

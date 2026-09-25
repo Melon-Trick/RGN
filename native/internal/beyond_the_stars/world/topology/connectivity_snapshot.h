@@ -8,6 +8,7 @@ struct Snapshot {
     std::uint64_t generation{};
     std::vector<NavigationConnectivityNode> nodes;
     std::vector<NavigationPortal> portals;
+    ConnectivityCostMode costMode{ConnectivityCostMode::geometric};
 };
 struct SnapshotAccess {
     static bool capture(const NavigationConnectivityGraph& graph,
@@ -17,13 +18,16 @@ struct SnapshotAccess {
         std::shared_lock lock(graph.mutex_);
         if (graph.nodes_.size() > maximumNodes || graph.portals_.size() > maximumPortals)
             return false;
-        out = {graph.generation_, graph.nodes_, graph.portals_};
+        out = {graph.generation_, graph.nodes_, graph.portals_, graph.costMode_};
         return true;
     }
 };
 inline float edgeCost(const NavigationConnectivityNode& from,
                       const NavigationPortal& portal,
-                      const NavigationConnectivityNode& to) noexcept {
+                      const NavigationConnectivityNode& to,
+                      ConnectivityCostMode costs = ConnectivityCostMode::geometric) noexcept {
+    if (costs == ConnectivityCostMode::explicitCost)
+        return portal.traversalCost;
     return distance(from.bounds.center(), portal.exit) + distance(portal.exit, portal.entry)
            + distance(portal.entry, to.bounds.center()) + portal.traversalCost;
 }

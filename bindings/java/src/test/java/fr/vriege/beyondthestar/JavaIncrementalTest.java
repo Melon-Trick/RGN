@@ -3,8 +3,10 @@ package fr.vriege.beyondthestar;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
+import fr.vriege.beyondthestar.navigation.world.ConnectivityCostMode;
 import fr.vriege.beyondthestar.navigation.world.IncrementalAlgorithm;
 import fr.vriege.beyondthestar.navigation.world.TopologyNode;
+import fr.vriege.beyondthestar.navigation.world.TopologyPortal;
 import java.util.List;
 
 final class JavaIncrementalTest {
@@ -67,6 +69,31 @@ final class JavaIncrementalTest {
             limitedGraph.rebuild(nodes, 0);
             try (var limited = limitedGraph.incremental(s -> s.maximumNodes(2))) {
                 check(limited.refresh(3).status() == PathResultStatus.BUDGET_EXCEEDED, "snapshot quota");
+            }
+        }
+        try (var weighted = sdk.connectivity()) {
+            var a = Vec3.ZERO;
+            var b = new Vec3(100, 0, 0);
+            var c = new Vec3(1, 0, 0);
+            var points = List.of(
+                    new TopologyNode(1, new Bounds3(a, a)),
+                    new TopologyNode(2, new Bounds3(b, b)),
+                    new TopologyNode(3, new Bounds3(c, c)));
+            var edges = List.of(
+                    new TopologyPortal(1, 3, a, c, 10, 0),
+                    new TopologyPortal(1, 2, a, b, 1, 0),
+                    new TopologyPortal(2, 3, b, c, 1, 0));
+            weighted.rebuild(points, edges);
+            check(weighted.route(1, 3).nodes().equals(List.of(1L, 3L)), "default geometric objective");
+            try (var retained = weighted.incremental(s -> s.algorithm(algorithm))) {
+                check(retained.refresh(3).status() == PathResultStatus.SUCCESS, "weighted baseline");
+                retained.find(1);
+                weighted.rebuild(points, edges, ConnectivityCostMode.EXPLICIT);
+                check(retained.find(1).info().status() == PathResultStatus.STALE_VOLUME, "cost mode generation");
+                check(retained.refresh(3).status() == PathResultStatus.SUCCESS, "weighted refresh");
+                var exact = retained.find(1).route().orElseThrow();
+                check(exact.nodes().equals(List.of(1L, 2L, 3L)) && exact.estimatedCost() == 2, "native weighted route");
+                check(retained.flowField().entries().getFirst().cost() == 2, "weighted flow field");
             }
         }
         System.out.println("Java incremental/flow contracts passed");

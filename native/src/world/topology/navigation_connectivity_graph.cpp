@@ -76,8 +76,19 @@ bool NavigationConnectivityGraph::rebuild(std::span<const NavigationConnectivity
                    std::vector<NavigationPortal>(portals.begin(), portals.end()));
 }
 
+bool NavigationConnectivityGraph::rebuild(std::span<const NavigationConnectivityNode> nodes,
+                                          std::span<const NavigationPortal> portals,
+                                          ConnectivityCostMode costs) {
+    if (costs != ConnectivityCostMode::geometric && costs != ConnectivityCostMode::explicitCost)
+        return false;
+    return publish(std::vector<NavigationConnectivityNode>(nodes.begin(), nodes.end()),
+                   std::vector<NavigationPortal>(portals.begin(), portals.end()),
+                   costs);
+}
+
 bool NavigationConnectivityGraph::publish(std::vector<NavigationConnectivityNode> nodes,
-                                          std::vector<NavigationPortal> portals) {
+                                          std::vector<NavigationPortal> portals,
+                                          ConnectivityCostMode costs) {
     std::sort(nodes.begin(), nodes.end(), [](const auto& lhs, const auto& rhs) {
         return lhs.id < rhs.id;
     });
@@ -118,6 +129,7 @@ bool NavigationConnectivityGraph::publish(std::vector<NavigationConnectivityNode
     portals_ = std::move(portals);
     indices_ = std::move(indices);
     outgoing_ = std::move(outgoing);
+    costMode_ = costs;
     ++generation_;
     return true;
 }
@@ -198,8 +210,8 @@ NavigationRoute NavigationConnectivityGraph::routeByIndex(std::size_t start,
         for (const std::size_t portalIndex : outgoing_[current.node]) {
             const NavigationPortal& portal = portals_[portalIndex];
             const std::size_t next = indices_.at(portal.to);
-            const float edgeCost =
-                connectivity_detail::edgeCost(nodes_[current.node], portal, nodes_[next]);
+            const float edgeCost = connectivity_detail::edgeCost(
+                nodes_[current.node], portal, nodes_[next], costMode_);
             const float candidate = current.cost + edgeCost;
             if (candidate + 1.0e-5F >= costs[next])
                 continue;

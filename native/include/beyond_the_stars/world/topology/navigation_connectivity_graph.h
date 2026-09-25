@@ -12,6 +12,14 @@ namespace connectivity_detail {
 struct SnapshotAccess;
 }
 
+/// Whether portal cost supplements geometry or is the complete edge objective supplied by a
+/// domain adapter. Explicit costs support cheap/custom transitions without double-counting
+/// distance.
+enum class ConnectivityCostMode : std::uint32_t {
+    geometric,
+    explicitCost
+};
+
 /// Coarse routing node identified by world bounds.
 struct NavigationConnectivityNode {
     NavigationTopologyNodeId id{};
@@ -32,6 +40,11 @@ public:
                                float maximumConnectionGap = 0.0F);
     [[nodiscard]] bool rebuild(std::span<const NavigationConnectivityNode> nodes,
                                std::span<const NavigationPortal> portals);
+    /// Explicit mode preserves world-space geometry but uses traversalCost as the complete edge
+    /// objective. Failed validation preserves the previous graph, cost mode and generation.
+    [[nodiscard]] bool rebuild(std::span<const NavigationConnectivityNode> nodes,
+                               std::span<const NavigationPortal> portals,
+                               ConnectivityCostMode costs);
     void clear();
 
     [[nodiscard]] NavigationRoute route(Vec3 start, Vec3 goal) const;
@@ -45,7 +58,8 @@ public:
 private:
     friend struct connectivity_detail::SnapshotAccess;
     [[nodiscard]] bool publish(std::vector<NavigationConnectivityNode> nodes,
-                               std::vector<NavigationPortal> portals);
+                               std::vector<NavigationPortal> portals,
+                               ConnectivityCostMode costs = ConnectivityCostMode::geometric);
     [[nodiscard]] NavigationRoute routeByIndex(std::size_t start, std::size_t goal) const;
 
     mutable std::shared_mutex mutex_;
@@ -54,6 +68,7 @@ private:
     std::unordered_map<NavigationTopologyNodeId, std::size_t> indices_;
     std::vector<std::vector<std::size_t>> outgoing_;
     std::uint64_t generation_{1};
+    ConnectivityCostMode costMode_{ConnectivityCostMode::geometric};
 };
 
 } // namespace beyond_the_stars

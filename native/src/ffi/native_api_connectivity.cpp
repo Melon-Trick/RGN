@@ -29,11 +29,11 @@ void BTS_NATIVE_CALL bts_navigation_connectivity_destroy(BtsNavigationConnectivi
 }
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_connectivity_rebuild(
     BtsNavigationConnectivityGraph* graph, const BtsNavigationConnectivityInput* input) {
-    if (!validStructure(input, sizeof(*input)) || input->mode > 1
+    if (!validStructure(input, sizeof(*input)) || input->mode > BTS_CONNECTIVITY_WEIGHTED
         || !validBuffer(input->nodes, input->node_count)
         || !validBuffer(input->portals, input->portal_count)
         || (input->mode == 0 && (input->portal_count || input->portals))
-        || (input->mode == 1 && input->maximum_connection_gap != 0))
+        || (input->mode != BTS_CONNECTIVITY_GEOMETRIC && input->maximum_connection_gap != 0))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid connectivity input");
     return ownedOperation(graph, [&](auto& value) -> BtsNavigationStatus {
         std::vector<NavigationConnectivityNode> nodes;
@@ -53,7 +53,11 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_connectivity_rebuild(
                     return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid portal reserved field");
                 portals.push_back(nativePortal(item));
             }
-            accepted = value.rebuild(nodes, portals);
+            accepted = value.rebuild(nodes,
+                                     portals,
+                                     input->mode == BTS_CONNECTIVITY_WEIGHTED
+                                         ? ConnectivityCostMode::explicitCost
+                                         : ConnectivityCostMode::geometric);
         }
         return accepted ? BTS_NAVIGATION_SUCCESS
                         : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "connectivity rebuild rejected");

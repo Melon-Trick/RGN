@@ -18,6 +18,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /** Native coarse graph with geometric or explicit directed portals. Serialize compound inspection
@@ -96,6 +97,15 @@ public final class NavigationConnectivity extends NativeResource {
         rebuild(nodes, portals, 0, 1);
     }
 
+    /** Publishes portals with an explicit objective interpretation.
+     * @param nodes regions
+     * @param portals directed connections with world-space endpoints
+     * @param costs whether traversalCost supplements geometry or is already the complete cost
+     */
+    public void rebuild(List<TopologyNode> nodes, List<TopologyPortal> portals, ConnectivityCostMode costs) {
+        rebuild(nodes, portals, 0, Objects.requireNonNull(costs) == ConnectivityCostMode.EXPLICIT ? 2 : 1);
+    }
+
     private void rebuild(List<TopologyNode> input, List<TopologyPortal> connections, float gap, int mode) {
         var nodes = List.copyOf(input);
         var portals = List.copyOf(connections);
@@ -105,7 +115,7 @@ public final class NavigationConnectivity extends NativeResource {
             data.set(JAVA_INT, NativeAbi.ConnectivityInput.MODE, mode);
             data.set(JAVA_LONG, NativeAbi.ConnectivityInput.NODE_COUNT, nodes.size());
             data.set(ADDRESS, NativeAbi.ConnectivityInput.NODES, NativeTopology.nodes(arena, nodes));
-            if (mode == 1) {
+            if (mode != 0) {
                 data.set(JAVA_LONG, NativeAbi.ConnectivityInput.PORTAL_COUNT, portals.size());
                 data.set(ADDRESS, NativeAbi.ConnectivityInput.PORTALS, NativeTopology.portals(arena, portals));
             }

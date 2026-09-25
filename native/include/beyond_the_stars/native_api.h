@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 101,
+    BTS_NATIVE_ABI_VERSION_MINOR = 102,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -3052,9 +3052,16 @@ typedef struct BtsNavigationTopologyPortal {
     uint32_t reserved;
     uint64_t user_data;
 } BtsNavigationTopologyPortal;
-enum { BTS_CONNECTIVITY_GEOMETRIC = 0, BTS_CONNECTIVITY_EXPLICIT = 1 };
-/** mode=0 generates geometric portals using maximum_connection_gap, mode=1 uses explicit portals.
- * Explicit mode requires gap zero; implicit mode requires an empty portal buffer. */
+enum {
+    BTS_CONNECTIVITY_GEOMETRIC = 0,
+    BTS_CONNECTIVITY_EXPLICIT = 1,
+    BTS_CONNECTIVITY_WEIGHTED = 2
+};
+/** GEOMETRIC generates portals using maximum_connection_gap. EXPLICIT accepts
+ * directed portals and adds geometry to traversal_cost. WEIGHTED accepts portals
+ * whose traversal_cost is the complete objective, without adding geometry.
+ * Both explicit modes require maximum_connection_gap=0. CBS always measures
+ * physical traversal time from geometry and agent speed, independently of costs. */
 typedef struct BtsNavigationConnectivityInput {
     uint32_t struct_size, struct_version;
     float maximum_connection_gap;

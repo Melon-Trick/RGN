@@ -205,8 +205,11 @@ std::unique_ptr<State> prepare(connectivity_detail::Snapshot snapshot,
     double scale = 1.0;
     for (const auto& portal : state->snapshot.portals) {
         const auto from = state->indices.at(portal.from), to = state->indices.at(portal.to);
-        const double cost = static_cast<double>(connectivity_detail::edgeCost(
-            state->snapshot.nodes[from], portal, state->snapshot.nodes[to]));
+        const double cost =
+            static_cast<double>(connectivity_detail::edgeCost(state->snapshot.nodes[from],
+                                                              portal,
+                                                              state->snapshot.nodes[to],
+                                                              state->snapshot.costMode));
         if (!std::isfinite(cost))
             throw std::invalid_argument("nonfinite connectivity cost");
         const auto index = state->edges.size();

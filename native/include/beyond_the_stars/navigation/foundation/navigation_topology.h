@@ -21,7 +21,8 @@ struct NavigationPortal {
     Vec3 exit{};
     /// First world-space point inside the destination node.
     Vec3 entry{};
-    /// Non-negative cost added when crossing the portal.
+    /// Non-negative cost added when crossing the portal; the entire edge objective when
+    /// the owning connectivity graph uses ConnectivityCostMode::explicitCost.
     float traversalCost{};
     /// Opaque application/provider payload preserved in routes.
     std::uint64_t userData{};

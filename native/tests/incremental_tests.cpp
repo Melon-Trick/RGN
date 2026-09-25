@@ -44,7 +44,48 @@ void compare(NavigationIncrementalRoutes& planner,
                 "cost differs from full graph search");
     }
 }
-void mutations(IncrementalAlgorithm algorithm) {
+void weighted(IncrementalAlgorithm algorithm) {
+    auto graph = std::make_shared<NavigationConnectivityGraph>();
+    const Vec3 a{0, 0, 0}, b{100, 0, 0}, c{1, 0, 0};
+    const std::vector<NavigationConnectivityNode> nodes{{1, {a, a}}, {2, {b, b}}, {3, {c, c}}};
+    std::vector<NavigationPortal> edges{
+        {1, 3, a, c, 10, 0}, {1, 2, a, b, 1, 0}, {2, 3, b, c, 1, 0}};
+    require(graph->rebuild(nodes, edges), "geometric mode");
+    require(graph->route(1, 3).nodes == std::vector<std::uint64_t>{1, 3},
+            "geometric default unchanged");
+    NavigationIncrementalRoutes planner(graph, NavigationIncrementalSettings{}.strategy(algorithm));
+    require(planner.refresh(3) == PathStatus::success, "geometric refresh");
+    compare(planner, *graph, 1, 3);
+    require(graph->rebuild(nodes, edges, ConnectivityCostMode::explicitCost), "exact objectives");
+    require(planner.find(1).info.status == PathStatus::staleVolume,
+            "cost mode invalidates captures");
+    require(planner.refresh(3) == PathStatus::success, "changed cost mode refresh");
+    compare(planner, *graph, 1, 3);
+    require(graph->route(1, 3).nodes == std::vector<std::uint64_t>{1, 2, 3}
+                && graph->route(1, 3).estimatedCost == 2,
+            "no duplicate geometric cost for fine paths");
+    auto field = planner.flowField();
+    require(field.info.status == PathStatus::success && field.entries.front().next == 2
+                && field.entries.front().cost == 2,
+            "flow and retained source use exact objective");
+    edges[1].traversalCost = 0;
+    edges[2].traversalCost = 0;
+    require(graph->rebuild(nodes, edges, ConnectivityCostMode::explicitCost)
+                && planner.refresh(3) == PathStatus::success,
+            "free physical-separation edges");
+    compare(planner, *graph, 1, 3);
+    require(planner.find(1).route.estimatedCost == 0, "zero-cost custom link remains admissible");
+    const auto generation = graph->generation();
+    // Deliberately malformed public enum: rejected without changing the publication.
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+    require(!graph->rebuild(nodes, edges, static_cast<ConnectivityCostMode>(99))
+                && graph->generation() == generation,
+            "invalid mode cannot replace publication");
+    require(graph->rebuild(nodes, edges) && planner.refresh(3) == PathStatus::success,
+            "restore default costs");
+    compare(planner, *graph, 1, 3);
+}
+void mutations(IncrementalAlgorithm algorithm, ConnectivityCostMode costs) {
     auto graph = std::make_shared<NavigationConnectivityGraph>();
     // Repeatable graph mutations are necessary to reproduce failures.
     // NOLINTNEXTLINE(bugprone-random-generator-seed)
@@ -62,7 +103,7 @@ void mutations(IncrementalAlgorithm algorithm) {
             for (const auto& b : nodes)
                 if (a.id != b.id && random() % 20 == 0)
                     portals.push_back({a.id, b.id, a.bounds.center(), b.bounds.center(), 0, 0});
-        require(graph->rebuild(nodes, portals), "graph build");
+        require(graph->rebuild(nodes, portals, costs), "graph build");
         NavigationIncrementalRoutes planner(graph,
                                             NavigationIncrementalSettings{}.strategy(algorithm));
         for (const std::uint64_t goal : {1ULL, 80ULL}) {
@@ -98,7 +139,7 @@ void mutations(IncrementalAlgorithm algorithm) {
                 if (edit % 3 == 0 && !portals.empty())
                     portals.erase(portals.begin()
                                   + static_cast<std::ptrdiff_t>(random() % portals.size()));
-                require(graph->rebuild(nodes, portals), "edited graph build");
+                require(graph->rebuild(nodes, portals, costs), "edited graph build");
                 require(planner.find(goal).info.status == PathStatus::staleVolume,
                         "stale query refusal");
                 require(planner.flowField().entries.empty(), "no stale field");
@@ -147,13 +188,17 @@ void boundaries(IncrementalAlgorithm algorithm) {
 }
 void corpus(const std::filesystem::path& file,
             const std::filesystem::path& output,
-            IncrementalAlgorithm algorithm) {
+            IncrementalAlgorithm algorithm,
+            ConnectivityCostMode costs) {
     const auto mesh = bts_scene::readObj(file);
     auto topology = topology_test::build(mesh.triangles);
     auto& nodes = topology.nodes;
     auto& portals = topology.portals;
+    if (costs == ConnectivityCostMode::explicitCost)
+        for (auto& portal : portals)
+            portal.traversalCost = 1.F + static_cast<float>((portal.from + portal.to) % 7);
     auto graph = std::make_shared<NavigationConnectivityGraph>();
-    require(graph->rebuild(nodes, portals), "external topology build");
+    require(graph->rebuild(nodes, portals, costs), "external topology build");
     NavigationIncrementalRoutes planner(graph, NavigationIncrementalSettings{}.strategy(algorithm));
     // Select the farthest reachable node in this component, then replay both directions.
     require(planner.refresh(1) == PathStatus::success, "external initial goal");
@@ -206,14 +251,14 @@ void corpus(const std::filesystem::path& file,
                     portals[i].traversalCost = edit % 2 ? 0.F : 5.F;
             if (edit == 1)
                 std::erase_if(portals, [](const auto& p) { return p.from % 101 == 0; });
-            require(graph->rebuild(nodes, portals), "external edited topology");
+            require(graph->rebuild(nodes, portals, costs), "external edited topology");
             require(planner.refresh(goal) == PathStatus::success, "external changed costs refresh");
         }
     }
     std::cout << file.filename().string() << " algorithm=" << static_cast<int>(algorithm)
-              << ": nodes=" << nodes.size() << " portals=" << portals.size()
-              << " arrivals=" << arrivals << " noPath=" << refusals << " expansions=" << expanded
-              << " reused=" << reused << '\n';
+              << " costs=" << static_cast<int>(costs) << ": nodes=" << nodes.size()
+              << " portals=" << portals.size() << " arrivals=" << arrivals << " noPath=" << refusals
+              << " expansions=" << expanded << " reused=" << reused << '\n';
 }
 
 void focusedSearch() {
@@ -266,13 +311,18 @@ int main(int argc, char** argv) {
         focusedSearch();
         for (const auto algorithm :
              {IncrementalAlgorithm::reverseLpa, IncrementalAlgorithm::dStarLite}) {
+            weighted(algorithm);
             boundaries(algorithm);
-            mutations(algorithm);
-            if (argc == 3) {
-                const auto output =
-                    std::string(argv[2])
-                    + (algorithm == IncrementalAlgorithm::dStarLite ? ".dstar.csv" : "");
-                corpus(argv[1], output, algorithm);
+            for (const auto costs :
+                 {ConnectivityCostMode::geometric, ConnectivityCostMode::explicitCost}) {
+                mutations(algorithm, costs);
+                if (argc == 3) {
+                    const auto output =
+                        std::string(argv[2])
+                        + (algorithm == IncrementalAlgorithm::dStarLite ? ".dstar.csv" : "")
+                        + (costs == ConnectivityCostMode::explicitCost ? ".weighted.csv" : "");
+                    corpus(argv[1], output, algorithm, costs);
+                }
             }
         }
         std::cout << "incremental contracts passed\n";
