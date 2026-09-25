@@ -55,6 +55,7 @@ private:
     std::vector<std::vector<Vec3>> guides_;
     Vec3 approachFrom_{};
     float elapsed_{}, approachDuration_{};
+    float trajectoryElapsed_{};
     bool completed_{};
     std::size_t completedActions_{};
     std::string failure_, message_;

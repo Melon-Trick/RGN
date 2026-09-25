@@ -28,6 +28,10 @@ public:
           const BodyAudit& collision,
           std::string& failure);
     [[nodiscard]] Vec3 position(float seconds) const;
+    [[nodiscard]] std::optional<beyond_the_stars::NavigationActionStep>
+    advance(float elapsedSeconds, float deltaTime) const {
+        return beyond_the_stars::advanceActionTrajectory(*trajectory_, elapsedSeconds, deltaTime);
+    }
     [[nodiscard]] float duration() const {
         return trajectory_->duration();
     }

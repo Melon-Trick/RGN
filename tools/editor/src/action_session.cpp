@@ -256,14 +256,29 @@ ActionFrame ActionSession::step(Vec3 position, Vec3 velocity, Vec3 acceleration,
             return result;
         }
         elapsed_ = 0;
+        trajectoryElapsed_ = 0;
     }
     elapsed_ += timeStep;
-    result.position =
-        elapsed_ < approachDuration_
-            ? approachFrom_ + (pending_->takeoff - approachFrom_) * (elapsed_ / approachDuration_)
-            : trajectory_->position(elapsed_ - approachDuration_);
+    if (elapsed_ < approachDuration_) {
+        result.position =
+            approachFrom_ + (pending_->takeoff - approachFrom_) * (elapsed_ / approachDuration_);
+    } else {
+        const float actionTime = std::min(timeStep, elapsed_ - approachDuration_);
+        // A tick landing exactly on takeoff has not advanced the action clock yet.
+        if (actionTime == 0) {
+            result.position = pending_->takeoff;
+        } else {
+            const auto next = trajectory_->advance(trajectoryElapsed_, actionTime);
+            if (!next) {
+                result.failure = "action_clock_invalid";
+                return result;
+            }
+            trajectoryElapsed_ = next->elapsedSeconds;
+            result.position = next->state.position;
+        }
+    }
     result.movement.desiredVelocity = (*result.position - position) / timeStep;
-    completed_ = elapsed_ >= approachDuration_ + trajectory_->duration();
+    completed_ = trajectoryElapsed_ == trajectory_->duration();
     result.landed = completed_;
     const auto action = pending_->execution.traversal.action;
     result.message = action == ladderAction                      ? "Echelle"
