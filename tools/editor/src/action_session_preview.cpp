@@ -84,11 +84,14 @@ ActionSession::schedule(const MovementState& observed,
             *diagnostic = message;
         return result;
     };
-    if (!settings.valid() || settings.braking || !observed.valid())
+    if (!settings.valid() || !observed.valid())
         return reject("Configuration de prevision invalide");
     auto copy = snapshot();
     if (!copy)
         return reject("Capture de lecture indisponible");
+    if (copy->service_.status(copy->agent_).state != NavigationServiceState::succeeded
+        && !copy->braking(settings.braking))
+        return reject("Freinage de lecture indisponible");
     if (!(observed.position + settings.centerOffset).finite())
         return reject("Position de prevision invalide");
     auto state = observed;
@@ -126,7 +129,9 @@ ActionSession::schedule(const MovementState& observed,
         result.steps = i + 1;
         if (stamps)
             provenance.push_back(*stamp);
-        if (frame.movement.reachedPathEnd) {
+        if (frame.movement.reachedPathEnd
+            || (settings.braking && copy->canWait() && state.velocity == Vec3{}
+                && state.acceleration == Vec3{})) {
             if (state.velocity != Vec3{} || state.acceleration != Vec3{})
                 return reject("Mouvement residuel a destination");
             if (settings.goalHoldSeconds > 0) {

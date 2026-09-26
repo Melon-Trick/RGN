@@ -154,6 +154,8 @@ bool Runner::recoverReservations(const Document& document, std::size_t trigger, 
     for (std::size_t i = 0; i < indices.size(); ++i) {
         auto& actor = actors_[indices[i]];
         actor.controller.braking(config.braking);
+        if (actor.actions)
+            static_cast<void>(actor.actions->braking(config.braking));
         actor.status = config.braking ? "Freinage reserve" : "Trajet reserve";
         const auto& points = recovered.schedules[i].points;
         actor.actionReservationStart = seconds + (points[points.size() - 2].seconds - arrivals[i]);

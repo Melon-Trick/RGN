@@ -26,6 +26,10 @@ public:
     bool plan(Vec3 start, Vec3 goal, const beyond_the_stars::QueryOptions& options);
     [[nodiscard]] ActionFrame step(Vec3 position, Vec3 velocity, Vec3 acceleration, float timeStep);
     [[nodiscard]] std::unique_ptr<ActionSession> snapshot() const;
+    /// Finish an engaged action before stopping; retain the route for resume.
+    bool braking(bool value) {
+        return service_.setBraking(agent_, value);
+    }
     [[nodiscard]] bool canWait() const noexcept {
         return !pending_;
     }

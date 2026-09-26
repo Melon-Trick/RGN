@@ -73,8 +73,8 @@ bool Runner::reconsiderReservedTraffic(const Document& document, bool asynchrono
         if (!actor.reservation)
             continue;
         const auto& policy = document.actors[i].query.policies;
-        supported &= (!actor.actions || actor.actions->canWait()) && !policy.generic
-                     && !policy.queryFilter && !policy.heuristicCalculator
+        supported &= !actor.controller.isBraking() && (!actor.actions || actor.actions->canWait())
+                     && !policy.generic && !policy.queryFilter && !policy.heuristicCalculator
                      && !policy.traversalCostCalculator;
         work->indices.push_back(i);
         auto controller = snapshotMotionController(actor.controller);
