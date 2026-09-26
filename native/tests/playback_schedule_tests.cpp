@@ -5,6 +5,7 @@
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <exception>
@@ -51,6 +52,159 @@ predict(const NavigationPendingAction& action, const MovementState& observed, fl
     next.acceleration = {};
     next.support = landed ? NavigationSupportState::supported : NavigationSupportState::unsupported;
     return {next, landed};
+}
+void brakingReplay(NavigationEngine& engine,
+                   NavigationEngineAgentHandle agent,
+                   MovementState state,
+                   Vec3 goal,
+                   const NavigationMotionScheduleSettings& settings,
+                   const std::filesystem::path& output) {
+    std::ofstream csv;
+    if (!output.empty()) {
+        csv.open(output);
+        require(static_cast<bool>(csv), "braking CSV output");
+        csv << "seconds,x,y,z,observed_x,observed_y,observed_z,speed,braking,action\n"
+            << std::setprecision(9);
+    }
+    require(engine.setReservationExecution(agent, {}), "detach previous reservation");
+    require(engine.navigate(agent, state.position, goal).pathStatus == PathStatus::success,
+            "braking route");
+    auto table = std::make_shared<NavigationReservations>();
+    require(table->advance(1, 0) == ReservationStatus::success, "braking clock");
+    require(engine.setReservationExecution(
+                agent,
+                NavigationReservationExecution{}.source(table).owner(1, 77).body(
+                    .25F, settings.centerOffset)),
+            "braking binding");
+    auto recovery =
+        NavigationReservationRecoverySettings{}.step(settings.timeStep).steps(2048).hold(2);
+    std::array observations{
+        NavigationReservationObservation<NavigationEngineAgentHandle>{agent, state}};
+    observations[0].prediction(predict);
+    auto admitted = engine.recoverReservations(*table, observations, recovery);
+    require(admitted.status == PathStatus::success, "braking initial admission");
+    bool stopping = false, acknowledgement = false;
+    unsigned stops = 0, heldTicks = 0;
+    std::size_t forecastTick = 0;
+    for (std::size_t tick = 0; tick < 4096; ++tick) {
+        require(
+            table->advance(1, static_cast<double>(tick) * static_cast<double>(settings.timeStep))
+                == ReservationStatus::success,
+            "braking execution clock");
+        const auto pending = engine.pendingAction(agent);
+        if (!stopping
+            && ((stops == 0 && tick == 8)
+                || (stops == 1 && pending && pending->execution.elapsedSeconds >= .25F))) {
+            observations[0].observed = state;
+            recovery.brake();
+            if (pending) {
+                const auto before = table->sample(
+                    1,
+                    77,
+                    (static_cast<double>(tick) * static_cast<double>(settings.timeStep))
+                        + static_cast<double>(settings.timeStep));
+                observations[0].prediction({});
+                require(engine.recoverReservations(*table, observations, recovery).status
+                            == PathStatus::invalidRequest,
+                        "engaged stop needs host physics");
+                require(engine.pendingAction(agent)->execution.elapsedSeconds
+                                == pending->execution.elapsedSeconds
+                            && table->sample(1,
+                                             77,
+                                             (static_cast<double>(tick)
+                                              * static_cast<double>(settings.timeStep))
+                                                 + static_cast<double>(settings.timeStep))
+                                       .position
+                                   == before.position,
+                        "refused stop preserves clock and occupancy");
+                observations[0].prediction(predict);
+            }
+            admitted = engine.recoverReservations(*table, observations, recovery);
+            require(admitted.status == PathStatus::success, "composite braking admitted");
+            if (pending) {
+                require(admitted.schedules[0].terminal.position == pending->landing,
+                        "engaged stop finishes at actual supported landing");
+                require(engine.pendingAction(agent)->execution.elapsedSeconds
+                            == pending->execution.elapsedSeconds,
+                        "braking publication preserves live action");
+            }
+            forecastTick = 0;
+            stopping = true;
+        }
+        NavigationEngineFrame frame;
+        if (pending) {
+            const auto next = acknowledgement ? NavigationActionPrediction{state, false}
+                                              : predict(*pending, state, settings.timeStep);
+            frame = engine.updateAction(agent,
+                                        pending->execution.id,
+                                        pending->execution.request,
+                                        state,
+                                        next.state,
+                                        settings.timeStep);
+            require(frame.movement.valid, "braking reserved proposal admitted");
+            state = next.state;
+            acknowledgement = next.complete;
+            if (next.complete)
+                require(engine.completeAction(agent,
+                                              pending->execution.id,
+                                              pending->execution.request,
+                                              NavigationActionStatus::succeeded),
+                        "braking action acknowledgement");
+        } else {
+            frame = engine.update(agent, state, settings.timeStep);
+            if (frame.movement.valid) {
+                state.position += frame.movement.desiredVelocity * settings.timeStep;
+                state.velocity = frame.movement.desiredVelocity;
+                state.acceleration = frame.movement.desiredAcceleration;
+                state.forward = frame.movement.desiredForward;
+                state.up = frame.movement.desiredUp;
+            }
+        }
+        require(frame.state != NavigationEngineAgentState::failed, "braking live execution");
+        ++forecastTick;
+        require(state.position + settings.centerOffset
+                    == admitted.schedules[0]
+                           .points.at(std::min(forecastTick, admitted.schedules[0].steps))
+                           .position,
+                "brake/resume forecast exactly matches execution");
+        if (csv.is_open()) {
+            const auto expected =
+                admitted.schedules[0]
+                    .points.at(std::min(forecastTick, admitted.schedules[0].steps))
+                    .position;
+            const auto actual = state.position + settings.centerOffset;
+            csv << static_cast<double>(tick + 1) * static_cast<double>(settings.timeStep) << ','
+                << expected.x << ',' << expected.y << ',' << expected.z << ',' << actual.x << ','
+                << actual.y << ',' << actual.z << ',' << state.velocity.length() << ',' << stopping
+                << ',' << pending.has_value() << '\n';
+            require(static_cast<bool>(csv), "braking CSV write");
+        }
+        if (stopping && forecastTick >= admitted.schedules[0].steps) {
+            require(state.velocity == Vec3{} && state.acceleration == Vec3{}
+                        && !engine.pendingAction(agent)
+                        && frame.state == NavigationEngineAgentState::moving,
+                    "stopped route retains cursor without reaching destination");
+            if (++heldTicks < 8)
+                continue;
+            heldTicks = 0;
+            ++stops;
+            stopping = false;
+            require(table->advance(
+                        1, static_cast<double>(tick + 1) * static_cast<double>(settings.timeStep))
+                        == ReservationStatus::success,
+                    "resume observation clock");
+            observations[0].observed = state;
+            recovery.brake(false);
+            admitted = engine.recoverReservations(*table, observations, recovery);
+            require(admitted.status == PathStatus::success, "composite resume admitted");
+            forecastTick = 0;
+        }
+        if (frame.state == NavigationEngineAgentState::succeeded) {
+            require(stops == 2, "approach and engaged stop both exercised");
+            return;
+        }
+    }
+    require(false, "braked route must eventually arrive");
 }
 void exercise(bool reverse, bool twoActions, const std::filesystem::path& output) {
     NavigationEngine engine;
@@ -118,8 +272,15 @@ void exercise(bool reverse, bool twoActions, const std::filesystem::path& output
     require(schedule.status == PathStatus::success, "composite schedule succeeds");
     auto braking = settings;
     braking.brake();
-    require(playback->schedule(initial, braking, predict).status == PathStatus::invalidRequest,
-            "action braking requires a dedicated physical model");
+    const auto stopped = playback->schedule(initial, braking);
+    require(stopped.status == PathStatus::success && stopped.terminal.position == initial.position,
+            "braking before engagement requires no action predictor");
+    require(engine.setBraking(*agent, true), "unreserved braking accepted");
+    const auto idle = engine.update(*agent, initial, settings.timeStep);
+    require(idle.movement.valid && idle.movement.desiredVelocity == Vec3{}
+                && !engine.pendingAction(*agent),
+            "braking cannot engage a new action");
+    require(engine.setBraking(*agent, false), "unreserved resume accepted");
     require(playback->status().state == NavigationEngineAgentState::moving
                 && !playback->pendingAction(),
             "forecast preserves source cursor");
@@ -167,6 +328,7 @@ void exercise(bool reverse, bool twoActions, const std::filesystem::path& output
                 NavigationReservationExecution{}.source(table).owner(1, 42).body(
                     .25F, settings.centerOffset)),
             "binding");
+    require(!engine.setBraking(*agent, true), "direct braking cannot bypass reservations");
     const auto recoverySettings = NavigationReservationRecoverySettings{}
                                       .step(settings.timeStep)
                                       .steps(settings.maximumSteps)
@@ -342,6 +504,15 @@ void exercise(bool reverse, bool twoActions, const std::filesystem::path& output
         }
         require(static_cast<bool>(csv), "CSV write");
     }
+    brakingReplay(engine,
+                  *agent,
+                  initial,
+                  reverse ? Vec3{1, 2, 2} : far,
+                  settings,
+                  output.empty() ? std::filesystem::path{}
+                                 : output
+                                       / (std::string(twoActions ? "braking-double-" : "braking-")
+                                          + (reverse ? "reverse.csv" : "forward.csv")));
     std::cout << "reverse=" << reverse << " actions=" << (twoActions ? 2 : 1)
               << " exact_ticks=" << schedule.steps << '\n';
 }
@@ -394,6 +565,12 @@ void groupAtomicity() {
                         "failure preserves every published knot of both agents");
         }
     };
+    auto brakingQuota = settings;
+    brakingQuota.brake().points(5);
+    require(engine.recoverReservations(*table, observations, brakingQuota).status
+                == PathStatus::budgetExceeded,
+            "insufficient second stop quota rejects whole group");
+    unchanged();
     observations[1].prediction({});
     const auto refused = engine.recoverReservations(*table, observations, settings);
     require(refused.status == PathStatus::invalidRequest && refused.failedAgent == 1,

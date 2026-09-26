@@ -2061,6 +2061,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, engine_update);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_update_action);
         BTS_EMIT_OFFSET(BtsNativeApi, reservations_compare_prepared);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_set_braking);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_traffic_playback);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_formation_playback);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_replan_playback);

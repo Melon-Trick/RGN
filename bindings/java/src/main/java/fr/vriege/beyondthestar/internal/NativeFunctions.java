@@ -86,6 +86,12 @@ public final class NativeFunctions {
         check(intCall(formationLayout, settings, frame, count, radius, info, slots, capacity));
     }
 
+    private final MethodHandle engineSetBraking;
+
+    public void engineSetBraking(MemorySegment engine, MemorySegment agent, boolean braking) {
+        check(intCall(engineSetBraking, engine, agent, braking ? 1 : 0));
+    }
+
     private final MethodHandle engineSetTraffic;
     private final MethodHandle engineGetTraffic;
 
@@ -1622,7 +1628,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 109;
+    private static final int REQUIRED_ABI_MINOR = 110;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -2304,6 +2310,7 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.FORMATION_LAYOUT,
                 ofInt(ADDRESS, ADDRESS, JAVA_LONG, JAVA_FLOAT, ADDRESS, ADDRESS, JAVA_LONG));
+        engineSetBraking = bind(linker, dispatch, NativeAbi.Api.ENGINE_SET_BRAKING, ofInt(ADDRESS, ADDRESS, JAVA_INT));
         engineSetTraffic = bind(linker, dispatch, NativeAbi.Api.ENGINE_SET_TRAFFIC, ofInt(ADDRESS, ADDRESS, ADDRESS));
         engineGetTraffic = bind(linker, dispatch, NativeAbi.Api.ENGINE_GET_TRAFFIC, ofInt(ADDRESS, ADDRESS, ADDRESS));
         engineNavigateFormation = bind(

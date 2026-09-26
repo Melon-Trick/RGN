@@ -151,9 +151,11 @@ struct NavigationService::Implementation {
     }
 
     bool activateSegment(Agent& agent, std::size_t index) {
+        const bool braking = agent.controller.isBraking();
         auto segment = agent.plan ? agent.plan->segment(index) : std::nullopt;
         if (!segment || !agent.controller.setMotionPlan(std::move(*segment)))
             return false;
+        agent.controller.braking(braking);
         agent.segmentIndex = index;
         agent.state = NavigationServiceState::followingPath;
         return true;

@@ -837,6 +837,15 @@ public final class NavigationEngine extends NativeResource {
         });
     }
 
+    void braking(int index, int generation, boolean value) {
+        withBorrowedHandle(engine -> {
+            try (var arena = Arena.ofConfined()) {
+                nativeFunctions().engineSetBraking(engine, writeHandle(arena, index, generation), value);
+                return null;
+            }
+        });
+    }
+
     void traffic(int index, int generation, TrafficConfig config) {
         withBorrowedHandle(engine -> {
             try (var arena = Arena.ofConfined()) {

@@ -88,7 +88,7 @@ NavigationReservationRecovery NavigationService::recoverReservations(
                                && (agent->actionExecution || agent->plan->segmentCount() != 1
                                    || agent->plan->departure(0));
         if (composite) {
-            if (observations[i].dynamics || settings.braking || agent->reservationRecoverable)
+            if (observations[i].dynamics || agent->reservationRecoverable)
                 return result;
             const auto handle = observations[i].agent;
             const auto observed = observations[i].observed;

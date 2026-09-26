@@ -7,6 +7,19 @@
 #include "beyond_the_stars/native_api.h"
 
 extern "C" {
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_set_braking(
+    BtsNavigationEngine* engine, const BtsNavigationEngineHandle* handle, uint32_t braking) {
+    using namespace beyond_the_stars::ffi_detail;
+    if (!engine || !engine->value || !handle || braking > 1)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid braking request");
+    return protect([&]() -> BtsNavigationStatus {
+        return engine->value->setBraking(agentHandle(*handle), braking != 0)
+                   ? BTS_NAVIGATION_SUCCESS
+                   : fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+                          "braking requires an unreserved live route");
+    });
+}
+
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_set_traffic(BtsNavigationEngine* engine,
                                   const BtsNavigationEngineHandle* handle,

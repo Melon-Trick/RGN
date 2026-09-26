@@ -84,6 +84,18 @@ public final class NavigationEngineAgent implements AutoCloseable {
         return drivenSchedule(model, observed, DrivenConfig.configure(configure), schedule);
     }
 
+    /** Stop or resume this unreserved route without discarding its cursor.
+     * An engaged host action completes before braking on the following segment.
+     * Reserved agents require atomic Engine recovery with braking configured.
+     * @param value true to brake, false to resume
+     * @return this agent
+     */
+    public NavigationEngineAgent braking(boolean value) {
+        requireOpen();
+        engine.braking(index, generation, value);
+        return this;
+    }
+
     /** Configure automatic traffic reconsideration.
      * @param config arbitration limits
      * @return this */

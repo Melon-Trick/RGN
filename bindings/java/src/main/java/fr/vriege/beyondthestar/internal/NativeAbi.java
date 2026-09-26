@@ -1709,7 +1709,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4064;
+        public static final int NATIVE_API = 4072;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -2047,6 +2047,7 @@ public final class NativeAbi {
         public static final long RESERVATIONS_PUBLISH_PREPARED = 3960;
         public static final long ENGINE_UPDATE_ACTION = 3968;
         public static final long RESERVATIONS_COMPARE_PREPARED = 4056;
+        public static final long ENGINE_SET_BRAKING = 4064;
         public static final long ENGINE_TRAFFIC_PLAYBACK = 4048;
         public static final long ENGINE_FORMATION_PLAYBACK = 4040;
         public static final long ENGINE_REPLAN_PLAYBACK = 4032;
@@ -5242,6 +5243,7 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_update", Api.ENGINE_UPDATE),
                 entry("BtsNativeApi.engine_update_action", Api.ENGINE_UPDATE_ACTION),
                 entry("BtsNativeApi.reservations_compare_prepared", Api.RESERVATIONS_COMPARE_PREPARED),
+                entry("BtsNativeApi.engine_set_braking", Api.ENGINE_SET_BRAKING),
                 entry("BtsNativeApi.engine_traffic_playback", Api.ENGINE_TRAFFIC_PLAYBACK),
                 entry("BtsNativeApi.engine_formation_playback", Api.ENGINE_FORMATION_PLAYBACK),
                 entry("BtsNativeApi.engine_replan_playback", Api.ENGINE_REPLAN_PLAYBACK),

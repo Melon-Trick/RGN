@@ -34,7 +34,8 @@ ServicePlanning::reconsiderTraffic(NavigationService& service,
         result.status = PathStatus::invalidRequest;
         return result;
     }
-    if (agent->state != NavigationServiceState::followingPath || agent->planningCancellation)
+    if (agent->state != NavigationServiceState::followingPath || agent->planningCancellation
+        || agent->controller.isBraking())
         return result;
     if (agent->reservationExecution || agent->observation.noLocomotion || agent->actionExecution
         || !agent->plan || agent->plan->segmentCount() != 1 || agent->plan->departure(0)) {

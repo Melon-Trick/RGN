@@ -224,6 +224,11 @@ public:
     bool setRetainedRouting(NavigationEngineAgentHandle agent,
                             std::shared_ptr<NavigationDomainRoutes> routing);
 
+
+    /// Stop/resume an unreserved route. An engaged action finishes before the stop.
+    /// Reserved agents require recoverReservations with the braking configuration.
+    bool setBraking(NavigationEngineAgentHandle agent, bool braking);
+
     /// Gate the ordinary controller against one reservation at the table's current time.
     /// Rejected commands publish no movement. The host must handle physical stopping/recovery;
     /// cancellation/destruction does not release reservations or certify a stopped body.

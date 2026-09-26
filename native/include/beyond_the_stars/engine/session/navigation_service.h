@@ -173,6 +173,10 @@ public:
              Vec3 currentPosition,
              Vec3 destination,
              NavigationServiceRequestSettings settings = {});
+    /// Stop/resume an unreserved live route without discarding its cursor. An engaged action
+    /// completes under its host executor before braking on the next segment. Reserved agents
+    /// must use recoverReservations(..., settings.brake()) for atomic occupancy admission.
+    bool setBraking(NavigationAgentHandle agent, bool braking);
     bool cancel(NavigationAgentHandle agent);
     void cancelAll();
 

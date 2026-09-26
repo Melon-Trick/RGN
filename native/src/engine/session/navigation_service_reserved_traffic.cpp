@@ -1,3 +1,4 @@
+#include <beyond_the_stars/engine/session/navigation_service_state.h>
 #include <beyond_the_stars/engine/session/service_planning.h>
 #include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
 
@@ -34,6 +35,13 @@ NavigationReservedTrafficResult ServicePlanning::reconsiderReservations(
         return result;
     QueryControl control;
     for (const auto& request : requests) {
+        const auto* agent = service.implementation_
+                                ? service.implementation_->resolve(request.observation.agent)
+                                : nullptr;
+        if (agent && agent->controller.isBraking()) {
+            result.traffic.decision = NavigationTrafficDecision::unsupported;
+            return result;
+        }
         const auto& execution = request.settings.pathfinding.execution;
         control.deadline = std::min(control.deadline, execution.deadline);
         control.addRuntimeCancellationFlag(execution.cancellationFlag);

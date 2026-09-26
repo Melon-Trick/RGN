@@ -81,6 +81,16 @@ bool NavigationEngine::setRetainedRouting(NavigationEngineAgentHandle agent,
                                                           std::move(routing));
 }
 
+bool NavigationEngine::setBraking(NavigationEngineAgentHandle agent, bool braking) {
+    if (!implementation_)
+        return false;
+    std::scoped_lock lock(implementation_->operationMutex);
+    const auto binding = implementation_->agents.resolve(agent);
+    return binding && binding->runtime && !binding->runtime->pendingRepath
+           && !binding->runtime->asyncRequest.load()
+           && implementation_->service.setBraking(binding->serviceAgent, braking);
+}
+
 bool NavigationEngine::setReservationExecution(
     NavigationEngineAgentHandle agent, std::optional<NavigationReservationExecution> execution) {
     if (!implementation_)

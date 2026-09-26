@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 109,
+    BTS_NATIVE_ABI_VERSION_MINOR = 110,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4706,6 +4706,11 @@ typedef struct BtsTrafficInfo {
 } BtsTrafficInfo;
 #define BTS_TRAFFIC_INFO_INIT {sizeof(BtsTrafficInfo), BTS_NATIVE_STRUCT_VERSION_1, BTS_TRAFFIC_DEFERRED, BTS_PATH_SUCCESS, 0, 0, 0}
 /** Configure automatic bounded synchronous arbitration during Engine update. ABI 1.89. */
+/** ABI 1.110: stop/resume an unreserved route, braking must be 0 or 1.
+ * An engaged host action finishes before braking on its following segment.
+ * Reserved agents require atomic recovery with braking enabled. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_set_braking(
+    BtsNavigationEngine* engine, const BtsNavigationEngineHandle* agent, uint32_t braking);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_set_traffic(
     BtsNavigationEngine*, const BtsNavigationEngineHandle*, const BtsTrafficSettings*);
 /** Last arbitration result. Ordinary movement state remains independent of candidate failure. */
@@ -6310,6 +6315,7 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
     BtsNavigationStatus(BTS_NATIVE_CALL* reservations_compare_prepared)(const BtsReservations*, const BtsPreparedTrafficAgent*, uint64_t,
     const BtsNavigationQueryPolicy*, const BtsTrafficSettings*, const BtsReservationRecoverySettings*,
     BtsReservationRecoveryBuffer*, BtsReservationRecoveryBuffer*, BtsTrafficInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_set_braking)(BtsNavigationEngine*, const BtsNavigationEngineHandle*, uint32_t);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

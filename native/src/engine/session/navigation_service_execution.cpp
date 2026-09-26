@@ -92,6 +92,20 @@ void NavigationService::Implementation::observe(Agent& agent, Vec3 position, flo
         agent.state = NavigationServiceState::succeeded;
 }
 
+bool NavigationService::setBraking(NavigationAgentHandle agent, bool braking) {
+    auto* selected = implementation_ ? implementation_->resolve(agent) : nullptr;
+    if (!selected)
+        return false;
+    std::scoped_lock lock(selected->requestMutex);
+    if (selected->observation.noLocomotion || selected->reservationExecution
+        || selected->planningCancellation || !selected->plan
+        || (selected->state != NavigationServiceState::followingPath
+            && selected->state != NavigationServiceState::executingTransition))
+        return false;
+    selected->controller.braking(braking);
+    return true;
+}
+
 bool NavigationService::setRetainedRouting(NavigationAgentHandle agent,
                                            std::shared_ptr<NavigationDomainRoutes> routing) {
     auto* selected = implementation_ ? implementation_->resolve(agent) : nullptr;

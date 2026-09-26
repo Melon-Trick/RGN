@@ -45,14 +45,13 @@ NavigationMotionSchedule NavigationService::Implementation::forecastPlayback(
     NavigationMotionSchedule result;
     if (!initial.valid() || !settings.valid())
         return result;
-    if (settings.braking)
-        return source.reservationTrajectory(handle, initial, settings);
     auto copy = source.snapshotPlayback(handle);
     if (!copy)
         return result;
     const auto plan = copy->motionPlan(handle);
     if (!plan)
         return result;
+    copy->implementation_->resolve(handle)->controller.braking(settings.braking);
     auto state = initial;
     std::vector<NavigationTimedPoint> points{
         {initial.position + settings.centerOffset, settings.startSeconds}};
@@ -130,7 +129,9 @@ NavigationMotionSchedule NavigationService::Implementation::forecastPlayback(
         points.push_back({state.position + settings.centerOffset, seconds});
         if (stamps)
             provenance.push_back(*stamp);
-        if (frame.state == NavigationServiceState::succeeded) {
+        if (frame.state == NavigationServiceState::succeeded
+            || (settings.braking && frame.state == NavigationServiceState::followingPath
+                && state.velocity == Vec3{} && state.acceleration == Vec3{})) {
             if (state.velocity != Vec3{} || state.acceleration != Vec3{}
                 || !motion_detail::appendScheduleHold(points, settings.goalHoldSeconds))
                 return result;

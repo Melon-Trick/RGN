@@ -47,6 +47,8 @@ std::unique_ptr<NavigationService> NavigationService::Implementation::snapshotPl
     slot.value = foundation_detail::makeBudgetUnique<Implementation::Agent>(
         copy.agentMemory.get(), source->profile, source->controllerSettings, source->observation);
     auto& agent = *slot.value;
+    if (!replacing)
+        agent.controller.braking(source->controller.isBraking());
     if (!replacing && source->controller.motionPlan()) {
         auto controller = snapshotMotionController(source->controller);
         if (!controller)

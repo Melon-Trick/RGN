@@ -58,6 +58,10 @@ final class JavaActionTest {
                                     Vec3.UP,
                                     MovementSupport.SUPPORTED),
                             true));
+            rejected(() -> agent.braking(true));
+            var stop = engine.recoverReservations(
+                    table, List.of(member), c -> c.brake(true).steps(4096));
+            require(stop.status() == PathResultStatus.SUCCESS, "Java reserved composite stop");
             var candidate = engine.replanReservations(table, List.of(member), c -> c.steps(4096));
             require(candidate.status() == PathResultStatus.SUCCESS, "Java candidate action route admitted");
             require(agent.pendingAction().isEmpty(), "candidate prediction never starts live action");
@@ -113,6 +117,15 @@ final class JavaActionTest {
             }
             agent.withoutReservations();
         }
+        agent.braking(true);
+        var held = agent.update(
+                new MovementState(start, Vec3.ZERO, Vec3.ZERO, Vec3.FORWARD, Vec3.UP, MovementSupport.SUPPORTED),
+                .03125F);
+        require(
+                held.movement().desiredVelocity().equals(Vec3.ZERO)
+                        && agent.pendingAction().isEmpty(),
+                "Java braking retains route before action");
+        agent.braking(false);
         Vec3 position = start;
         PendingNavigationAction retained = null;
         for (int iteration = 0; iteration < 100; ++iteration) {
@@ -184,6 +197,14 @@ final class JavaActionTest {
                             forecast.status() == PathResultStatus.SUCCESS
                                     && !forecast.points().isEmpty(),
                             "native composite forecast through Java predictor");
+                    var stopped = playback.schedule(
+                            observation,
+                            c -> c.brake(true).steps(4096),
+                            (context, previous, dt) -> new ActionPrediction(observation, true));
+                    require(
+                            stopped.status() == PathResultStatus.SUCCESS
+                                    && stopped.terminal().position().equals(observation.position()),
+                            "Java engaged action reaches support before stopping");
                     require(playback.pendingAction().orElseThrow().equals(preview), "forecast preserves action clock");
                     require(
                             playback.schedule(observation, c -> c.steps(1), null)
