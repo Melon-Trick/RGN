@@ -195,3 +195,7 @@ table sont synchronisées avant un appel manuel entre deux pas.
 Une action engagée reste non remplaçable. L'arbitrage individuel avec actions,
 la réconciliation sur des observations plus récentes et les mesures d'oscillation
 à grande échelle restent distincts du groupe réservé validé ici.
+
+Une route freinée est exclue de l’arbitrage individuel et collectif (ABI 1.110).
+La reprise doit être demandée explicitement ou par la politique de récupération,
+avant de comparer à nouveau les alternatives.

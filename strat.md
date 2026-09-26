@@ -5011,3 +5011,11 @@ dépendent de la tolérance d'arrivée. Aligner l'horloge du propriétaire avant
 capture. Une publication peut supprimer le dernier exécuteur devenu inutile,
 mais doit conserver les compteurs d'actions terminées.
 [Validation](test/benchmarks/reports/studio-action-traffic-20260926/README.md).
+
+
+PLAN-001, arrêt composite : conserver le mode de freinage lors du passage au
+segment suivant et dans les captures sans contrôleur actif. Ne jamais inventer
+un arrêt au milieu d’une action ; utiliser le prédicteur hôte jusqu’au contact,
+puis le contrôleur. Une occupation réservée change par admission atomique,
+y compris à l’arrêt. L’arbitrage ne vaut pas demande de reprise. La session déjà
+arrivée conserve une prévision stationnaire. [Preuves](test/benchmarks/reports/composite-braking-20260926/README.md).

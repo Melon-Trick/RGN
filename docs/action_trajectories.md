@@ -176,9 +176,9 @@ retournés à son exécuteur. La table certifie seulement l’occupation sphéri
 nulles et si l’action peut patienter. La recherche de priorités décalées exige
 actuellement que tout le groupe puisse attendre ; sinon les prévisions sont
 admises à horaires fixes. `.braking(true)` désigne des prévisions de freinage déjà
-calculées ; ce service ne les invente pas. Studio refuse le freinage en action,
-mais peut republier un groupe pendant un saut sans suspendre son horloge.
-Le replan géométrique des actions et leur orchestration automatique Engine restent ouverts.
+calculées ; ce service ne les invente pas. Studio et Engine terminent une action
+déjà engagée avant de freiner sur le segment suivant (ABI 1.110). Ils ne suspendent
+pas son horloge. Le recalcul géométrique reste limité aux actions non engagées.
 [Preuves](../test/benchmarks/reports/prepared-reservations-20260925/README.md).
 
 ## Actions réservées dans Engine
@@ -254,8 +254,9 @@ modifier le monde pendant la prévision. Un retour vide refuse la prévision ;
 aucun horaire partiel n'est publié. L'arrêt final exige vitesse et accélération
 nulles. Les prévisions reprennent aussi une action en cours et ses futures actions.
 
-Le freinage d'un segment continu utilise le prévisionneur existant. Les routes
-avec actions le refusent : les arrêter exige un modèle physique approprié.
+Le freinage utilise les mêmes contrôleurs et prédicteurs. Avant une action,
+il arrête l’approche ; pendant une action, il attend son achèvement et freine
+sur le segment suivant (ABI 1.110). Il ne crée aucun arrêt en plein saut.
 La reprise collective Engine utilise ce même prévisionneur depuis l'ABI 1.105,
 comme décrit ci-dessous. Studio conserve son modèle hôte partagé avec son runner.
 [Validation et figure](../test/benchmarks/reports/playback-schedule-20260925/README.md).
@@ -291,8 +292,8 @@ Engine est tenu : ne pas rappeler cet Engine, modifier le monde ou la table,
 ni avancer un corps/exécuteur réel depuis le callback. Les collisions et contacts
 des actions restent sa responsabilité, comme lors de l'exécution.
 
-Le freinage en action et l'association d'un modèle dynamique et d'un prédicteur
-sur un même agent sont explicitement refusés. Les actions déjà en
+L’arrêt arbitraire en plein saut et l'association d'un modèle dynamique et d'un
+prédicteur sur un même agent restent non pris en charge. Les actions déjà en
 échec nécessitent une politique de récupération physique distincte. Cette reprise
 conserve une route valide ; elle ne recrée pas son terrain.
 [Preuves](../test/benchmarks/reports/action-group-recovery-20260925/README.md).
@@ -315,3 +316,32 @@ Une action déjà engagée ne peut pas être remplacée : utiliser la reprise te
 pour conserver son exécution et recalculer après réception. Les modèles dynamiques
 avec actions et l'arbitrage automatique de trafic sur routes composites restent
 à raccorder ; la présence d'un prédicteur ne les rend pas implicitement supportés.
+
+
+## Arrêt et reprise des routes composites — ABI 1.110
+
+Un agent sans réservation accepte `engine.setBraking(agent, true)` en C++,
+`agent.braking(true)` en Java et `bts_navigation_engine_set_braking` en C.
+`false` reprend le curseur conservé ; une nouvelle demande de destination installe
+un nouveau contrôleur. Le mode d’observation sans locomotion refuse cet appel.
+
+Pour un groupe réservé, utiliser la transaction existante :
+
+```java
+var stopped = engine.recoverReservations(table, members,
+    c -> c.brake(true).step(dt).steps(4096).hold(2));
+// Après observation de l’arrêt, reprendre depuis les poses réelles :
+var resumed = engine.recoverReservations(table, updatedMembers,
+    c -> c.brake(false).step(dt).steps(4096).hold(2));
+```
+
+Un prédicteur est indispensable si une action est engagée : elle garde son horloge,
+son exécuteur et son contact de réception. Le contrôleur suivant freine avec les
+vitesse/accélération observées. Avant engagement, aucun lien ne démarre pendant
+le freinage. La prévision reste pure ; le groupe change seulement après admission
+complète des occupations. Le setter direct refuse les agents réservés.
+
+L’arbitrage de trafic ne peut pas reprendre une route freinée. Studio utilise le
+même arrêt dans **Freiner le groupe**, puis **Reprendre / recaler** ; son contact
+inélastique reste une politique hôte explicite. Les quotas, corps et obstacles
+peuvent rendre l’arrêt impossible : aucun arrêt instantané n’est alors inventé.

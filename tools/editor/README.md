@@ -43,7 +43,9 @@ le runner. Compteurs, temps de calcul, instant simulé et durée de freinage/att
 volontaire sont exportés. **Décaler les départs après arrêt** tente une reprise
 automatique au repos après un freinage de conflit, avec attentes occupées et
 horaires atomiques alignés sur le pas du runner. Le freinage manuel attend une
-commande de reprise.
+commande de reprise. Une action engagée termine sa réception avant de freiner ;
+aucun lien suivant ne démarre pendant l’arrêt. Le trafic ne reprend pas
+automatiquement une route freinée.
 
 **Replanifier depuis les poses**, dans la Chronologie, reconstruit le terrain
 édité en arrière-plan puis recalcule les routes et horaires du groupe réservé.

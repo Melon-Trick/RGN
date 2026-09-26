@@ -1,6 +1,6 @@
 # Extensibilité transversale — ARCH-001
 
-État du 26 septembre 2026, ABI 1.109 : **504 fonctions C**, **46 familles de
+État du 26 septembre 2026, ABI 1.110 : **505 fonctions C**, **46 familles de
 configuration**. Les migrations et ports recensés ci-dessous sont livrés ;
 ARCH-001 est réouvert pour les nouveaux consommateurs de coordination Engine/Studio.
 Les clôtures précédentes conservent leurs preuves. Ce bilan décrit le périmètre audité,

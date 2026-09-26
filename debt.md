@@ -2092,3 +2092,11 @@ et du décalage d'horloge entre pas sont reproduits puis corrigés. Windows 229/
 Java, minimal 2/2 et deux comparatifs passent ; neuf unités clang-tidy sont propres.
 Les trois clones d'imports historiques restent ; aucun ticket clos.
 [Portée et suites](test/benchmarks/reports/studio-action-traffic-20260926/README.md).
+
+
+PLAN-001, 26 septembre, ABI 1.110 : arrêt composite avant lien ou après réception
+partagé par Engine/Studio, reprise atomique et exclusion du trafic pendant le
+freinage. 24 variantes Studio, quatre replays natifs exacts, Java et trois
+contre-épreuves ; aucun ticket clos. Graphes fins incrémentaux/flow fields,
+formations/CBS physiques, GPU et limites d’exécution restent à traiter.
+[Validation et limites](test/benchmarks/reports/composite-braking-20260926/README.md).
