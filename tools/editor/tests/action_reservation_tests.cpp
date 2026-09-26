@@ -1,4 +1,5 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
@@ -24,6 +25,7 @@ int main(int argc, char** argv) {
         require(argc == 3, "campaign and output directories required");
         const std::filesystem::path output(argv[2]);
         std::filesystem::create_directories(output);
+        std::size_t compositeSwitches{};
         for (const bool formation : {false, true}) {
             for (const std::string name : {"ladder-loading-dock", "parkour-islands"}) {
                 for (const bool reverse : {false, true}) {
@@ -33,6 +35,9 @@ int main(int argc, char** argv) {
                         auto scene =
                             loadDocument(std::filesystem::path(argv[1]) / (name + ".json"));
                         scene.reservationsEnabled = true;
+                        scene.trafficEnabled = true;
+                        scene.groupTraffic.interval(.01).cooldown(0).gain(100000, 1).prediction(
+                            Runner::timeStep, 7200);
                         scene.reservationRecovery.steps(7200).hold(2).delay().orders(2);
                         scene.ground.maximumInspectionCells = 0;
                         if (reverse)
@@ -81,14 +86,55 @@ int main(int argc, char** argv) {
                                                  + "-initial.json"),
                                           true);
                         }
+                        const auto beforeTraffic = runner.actors().front().position;
+                        require(runner.reconsiderReservedTraffic(scene, true)
+                                    && runner.finishReservedTraffic(scene, true),
+                                "action traffic worker completes");
+                        require(runner.actors().front().trafficResult.status == PathStatus::success
+                                    && runner.actors().front().trafficResult.decision
+                                           == NavigationTrafficDecision::retained
+                                    && runner.actors().front().position == beforeTraffic,
+                                "action schedules compared without advancing bodies");
                         bool capturedAction = false;
                         for (std::size_t tick = 0;
                              tick < 7200 && runner.report().navigation() != RunVerdict::succeeded;
                              ++tick) {
                             const auto& actor = runner.actors().front();
                             const auto observed = actor.observedMovement();
+                            if (!group && tick > 0 && tick % 45 == 0 && actor.actions
+                                && actor.actions->canWait()) {
+                                const auto actionsBefore =
+                                    actor.previousActions
+                                    + (actor.actions ? actor.actions->completedActions() : 0);
+                                scene.groupTraffic.gain(0, 0);
+                                require(runner.reconsiderReservedTraffic(scene),
+                                        "moving composite comparison requested");
+                                scene.groupTraffic.gain(100000, 1);
+                                const auto& comparison = actor.trafficResult;
+                                require(comparison.status == PathStatus::success,
+                                        "moving composite alternatives remain executable");
+                                if (comparison.decision == NavigationTrafficDecision::replaced) {
+                                    ++compositeSwitches;
+                                    require(
+                                        comparison.candidateSeconds < comparison.currentSeconds
+                                            && actor.position == observed.position
+                                            && actor.velocity == observed.velocity
+                                            && actor.previousActions
+                                                       + (actor.actions
+                                                              ? actor.actions->completedActions()
+                                                              : 0)
+                                                   == actionsBefore,
+                                        "composite publication preserves observation and "
+                                        "completed actions");
+                                }
+                            }
                             std::optional<MovementState> prediction;
                             if (actor.actionPosition && !capturedAction) {
+                                require(
+                                    runner.reconsiderReservedTraffic(scene)
+                                        && runner.actors().front().trafficResult.decision
+                                               == NavigationTrafficDecision::unsupported,
+                                    "engaged actions cannot be replaced geometrically by traffic");
                                 auto copy = actor.actions->snapshot();
                                 require(!!copy, "capture active action without replay/replanning");
                                 const auto count = actor.actions->completedActions();
@@ -145,6 +191,8 @@ int main(int argc, char** argv) {
             }
             std::cout << "Reserved action playback contracts passed\n";
         }
+        require(compositeSwitches > 0, "campaign exercises real composite route replacements");
+        std::cout << "Composite traffic switches: " << compositeSwitches << '\n';
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

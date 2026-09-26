@@ -5,6 +5,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <array>
@@ -12,6 +13,7 @@
 #include <cmath>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <ratio>
 #include <string>
 #include <utility>
@@ -31,28 +33,48 @@ bool ActorState::reservationCanWait(const ActorDefinition& definition) const {
 NavigationMotionSchedule
 ActorState::reservationSchedule(const ActorDefinition& definition,
                                 const NavigationMotionScheduleSettings& settings,
-                                std::string* diagnostic) const {
-    if (!runnable || arrived) {
-        NavigationMotionSchedule result;
-        const double end = settings.startSeconds + settings.goalHoldSeconds;
-        const auto position = observedMovement().position + settings.centerOffset;
-        if (!settings.valid() || !reservationCanWait(definition) || !position.finite()
-            || !std::isfinite(end) || end <= settings.startSeconds)
+                                std::string* diagnostic,
+                                std::vector<TrajectoryConstraintStamp>* stamps) const {
+    if (stamps)
+        stamps->clear();
+    const auto forecast = [&]() {
+        if (!runnable || arrived) {
+            NavigationMotionSchedule result;
+            const double end = settings.startSeconds + settings.goalHoldSeconds;
+            const auto position = observedMovement().position + settings.centerOffset;
+            if (!settings.valid() || !reservationCanWait(definition) || !position.finite()
+                || !std::isfinite(end) || end <= settings.startSeconds)
+                return result;
+            result.status = PathStatus::success;
+            result.terminal = observedMovement();
+            result.points = {{position, settings.startSeconds}, {position, end}};
             return result;
-        result.status = PathStatus::success;
-        result.terminal = observedMovement();
-        result.points = {{position, settings.startSeconds}, {position, end}};
-        return result;
+        }
+        if (actions)
+            return actions->schedule(observedMovement(), settings, diagnostic, stamps);
+        if (model) {
+            const auto physical = drivenForecast(definition);
+            return buildDrivenSchedule(
+                       controller, *model, physical.settings, physical.observed, settings)
+                .schedule;
+        }
+        return buildMotionSchedule(controller, observedMovement(), settings);
+    };
+    auto result = forecast();
+    if (stamps && result.status == PathStatus::success && stamps->empty()) {
+        const auto* plan = actions ? actions->motionPlan() : controller.motionPlan();
+        const auto leaf =
+            plan && plan->segmentCount() ? plan->segment(plan->segmentCount() - 1) : std::nullopt;
+        const auto stamp = leaf ? leaf->constraintStamp() : std::nullopt;
+        if (!stamp && runnable && !arrived) {
+            result.status = PathStatus::invalidRequest;
+            result.points.clear();
+        } else
+            stamps->assign(
+                result.points.size() - 1,
+                stamp.value_or(TrajectoryConstraintStamp{definition.navigationDomain, 0, 0}));
     }
-    if (actions)
-        return actions->schedule(observedMovement(), settings, diagnostic);
-    if (model) {
-        const auto physical = drivenForecast(definition);
-        return buildDrivenSchedule(
-                   controller, *model, physical.settings, physical.observed, settings)
-            .schedule;
-    }
-    return buildMotionSchedule(controller, observedMovement(), settings);
+    return result;
 }
 bool Runner::failReservation(std::size_t index, const char* code, const char* explanation) {
     auto& actor = actors_[index];

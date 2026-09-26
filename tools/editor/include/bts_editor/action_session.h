@@ -33,7 +33,8 @@ public:
     [[nodiscard]] beyond_the_stars::NavigationMotionSchedule
     schedule(const beyond_the_stars::MovementState& observed,
              const beyond_the_stars::NavigationMotionScheduleSettings& settings,
-             std::string* diagnostic = nullptr) const;
+             std::string* diagnostic = nullptr,
+             std::vector<beyond_the_stars::TrajectoryConstraintStamp>* stamps = nullptr) const;
     [[nodiscard]] const beyond_the_stars::PathResult& route() const {
         return route_;
     }

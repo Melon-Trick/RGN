@@ -1,5 +1,5 @@
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_reserved_traffic.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <chrono>
@@ -32,9 +32,8 @@ using namespace beyond_the_stars;
 struct Runner::TrafficWork {
     std::shared_ptr<Runner> planner;
     std::vector<std::size_t> indices;
-    std::vector<MovementController> controllers;
-    std::vector<MovementState> observations;
-    std::vector<std::optional<NavigationDrivenForecast>> dynamics;
+    std::vector<ActorState> current;
+    std::vector<double> arrivals;
     std::vector<ActorState> candidates;
     std::vector<NavigationReservationExecution> executions;
     NavigationReservedTrafficResult result;
@@ -49,6 +48,10 @@ bool Runner::reconsiderReservedTraffic(const Document& document, bool asynchrono
     if (trafficBusy() || !current(document) || !traffic_ || !reservations_
         || seconds < nextGroupTrafficCheck_
         || seconds - lastGroupTrafficSwitch_ < settings.cooldownSeconds)
+        return false;
+    // Explicit UI/headless requests may run between ticks, after the runner's clock advanced.
+    // Align the owned table with that observation before generating absolute forecast times.
+    if (reservations_->advance(1, seconds) != ReservationStatus::success)
         return false;
     nextGroupTrafficCheck_ = seconds + settings.intervalSeconds;
     auto work = std::make_shared<TrafficWork>();
@@ -70,20 +73,34 @@ bool Runner::reconsiderReservedTraffic(const Document& document, bool asynchrono
         if (!actor.reservation)
             continue;
         const auto& policy = document.actors[i].query.policies;
-        supported &= !actor.actions && !policy.generic && !policy.queryFilter
-                     && !policy.heuristicCalculator && !policy.traversalCostCalculator;
+        supported &= (!actor.actions || actor.actions->canWait()) && !policy.generic
+                     && !policy.queryFilter && !policy.heuristicCalculator
+                     && !policy.traversalCostCalculator;
         work->indices.push_back(i);
         auto controller = snapshotMotionController(actor.controller);
-        if (actor.runnable && !actor.arrived && !actor.parked && !controller)
+        if (actor.runnable && !actor.arrived && !actor.parked && !actor.actions && !controller)
             supported = false;
-        work->controllers.push_back(controller ? std::move(*controller) : MovementController{});
-        work->observations.push_back(actor.observedMovement());
-        work->dynamics.push_back(
-            actor.model ? std::optional{actor.drivenForecast(document.actors[i])} : std::nullopt);
+        ActorState current, candidate;
+        for (auto* capture : {&current, &candidate}) {
+            capture->position = actor.position;
+            capture->velocity = actor.velocity;
+            capture->acceleration = actor.acceleration;
+            capture->model = actor.model;
+            capture->dynamics = actor.dynamics;
+            capture->reservation = actor.reservation;
+            capture->runnable = actor.runnable;
+            capture->arrived = actor.arrived;
+            capture->parked = actor.parked;
+            capture->groundProvider = actor.groundProvider;
+        }
+        current.controller = controller ? std::move(*controller) : MovementController{};
+        if (actor.actions) {
+            current.actions = actor.actions->snapshot();
+            if (!current.actions)
+                supported = false;
+        }
+        work->current.push_back(std::move(current));
         work->executions.push_back(*actor.reservation);
-        ActorState candidate;
-        candidate.position = actor.position;
-        candidate.groundProvider = actor.groundProvider;
         if (actor.runnable && !actor.arrived && !actor.parked)
             candidate.targets = {actor.targets.at(actor.targetIndex)};
         work->candidates.push_back(std::move(candidate));
@@ -99,12 +116,19 @@ bool Runner::reconsiderReservedTraffic(const Document& document, bool asynchrono
             if (!supported || !work->traffic) {
                 decision.decision = NavigationTrafficDecision::unsupported;
             } else {
-                std::vector<NavigationReservedTrafficAgent> group;
+                std::vector<NavigationPreparedTrafficAgent> group;
                 group.reserve(work->indices.size());
                 QueryControl control;
                 bool valid = true;
+                std::size_t currentPoints{}, candidatePoints{};
+                if (work->indices.size() > work->recovery.maximumAgents) {
+                    decision.status = PathStatus::budgetExceeded;
+                    work->milliseconds = elapsedMilliseconds(start);
+                    return work;
+                }
                 for (std::size_t i = 0; i < work->indices.size(); ++i) {
                     auto& candidate = work->candidates[i];
+                    const auto& current = work->current[i];
                     const bool moving = !candidate.targets.empty();
                     if (moving) {
                         auto definition = snapshot.actors[work->indices[i]];
@@ -114,8 +138,8 @@ bool Runner::reconsiderReservedTraffic(const Document& document, bool asynchrono
                         for (const auto& flag : execution.runtimeCancellationFlags)
                             control.addRuntimeCancellationFlag(flag);
                         definition.query.policies.generic = work->traffic;
-                        if (!work->planner->planLeg(candidate, definition, snapshot, false, false)
-                            || candidate.actions || candidate.model) {
+                        if (!work->planner->planLeg(
+                                candidate, definition, snapshot, false, false)) {
                             decision.status = candidate.route.status == PathStatus::success
                                                   ? PathStatus::noPath
                                                   : candidate.route.status;
@@ -123,21 +147,70 @@ bool Runner::reconsiderReservedTraffic(const Document& document, bool asynchrono
                             break;
                         }
                     }
-                    group.push_back({moving ? &work->controllers[i] : nullptr,
-                                     moving ? &candidate.controller : nullptr,
-                                     work->executions[i],
-                                     work->observations[i],
-                                     work->dynamics[i]});
+                    const auto& definition = snapshot.actors[work->indices[i]];
+                    const auto preview = [&](const ActorState& actor,
+                                             std::size_t& used,
+                                             std::vector<TrajectoryConstraintStamp>& stamps) {
+                        NavigationMotionSchedule result;
+                        const auto remaining = work->recovery.maximumPoints - used;
+                        if (remaining < (moving ? 3U : 2U)) {
+                            result.status = PathStatus::budgetExceeded;
+                            return result;
+                        }
+                        const auto config =
+                            NavigationMotionScheduleSettings{}
+                                .start(work->seconds)
+                                .step(timeStep)
+                                .steps(
+                                    std::max(std::size_t{1},
+                                             std::min({work->recovery.maximumSteps,
+                                                       snapshot.groupTraffic.maximumForecastSteps,
+                                                       remaining - 2})))
+                                .hold(work->recovery.goalHoldSeconds)
+                                .offset(work->executions[i].centerOffset);
+                        result = actor.reservationSchedule(definition, config, nullptr, &stamps);
+                        if (result.points.size() > remaining) {
+                            result.status = PathStatus::budgetExceeded;
+                            return result;
+                        }
+                        used += result.points.size();
+                        return result;
+                    };
+                    NavigationPreparedTrafficAgent input;
+                    input.maximumSpeed = definition.profile.maximumSpeed;
+                    input.currentDestination = input.candidateDestination =
+                        moving ? candidate.targets.front() : current.position;
+                    input.current = {work->executions[i],
+                                     current.observedMovement(),
+                                     preview(current, currentPoints, input.currentStamps),
+                                     current.reservationCanWait(definition)};
+                    input.candidate = {work->executions[i],
+                                       candidate.observedMovement(),
+                                       preview(candidate, candidatePoints, input.candidateStamps),
+                                       candidate.reservationCanWait(definition)};
+                    if (input.current.schedule.status != PathStatus::success
+                        || input.candidate.schedule.status != PathStatus::success) {
+                        decision.status = input.current.schedule.status != PathStatus::success
+                                              ? input.current.schedule.status
+                                              : input.candidate.schedule.status;
+                        valid = false;
+                        break;
+                    }
+                    if (!moving)
+                        input.candidateStamps = input.currentStamps;
+                    const auto& points = input.candidate.schedule.points;
+                    work->arrivals.push_back(points[points.size() - 2].seconds);
+                    group.push_back(std::move(input));
                 }
                 if (valid) {
                     auto config = snapshot.groupTraffic;
                     config.forecastTimeStep = timeStep;
-                    work->result = compareReservedTraffic(*work->planner->reservations_,
-                                                          group,
-                                                          *work->traffic,
-                                                          config,
-                                                          work->recovery,
-                                                          control);
+                    work->result = comparePreparedReservedTraffic(*work->planner->reservations_,
+                                                                  group,
+                                                                  *work->traffic,
+                                                                  config,
+                                                                  work->recovery,
+                                                                  control);
                 }
             }
         } catch (const std::bad_alloc&) {
@@ -202,12 +275,22 @@ bool Runner::finishReservedTraffic(const Document& document, bool wait) {
                     auto& actor = actors_[work->indices[i]];
                     auto& candidate = work->candidates[i];
                     if (!candidate.targets.empty()) {
+                        if (actor.actions)
+                            actor.previousActions += actor.actions->completedActions();
+                        actor.actions = std::move(candidate.actions);
+                        actor.actionPosition.reset();
+                        actor.actionState.reset();
+                        actor.actionSupport.reset();
+                        actor.landed = false;
                         actor.controller = std::move(candidate.controller);
                         actor.route = std::move(candidate.route);
                         actor.effectiveQuery = std::move(candidate.effectiveQuery);
                         actor.preview = std::move(candidate.preview);
                         actor.queryMs = candidate.queryMs;
                     }
+                    const auto& points = work->result.candidate.schedules[i].points;
+                    actor.actionReservationStart =
+                        seconds + (points[points.size() - 2].seconds - work->arrivals[i]);
                     actor.reservedPoints = std::move(work->result.candidate.schedules[i].points);
                     actor.reservationResult = admitted;
                     ++actor.routeRevision;

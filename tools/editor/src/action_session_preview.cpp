@@ -3,6 +3,7 @@
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <cmath>
 #include <cstddef>
@@ -67,10 +68,15 @@ std::optional<MovementState> ActionFrame::apply(const MovementState& observed, f
     return next.valid() ? std::optional{next} : std::nullopt;
 }
 
-NavigationMotionSchedule ActionSession::schedule(const MovementState& observed,
-                                                 const NavigationMotionScheduleSettings& settings,
-                                                 std::string* diagnostic) const {
+NavigationMotionSchedule
+ActionSession::schedule(const MovementState& observed,
+                        const NavigationMotionScheduleSettings& settings,
+                        std::string* diagnostic,
+                        std::vector<TrajectoryConstraintStamp>* stamps) const {
     NavigationMotionSchedule result;
+    if (stamps)
+        stamps->clear();
+    std::vector<TrajectoryConstraintStamp> provenance;
     if (diagnostic)
         diagnostic->clear();
     const auto reject = [&](const std::string& message) {
@@ -89,6 +95,13 @@ NavigationMotionSchedule ActionSession::schedule(const MovementState& observed,
     std::vector<NavigationTimedPoint> points{
         {state.position + settings.centerOffset, settings.startSeconds}};
     for (std::size_t i = 0; i < settings.maximumSteps; ++i) {
+        const auto leaf =
+            stamps && copy->plan_
+                ? copy->plan_->segment(copy->service_.status(copy->agent_).segmentIndex)
+                : std::nullopt;
+        const auto stamp = leaf ? leaf->constraintStamp() : std::nullopt;
+        if (stamps && !stamp)
+            return reject("Provenance de prevision indisponible");
         const auto frame =
             copy->step(state.position, state.velocity, state.acceleration, settings.timeStep);
         const auto next = frame.apply(state, settings.timeStep);
@@ -111,6 +124,8 @@ NavigationMotionSchedule ActionSession::schedule(const MovementState& observed,
         state = *next;
         points.push_back({state.position + settings.centerOffset, seconds});
         result.steps = i + 1;
+        if (stamps)
+            provenance.push_back(*stamp);
         if (frame.movement.reachedPathEnd) {
             if (state.velocity != Vec3{} || state.acceleration != Vec3{})
                 return reject("Mouvement residuel a destination");
@@ -119,10 +134,14 @@ NavigationMotionSchedule ActionSession::schedule(const MovementState& observed,
                 if (!std::isfinite(end) || end <= seconds)
                     return reject("Attente finale invalide");
                 points.push_back({points.back().position, end});
+                if (stamps)
+                    provenance.push_back(*stamp);
             }
             result.status = PathStatus::success;
             result.terminal = state;
             result.points = std::move(points);
+            if (stamps)
+                *stamps = std::move(provenance);
             return result;
         }
     }
