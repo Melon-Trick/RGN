@@ -15,6 +15,7 @@
 #include <memory>
 #include <span>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 #include "beyond_the_stars/engine/navigation_engine_types.h"
@@ -131,6 +132,60 @@ void scenario(bool reverse) {
                 && result.candidate.status == PathStatus::success
                 && result.traffic.candidateSeconds < result.traffic.currentSeconds,
             "joint physical forecasts prefer avoiding congestion");
+    std::vector<NavigationPreparedTrafficAgent> prepared;
+    for (std::size_t i = 0; i < agents.size(); ++i) {
+        const auto& agent = agents[i];
+        const auto preview =
+            NavigationMotionScheduleSettings{}.step(dt).steps(2048).hold(recovery.goalHoldSeconds);
+        NavigationPreparedTrafficAgent input;
+        input.current = {agent.execution,
+                         agent.observed,
+                         buildMotionSchedule(current[i], agent.observed, preview),
+                         true};
+        input.candidate = {agent.execution,
+                           agent.observed,
+                           buildMotionSchedule(candidate[i], agent.observed, preview),
+                           true};
+        input.currentStamps.assign(input.current.schedule.points.size() - 1, constraint->stamp());
+        input.candidateStamps.assign(input.candidate.schedule.points.size() - 1,
+                                     constraint->stamp());
+        input.maximumSpeed = current[i].agent().maximumSpeed;
+        input.currentDestination = current[i].path().points.back().position;
+        input.candidateDestination = candidate[i].path().points.back().position;
+        prepared.push_back(std::move(input));
+    }
+    const auto compared =
+        comparePreparedReservedTraffic(*table, prepared, *traffic, settings, recovery);
+    require(compared.traffic.decision == result.traffic.decision
+                && compared.traffic.currentSeconds == result.traffic.currentSeconds
+                && compared.traffic.candidateSeconds == result.traffic.candidateSeconds
+                && compared.traffic.forecastSteps == result.traffic.forecastSteps,
+            "prepared and controller comparisons share exact scores and admission");
+    auto insufficient = recovery;
+    insufficient.points(2);
+    require(comparePreparedReservedTraffic(*table, prepared, *traffic, settings, insufficient)
+                    .traffic.status
+                == PathStatus::budgetExceeded,
+            "prepared point quota checked before copying forecasts");
+    prepared[1].candidate.observed.velocity.x = 1;
+    require(comparePreparedReservedTraffic(*table, prepared, *traffic, settings, recovery)
+                    .traffic.status
+                == PathStatus::invalidRequest,
+            "different physical observations cannot be compared");
+    prepared[1].candidate.observed.velocity.x = 0;
+    prepared[1].candidateDestination.x += 1;
+    require(comparePreparedReservedTraffic(*table, prepared, *traffic, settings, recovery)
+                    .traffic.status
+                == PathStatus::invalidRequest,
+            "different requested destinations refused");
+    prepared[1].candidateDestination = prepared[1].currentDestination;
+    const auto lastStamp = prepared[1].candidateStamps.back();
+    prepared[1].candidateStamps.pop_back();
+    require(comparePreparedReservedTraffic(*table, prepared, *traffic, settings, recovery)
+                    .traffic.status
+                == PathStatus::invalidRequest,
+            "missing edge provenance rejected");
+    prepared[1].candidateStamps.push_back(lastStamp);
     require(table->info().agents == 1 && table->sample(1, 99, 0).position == Vec3{}
                 && table->sample(1, 1, 0).status != ReservationStatus::success,
             "comparison publishes no alternative and preserves third parties");
@@ -155,6 +210,10 @@ void scenario(bool reverse) {
         compareReservedTraffic(*table, agents, *traffic, settings, recovery, control).traffic.status
             == PathStatus::cancelled,
         "cancellation");
+    require(comparePreparedReservedTraffic(*table, prepared, *traffic, settings, recovery, control)
+                    .traffic.status
+                == PathStatus::cancelled,
+            "prepared comparison observes cancellation without publication");
     const std::array blocked{NavigationTimedPoint{{0, 5, 0}, 0},
                              NavigationTimedPoint{{0, 5, 0}, 200}};
     require(table->reserve(1, 100, 1, blocked).status == ReservationStatus::success,

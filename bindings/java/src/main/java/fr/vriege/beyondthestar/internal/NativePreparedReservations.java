@@ -10,6 +10,7 @@ import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig
 import fr.vriege.beyondthestar.navigation.coordination.Reservations;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
 import java.util.List;
 
 /** Transport for immutable forecasts; admission and priority search remain native. */
@@ -22,6 +23,25 @@ public final class NativePreparedReservations {
             List<PreparedReservation> input,
             ReservationRecoveryConfig config) {
         var forecasts = List.copyOf(input);
+        return NativeResource.borrowAll(functions, List.of(owner), handles -> {
+            try (var arena = Arena.ofConfined()) {
+                var agents = write(arena, owner, forecasts, config);
+                int count = forecasts.size();
+                var buffers = NativeReservationRecovery.allocate(arena, count, config);
+                functions.reservationsPublishPrepared(
+                        handles.getFirst(),
+                        agents,
+                        count,
+                        buffers.settings(),
+                        NativeReservationRecovery.descriptor(arena, buffers, count));
+                return NativeReservationRecovery.read(buffers, count);
+            }
+        });
+    }
+
+    static MemorySegment write(
+            Arena arena, Reservations owner, List<PreparedReservation> input, ReservationRecoveryConfig config) {
+        var forecasts = List.copyOf(input);
         if (forecasts.isEmpty() || forecasts.size() > config.maximumAgents())
             throw new IllegalArgumentException("invalid prepared group size");
         long total = 0;
@@ -32,53 +52,39 @@ public final class NativePreparedReservations {
             if (total > config.maximumPoints() || forecast.schedule().steps() > config.maximumSteps())
                 throw new IllegalArgumentException("prepared forecast exceeds configured budget");
         }
-        return NativeResource.borrowAll(functions, List.of(owner), handles -> {
-            try (var arena = Arena.ofConfined()) {
-                var agents = arena.allocate(
-                        Math.multiplyExact((long) forecasts.size(), NativeAbi.PreparedReservation.SIZE), 8);
-                for (int i = 0; i < forecasts.size(); ++i) {
-                    var forecast = forecasts.get(i);
-                    var agent = agents.asSlice(
-                            (long) i * NativeAbi.PreparedReservation.SIZE, NativeAbi.PreparedReservation.SIZE);
-                    NativeReservation.writeBody(
-                            agent.asSlice(NativeAbi.PreparedReservation.BODY), forecast.execution());
-                    var observed = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-                    NativeMemory.writeMovementState(observed, forecast.observed());
-                    var schedule = arena.allocate(NativeAbi.ReservationRecoverySchedule.SIZE, 8);
-                    schedule.set(
-                            JAVA_LONG,
-                            NativeAbi.ReservationRecoverySchedule.POINT_COUNT,
-                            forecast.schedule().points().size());
-                    schedule.set(
-                            JAVA_LONG,
-                            NativeAbi.ReservationRecoverySchedule.STEPS,
-                            forecast.schedule().steps());
-                    var terminal = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
-                    NativeMemory.writeMovementState(
-                            terminal, forecast.schedule().terminal());
-                    schedule.asSlice(NativeAbi.ReservationRecoverySchedule.TERMINAL, NativeMemory.MOVEMENT_STATE_SIZE)
-                            .copyFrom(terminal);
-                    agent.set(ADDRESS, NativeAbi.PreparedReservation.OBSERVED, observed);
-                    agent.set(ADDRESS, NativeAbi.PreparedReservation.SCHEDULE, schedule);
-                    agent.set(
-                            ADDRESS,
-                            NativeAbi.PreparedReservation.POINTS,
-                            NativeTimedPoints.write(arena, forecast.schedule().points()));
-                    agent.set(
-                            JAVA_LONG,
-                            NativeAbi.PreparedReservation.POINT_COUNT,
-                            forecast.schedule().points().size());
-                    agent.set(JAVA_INT, NativeAbi.PreparedReservation.CAN_WAIT, forecast.canWait() ? 1 : 0);
-                }
-                var buffers = NativeReservationRecovery.allocate(arena, forecasts.size(), config);
-                functions.reservationsPublishPrepared(
-                        handles.getFirst(),
-                        agents,
-                        forecasts.size(),
-                        buffers.settings(),
-                        NativeReservationRecovery.descriptor(arena, buffers, forecasts.size()));
-                return NativeReservationRecovery.read(buffers, forecasts.size());
-            }
-        });
+        var agents = arena.allocate(Math.multiplyExact((long) forecasts.size(), NativeAbi.PreparedReservation.SIZE), 8);
+        for (int i = 0; i < forecasts.size(); ++i) {
+            var forecast = forecasts.get(i);
+            var agent =
+                    agents.asSlice((long) i * NativeAbi.PreparedReservation.SIZE, NativeAbi.PreparedReservation.SIZE);
+            NativeReservation.writeBody(agent.asSlice(NativeAbi.PreparedReservation.BODY), forecast.execution());
+            var observed = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
+            NativeMemory.writeMovementState(observed, forecast.observed());
+            var schedule = arena.allocate(NativeAbi.ReservationRecoverySchedule.SIZE, 8);
+            schedule.set(
+                    JAVA_LONG,
+                    NativeAbi.ReservationRecoverySchedule.POINT_COUNT,
+                    forecast.schedule().points().size());
+            schedule.set(
+                    JAVA_LONG,
+                    NativeAbi.ReservationRecoverySchedule.STEPS,
+                    forecast.schedule().steps());
+            var terminal = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
+            NativeMemory.writeMovementState(terminal, forecast.schedule().terminal());
+            schedule.asSlice(NativeAbi.ReservationRecoverySchedule.TERMINAL, NativeMemory.MOVEMENT_STATE_SIZE)
+                    .copyFrom(terminal);
+            agent.set(ADDRESS, NativeAbi.PreparedReservation.OBSERVED, observed);
+            agent.set(ADDRESS, NativeAbi.PreparedReservation.SCHEDULE, schedule);
+            agent.set(
+                    ADDRESS,
+                    NativeAbi.PreparedReservation.POINTS,
+                    NativeTimedPoints.write(arena, forecast.schedule().points()));
+            agent.set(
+                    JAVA_LONG,
+                    NativeAbi.PreparedReservation.POINT_COUNT,
+                    forecast.schedule().points().size());
+            agent.set(JAVA_INT, NativeAbi.PreparedReservation.CAN_WAIT, forecast.canWait() ? 1 : 0);
+        }
+        return agents;
     }
 }

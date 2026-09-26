@@ -13,8 +13,12 @@ import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativePreparedReservations;
+import fr.vriege.beyondthestar.internal.NativePreparedTraffic;
 import fr.vriege.beyondthestar.internal.NativeTimedPoints;
+import fr.vriege.beyondthestar.navigation.engine.TrafficConfig;
+import fr.vriege.beyondthestar.navigation.engine.TrafficSetup;
 import fr.vriege.beyondthestar.navigation.models.DrivenReservationObservation;
+import fr.vriege.beyondthestar.navigation.query.RetainedQueryPolicy;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -28,6 +32,33 @@ import java.util.function.Consumer;
  * This table does not certify terrain collision or movement-controller execution. */
 @SuppressWarnings("exports")
 public final class Reservations extends NativeResource {
+    /** Compares host-certified forecasts without publishing either alternative.
+     * @param agents schedules with per-edge provenance
+     * @param policy immutable native traffic capture
+     * @param traffic gain and forecast limits
+     * @param recovery reservation admission limits
+     * @return comparison and both admitted private schedules */
+    public ReservedTrafficResult comparePrepared(
+            List<PreparedTrafficAgent> agents,
+            RetainedQueryPolicy policy,
+            TrafficConfig traffic,
+            ReservationRecoveryConfig recovery) {
+        return NativePreparedTraffic.compare(nativeFunctions(), this, agents, policy, traffic, recovery);
+    }
+    /** Configures pure comparison with the shared fluent policies.
+     * @param agents schedules with provenance
+     * @param policy immutable traffic capture
+     * @param traffic traffic configuration
+     * @param recovery admission configuration
+     * @return private comparison, never a publication */
+    public ReservedTrafficResult comparePrepared(
+            List<PreparedTrafficAgent> agents,
+            RetainedQueryPolicy policy,
+            Consumer<TrafficSetup> traffic,
+            Consumer<ReservationRecoverySetup> recovery) {
+        return comparePrepared(
+                agents, policy, TrafficConfig.configure(traffic), ReservationRecoveryConfig.configure(recovery));
+    }
     /** Atomically previews and reserves physical group motion, retaining untouched owners.
      * Controller braking modes change only on successful admission.
      * @param observations complete model observations and bindings

@@ -1622,7 +1622,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 108;
+    private static final int REQUIRED_ABI_MINOR = 109;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1806,6 +1806,7 @@ public final class NativeFunctions {
     private final MethodHandle engineCancel;
     private final MethodHandle engineUpdate;
     private final MethodHandle engineUpdateAction;
+    private final MethodHandle reservationsComparePrepared;
     private final MethodHandle engineTrafficPlayback;
     private final MethodHandle engineFormationPlayback;
     private final MethodHandle engineReplanPlayback;
@@ -2693,6 +2694,11 @@ public final class NativeFunctions {
                 bind(linker, dispatch, NativeAbi.Api.ACTION_TRAJECTORY_CUSTOM, ofInt(ADDRESS, ADDRESS));
         engineCapturePlayback =
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_CAPTURE_PLAYBACK, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        reservationsComparePrepared = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.RESERVATIONS_COMPARE_PREPARED,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
         engineTrafficPlayback = bind(
                 linker,
                 dispatch,
@@ -4076,6 +4082,32 @@ public final class NativeFunctions {
     public MemorySegment engineCapturePlayback(MemorySegment engine, MemorySegment agent, Arena arena) {
         return NativeCallbackOwner.invoke(
                 () -> outputHandle(engineCapturePlayback, "navigation playback", arena, engine, agent));
+    }
+
+    public void reservationsComparePrepared(
+            MemorySegment table,
+            MemorySegment agents,
+            long count,
+            MemorySegment policy,
+            MemorySegment traffic,
+            MemorySegment recovery,
+            MemorySegment current,
+            MemorySegment candidate,
+            MemorySegment info) {
+        NativeCallbackOwner.invoke(() -> {
+            check(intCall(
+                    reservationsComparePrepared,
+                    table,
+                    agents,
+                    count,
+                    policy,
+                    traffic,
+                    recovery,
+                    current,
+                    candidate,
+                    info));
+            return null;
+        });
     }
 
     public void engineTrafficPlayback(

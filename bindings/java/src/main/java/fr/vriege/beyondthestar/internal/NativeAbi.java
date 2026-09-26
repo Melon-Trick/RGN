@@ -1528,6 +1528,22 @@ public final class NativeAbi {
         private DrivenScheduleInfo() {}
     }
 
+    public static final class PreparedTrafficAgent {
+        private PreparedTrafficAgent() {}
+
+        public static final long SIZE = 80;
+        public static final long CURRENT = 0;
+        public static final long CANDIDATE = 8;
+        public static final long CURRENT_STAMPS = 16;
+        public static final long CURRENT_STAMP_COUNT = 24;
+        public static final long CANDIDATE_STAMPS = 32;
+        public static final long CANDIDATE_STAMP_COUNT = 40;
+        public static final long MAXIMUM_SPEED = 48;
+        public static final long RESERVED = 52;
+        public static final long CURRENT_DESTINATION = 56;
+        public static final long CANDIDATE_DESTINATION = 68;
+    }
+
     public static final class PreparedReservation {
         public static final int SIZE = 72;
         public static final long BODY = 0;
@@ -1693,7 +1709,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4056;
+        public static final int NATIVE_API = 4064;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -2030,6 +2046,7 @@ public final class NativeAbi {
         public static final long PLAYBACK_MOTION_PLAN = 3952;
         public static final long RESERVATIONS_PUBLISH_PREPARED = 3960;
         public static final long ENGINE_UPDATE_ACTION = 3968;
+        public static final long RESERVATIONS_COMPARE_PREPARED = 4056;
         public static final long ENGINE_TRAFFIC_PLAYBACK = 4048;
         public static final long ENGINE_FORMATION_PLAYBACK = 4040;
         public static final long ENGINE_REPLAN_PLAYBACK = 4032;
@@ -5028,6 +5045,17 @@ public final class NativeAbi {
                 entry("BtsDrivenScheduleInfo.model_steps", DrivenScheduleInfo.MODEL_STEPS),
                 entry("BtsDrivenScheduleInfo.point_count", DrivenScheduleInfo.POINT_COUNT),
                 entry("BtsDrivenScheduleInfo.terminal", DrivenScheduleInfo.TERMINAL),
+                entry("BtsPreparedTrafficAgent.size", PreparedTrafficAgent.SIZE),
+                entry("BtsPreparedTrafficAgent.current", PreparedTrafficAgent.CURRENT),
+                entry("BtsPreparedTrafficAgent.candidate", PreparedTrafficAgent.CANDIDATE),
+                entry("BtsPreparedTrafficAgent.current_stamps", PreparedTrafficAgent.CURRENT_STAMPS),
+                entry("BtsPreparedTrafficAgent.current_stamp_count", PreparedTrafficAgent.CURRENT_STAMP_COUNT),
+                entry("BtsPreparedTrafficAgent.candidate_stamps", PreparedTrafficAgent.CANDIDATE_STAMPS),
+                entry("BtsPreparedTrafficAgent.candidate_stamp_count", PreparedTrafficAgent.CANDIDATE_STAMP_COUNT),
+                entry("BtsPreparedTrafficAgent.maximum_speed", PreparedTrafficAgent.MAXIMUM_SPEED),
+                entry("BtsPreparedTrafficAgent.reserved", PreparedTrafficAgent.RESERVED),
+                entry("BtsPreparedTrafficAgent.current_destination", PreparedTrafficAgent.CURRENT_DESTINATION),
+                entry("BtsPreparedTrafficAgent.candidate_destination", PreparedTrafficAgent.CANDIDATE_DESTINATION),
                 entry("BtsPreparedReservation.size", PreparedReservation.SIZE),
                 entry("BtsPreparedReservation.body", PreparedReservation.BODY),
                 entry("BtsPreparedReservation.observed", PreparedReservation.OBSERVED),
@@ -5213,6 +5241,7 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_cancel", Api.ENGINE_CANCEL),
                 entry("BtsNativeApi.engine_update", Api.ENGINE_UPDATE),
                 entry("BtsNativeApi.engine_update_action", Api.ENGINE_UPDATE_ACTION),
+                entry("BtsNativeApi.reservations_compare_prepared", Api.RESERVATIONS_COMPARE_PREPARED),
                 entry("BtsNativeApi.engine_traffic_playback", Api.ENGINE_TRAFFIC_PLAYBACK),
                 entry("BtsNativeApi.engine_formation_playback", Api.ENGINE_FORMATION_PLAYBACK),
                 entry("BtsNativeApi.engine_replan_playback", Api.ENGINE_REPLAN_PLAYBACK),

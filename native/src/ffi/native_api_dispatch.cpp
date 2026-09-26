@@ -523,6 +523,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.action_trajectory_advance = &bts_action_trajectory_advance;
     api.action_trajectory_schedule = &bts_action_trajectory_schedule;
 
+    api.reservations_compare_prepared = &bts_reservations_compare_prepared;
     api.engine_traffic_playback = &bts_navigation_engine_traffic_playback;
     api.engine_formation_playback = &bts_navigation_engine_formation_playback;
     api.engine_replan_playback = &bts_navigation_engine_replan_playback;

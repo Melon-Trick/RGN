@@ -2,6 +2,7 @@
 
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 namespace beyond_the_stars {
 struct NavigationReservedTrafficAgent {
@@ -31,4 +32,23 @@ compareReservedTraffic(const NavigationReservations& table,
                        const NavigationTrafficSettings& settings,
                        const NavigationReservationRecoverySettings& recovery,
                        const QueryControl& control = {});
+/// Host-prepared alternatives. Both observations, bodies and destinations must match.
+/// Each provenance array contains exactly one stamp per forecast edge, including final hold.
+/// The host certifies terrain/action physics; this service only scores and schedules occupancy.
+struct NavigationPreparedTrafficAgent {
+    NavigationPreparedReservation current, candidate;
+    std::vector<TrajectoryConstraintStamp> currentStamps, candidateStamps;
+    float maximumSpeed{};
+    Vec3 currentDestination{}, candidateDestination{};
+};
+/// Pure comparison with the same admission, budgets and gain rule as compareReservedTraffic.
+/// Forecasts include the requested goal hold and start at the table clock. No live table write.
+/// Steps count actual forecast work; cancellation is checked before admission and during scoring.
+[[nodiscard]] NavigationReservedTrafficResult
+comparePreparedReservedTraffic(const NavigationReservations& table,
+                               std::span<const NavigationPreparedTrafficAgent> agents,
+                               const NavigationQueryPolicy& traffic,
+                               const NavigationTrafficSettings& settings,
+                               const NavigationReservationRecoverySettings& recovery,
+                               const QueryControl& control = {});
 } // namespace beyond_the_stars

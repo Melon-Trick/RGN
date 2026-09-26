@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 108,
+    BTS_NATIVE_ABI_VERSION_MINOR = 109,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4814,6 +4814,25 @@ typedef struct BtsPreparedReservation {
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_reservations_publish_prepared(
     BtsReservations*, const BtsPreparedReservation*, uint64_t count,
     const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*);
+/** ABI 1.109: pure host-prepared comparison, no publication. Both forecasts have identical
+ * owner/body/observation/destination. One stamp per original edge, including final hold.
+ * Terrain and action physics remain the caller's responsibility. */
+typedef struct BtsPreparedTrafficAgent {
+    const BtsPreparedReservation* current;
+    const BtsPreparedReservation* candidate;
+    const BtsTrajectoryConstraintStamp* current_stamps;
+    uint64_t current_stamp_count;
+    const BtsTrajectoryConstraintStamp* candidate_stamps;
+    uint64_t candidate_stamp_count;
+    float maximum_speed;
+    uint32_t reserved;
+    BtsVec3 current_destination;
+    BtsVec3 candidate_destination;
+} BtsPreparedTrafficAgent;
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_reservations_compare_prepared(
+    const BtsReservations*, const BtsPreparedTrafficAgent*, uint64_t,
+    const BtsNavigationQueryPolicy*, const BtsTrafficSettings*, const BtsReservationRecoverySettings*,
+    BtsReservationRecoveryBuffer*, BtsReservationRecoveryBuffer*, BtsTrafficInfo*);
 /** ABI 1.94: optional pure model forecast; null dynamics keeps the kinematic observation. */
 typedef struct BtsReservationModelObservation {
     BtsReservationRecoveryObservation base;
@@ -6288,6 +6307,9 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
     const BtsActionPredictionCallback* predictors, void* const* contexts,
     const BtsTrafficSettings* traffic, const BtsReservationRecoverySettings* recovery,
     BtsReservationRecoveryBuffer* current, BtsReservationRecoveryBuffer* candidate, BtsTrafficInfo* info);
+    BtsNavigationStatus(BTS_NATIVE_CALL* reservations_compare_prepared)(const BtsReservations*, const BtsPreparedTrafficAgent*, uint64_t,
+    const BtsNavigationQueryPolicy*, const BtsTrafficSettings*, const BtsReservationRecoverySettings*,
+    BtsReservationRecoveryBuffer*, BtsReservationRecoveryBuffer*, BtsTrafficInfo*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

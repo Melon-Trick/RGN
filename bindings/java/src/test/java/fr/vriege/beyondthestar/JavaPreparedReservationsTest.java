@@ -1,14 +1,19 @@
 package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.NavigationDomains;
+import fr.vriege.beyondthestar.navigation.coordination.CongestionScope;
 import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
 import fr.vriege.beyondthestar.navigation.coordination.PreparedReservation;
+import fr.vriege.beyondthestar.navigation.coordination.PreparedTrafficAgent;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationStatus;
 import fr.vriege.beyondthestar.navigation.coordination.TimedPoint;
+import fr.vriege.beyondthestar.navigation.engine.TrafficDecision;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
 import java.util.List;
 
 final class JavaPreparedReservationsTest {
@@ -53,6 +58,38 @@ final class JavaPreparedReservationsTest {
                     rejected.status() == PathResultStatus.NO_PATH
                             && table.info().agents() == 0,
                     "non-pausable crossing refuses atomically");
+            try (var congestion = sdk.congestion(c -> c.scope(CongestionScope.WORLD))) {
+                var stamp = new TrajectoryConstraintStamp(NavigationDomains.VOLUME, 91, 1);
+                congestion.advance(stamp, 0);
+                try (var policy = congestion.capture()) {
+                    var fast = PreparedReservation.of(
+                            a.execution(),
+                            a.observed(),
+                            new MotionSchedule(
+                                    PathResultStatus.SUCCESS,
+                                    List.of(new TimedPoint(fromA, 0), new TimedPoint(toA, 2), new TimedPoint(toA, 3)),
+                                    state(toA),
+                                    8));
+                    var stamps = List.of(stamp, stamp);
+                    var compared = table.comparePrepared(
+                            List.of(new PreparedTrafficAgent(a, fast, stamps, stamps, 2, toA, toA)),
+                            policy,
+                            c -> c.forecastTimeStep(.25F),
+                            c -> c.step(.25F).hold(1).points(128));
+                    require(
+                            compared.traffic().decision() == TrafficDecision.REPLACED
+                                    && compared.traffic().currentSeconds() == 4
+                                    && compared.traffic().candidateSeconds() == 2
+                                    && table.info().agents() == 0,
+                            "prepared alternatives compared without publication");
+                    var equal = table.comparePrepared(
+                            List.of(new PreparedTrafficAgent(a, a, stamps, stamps, 2, toA, toA)),
+                            policy,
+                            c -> c.forecastTimeStep(.25F),
+                            c -> c.step(.25F).hold(1).points(128));
+                    require(equal.traffic().decision() == TrafficDecision.RETAINED, "equal prepared routes retained");
+                }
+            }
             var result = table.publishPrepared(List.of(a.waiting(true), b.waiting(true)), config);
             require(
                     result.status() == PathResultStatus.SUCCESS

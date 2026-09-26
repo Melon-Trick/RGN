@@ -1424,6 +1424,17 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsDrivenScheduleInfo, model_steps);
         BTS_EMIT_OFFSET(BtsDrivenScheduleInfo, point_count);
         BTS_EMIT_OFFSET(BtsDrivenScheduleInfo, terminal);
+        BTS_EMIT_SIZE(BtsPreparedTrafficAgent);
+        BTS_EMIT_OFFSET(BtsPreparedTrafficAgent, current);
+        BTS_EMIT_OFFSET(BtsPreparedTrafficAgent, candidate);
+        BTS_EMIT_OFFSET(BtsPreparedTrafficAgent, current_stamps);
+        BTS_EMIT_OFFSET(BtsPreparedTrafficAgent, current_stamp_count);
+        BTS_EMIT_OFFSET(BtsPreparedTrafficAgent, candidate_stamps);
+        BTS_EMIT_OFFSET(BtsPreparedTrafficAgent, candidate_stamp_count);
+        BTS_EMIT_OFFSET(BtsPreparedTrafficAgent, maximum_speed);
+        BTS_EMIT_OFFSET(BtsPreparedTrafficAgent, reserved);
+        BTS_EMIT_OFFSET(BtsPreparedTrafficAgent, current_destination);
+        BTS_EMIT_OFFSET(BtsPreparedTrafficAgent, candidate_destination);
         BTS_EMIT_SIZE(BtsPreparedReservation);
         BTS_EMIT_OFFSET(BtsPreparedReservation, body);
         BTS_EMIT_OFFSET(BtsPreparedReservation, observed);
@@ -2049,6 +2060,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, engine_cancel);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_update);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_update_action);
+        BTS_EMIT_OFFSET(BtsNativeApi, reservations_compare_prepared);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_traffic_playback);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_formation_playback);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_replan_playback);

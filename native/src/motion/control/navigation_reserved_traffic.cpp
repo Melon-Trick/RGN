@@ -11,9 +11,11 @@
 #include <cstddef>
 #include <exception>
 #include <limits>
+#include <memory>
 #include <new>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include "beyond_the_stars/motion/control/movement_controller.h"
@@ -36,6 +38,49 @@ std::optional<TrajectoryConstraintStamp> stamp(const MovementController* control
         return std::nullopt;
     const auto segment = plan->segment(0);
     return segment ? segment->constraintStamp() : std::nullopt;
+}
+template <class Prepare, class Score>
+NavigationReservedTrafficResult
+compareAlternatives(const NavigationReservations& table,
+                    const NavigationTrafficSettings& settings,
+                    const NavigationReservationRecoverySettings& recovery,
+                    const QueryControl& control,
+                    Prepare&& prepare,
+                    Score&& score) {
+    NavigationReservedTrafficResult result;
+    auto& decision = result.traffic;
+    decision.decision = NavigationTrafficDecision::failed;
+    decision.status = PathStatus::invalidRequest;
+    using Failure = query_detail::QueryFailure;
+    try {
+        const auto check = [&] { return query_detail::interruptionStatus(control); };
+        if (const auto status = check(); status != PathStatus::success)
+            throw Failure{status};
+        auto baseline = coordination_detail::ReservationBatchScheduler::snapshot(table);
+        auto alternative = coordination_detail::ReservationBatchScheduler::snapshot(*baseline);
+        auto bounded = recovery;
+        bounded.maximumSteps = std::min(bounded.maximumSteps, settings.maximumForecastSteps);
+        result.current = prepare(*baseline, false, bounded, check);
+        decision.status = result.current.status;
+        if (decision.status != PathStatus::success)
+            return result;
+        result.candidate = prepare(*alternative, true, bounded, check);
+        decision.status = result.candidate.status;
+        if (decision.status != PathStatus::success)
+            return result;
+        score(false, result.current.schedules, decision);
+        score(true, result.candidate.schedules, decision);
+        decision.status = check();
+        if (decision.status == PathStatus::success)
+            motion_detail::decideTrafficGain(decision, settings);
+    } catch (const Failure& failure) {
+        decision.status = failure.status;
+    } catch (const std::bad_alloc&) {
+        decision.status = PathStatus::budgetExceeded;
+    } catch (...) {
+        decision.status = PathStatus::invalidRequest;
+    }
+    return result;
 }
 } // namespace
 
@@ -97,62 +142,55 @@ motion_detail::compareReservedTrafficChecked(const NavigationReservations& table
                 return result;
             }
         }
-        auto baseline = coordination_detail::ReservationBatchScheduler::snapshot(table);
-        auto alternative = coordination_detail::ReservationBatchScheduler::snapshot(*baseline);
-        std::vector<NavigationReservationRecoveryAgent> current, candidate;
-        current.reserve(agents.size());
-        candidate.reserve(agents.size());
-        for (const auto& agent : agents) {
-            auto source = agent.execution;
-            source.table = baseline;
-            current.push_back({agent.current, source, agent.observed, agent.dynamics});
-            source.table = alternative;
-            candidate.push_back({agent.candidate, source, agent.observed, agent.dynamics});
-        }
-        std::vector<RecoveryForecast> currentMotion(currentForecasts.empty() ? 0 : agents.size()),
-            candidateMotion(candidateForecasts.empty() ? 0 : agents.size());
-        for (std::size_t i = 0; i < agents.size(); ++i) {
-            if (const auto* forecast = custom(currentForecasts, i))
-                currentMotion[i] = forecast->motion;
-            if (const auto* forecast = custom(candidateForecasts, i))
-                candidateMotion[i] = forecast->motion;
-        }
-        auto bounded = recovery;
-        bounded.maximumSteps = std::min(bounded.maximumSteps, settings.maximumForecastSteps);
-        result.current = motion_detail::recoverMotionReservationsChecked(
-            *baseline, current, bounded, check, check, currentMotion);
-        decision.status = result.current.status;
-        if (decision.status != PathStatus::success)
-            return result;
-        result.candidate = motion_detail::recoverMotionReservationsChecked(
-            *alternative, candidate, bounded, check, check, candidateMotion);
-        decision.status = result.candidate.status;
-        if (decision.status != PathStatus::success)
-            return result;
-        const auto score = [&](const auto& group,
-                               const auto& schedules,
-                               std::span<const TrafficForecast> forecasts,
-                               double& total) {
-            for (std::size_t i = 0; i < group.size(); ++i) {
+        const auto prepare = [&](NavigationReservations& snapshot,
+                                 bool alternative,
+                                 const NavigationReservationRecoverySettings& bounded,
+                                 const auto& check) {
+            std::vector<NavigationReservationRecoveryAgent> group;
+            std::vector<RecoveryForecast> forecasts;
+            const auto input = alternative ? candidateForecasts : currentForecasts;
+            group.reserve(agents.size());
+            if (!input.empty())
+                forecasts.resize(agents.size());
+            auto owner =
+                std::shared_ptr<const NavigationReservations>(&snapshot, [](const auto*) {});
+            for (std::size_t i = 0; i < agents.size(); ++i) {
+                const auto& agent = agents[i];
+                auto execution = agent.execution;
+                execution.table = owner;
+                group.push_back({alternative ? agent.candidate : agent.current,
+                                 execution,
+                                 agent.observed,
+                                 agent.dynamics});
+                if (const auto* forecast = custom(input, i))
+                    forecasts[i] = forecast->motion;
+            }
+            return recoverMotionReservationsChecked(
+                snapshot, group, bounded, check, check, forecasts);
+        };
+        const auto score = [&](bool alternative, const auto& schedules, auto& decision) {
+            const auto forecasts = alternative ? candidateForecasts : currentForecasts;
+            auto& total = alternative ? decision.candidateSeconds : decision.currentSeconds;
+            for (std::size_t i = 0; i < agents.size(); ++i) {
                 if (schedules[i].steps
                     > std::numeric_limits<std::size_t>::max() - decision.forecastSteps)
                     throw Failure{PathStatus::budgetExceeded};
                 decision.forecastSteps += schedules[i].steps;
                 const auto* forecast = custom(forecasts, i);
-                if (!group[i].controller && !forecast)
+                const auto* controller = alternative ? agents[i].candidate : agents[i].current;
+                if (!controller && !forecast)
                     continue;
                 double seconds{};
                 const auto status =
                     forecast ? forecast->score(schedules[i].points, traffic, control, seconds)
-                             : motion_detail::scoreTrafficSchedule(
-                                   {schedules[i].points,
-                                    *stamp(group[i].controller),
-                                    group[i].controller->agent().maximumSpeed,
-                                    group[i].execution.centerOffset,
-                                    {}},
-                                   traffic,
-                                   control,
-                                   seconds);
+                             : scoreTrafficSchedule({schedules[i].points,
+                                                     *stamp(controller),
+                                                     controller->agent().maximumSpeed,
+                                                     agents[i].execution.centerOffset,
+                                                     {}},
+                                                    traffic,
+                                                    control,
+                                                    seconds);
                 if (status != PathStatus::success)
                     throw Failure{status};
                 total += seconds;
@@ -160,11 +198,7 @@ motion_detail::compareReservedTrafficChecked(const NavigationReservations& table
                     throw Failure{PathStatus::invalidRequest};
             }
         };
-        score(current, result.current.schedules, currentForecasts, decision.currentSeconds);
-        score(candidate, result.candidate.schedules, candidateForecasts, decision.candidateSeconds);
-        decision.status = check();
-        if (decision.status == PathStatus::success)
-            motion_detail::decideTrafficGain(decision, settings);
+        return compareAlternatives(table, settings, recovery, control, prepare, score);
     } catch (const Failure& failure) {
         decision.status = failure.status;
     } catch (const std::bad_alloc&) {
@@ -185,5 +219,92 @@ compareReservedTraffic(const NavigationReservations& table,
                        const QueryControl& control) {
     return motion_detail::compareReservedTrafficChecked(
         table, agents, traffic, settings, recovery, control, {}, {});
+}
+NavigationReservedTrafficResult
+comparePreparedReservedTraffic(const NavigationReservations& table,
+                               std::span<const NavigationPreparedTrafficAgent> agents,
+                               const NavigationQueryPolicy& traffic,
+                               const NavigationTrafficSettings& settings,
+                               const NavigationReservationRecoverySettings& recovery,
+                               const QueryControl& control) {
+    NavigationReservedTrafficResult invalid;
+    invalid.traffic.decision = NavigationTrafficDecision::failed;
+    invalid.traffic.status = PathStatus::invalidRequest;
+    if (agents.empty() || !settings.valid() || !recovery.valid() || recovery.braking
+        || settings.forecastTimeStep != recovery.timeStep)
+        return invalid;
+    if (agents.size() > recovery.maximumAgents) {
+        invalid.traffic.status = PathStatus::budgetExceeded;
+        return invalid;
+    }
+    std::size_t currentPoints{}, candidatePoints{};
+    for (const auto& agent : agents) {
+        const auto& a = agent.current;
+        const auto& b = agent.candidate;
+        if (a.schedule.points.size() > recovery.maximumPoints - currentPoints
+            || b.schedule.points.size() > recovery.maximumPoints - candidatePoints
+            || a.schedule.steps > std::min(recovery.maximumSteps, settings.maximumForecastSteps)
+            || b.schedule.steps > std::min(recovery.maximumSteps, settings.maximumForecastSteps)) {
+            invalid.traffic.status = PathStatus::budgetExceeded;
+            return invalid;
+        }
+        currentPoints += a.schedule.points.size();
+        candidatePoints += b.schedule.points.size();
+        const auto& x = a.execution;
+        const auto& y = b.execution;
+        if (x.table.get() != &table || y.table.get() != &table || x.revision != y.revision
+            || x.identity != y.identity || x.radius != y.radius || x.centerOffset != y.centerOffset
+            || a.observed.position != b.observed.position
+            || a.observed.velocity != b.observed.velocity
+            || a.observed.acceleration != b.observed.acceleration
+            || a.observed.forward != b.observed.forward || a.observed.up != b.observed.up
+            || !std::isfinite(agent.maximumSpeed) || agent.maximumSpeed <= 0
+            || a.schedule.points.size() < 2 || b.schedule.points.size() < 2
+            || !agent.currentDestination.finite()
+            || agent.currentDestination != agent.candidateDestination
+            || agent.currentStamps.size() != a.schedule.points.size() - 1
+            || agent.candidateStamps.size() != b.schedule.points.size() - 1)
+            return invalid;
+    }
+    const auto prepare = [&](NavigationReservations& snapshot,
+                             bool alternative,
+                             const NavigationReservationRecoverySettings& bounded,
+                             const auto& check) {
+        std::vector<NavigationPreparedReservation> group;
+        group.reserve(agents.size());
+        auto owner = std::shared_ptr<const NavigationReservations>(&snapshot, [](const auto*) {});
+        for (const auto& agent : agents) {
+            group.push_back(alternative ? agent.candidate : agent.current);
+            group.back().execution.table = owner;
+        }
+        return motion_detail::publishMotionReservationsChecked(
+            snapshot, std::move(group), bounded, check, check);
+    };
+    const auto score = [&](bool alternative, const auto& schedules, auto& decision) {
+        auto& total = alternative ? decision.candidateSeconds : decision.currentSeconds;
+        for (std::size_t i = 0; i < agents.size(); ++i) {
+            if (schedules[i].steps
+                > std::numeric_limits<std::size_t>::max() - decision.forecastSteps)
+                throw query_detail::QueryFailure{PathStatus::budgetExceeded};
+            decision.forecastSteps += schedules[i].steps;
+            const auto& agent = agents[i];
+            double seconds{};
+            const auto status = motion_detail::scoreTrafficSchedule(
+                {schedules[i].points,
+                 {},
+                 agent.maximumSpeed,
+                 agent.current.execution.centerOffset,
+                 alternative ? agent.candidateStamps : agent.currentStamps},
+                traffic,
+                control,
+                seconds);
+            if (status != PathStatus::success)
+                throw query_detail::QueryFailure{status};
+            total += seconds;
+            if (!std::isfinite(total))
+                throw query_detail::QueryFailure{PathStatus::invalidRequest};
+        }
+    };
+    return compareAlternatives(table, settings, recovery, control, prepare, score);
 }
 } // namespace beyond_the_stars
