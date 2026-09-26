@@ -2084,3 +2084,11 @@ correction est retenu. Windows 229/229, Python 62, Java/publication passent en
 passent. Les trois anciens clones d'imports restent. Prochaine action : ce
 comparateur dans Studio, puis graphes fins incrémentaux, formations/CBS et GPU.
 [Preuves et limites](test/benchmarks/reports/action-traffic-20260925/README.md).
+
+
+PLAN-001, 26 septembre : le groupe Studio accepte maintenant les prévisions avec
+actions via le comparateur préparé natif (ABI 1.109). Les refus de l'ancien runner
+et du décalage d'horloge entre pas sont reproduits puis corrigés. Windows 229/229,
+Java, minimal 2/2 et deux comparatifs passent ; neuf unités clang-tidy sont propres.
+Les trois clones d'imports historiques restent ; aucun ticket clos.
+[Portée et suites](test/benchmarks/reports/studio-action-traffic-20260926/README.md).

@@ -561,8 +561,10 @@ est exécutable et améliore assez le score du groupe entier.
 La prévision GUI tourne sur un worker ; le temps simulé attend sa fin tandis
 que le rendu reste disponible. Le headless utilise le même calcul et la même
 publication. Une modification de scène rejette le résultat en attente. Ce
-mode couvre les segments cinématiques continus Ground et Volume ; les actions
-ne sont pas encore admises ; les modèles dynamiques utilisent leurs horaires physiques. [Contrat C++/C/Java](../../docs/traffic_routing.md).
+mode couvre les routes Ground/Volume continues, les modèles dynamiques et les
+trajets avec actions prédites. Une action déjà engagée ne peut pas être remplacée
+géométriquement. Les compteurs d’actions et le départ différé sont conservés lors
+d’un remplacement ; un appel manuel aligne la table sur le temps simulé courant. [Contrat C++/C/Java](../../docs/traffic_routing.md).
 
 [Prévision et exécution physique réservée](../../docs/driven_motion.md) : contrat partagé C++/C/Java, état complet, parking explicite et reprise atomique.
 

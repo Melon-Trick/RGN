@@ -5001,3 +5001,13 @@ correction est retenu. Windows 229/229, Python 62, Java/publication passent en
 passent. Les trois anciens clones d'imports restent. Prochaine action : ce
 comparateur dans Studio, puis graphes fins incrémentaux, formations/CBS et GPU.
 [Preuves et limites](test/benchmarks/reports/action-traffic-20260925/README.md).
+
+
+PLAN-001, ABI 1.109 : un hôte peut fournir des horaires physiques déjà calculés
+et leur provenance par arête. La comparaison et l'admission utilisent la même
+transaction native que les contrôleurs ; ne pas recopier le solveur dans Studio
+ou Java. Comparer les destinations demandées, pas les positions finales qui
+dépendent de la tolérance d'arrivée. Aligner l'horloge du propriétaire avant la
+capture. Une publication peut supprimer le dernier exécuteur devenu inutile,
+mais doit conserver les compteurs d'actions terminées.
+[Validation](test/benchmarks/reports/studio-action-traffic-20260926/README.md).

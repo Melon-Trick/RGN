@@ -118,7 +118,7 @@ Une future reprise sur une observation plus récente reste distincte de ce
 modèle de simulation figée. Les callbacks externes Studio ne sont pas exécutés
 sur ce worker ; l'Engine conserve sa composition des politiques hôte.
 
-Le groupe couvre les segments continus Ground et Volume, cinématiques ou pilotés par modèle physique, dans Engine et Studio (ABI 1.94). Engine couvre aussi les routes composites avec actions prédites (ABI 1.108) ; leur arbitrage Studio reste à raccorder.
+Le groupe couvre les segments continus Ground et Volume, cinématiques ou pilotés par modèle physique, dans Engine et Studio (ABI 1.94). Engine couvre aussi les routes composites avec actions prédites (ABI 1.108) ; Studio les compare aussi depuis ses prévisions physiques préparées (ABI 1.109).
 l'hystérésis borne les changements, sans prétendre résoudre tout équilibre
 de trafic d'une foule. Les formations/CBS et les alternatives géométriques
 coordonnées restent suivies séparément dans PLAN-001.
@@ -161,5 +161,37 @@ un quota épuisé ou une révision périmée conserve tout le groupe. La publica
 reste atomique et garde les identités de demandes. Une action déjà engagée
 n'est pas remplacée géométriquement ; sa reprise temporelle est distincte.
 L'association d'un modèle dynamique et d'un prédicteur d'action pour le même
-agent reste non prise en charge. L'arbitrage individuel et celui de Studio
+agent reste non prise en charge. L'arbitrage individuel
 restent limités aux routes continues dans ce lot.
+
+
+## Prévisions préparées et Studio — ABI 1.109
+
+`comparePreparedReservedTraffic` compare des horaires certifiés par l'hôte en
+réutilisant les mêmes captures indépendantes de la table, ordonnanceur, budgets,
+coûts par provenance et gains minimaux. Il ne publie aucune réservation. Chaque
+`NavigationPreparedTrafficAgent` fournit les deux `NavigationPreparedReservation`,
+leurs provenances par arête, la vitesse maximale et les deux destinations demandées.
+Ces destinations doivent être identiques ; les positions physiques d'arrivée
+peuvent différer selon la tolérance du contrôleur. L'hôte reste responsable de
+certifier les liens entre horaires, destinations, terrain et capacités.
+
+En C : `bts_reservations_compare_prepared` et `BtsPreparedTrafficAgent`. Les deux
+capacités de sortie et tous les budgets sont contrôlés ; les entrées sont
+empruntées seulement pendant l'appel. En Java : `table.comparePrepared(agents,
+policy, trafficConfig, recoveryConfig)`, ou les deux callbacks de configuration
+chaînée `TrafficSetup` et `ReservationRecoverySetup`. `policy` est une capture
+native retenue, par exemple `congestion.capture()`. Le résultat expose les deux
+horaires privés et la décision commune, sans publication implicite.
+
+Studio capture l'état complet, y compris son exécuteur d'actions, puis prépare
+les deux alternatives sur worker. La publication conserve pose, vitesse,
+accélération, compteurs d'actions terminées et temps de départ réservé. Une
+alternative continue après la dernière action peut remplacer une route composite.
+GUI et headless gardent la même procédure ; les douze variantes échelle/parkour
+couvrent aussi les réévaluations en mouvement. Les observations du runner et la
+table sont synchronisées avant un appel manuel entre deux pas.
+
+Une action engagée reste non remplaçable. L'arbitrage individuel avec actions,
+la réconciliation sur des observations plus récentes et les mesures d'oscillation
+à grande échelle restent distincts du groupe réservé validé ici.
