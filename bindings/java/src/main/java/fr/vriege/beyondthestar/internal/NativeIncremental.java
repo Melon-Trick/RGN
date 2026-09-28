@@ -51,6 +51,8 @@ public final class NativeIncremental {
             long count = info.status() == PathResultStatus.SUCCESS ? info.nodeCount() : 0;
             var buffer = arena.allocate(Math.multiplyExact(count, NativeAbi.FlowEntry.SIZE), 8);
             functions.flowCopyEntries(field, 0, count, buffer);
+            var positions = arena.allocate(Math.multiplyExact(count, NativeAbi.Size.VEC3), 4);
+            functions.flowCopyPositions(field, 0, count, positions);
             var entries = new ArrayList<FlowEntry>(Math.toIntExact(count));
             for (long i = 0; i < count; i++) {
                 var row = buffer.asSlice(i * NativeAbi.FlowEntry.SIZE, NativeAbi.FlowEntry.SIZE);
@@ -60,7 +62,8 @@ public final class NativeIncremental {
                         row.get(JAVA_DOUBLE, NativeAbi.FlowEntry.COST),
                         NativeMemory.readVec3(row, NativeAbi.FlowEntry.DIRECTION),
                         row.get(JAVA_INT, NativeAbi.FlowEntry.REACHABLE) != 0,
-                        row.get(JAVA_LONG, NativeAbi.FlowEntry.PORTAL_INDEX)));
+                        row.get(JAVA_LONG, NativeAbi.FlowEntry.PORTAL_INDEX),
+                        NativeMemory.readVec3(positions, i * NativeAbi.Size.VEC3)));
             }
             return new FlowField(info, entries);
         } finally {

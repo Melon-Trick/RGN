@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 111,
+    BTS_NATIVE_ABI_VERSION_MINOR = 112,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4449,6 +4449,10 @@ typedef struct BtsFlowEntry {
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_domain_routes_create(const BtsIncrementalSettings* settings, uint32_t flow, BtsDomainRoutes** output);
 BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_domain_routes_destroy(BtsDomainRoutes* routes);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_domain_routes_clear(BtsDomainRoutes* routes);
+/** ABI 1.112: independent retained copies and exact flow origins. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_routes_copy(const BtsProviderRoutes*, BtsProviderRoutes**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_flow_copy_positions(const BtsNavigationFlowField*, uint64_t, uint64_t, BtsVec3*);
+
 /** ABI 1.111: provider-owned fine graph queries and internal terrain diagnostics. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_routes_source(BtsProviderRoutes*, const BtsNavigationProvider*);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_routes_create(const BtsNavigationProvider*, const BtsIncrementalSettings*, uint32_t, BtsProviderRoutes**);
@@ -6338,6 +6342,8 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
     BtsNavigationStatus(BTS_NATIVE_CALL* provider_routes_clear)(BtsProviderRoutes*);
     BtsNavigationStatus(BTS_NATIVE_CALL* domain_routes_provider_info)(const BtsDomainRoutes*, uint64_t, BtsIncrementalInfo*);
     BtsNavigationStatus(BTS_NATIVE_CALL* provider_routes_source)(BtsProviderRoutes*, const BtsNavigationProvider*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_routes_copy)(const BtsProviderRoutes*, BtsProviderRoutes**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* flow_copy_positions)(const BtsNavigationFlowField*, uint64_t, uint64_t, BtsVec3*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

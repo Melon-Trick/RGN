@@ -1,6 +1,7 @@
 #pragma once
 #include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
 
+#include <memory>
 #include <shared_mutex>
 
 namespace beyond_the_stars::connectivity_detail {
@@ -11,6 +12,18 @@ struct Snapshot {
     ConnectivityCostMode costMode{ConnectivityCostMode::geometric};
 };
 struct SnapshotAccess {
+    static std::shared_ptr<NavigationConnectivityGraph>
+    copy(const NavigationConnectivityGraph& graph) {
+        std::shared_lock lock(graph.mutex_);
+        auto result = std::make_shared<NavigationConnectivityGraph>();
+        result->nodes_ = graph.nodes_;
+        result->portals_ = graph.portals_;
+        result->indices_ = graph.indices_;
+        result->outgoing_ = graph.outgoing_;
+        result->generation_ = graph.generation_;
+        result->costMode_ = graph.costMode_;
+        return result;
+    }
     static bool capture(const NavigationConnectivityGraph& graph,
                         std::size_t maximumNodes,
                         std::size_t maximumPortals,

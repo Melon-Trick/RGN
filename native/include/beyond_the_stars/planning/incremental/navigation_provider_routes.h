@@ -15,7 +15,10 @@ public:
                                       NavigationIncrementalSettings settings = {},
                                       bool flow = false);
     ~NavigationProviderRoutes();
-    NavigationProviderRoutes(const NavigationProviderRoutes&) = delete;
+    /// Copies the admitted costs/frontier into an independent mutable context under the source
+    /// lock. Immutable terrain captures remain shared. O(V+E) storage; allocation failure leaves
+    /// the source intact. Replacing the copy's source never invalidates the original context.
+    NavigationProviderRoutes(const NavigationProviderRoutes& other);
     NavigationProviderRoutes& operator=(const NavigationProviderRoutes&) = delete;
     NavigationProviderRoutes(NavigationProviderRoutes&&) = delete;
     NavigationProviderRoutes& operator=(NavigationProviderRoutes&&) = delete;

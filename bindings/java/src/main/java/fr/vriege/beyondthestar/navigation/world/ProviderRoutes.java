@@ -94,6 +94,19 @@ public final class ProviderRoutes extends NativeResource implements QueryableNav
         return this;
     }
 
+    /** Copies computed costs into an independent mutable context. Immutable terrain is shared;
+     * changing the copy's source does not affect the original. Native allocation is O(nodes+edges).
+     * @return owned independent context */
+    public ProviderRoutes copy() {
+        return withBorrowedHandle(owner -> {
+            try (var arena = Arena.ofConfined()) {
+                var output = arena.allocate(ADDRESS);
+                nativeFunctions().providerRoutesCopy(owner, output);
+                return new ProviderRoutes(nativeFunctions(), output.get(ADDRESS, 0));
+            }
+        });
+    }
+
     /** Releases the captured graph and solver state; the source remains retained. */
     public void clear() {
         withBorrowedHandle(owner -> {

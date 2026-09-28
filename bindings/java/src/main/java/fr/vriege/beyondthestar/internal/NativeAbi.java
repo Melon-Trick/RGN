@@ -1711,7 +1711,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4136;
+        public static final int NATIVE_API = 4152;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -2058,6 +2058,8 @@ public final class NativeAbi {
         public static final long PROVIDER_ROUTES_CLEAR = 4112;
         public static final long DOMAIN_ROUTES_PROVIDER_INFO = 4120;
         public static final long PROVIDER_ROUTES_SOURCE = 4128;
+        public static final long PROVIDER_ROUTES_COPY = 4136;
+        public static final long FLOW_COPY_POSITIONS = 4144;
 
         public static final long ENGINE_TRAFFIC_PLAYBACK = 4048;
         public static final long ENGINE_FORMATION_PLAYBACK = 4040;
@@ -5265,6 +5267,8 @@ public final class NativeAbi {
                 entry("BtsNativeApi.provider_routes_clear", Api.PROVIDER_ROUTES_CLEAR),
                 entry("BtsNativeApi.domain_routes_provider_info", Api.DOMAIN_ROUTES_PROVIDER_INFO),
                 entry("BtsNativeApi.provider_routes_source", Api.PROVIDER_ROUTES_SOURCE),
+                entry("BtsNativeApi.provider_routes_copy", Api.PROVIDER_ROUTES_COPY),
+                entry("BtsNativeApi.flow_copy_positions", Api.FLOW_COPY_POSITIONS),
                 entry("BtsNativeApi.engine_traffic_playback", Api.ENGINE_TRAFFIC_PLAYBACK),
                 entry("BtsNativeApi.engine_formation_playback", Api.ENGINE_FORMATION_PLAYBACK),
                 entry("BtsNativeApi.engine_replan_playback", Api.ENGINE_REPLAN_PLAYBACK),

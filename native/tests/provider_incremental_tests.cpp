@@ -59,6 +59,15 @@ void replacementWithSameRevision() {
     const Vec3 start{1.5F, 1.5F, 1.5F}, goal{6.5F, 1.5F, 1.5F};
     NavigationProviderRoutes routes(first);
     const auto old = routes.find(start, goal, options);
+    NavigationProviderRoutes copy(routes);
+    require(copy.source(second), "independent copy accepts next provider");
+    const auto copied = copy.find(start, goal, options);
+    require(copied.status == PathStatus::success && copied.path.cost > old.path.cost + 1,
+            "copy repairs changed geometry");
+    require(routes.find(start, goal, options).path.cost == old.path.cost
+                && routes.info().expandedNodes == 0,
+            "copy publication cannot mutate the original graph or solver");
+    copy.clear();
     require(old.status == PathStatus::success && routes.source(second), "replacement admitted");
     const auto actual = routes.find(start, goal, options);
     const auto expected = second->findPath(start, goal, options);
@@ -147,6 +156,20 @@ void exercise(IncrementalAlgorithm algorithm, bool flow, bool reverse) {
     auto field = retained.field(goal, options);
     require(field.info.status == PathStatus::success && field.entries.size() > 100,
             "flow field contains internal voxel states");
+    for (const auto& entry : field.entries)
+        require(entry.position.finite() && entry.position.x >= .5F && entry.position.x < 16
+                    && entry.position.y >= .5F && entry.position.y < 10 && entry.position.z >= .5F
+                    && entry.position.z < 4,
+                "fine field origins are native voxel centers");
+    {
+        NavigationProviderRoutes copy(retained);
+        require(copy.find({1.5F, 1.5F, 1.5F}, goal, options).status == PathStatus::success
+                    && copy.info().expandedNodes == 0,
+                "independent copied field preserves solved costs");
+        copy.clear();
+        require(retained.info().nodeCount == field.info.nodeCount,
+                "clearing a copy preserves the original field");
+    }
     require(retained.source(std::make_shared<VolumeNavigationProvider>(volume.immutableSnapshot())),
             "next provider publication can replace the source");
     require(retained.find({1.5F, 1.5F, 1.5F}, goal, options).status == PathStatus::success
@@ -168,6 +191,16 @@ void exercise(IncrementalAlgorithm algorithm, bool flow, bool reverse) {
     auto result = retry.find({1.5F, 1.5F, 1.5F}, goal, options);
     require(result.status == PathStatus::budgetExceeded,
             "first bounded repair refuses unfinished work");
+    {
+        NavigationProviderRoutes copy(retry);
+        auto copied = copy.find({1.5F, 1.5F, 1.5F}, goal, options);
+        std::size_t steps{};
+        while (copied.status == PathStatus::budgetExceeded && steps++ < 2048)
+            copied = copy.find({1.5F, 1.5F, 1.5F}, goal, options);
+        require(copied.status == PathStatus::success
+                    && retry.info().status == PathStatus::budgetExceeded,
+                "copy retains pending repair without advancing the original frontier");
+    }
     std::size_t calls{1};
     while (result.status == PathStatus::budgetExceeded && calls++ < 2048)
         result = retry.find({1.5F, 1.5F, 1.5F}, goal, options);

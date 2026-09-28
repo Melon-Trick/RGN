@@ -70,6 +70,18 @@ final class JavaIncrementalTest {
                 }
                 check(retained.info().nodeCount() == 512, "internal field contains terrain states");
                 check(retained.flowField(query).entries().size() == 512, "fine field transport shares native entries");
+                for (var entry : retained.flowField(query).entries())
+                    check(
+                            entry.position().x() >= .5F && entry.position().x() <= 7.5F,
+                            "native flow origins survive ABI transport");
+                try (var copy = retained.copy();
+                        var path = copy.findPath(query)) {
+                    check(
+                            path.pointCount() > 1 && copy.info().expandedNodes() == 0,
+                            "copied Java context preserves computed costs");
+                    copy.clear();
+                    check(retained.info().nodeCount() == 512, "clearing copy leaves source intact");
+                }
                 volume.setOccupied(3, 3, 3, true);
                 try (var next = volume.captureProvider()) {
                     retained.source(next);

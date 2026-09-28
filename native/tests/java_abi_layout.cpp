@@ -2071,6 +2071,9 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, provider_routes_info);
         BTS_EMIT_OFFSET(BtsNativeApi, provider_routes_clear);
         BTS_EMIT_OFFSET(BtsNativeApi, provider_routes_source);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_routes_copy);
+        BTS_EMIT_OFFSET(BtsNativeApi, flow_copy_positions);
+
         BTS_EMIT_OFFSET(BtsNativeApi, domain_routes_provider_info);
 
         BTS_EMIT_OFFSET(BtsNativeApi, engine_traffic_playback);

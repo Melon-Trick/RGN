@@ -98,6 +98,17 @@ bts_navigation_incremental_info(const BtsNavigationIncremental* value, BtsIncrem
 void BTS_NATIVE_CALL bts_navigation_flow_destroy(BtsNavigationFlowField* value) {
     delete value;
 }
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_flow_copy_positions(
+    const BtsNavigationFlowField* value, uint64_t first, uint64_t count, BtsVec3* output) {
+    if (!value)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null flow field");
+    return protect([&] {
+        return copyRange(
+            std::span(value->value.entries), first, count, output, [](const auto& entry) {
+                return convert(entry.position);
+            });
+    });
+}
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_flow_info(const BtsNavigationFlowField* value,
                                                              BtsIncrementalInfo* info) {
     if (!value || !validStructure(info, sizeof(*info)))

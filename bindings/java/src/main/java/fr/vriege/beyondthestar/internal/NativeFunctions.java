@@ -1628,7 +1628,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 111;
+    private static final int REQUIRED_ABI_MINOR = 112;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1821,6 +1821,17 @@ public final class NativeFunctions {
     private final MethodHandle domainRoutesCreate;
     private final MethodHandle domainRoutesDestroy;
     private final MethodHandle domainRoutesClear;
+    private final MethodHandle providerRoutesCopy;
+    private final MethodHandle flowCopyPositions;
+
+    public void providerRoutesCopy(MemorySegment a0, MemorySegment a1) {
+        check(intCall(providerRoutesCopy, a0, a1));
+    }
+
+    public void flowCopyPositions(MemorySegment a0, long a1, long a2, MemorySegment a3) {
+        check(intCall(flowCopyPositions, a0, a1, a2, a3));
+    }
+
     private final MethodHandle providerRoutesSource;
 
     public void providerRoutesSource(MemorySegment routes, MemorySegment provider) {
@@ -2783,6 +2794,9 @@ public final class NativeFunctions {
                 bind(linker, dispatch, NativeAbi.Api.DOMAIN_ROUTES_CREATE, ofInt(ADDRESS, JAVA_INT, ADDRESS));
         domainRoutesDestroy = bind(linker, dispatch, NativeAbi.Api.DOMAIN_ROUTES_DESTROY, ofVoid(ADDRESS));
         domainRoutesClear = bind(linker, dispatch, NativeAbi.Api.DOMAIN_ROUTES_CLEAR, ofInt(ADDRESS));
+        providerRoutesCopy = bind(linker, dispatch, NativeAbi.Api.PROVIDER_ROUTES_COPY, ofInt(ADDRESS, ADDRESS));
+        flowCopyPositions = bind(
+                linker, dispatch, NativeAbi.Api.FLOW_COPY_POSITIONS, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
         providerRoutesSource = bind(linker, dispatch, NativeAbi.Api.PROVIDER_ROUTES_SOURCE, ofInt(ADDRESS, ADDRESS));
         providerRoutesCreate = bind(
                 linker, dispatch, NativeAbi.Api.PROVIDER_ROUTES_CREATE, ofInt(ADDRESS, ADDRESS, JAVA_INT, ADDRESS));

@@ -15,6 +15,18 @@ struct BtsProviderRoutes {
     std::shared_ptr<RetainedValue<NavigationProviderRoutes>> value;
 };
 extern "C" {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_provider_routes_copy(const BtsProviderRoutes* routes, BtsProviderRoutes** output) {
+    if (!output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null fine routes copy output");
+    *output = nullptr;
+    return ownedOperation(routes, [&](auto& value) {
+        auto copy = std::make_unique<BtsProviderRoutes>();
+        copy->value = std::make_shared<RetainedValue<NavigationProviderRoutes>>(value);
+        *output = copy.release();
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_routes_source(
     BtsProviderRoutes* routes, const BtsNavigationProvider* provider) {
     if (!provider || !provider->value)

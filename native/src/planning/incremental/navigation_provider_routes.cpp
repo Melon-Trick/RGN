@@ -2,6 +2,7 @@
 #include <beyond_the_stars/planning/core/query_interruption.h>
 #include <beyond_the_stars/planning/incremental/navigation_provider_graph.h>
 #include <beyond_the_stars/planning/incremental/navigation_provider_routes.h>
+#include <beyond_the_stars/world/topology/connectivity_snapshot.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -136,6 +137,26 @@ NavigationProviderRoutes::NavigationProviderRoutes(
     impl_->flow = flow;
 }
 NavigationProviderRoutes::~NavigationProviderRoutes() = default;
+NavigationProviderRoutes::NavigationProviderRoutes(const NavigationProviderRoutes& other)
+    : impl_(std::make_unique<Impl>()) {
+    std::lock_guard lock(other.impl_->mutex);
+    const auto& source = *other.impl_;
+    impl_->provider = source.provider;
+    impl_->settings = source.settings;
+    impl_->flow = source.flow;
+    impl_->graph = connectivity_detail::SnapshotAccess::copy(*source.graph);
+    impl_->snapshot = source.snapshot;
+    if (source.solver)
+        impl_->solver.reset(new NavigationIncrementalRoutes(*source.solver, impl_->graph));
+    impl_->policy = source.policy;
+    impl_->custom = source.custom;
+    impl_->revision = source.revision;
+    impl_->goal = source.goal;
+    impl_->fieldDirty = source.fieldDirty;
+    impl_->refreshRequired = source.refreshRequired;
+    impl_->last = source.last;
+    impl_->message = source.message;
+}
 NavigationIncrementalInfo NavigationProviderRoutes::info() const {
     std::lock_guard lock(impl_->mutex);
     return impl_->last;

@@ -289,6 +289,17 @@ NavigationIncrementalRoutes::NavigationIncrementalRoutes(
     impl_->settings = settings;
 }
 NavigationIncrementalRoutes::~NavigationIncrementalRoutes() = default;
+NavigationIncrementalRoutes::NavigationIncrementalRoutes(
+    const NavigationIncrementalRoutes& other,
+    std::shared_ptr<const NavigationConnectivityGraph> graph)
+    : impl_(std::make_unique<Impl>()) {
+    std::lock_guard lock(other.impl_->mutex);
+    impl_->graph = std::move(graph);
+    impl_->settings = other.impl_->settings;
+    if (other.impl_->state)
+        impl_->state = std::make_unique<State>(*other.impl_->state);
+    impl_->report = other.impl_->report;
+}
 PathStatus NavigationIncrementalRoutes::refresh(NavigationTopologyNodeId goal) {
     std::lock_guard lock(impl_->mutex);
     if (impl_->state && impl_->state->snapshot.nodes[impl_->state->goal].id == goal
@@ -374,6 +385,7 @@ NavigationFlowField NavigationIncrementalRoutes::flowField() {
     for (std::size_t i = 0; i < state.g.size(); ++i) {
         NavigationFlowEntry entry;
         entry.node = state.snapshot.nodes[i].id;
+        entry.position = state.snapshot.nodes[i].bounds.center();
         entry.cost = state.g[i].cost;
         entry.reachable = std::isfinite(entry.cost);
         entry.portalIndex = absent;
@@ -382,7 +394,7 @@ NavigationFlowField NavigationIncrementalRoutes::flowField() {
             const auto& portal = state.snapshot.portals[index];
             entry.next = portal.to;
             entry.portalIndex = index;
-            const auto origin = state.snapshot.nodes[i].bounds.center();
+            const auto origin = entry.position;
             auto delta = portal.exit - origin;
             if (delta.lengthSquared() == 0.0F)
                 delta = portal.entry - origin;

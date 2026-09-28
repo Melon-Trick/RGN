@@ -53,6 +53,8 @@ struct NavigationFlowEntry {
     bool reachable{};
     /// Index in the captured graph's portal array; maximum uint64 when absent.
     std::uint64_t portalIndex{};
+    /// World-space origin used to compute direction; geometry hint, not support certification.
+    Vec3 position{};
 };
 struct NavigationFlowField {
     NavigationIncrementalInfo info;
@@ -84,6 +86,10 @@ public:
     [[nodiscard]] NavigationIncrementalInfo info() const;
 
 private:
+    friend class NavigationProviderRoutes;
+    // Only the owning provider context may rebind a copied solver to its exact graph copy.
+    NavigationIncrementalRoutes(const NavigationIncrementalRoutes& other,
+                                std::shared_ptr<const NavigationConnectivityGraph> graph);
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
