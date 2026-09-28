@@ -284,9 +284,17 @@ bool NavigationFormation::costs(std::span<const double> values) {
 bool NavigationFormation::execute(double timeoutSeconds) {
     return impl_->execution.execute(timeoutSeconds, [&](const QueryControl& control) {
         impl_->control = control;
-        impl_->alternatives = std::make_unique<formation_detail::Alternatives>(
-            impl_->agents, impl_->frame, impl_->settings, impl_->slots, impl_->costs);
-        impl_->output = impl_->alternatives->next(control);
+        try {
+            impl_->alternatives = std::make_unique<formation_detail::Alternatives>(
+                impl_->agents, impl_->frame, impl_->settings, impl_->slots, impl_->costs);
+            impl_->output = impl_->alternatives->next(control);
+        } catch (const std::bad_alloc&) {
+            impl_->output.shape = impl_->settings.shape;
+            impl_->output.status = PathStatus::budgetExceeded;
+        } catch (const std::length_error&) {
+            impl_->output.shape = impl_->settings.shape;
+            impl_->output.status = PathStatus::budgetExceeded;
+        }
     });
 }
 bool NavigationFormation::next() {

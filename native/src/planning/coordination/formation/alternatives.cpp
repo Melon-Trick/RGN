@@ -158,6 +158,10 @@ NavigationFormationResult Alternatives::next(const QueryControl& control) {
             output_.narrowed = narrowed;
         }
         ++emitted_;
+        output_.evaluations = evaluations_;
+        // Copying a successful public result allocates too. Keep that publication inside
+        // the failure boundary; a refused copy terminates without exposing old assignments.
+        return output_;
     } catch (const Failure& failure) {
         output_.status = failure.status;
         terminal_ = true;

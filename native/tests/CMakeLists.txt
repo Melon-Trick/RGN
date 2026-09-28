@@ -33,6 +33,7 @@ beyond_the_stars_native_test(beyond-the-stars.playback-schedule playback_schedul
 beyond_the_stars_native_test(beyond-the-stars.multi-domain-cost multi_domain_cost_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.formation formation_tests.cpp
     "${PROJECT_BINARY_DIR}/formation-layouts.csv")
+target_sources(beyond-the-stars.formation PRIVATE src/allocation_failure.cpp)
 add_executable(beyond-the-stars.formation-corpus formation_corpus_tests.cpp)
 target_link_libraries(beyond-the-stars.formation-corpus PRIVATE BeyondTheStars::Native)
 foreach(corpus dungeon undulating)

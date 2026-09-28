@@ -486,3 +486,9 @@ d'exports C), puis correction et 10/10 ciblés, Python/Java/publication ; minima
 Les trois clones d'imports Java sont inchangés. Prochaine action : modèles
 dynamiques avec actions réservées, puis maintien des formations/CBS physiques
 et GPU ; aucune clôture globale. [Preuves](test/benchmarks/reports/formation-alternatives-20260928/README.md).
+
+Complément PLAN-001 du 28 septembre : les 43 allocations du premier matching et
+du candidat suivant sont refusées une à une ; chaque refus termine le job avec
+`budgetExceeded`, sans cibles partielles. Régression négative conservée, puis
+10/10 ciblés avec Python/Java/publication, minimal et trois unités clang-tidy
+passent. [Preuves](test/benchmarks/reports/formation-alternatives-20260928/README.md#refus-mémoire).

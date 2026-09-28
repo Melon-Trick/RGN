@@ -12,6 +12,7 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <new>
 #include <numeric>
 #include <random>
 #include <ratio>
@@ -21,6 +22,7 @@
 #include <utility>
 #include <vector>
 
+#include "allocation_failure.h"
 #include "beyond_the_stars/navigation/foundation/navigation_transform.h"
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
@@ -29,6 +31,41 @@ namespace {
 void require(bool ok, const char* why) {
     if (!ok)
         throw std::runtime_error(why);
+}
+void allocationFailures() {
+    for (bool next : {false, true}) {
+        std::size_t failures{};
+        for (std::size_t ordinal = 0; ordinal < 2048; ++ordinal) {
+            NavigationFormation job;
+            require(job.add({1, {-2, 0, 0}, .1F, 1, 0}) && job.add({2, {2, 0, 0}, .1F, 1, 0}),
+                    "allocation probe inputs");
+            if (next)
+                require(job.execute() && job.result()->status == PathStatus::success,
+                        "allocation probe initial matching");
+            bool completed{}, escaped{};
+            allocation_failure::arm(ordinal);
+            try {
+                completed = next ? job.next() : job.execute();
+            } catch (const std::bad_alloc&) {
+                escaped = true;
+            }
+            const bool injected = allocation_failure::disarm();
+            require(!escaped && completed && job.result(),
+                    "formation allocation failure must complete with a result");
+            if (!injected) {
+                require(failures > 0 && job.result()->status == PathStatus::success,
+                        "allocation sweep reached a successful matching");
+                break;
+            }
+            ++failures;
+            require(job.result()->status == PathStatus::budgetExceeded
+                        && job.result()->assignments.empty() && !job.next(),
+                    "allocation failure publishes no partial matching");
+            require(ordinal + 1 < 2048, "allocation sweep must exhaust call sites");
+        }
+        std::cout << (next ? "next" : "execute") << ": " << failures
+                  << " allocation refusals passed\n";
+    }
 }
 void alternatives() {
     for (std::size_t n = 1; n <= 4; ++n) {
@@ -216,6 +253,7 @@ void regroup(const char* output) {
 int main(int argc, char** argv) {
     try {
         boundaries();
+        allocationFailures();
         alternatives();
         regroup(argc > 1 ? argv[1] : nullptr);
         // Fixed external-oracle workload, deliberately reproducible rather than cryptographic.

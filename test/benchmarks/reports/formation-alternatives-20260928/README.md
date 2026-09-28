@@ -65,3 +65,20 @@ qui reste dans `full`. Aucun test historique supprimé.
 [sources, commandes et rapports bruts](evidence.tar.xz). L'archive conserve les
 échecs intermédiaires ; les scripts sous `build/domain-incremental` ont des chemins
 de machine explicites. Le rendu utilise `tools/visualization/render_studio_formations.py`.
+
+## Refus mémoire
+
+Complément après `b0bfb0ad` : l'allocation de l'énumérateur et la copie de son
+résultat pouvaient propager `bad_alloc`, laissant le job démarré sans résultat.
+Les deux publications passent maintenant par la même frontière d'échec.
+Le test injecte successivement les **14 allocations de `execute()`** et les
+**29 allocations de `next()`**, puis atteint le premier appel sans injection.
+Chaque refus termine avec `budgetExceeded`, sans place partielle, et interdit
+une reprise ambiguë. Le test échoue avant correction.
+
+Validation finale : **10/10 ciblés**, Python (dont la parité), Java et publication
+en **45,77 s** ; profil minimal **1/1 en 4,26 s** ; **3/3 unités clang-tidy**.
+Les campagnes larges et comparatifs ci-dessus restent ceux du lot précédent :
+ils ne sont pas présentés comme un second passage de cette correction mémoire.
+[Rapports et sources](allocation-failure.tar.xz),
+[manifest SHA-256](allocation-failure-manifest.json).
