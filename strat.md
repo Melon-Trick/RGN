@@ -5019,3 +5019,15 @@ un arrêt au milieu d’une action ; utiliser le prédicteur hôte jusqu’au co
 puis le contrôleur. Une occupation réservée change par admission atomique,
 y compris à l’arrêt. L’arbitrage ne vaut pas demande de reprise. La session déjà
 arrivée conserve une prévision stationnaire. [Preuves](test/benchmarks/reports/composite-braking-20260926/README.md).
+
+
+PLAN-001, graphes fins (ABI 1.111) : chaque domaine capture un graphe immutable,
+projette les endpoints puis matérialise les arêtes certifiées avec ses noyaux
+existants. Le solveur commun ne dépend ni des voxels ni des polygones. Volume
+réutilise voisinage, coûts, reconstruction et corridors ; les wrappers Engine
+conservent compatibilité corporelle, coût de sélection et rétention. Le mode
+`fineGraph` est explicite pour préserver les anciennes configurations. Studio
+partage les contextes entre acteurs compatibles, bornés par les acteurs vivants.
+Suite : adaptateur Ground et support Surface, réparation des captures Studio,
+mesures de foule, formations/CBS physiques et backend GPU profilé.
+[Contrat](docs/incremental_routes.md), [preuves](test/benchmarks/reports/fine-volume-routing-20260928/README.md).

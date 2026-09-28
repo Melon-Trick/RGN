@@ -168,9 +168,97 @@ Les chemins partiels sont explicitement refusés dans ce mode. Les annulations
 sont vérifiées pendant les requêtes fines et avant publication ; la réparation
 coarse est bornée par son quota d'expansions.
 
-**Portée : routage entre providers et transitions.** Le solveur interne de chaque
-terrain reste celui choisi dans `QueryOptions`. Avec un seul provider sans
-transition, le chemin fin est recalculé normalement : aucun gain incrémental
-interne aux polygones ou voxels n'est revendiqué. La mutualisation fine de leurs
-graphes, les contrôles/persistance/rapports/vues Studio et les mesures multi-agents
-restent suivis sous PLAN-001/ARCH-001.
+Par défaut, ce contexte conserve le routage entre providers/transitions. Le mode
+fin ci-dessous est explicite : les anciennes configurations et leurs quotas ne
+changent pas de sens.
+
+## Graphes fins des terrains — ABI 1.111
+
+`NavigationProviderGraph` sépare capture, projection et matérialisation du solveur
+`NavigationProviderRoutes`. Les adaptateurs définissent les arêtes compatibles
+avec le corps et les politiques ; LPA*/D* Lite partagent toujours le même noyau.
+Une primitive de debug ne certifie jamais une arête. La capacité
+`QueryFeature::retainedFineRouting` annonce la présence de cet adaptateur.
+
+L’adaptateur livré ici est **Volume** : cellules libres, voisinage 6/18/26, rayon,
+filtres et coûts natifs, puis reconstruction, post-traitement et corridors
+habituels. Il accepte A*/Dijkstra sans chemin partiel, observateur d’expansions ni
+heuristique hôte. L’heuristique de réparation appartient à la stratégie retenue.
+Ground/Surface ne fournissent pas encore leur graphe fin ; une demande explicite
+est refusée, sans substitution silencieuse par une recherche complète.
+
+```cpp
+auto routes = std::make_shared<NavigationDomainRoutes>(
+    NavigationIncrementalSettings{}.fineGraph().strategy(IncrementalAlgorithm::dStarLite), true);
+auto agent = engine.agent([&](auto& a) { a.flight().radius(.3F).incremental(routes); });
+NavigationRequestSettings request;
+request.pathfinding.search.algorithm = SearchAlgorithm::aStar;
+request.pathfinding.search.allowPartial = false;
+const auto result = engine.navigate(*agent, start, goal, request);
+const auto terrainCounters = routes->providerInfo(0); // agrégat des terrains consultés
+```
+
+```java
+try (var routes = sdk.domainRoutes(c -> c.fineGraph(true)
+        .algorithm(IncrementalAlgorithm.D_STAR_LITE), true);
+     var agent = engine.agent(a -> a.flight().radius(.3F).incremental(routes))) {
+    agent.navigate(PathQuery.between(start, goal, q -> q.algorithm(SearchAlgorithm.A_STAR)));
+    var terrainCounters = routes.providerInfo(0);
+}
+// Sur une capture indépendante, sans exécuter de locomotion :
+try (var provider = volume.captureProvider();
+     var routes = provider.flowField(c -> c.algorithm(IncrementalAlgorithm.REVERSE_LPA))) {
+    var query = PathQuery.between(start, goal, q -> q.algorithm(SearchAlgorithm.DIJKSTRA));
+    try (var path = routes.findPath(query)) { /* vérifier le résultat puis consommer */ }
+    var field = routes.flowField(query);
+    // routes.source(nextProvider) remplace ensuite la capture, en conservant les valeurs
+    // réparables par identifiant ; nextProvider peut être fermé après cet appel.
+}
+```
+
+Les entrées C `bts_navigation_provider_routes_create/find/field/info/clear/source`
+exposent le même service ; `destroy` libère son handle. Les champs réutilisent les
+fonctions de lecture/destruction `bts_navigation_flow_*`. `fine_graph` est ajouté
+à `BtsIncrementalSettings` : les anciens préfixes de 32/40 octets gardent le mode
+historique. Une capture Volume est immutable ; une modification de sa source
+exige une nouvelle capture et `source`, ou un provider C++ observant le volume
+vivant. Une publication remplacée reste validée même si son numéro de révision
+coïncide avec l’ancien. Un remplacement incompatible préserve le contexte.
+
+`DomainRoutes.info()` reste le rapport du graphe entre providers.
+`providerInfo(id)` concerne le dernier calcul dans un terrain ; zéro agrège les
+compteurs avec saturation, sans inventer de génération/objectif communs. Les
+wrappers Engine conservent admission du rayon, coût de sélection et rétention du
+corridor. Les lectures et les matérialisations participent au même contrôle de
+révisions que les requêtes ordinaires.
+
+Studio expose la recherche incrémentale et le champ partagé dans les propriétés
+de l’agent. Le worker GUI et le headless appellent le même service natif ; les
+acteurs ayant terrain, objectif et politiques identiques partagent un contexte.
+Réglages, quotas et compteurs sont sauvegardés et exportés. Chemin, corridor et
+trajectoire restent rendus par leurs vues habituelles. La reconstruction complète
+de la scène recrée ses contextes ; les flèches du champ et la réparation fine
+conservée entre reconstructions Studio restent à raccorder.
+
+### Coût et limites du mode fin
+
+La première capture parcourt **toutes les cellules adressables**, y compris les
+cellules bloquées, puis les arêtes autorisées. `maximumNodes` borne aussi ce
+parcours avant allocation ; `maximumPortals` borne les arêtes dirigées. Un volume
+paddé peut donc exiger plus de budget que sa géométrie visible. Le mode n’est pas
+un index SVO adaptatif. Les grands volumes fins peuvent être refusés ; augmenter
+les quotas augmente aussi la mémoire et le temps de capture.
+
+Les buffers capturés utilisent le budget fourni ; les copies du graphe de
+connectivité et les états du solveur restent bornés en cardinalité, pas encore par
+un ledger global en octets. Une édition recapture O(V+E), puis réutilise les coûts
+par ID et répare les incohérences. À génération/politique/objectif identiques,
+une requête suivante réutilise le champ. Le contexte Engine conserve un objectif
+par provider : changer fréquemment de destination limite le gain. Les callbacks
+restent immuables et ne réentrent pas dans le contexte. Les délais/annulations sont
+contrôlés pendant capture et avant publication ; la réparation est bornée par
+son quota d’expansions.
+
+Les directions seules ne sont pas des commandes physiques. `findPath` matérialise
+le chemin et son corridor ; Engine/Studio appliquent ensuite le suivi, les
+capacités et les réservations habituelles.

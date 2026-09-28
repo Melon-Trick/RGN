@@ -2100,3 +2100,11 @@ freinage. 24 variantes Studio, quatre replays natifs exacts, Java et trois
 contre-épreuves ; aucun ticket clos. Graphes fins incrémentaux/flow fields,
 formations/CBS physiques, GPU et limites d’exécution restent à traiter.
 [Validation et limites](test/benchmarks/reports/composite-braking-20260926/README.md).
+
+
+PLAN-001, 28 septembre, ABI 1.111 : graphe fin Volume capturé par corps/politiques,
+LPA*/D* Lite/champ partagé Engine et Studio, configuration chaînée C++/C/Java.
+Les publications peuvent remplacer la source en conservant les valeurs réparables.
+Ground/Surface, réparation entre reconstructions Studio, vue des directions,
+charges de foule et ledger complet restent ouverts ; aucun ticket clos.
+[Validation et limites](test/benchmarks/reports/fine-volume-routing-20260928/README.md).
