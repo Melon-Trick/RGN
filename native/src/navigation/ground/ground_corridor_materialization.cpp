@@ -96,6 +96,14 @@ PathResult materializeCorridor(const CorridorQuery& request,
         return failExtraction(GroundPathExtractionFailure::surfaceProjection,
                               PathStatus::noPath,
                               "ground surface projection failed at the path origin");
+    Vec3 origin{surfaceStart[0], surfaceStart[2], surfaceStart[1]};
+    if (!ground::detail::roundSurfacePoint(request.mesh, startReference, origin))
+        return failExtraction(GroundPathExtractionFailure::surfaceProjection,
+                              PathStatus::noPath,
+                              "ground path origin is outside its detailed polygon");
+    surfaceStart[0] = origin.x;
+    surfaceStart[1] = origin.z;
+    surfaceStart[2] = origin.y;
     std::copy(surfaceStart, surfaceStart + 3, straight.begin());
 
     const bool containsTraversalLink =

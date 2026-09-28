@@ -394,6 +394,16 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
 endif()
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
+    add_executable(beyond-the-stars.retained-load retained_load_tests.cpp ../benchmarks/allocation_probe.cpp)
+    target_link_libraries(beyond-the-stars.retained-load PRIVATE BeyondTheStars::Native)
+    foreach(corpus dungeon undulating)
+        add_test(NAME beyond-the-stars.retained-load.${corpus}
+            COMMAND beyond-the-stars.retained-load
+                "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/${corpus}.obj"
+                "${PROJECT_BINARY_DIR}/retained-load-${corpus}.csv" 64)
+        set_tests_properties(beyond-the-stars.retained-load.${corpus} PROPERTIES
+            LABELS "corpus;regression;profiling" TIMEOUT 240 RUN_SERIAL TRUE)
+    endforeach()
     beyond_the_stars_native_test(beyond-the-stars.ground-incremental ground_incremental_tests.cpp)
     foreach(mesh dungeon undulating)
         add_test(NAME beyond-the-stars.ground-incremental.${mesh}
