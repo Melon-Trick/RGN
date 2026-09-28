@@ -265,6 +265,14 @@ void saveRunReport(const Document& document,
             {"query_message", state.route.message},
             {"first_failure", nullptr},
             {"trail", nlohmann::json::array()}};
+        item["incremental"] = {{"settings", document.actors[i].incremental},
+                               {"flow", document.actors[i].incrementalFlow},
+                               {"status", static_cast<unsigned>(state.retainedInfo.status)},
+                               {"nodes", state.retainedInfo.nodeCount},
+                               {"portals", state.retainedInfo.portalCount},
+                               {"expanded", state.retainedInfo.expandedNodes},
+                               {"reused", state.retainedInfo.reusedNodes},
+                               {"queued", state.retainedInfo.queuedNodes}};
         item["effective_query"] =
             state.effectiveQuery ? nlohmann::json(*state.effectiveQuery) : nlohmann::json(nullptr);
         item["dynamics"] = document.actors[i].dynamics;

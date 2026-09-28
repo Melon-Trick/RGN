@@ -3,7 +3,7 @@ if(NOT BEYONDTHESTARS_NATIVE_ENABLE_GROUND OR NOT BEYONDTHESTARS_NATIVE_ENABLE_A
 endif()
 
 include("${PROJECT_SOURCE_DIR}/cmake/jolt.cmake")
-add_library(bts_editor_model STATIC src/action_session.cpp src/action_session_preview.cpp src/action_trajectory.cpp src/agent_capabilities.cpp src/runner_capabilities.cpp src/body_audit.cpp src/run_report.cpp src/run_timeline.cpp src/runner_audit.cpp src/document.cpp src/runner.cpp src/runner_behavior.cpp src/motion_preview.cpp src/behavior.cpp src/actor_body.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
+add_library(bts_editor_model STATIC src/action_session.cpp src/action_session_preview.cpp src/action_trajectory.cpp src/agent_capabilities.cpp src/runner_capabilities.cpp src/body_audit.cpp src/run_report.cpp src/run_timeline.cpp src/runner_audit.cpp src/document.cpp src/runner.cpp src/runner_behavior.cpp src/runner_routing.cpp src/motion_preview.cpp src/behavior.cpp src/actor_body.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
     "${PROJECT_SOURCE_DIR}/test/lab/src/terrain.cpp"
     "${PROJECT_SOURCE_DIR}/test/lab/src/scenario.cpp")
 target_include_directories(bts_editor_model PUBLIC include
@@ -194,6 +194,13 @@ add_test(NAME beyond-the-stars.editor-smoothing COMMAND beyond-the-stars.editor-
     "${CMAKE_CURRENT_BINARY_DIR}/smoothing-contracts")
 set_tests_properties(beyond-the-stars.editor-smoothing PROPERTIES
     LABELS "editor;navigation;smoothing;collision;regression" TIMEOUT 240)
+add_executable(beyond-the-stars.editor-incremental-tests tests/incremental_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-incremental-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-incremental-tests)
+add_test(NAME beyond-the-stars.editor-incremental COMMAND beyond-the-stars.editor-incremental-tests
+    "${CMAKE_CURRENT_BINARY_DIR}/incremental-contracts")
+set_tests_properties(beyond-the-stars.editor-incremental PROPERTIES
+    LABELS "editor;navigation;collision;regression" TIMEOUT 180)
 add_executable(beyond-the-stars.editor-domain-tests tests/domain_tests.cpp)
 target_link_libraries(beyond-the-stars.editor-domain-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-domain-tests)

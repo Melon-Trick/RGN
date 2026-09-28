@@ -263,6 +263,12 @@ Document loadDocument(const std::filesystem::path& path) {
                 a.at("traffic_routing").get<beyond_the_stars::NavigationTrafficSettings>();
         if (!actor.traffic.valid())
             throw std::runtime_error("Arbitrage de trafic invalide");
+        if (a.contains("incremental"))
+            actor.incremental =
+                a.at("incremental").get<beyond_the_stars::NavigationIncrementalSettings>();
+        actor.incrementalFlow = a.value("incrementalFlow", false);
+        if (!actor.incremental.valid())
+            throw std::runtime_error("Configuration incrementale invalide");
         if (a.contains("controller"))
             actor.controller =
                 a.at("controller").get<beyond_the_stars::MovementControllerSettings>();
@@ -310,6 +316,8 @@ Json actorDefinitionsJson(const std::vector<ActorDefinition>& actors) {
              {"body", static_cast<int>(a.body)},
              {"profile", a.profile},
              {"capabilities", a.capabilities},
+             {"incremental", a.incremental},
+             {"incrementalFlow", a.incrementalFlow},
              {"controller", a.controller},
              {"traffic_routing", a.traffic},
              {"dynamics", a.dynamics},

@@ -2,7 +2,6 @@
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
-#include <beyond_the_stars/planning/core/navigation_planner.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
@@ -68,9 +67,7 @@ bool Runner::planLeg(ActorState& state,
     options.trajectory.maximumLateralAcceleration = profile.maximumAcceleration;
     state.effectiveQuery = options.pathPolicy();
     const auto started = std::chrono::steady_clock::now();
-    state.route = state.groundProvider
-                      ? state.groundProvider->findPath(state.position, destination, options)
-                      : NavigationPlanner::findPath(*volume_, state.position, destination, options);
+    state.route = findRoute(state, definition, destination, options);
     state.queryMs = elapsedMilliseconds(started);
     if (!state.route) {
         state.planningFailure = state.route.status == PathStatus::budgetExceeded

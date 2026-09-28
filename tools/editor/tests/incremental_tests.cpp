@@ -1,0 +1,125 @@
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
+
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <utility>
+
+#include <bts_editor/document.h>
+#include <bts_editor/run_report.h>
+#include <bts_editor/runner.h>
+#include <bts_editor/scene_json.h>
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
+
+#include "assertions.h"
+#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+
+using namespace bts_editor;
+using namespace beyond_the_stars;
+using editor_tests::require;
+namespace {
+Document fixture(bool reverse, bool edited) {
+    Document document(InitialScene::empty);
+    document.name =
+        std::string(reverse ? "Retour" : "Aller") + (edited ? " / terrain modifie" : "");
+    document.importedBounds = Aabb{{-12, -9, -1}, {12, 9, 13}};
+    document.voxelSize = 1;
+    document.addBox({0, 0, 3}, {1, 14, 6});
+    document.addBox({5, 0, 10}, {1, 14, 6});
+    if (edited)
+        document.addBox({-4, -4, 5}, {2, 3, 6});
+    ActorDefinition actor;
+    actor.navigationDomain = navigation_domains::volume;
+    actor.profile.domains = {navigation_domains::volume};
+    actor.start = {-9, -5, 2};
+    actor.goal = {9, 5, 8};
+    actor.query.search.algorithm = SearchAlgorithm::aStar;
+    actor.query.search.connectivity = 6;
+    if (reverse)
+        std::swap(actor.start, actor.goal);
+    document.actors = {actor};
+    return document;
+}
+void replay(Document document, const std::filesystem::path& output) {
+    Runner runner;
+    require(runner.rebuild(document), "incremental Studio rebuild");
+    for (int step = 0; step < 9000 && runner.report().navigation() == RunVerdict::running; ++step)
+        if (!runner.step(document))
+            break;
+    runner.finishReport();
+    saveRunReport(document, runner, output, true);
+    require(!runner.report().failed() && runner.report().navigation() == RunVerdict::succeeded,
+            "Studio retained route must physically arrive without collision");
+    if (document.actors.front().incremental.useFineGraph) {
+        require(runner.actors().front().retainedInfo.nodeCount > 100,
+                "Studio must consume the fine native graph");
+        std::ifstream input(output);
+        const auto json = nlohmann::json::parse(input);
+        require(json.at("agents").at(0).at("incremental").at("nodes")
+                    == runner.actors().front().retainedInfo.nodeCount,
+                "report must retain real fine counters");
+    }
+}
+} // namespace
+int main(int argc, char** argv) {
+    try {
+        require(argc == 2, "expected report directory");
+        const std::filesystem::path output(argv[1]);
+        std::filesystem::create_directories(output);
+        for (const bool reverse : {false, true})
+            for (const bool edited : {false, true}) {
+                const auto suffix = std::to_string(reverse) + '-' + std::to_string(edited);
+                replay(fixture(reverse, edited), output / ("baseline-" + suffix + ".json"));
+                for (const auto algorithm :
+                     {IncrementalAlgorithm::reverseLpa, IncrementalAlgorithm::dStarLite})
+                    for (const bool flow : {false, true}) {
+                        auto document = fixture(reverse, edited);
+                        document.actors.front().incremental.fineGraph().strategy(algorithm);
+                        document.actors.front().incrementalFlow = flow;
+                        document.name = std::string(algorithm == IncrementalAlgorithm::reverseLpa
+                                                        ? "LPA* / "
+                                                        : "D* Lite / ")
+                                        + (flow ? "champ / " : "") + document.name;
+                        const auto name = std::to_string(static_cast<unsigned>(algorithm)) + '-'
+                                          + std::to_string(flow) + '-' + suffix;
+                        const auto saved = output / ("scene-" + name + ".json");
+                        saveDocument(document, saved);
+                        const auto restored = loadDocument(saved);
+                        require(restored.actors.front().incremental
+                                        == document.actors.front().incremental
+                                    && restored.actors.front().incrementalFlow == flow,
+                                "all retained settings survive save/import");
+                        replay(restored, output / ("retained-" + name + ".json"));
+                    }
+            }
+        auto shared = fixture(false, false);
+        shared.actors.front().incremental.fineGraph();
+        shared.actors.front().incrementalFlow = true;
+        auto second = shared.actors.front();
+        second.start.y += 4;
+        shared.actors.push_back(second);
+        Runner runner;
+        require(runner.rebuild(shared), "shared field rebuild");
+        require(runner.actors()[0].retainedRouting
+                    && runner.actors()[0].retainedRouting == runner.actors()[1].retainedRouting
+                    && runner.actors()[0].retainedInfo.expandedNodes > 0
+                    && runner.actors()[1].retainedInfo.expandedNodes == 0,
+                "matching actors must consume one shared destination field");
+        auto refused = fixture(false, false);
+        refused.actors.front().incremental.fineGraph().nodes(4);
+        Runner bounded;
+        require(bounded.rebuild(refused) && bounded.report().failed()
+                    && bounded.actors().front().route.status == PathStatus::budgetExceeded,
+                "Studio exposes quota refusal instead of silently using ordinary search");
+        std::cout << "20 physical replays, persistence, shared field and quota refusal passed\n";
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

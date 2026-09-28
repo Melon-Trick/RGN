@@ -17,6 +17,7 @@
 #include <bts_editor/scene_edit.h>
 
 #include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
+#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
 
 namespace bts_editor {
 namespace {
@@ -145,6 +146,39 @@ void drawActorInspector(Application& app) {
             beyond_the_stars::NavigationEngine::builtinQueryCapabilities(actor->navigationDomain)
                 .value_or(beyond_the_stars::QueryCapabilities{});
         using Support = beyond_the_stars::QueryFeatureSupport;
+        const bool fineSupported =
+            capabilities.support(beyond_the_stars::QueryFeature::retainedFineRouting)
+            == Support::supported;
+        ImGui::BeginDisabled(!fineSupported);
+        if (ImGui::Checkbox("Recherche incrementale", &actor->incremental.useFineGraph)) {
+            if (actor->incremental.useFineGraph) {
+                actor->query.search.algorithm = beyond_the_stars::SearchAlgorithm::aStar;
+                actor->query.search.allowPartial = false;
+            }
+            app.changed();
+        }
+        if (actor->incremental.useFineGraph) {
+            int repair = static_cast<int>(actor->incremental.algorithm);
+            if (ImGui::Combo("Reparation", &repair, "LPA* inverse\0D* Lite\0")) {
+                actor->incremental.algorithm =
+                    static_cast<beyond_the_stars::IncrementalAlgorithm>(repair);
+                app.changed();
+            }
+            if (ImGui::Checkbox("Champ partage", &actor->incrementalFlow))
+                app.changed();
+            const auto quota = [&](const char* label, std::size_t& value) {
+                auto input = static_cast<std::uint64_t>(value);
+                if (ImGui::InputScalar(label, ImGuiDataType_U64, &input) && input > 0
+                    && input <= 1'000'000'000) {
+                    value = static_cast<std::size_t>(input);
+                    app.changed();
+                }
+            };
+            quota("Noeuds max", actor->incremental.maximumNodes);
+            quota("Aretes max", actor->incremental.maximumPortals);
+            quota("Expansions max", actor->incremental.maximumExpansions);
+        }
+        ImGui::EndDisabled();
         int algorithm = static_cast<int>(actor->query.search.algorithm);
         constexpr std::array names{"A*", "Theta*", "Lazy Theta*", "A* cinematique", "Dijkstra"};
         constexpr std::array adaptedNames{
@@ -161,8 +195,9 @@ void drawActorInspector(Application& app) {
             for (int choice = 0; choice < static_cast<int>(names.size()); ++choice) {
                 const auto support =
                     capabilities.support(static_cast<beyond_the_stars::SearchAlgorithm>(choice));
-                ImGui::BeginDisabled(support == Support::unavailable
-                                     || support == Support::unknown);
+                ImGui::BeginDisabled(
+                    support == Support::unavailable || support == Support::unknown
+                    || (actor->incremental.useFineGraph && choice != 0 && choice != 4));
                 if (ImGui::Selectable(label(choice), choice == algorithm)) {
                     actor->query.search.algorithm =
                         static_cast<beyond_the_stars::SearchAlgorithm>(choice);

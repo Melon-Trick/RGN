@@ -16,6 +16,7 @@
 #include <bts_editor/body_audit.h>
 #include <bts_editor/document.h>
 #include <bts_editor/motion_preview.h>
+#include <bts_editor/retained_routing.h>
 #include <bts_editor/run_report.h>
 #include <bts_editor/run_timeline.h>
 #include <bts_editor/runner_continuation.h>
@@ -26,6 +27,8 @@ struct BuildMetrics {
     beyond_the_stars::GroundBuildTimings groundStages;
 };
 struct ActorState {
+    std::shared_ptr<RetainedActorRouting> retainedRouting;
+    beyond_the_stars::NavigationIncrementalInfo retainedInfo;
     std::uint64_t formationSlot{};
     beyond_the_stars::NavigationTrafficResult trafficResult;
     double nextTrafficCheck{}, lastTrafficSwitch{-std::numeric_limits<double>::infinity()};
@@ -214,6 +217,10 @@ private:
     RunReport report_;
     RunTimeline timeline_;
     std::shared_ptr<BodyAudit> bodyAudit_;
+    beyond_the_stars::PathResult findRoute(ActorState& state,
+                                           const ActorDefinition& definition,
+                                           Vec3 destination,
+                                           const beyond_the_stars::QueryOptions& options);
     bool planLeg(ActorState& state,
                  const ActorDefinition& definition,
                  const Document& document,

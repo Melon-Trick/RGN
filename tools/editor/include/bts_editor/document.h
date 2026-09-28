@@ -7,6 +7,7 @@
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
 #include <beyond_the_stars/test_lab/scenario.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
@@ -104,6 +105,8 @@ struct ViewOptions {
     [[nodiscard]] bool show(Layer layer) const;
 };
 struct ActorDefinition {
+    beyond_the_stars::NavigationIncrementalSettings incremental;
+    bool incrementalFlow{};
     beyond_the_stars::NavigationTrafficSettings traffic;
     /// Requested locomotion for this program; profile.domains independently grants permission.
     beyond_the_stars::NavDomain navigationDomain{beyond_the_stars::navigation_domains::ground};
