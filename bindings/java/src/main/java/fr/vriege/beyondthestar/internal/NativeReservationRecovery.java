@@ -35,54 +35,65 @@ public final class NativeReservationRecovery {
             var schedules = buffers.schedules();
             var points = buffers.points();
             var info = buffers.info();
-            if (!destinations.equals(MemorySegment.NULL)) {
-                functions.engineNavigateReservations(
-                        observations.models(),
-                        engine,
-                        table,
-                        observations.storage(),
-                        count,
-                        destinations,
-                        settings,
-                        schedules,
-                        count,
-                        points,
-                        config.maximumPoints(),
-                        info);
-            } else if (replan) {
-                functions.engineReplanReservations(
-                        observations.models(),
-                        engine,
-                        table,
-                        observations.storage(),
-                        count,
-                        settings,
-                        schedules,
-                        count,
-                        points,
-                        config.maximumPoints(),
-                        info);
-            } else {
-                functions.engineRecoverReservations(
-                        observations.models(),
-                        engine,
-                        table,
-                        observations.storage(),
-                        count,
-                        settings,
-                        schedules,
-                        count,
-                        points,
-                        config.maximumPoints(),
-                        info);
-            }
-            return read(buffers, count);
+            return NativeReservationCbs.borrow(
+                    functions,
+                    config,
+                    () -> {
+                        if (!destinations.equals(MemorySegment.NULL)) {
+                            functions.engineNavigateReservations(
+                                    observations.models(),
+                                    engine,
+                                    table,
+                                    observations.storage(),
+                                    count,
+                                    destinations,
+                                    settings,
+                                    schedules,
+                                    count,
+                                    points,
+                                    config.maximumPoints(),
+                                    info);
+                        } else if (replan) {
+                            functions.engineReplanReservations(
+                                    observations.models(),
+                                    engine,
+                                    table,
+                                    observations.storage(),
+                                    count,
+                                    settings,
+                                    schedules,
+                                    count,
+                                    points,
+                                    config.maximumPoints(),
+                                    info);
+                        } else {
+                            functions.engineRecoverReservations(
+                                    observations.models(),
+                                    engine,
+                                    table,
+                                    observations.storage(),
+                                    count,
+                                    settings,
+                                    schedules,
+                                    count,
+                                    points,
+                                    config.maximumPoints(),
+                                    info);
+                        }
+                        return read(buffers, count);
+                    },
+                    buffers);
         }
     }
 
     public record Observations(MemorySegment storage, boolean models) {}
 
-    public record Buffers(MemorySegment settings, MemorySegment schedules, MemorySegment points, MemorySegment info) {}
+    public record Buffers(
+            MemorySegment settings,
+            MemorySegment schedules,
+            MemorySegment points,
+            MemorySegment info,
+            MemorySegment cbsSettings) {}
 
     public static Buffers allocate(Arena arena, int count, ReservationRecoveryConfig config) {
         var settings = NativeMemory.structure(arena, NativeAbi.ReservationRecoverySettings.SIZE);
@@ -98,10 +109,16 @@ public final class NativeReservationRecovery {
                 JAVA_LONG,
                 NativeAbi.ReservationRecoverySettings.MAXIMUM_PRIORITY_ORDERS,
                 config.maximumPriorityOrders());
+        settings.set(
+                JAVA_INT,
+                NativeAbi.ReservationRecoverySettings.ALGORITHM,
+                config.algorithm().ordinal());
+        var cbsSettings = NativeReservationCbs.write(arena, config.cbsSettings());
+        settings.set(ADDRESS, NativeAbi.ReservationRecoverySettings.CBS_SETTINGS, cbsSettings);
         var schedules = arena.allocate(Math.multiplyExact((long) count, NativeAbi.ReservationRecoverySchedule.SIZE), 8);
         var points = arena.allocate(Math.multiplyExact(config.maximumPoints(), NativeAbi.TimedPoint.SIZE), 8);
         var info = NativeMemory.structure(arena, NativeAbi.ReservationRecoveryInfo.SIZE);
-        return new Buffers(settings, schedules, points, info);
+        return new Buffers(settings, schedules, points, info, cbsSettings);
     }
 
     public static MemorySegment descriptor(Arena arena, Buffers buffers, int count) {

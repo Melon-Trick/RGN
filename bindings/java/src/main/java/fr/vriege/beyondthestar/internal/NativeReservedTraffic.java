@@ -25,35 +25,42 @@ public final class NativeReservedTraffic {
             var current = NativeReservationRecovery.allocate(arena, count, recovery);
             var candidate = NativeReservationRecovery.allocate(arena, count, recovery);
             var info = NativeMemory.structure(arena, NativeAbi.TrafficInfo.SIZE);
-            if (predictors.stream().anyMatch(Objects::nonNull))
-                functions.engineTrafficPlayback(
-                        engine,
-                        table,
-                        observations.storage(),
-                        count,
-                        callbacks,
-                        contexts,
-                        NativeTraffic.write(arena, traffic),
-                        current.settings(),
-                        NativeReservationRecovery.descriptor(arena, current, count),
-                        NativeReservationRecovery.descriptor(arena, candidate, count),
-                        info);
-            else
-                functions.engineReconsiderReservations(
-                        observations.models(),
-                        engine,
-                        table,
-                        observations.storage(),
-                        count,
-                        NativeTraffic.write(arena, traffic),
-                        current.settings(),
-                        NativeReservationRecovery.descriptor(arena, current, count),
-                        NativeReservationRecovery.descriptor(arena, candidate, count),
-                        info);
-            return new ReservedTrafficResult(
-                    NativeTraffic.read(info),
-                    NativeReservationRecovery.read(current, count),
-                    NativeReservationRecovery.read(candidate, count));
+            return NativeReservationCbs.borrow(
+                    functions,
+                    recovery,
+                    () -> {
+                        if (predictors.stream().anyMatch(Objects::nonNull))
+                            functions.engineTrafficPlayback(
+                                    engine,
+                                    table,
+                                    observations.storage(),
+                                    count,
+                                    callbacks,
+                                    contexts,
+                                    NativeTraffic.write(arena, traffic),
+                                    current.settings(),
+                                    NativeReservationRecovery.descriptor(arena, current, count),
+                                    NativeReservationRecovery.descriptor(arena, candidate, count),
+                                    info);
+                        else
+                            functions.engineReconsiderReservations(
+                                    observations.models(),
+                                    engine,
+                                    table,
+                                    observations.storage(),
+                                    count,
+                                    NativeTraffic.write(arena, traffic),
+                                    current.settings(),
+                                    NativeReservationRecovery.descriptor(arena, current, count),
+                                    NativeReservationRecovery.descriptor(arena, candidate, count),
+                                    info);
+                        return new ReservedTrafficResult(
+                                NativeTraffic.read(info),
+                                NativeReservationRecovery.read(current, count),
+                                NativeReservationRecovery.read(candidate, count));
+                    },
+                    current,
+                    candidate);
         });
     }
 }

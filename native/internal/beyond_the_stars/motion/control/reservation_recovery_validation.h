@@ -1,9 +1,11 @@
 #pragma once
 
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
+#include <beyond_the_stars/planning/core/query_options.h>
 
 #include <cstddef>
 #include <functional>
+#include <memory_resource>
 #include <optional>
 
 namespace beyond_the_stars::motion_detail {
@@ -34,6 +36,13 @@ invalidRecoveryGroup(std::size_t count, const NavigationReservationRecoverySetti
     }
     return std::nullopt;
 }
+/// Shared physical/ownership contract before either priority or CBS departure search.
+[[nodiscard]] std::optional<NavigationReservationRecovery>
+invalidPreparedReservations(const NavigationReservations& table,
+                            std::span<const NavigationPreparedReservation> agents,
+                            const NavigationReservationRecoverySettings& settings,
+                            NavigationReservationInfo stamp,
+                            std::pmr::memory_resource* memory = std::pmr::get_default_resource());
 /// Engine adapter for a complete route; kernel admission stays shared with controller/model
 /// forecasts. Empty callback retains the ordinary controller behavior.
 struct RecoveryForecast {
@@ -58,4 +67,18 @@ publishMotionReservationsChecked(NavigationReservations& table,
                                  const NavigationReservationRecoverySettings& settings,
                                  const std::function<PathStatus()>& beforePublication,
                                  const std::function<PathStatus()>& admissionControl);
+[[nodiscard]] NavigationReservationRecovery
+publishPriorityMotionReservationsChecked(NavigationReservations& table,
+                                         std::vector<NavigationPreparedReservation> agents,
+                                         const NavigationReservationRecoverySettings& settings,
+                                         const std::function<PathStatus()>& beforePublication,
+                                         const std::function<PathStatus()>& admissionControl);
+[[nodiscard]] NavigationReservationRecovery
+publishCbsMotionReservationsChecked(NavigationReservations& table,
+                                    std::span<const NavigationPreparedReservation> agents,
+                                    const NavigationReservationRecoverySettings& recovery,
+                                    const NavigationReservationCbsSettings& settings,
+                                    const QueryControl& control,
+                                    const std::function<PathStatus()>& beforePublication,
+                                    const std::function<PathStatus()>& admissionControl);
 } // namespace beyond_the_stars::motion_detail

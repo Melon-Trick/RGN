@@ -7,17 +7,23 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.geometry.NavigationTransform;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeDrivenMotion;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeMovingFormation;
 import fr.vriege.beyondthestar.internal.NativePreparedReservations;
 import fr.vriege.beyondthestar.internal.NativePreparedTraffic;
 import fr.vriege.beyondthestar.internal.NativeTimedPoints;
 import fr.vriege.beyondthestar.navigation.engine.TrafficConfig;
 import fr.vriege.beyondthestar.navigation.engine.TrafficSetup;
 import fr.vriege.beyondthestar.navigation.models.DrivenReservationObservation;
+import fr.vriege.beyondthestar.navigation.movement.MovingFormationAgent;
+import fr.vriege.beyondthestar.navigation.movement.MovingFormationConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovingFormationResult;
+import fr.vriege.beyondthestar.navigation.movement.MovingFormationSetup;
 import fr.vriege.beyondthestar.navigation.query.RetainedQueryPolicy;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
@@ -32,6 +38,33 @@ import java.util.function.Consumer;
  * This table does not certify terrain collision or movement-controller execution. */
 @SuppressWarnings("exports")
 public final class Reservations extends NativeResource {
+    /** Builds then atomically publishes synchronized native group movement.
+     * @param revision current table/world revision
+     * @param agents individual body/support/capability observations
+     * @param guide continuous action-free guide frames
+     * @param config layout, timing and terrain measurement policy
+     * @return complete admitted tracks, or refusal preserving every existing reservation */
+    public MovingFormationResult movingFormation(
+            long revision,
+            List<MovingFormationAgent> agents,
+            List<NavigationTransform> guide,
+            MovingFormationConfig config) {
+        return NativeMovingFormation.build(nativeFunctions(), agents, guide, config, this, revision);
+    }
+    /** Configures atomic native moving formation admission.
+     * @param revision table revision
+     * @param agents observations
+     * @param guide guide frames
+     * @param configure shared chained settings
+     * @return physical result */
+    public MovingFormationResult movingFormation(
+            long revision,
+            List<MovingFormationAgent> agents,
+            List<NavigationTransform> guide,
+            Consumer<MovingFormationSetup> configure) {
+        return movingFormation(revision, agents, guide, MovingFormationConfig.configure(configure));
+    }
+
     /** Compares host-certified forecasts without publishing either alternative.
      * @param agents schedules with per-edge provenance
      * @param policy immutable native traffic capture
@@ -75,6 +108,14 @@ public final class Reservations extends NativeResource {
     public ReservationRecovery recoverDriven(
             List<DrivenReservationObservation> observations, Consumer<ReservationRecoverySetup> configure) {
         return recoverDriven(observations, ReservationRecoveryConfig.configure(configure));
+    }
+
+    /** Pure physical CBS forecast; the live table stays unchanged.
+     * @param forecasts complete native or host-certified physical forecasts
+     * @param config prediction and CBS limits
+     * @return separated schedules or a bounded refusal */
+    public ReservationRecovery previewCbs(List<PreparedReservation> forecasts, ReservationRecoveryConfig config) {
+        return NativePreparedReservations.previewCbs(nativeFunctions(), this, forecasts, config);
     }
 
     /** Atomically admits complete pure forecasts with bounded priority search.

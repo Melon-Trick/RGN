@@ -29,7 +29,7 @@ import java.util.List;
 public final class NativeDrivenMotion {
     private NativeDrivenMotion() {}
 
-    private static void writeState(MemorySegment out, DrivenState state) {
+    static void writeState(MemorySegment out, DrivenState state) {
         NativeMotionMemory.writeStep(
                 out.asSlice(NativeAbi.DrivenState.MOTION, NativeAbi.MotionStep.SIZE), state.motion());
         NativeMotionMemory.writeControl(
@@ -38,7 +38,7 @@ public final class NativeDrivenMotion {
         out.set(JAVA_INT, NativeAbi.DrivenState.SUPPORT, state.support().nativeValue());
     }
 
-    private static DrivenState readState(MemorySegment in) {
+    static DrivenState readState(MemorySegment in) {
         return new DrivenState(
                 NativeMotionMemory.readStep(in.asSlice(NativeAbi.DrivenState.MOTION)),
                 NativeMotionMemory.readControl(in.asSlice(NativeAbi.DrivenState.CONTROL)),
@@ -47,7 +47,12 @@ public final class NativeDrivenMotion {
     }
 
     public static MemorySegment input(
-            Arena arena, MemorySegment controller, MemorySegment model, DrivenConfig config, DrivenState state) {
+            Arena arena,
+            NativeDrivenActions actions,
+            MemorySegment controller,
+            MemorySegment model,
+            DrivenConfig config,
+            DrivenState state) {
         var settings = NativeMemory.structure(arena, NativeAbi.DrivenSettings.SIZE);
         NativeMotionDriver.writeSettings(
                 settings.asSlice(NativeAbi.DrivenSettings.DRIVER, NativeAbi.MotionDriverSettings.SIZE),
@@ -58,6 +63,7 @@ public final class NativeDrivenMotion {
         settings.set(JAVA_INT, NativeAbi.DrivenSettings.PARKING_ENABLED, config.parkingEnabled() ? 1 : 0);
         settings.set(JAVA_FLOAT, NativeAbi.DrivenSettings.PARKING_SPEED, config.parkingSpeed());
         settings.set(JAVA_FLOAT, NativeAbi.DrivenSettings.PARKING_ANGULAR_SPEED, config.parkingAngularSpeed());
+        actions.write(settings, config.actionPrediction());
         var observation = NativeMemory.structure(arena, NativeAbi.DrivenState.SIZE);
         writeState(observation, state);
         var result = NativeMemory.structure(arena, NativeAbi.DrivenInput.SIZE);
@@ -83,9 +89,10 @@ public final class NativeDrivenMotion {
             DrivenConfig config,
             DrivenState state,
             float dt) {
-        try (var arena = Arena.ofConfined()) {
+        try (var actions = new NativeDrivenActions(functions);
+                var arena = Arena.ofShared()) {
             var out = NativeMemory.structure(arena, NativeAbi.DrivenMovement.SIZE);
-            functions.drivenStep(input(arena, controller, model, config, state), dt, out);
+            functions.drivenStep(input(arena, actions, controller, model, config, state), dt, out);
             return readMovement(out);
         }
     }
@@ -97,13 +104,15 @@ public final class NativeDrivenMotion {
             DrivenConfig config,
             DrivenState state,
             MotionScheduleConfig schedule) {
-        try (var arena = Arena.ofConfined()) {
+        try (var actions = new NativeDrivenActions(functions);
+                var arena = Arena.ofShared()) {
             var settings = NativeMemory.structure(arena, NativeAbi.MotionScheduleSettings.SIZE);
             NativeMotionSchedules.writeSettings(settings, schedule);
             long capacity = Math.addExact(schedule.maximumSteps(), 2);
             var points = arena.allocate(Math.multiplyExact(capacity, NativeAbi.TimedPoint.SIZE), 8);
             var out = NativeMemory.structure(arena, NativeAbi.DrivenScheduleInfo.SIZE);
-            functions.drivenSchedule(input(arena, controller, model, config, state), settings, points, capacity, out);
+            functions.drivenSchedule(
+                    input(arena, actions, controller, model, config, state), settings, points, capacity, out);
             return readSchedule(out, points);
         }
     }
@@ -126,11 +135,13 @@ public final class NativeDrivenMotion {
             float dt,
             ReservationExecution binding,
             MemorySegment table) {
-        try (var arena = Arena.ofConfined()) {
+        try (var actions = new NativeDrivenActions(functions);
+                var arena = Arena.ofShared()) {
             var sphere = arena.allocate(NativeAbi.DrivenReservationBody.SIZE, 8);
             NativeReservation.writeBody(sphere, binding);
             var out = NativeMemory.structure(arena, NativeAbi.ReservedDrivenMovement.SIZE);
-            functions.drivenReservedStep(input(arena, controller, model, config, state), table, sphere, dt, out);
+            functions.drivenReservedStep(
+                    input(arena, actions, controller, model, config, state), table, sphere, dt, out);
             return new ReservedDrivenMovement(
                     readMovement(out.asSlice(NativeAbi.ReservedDrivenMovement.DRIVEN)),
                     NativeReservation.readConflict(out.asSlice(NativeAbi.ReservedDrivenMovement.RESERVATION)),
@@ -155,7 +166,8 @@ public final class NativeDrivenMotion {
             resources.add(observation.model());
         }
         return NativeResource.borrowAll(functions, resources, handles -> {
-            try (var arena = Arena.ofConfined()) {
+            try (var actions = new NativeDrivenActions(functions);
+                    var arena = Arena.ofShared()) {
                 var agents = arena.allocate(
                         Math.multiplyExact((long) observations.size(), NativeAbi.DrivenReservationAgent.SIZE), 8);
                 int index = 1;
@@ -166,18 +178,24 @@ public final class NativeDrivenMotion {
                     var agent = agents.asSlice(
                             (long) i * NativeAbi.DrivenReservationAgent.SIZE, NativeAbi.DrivenReservationAgent.SIZE);
                     agent.asSlice(NativeAbi.DrivenReservationAgent.INPUT, NativeAbi.DrivenInput.SIZE)
-                            .copyFrom(input(arena, controller, model, entry.config(), entry.observed()));
+                            .copyFrom(input(arena, actions, controller, model, entry.config(), entry.observed()));
                     NativeReservation.writeBody(
                             agent.asSlice(NativeAbi.DrivenReservationAgent.BODY), entry.execution());
                 }
                 var buffers = NativeReservationRecovery.allocate(arena, observations.size(), config);
-                functions.drivenRecover(
-                        handles.getFirst(),
-                        agents,
-                        observations.size(),
-                        buffers.settings(),
-                        NativeReservationRecovery.descriptor(arena, buffers, observations.size()));
-                return NativeReservationRecovery.read(buffers, observations.size());
+                return NativeReservationCbs.borrow(
+                        functions,
+                        config,
+                        () -> {
+                            functions.drivenRecover(
+                                    handles.getFirst(),
+                                    agents,
+                                    observations.size(),
+                                    buffers.settings(),
+                                    NativeReservationRecovery.descriptor(arena, buffers, observations.size()));
+                            return NativeReservationRecovery.read(buffers, observations.size());
+                        },
+                        buffers);
             }
         });
     }

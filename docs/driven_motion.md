@@ -127,10 +127,47 @@ pendant cette comparaison.
 
 ## Limites du contrat
 
-Ce chemin accepte un `MotionPlan` continu, sans action de départ. Les sauts,
-échelles et autres actions ont besoin d’une prévision pure de leur exécuteur ;
-appeler un callback d’action réel pendant une prévision serait incorrect. Les [courbes pures](action_trajectories.md) partagées existent ; leur composition dans les horaires réservés reste ouverte.
+`driveMovement` et `buildDrivenSchedule` restent des primitives pour un plan
+continu. Engine compose les segments et actions avec un prédicteur pur
+`NavigationDrivenSettings::actions`. Il reçoit le contexte d'action, l'état
+physique complet et le pas ; il rend un `NavigationDrivenActionPrediction` ou
+refuse. Orientation, vitesse angulaire, rapport, commandes et contact doivent
+être conservés ou mis à jour explicitement. Un prédicteur `MovementState` associé
+à `dynamics` reste refusé afin d'éviter toute perte implicite d'état.
+
+Prévision et rejeu appellent le même exécuteur. La proposition terminale est
+admise avant son acquittement ; le tick suivant consomme l'observation sans
+rappeler le prédicteur. Un refus garde l'horloge et l'occupation. Reprise temporelle,
+replan avant engagement, formation et comparaison collective partagent ce
+fonctionnement. Une action engagée ne peut pas être remplacée géométriquement.
+Le callback peut transmettre un élan à la réception : le natif ne l'annule pas
+lors de l'acquittement et du retour au modèle continu.
+
+Java expose `DrivenSetup.actions(DrivenActionPredictor)` et conserve l'ancien
+constructeur `DrivenConfig`. Les callbacks peuvent être simultanés sur les
+workers de formation ; leurs propriétaires vivent jusqu'à la jonction et leurs
+exceptions ne contaminent pas l'appel suivant. L'ABI 1.115 ajoute deux pointeurs
+en fin de `BtsDrivenSettings`, sans changer `BtsDrivenInput` ni les tableaux
+d'observations. Le préfixe historique de 104 octets reste accepté, tandis qu'une
+extension partielle est refusée.
+
+Studio propose l'exécuteur « Courbes d'actions, réception inélastique » dans les
+réglages du modèle. Il utilise les courbes natives avec une orientation tenue,
+arrête la rotation durant l'action et impose un arrêt à la réception. Ce choix
+est conservé dans les scènes et rapports ; les scènes existantes gardent son
+état désactivé. Une famille Studio conservant l'élan et l'interruption physique
+personnalisée restent distinctes de ce premier exécuteur.
 Le SDK ne résout pas les contacts ou forces du terrain. Le véhicule et le modèle
 6-DoF restent des intégrateurs simplifiés. Les adaptateurs fins incrémentaux,
 formations mobiles, CBS
 physique et GPU ne sont pas clos par ce raccordement.
+
+Studio refuse l'admission d'un trajet dont la prévision physique échoue. Le repli
+sur freinage en cas de conflit s'applique seulement après la réussite des prévisions
+complètes ; un horaire d'arrêt ne peut pas transformer un trajet non exécutable en
+trajet admis. La régression `parkour-islands` conserve actuellement un refus dans les
+deux sens avec le véhicule natif : ses approches obliques des liens exposent une
+limite de suivi du pilote. Les approches rectilignes de l'échelle rejouent le mouvement
+physique réservé, l'action et la récupération durant l'action dans les deux sens.
+Le suivi oblique reste à résoudre ; ce refus ne constitue ni une arrivée ni une
+correction du braquage.

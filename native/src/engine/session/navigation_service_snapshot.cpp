@@ -1,16 +1,15 @@
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
+#include <beyond_the_stars/planning/core/navigation_domain_route.h>
 
 #include <cstddef>
 #include <memory>
 #include <optional>
 #include <utility>
-
-#include "beyond_the_stars/motion/actions/navigation_action_system.h"
-#include "beyond_the_stars/motion/trajectory/motion_plan.h"
-#include "beyond_the_stars/planning/core/navigation_domain_route.h"
 
 namespace beyond_the_stars {
 std::unique_ptr<NavigationService>
@@ -32,7 +31,8 @@ std::unique_ptr<NavigationService> NavigationService::Implementation::snapshotPl
     } else if (!source->plan
                || (source->state != NavigationServiceState::followingPath
                    && source->state != NavigationServiceState::executingTransition
-                   && source->state != NavigationServiceState::succeeded)
+                   && source->state != NavigationServiceState::succeeded
+                   && !source->reservationRecoverable)
                || !remainingRouteCurrent(*source, source->segmentIndex))
         return {};
     auto result = std::make_unique<NavigationService>(settings);
@@ -68,7 +68,8 @@ std::unique_ptr<NavigationService> NavigationService::Implementation::snapshotPl
         agent.observationSeconds = source->observationSeconds;
         agent.observedEdge = source->observedEdge;
         agent.replanRequired = source->replanRequired;
-        agent.state = source->state;
+        agent.state =
+            source->reservationRecoverable ? NavigationServiceState::followingPath : source->state;
         agent.request = source->request;
         agent.destination = source->destination;
         agent.pathStatus = source->pathStatus;

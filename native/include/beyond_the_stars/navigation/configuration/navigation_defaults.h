@@ -11,6 +11,30 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace runtime::reservationCbs {
+inline constexpr std::uint64_t maximumNodes = BTS_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_NODES;
+inline constexpr std::uint64_t maximumExpansions = BTS_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_EXPANSIONS;
+inline constexpr std::uint64_t maximumBytes = BTS_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_BYTES;
+} // namespace runtime::reservationCbs
+
+namespace runtime::reservationRecovery {
+inline constexpr int algorithm = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_ALGORITHM;
+inline constexpr std::uint64_t maximumPriorityOrders = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_PRIORITY_ORDERS;
+inline constexpr bool delayDeparture = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_DELAY_DEPARTURE != 0;
+inline constexpr float trackingMargin = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_TRACKING_MARGIN;
+inline constexpr std::uint64_t maximumAgents = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_AGENTS;
+inline constexpr std::uint64_t maximumPoints = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_POINTS;
+} // namespace runtime::reservationRecovery
+
+namespace motion::movingFormation {
+inline constexpr int mode = BTS_CONFIG_MOTION_MOVING_FORMATION_MODE;
+inline constexpr float maximumProbeDistance = BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_PROBE_DISTANCE;
+inline constexpr float probeResolution = BTS_CONFIG_MOTION_MOVING_FORMATION_PROBE_RESOLUTION;
+inline constexpr float lookAheadDistance = BTS_CONFIG_MOTION_MOVING_FORMATION_LOOK_AHEAD_DISTANCE;
+inline constexpr std::uint64_t maximumFrames = BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_FRAMES;
+inline constexpr std::uint64_t maximumChecks = BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_CHECKS;
+} // namespace motion::movingFormation
+
 namespace motion::driven {
 inline constexpr bool parkingEnabled = BTS_CONFIG_MOTION_DRIVEN_PARKING_ENABLED != 0;
 inline constexpr float parkingSpeed = BTS_CONFIG_MOTION_DRIVEN_PARKING_SPEED;
@@ -212,14 +236,6 @@ inline constexpr float timeStep = BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_TIME_STEP;
 inline constexpr std::uint64_t maximumSteps = BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_MAXIMUM_STEPS;
 inline constexpr double goalHoldSeconds = BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_GOAL_HOLD_SECONDS;
 } // namespace runtime::motionSchedule
-
-namespace runtime::reservationRecovery {
-inline constexpr std::uint64_t maximumPriorityOrders = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_PRIORITY_ORDERS;
-inline constexpr bool delayDeparture = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_DELAY_DEPARTURE != 0;
-inline constexpr float trackingMargin = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_TRACKING_MARGIN;
-inline constexpr std::uint64_t maximumAgents = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_AGENTS;
-inline constexpr std::uint64_t maximumPoints = BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_POINTS;
-} // namespace runtime::reservationRecovery
 
 namespace pathfinding::reservations {
 inline constexpr std::uint64_t maximumAgents = BTS_CONFIG_PATHFINDING_RESERVATIONS_MAXIMUM_AGENTS;

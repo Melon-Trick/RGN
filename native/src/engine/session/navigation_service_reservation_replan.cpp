@@ -1,9 +1,16 @@
+#include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
 #include <beyond_the_stars/engine/session/service_planning.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
+#include <beyond_the_stars/motion/control/traffic_forecast.h>
 #include <beyond_the_stars/motion/control/traffic_schedule_score.h>
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <chrono>
 #include <cstddef>
@@ -14,14 +21,6 @@
 #include <span>
 #include <utility>
 #include <vector>
-
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/control/traffic_forecast.h"
-#include "beyond_the_stars/motion/trajectory/motion_plan.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
 
 namespace beyond_the_stars::engine_detail {
 bool ServicePlanning::usesReservations(const NavigationService& service,
@@ -67,15 +66,20 @@ ServicePlanning::replanReservations(NavigationService& service,
         const auto plan = playback.motionPlan(request.observation.agent);
         motion_detail::TrafficForecast forecast;
         forecast.destination = plan->path().points.back().position;
-        forecast.motion = {[&playback,
-                            handle = request.observation.agent,
-                            observed = request.observation.observed,
-                            predict = request.observation.actionPrediction,
-                            stamps](const auto& settings) {
-                               return NavigationService::Implementation::forecastPlayback(
-                                   playback, handle, observed, settings, predict, stamps.get());
-                           },
-                           true};
+        forecast.motion = {
+            [&playback,
+             handle = request.observation.agent,
+             observed = request.observation.observed,
+             predict = request.observation.actionPrediction,
+             dynamics = request.observation.dynamics,
+             stamps](const NavigationMotionScheduleSettings& settings) {
+                return dynamics ? NavigationService::Implementation::forecastDrivenPlayback(
+                                      playback, handle, *dynamics, settings, stamps.get())
+                                      .schedule
+                                : NavigationService::Implementation::forecastPlayback(
+                                      playback, handle, observed, settings, predict, stamps.get());
+            },
+            true};
         forecast.score = [stamps,
                           speed = agent.profile.maximumSpeed,
                           offset = agent.reservationExecution->centerOffset](auto points,
@@ -144,7 +148,7 @@ ServicePlanning::replanReservations(NavigationService& service,
                 return result;
             const bool composite = work.plan->segmentCount() != 1 || work.plan->departure(0);
             if (composite) {
-                if (settings.braking || request.observation.dynamics)
+                if (settings.braking)
                     return result;
                 replacement.playback = implementation->snapshotPlayback(
                     request.observation.agent, &work.route, &*work.plan, work.request);
@@ -155,16 +159,21 @@ ServicePlanning::replanReservations(NavigationService& service,
                         ->controller);
                 if (!replacement.controller)
                     return result;
-                forecasts[i] = {[&,
-                                 i,
-                                 handle = request.observation.agent,
-                                 observed = request.observation.observed,
-                                 predict = request.observation.actionPrediction](
-                                    const NavigationMotionScheduleSettings& preview) {
-                                    return replacements[i].playback->playbackSchedule(
-                                        handle, observed, preview, predict);
-                                },
-                                true};
+                forecasts[i] = {
+                    [&,
+                     i,
+                     handle = request.observation.agent,
+                     observed = request.observation.observed,
+                     predict = request.observation.actionPrediction,
+                     dynamics = request.observation.dynamics](
+                        const NavigationMotionScheduleSettings& preview) {
+                        return dynamics ? NavigationService::Implementation::forecastDrivenPlayback(
+                                              *replacements[i].playback, handle, *dynamics, preview)
+                                              .schedule
+                                        : replacements[i].playback->playbackSchedule(
+                                              handle, observed, preview, predict);
+                    },
+                    true};
             } else {
                 replacement.controller.emplace(agent->profile, agent->controllerSettings);
                 if (!replacement.controller->setMotionPlan(*work.plan))
@@ -175,8 +184,6 @@ ServicePlanning::replanReservations(NavigationService& service,
             if (replacement.playback)
                 candidateTraffic[i] = forecastTraffic(*replacement.playback, request, *agent);
             if (agent->plan && (agent->plan->segmentCount() != 1 || agent->plan->departure(0))) {
-                if (request.observation.dynamics)
-                    return result;
                 replacement.currentPlayback =
                     implementation->snapshotPlayback(request.observation.agent);
                 if (!replacement.currentPlayback)

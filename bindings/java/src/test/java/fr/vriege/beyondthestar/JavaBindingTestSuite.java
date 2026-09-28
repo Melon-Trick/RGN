@@ -40,6 +40,7 @@ public final class JavaBindingTestSuite {
         JavaIncrementalTest.run();
         JavaMapfTest.run();
         JavaFormationTest.run();
+        JavaMovingFormationTest.run();
         JavaSmoothingStrategyTest.run();
         JavaMotionModelTest.run();
         JavaDrivenMotionTest.run();

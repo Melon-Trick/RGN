@@ -1,11 +1,48 @@
 package fr.vriege.beyondthestar.navigation.coordination;
 
 import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import java.util.Objects;
+import java.util.function.Consumer;
 
 /** Fluent settings for atomic physical schedule recovery. */
 public final class ReservationRecoverySetup {
     /** Creates shared defaults. */
     public ReservationRecoverySetup() {}
+
+    private ReservationAlgorithm algorithm = ReservationAlgorithm.PRIORITY;
+    private ReservationCbsConfig cbsSettings = ReservationCbsConfig.defaults();
+    /** Selects native admission.
+     * @param value supported strategy
+     * @return this setup */
+    public ReservationRecoverySetup strategy(ReservationAlgorithm value) {
+        algorithm = Objects.requireNonNull(value);
+        return this;
+    }
+    /** Selects CBS with explicit limits.
+     * @param value CBS limits
+     * @return this setup */
+    public ReservationRecoverySetup cbs(ReservationCbsConfig value) {
+        cbsSettings = Objects.requireNonNull(value);
+        algorithm = ReservationAlgorithm.CBS;
+        return this;
+    }
+    /** Selects CBS with fluent limits.
+     * @param configure CBS limits
+     * @return this setup */
+    public ReservationRecoverySetup cbs(Consumer<ReservationCbsSetup> configure) {
+        return cbs(ReservationCbsConfig.configure(configure));
+    }
+    /** Selects CBS with defaults.
+     * @return this setup */
+    public ReservationRecoverySetup cbs() {
+        return cbs(ReservationCbsConfig.defaults());
+    }
+    /** Selects bounded priority permutations.
+     * @return this setup */
+    public ReservationRecoverySetup priority() {
+        algorithm = ReservationAlgorithm.PRIORITY;
+        return this;
+    }
 
     private long maximumPriorityOrders = NavigationDefaults.Runtime.ReservationRecovery.MAXIMUM_PRIORITY_ORDERS;
     /** Bounds priority permutations for fixed routes.
@@ -78,7 +115,9 @@ public final class ReservationRecoverySetup {
                 maximumPoints,
                 braking,
                 delayDeparture,
-                maximumPriorityOrders);
+                maximumPriorityOrders,
+                algorithm,
+                cbsSettings);
     }
     /** Permits bounded fixed-step departure waits for bodies already at rest.
      * @param value enable temporal scheduling

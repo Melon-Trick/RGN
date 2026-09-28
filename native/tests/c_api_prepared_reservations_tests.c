@@ -1,3 +1,4 @@
+#include <beyond_the_stars/configuration_defaults.h>
 #include <beyond_the_stars/native_api.h>
 
 #include <stdint.h>
@@ -54,6 +55,29 @@ int main(void) {
                                 == BTS_NAVIGATION_SUCCESS
                             && info.path_status == BTS_PATH_NO_PATH);
     agents[0].can_wait = agents[1].can_wait = 1;
+    /* CBS preview executes the native search but does not publish its schedules. */
+    BtsReservationCbsSettings cbs = BTS_RESERVATION_CBS_SETTINGS_INIT;
+    config.algorithm = BTS_RESERVATION_ALGORITHM_CBS;
+    config.cbs_settings = &cbs;
+    bts_test_accumulate(&ok,
+                        bts_reservations_preview_cbs(table, agents, 2, &config, &output)
+                                == BTS_NAVIGATION_SUCCESS
+                            && info.path_status == BTS_PATH_SUCCESS && info.point_count > 6);
+    BtsReservationInfo empty = BTS_RESERVATION_INFO_INIT;
+    bts_test_accumulate(&ok,
+                        bts_navigation_reservations_info(table, &empty) == BTS_NAVIGATION_SUCCESS
+                            && empty.agents == 0 && empty.points == 0);
+    cbs.maximum_bytes = 1;
+    bts_test_accumulate(&ok,
+                        bts_reservations_publish_prepared(table, agents, 2, &config, &output)
+                                == BTS_NAVIGATION_SUCCESS
+                            && info.path_status == BTS_PATH_BUDGET_EXCEEDED);
+    cbs.maximum_bytes = BTS_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_BYTES;
+    config.algorithm = UINT32_MAX;
+    bts_test_accumulate(&ok,
+                        bts_reservations_publish_prepared(table, agents, 2, &config, &output)
+                            == BTS_NAVIGATION_INVALID_ARGUMENT);
+    config.algorithm = BTS_RESERVATION_ALGORITHM_CBS;
     bts_test_accumulate(&ok,
                         bts_reservations_publish_prepared(table, agents, 2, &config, &output)
                                 == BTS_NAVIGATION_SUCCESS
@@ -78,6 +102,15 @@ int main(void) {
     bts_test_accumulate(&ok,
                         bts_navigation_reservations_info(table, &after) == BTS_NAVIGATION_SUCCESS
                             && before.agents == after.agents && before.points == after.points);
+    /* The published 72-byte prefix has no strategy pointer and keeps priority defaults. */
+    schedules[0].terminal.velocity.x = 0;
+    config.struct_size = 72;
+    config.algorithm = UINT32_MAX;
+    config.cbs_settings = NULL;
+    bts_test_accumulate(&ok,
+                        bts_reservations_publish_prepared(table, agents, 2, &config, &output)
+                                == BTS_NAVIGATION_SUCCESS
+                            && info.path_status == BTS_PATH_SUCCESS);
     bts_navigation_reservations_destroy(table);
     if (!ok)
         fputs("prepared forecast ABI admission failed\n", stderr);

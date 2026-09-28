@@ -1,5 +1,6 @@
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
@@ -23,7 +24,10 @@ bool NavigationReservationRecoverySettings::valid() const noexcept {
                .hold(goalHoldSeconds)
                .valid()
            && goalHoldSeconds > 0 && std::isfinite(trackingMargin) && trackingMargin >= 0
-           && maximumAgents > 0 && maximumPoints >= 2 && maximumPriorityOrders > 0;
+           && maximumAgents > 0 && maximumPoints >= 2 && maximumPriorityOrders > 0
+           && (algorithm == NavigationReservationAlgorithm::priority
+               || algorithm == NavigationReservationAlgorithm::cbs)
+           && cbsSettings.valid();
 }
 NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
     NavigationReservations& table,

@@ -44,6 +44,47 @@ public final class NativeFunctions {
     private final MethodHandle engineReplanReservations;
     private final MethodHandle engineNavigateReservations;
     private final MethodHandle engineNavigateFormation;
+
+    private final MethodHandle movingFormationBuild,
+            movingFormationDestroy,
+            movingFormationInfo,
+            movingFormationCopyFrames,
+            movingFormationCopyTracks,
+            movingFormationCopyPoints;
+
+    public void movingFormationBuild(
+            MemorySegment settings,
+            MemorySegment agents,
+            long agentCount,
+            MemorySegment guide,
+            long frameCount,
+            MemorySegment table,
+            long revision,
+            MemorySegment output) {
+        check(intCall(movingFormationBuild, settings, agents, agentCount, guide, frameCount, table, revision, output));
+    }
+
+    public void movingFormationDestroy(MemorySegment value) {
+        voidCall(movingFormationDestroy, value);
+    }
+
+    public void movingFormationInfo(MemorySegment value, MemorySegment info) {
+        check(intCall(movingFormationInfo, value, info));
+    }
+
+    public void movingFormationCopyFrames(MemorySegment value, long first, long count, MemorySegment output) {
+        check(intCall(movingFormationCopyFrames, value, first, count, output));
+    }
+
+    public void movingFormationCopyTracks(MemorySegment value, long first, long count, MemorySegment output) {
+        check(intCall(movingFormationCopyTracks, value, first, count, output));
+    }
+
+    public void movingFormationCopyPoints(
+            MemorySegment value, long track, long first, long count, MemorySegment output) {
+        check(intCall(movingFormationCopyPoints, value, track, first, count, output));
+    }
+
     private final MethodHandle formationLayout;
     private final MethodHandle engineReconsiderReservations;
 
@@ -1634,7 +1675,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 114;
+    private static final int REQUIRED_ABI_MINOR = 115;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1679,6 +1720,7 @@ public final class NativeFunctions {
     private final MethodHandle actionTrajectoryCreate, actionTrajectoryDestroy, actionTrajectorySample;
     private final MethodHandle engineCapturePlayback;
     private final MethodHandle reservationsPublishPrepared;
+    private final MethodHandle reservationsPreviewCbs;
     private final MethodHandle playbackDestroy;
     private final MethodHandle playbackUpdate;
     private final MethodHandle playbackStatus;
@@ -2364,6 +2406,31 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.ENGINE_RECONSIDER_RESERVATIONS,
                 ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+
+        movingFormationBuild = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MOVING_FORMATION_BUILD,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS));
+        movingFormationDestroy =
+                bind(linker, dispatch, NativeAbi.Api.MOVING_FORMATION_DESTROY, FunctionDescriptor.ofVoid(ADDRESS));
+        movingFormationInfo = bind(linker, dispatch, NativeAbi.Api.MOVING_FORMATION_INFO, ofInt(ADDRESS, ADDRESS));
+        movingFormationCopyFrames = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MOVING_FORMATION_COPY_FRAMES,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
+        movingFormationCopyTracks = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MOVING_FORMATION_COPY_TRACKS,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
+        movingFormationCopyPoints = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MOVING_FORMATION_COPY_POINTS,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_LONG, ADDRESS));
+
         formationLayout = bind(
                 linker,
                 dispatch,
@@ -2825,6 +2892,11 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.ENGINE_UPDATE_ACTION,
                 ofInt(ADDRESS, ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
+        reservationsPreviewCbs = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.RESERVATIONS_PREVIEW_CBS,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
         reservationsPublishPrepared = bind(
                 linker,
                 dispatch,
@@ -4348,6 +4420,11 @@ public final class NativeFunctions {
             float dt,
             MemorySegment output) {
         check(intCall(engineUpdateAction, engine, agent, execution, request, observed, proposed, dt, output));
+    }
+
+    public void reservationsPreviewCbs(
+            MemorySegment table, MemorySegment agents, long count, MemorySegment settings, MemorySegment output) {
+        check(intCall(reservationsPreviewCbs, table, agents, count, settings, output));
     }
 
     public void reservationsPublishPrepared(

@@ -14,6 +14,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
         return fail(BTS_NAVIGATION_INCOMPATIBLE_ABI, "requested ABI major is incompatible");
 
     BtsNativeApi api = BTS_NATIVE_API_INIT;
+    api.reservations_preview_cbs = &bts_reservations_preview_cbs;
     api.abi_major = BTS_NATIVE_ABI_VERSION_MAJOR;
     api.abi_minor = BTS_NATIVE_ABI_VERSION_MINOR;
     api.abi_patch = BTS_NATIVE_ABI_VERSION_PATCH;
@@ -490,6 +491,12 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.formation_add = &bts_navigation_formation_add;
     api.formation_slots = &bts_navigation_formation_slots;
     api.formation_costs = &bts_navigation_formation_costs;
+    api.moving_formation_build = &bts_navigation_moving_formation_build;
+    api.moving_formation_destroy = &bts_navigation_moving_formation_destroy;
+    api.moving_formation_info = &bts_navigation_moving_formation_info;
+    api.moving_formation_copy_frames = &bts_navigation_moving_formation_copy_frames;
+    api.moving_formation_copy_tracks = &bts_navigation_moving_formation_copy_tracks;
+    api.moving_formation_copy_points = &bts_navigation_moving_formation_copy_points;
     api.formation_next = &bts_navigation_formation_next;
     api.formation_execute = &bts_navigation_formation_execute;
     api.formation_cancel = &bts_navigation_formation_cancel;

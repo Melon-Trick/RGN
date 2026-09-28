@@ -1,18 +1,22 @@
+#include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/ffi/native_motion_model_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <beyond_the_stars/world/geometry/triangle_soup.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
 #include <array>
-#include <cstring>
 #include <cstddef>
+#include <cstring>
 #include <exception>
 #include <iostream>
 #include <memory>
@@ -44,7 +48,9 @@ int main() {
                                  plugin_detail::convert(NavigationMotionEnvironment{}),
                                  1,
                                  .001F,
-                                 .001F};
+                                 .001F,
+                                 nullptr,
+                                 nullptr};
         NavigationMotionStep initial;
         initial.state.transform.translation = {-4, 0, 0};
         BtsDrivenState observed{sizeof(BtsDrivenState),
@@ -79,6 +85,73 @@ int main() {
         require(bts_driven_step(&input, .02F, &output) == BTS_NAVIGATION_INVALID_ARGUMENT,
                 "support enum");
         observed.support = 0;
+        config.struct_size = 104;
+        require(bts_driven_step(&input, .02F, &output) == BTS_NAVIGATION_SUCCESS,
+                "legacy physical settings prefix remains accepted");
+        for (const auto size : {105U, 111U, 112U, 119U}) {
+            config.struct_size = size;
+            std::memcpy(original.data(), &output, sizeof(output));
+            require(bts_driven_step(&input, .02F, &output) == BTS_NAVIGATION_INVALID_ARGUMENT,
+                    "partial action callback tail rejected");
+            std::memcpy(after.data(), &output, sizeof(output));
+            require(after == original, "partial tail refusal preserves output");
+        }
+        config.struct_size = sizeof(config);
+        std::size_t callbacks{};
+        config.action_context = &callbacks;
+        config.action_prediction = [](void* context,
+                                      const BtsNavigationAction*,
+                                      const BtsDrivenState* initial,
+                                      float,
+                                      BtsDrivenState* proposal,
+                                      uint32_t* complete) -> BtsNavigationStatus {
+            ++*static_cast<std::size_t*>(context);
+            *proposal = *initial;
+            proposal->motion.state.gear = 3;
+            proposal->motion.state.engine_speed_radians = 123.F;
+            proposal->motion.state.angular_velocity = {0, 0, .5F};
+            proposal->control.throttle = .4F;
+            *complete = 1;
+            return BTS_NAVIGATION_SUCCESS;
+        };
+        BtsNavigationEngine engine{std::make_unique<NavigationEngine>()};
+        const auto left = engine.value->volume(
+            TriangleSoup{}, {{-6, -2, -2}, {-2, 2, 2}}, [](auto& b) { b.voxelSize(.5F); });
+        const auto right = engine.value->volume(
+            TriangleSoup{}, {{0, -2, -2}, {4, 2, 2}}, [](auto& b) { b.voxelSize(.5F); });
+        require(left && right, "C callback regions");
+        const auto action = NavAction::fromName("test.c-driven-action");
+        require(engine.value->registerTraversalAction(
+                    action, NavigationActionRegistration::external(2, 10)),
+                "C callback registration");
+        require(engine.value
+                    ->connect(left.region,
+                              right.region,
+                              [&](auto& b) { b.at({-4, 0, 0}, {2, 0, 0}).action(action); })
+                    .has_value(),
+                "C callback connection");
+        const auto agent = engine.value->agent(
+            [&](auto& a) { a.flight().actions({action}).radius(.25F).height(.5F).speed(2); });
+        require(agent.has_value()
+                    && engine.value->navigate(*agent, {-4, 0, 0}, {2, 0, 0}).pathStatus
+                           == PathStatus::success,
+                "C callback route");
+        const BtsNavigationEngineHandle handle{agent->index(), agent->generation()};
+        BtsNavigationEngineFrame frame = BTS_NAVIGATION_ENGINE_FRAME_INIT;
+        auto engineInput = input;
+        engineInput.controller = nullptr;
+        for (int i = 0; i < 16 && callbacks == 0; ++i)
+            require(bts_navigation_engine_driven_step(
+                        &engine, &handle, &engineInput, .02F, &frame, &output)
+                        == BTS_NAVIGATION_SUCCESS,
+                    "public C full-state callback step");
+        require(callbacks == 1 && output.next.motion.state.gear == 3
+                    && output.next.motion.state.engine_speed_radians == 123.F
+                    && output.next.motion.state.angular_velocity.z == .5F
+                    && output.next.control.throttle == .4F,
+                "C callback preserves complete body state");
+        config.action_prediction = nullptr;
+        config.action_context = nullptr;
         auto settings = BtsMotionScheduleSettings BTS_MOTION_SCHEDULE_SETTINGS_INIT;
         settings.time_step = .02F;
         settings.maximum_steps = 4096;

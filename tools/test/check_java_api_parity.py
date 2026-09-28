@@ -92,6 +92,9 @@ def _audit(source) -> dict:
                 failures.append(f"Agent setup missing observation setter: {method}")
 
     families = (
+        ("motion/control/navigation_moving_formation.h", "movement", {
+            "NavigationMovingFormationSettings": ("MovingFormationConfig", "MovingFormationSetup", "MovingFormationSettings"),
+        }, {}),
         ("planning/coordination/navigation_formation.h", "coordination", {
             "NavigationFormationSettings": ("FormationConfig", "FormationSetup", "FormationSettings"),
             "NavigationFormationAgent": ("FormationAgent", "FormationAgentSetup", "FormationAgent"),
@@ -115,6 +118,9 @@ def _audit(source) -> dict:
         }, {}),
         ("motion/control/navigation_motion_schedule.h", "coordination", {
             "NavigationMotionScheduleSettings": ("MotionScheduleConfig", "MotionScheduleSetup", "MotionScheduleSettings"),
+        }, {}),
+        ("motion/control/navigation_reservation_cbs_settings.h", "coordination", {
+            "NavigationReservationCbsSettings": ("ReservationCbsConfig", "ReservationCbsSetup", "ReservationCbsSettings"),
         }, {}),
         ("motion/control/navigation_reservation_recovery.h", "coordination", {
             "NavigationReservationRecoverySettings": ("ReservationRecoveryConfig", "ReservationRecoverySetup", "ReservationRecoverySettings"),
@@ -335,11 +341,21 @@ def _audit(source) -> dict:
                 failures.append(f"{native}/{record} fields differ: {sorted(expected ^ java_fields)}")
             setup_source = executable_java(source(JAVA / f"navigation/{package}/{setup}.java"))
             setters = set(re.findall(r"public\s+" + setup + r"\s+(\w+)\s*\(", setup_source))
-            if setup in {"MotionScheduleSetup", "ReservationRecoverySetup"}:
+            if setup == "MovingFormationSetup":
+                native_setters = set(re.findall(native + r"\s*&\s*(\w+)\s*\(", settings))
+                if native_setters != setters:
+                    failures.append(f"{setup} C++/Java setters differ")
+                covered = {"behavior": {"mode"}, "layout": {"formation"}, "timing": {"schedule"},
+                           "probe": {"maximumProbeDistance", "probeResolution"},
+                           "anticipation": {"lookAheadDistance"}, "frames": {"maximumFrames"},
+                           "checks": {"maximumChecks"}}
+                setters = set().union(*(covered.get(name, {name}) for name in setters))
+            if setup in {"MotionScheduleSetup", "ReservationRecoverySetup", "ReservationCbsSetup"}:
                 short_names = {"start": "startSeconds", "step": "timeStep", "steps": "maximumSteps",
                                "hold": "goalHoldSeconds", "offset": "centerOffset", "margin": "trackingMargin",
                                "agents": "maximumAgents", "points": "maximumPoints", "brake": "braking", "delay": "delayDeparture",
-                               "orders": "maximumPriorityOrders"}
+                               "orders": "maximumPriorityOrders", "strategy": "algorithm", "priority": "algorithm", "cbs": "cbsSettings",
+                               "nodes": "maximumNodes", "expansions": "maximumExpansions", "bytes": "maximumBytes", "memory": "memoryBudget"}
                 native_setters = set(re.findall(native + r"\s*&\s*(\w+)\s*\(", settings))
                 if native_setters != setters:
                     failures.append(f"{setup} C++/Java setters differ")
@@ -351,6 +367,7 @@ def _audit(source) -> dict:
                 setters -= {"allowedSemantics"}  # Enum convenience writes the same raw mask.
             if setup == "DrivenSetup":
                 setters.discard("parking")  # No-argument alias for parkingEnabled(true).
+                setters = {"actionPrediction" if name == "actions" else name for name in setters}
             if java_fields != setters:
                 failures.append(f"{setup} setters differ from {record}: {sorted(java_fields ^ setters)}")
             if package == "models":
@@ -358,6 +375,8 @@ def _audit(source) -> dict:
                 native_setters = set(re.findall(r"\b" + setup + r"\s*&\s*(\w+)\s*\(", native_setup))
                 if setup == "DrivenSetup":
                     native_setters.discard("parking")
+                    native_setters = {"actionPrediction" if name == "actions" else name
+                                      for name in native_setters}
                 if native_setters != java_fields:
                     failures.append(f"{setup} C++/Java setters differ: {sorted(native_setters ^ java_fields)}")
             if native == "NavigationReplanSettings":

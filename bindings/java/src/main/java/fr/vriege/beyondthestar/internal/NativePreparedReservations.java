@@ -22,19 +22,50 @@ public final class NativePreparedReservations {
             Reservations owner,
             List<PreparedReservation> input,
             ReservationRecoveryConfig config) {
+        return admit(functions, owner, input, config, false);
+    }
+
+    public static ReservationRecovery previewCbs(
+            NativeFunctions functions,
+            Reservations owner,
+            List<PreparedReservation> input,
+            ReservationRecoveryConfig config) {
+        return admit(functions, owner, input, config, true);
+    }
+
+    private static ReservationRecovery admit(
+            NativeFunctions functions,
+            Reservations owner,
+            List<PreparedReservation> input,
+            ReservationRecoveryConfig config,
+            boolean preview) {
         var forecasts = List.copyOf(input);
         return NativeResource.borrowAll(functions, List.of(owner), handles -> {
             try (var arena = Arena.ofConfined()) {
                 var agents = write(arena, owner, forecasts, config);
                 int count = forecasts.size();
                 var buffers = NativeReservationRecovery.allocate(arena, count, config);
-                functions.reservationsPublishPrepared(
-                        handles.getFirst(),
-                        agents,
-                        count,
-                        buffers.settings(),
-                        NativeReservationRecovery.descriptor(arena, buffers, count));
-                return NativeReservationRecovery.read(buffers, count);
+                return NativeReservationCbs.borrow(
+                        functions,
+                        config,
+                        () -> {
+                            if (preview)
+                                functions.reservationsPreviewCbs(
+                                        handles.getFirst(),
+                                        agents,
+                                        count,
+                                        buffers.settings(),
+                                        NativeReservationRecovery.descriptor(arena, buffers, count));
+                            else
+                                functions.reservationsPublishPrepared(
+                                        handles.getFirst(),
+                                        agents,
+                                        count,
+                                        buffers.settings(),
+                                        NativeReservationRecovery.descriptor(arena, buffers, count));
+                            return NativeReservationRecovery.read(buffers, count);
+                        },
+                        buffers);
             }
         });
     }

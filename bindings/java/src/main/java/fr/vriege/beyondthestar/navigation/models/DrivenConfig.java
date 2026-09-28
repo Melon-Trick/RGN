@@ -10,13 +10,29 @@ import java.util.function.Consumer;
  * @param parkingEnabled host parking capability
  * @param parkingSpeed linear settling threshold
  * @param parkingAngularSpeed angular settling threshold
+ * @param actionPrediction pure full-body action predictor, or null
  */
 public record DrivenConfig(
         MotionDriverConfig driver,
         MotionEnvironment environment,
         boolean parkingEnabled,
         float parkingSpeed,
-        float parkingAngularSpeed) {
+        float parkingAngularSpeed,
+        DrivenActionPredictor actionPrediction) {
+    /** Retains the continuous-only configuration constructor.
+     * @param driver actuator fitting
+     * @param environment forces and medium
+     * @param parkingEnabled explicit holding capability
+     * @param parkingSpeed linear settling threshold
+     * @param parkingAngularSpeed angular settling threshold */
+    public DrivenConfig(
+            MotionDriverConfig driver,
+            MotionEnvironment environment,
+            boolean parkingEnabled,
+            float parkingSpeed,
+            float parkingAngularSpeed) {
+        this(driver, environment, parkingEnabled, parkingSpeed, parkingAngularSpeed, null);
+    }
     /** Validates parking thresholds and required configuration values. */
     public DrivenConfig {
         Objects.requireNonNull(driver);

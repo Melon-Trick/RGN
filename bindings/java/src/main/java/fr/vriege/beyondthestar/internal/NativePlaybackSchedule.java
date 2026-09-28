@@ -1,8 +1,6 @@
 package fr.vriege.beyondthestar.internal;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
-import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
-import static java.lang.foreign.ValueLayout.JAVA_INT;
 
 import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
@@ -12,9 +10,7 @@ import fr.vriege.beyondthestar.navigation.engine.actions.ActionPredictionContext
 import fr.vriege.beyondthestar.navigation.engine.actions.ActionPredictor;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import java.lang.foreign.Arena;
-import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.MemorySegment;
-import java.lang.invoke.MethodHandles;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,19 +18,18 @@ import java.util.List;
 public final class NativePlaybackSchedule {
     private NativePlaybackSchedule() {}
 
-    private record Callback(NativeFunctions functions, ActionPredictor predictor) {}
-
-    private static final MemorySegment PREDICT = NativeCallbackOwner.stub(
-            MethodHandles.lookup(),
-            "predict",
-            int.class,
-            FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS, ADDRESS),
-            MemorySegment.class,
-            MemorySegment.class,
-            MemorySegment.class,
-            float.class,
-            MemorySegment.class,
-            MemorySegment.class);
+    private record Callback(NativeFunctions functions, ActionPredictor predictor)
+            implements NativeActionPrediction.Callback {
+        @Override
+        @SuppressWarnings("restricted")
+        public int predict(ActionPredictionContext context, MemorySegment observed, float dt, MemorySegment proposed) {
+            var result = predictor.predict(
+                    context, NativeMotionSchedules.readState(observed.reinterpret(NativeAbi.Size.MOVEMENT_STATE)), dt);
+            if (result == null) return -1;
+            NativeMemory.writeMovementState(proposed.reinterpret(NativeAbi.Size.MOVEMENT_STATE), result.state());
+            return result.complete() ? 1 : 0;
+        }
+    }
 
     public static MotionSchedule preview(
             NativeFunctions functions,
@@ -51,7 +46,7 @@ public final class NativePlaybackSchedule {
                                 playback,
                                 observed,
                                 settings,
-                                predictor == null ? MemorySegment.NULL : PREDICT,
+                                predictor == null ? MemorySegment.NULL : NativeActionPrediction.STUB,
                                 owner.token(),
                                 points,
                                 capacity,
@@ -75,28 +70,34 @@ public final class NativePlaybackSchedule {
         return withPredictors(functions, predictors, (arena, callbacks, contexts) -> {
             var buffers = NativeReservationRecovery.allocate(arena, predictors.size(), config);
             var output = NativeReservationRecovery.descriptor(arena, buffers, predictors.size());
-            if (replan)
-                functions.engineReplanPlayback(
-                        engine,
-                        table,
-                        observations,
-                        predictors.size(),
-                        callbacks,
-                        contexts,
-                        goals,
-                        buffers.settings(),
-                        output);
-            else
-                functions.engineRecoverPlayback(
-                        engine,
-                        table,
-                        observations,
-                        predictors.size(),
-                        callbacks,
-                        contexts,
-                        buffers.settings(),
-                        output);
-            return NativeReservationRecovery.read(buffers, predictors.size());
+            return NativeReservationCbs.borrow(
+                    functions,
+                    config,
+                    () -> {
+                        if (replan)
+                            functions.engineReplanPlayback(
+                                    engine,
+                                    table,
+                                    observations,
+                                    predictors.size(),
+                                    callbacks,
+                                    contexts,
+                                    goals,
+                                    buffers.settings(),
+                                    output);
+                        else
+                            functions.engineRecoverPlayback(
+                                    engine,
+                                    table,
+                                    observations,
+                                    predictors.size(),
+                                    callbacks,
+                                    contexts,
+                                    buffers.settings(),
+                                    output);
+                        return NativeReservationRecovery.read(buffers, predictors.size());
+                    },
+                    buffers);
         });
     }
 
@@ -114,7 +115,7 @@ public final class NativePlaybackSchedule {
                 var predictor = predictors.get(i);
                 var owner = new NativeCallbackOwner(predictor == null ? null : new Callback(functions, predictor));
                 owners.add(owner);
-                callbacks.setAtIndex(ADDRESS, i, predictor == null ? MemorySegment.NULL : PREDICT);
+                callbacks.setAtIndex(ADDRESS, i, predictor == null ? MemorySegment.NULL : NativeActionPrediction.STUB);
                 contexts.setAtIndex(ADDRESS, i, owner.token());
             }
             return NativeCallbackOwner.invokeChecked(() -> {
@@ -128,33 +129,6 @@ public final class NativePlaybackSchedule {
             });
         } finally {
             for (var owner : owners) owner.close();
-        }
-    }
-
-    @SuppressWarnings("restricted")
-    private static int predict(
-            MemorySegment token,
-            MemorySegment action,
-            MemorySegment observed,
-            float dt,
-            MemorySegment proposed,
-            MemorySegment complete) {
-        try (var arena = Arena.ofConfined()) {
-            var callback = NativeCallbackOwner.callback(token, Callback.class);
-            var context = NativeActionCodec.readBorrowedCapture(
-                            callback.functions(), action, arena, ActionPredictionContext::new)
-                    .orElseThrow();
-            var prediction = callback.predictor()
-                    .predict(
-                            context,
-                            NativeMotionSchedules.readState(observed.reinterpret(NativeAbi.Size.MOVEMENT_STATE)),
-                            dt);
-            if (prediction == null) return 1;
-            NativeMemory.writeMovementState(proposed.reinterpret(NativeAbi.Size.MOVEMENT_STATE), prediction.state());
-            complete.reinterpret(Integer.BYTES).set(JAVA_INT, 0, prediction.complete() ? 1 : 0);
-            return 0;
-        } catch (Throwable error) {
-            return NativeCallbackOwner.failed(token, error);
         }
     }
 }

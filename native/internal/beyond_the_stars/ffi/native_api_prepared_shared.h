@@ -1,6 +1,10 @@
 #pragma once
+#include <beyond_the_stars/ffi/native_api_coordination_internal.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/ffi/native_api_reservation_shared.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+
+#include <utility>
+#include <vector>
 namespace beyond_the_stars::ffi_detail {
 inline BtsNavigationStatus
 decodePreparedReservation(const BtsReservations& table,
@@ -33,5 +37,34 @@ decodePreparedReservation(const BtsReservations& table,
     }
     total += prepared.schedule.points.size();
     return BTS_NAVIGATION_SUCCESS;
+}
+
+/// One validation/decoding/output boundary for prepared-group preview and publication.
+template <class Operation>
+BtsNavigationStatus withPreparedReservations(const BtsReservations* table,
+                                             const BtsPreparedReservation* agents,
+                                             uint64_t count,
+                                             const BtsReservationRecoverySettings* settings,
+                                             BtsReservationRecoveryBuffer* output,
+                                             Operation&& operation) {
+    const auto config = recoverySettings(settings);
+    if (!table || !table->value || !agents || !count || !config || count > config->maximumAgents)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid prepared group");
+    const auto storage = recoveryBufferStatus(output, count, config->maximumPoints);
+    if (storage != BTS_NAVIGATION_SUCCESS)
+        return storage;
+    return protect([&]() -> BtsNavigationStatus {
+        std::vector<NavigationPreparedReservation> group(static_cast<std::size_t>(count));
+        std::size_t total{};
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto status =
+                decodePreparedReservation(*table, agents[i], *config, total, group[i]);
+            if (status != BTS_NAVIGATION_SUCCESS)
+                return status;
+        }
+        const auto result = operation(*table->value, std::move(group), *config);
+        copyRecovery(result, *output);
+        return BTS_NAVIGATION_SUCCESS;
+    });
 }
 } // namespace beyond_the_stars::ffi_detail

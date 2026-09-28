@@ -20,6 +20,7 @@ import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
 import fr.vriege.beyondthestar.internal.NativeLibraryLoader;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeMovingFormation;
 import fr.vriege.beyondthestar.internal.NativePathData;
 import fr.vriege.beyondthestar.internal.NativeProvider;
 import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
@@ -55,6 +56,10 @@ import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.models.MotionModels;
 import fr.vriege.beyondthestar.navigation.movement.MovementController;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovingFormationAgent;
+import fr.vriege.beyondthestar.navigation.movement.MovingFormationConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovingFormationResult;
+import fr.vriege.beyondthestar.navigation.movement.MovingFormationSetup;
 import fr.vriege.beyondthestar.navigation.planners.NavigationPlanners;
 import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
 import fr.vriege.beyondthestar.navigation.providers.ProviderSetup;
@@ -123,6 +128,27 @@ import java.util.function.Function;
  * @see #loadDefault()
  */
 public final class BeyondTheStars {
+    /** Builds synchronized native physical trajectories without publishing reservations.
+     * @param agents individual body/support/capability observations
+     * @param guide continuous action-free guide frames
+     * @param config layout, timing and terrain measurement policy
+     * @return complete physical result or explicit refusal */
+    public MovingFormationResult movingFormation(
+            List<MovingFormationAgent> agents, List<NavigationTransform> guide, MovingFormationConfig config) {
+        return NativeMovingFormation.build(nativeFunctions, agents, guide, config, null, 0);
+    }
+    /** Builds a group using shared chained configuration.
+     * @param agents individual observations
+     * @param guide guide frames
+     * @param configure configuration
+     * @return physical result */
+    public MovingFormationResult movingFormation(
+            List<MovingFormationAgent> agents,
+            List<NavigationTransform> guide,
+            Consumer<MovingFormationSetup> configure) {
+        return movingFormation(agents, guide, MovingFormationConfig.configure(configure));
+    }
+
     /** Generates native target geometry before querying per-agent terrain costs.
      * @param count number of targets
      * @param radius largest reserved body radius

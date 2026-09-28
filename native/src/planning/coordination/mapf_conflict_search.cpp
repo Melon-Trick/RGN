@@ -1,18 +1,16 @@
+#include <beyond_the_stars/planning/coordination/cbs_frontier.h>
 #include <beyond_the_stars/planning/coordination/mapf_solver.h>
+#include <beyond_the_stars/planning/coordination/navigation_mapf.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
-#include <queue>
-#include <set>
 #include <utility>
 #include <vector>
-
-#include "beyond_the_stars/planning/coordination/navigation_mapf.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
 
 namespace beyond_the_stars::mapf_detail {
 NavigationMapfResult Solver::run(const NavigationConnectivityGraph& graph) {
@@ -25,21 +23,19 @@ NavigationMapfResult Solver::run(const NavigationConnectivityGraph& graph) {
             throw Failure(PathStatus::noPath);
         root->cost += root->plans[a]->arrival;
     }
-    std::priority_queue<std::shared_ptr<TreeNode>,
-                        std::vector<std::shared_ptr<TreeNode>>,
-                        TreeGreater>
-        open;
+    coordination_detail::CbsFrontier<std::shared_ptr<TreeNode>,
+                                     std::vector<Constraint>,
+                                     TreeGreater,
+                                     ConstraintSetLess>
+        open(settings.maximumHighLevelNodes, info.highLevelNodes);
     root->collisions = conflicts(*root).count;
     open.push(std::move(root));
     // Constraint order does not change admissible schedules. Retain canonical
     // sets, including exhausted branches, so each is admitted at most once.
-    std::set<std::vector<Constraint>, ConstraintSetLess> seen;
-    seen.emplace();
-    info.highLevelNodes = 1;
+    open.admit({});
     while (!open.empty()) {
         check();
-        auto current = open.top();
-        open.pop();
+        auto current = open.pop();
         const auto collisions = conflicts(*current);
         const auto& collision = collisions.first;
         if (!collision) {
@@ -75,12 +71,10 @@ NavigationMapfResult Solver::run(const NavigationConnectivityGraph& graph) {
         }
         ++info.conflicts;
         if (agents.size() == 2 && info.conflicts == pairMergeConflicts) {
-            if (info.highLevelNodes >= settings.maximumHighLevelNodes)
-                throw Failure(PathStatus::budgetExceeded);
-            ++info.highLevelNodes;
+            open.charge();
             // Retire the tree before admitting the merged search. Expansion counters
             // are cumulative; the joint state table uses the same low-level quota.
-            open = {};
+            open.clearOpen();
             current.reset();
             auto merged = pairSearch();
             if (!merged)
@@ -109,13 +103,10 @@ NavigationMapfResult Solver::run(const NavigationConnectivityGraph& graph) {
             constraints.insert(
                 std::lower_bound(constraints.begin(), constraints.end(), extra, ConstraintLess{}),
                 extra);
-            if (seen.contains(constraints))
+            if (!open.admit(constraints))
                 continue;
-            if (info.highLevelNodes >= settings.maximumHighLevelNodes)
-                throw Failure(PathStatus::budgetExceeded);
-            seen.insert(constraints);
             auto child = std::make_shared<TreeNode>(*current);
-            child->serial = info.highLevelNodes++;
+            child->serial = info.highLevelNodes - 1;
             child->constraints = std::move(constraints);
             bool feasible = true;
             for (std::size_t a = 0; a < agents.size(); ++a) {
@@ -143,7 +134,7 @@ NavigationMapfResult Solver::run(const NavigationConnectivityGraph& graph) {
                 // unchanged. Strictly decreasing conflict count prevents bypass cycles.
                 // The trial still consumes work/node budgets; its constraint set was not
                 // explored and must remain available to a later genuine split.
-                seen.erase(child->constraints);
+                open.forget(child->constraints);
                 current->plans = std::move(child->plans);
                 current->collisions = child->collisions;
                 open.push(std::move(current));

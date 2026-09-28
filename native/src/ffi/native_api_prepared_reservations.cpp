@@ -18,25 +18,10 @@ bts_reservations_publish_prepared(BtsReservations* table,
                                   uint64_t count,
                                   const BtsReservationRecoverySettings* settings,
                                   BtsReservationRecoveryBuffer* output) {
-    const auto config = recoverySettings(settings);
-    if (!table || !table->value || !agents || !count || !config || count > config->maximumAgents)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid prepared group");
-    const auto storage = recoveryBufferStatus(output, count, config->maximumPoints);
-    if (storage != BTS_NAVIGATION_SUCCESS)
-        return storage;
-    return protect([&]() -> BtsNavigationStatus {
-        std::vector<NavigationPreparedReservation> group(static_cast<std::size_t>(count));
-        std::size_t total{};
-        for (std::size_t i = 0; i < count; ++i) {
-            const auto status =
-                decodePreparedReservation(*table, agents[i], *config, total, group[i]);
-            if (status != BTS_NAVIGATION_SUCCESS)
-                return status;
-        }
-        const auto result = publishMotionReservations(*table->value, std::move(group), *config);
-        copyRecovery(result, *output);
-        return BTS_NAVIGATION_SUCCESS;
-    });
+    return withPreparedReservations(
+        table, agents, count, settings, output, [](auto& table, auto group, const auto& config) {
+            return publishMotionReservations(table, std::move(group), config);
+        });
 }
 
 BtsNavigationStatus BTS_NATIVE_CALL

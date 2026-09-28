@@ -6,8 +6,145 @@ public final class NavigationDefaults {
 
     private NavigationDefaults() {}
 
+    public static final class Runtime {
+        private Runtime() {}
+
+        public static final class ReservationCbs {
+            public static final long MAXIMUM_NODES = 4_096L;
+            public static final long MAXIMUM_EXPANSIONS = 1_000_000L;
+            public static final long MAXIMUM_BYTES = 67_108_864L;
+
+            private ReservationCbs() {}
+        }
+
+        public static final class ReservationRecovery {
+            public static final int ALGORITHM = 0;
+            public static final long MAXIMUM_PRIORITY_ORDERS = 1L;
+            public static final boolean DELAY_DEPARTURE = false;
+            public static final float TRACKING_MARGIN = 0.05F;
+            public static final long MAXIMUM_AGENTS = 64L;
+            public static final long MAXIMUM_POINTS = 65_536L;
+
+            private ReservationRecovery() {}
+        }
+
+        public static final class Traffic {
+            public static final boolean ENABLED = false;
+            public static final double INTERVAL_SECONDS = 2.0;
+            public static final double COOLDOWN_SECONDS = 5.0;
+            public static final double MINIMUM_GAIN_SECONDS = 0.5;
+            public static final double MINIMUM_GAIN_RATIO = 0.1;
+            public static final float FORECAST_TIME_STEP = 0.05F;
+            public static final long MAXIMUM_FORECAST_STEPS = 4_096L;
+
+            private Traffic() {}
+        }
+
+        public static final class Residency {
+            public static final float PREDICTION_SECONDS = 0.0F;
+            public static final float RETENTION_DISTANCE = 0.0F;
+            public static final float REBUILD_COST_WEIGHT = 0.0F;
+            public static final boolean EVICT_UNDER_PRESSURE = false;
+
+            private Residency() {}
+        }
+
+        public static final class Navigator {
+            public static final float MAXIMUM_INTER_VOLUME_GAP = 0.0F;
+            public static final float ARRIVAL_DISTANCE = 0.25F;
+            public static final float TRACKED_TARGET_REPATH_DISTANCE = 1.0F;
+            public static final float REPLAN_CHECK_INTERVAL = 0.25F;
+            public static final long MAXIMUM_REPLANS = 32L;
+            public static final int QUERY_PRIORITY = 0;
+            public static final long MAXIMUM_QUERY_RUNTIME = 50L;
+
+            private Navigator() {}
+        }
+
+        public static final class MotionSchedule {
+            public static final boolean BRAKING = false;
+            public static final float TIME_STEP = 0.016666667F;
+            public static final long MAXIMUM_STEPS = 16_384L;
+            public static final double GOAL_HOLD_SECONDS = 1.0;
+
+            private MotionSchedule() {}
+        }
+
+        public static final class Agent {
+            public static final float HEIGHT = 1.8F;
+            public static final float MAXIMUM_SPEED = 2.0F;
+            public static final float MAXIMUM_ACCELERATION = 8.0F;
+            public static final float MAXIMUM_DECELERATION = 12.0F;
+            public static final float MAXIMUM_JERK = 64.0F;
+            public static final float MAXIMUM_TURN_RATE_RADIANS = 3.14159274F;
+
+            private Agent() {}
+        }
+
+        public static final class Controller {
+            public static final long MAXIMUM_PREDICTION_STEPS = 32L;
+            public static final float WAYPOINT_TOLERANCE = 0.25F;
+            public static final float LOOK_AHEAD_DISTANCE = 2.0F;
+            public static final float SLOWDOWN_DISTANCE = 2.0F;
+            public static final float MINIMUM_PROGRESS_DISTANCE = 0.1F;
+            public static final float STALL_TIMEOUT_SECONDS = 1.25F;
+            public static final float MAXIMUM_PROGRESS_SAMPLE_SECONDS = 0.25F;
+
+            private Controller() {}
+        }
+
+        public static final class Action {
+            public static final float TIMEOUT_SECONDS = 10.0F;
+
+            private Action() {}
+        }
+
+        public static final class Scheduler {
+            public static final long WORKER_COUNT = 2L;
+            public static final long MAXIMUM_QUEUED_QUERIES = 1_024L;
+
+            private Scheduler() {}
+        }
+
+        public static final class Engine {
+            public static final long MAXIMUM_DIAGNOSTIC_RECORDS = 4_096L;
+            public static final long MAXIMUM_CACHED_PATHS = 256L;
+            public static final long MAXIMUM_CACHED_PATH_BYTES = 8_388_608L;
+            public static final long MAXIMUM_RETAINED_BYTES = 536_870_912L;
+            public static final int LOCAL_REBUILD_PRIORITY = 100;
+            public static final int NEAR_AGENT_PRIORITY_BOOST = 100;
+            public static final float NEAR_AGENT_DISTANCE = 32.0F;
+            public static final float STATIONARY_OBSTACLE_SPEED = 0.05F;
+            public static final float STATIONARY_OBSTACLE_SECONDS = 0.75F;
+            public static final float TEMPORARY_OBSTACLE_PADDING = 0.05F;
+
+            private Engine() {}
+        }
+
+        public static final class Transition {
+            public static final float MAXIMUM_GAP = 0.0F;
+            public static final float ENDPOINT_INSET = 0.05F;
+            public static final float COST_PER_UNIT = 1.0F;
+            public static final long MAXIMUM_PROVIDER_PAIRS = 4_096L;
+            public static final long MAXIMUM_GENERATED_TRANSITIONS = 4_096L;
+
+            private Transition() {}
+        }
+    }
+
     public static final class Motion {
         private Motion() {}
+
+        public static final class MovingFormation {
+            public static final int MODE = 1;
+            public static final float MAXIMUM_PROBE_DISTANCE = 16.0F;
+            public static final float PROBE_RESOLUTION = 0.05F;
+            public static final float LOOK_AHEAD_DISTANCE = 4.0F;
+            public static final long MAXIMUM_FRAMES = 1_024L;
+            public static final long MAXIMUM_CHECKS = 1_000_000L;
+
+            private MovingFormation() {}
+        }
 
         public static final class Driven {
             public static final boolean PARKING_ENABLED = false;
@@ -78,123 +215,6 @@ public final class NavigationDefaults {
             public static final float GRAVITY_Z = -9.80665F;
 
             private Environment() {}
-        }
-    }
-
-    public static final class Runtime {
-        private Runtime() {}
-
-        public static final class Traffic {
-            public static final boolean ENABLED = false;
-            public static final double INTERVAL_SECONDS = 2.0;
-            public static final double COOLDOWN_SECONDS = 5.0;
-            public static final double MINIMUM_GAIN_SECONDS = 0.5;
-            public static final double MINIMUM_GAIN_RATIO = 0.1;
-            public static final float FORECAST_TIME_STEP = 0.05F;
-            public static final long MAXIMUM_FORECAST_STEPS = 4_096L;
-
-            private Traffic() {}
-        }
-
-        public static final class Residency {
-            public static final float PREDICTION_SECONDS = 0.0F;
-            public static final float RETENTION_DISTANCE = 0.0F;
-            public static final float REBUILD_COST_WEIGHT = 0.0F;
-            public static final boolean EVICT_UNDER_PRESSURE = false;
-
-            private Residency() {}
-        }
-
-        public static final class Navigator {
-            public static final float MAXIMUM_INTER_VOLUME_GAP = 0.0F;
-            public static final float ARRIVAL_DISTANCE = 0.25F;
-            public static final float TRACKED_TARGET_REPATH_DISTANCE = 1.0F;
-            public static final float REPLAN_CHECK_INTERVAL = 0.25F;
-            public static final long MAXIMUM_REPLANS = 32L;
-            public static final int QUERY_PRIORITY = 0;
-            public static final long MAXIMUM_QUERY_RUNTIME = 50L;
-
-            private Navigator() {}
-        }
-
-        public static final class MotionSchedule {
-            public static final boolean BRAKING = false;
-            public static final float TIME_STEP = 0.016666667F;
-            public static final long MAXIMUM_STEPS = 16_384L;
-            public static final double GOAL_HOLD_SECONDS = 1.0;
-
-            private MotionSchedule() {}
-        }
-
-        public static final class ReservationRecovery {
-            public static final long MAXIMUM_PRIORITY_ORDERS = 1L;
-            public static final boolean DELAY_DEPARTURE = false;
-            public static final float TRACKING_MARGIN = 0.05F;
-            public static final long MAXIMUM_AGENTS = 64L;
-            public static final long MAXIMUM_POINTS = 65_536L;
-
-            private ReservationRecovery() {}
-        }
-
-        public static final class Agent {
-            public static final float HEIGHT = 1.8F;
-            public static final float MAXIMUM_SPEED = 2.0F;
-            public static final float MAXIMUM_ACCELERATION = 8.0F;
-            public static final float MAXIMUM_DECELERATION = 12.0F;
-            public static final float MAXIMUM_JERK = 64.0F;
-            public static final float MAXIMUM_TURN_RATE_RADIANS = 3.14159274F;
-
-            private Agent() {}
-        }
-
-        public static final class Controller {
-            public static final long MAXIMUM_PREDICTION_STEPS = 32L;
-            public static final float WAYPOINT_TOLERANCE = 0.25F;
-            public static final float LOOK_AHEAD_DISTANCE = 2.0F;
-            public static final float SLOWDOWN_DISTANCE = 2.0F;
-            public static final float MINIMUM_PROGRESS_DISTANCE = 0.1F;
-            public static final float STALL_TIMEOUT_SECONDS = 1.25F;
-            public static final float MAXIMUM_PROGRESS_SAMPLE_SECONDS = 0.25F;
-
-            private Controller() {}
-        }
-
-        public static final class Action {
-            public static final float TIMEOUT_SECONDS = 10.0F;
-
-            private Action() {}
-        }
-
-        public static final class Scheduler {
-            public static final long WORKER_COUNT = 2L;
-            public static final long MAXIMUM_QUEUED_QUERIES = 1_024L;
-
-            private Scheduler() {}
-        }
-
-        public static final class Engine {
-            public static final long MAXIMUM_DIAGNOSTIC_RECORDS = 4_096L;
-            public static final long MAXIMUM_CACHED_PATHS = 256L;
-            public static final long MAXIMUM_CACHED_PATH_BYTES = 8_388_608L;
-            public static final long MAXIMUM_RETAINED_BYTES = 536_870_912L;
-            public static final int LOCAL_REBUILD_PRIORITY = 100;
-            public static final int NEAR_AGENT_PRIORITY_BOOST = 100;
-            public static final float NEAR_AGENT_DISTANCE = 32.0F;
-            public static final float STATIONARY_OBSTACLE_SPEED = 0.05F;
-            public static final float STATIONARY_OBSTACLE_SECONDS = 0.75F;
-            public static final float TEMPORARY_OBSTACLE_PADDING = 0.05F;
-
-            private Engine() {}
-        }
-
-        public static final class Transition {
-            public static final float MAXIMUM_GAP = 0.0F;
-            public static final float ENDPOINT_INSET = 0.05F;
-            public static final float COST_PER_UNIT = 1.0F;
-            public static final long MAXIMUM_PROVIDER_PAIRS = 4_096L;
-            public static final long MAXIMUM_GENERATED_TRANSITIONS = 4_096L;
-
-            private Transition() {}
         }
     }
 

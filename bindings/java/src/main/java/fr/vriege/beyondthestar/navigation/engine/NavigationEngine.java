@@ -13,6 +13,7 @@ import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeActionCodec;
+import fr.vriege.beyondthestar.internal.NativeDrivenActions;
 import fr.vriege.beyondthestar.internal.NativeDrivenMotion;
 import fr.vriege.beyondthestar.internal.NativeFormationExecution;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
@@ -981,12 +982,13 @@ public final class NavigationEngine extends NativeResource {
                 || targets.size() > formation.maximumSlots())
             throw new IllegalArgumentException("invalid formation group or target count");
         return withRecoveryGroup(table, group, (engine, source) -> {
-            try (var arena = Arena.ofConfined()) {
+            try (var actions = new NativeDrivenActions(nativeFunctions());
+                    var arena = Arena.ofShared()) {
                 return NativeFormationExecution.navigate(
                         nativeFunctions(),
                         engine,
                         source,
-                        recoveryObservations(arena, group, true),
+                        recoveryObservations(arena, actions, group, true),
                         group.size(),
                         frame,
                         formation,
@@ -1045,12 +1047,13 @@ public final class NavigationEngine extends NativeResource {
         if (group.isEmpty() || group.size() > recovery.maximumAgents())
             throw new IllegalArgumentException("invalid traffic group size");
         return withRecoveryGroup(table, group, (engine, source) -> {
-            try (var arena = Arena.ofConfined()) {
+            try (var actions = new NativeDrivenActions(nativeFunctions());
+                    var arena = Arena.ofShared()) {
                 return NativeReservedTraffic.reconsider(
                         nativeFunctions(),
                         engine,
                         source,
-                        recoveryObservations(arena, group, true),
+                        recoveryObservations(arena, actions, group, true),
                         group.size(),
                         traffic,
                         recovery,
@@ -1090,7 +1093,7 @@ public final class NavigationEngine extends NativeResource {
     }
 
     private NativeReservationRecovery.Observations recoveryObservations(
-            Arena arena, List<NavigationReservationObservation> group, boolean playback) {
+            Arena arena, NativeDrivenActions actions, List<NavigationReservationObservation> group, boolean playback) {
         boolean models = playback || group.stream().anyMatch(item -> item.model() != null);
         long stride =
                 models ? NativeAbi.ReservationModelObservation.SIZE : NativeAbi.ReservationRecoveryObservation.SIZE;
@@ -1105,6 +1108,7 @@ public final class NavigationEngine extends NativeResource {
                                 nativeFunctions(),
                                 model -> NativeDrivenMotion.input(
                                         arena,
+                                        actions,
                                         MemorySegment.NULL,
                                         model,
                                         observation.config(),
@@ -1135,8 +1139,9 @@ public final class NavigationEngine extends NativeResource {
             throw new IllegalArgumentException("one destination is required per observation");
         boolean playback = group.stream().anyMatch(item -> item.actionPrediction() != null);
         return withRecoveryGroup(table, group, (engine, source) -> {
-            try (var arena = Arena.ofConfined()) {
-                var input = recoveryObservations(arena, group, playback);
+            try (var actions = new NativeDrivenActions(nativeFunctions());
+                    var arena = Arena.ofShared()) {
+                var input = recoveryObservations(arena, actions, group, playback);
                 var goals = MemorySegment.NULL;
                 if (!destinations.isEmpty()) {
                     goals = arena.allocate(
@@ -1185,14 +1190,16 @@ public final class NavigationEngine extends NativeResource {
     NavigationDrivenFrame drive(
             int index, int generation, MotionModel model, DrivenState state, float dt, DrivenConfig config) {
         return NativeResource.borrowAll(nativeFunctions(), List.of(this, model), handles -> {
-            try (var arena = Arena.ofConfined()) {
+            try (var actions = new NativeDrivenActions(nativeFunctions());
+                    var arena = Arena.ofShared()) {
                 var frame = NativeMemory.structure(arena, NativeMemory.ENGINE_FRAME_SIZE);
                 var movement = NativeMemory.structure(arena, NativeAbi.DrivenMovement.SIZE);
                 nativeFunctions()
                         .engineDrivenStep(
                                 handles.get(0),
                                 writeHandle(arena, index, generation),
-                                NativeDrivenMotion.input(arena, MemorySegment.NULL, handles.get(1), config, state),
+                                NativeDrivenMotion.input(
+                                        arena, actions, MemorySegment.NULL, handles.get(1), config, state),
                                 dt,
                                 frame,
                                 movement);
@@ -1210,7 +1217,8 @@ public final class NavigationEngine extends NativeResource {
             DrivenConfig config,
             MotionScheduleConfig schedule) {
         return NativeResource.borrowAll(nativeFunctions(), List.of(this, model), handles -> {
-            try (var arena = Arena.ofConfined()) {
+            try (var actions = new NativeDrivenActions(nativeFunctions());
+                    var arena = Arena.ofShared()) {
                 var settings = NativeMemory.structure(arena, NativeAbi.MotionScheduleSettings.SIZE);
                 NativeMotionSchedules.writeSettings(settings, schedule);
                 long capacity = Math.addExact(schedule.maximumSteps(), 2);
@@ -1220,7 +1228,8 @@ public final class NavigationEngine extends NativeResource {
                         .engineDrivenSchedule(
                                 handles.get(0),
                                 writeHandle(arena, index, generation),
-                                NativeDrivenMotion.input(arena, MemorySegment.NULL, handles.get(1), config, state),
+                                NativeDrivenMotion.input(
+                                        arena, actions, MemorySegment.NULL, handles.get(1), config, state),
                                 settings,
                                 points,
                                 capacity,

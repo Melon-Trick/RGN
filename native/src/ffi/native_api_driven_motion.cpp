@@ -12,18 +12,42 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <cmath>
+#include <cstddef>
 #include <optional>
 #include <vector>
 
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
 namespace beyond_the_stars::ffi_detail {
+namespace {
+std::optional<NavigationDrivenState> decodeDriven(const BtsDrivenState& state) {
+    if (!validStructure(&state, sizeof(state))
+        || !validStructure(&state.motion, sizeof(state.motion))
+        || !validStructure(&state.motion.state, sizeof(state.motion.state))
+        || !validStructure(&state.control, sizeof(state.control)) || state.motion.stalled > 1)
+        return {};
+    NavigationDrivenState result;
+    result.motion = {plugin_detail::convert(state.motion.state),
+                     convert(state.motion.linear_acceleration),
+                     convert(state.motion.angular_acceleration),
+                     state.motion.traction_usage,
+                     state.motion.rollover_risk,
+                     state.motion.stalled != 0};
+    result.control = plugin_detail::convert(state.control);
+    result.observedAcceleration = convert(state.observed_acceleration);
+    result.support = static_cast<NavigationSupportState>(state.support);
+    return result.valid() ? std::optional{result} : std::nullopt;
+}
+} // namespace
+
 std::optional<NavigationDrivenForecast> drivenForecast(const BtsDrivenInput* input,
                                                        bool needsController) {
     if (!validStructure(input, sizeof(*input)) || !input->model || !input->model->value
         || (needsController && !input->controller)
         || (input->controller && !input->controller->value)
-        || !validStructure(input->settings, sizeof(*input->settings))
+        || !validStructure(input->settings, offsetof(BtsDrivenSettings, action_prediction))
+        || (input->settings->struct_size != offsetof(BtsDrivenSettings, action_prediction)
+            && input->settings->struct_size < sizeof(BtsDrivenSettings))
         || !validStructure(input->observed, sizeof(*input->observed)))
         return {};
     const auto& settings = *input->settings;
@@ -45,15 +69,29 @@ std::optional<NavigationDrivenForecast> drivenForecast(const BtsDrivenInput* inp
     result.settings.medium(plugin_detail::convert(settings.environment))
         .parking(settings.parking_enabled != 0)
         .parkingThresholds(settings.parking_speed, settings.parking_angular_speed);
-    result.observed.motion = {plugin_detail::convert(state.motion.state),
-                              convert(state.motion.linear_acceleration),
-                              convert(state.motion.angular_acceleration),
-                              state.motion.traction_usage,
-                              state.motion.rollover_risk,
-                              state.motion.stalled != 0};
-    result.observed.control = plugin_detail::convert(state.control);
-    result.observed.observedAcceleration = convert(state.observed_acceleration);
-    result.observed.support = static_cast<NavigationSupportState>(state.support);
+    const auto decoded = decodeDriven(state);
+    if (!decoded)
+        return {};
+    result.observed = *decoded;
+    if (settings.struct_size >= sizeof(BtsDrivenSettings) && settings.action_prediction) {
+        result.settings.actions([predict = settings.action_prediction,
+                                 context = settings.action_context](
+                                    const NavigationPendingAction& pending,
+                                    const NavigationDrivenState& observed,
+                                    float dt) -> std::optional<NavigationDrivenActionPrediction> {
+            const BtsNavigationAction request{pending};
+            const auto input = encodeDriven(observed);
+            auto output = encodeDriven(NavigationDrivenState{});
+            uint32_t complete{};
+            if (predict(context, &request, &input, dt, &output, &complete) != BTS_NAVIGATION_SUCCESS
+                || complete > 1)
+                return {};
+            const auto proposed = decodeDriven(output);
+            if (!proposed)
+                return {};
+            return NavigationDrivenActionPrediction{*proposed, complete != 0};
+        });
+    }
     if (!result.model->valid() || !result.settings.valid() || !result.observed.valid())
         return {};
     return result;

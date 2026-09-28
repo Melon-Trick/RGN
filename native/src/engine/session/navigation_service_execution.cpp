@@ -172,11 +172,6 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
                                                   float deltaTime) {
     return updateImpl(agent, state, deltaTime, nullptr);
 }
-NavigationServiceOutput NavigationService::drive(NavigationAgentHandle agent,
-                                                 const NavigationDrivenForecast& observed,
-                                                 float deltaTime) {
-    return updateImpl(agent, observed.observed.movementState(), deltaTime, &observed);
-}
 NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agent,
                                                       const MovementState& state,
                                                       float deltaTime,
@@ -194,13 +189,10 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
         return implementation_->output(agent, selected);
     }
 
-    if (dynamics
-        && (selected->observation.noLocomotion || selected->actionExecution
-            || (selected->plan
-                && (selected->plan->segmentCount() != 1 || selected->plan->departure(0))))) {
+    if (dynamics && (selected->observation.noLocomotion || selected->actionExecution)) {
         implementation_->fail(*selected,
                               PathStatus::invalidRequest,
-                              "physical model requires a continuous locomotion plan");
+                              "physical action routes require a full-state predictor");
         return implementation_->output(agent, selected);
     }
     std::optional<NavigationDrivenMovement> driven;
@@ -338,7 +330,7 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
                                    deltaTime);
         }
         movement = driven->movement;
-        if (selected->reservationExecution && driven->status != NavigationDrivenStatus::parked)
+        if (driven->status != NavigationDrivenStatus::parked)
             movement.reachedPathEnd = false;
         driven->movement = movement;
     } else if (selected->reservationExecution) {
@@ -382,6 +374,10 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
         movement.reachedPathEnd = false;
         return finish(std::move(movement));
     }
+    if (departure && selected->controller.isBraking()) {
+        movement.reachedPathEnd = false;
+        return finish(std::move(movement));
+    }
     selected->controller.clear();
     if (!departure) {
         selected->state = NavigationServiceState::succeeded;
@@ -399,7 +395,7 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
             implementation_->fail(
                 *selected, PathStatus::invalidRequest, "next provider segment is not executable");
         }
-        return finish();
+        return dynamics ? finish(std::move(movement)) : finish();
     }
 
     if (!selected->profile.supports(transition.action)) {
@@ -408,7 +404,8 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
                               "agent does not support the selected traversal action");
         return finish();
     }
-    if (selected->reservationExecution && !implementation_->actions.externallyDriven(transition)) {
+    if ((selected->reservationExecution || dynamics)
+        && !implementation_->actions.externallyDriven(transition)) {
         implementation_->fail(*selected,
                               PathStatus::invalidRequest,
                               "reserved actions require externally proposed movement");
@@ -429,7 +426,7 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
         return finish();
     }
     selected->state = NavigationServiceState::executingTransition;
-    return finish();
+    return dynamics ? finish(std::move(movement)) : finish();
 }
 
 } // namespace beyond_the_stars

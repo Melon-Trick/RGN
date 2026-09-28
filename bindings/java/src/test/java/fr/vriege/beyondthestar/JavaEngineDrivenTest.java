@@ -2,7 +2,9 @@ package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.NavigationTransform;
+import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.NavigationActions;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.coordination.CongestionScope;
 import fr.vriege.beyondthestar.navigation.coordination.FormationShape;
@@ -15,9 +17,14 @@ import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
 import fr.vriege.beyondthestar.navigation.engine.NavigationReservationObservation;
 import fr.vriege.beyondthestar.navigation.engine.TrafficConfig;
 import fr.vriege.beyondthestar.navigation.engine.TrafficDecision;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
+import fr.vriege.beyondthestar.navigation.models.DrivenActionPrediction;
+import fr.vriege.beyondthestar.navigation.models.DrivenActionPredictor;
 import fr.vriege.beyondthestar.navigation.models.DrivenConfig;
 import fr.vriege.beyondthestar.navigation.models.DrivenState;
 import fr.vriege.beyondthestar.navigation.models.MotionControl;
+import fr.vriege.beyondthestar.navigation.models.MotionEnvironment;
 import fr.vriege.beyondthestar.navigation.models.MotionState;
 import fr.vriege.beyondthestar.navigation.models.MotionStep;
 import fr.vriege.beyondthestar.navigation.movement.MovementSupport;
@@ -25,6 +32,7 @@ import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 final class JavaEngineDrivenTest {
     private JavaEngineDrivenTest() {}
@@ -33,8 +41,130 @@ final class JavaEngineDrivenTest {
         if (!value) throw new AssertionError(message);
     }
 
+    private static void composed(BeyondTheStars sdk, boolean reverse) {
+        var start = new Vec3(reverse ? 9 : 1, 2, 2);
+        var goal = new Vec3(reverse ? 1 : 9, 2, 2);
+        long identity = NavigationActions.identifier("test.java-driven-transfer");
+        var calls = new AtomicInteger();
+        DrivenActionPredictor predictor = (context, previous, dt) -> {
+            calls.incrementAndGet();
+            var old = previous.motion().state();
+            var next = new MotionState(
+                    context.traversal().landing(),
+                    old.forward(),
+                    old.up(),
+                    new Vec3(reverse ? -1 : 1, 0, 0),
+                    Vec3.ZERO,
+                    123,
+                    3);
+            return new DrivenActionPrediction(
+                    new DrivenState(
+                            new MotionStep(next, Vec3.ZERO, Vec3.ZERO, 0, 0, false),
+                            previous.control(),
+                            Vec3.ZERO,
+                            MovementSupport.SUPPORTED),
+                    true);
+        };
+        var environment = MotionEnvironment.defaults();
+        var config =
+                DrivenConfig.configure(c -> c.parking().environment(environment).actions(predictor));
+        var schedule =
+                MotionScheduleConfig.configure(c -> c.step(.03125f).steps(4096).hold(2));
+        var recovery = ReservationRecoveryConfig.configure(
+                c -> c.step(.03125f).steps(4096).points(10000).hold(2));
+        var state = new DrivenState(
+                new MotionStep(
+                        new MotionState(start, new Vec3(reverse ? -1 : 1, 0, 0), Vec3.UP, Vec3.ZERO, Vec3.ZERO, 0, 0),
+                        Vec3.ZERO,
+                        Vec3.ZERO,
+                        0,
+                        0,
+                        false),
+                MotionControl.defaults(),
+                Vec3.ZERO,
+                MovementSupport.SUPPORTED);
+        try (var engine = sdk.createNavigationEngine();
+                var agent = engine.agent(c -> c.flight()
+                        .actions(List.of(identity))
+                        .radius(.25f)
+                        .height(.5f)
+                        .speed(2));
+                var model = sdk.motionModels().groundVehicle();
+                var table = sdk.reservations(c -> c.maximumPoints(10000))) {
+            var left = engine.geometry()
+                    .volume(
+                            new TriangleMesh(new float[0]),
+                            new Bounds3(Vec3.ZERO, new Vec3(4, 4, 4)),
+                            v -> v.voxelSize(.5f));
+            var right = engine.geometry()
+                    .volume(
+                            new TriangleMesh(new float[0]),
+                            new Bounds3(new Vec3(6, 0, 0), new Vec3(10, 4, 4)),
+                            v -> v.voxelSize(.5f));
+            engine.connect(
+                    left,
+                    right,
+                    link -> link.at(new Vec3(3, 2, 2), new Vec3(7, 2, 2))
+                            .action(identity)
+                            .bidirectional(true));
+            engine.actions()
+                    .register(
+                            NavigationActionTarget.ACTION,
+                            identity,
+                            new NavigationActionPolicy(2, 10).withLandingSupport(true));
+            agent.navigate(start, goal);
+            var forecast = agent.drivenSchedule(model, state, config, schedule);
+            check(forecast.status() == PathResultStatus.SUCCESS && calls.get() > 0, "Java full-body forecast");
+            check(agent.pendingAction().isEmpty(), "full-body forecast isolates live action");
+            table.advance(1, 0);
+            agent.reservations(ReservationExecution.of(table, 1, 7).body(.25f, Vec3.ZERO));
+            var group = List.of(new NavigationReservationObservation(agent, model, state, config));
+            check(
+                    engine.recoverReservations(table, group, recovery).status() == PathResultStatus.SUCCESS,
+                    "full-body Java recovery");
+            var throwing = DrivenConfig.configure(
+                    c -> c.parking().environment(environment).actions((context, previous, dt) -> {
+                        throw new IllegalStateException("full-body-worker-error");
+                    }));
+            try {
+                engine.navigateFormation(
+                        table,
+                        List.of(new NavigationReservationObservation(agent, model, state, throwing)),
+                        NavigationTransform.at(Vec3.ZERO),
+                        c -> c.shape(FormationShape.CUSTOM),
+                        List.of(new FormationSlot(1, goal, 1)),
+                        c -> c.step(.03125f).steps(4096).points(10000).hold(2));
+                throw new AssertionError("full-body worker exception lost");
+            } catch (IllegalStateException expected) {
+                check(
+                        expected.getCause() != null
+                                && expected.getCause().getMessage().equals("full-body-worker-error"),
+                        "full-body worker cause retained");
+            }
+            check(
+                    engine.replanReservations(table, group, recovery).status() == PathResultStatus.SUCCESS,
+                    "failed callback does not poison next full-body call");
+            for (int tick = 0; tick < forecast.steps(); ++tick) {
+                table.advance(1, (double) tick * schedule.timeStep());
+                var frame = agent.drive(model, state, schedule.timeStep(), config);
+                check(frame.movement().movement().valid(), "Java composed frame");
+                state = frame.movement().next();
+                check(
+                        state.motion()
+                                .state()
+                                .position()
+                                .equals(forecast.points().get(tick + 1).position()),
+                        "Java composed exact replay");
+            }
+            check(agent.status().state() == NavigationEngineAgentState.SUCCEEDED, "Java composed arrival");
+            check(state.equals(forecast.terminal()), "Java composed complete terminal state");
+        }
+    }
+
     static void run() {
         var sdk = BeyondTheStars.loadDefault();
+        composed(sdk, false);
+        composed(sdk, true);
         var bounds = new Bounds3(new Vec3(-12, -12, -4), new Vec3(12, 12, 4));
         var origin = new Vec3(-4, 0, 0);
         var goal = new Vec3(4, 0, 0);

@@ -5,6 +5,8 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /** Bounded atomic recovery from observed poses, velocities and accelerations.
+ * @param algorithm native admission strategy
+ * @param cbsSettings native physical CBS limits
  * @param maximumPriorityOrders bounded priority permutations, one preserves input order
  * @param delayDeparture allow bounded departure waits for a group already at rest
  * @param braking true to brake instead of following the retained route
@@ -24,7 +26,42 @@ public record ReservationRecoveryConfig(
         long maximumPoints,
         boolean braking,
         boolean delayDeparture,
-        long maximumPriorityOrders) {
+        long maximumPriorityOrders,
+        ReservationAlgorithm algorithm,
+        ReservationCbsConfig cbsSettings) {
+    /** Preserves the original priority-search constructor.
+     * @param timeStep integration step
+     * @param trackingMargin tracking sphere margin
+     * @param maximumSteps prediction quota
+     * @param goalHoldSeconds goal hold
+     * @param maximumAgents agent quota
+     * @param maximumPoints point quota
+     * @param braking brake mode
+     * @param delayDeparture permit departure waits
+     * @param maximumPriorityOrders priority permutation quota */
+    public ReservationRecoveryConfig(
+            float timeStep,
+            float trackingMargin,
+            long maximumSteps,
+            double goalHoldSeconds,
+            long maximumAgents,
+            long maximumPoints,
+            boolean braking,
+            boolean delayDeparture,
+            long maximumPriorityOrders) {
+        this(
+                timeStep,
+                trackingMargin,
+                maximumSteps,
+                goalHoldSeconds,
+                maximumAgents,
+                maximumPoints,
+                braking,
+                delayDeparture,
+                maximumPriorityOrders,
+                ReservationAlgorithm.PRIORITY,
+                ReservationCbsConfig.defaults());
+    }
     /** Compatible configuration preserving input priority.
      * @param timeStep integration step
      * @param trackingMargin additional radius
@@ -90,6 +127,8 @@ public record ReservationRecoveryConfig(
     }
     /** Validates limits before allocating or mutating a native schedule. */
     public ReservationRecoveryConfig {
+        Objects.requireNonNull(algorithm);
+        Objects.requireNonNull(cbsSettings);
         if (!Float.isFinite(timeStep)
                 || timeStep <= 0
                 || !Float.isFinite(trackingMargin)

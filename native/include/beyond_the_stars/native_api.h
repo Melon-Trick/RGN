@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 114,
+    BTS_NATIVE_ABI_VERSION_MINOR = 115,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -240,8 +240,11 @@ typedef struct BtsMotionDriverResult {
 } BtsMotionDriverResult;
 static inline BtsMotionDriverResult
 bts_motion_driver_result_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
-    BtsMotionDriverResult result;
-    memset(&result, 0, sizeof(result));
+#ifdef __cplusplus
+    BtsMotionDriverResult result{};
+#else
+    BtsMotionDriverResult result = {0};
+#endif
     result.struct_size = sizeof(result);
     result.struct_version = BTS_NATIVE_STRUCT_VERSION_1;
     return result;
@@ -1896,7 +1899,8 @@ bts_movement_controller_update(BtsMovementController* controller,
                                BtsMovementCommand* output_command);
 BTS_NATIVE_API void BTS_NATIVE_CALL
 bts_movement_controller_clear(BtsMovementController* controller);
-/** Installs one continuous immutable plan, retaining its constraints independently of the handle. */
+/** Installs one continuous immutable plan, retaining its constraints independently of the handle.
+ */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_movement_controller_set_motion_plan(
     BtsMovementController* controller, const BtsMotionPlan* plan);
 /** Isolated continuous MotionPlan controller. NOT_READY if no supported retained plan exists.
@@ -4578,8 +4582,8 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_a
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_release(BtsReservations* value, uint64_t revision, uint64_t agent, uint32_t* status);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_check(BtsReservations* value, uint64_t revision, uint64_t agent, float radius, const BtsTimedPoint* points, uint64_t count, BtsReservationConflict* output);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_reserve_all(BtsReservations*, uint64_t revision, const BtsReservationRequest*, uint64_t count, BtsReservationConflict*);
-/** ABI 1.78. Sample a published schedule, or check the entire proposed linear step against its tube.
- * check_step uses reserved radius minus actual radius as tracking tolerance. A conflict with
+/** ABI 1.78. Sample a published schedule, or check the entire proposed linear step against its
+ * tube. check_step uses reserved radius minus actual radius as tracking tolerance. A conflict with
  * other_agent zero is a witnessed tracking violation, not an earliest inter-agent collision. */
 /** ABI 1.79. Retains a reservation table as an execution gate for one engine agent.
  * The table clock must be advanced before the frame. radius/offset describe a conservative
@@ -4624,8 +4628,8 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_c
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_reserve(BtsReservations* value, uint64_t revision, uint64_t agent, float radius, const BtsTimedPoint* points, uint64_t count, BtsReservationConflict* output);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_info(const BtsReservations* value, BtsReservationInfo* output);
 
-/** Atomically reserves a delayed route including its starting wait. Output capacity must be count+1.
- * A failed search preserves the old reservation and returns zero scheduled points. */
+/** Atomically reserves a delayed route including its starting wait. Output capacity must be
+ * count+1. A failed search preserves the old reservation and returns zero scheduled points. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_schedule(BtsReservations* value, uint64_t revision, uint64_t agent, float radius, const BtsTimedPoint* points, uint64_t count, BtsTimedPoint* scheduled, uint64_t capacity, uint64_t* scheduled_count, double* delay_seconds, uint64_t* attempts, BtsReservationConflict* output);
 
 /** ABI 1.81: atomically re-preview a group from observed physical states.
@@ -4634,6 +4638,23 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_reservations_s
  * agent_count schedules and settings.maximum_points points before this mutating call.
  * Only overall path_status SUCCESS publishes schedules; failure may return diagnostic previews.
  * failed_agent is UINT64_MAX for a group-level failure or success. */
+enum {
+    BTS_RESERVATION_ALGORITHM_PRIORITY = 0,
+    BTS_RESERVATION_ALGORITHM_CBS = 1
+};
+/** Physical CBS search limits; memory_budget is borrowed for the synchronous call. */
+typedef struct BtsReservationCbsSettings {
+    uint32_t struct_size, struct_version;
+    uint64_t maximum_nodes, maximum_expansions, maximum_bytes;
+    const BtsRetainedBudget* memory_budget;
+} BtsReservationCbsSettings;
+#define BTS_RESERVATION_CBS_SETTINGS_INIT                                                          \
+    {sizeof(BtsReservationCbsSettings),                                                            \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_NODES,                                             \
+     BTS_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_EXPANSIONS,                                        \
+     BTS_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_BYTES,                                             \
+     NULL}
 typedef struct BtsReservationRecoverySettings {
     uint32_t struct_size, struct_version;
     float time_step, tracking_margin;
@@ -4645,12 +4666,18 @@ typedef struct BtsReservationRecoverySettings {
     uint32_t delay_departure, reserved4;
     /** ABI 1.85: bounded lexicographic priority search, one preserves input order. */
     uint64_t maximum_priority_orders;
+    /** ABI 1.115: optional physical CBS; old 48/56/64/72-byte prefixes retain priorities. */
+    uint32_t algorithm, reserved5;
+    const BtsReservationCbsSettings* cbs_settings;
 } BtsReservationRecoverySettings;
 #define BTS_RESERVATION_RECOVERY_SETTINGS_INIT \
     {sizeof(BtsReservationRecoverySettings), BTS_NATIVE_STRUCT_VERSION_1, \
      BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_TIME_STEP, BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_TRACKING_MARGIN, \
      BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_MAXIMUM_STEPS, BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_GOAL_HOLD_SECONDS, \
-     BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_AGENTS, BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_POINTS, BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_BRAKING, 0, BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_DELAY_DEPARTURE, 0, BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_PRIORITY_ORDERS}
+     BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_AGENTS, BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_POINTS, BTS_CONFIG_RUNTIME_MOTION_SCHEDULE_BRAKING, 0, BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_DELAY_DEPARTURE, 0, BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_MAXIMUM_PRIORITY_ORDERS,                              \
+     BTS_CONFIG_RUNTIME_RESERVATION_RECOVERY_ALGORITHM,                                            \
+     0,                                                                                            \
+     NULL}
 typedef struct BtsReservationRecoveryObservation {
     BtsNavigationEngineHandle agent;
     BtsMovementState observed;
@@ -4767,12 +4794,20 @@ typedef enum BtsDrivenStatus {
     BTS_DRIVEN_ADVANCED, BTS_DRIVEN_PARKED, BTS_DRIVEN_INVALID_REQUEST,
     BTS_DRIVEN_UNSUPPORTED_PLAN, BTS_DRIVEN_COMMAND_REJECTED, BTS_DRIVEN_SUPPORT_REJECTED
 } BtsDrivenStatus;
+typedef struct BtsDrivenState BtsDrivenState;
+/** Pure borrowed full-body action callback. May run on formation workers; no live side effects.
+ * Return SUCCESS with complete=0/1, or refuse without publishing any proposal. */
+typedef BtsNavigationStatus(BTS_NATIVE_CALL* BtsDrivenActionPredictionCallback)(
+    void*, const BtsNavigationAction*, const BtsDrivenState*, float, BtsDrivenState*, uint32_t*);
 typedef struct BtsDrivenSettings {
     uint32_t struct_size, struct_version;
     BtsMotionDriverSettings driver;
     BtsMotionEnvironment environment;
     uint32_t parking_enabled;
     float parking_speed, parking_angular_speed;
+    /** ABI 1.115 optional tail; the 104-byte prefix remains accepted. */
+    BtsDrivenActionPredictionCallback action_prediction;
+    void* action_context;
 } BtsDrivenSettings;
 typedef struct BtsDrivenState {
     uint32_t struct_size, struct_version;
@@ -4839,8 +4874,14 @@ typedef struct BtsPreparedReservation {
 } BtsPreparedReservation;
 /** Atomic admission of pure forecasts. No body or executor is advanced. All buffers are
  * validated before publication; rejection preserves the table. Shares recovery policy. */
-BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_reservations_publish_prepared(
-    BtsReservations*, const BtsPreparedReservation*, uint64_t count,
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_reservations_publish_prepared(BtsReservations*,
+                                  const BtsPreparedReservation*,
+                                  uint64_t count,
+                                  const BtsReservationRecoverySettings*,
+                                  BtsReservationRecoveryBuffer*);
+/** Read-only physical CBS preview. The configured CBS limits apply; no table publication. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_reservations_preview_cbs(const BtsReservations*, const BtsPreparedReservation*, uint64_t count,
     const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*);
 /** ABI 1.109: pure host-prepared comparison, no publication. Both forecasts have identical
  * owner/body/observation/destination. One stamp per original edge, including final hold.
@@ -5033,7 +5074,8 @@ bts_action_trajectory_schedule(const BtsActionTrajectory*,
                                uint64_t* steps,
                                uint32_t* path_status);
 BTS_NATIVE_API void BTS_NATIVE_CALL bts_action_trajectory_destroy(BtsActionTrajectory* trajectory);
-/** Endpoint velocity is pre-contact. Rejects non-finite/out-of-range time without writing output. */
+/** Endpoint velocity is pre-contact. Rejects non-finite/out-of-range time without writing output.
+ */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_action_trajectory_sample(
     const BtsActionTrajectory* trajectory, float seconds, BtsMovementState* output);
 
@@ -5041,6 +5083,81 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_driven_
  const BtsNavigationEngineHandle* agent, const BtsDrivenInput* input,
  const BtsMotionScheduleSettings* settings, BtsTimedPoint* points, uint64_t capacity,
  BtsDrivenScheduleInfo* output);
+
+typedef struct BtsMovingFormation BtsMovingFormation;
+enum {
+    BTS_MOVING_FORMATION_MODE_RIGID = 0,
+    BTS_MOVING_FORMATION_MODE_ADAPTIVE = 1
+};
+enum {
+    BTS_MOVING_FORMATION_FAILURE_NONE = 0,
+    BTS_MOVING_FORMATION_FAILURE_INVALID_INPUT = 1,
+    BTS_MOVING_FORMATION_FAILURE_UNSUPPORTED_CAPABILITY = 2,
+    BTS_MOVING_FORMATION_FAILURE_TERRAIN = 3,
+    BTS_MOVING_FORMATION_FAILURE_SEPARATION = 4,
+    BTS_MOVING_FORMATION_FAILURE_DYNAMICS = 5,
+    BTS_MOVING_FORMATION_FAILURE_RESERVATION = 6,
+    BTS_MOVING_FORMATION_FAILURE_INTERRUPTED = 7
+};
+typedef struct BtsMovingFormationSettings {
+    uint32_t struct_size, struct_version, mode, reserved;
+    const BtsFormationSettings* formation;
+    const BtsMotionScheduleSettings* schedule;
+    float maximum_probe_distance, probe_resolution, look_ahead_distance;
+    uint32_t reserved2;
+    uint64_t maximum_frames, maximum_checks;
+} BtsMovingFormationSettings;
+#define BTS_MOVING_FORMATION_SETTINGS_INIT \
+    {sizeof(BtsMovingFormationSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_MOTION_MOVING_FORMATION_MODE, 0, NULL, NULL, BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_PROBE_DISTANCE, BTS_CONFIG_MOTION_MOVING_FORMATION_PROBE_RESOLUTION, BTS_CONFIG_MOTION_MOVING_FORMATION_LOOK_AHEAD_DISTANCE, 0, BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_FRAMES, BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_CHECKS}
+typedef struct BtsMovingFormationAgent {
+    uint64_t id;
+    const BtsNavigationAgentProfile* profile;
+    const BtsMovementState* observed;
+    const BtsRetainedConstraint* terrain;
+    float clearance_radius, reservation_radius;
+} BtsMovingFormationAgent;
+typedef struct BtsMovingFormationInfo {
+    uint32_t struct_size, struct_version, status, failure;
+    uint64_t checks, steps, legs, failed_agent, failed_frame, frame_count, track_count;
+    BtsReservationConflict admission;
+} BtsMovingFormationInfo;
+#define BTS_MOVING_FORMATION_INFO_INIT \
+    {sizeof(BtsMovingFormationInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, BTS_RESERVATION_CONFLICT_INIT}
+typedef struct BtsMovingFormationFrame {
+    BtsPluginTransform frame;
+    float measured_width, selected_width;
+    uint32_t shape, narrowed, reserved;
+    uint64_t columns;
+    double seconds;
+} BtsMovingFormationFrame;
+typedef struct BtsMovingFormationTrack {
+    uint64_t agent, point_count;
+    float radius;
+    uint32_t reserved;
+} BtsMovingFormationTrack;
+/** Synchronous preparation from individually retained terrain constraints. A nonnull table
+ * additionally admits all tracks atomically; callers serialize terrain edits/table-clock changes.
+ * Profiles start at rest and must permit lateral motion. No driven/action executor is inferred.
+ * The returned result is immutable and must be destroyed even when its path status is a refusal.
+ * The handle is allocated before admission, so output allocation cannot fail after publication. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_moving_formation_build(const BtsMovingFormationSettings*,
+                                      const BtsMovingFormationAgent*,
+                                      uint64_t,
+                                      const BtsPluginTransform*,
+                                      uint64_t,
+                                      BtsReservations*,
+                                      uint64_t,
+                                      BtsMovingFormation**);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_moving_formation_destroy(BtsMovingFormation*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_moving_formation_info(const BtsMovingFormation*, BtsMovingFormationInfo*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_moving_formation_copy_frames(
+    const BtsMovingFormation*, uint64_t first, uint64_t count, BtsMovingFormationFrame*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_moving_formation_copy_tracks(
+    const BtsMovingFormation*, uint64_t first, uint64_t count, BtsMovingFormationTrack*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_moving_formation_copy_points(
+    const BtsMovingFormation*, uint64_t track, uint64_t first, uint64_t count, BtsTimedPoint*);
 
 
 typedef struct BtsNativeApi {
@@ -6350,6 +6467,33 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
     BtsNavigationStatus(BTS_NATIVE_CALL* provider_routes_copy)(const BtsProviderRoutes*, BtsProviderRoutes**);
     BtsNavigationStatus(BTS_NATIVE_CALL* flow_copy_positions)(const BtsNavigationFlowField*, uint64_t, uint64_t, BtsVec3*);
     BtsNavigationStatus(BTS_NATIVE_CALL* formation_next)(BtsNavigationFormation*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* moving_formation_build)(const BtsMovingFormationSettings*,
+                                                                 const BtsMovingFormationAgent*,
+                                                                 uint64_t,
+                                                                 const BtsPluginTransform*,
+                                                                 uint64_t,
+                                                                 BtsReservations*,
+                                                                 uint64_t,
+                                                                 BtsMovingFormation**);
+    void(BTS_NATIVE_CALL* moving_formation_destroy)(BtsMovingFormation*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* moving_formation_info)(const BtsMovingFormation*,
+                                                                BtsMovingFormationInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* moving_formation_copy_frames)(const BtsMovingFormation*,
+                                                                       uint64_t first,
+                                                                       uint64_t count,
+                                                                       BtsMovingFormationFrame*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* moving_formation_copy_tracks)(const BtsMovingFormation*,
+                                                                       uint64_t first,
+                                                                       uint64_t count,
+                                                                       BtsMovingFormationTrack*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* moving_formation_copy_points)(
+        const BtsMovingFormation*, uint64_t track, uint64_t first, uint64_t count, BtsTimedPoint*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* reservations_preview_cbs)(
+        const BtsReservations*,
+        const BtsPreparedReservation*,
+        uint64_t,
+        const BtsReservationRecoverySettings*,
+        BtsReservationRecoveryBuffer*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

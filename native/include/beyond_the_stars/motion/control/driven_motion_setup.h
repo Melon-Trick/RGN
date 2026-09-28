@@ -4,10 +4,15 @@
 #include <beyond_the_stars/motion/models/motion_model_setup.h>
 
 #include <functional>
+#include <utility>
 
 namespace beyond_the_stars {
 class DrivenSetup final {
 public:
+    DrivenSetup& actions(NavigationDrivenActionPredictor value) {
+        value_.actions(std::move(value));
+        return *this;
+    }
     DrivenSetup& driver(NavigationMotionDriverSettings value) {
         value_.driver = value;
         return *this;

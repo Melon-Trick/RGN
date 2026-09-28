@@ -4,7 +4,12 @@
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/motion/models/navigation_motion_driver.h>
 
+#include <functional>
+#include <optional>
+#include <utility>
+
 namespace beyond_the_stars {
+struct NavigationPendingAction;
 /// Complete physical observation, without a mutable live model or body owner.
 struct NavigationDrivenState {
     NavigationMotionStep motion;
@@ -16,6 +21,15 @@ struct NavigationDrivenState {
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] MovementState movementState() const noexcept;
 };
+/// Pure full-body action proposal, including orientation, angular motion, controls and contact.
+/// A refusal publishes no movement. Completion is consumed on the next observed tick.
+struct NavigationDrivenActionPrediction {
+    NavigationDrivenState state;
+    bool complete{};
+};
+using NavigationDrivenActionPredictor =
+    std::function<std::optional<NavigationDrivenActionPrediction>(
+        const NavigationPendingAction&, const NavigationDrivenState&, float)>;
 struct NavigationDrivenSettings {
     NavigationMotionDriverSettings driver;
     NavigationMotionEnvironment environment;
@@ -24,6 +38,14 @@ struct NavigationDrivenSettings {
     bool parkingEnabled{configuration::defaults::motion::driven::parkingEnabled};
     float parkingSpeed{configuration::defaults::motion::driven::parkingSpeed};
     float parkingAngularSpeed{configuration::defaults::motion::driven::parkingAngularSpeed};
+    /// Stateless host action physics; may be called concurrently by formation workers.
+    /// No live body/world/Engine mutation. Exceptions propagate before advancing the action.
+    NavigationDrivenActionPredictor actionPrediction;
+
+    NavigationDrivenSettings& actions(NavigationDrivenActionPredictor value) {
+        actionPrediction = std::move(value);
+        return *this;
+    }
 
     NavigationDrivenSettings& actuators(NavigationMotionDriverSettings value) noexcept {
         driver = value;

@@ -15,7 +15,8 @@
 namespace beyond_the_stars {
 namespace coordination_detail {
 class ReservationBatchScheduler;
-}
+class ReservationCbsScheduler;
+} // namespace coordination_detail
 enum class ReservationStatus : std::uint32_t {
     success,
     invalidRequest,
@@ -143,6 +144,7 @@ public:
 
 private:
     friend class coordination_detail::ReservationBatchScheduler;
+    friend class coordination_detail::ReservationCbsScheduler;
     struct Reservation {
         float radius{};
         std::vector<NavigationTimedPoint> points;

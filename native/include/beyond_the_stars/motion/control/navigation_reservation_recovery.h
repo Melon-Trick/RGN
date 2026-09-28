@@ -3,6 +3,7 @@
 #include <beyond_the_stars/motion/actions/navigation_action_prediction.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 
 #include <limits>
@@ -29,6 +30,9 @@ struct NavigationReservationObservation {
     }
 };
 struct NavigationReservationRecoverySettings {
+    NavigationReservationAlgorithm algorithm{static_cast<NavigationReservationAlgorithm>(
+        configuration::defaults::runtime::reservationRecovery::algorithm)};
+    NavigationReservationCbsSettings cbsSettings;
     float timeStep{configuration::defaults::runtime::motionSchedule::timeStep};
     float trackingMargin{configuration::defaults::runtime::reservationRecovery::trackingMargin};
     std::size_t maximumSteps{configuration::defaults::runtime::motionSchedule::maximumSteps};
@@ -39,6 +43,21 @@ struct NavigationReservationRecoverySettings {
     bool delayDeparture{configuration::defaults::runtime::reservationRecovery::delayDeparture};
     std::size_t maximumPriorityOrders{
         configuration::defaults::runtime::reservationRecovery::maximumPriorityOrders};
+
+    NavigationReservationRecoverySettings& strategy(NavigationReservationAlgorithm value) noexcept {
+        algorithm = value;
+        return *this;
+    }
+    NavigationReservationRecoverySettings&
+    cbs(NavigationReservationCbsSettings value = {}) noexcept {
+        cbsSettings = std::move(value);
+        algorithm = NavigationReservationAlgorithm::cbs;
+        return *this;
+    }
+    NavigationReservationRecoverySettings& priority() noexcept {
+        algorithm = NavigationReservationAlgorithm::priority;
+        return *this;
+    }
 
     /// Bound deterministic priority permutations for delayed departures; one keeps input order.
     NavigationReservationRecoverySettings& orders(std::size_t value) noexcept {

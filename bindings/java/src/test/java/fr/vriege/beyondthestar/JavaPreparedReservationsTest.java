@@ -98,6 +98,41 @@ final class JavaPreparedReservationsTest {
             require(
                     result.schedules().stream().anyMatch(s -> s.points().size() > 3),
                     "conflicting crossing needs a real start wait");
+            var cbs = ReservationRecoveryConfig.configure(c -> c.step(.25F)
+                    .margin(0)
+                    .steps(64)
+                    .points(128)
+                    .agents(2)
+                    .hold(1)
+                    .delay(true)
+                    .cbs(s -> s.nodes(4096).expansions(1_000_000).bytes(1_048_576)));
+            var beforePreview = table.info();
+            var preview = table.previewCbs(List.of(a.waiting(true), b.waiting(true)), cbs);
+            require(
+                    preview.status() == PathResultStatus.SUCCESS
+                            && preview.schedules().size() == 2
+                            && beforePreview.equals(table.info()),
+                    "native CBS preview leaves the reservation table unchanged");
+            var publishedCbs = table.publishPrepared(List.of(a.waiting(true), b.waiting(true)), cbs);
+            require(
+                    publishedCbs.status() == PathResultStatus.SUCCESS
+                            && publishedCbs.schedules().equals(preview.schedules()),
+                    "native CBS publishes the schedules returned by preview");
+            try (var budget = sdk.retainedMemoryBudget(1)) {
+                var tinyCbs = ReservationRecoveryConfig.configure(c -> c.step(.25F)
+                        .margin(0)
+                        .steps(64)
+                        .points(128)
+                        .agents(2)
+                        .hold(1)
+                        .delay(true)
+                        .cbs(s -> s.memory(budget)));
+                var beforeBudget = table.info();
+                var exhausted = table.publishPrepared(List.of(a.waiting(true), b.waiting(true)), tinyCbs);
+                require(
+                        exhausted.status() == PathResultStatus.BUDGET_EXCEEDED && beforeBudget.equals(table.info()),
+                        "shared native CBS ledger refuses atomically");
+            }
             var before = table.info();
             var invalid =
                     new MotionSchedule(PathResultStatus.SUCCESS, a.schedule().points(), state(fromA), 16);

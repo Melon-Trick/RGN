@@ -1,10 +1,22 @@
+#include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
 #include <beyond_the_stars/engine/session/service_planning.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/foundation/scoped_workers.h>
 #include <beyond_the_stars/planning/coordination/formation_alternatives.h>
 #include <beyond_the_stars/planning/coordination/formation_layout.h>
+#include <beyond_the_stars/planning/coordination/navigation_formation.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_failure.h>
+#include <beyond_the_stars/planning/core/query_interruption.h>
+#include <beyond_the_stars/planning/core/query_options.h>
 
 #include <algorithm>
 #include <atomic>
@@ -20,19 +32,6 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
-
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/motion/trajectory/motion_plan.h"
-#include "beyond_the_stars/navigation/foundation/navigation_transform.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/coordination/navigation_formation.h"
-#include "beyond_the_stars/planning/core/i_navigation_provider.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_failure.h"
-#include "beyond_the_stars/planning/core/query_interruption.h"
-#include "beyond_the_stars/planning/core/query_options.h"
 
 namespace beyond_the_stars::engine_detail {
 ServicePlanning::FormationWork
@@ -173,16 +172,21 @@ ServicePlanning::assignFormation(NavigationService& service,
                                       .hold(recovery.goalHoldSeconds);
             NavigationMotionSchedule forecast;
             if (work.plan->segmentCount() != 1 || work.plan->departure(0)) {
-                if (request.observation.dynamics)
-                    return;
                 auto playback = implementation->snapshotPlayback(
                     request.observation.agent, &work.route, &*work.plan, work.request);
                 if (!playback)
                     return;
-                forecast = playback->playbackSchedule(request.observation.agent,
-                                                      request.observation.observed,
-                                                      settings,
-                                                      request.observation.actionPrediction);
+                forecast = request.observation.dynamics
+                               ? NavigationService::Implementation::forecastDrivenPlayback(
+                                     *playback,
+                                     request.observation.agent,
+                                     *request.observation.dynamics,
+                                     settings)
+                                     .schedule
+                               : playback->playbackSchedule(request.observation.agent,
+                                                            request.observation.observed,
+                                                            settings,
+                                                            request.observation.actionPrediction);
             } else {
                 MovementController controller(runtime[row]->profile,
                                               runtime[row]->controllerSettings);

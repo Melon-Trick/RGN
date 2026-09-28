@@ -190,7 +190,8 @@ public:
     [[nodiscard]] NavigationDrivenSchedule
     drivenReservationTrajectory(NavigationAgentHandle handle,
                                 const NavigationDrivenForecast& observed,
-                                const NavigationMotionScheduleSettings& settings = {}) const;
+                                const NavigationMotionScheduleSettings& settings = {},
+                                std::vector<TrajectoryConstraintStamp>* stamps = nullptr) const;
     [[nodiscard]] NavigationServiceOutput status(NavigationAgentHandle agent) const;
     /// Execute one pure host proposal for the current external action. Identity, occupancy and
     /// clock admission precede lifecycle advancement; rejected proposals preserve the action.

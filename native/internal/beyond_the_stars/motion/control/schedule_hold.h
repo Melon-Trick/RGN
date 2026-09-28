@@ -5,7 +5,8 @@
 #include <vector>
 
 namespace beyond_the_stars::motion_detail {
-inline bool appendScheduleHold(std::vector<NavigationTimedPoint>& points, double duration) {
+template <class Points>
+inline bool appendScheduleHold(Points& points, double duration) {
     if (duration == 0)
         return true;
     const auto last = points.back();

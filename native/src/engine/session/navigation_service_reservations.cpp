@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
@@ -7,13 +8,12 @@
 #include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <cstddef>
 #include <span>
 #include <utility>
 #include <vector>
-
-#include "beyond_the_stars/motion/actions/navigation_action_system.h"
 
 namespace beyond_the_stars {
 NavigationMotionSchedule
@@ -36,11 +36,14 @@ NavigationService::reservationTrajectory(NavigationAgentHandle handle,
 NavigationDrivenSchedule NavigationService::drivenReservationTrajectory(
     NavigationAgentHandle handle,
     const NavigationDrivenForecast& observed,
-    const NavigationMotionScheduleSettings& settings) const {
+    const NavigationMotionScheduleSettings& settings,
+    std::vector<TrajectoryConstraintStamp>* stamps) const {
+    if (stamps)
+        stamps->clear();
     const auto* agent = implementation_ ? implementation_->resolve(handle) : nullptr;
-    if (!agent || !observed.valid() || agent->observation.noLocomotion || agent->actionExecution
-        || !agent->plan || agent->plan->segmentCount() != 1 || agent->plan->departure(0)
+    if (!agent || !observed.valid() || agent->observation.noLocomotion || !agent->plan
         || (agent->state != NavigationServiceState::followingPath
+            && agent->state != NavigationServiceState::executingTransition
             && !agent->reservationRecoverable))
         return {};
     if (!implementation_->remainingRouteCurrent(*agent, agent->segmentIndex)) {
@@ -48,8 +51,17 @@ NavigationDrivenSchedule NavigationService::drivenReservationTrajectory(
         result.schedule.status = PathStatus::staleVolume;
         return result;
     }
-    return buildDrivenSchedule(
+    if (agent->actionExecution || agent->plan->segmentCount() != 1 || agent->plan->departure(0))
+        return Implementation::forecastDrivenPlayback(*this, handle, observed, settings, stamps);
+    auto result = buildDrivenSchedule(
         agent->controller, *observed.model, observed.settings, observed.observed, settings);
+    if (stamps && result.schedule.status == PathStatus::success) {
+        const auto stamp = agent->controller.motionPlan()->constraintStamp();
+        if (!stamp)
+            return {};
+        stamps->assign(result.schedule.points.size() - 1, *stamp);
+    }
+    return result;
 }
 
 NavigationReservationRecovery NavigationService::recoverReservations(
@@ -88,16 +100,21 @@ NavigationReservationRecovery NavigationService::recoverReservations(
                                && (agent->actionExecution || agent->plan->segmentCount() != 1
                                    || agent->plan->departure(0));
         if (composite) {
-            if (observations[i].dynamics || agent->reservationRecoverable)
+            if (agent->reservationRecoverable && agent->actionExecution)
                 return result;
             const auto handle = observations[i].agent;
             const auto observed = observations[i].observed;
             const auto predict = observations[i].actionPrediction;
-            forecasts[i] = {
-                [this, handle, observed, predict](const NavigationMotionScheduleSettings& preview) {
-                    return playbackSchedule(handle, observed, preview, predict);
-                },
-                !agent->actionExecution};
+            const auto dynamics = observations[i].dynamics;
+            forecasts[i] = {[this, handle, observed, predict, dynamics](
+                                const NavigationMotionScheduleSettings& preview) {
+                                return dynamics
+                                           ? Implementation::forecastDrivenPlayback(
+                                                 *this, handle, *dynamics, preview)
+                                                 .schedule
+                                           : playbackSchedule(handle, observed, preview, predict);
+                            },
+                            !agent->actionExecution};
         }
         requests.emplace_back(agent->request, moving);
         if (moving && !implementation_->remainingRouteCurrent(*agent, agent->segmentIndex)) {

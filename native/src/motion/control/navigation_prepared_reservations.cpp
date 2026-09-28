@@ -11,25 +11,27 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <memory_resource>
+#include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 namespace beyond_the_stars {
-NavigationReservationRecovery motion_detail::publishMotionReservationsChecked(
-    NavigationReservations& table,
-    std::vector<NavigationPreparedReservation> agents,
-    const NavigationReservationRecoverySettings& settings,
-    const std::function<PathStatus()>& beforePublication,
-    const std::function<PathStatus()>& admissionControl) {
+std::optional<NavigationReservationRecovery>
+motion_detail::invalidPreparedReservations(const NavigationReservations& table,
+                                           std::span<const NavigationPreparedReservation> agents,
+                                           const NavigationReservationRecoverySettings& settings,
+                                           NavigationReservationInfo stamp,
+                                           std::pmr::memory_resource* memory) {
     NavigationReservationRecovery result;
     if (const auto invalid = motion_detail::invalidRecoveryGroup(agents.size(), settings))
         return *invalid;
-    const auto stamp = table.info();
     std::size_t pointCount{};
-    std::vector<std::uint64_t> identities;
+    std::pmr::vector<std::uint64_t> identities(memory);
     identities.reserve(agents.size());
     for (std::size_t i = 0; i < agents.size(); ++i) {
         result.failedAgent = i;
-        auto& agent = agents[i];
+        const auto& agent = agents[i];
         const auto& schedule = agent.schedule;
         if (!agent.execution.valid() || agent.execution.table.get() != &table
             || !agent.observed.valid()
@@ -60,8 +62,6 @@ NavigationReservationRecovery motion_detail::publishMotionReservationsChecked(
         if (last.position != rest.position
             || last.seconds < rest.seconds + settings.goalHoldSeconds)
             return result;
-        agent.canWait = agent.canWait && agent.observed.velocity == Vec3{}
-                        && agent.observed.acceleration == Vec3{};
         pointCount += schedule.points.size();
         identities.push_back(agent.execution.identity);
     }
@@ -69,6 +69,19 @@ NavigationReservationRecovery motion_detail::publishMotionReservationsChecked(
     result.failedAgent = std::numeric_limits<std::size_t>::max();
     if (std::adjacent_find(identities.begin(), identities.end()) != identities.end())
         return result;
+    return std::nullopt;
+}
+NavigationReservationRecovery motion_detail::publishPriorityMotionReservationsChecked(
+    NavigationReservations& table,
+    std::vector<NavigationPreparedReservation> agents,
+    const NavigationReservationRecoverySettings& settings,
+    const std::function<PathStatus()>& beforePublication,
+    const std::function<PathStatus()>& admissionControl) {
+    NavigationReservationRecovery result;
+    const auto stamp = table.info();
+    if (const auto invalid =
+            motion_detail::invalidPreparedReservations(table, agents, settings, stamp))
+        return *invalid;
     result.schedules.reserve(agents.size());
     for (auto& agent : agents)
         result.schedules.push_back(std::move(agent.schedule));
@@ -89,8 +102,10 @@ NavigationReservationRecovery motion_detail::publishMotionReservationsChecked(
             return result;
         }
     }
-    const bool resting =
-        std::ranges::all_of(agents, [](const auto& agent) { return agent.canWait; });
+    const bool resting = std::ranges::all_of(agents, [](const auto& agent) {
+        return agent.canWait && agent.observed.velocity == Vec3{}
+               && agent.observed.acceleration == Vec3{};
+    });
     if (settings.delayDeparture && !settings.braking && resting) {
         std::vector<coordination_detail::MutableReservationRequest> scheduled;
         scheduled.reserve(agents.size());

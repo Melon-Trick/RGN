@@ -1,16 +1,11 @@
+#include <beyond_the_stars/motion/control/driven_schedule_rollout.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/motion/control/schedule_hold.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
-#include <cmath>
 #include <cstddef>
-#include <limits>
 #include <utility>
-#include <vector>
 
 namespace beyond_the_stars {
 NavigationDrivenSchedule buildDrivenSchedule(const MovementController& controller,
@@ -26,41 +21,10 @@ NavigationDrivenSchedule buildDrivenSchedule(const MovementController& controlle
     if (!snapshot)
         return result;
     snapshot->braking(settings.braking);
-    auto state = observed;
-    std::vector<NavigationTimedPoint> points{
-        {state.motion.state.transform.translation + settings.centerOffset, settings.startSeconds}};
-    if (!points.back().position.finite())
-        return result;
-    for (std::size_t step = 0; step < settings.maximumSteps; ++step) {
-        const auto next = driveMovement(*snapshot, model, dynamics, state, settings.timeStep);
-        result.schedule.steps = step + 1;
-        if (next.modelSteps > std::numeric_limits<std::size_t>::max() - result.modelSteps)
-            return result;
-        result.modelSteps += next.modelSteps;
-        if (next.status != NavigationDrivenStatus::advanced
-            && next.status != NavigationDrivenStatus::parked) {
-            result.schedule.status = PathStatus::noPath;
-            return result;
-        }
-        state = next.next;
-        const double seconds =
-            settings.startSeconds
-            + static_cast<double>(result.schedule.steps) * static_cast<double>(settings.timeStep);
-        const auto position = state.motion.state.transform.translation + settings.centerOffset;
-        if (!position.finite() || !std::isfinite(seconds) || seconds <= points.back().seconds)
-            return result;
-        points.push_back({position, seconds});
-        if (next.status == NavigationDrivenStatus::parked) {
-            if (!motion_detail::appendScheduleHold(points, settings.goalHoldSeconds))
-                return result;
-            result.schedule.points = std::move(points);
-            result.schedule.terminal = state.movementState();
-            result.schedule.status = PathStatus::success;
-            result.terminal = state;
-            return result;
-        }
-    }
-    result.schedule.status = PathStatus::budgetExceeded;
-    return result;
+    return motion_detail::rolloutDriven(observed, settings, [&](const auto& state) {
+        auto next = driveMovement(*snapshot, model, dynamics, state, settings.timeStep);
+        const bool complete = next.status == NavigationDrivenStatus::parked;
+        return motion_detail::DrivenScheduleFrame{std::move(next), complete};
+    });
 }
 } // namespace beyond_the_stars

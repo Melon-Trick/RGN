@@ -250,11 +250,13 @@ prévision, l’attente maximale et l’occupation finale sont persistés. Le ca
 **Réservations** et la chronologie affichent les horaires retenus ; les rapports
 exportent les points temporisés, les rayons et le premier conflit.
 
-Limites encore actives : l’allocation Studio est prioritaire, pas CBS ; actions,
-modèles physiques externes et `noLocomotion` ne disposent pas encore de cet
-exécuteur réservé. Le recalage depuis une observation déviée est disponible avec l’ABI 1.81.
-La reconstruction après mutation et le freinage de récupération après un conflit
-restent à raccorder. Un corps arrivé reste occupé :
+Le sélecteur **Coordination** propose les priorités ou **CBS — départs physiques**.
+Ce dernier recherche des départs sans conflit sur les trajectoires physiques
+préparées ; il ne recherche pas encore d’autres routes géométriques. Les modèles
+et actions utilisent leurs exécuteurs explicites et le même contrôle réservé.
+Recalage, reconstruction après mutation et freinage de récupération sont raccordés ;
+une action engagée conserve son contrat de reprise. `noLocomotion` laisse toujours
+l’application effective du mouvement à l’hôte. Un corps arrivé reste occupé :
 Studio renouvelle son attente et refuse une future collision avec cette cible.
 L’hôte doit faire de même au-delà du dwell publié. Sérialiser publication,
 avance de l’horloge, mises à jour et application des commandes.

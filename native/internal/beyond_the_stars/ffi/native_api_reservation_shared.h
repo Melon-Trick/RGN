@@ -1,4 +1,5 @@
 #pragma once
+#include <beyond_the_stars/ffi/native_api_cbs_shared.h>
 #include <beyond_the_stars/ffi/native_api_driven_shared.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
@@ -20,16 +21,18 @@ recoverySettings(const BtsReservationRecoverySettings* settings) noexcept {
     constexpr auto delaySize = offsetof(BtsReservationRecoverySettings, maximum_priority_orders);
     const bool hasBraking = settings->struct_size >= brakingSize;
     const bool hasDelay = settings->struct_size >= delaySize;
-    const bool hasOrders = settings->struct_size >= sizeof(*settings);
+    constexpr auto ordersSize = offsetof(BtsReservationRecoverySettings, algorithm);
+    const bool hasOrders = settings->struct_size >= ordersSize;
+    const bool hasCbs = settings->struct_size >= sizeof(*settings);
     if ((settings->struct_size != offsetof(BtsReservationRecoverySettings, braking)
          && settings->struct_size != brakingSize && settings->struct_size != delaySize
-         && !hasOrders)
+         && settings->struct_size != ordersSize && !hasCbs)
         || (hasBraking && (settings->braking > 1 || settings->reserved3 != 0))
         || (hasDelay && (settings->delay_departure > 1 || settings->reserved4 != 0))
         || (hasOrders
             && settings->maximum_priority_orders > std::numeric_limits<std::size_t>::max()))
         return std::nullopt;
-    const auto config =
+    auto config =
         NavigationReservationRecoverySettings{}
             .step(settings->time_step)
             .margin(settings->tracking_margin)
@@ -40,6 +43,15 @@ recoverySettings(const BtsReservationRecoverySettings* settings) noexcept {
             .brake(hasBraking && settings->braking != 0)
             .delay(hasDelay && settings->delay_departure != 0)
             .orders(hasOrders ? static_cast<std::size_t>(settings->maximum_priority_orders) : 1);
+    if (hasCbs) {
+        if (settings->reserved5 != 0)
+            return std::nullopt;
+        const auto cbs = cbsSettings(settings->cbs_settings);
+        if (!cbs)
+            return std::nullopt;
+        config.cbsSettings = *cbs;
+        config.strategy(static_cast<NavigationReservationAlgorithm>(settings->algorithm));
+    }
     return config.valid() ? std::optional{config} : std::nullopt;
 }
 inline BtsNavigationStatus recoveryBufferStatus(const BtsReservationRecoveryBuffer* buffer,

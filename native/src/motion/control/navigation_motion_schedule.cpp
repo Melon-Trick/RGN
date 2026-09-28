@@ -1,7 +1,6 @@
-#include <beyond_the_stars/motion/control/command_application.h>
+#include <beyond_the_stars/motion/control/motion_schedule_rollout.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/motion/control/schedule_hold.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -43,40 +42,10 @@ NavigationMotionSchedule buildMotionSchedule(const MovementController& source,
     auto snapshot = snapshotMotionController(source);
     if (!snapshot)
         return result;
-    auto& controller = *snapshot;
-    controller.braking(settings.braking);
-    auto state = initial;
     std::vector<NavigationTimedPoint> points;
-    points.push_back({state.position + settings.centerOffset, settings.startSeconds});
-    if (!points.back().position.finite())
-        return result;
-    for (std::size_t step = 0; step < settings.maximumSteps; ++step) {
-        const auto command = controller.update(state, settings.timeStep);
-        result.steps = step + 1;
-        if (!command.valid) {
-            result.status = PathStatus::noPath;
-            return result;
-        }
-        motion_detail::applyCommand(state, command, settings.timeStep);
-        const double seconds =
-            settings.startSeconds
-            + static_cast<double>(result.steps) * static_cast<double>(settings.timeStep);
-        if (!state.valid() || !std::isfinite(seconds) || seconds <= points.back().seconds)
-            return result;
-        points.push_back({state.position + settings.centerOffset, seconds});
-        if (!points.back().position.finite())
-            return result;
-        if ((command.reachedPathEnd || settings.braking) && state.velocity == Vec3{}
-            && state.acceleration == Vec3{}) {
-            if (!motion_detail::appendScheduleHold(points, settings.goalHoldSeconds))
-                return result;
-            result.points = std::move(points);
-            result.terminal = state;
-            result.status = PathStatus::success;
-            return result;
-        }
-    }
-    result.status = PathStatus::budgetExceeded;
+    result = motion_detail::rolloutMotion(*snapshot, initial, settings, points);
+    if (result.status == PathStatus::success)
+        result.points = std::move(points);
     return result;
 }
 } // namespace beyond_the_stars

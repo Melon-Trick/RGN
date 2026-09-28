@@ -46,6 +46,10 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
     java = root / "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation"
     header = source(native / "native_api.h")
     families = (
+        ("NavigationReservationAlgorithm", "motion/control/navigation_reservation_cbs_settings.h", "coordination/ReservationAlgorithm.java",
+         "motion/control/navigation_reservation_admission.cpp", "BTS_RESERVATION_ALGORITHM_", 0),
+        ("NavigationMovingFormationMode", "motion/control/navigation_moving_formation.h", "movement/MovingFormationMode.java",
+         "motion/control/formation/moving_modes.cpp", "BTS_MOVING_FORMATION_MODE_", 0),
         ("NavigationFormationShape", "planning/coordination/navigation_formation.h", "coordination/FormationShape.java",
          "planning/coordination/formation/layout_algorithms.cpp", "BTS_FORMATION_", 0),
         ("SteeringMode", "motion/intent/steering_intent.h", "steering/SteeringMode.java",
@@ -63,7 +67,9 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
         native_values = _values(source(native / cpp), enum)
         if list(native_values.values()) != list(range(len(expected))):
             failures.append(f"{enum}: native enum IDs no longer match the dense dispatch contract")
-        actual = _names(source(java / binding), "FormationShape" if enum == "NavigationFormationShape" else enum)
+        java_enum = {"NavigationReservationAlgorithm": "ReservationAlgorithm", "NavigationFormationShape": "FormationShape",
+                     "NavigationMovingFormationMode": "MovingFormationMode"}.get(enum, enum)
+        actual = _names(source(java / binding), java_enum)
         if actual != [_upper(name) for name in expected]:
             failures.append(f"{enum}: C++/Java algorithm identities differ")
         registrations = re.findall(r"std::pair\s*\{\s*" + enum + r"::(\w+)\s*,",
@@ -76,8 +82,8 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
             wanted = {_upper(name): str(i + offset) for i, name in enumerate(expected)}
             if c_values != wanted:
                 failures.append(f"{enum}: C ABI algorithm values differ")
-        if enum == "SteeringMode":
+        if enum in {"SteeringMode", "NavigationMovingFormationMode"}:
             values = dict(re.findall(r"\b([A-Z_]+)\((\d+)\)", source(java / binding)))
             if values != {_upper(name): str(i) for i, name in enumerate(expected)}:
-                failures.append("SteeringMode: Java native values differ")
+                failures.append(f"{enum}: Java native values differ")
     return failures

@@ -10,7 +10,16 @@ public final class DrivenSetup {
     private float parkingSpeed = DrivenConfig.defaults().parkingSpeed();
     private float parkingAngularSpeed = DrivenConfig.defaults().parkingAngularSpeed();
 
+    private DrivenActionPredictor actionPrediction;
+
     DrivenSetup() {}
+    /** Configures pure full-body action physics.
+     * @param value predictor, or null to disable actions
+     * @return this setup */
+    public DrivenSetup actions(DrivenActionPredictor value) {
+        actionPrediction = value;
+        return this;
+    }
     /** Applies the configured physical execution policy.
      * @param value actuator policy
      * @return this setup */
@@ -59,6 +68,7 @@ public final class DrivenSetup {
     }
 
     DrivenConfig value() {
-        return new DrivenConfig(driver, environment, parkingEnabled, parkingSpeed, parkingAngularSpeed);
+        return new DrivenConfig(
+                driver, environment, parkingEnabled, parkingSpeed, parkingAngularSpeed, actionPrediction);
     }
 }
