@@ -1,13 +1,17 @@
 package fr.vriege.beyondthestar.internal;
 
+import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
+import fr.vriege.beyondthestar.navigation.world.FlowEntry;
+import fr.vriege.beyondthestar.navigation.world.FlowField;
 import fr.vriege.beyondthestar.navigation.world.IncrementalConfig;
 import fr.vriege.beyondthestar.navigation.world.IncrementalInfo;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.ArrayList;
 
 /** Shared marshalling for coarse and provider-backed incremental routing. */
 public final class NativeIncremental {
@@ -22,6 +26,7 @@ public final class NativeIncremental {
                 JAVA_INT,
                 NativeAbi.IncrementalSettings.ALGORITHM,
                 config.algorithm().ordinal());
+        settings.set(JAVA_INT, NativeAbi.IncrementalSettings.FINE_GRAPH, config.fineGraph() ? 1 : 0);
         return settings;
     }
 
@@ -35,5 +40,31 @@ public final class NativeIncremental {
                 data.get(JAVA_LONG, NativeAbi.IncrementalInfo.EXPANDED_NODES),
                 data.get(JAVA_LONG, NativeAbi.IncrementalInfo.REUSED_NODES),
                 data.get(JAVA_LONG, NativeAbi.IncrementalInfo.QUEUED_NODES));
+    }
+
+    /** Copies and releases an owned native field using the common transport. */
+    public static FlowField flow(NativeFunctions functions, MemorySegment field, Arena arena) {
+        try {
+            var data = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
+            functions.flowInfo(field, data);
+            var info = NativeIncremental.info(data);
+            long count = info.status() == PathResultStatus.SUCCESS ? info.nodeCount() : 0;
+            var buffer = arena.allocate(Math.multiplyExact(count, NativeAbi.FlowEntry.SIZE), 8);
+            functions.flowCopyEntries(field, 0, count, buffer);
+            var entries = new ArrayList<FlowEntry>(Math.toIntExact(count));
+            for (long i = 0; i < count; i++) {
+                var row = buffer.asSlice(i * NativeAbi.FlowEntry.SIZE, NativeAbi.FlowEntry.SIZE);
+                entries.add(new FlowEntry(
+                        row.get(JAVA_LONG, NativeAbi.FlowEntry.NODE),
+                        row.get(JAVA_LONG, NativeAbi.FlowEntry.NEXT),
+                        row.get(JAVA_DOUBLE, NativeAbi.FlowEntry.COST),
+                        NativeMemory.readVec3(row, NativeAbi.FlowEntry.DIRECTION),
+                        row.get(JAVA_INT, NativeAbi.FlowEntry.REACHABLE) != 0,
+                        row.get(JAVA_LONG, NativeAbi.FlowEntry.PORTAL_INDEX)));
+            }
+            return new FlowField(info, entries);
+        } finally {
+            functions.flowDestroy(field);
+        }
     }
 }

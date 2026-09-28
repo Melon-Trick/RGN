@@ -193,10 +193,15 @@ ManagedNavigationProvider::CacheKey ManagedNavigationProvider::key(
     return {start, goal, options.pathPolicy(), revision};
 }
 
-void ManagedNavigationProvider::applySelectionCost(PathResult& result) const noexcept {
+PathResult ManagedNavigationProvider::finalizePath(PathResult result,
+                                                   float scale,
+                                                   const RetainedMemoryBudget& budget) {
     if (!result)
-        return;
-    result.path.cost *= policy_.traversalCostScale;
+        return result;
+    result.path.cost *= scale;
+    if (!retainPathCorridors(result.path, budget))
+        return {PathStatus::budgetExceeded, {}, "corridor retained-payload budget exceeded"};
+    return result;
 }
 
 PathResult
@@ -210,11 +215,9 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
     if (std::chrono::steady_clock::now() >= options.execution.deadline)
         return {PathStatus::timedOut, {}, "managed provider query deadline exceeded"};
     if (!cacheable(options)) {
-        PathResult result = provider_->findPath(start, goal, options);
-        applySelectionCost(result);
-        if (result && !retainPathCorridors(result.path, *budget_->retainedBudget))
-            return {PathStatus::budgetExceeded, {}, "corridor retained-payload budget exceeded"};
-        return result;
+        return finalizePath(provider_->findPath(start, goal, options),
+                            policy_.traversalCostScale,
+                            *budget_->retainedBudget);
     }
     const auto requestedRevision = queryRevision();
     if (!requestedRevision)
@@ -236,12 +239,11 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
         }
     }
     misses_.fetch_add(1, std::memory_order_relaxed);
-    PathResult result = provider_->findPath(start, goal, options);
-    applySelectionCost(result);
+    auto result = finalizePath(provider_->findPath(start, goal, options),
+                               policy_.traversalCostScale,
+                               *budget_->retainedBudget);
     if (!result)
         return result;
-    if (!retainPathCorridors(result.path, *budget_->retainedBudget))
-        return {PathStatus::budgetExceeded, {}, "corridor retained-payload budget exceeded"};
     // Preflight before copying a potentially very large provider result into the cache.
     constexpr auto fixedBytes = sizeof(CacheEntry) + 2 * sizeof(void*);
     if (entryBytes(result, fixedBytes) > budget_->maximumBytes

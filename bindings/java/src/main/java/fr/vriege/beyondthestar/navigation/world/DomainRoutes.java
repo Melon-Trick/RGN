@@ -43,6 +43,17 @@ public final class DomainRoutes extends NativeResource {
         nativeFunctions().domainRoutesClear(handle());
     }
 
+    /** Returns the last repair within a terrain provider.
+     * @param provider low-level provider ID, or zero for aggregate counters without goal/generation
+     * @return internal graph diagnostics, invalid request if not captured */
+    public IncrementalInfo providerInfo(long provider) {
+        try (var arena = Arena.ofConfined()) {
+            var data = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
+            nativeFunctions().domainRoutesProviderInfo(handle(), provider, data);
+            return NativeIncremental.info(data);
+        }
+    }
+
     /** Returns the last coarse repair counters. Node IDs are internal landing states.
      * @return repair information */
     public IncrementalInfo info() {

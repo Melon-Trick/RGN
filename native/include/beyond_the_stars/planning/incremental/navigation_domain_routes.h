@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/planning/core/navigation_domain_route.h>
 #include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
 
 #include <memory>
@@ -22,6 +23,10 @@ public:
     NavigationDomainRoutes(NavigationDomainRoutes&&) = delete;
     NavigationDomainRoutes& operator=(NavigationDomainRoutes&&) = delete;
     [[nodiscard]] NavigationIncrementalInfo info() const;
+    /// Last internal terrain repair, distinct from the high-level info(). Missing providers
+    /// return invalidRequest. Zero aggregates counters (saturating), with no common
+    /// goal/generation. The context retains at most one goal field per provider.
+    [[nodiscard]] NavigationIncrementalInfo providerInfo(NavProviderId provider) const;
     void clear();
 
 private:

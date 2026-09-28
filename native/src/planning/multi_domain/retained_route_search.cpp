@@ -1,3 +1,5 @@
+#include <beyond_the_stars/planning/core/query_capabilities.h>
+#include <beyond_the_stars/planning/incremental/navigation_provider_routes.h>
 #include <beyond_the_stars/planning/multi_domain/retained_route_search.h>
 #include <beyond_the_stars/planning/multi_domain/route_search_support.h>
 
@@ -51,11 +53,6 @@ struct SelectedEdge {
     SearchNode source;
     std::size_t orientation{invalidIndex};
 };
-bool samePolicies(const QueryPolicySet& first, const QueryPolicySet& second) {
-    return first.heuristicCalculator == second.heuristicCalculator
-           && first.traversalCostCalculator == second.traversalCostCalculator
-           && first.queryFilter == second.queryFilter && first.generic == second.generic;
-}
 template <class Set>
 bool sameSet(const Set& first, const Set& second) {
     return first.allowsAll() == second.allowsAll() && first.values() == second.values();
@@ -80,6 +77,7 @@ struct NavigationDomainRoutes::Impl {
     std::map<NodeKey, std::uint64_t> identities;
     std::uint64_t nextIdentity{3};
     std::map<std::pair<std::uint64_t, std::size_t>, CachedCost> costs;
+    std::map<NavProviderId, std::unique_ptr<NavigationProviderRoutes>> fine;
 
     Impl(NavigationIncrementalSettings limits, bool fullField) : settings(limits), flow(fullField) {
         if (!settings.valid())
@@ -97,6 +95,7 @@ struct NavigationDomainRoutes::Impl {
         custom = {};
         identities.clear();
         costs.clear();
+        fine.clear();
         nextIdentity = 3;
         lastInfo = {};
     }
@@ -108,6 +107,33 @@ NavigationDomainRoutes::~NavigationDomainRoutes() = default;
 NavigationIncrementalInfo NavigationDomainRoutes::info() const {
     std::lock_guard lock(impl_->mutex);
     return impl_->lastInfo;
+}
+NavigationIncrementalInfo NavigationDomainRoutes::providerInfo(NavProviderId provider) const {
+    std::lock_guard lock(impl_->mutex);
+    if (provider == 0) {
+        NavigationIncrementalInfo total;
+        total.status = impl_->fine.empty() ? PathStatus::invalidRequest : PathStatus::success;
+        const auto add = [](std::size_t a, std::size_t b) {
+            return a + std::min(b, std::numeric_limits<std::size_t>::max() - a);
+        };
+        for (const auto& [id, context] : impl_->fine) {
+            static_cast<void>(id);
+            if (!context)
+                continue;
+            const auto info = context->info();
+            if (info.status != PathStatus::success)
+                total.status = info.status;
+            total.nodeCount = add(total.nodeCount, info.nodeCount);
+            total.portalCount = add(total.portalCount, info.portalCount);
+            total.expandedNodes = add(total.expandedNodes, info.expandedNodes);
+            total.reusedNodes = add(total.reusedNodes, info.reusedNodes);
+            total.queuedNodes = add(total.queuedNodes, info.queuedNodes);
+        }
+        return total;
+    }
+    const auto found = impl_->fine.find(provider);
+    return found != impl_->fine.end() && found->second ? found->second->info()
+                                                       : NavigationIncrementalInfo{};
 }
 void NavigationDomainRoutes::clear() {
     std::lock_guard lock(impl_->mutex);
@@ -140,11 +166,14 @@ DomainRouteSearchResult RetainedRouteAccess::find(NavigationDomainRoutes& retain
         return failure(PathStatus::budgetExceeded, "retained domain node quota exceeded");
 
     if (state.graph != graph || state.policy != options.pathPolicy()
-        || !samePolicies(state.custom, options.policies) || state.goal != goal
+        || state.custom != options.policies || state.goal != goal
         || !sameSet(state.domains, settings.allowedDomains)
         || !sameSet(state.actions, settings.actions)
         || state.nearest != settings.nearestEndpointProjection) {
         state.costs.clear();
+        if (state.graph != graph)
+            std::erase_if(state.fine,
+                          [&](const auto& entry) { return !graph->provider(entry.first); });
         state.graph = graph;
         state.policy = options.pathPolicy();
         state.custom = options.policies;
@@ -220,6 +249,24 @@ DomainRouteSearchResult RetainedRouteAccess::find(NavigationDomainRoutes& retain
     if (nodes.size() > state.settings.maximumNodes)
         return failure(PathStatus::budgetExceeded, "retained domain node quota exceeded");
 
+    const auto fineSearch = [&](SearchNode from, Vec3 destination) -> std::optional<PathResult> {
+        if (!state.settings.useFineGraph)
+            return std::nullopt;
+        const auto& provider = graph->provider(from.provider);
+        if (provider->queryCapabilities().support(QueryFeature::retainedFineRouting)
+            != QueryFeatureSupport::supported)
+            return PathResult{
+                PathStatus::invalidRequest, {}, "provider has no retained fine graph"};
+        auto& context = state.fine[from.provider];
+        if (!context)
+            context =
+                std::make_unique<NavigationProviderRoutes>(provider, state.settings, state.flow);
+        if (!context->source(provider))
+            return PathResult{PathStatus::invalidRequest, {}, "fine provider replacement refused"};
+        return readSet.retained(from.provider, provider, [&] {
+            return context->find(from.position, destination, options);
+        });
+    };
     std::vector<NavigationPortal> portals;
     std::vector<SelectedEdge> selected;
     std::optional<PathStatus> error;
@@ -257,10 +304,16 @@ DomainRouteSearchResult RetainedRouteAccess::find(NavigationDomainRoutes& retain
             status = cached->second.status;
             cost = cached->second.cost;
         } else {
-            const auto estimate = readSet.estimate(
-                from.node.provider, provider, from.node.position, destination, options);
-            status = estimate.status == PathStatus::partial ? PathStatus::noPath : estimate.status;
-            cost = estimate.cost;
+            if (auto result = fineSearch(from.node, destination)) {
+                status = result->status;
+                cost = result->path.cost;
+            } else {
+                const auto estimate = readSet.estimate(
+                    from.node.provider, provider, from.node.position, destination, options);
+                status =
+                    estimate.status == PathStatus::partial ? PathStatus::noPath : estimate.status;
+                cost = estimate.cost;
+            }
             if (from.id != 2 && (status == PathStatus::success || status == PathStatus::noPath)) {
                 if (state.costs.size() >= state.settings.maximumPortals
                     && cached == state.costs.end())
@@ -335,18 +388,27 @@ DomainRouteSearchResult RetainedRouteAccess::find(NavigationDomainRoutes& retain
     foundation_detail::BudgetVector<RouteLeg> legs{memory};
     std::vector<std::optional<Path>> paths(route.route.portals.size());
     SearchNode goalNode;
+    std::optional<Path> goalPath;
     for (std::size_t i = 0; i < route.route.portals.size(); ++i) {
         const auto& edge = selected.at(route.route.portals[i].userData);
-        if (edge.orientation == invalidIndex)
+        const auto destination =
+            edge.orientation == invalidIndex ? goal : graph->orientations()[edge.orientation].entry;
+        if (auto result = fineSearch(edge.source, destination)) {
+            if (!reachesRequestedEndpoint(*result))
+                return failure(result->status, "selected retained fine segment refused");
+            paths[i] = std::move(result->path);
+        }
+        if (edge.orientation == invalidIndex) {
             goalNode = edge.source;
-        else
+            goalPath = std::move(paths[i]);
+        } else
             legs.push_back({edge.source, edge.orientation, &paths[i]});
     }
     return materializeRoute(*graph,
                             legs,
                             goalNode,
                             goal,
-                            std::nullopt,
+                            std::move(goalPath),
                             PathStatus::success,
                             {},
                             state.lastInfo.expandedNodes,

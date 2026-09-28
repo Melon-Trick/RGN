@@ -3,6 +3,9 @@
 #include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
 
 #include <optional>
+struct BtsNavigationFlowField {
+    beyond_the_stars::NavigationFlowField value;
+};
 namespace beyond_the_stars::ffi_detail {
 inline BtsIncrementalInfo incrementalInfo(const NavigationIncrementalInfo& info) {
     return {sizeof(BtsIncrementalInfo),
@@ -21,16 +24,19 @@ inline std::optional<NavigationIncrementalSettings>
 incrementalSettings(const BtsIncrementalSettings* settings) {
     if (!validStructure(settings, offsetof(BtsIncrementalSettings, algorithm))
         || (settings->struct_size != offsetof(BtsIncrementalSettings, algorithm)
+            && settings->struct_size != offsetof(BtsIncrementalSettings, fine_graph)
             && settings->struct_size < sizeof(*settings)))
         return std::nullopt;
     const NavigationIncrementalSettings config{
         static_cast<std::size_t>(settings->maximum_nodes),
         static_cast<std::size_t>(settings->maximum_portals),
         static_cast<std::size_t>(settings->maximum_expansions),
-        settings->struct_size >= sizeof(*settings)
+        settings->struct_size >= offsetof(BtsIncrementalSettings, fine_graph)
             ? static_cast<IncrementalAlgorithm>(settings->algorithm)
-            : IncrementalAlgorithm::reverseLpa};
-    if (!config.valid() || config.maximumNodes != settings->maximum_nodes
+            : IncrementalAlgorithm::reverseLpa,
+        settings->struct_size >= sizeof(*settings) && settings->fine_graph != 0};
+    if ((settings->struct_size >= sizeof(*settings) && settings->fine_graph > 1) || !config.valid()
+        || config.maximumNodes != settings->maximum_nodes
         || config.maximumPortals != settings->maximum_portals
         || config.maximumExpansions != settings->maximum_expansions)
         return std::nullopt;

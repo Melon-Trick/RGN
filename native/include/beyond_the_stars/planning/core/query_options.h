@@ -241,6 +241,8 @@ struct QueryPolicySet {
     /// Domain-neutral host policy, retained through queued execution. Legacy voxel policies
     /// remain composable; the generic policy runs after their base decision/cost.
     std::shared_ptr<const NavigationQueryPolicy> generic;
+    /// Identity comparison for retained caches; policy implementations must remain immutable.
+    bool operator==(const QueryPolicySet&) const noexcept = default;
 };
 
 /// Complete value-semantic configuration for one navigation query.

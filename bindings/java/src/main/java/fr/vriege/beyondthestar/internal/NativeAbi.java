@@ -288,7 +288,7 @@ public final class NativeAbi {
     public static final class IncrementalSettings {
         private IncrementalSettings() {}
 
-        public static final int SIZE = 40;
+        public static final int SIZE = 48;
         public static final long STRUCT_SIZE = 0;
         public static final long STRUCT_VERSION = 4;
         public static final long MAXIMUM_NODES = 8;
@@ -296,6 +296,8 @@ public final class NativeAbi {
         public static final long MAXIMUM_EXPANSIONS = 24;
         public static final long ALGORITHM = 32;
         public static final long RESERVED = 36;
+        public static final long FINE_GRAPH = 40;
+        public static final long RESERVED2 = 44;
     }
 
     public static final class IncrementalInfo {
@@ -1709,7 +1711,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4072;
+        public static final int NATIVE_API = 4136;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -2048,6 +2050,15 @@ public final class NativeAbi {
         public static final long ENGINE_UPDATE_ACTION = 3968;
         public static final long RESERVATIONS_COMPARE_PREPARED = 4056;
         public static final long ENGINE_SET_BRAKING = 4064;
+        public static final long PROVIDER_ROUTES_CREATE = 4072;
+        public static final long PROVIDER_ROUTES_DESTROY = 4080;
+        public static final long PROVIDER_ROUTES_FIND = 4088;
+        public static final long PROVIDER_ROUTES_FIELD = 4096;
+        public static final long PROVIDER_ROUTES_INFO = 4104;
+        public static final long PROVIDER_ROUTES_CLEAR = 4112;
+        public static final long DOMAIN_ROUTES_PROVIDER_INFO = 4120;
+        public static final long PROVIDER_ROUTES_SOURCE = 4128;
+
         public static final long ENGINE_TRAFFIC_PLAYBACK = 4048;
         public static final long ENGINE_FORMATION_PLAYBACK = 4040;
         public static final long ENGINE_REPLAN_PLAYBACK = 4032;
@@ -3502,6 +3513,8 @@ public final class NativeAbi {
                 entry("BtsIncrementalSettings.maximum_expansions", IncrementalSettings.MAXIMUM_EXPANSIONS),
                 entry("BtsIncrementalSettings.algorithm", IncrementalSettings.ALGORITHM),
                 entry("BtsIncrementalSettings.reserved", IncrementalSettings.RESERVED),
+                entry("BtsIncrementalSettings.fine_graph", IncrementalSettings.FINE_GRAPH),
+                entry("BtsIncrementalSettings.reserved2", IncrementalSettings.RESERVED2),
                 entry("BtsIncrementalInfo.size", IncrementalInfo.SIZE),
                 entry("BtsIncrementalInfo.struct_size", IncrementalInfo.STRUCT_SIZE),
                 entry("BtsIncrementalInfo.struct_version", IncrementalInfo.STRUCT_VERSION),
@@ -5244,6 +5257,14 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_update_action", Api.ENGINE_UPDATE_ACTION),
                 entry("BtsNativeApi.reservations_compare_prepared", Api.RESERVATIONS_COMPARE_PREPARED),
                 entry("BtsNativeApi.engine_set_braking", Api.ENGINE_SET_BRAKING),
+                entry("BtsNativeApi.provider_routes_create", Api.PROVIDER_ROUTES_CREATE),
+                entry("BtsNativeApi.provider_routes_destroy", Api.PROVIDER_ROUTES_DESTROY),
+                entry("BtsNativeApi.provider_routes_find", Api.PROVIDER_ROUTES_FIND),
+                entry("BtsNativeApi.provider_routes_field", Api.PROVIDER_ROUTES_FIELD),
+                entry("BtsNativeApi.provider_routes_info", Api.PROVIDER_ROUTES_INFO),
+                entry("BtsNativeApi.provider_routes_clear", Api.PROVIDER_ROUTES_CLEAR),
+                entry("BtsNativeApi.domain_routes_provider_info", Api.DOMAIN_ROUTES_PROVIDER_INFO),
+                entry("BtsNativeApi.provider_routes_source", Api.PROVIDER_ROUTES_SOURCE),
                 entry("BtsNativeApi.engine_traffic_playback", Api.ENGINE_TRAFFIC_PLAYBACK),
                 entry("BtsNativeApi.engine_formation_playback", Api.ENGINE_FORMATION_PLAYBACK),
                 entry("BtsNativeApi.engine_replan_playback", Api.ENGINE_REPLAN_PLAYBACK),

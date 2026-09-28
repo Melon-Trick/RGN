@@ -54,4 +54,6 @@ public enum QueryFeature {
     SCRATCH_ADMISSION,
     /** Shared spatial filter, traversal cost and heuristic callbacks. */
     GENERIC_POLICY,
+    /** Provider-owned fine graph for retained LPA*, D* Lite and flow fields. */
+    RETAINED_FINE_ROUTING,
 }

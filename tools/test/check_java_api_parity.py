@@ -103,7 +103,7 @@ def _audit(source) -> dict:
         }, {}),
         ("planning/incremental/navigation_incremental_routes.h", "world", {
             "NavigationIncrementalSettings": ("IncrementalConfig", "IncrementalSetup", "IncrementalSettings"),
-        }, {}),
+        }, {"useFineGraph": "fineGraph"}),
         ("planning/coordination/navigation_congestion.h", "coordination", {
             "NavigationCongestionSettings": ("CongestionConfig", "CongestionSetup", "CongestionSettings"),
         }, {}),

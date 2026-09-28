@@ -1,5 +1,6 @@
 package fr.vriege.beyondthestar.navigation.providers;
 
+import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
@@ -7,6 +8,7 @@ import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
+import fr.vriege.beyondthestar.internal.NativeIncremental;
 import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueries;
@@ -25,6 +27,9 @@ import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryCapabilities;
 import fr.vriege.beyondthestar.navigation.query.QueryableNavigation;
 import fr.vriege.beyondthestar.navigation.trajectory.RetainedTrajectoryConstraint;
+import fr.vriege.beyondthestar.navigation.world.IncrementalConfig;
+import fr.vriege.beyondthestar.navigation.world.IncrementalSetup;
+import fr.vriege.beyondthestar.navigation.world.ProviderRoutes;
 import fr.vriege.beyondthestar.navigation.world.SpatialQueries;
 import fr.vriege.beyondthestar.navigation.world.VolumeQueryView;
 import fr.vriege.beyondthestar.runtime.NativeResource;
@@ -39,6 +44,35 @@ import java.util.function.Function;
 /** Retained native provider, queryable directly or registered in an Engine. */
 @SuppressWarnings("exports")
 public final class NavigationProvider extends NativeResource implements QueryableNavigation, InspectableNavigation {
+    /** Creates retained fine routing on this captured provider.
+     * @param configure native quotas and LPA* or D* Lite selection
+     * @param flow repair a shared destination field before path extraction
+     * @return independently owned native context */
+    public ProviderRoutes incremental(Consumer<IncrementalSetup> configure, boolean flow) {
+        var config = IncrementalConfig.configure(configure);
+        return withBorrowedHandle(source -> NativeHandles.create(
+                arena -> {
+                    var out = arena.allocate(ADDRESS);
+                    nativeFunctions()
+                            .providerRoutesCreate(source, NativeIncremental.settings(arena, config), flow ? 1 : 0, out);
+                    return out.get(ADDRESS, 0);
+                },
+                value -> new ProviderRoutes(nativeFunctions(), value),
+                nativeFunctions()::providerRoutesDestroy));
+    }
+    /** Creates retained fine routing with demand-driven repair.
+     * @param configure native quotas and algorithm
+     * @return owned context */
+    public ProviderRoutes incremental(Consumer<IncrementalSetup> configure) {
+        return incremental(configure, false);
+    }
+    /** Creates a shared-destination fine field context.
+     * @param configure native quotas and algorithm
+     * @return owned context */
+    public ProviderRoutes flowField(Consumer<IncrementalSetup> configure) {
+        return incremental(configure, true);
+    }
+
     /** Retains native Volume spatial queries. The mutable volume source stays live;
      * a provider source keeps its captured generation and rejects non-Volume domains.
      * @return independently owned service */

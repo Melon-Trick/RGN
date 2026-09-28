@@ -1,0 +1,233 @@
+#include <beyond_the_stars/planning/core/query_capabilities.h>
+#include <beyond_the_stars/planning/core/query_interruption.h>
+#include <beyond_the_stars/planning/incremental/navigation_provider_graph.h>
+#include <beyond_the_stars/planning/incremental/navigation_provider_routes.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+#include "beyond_the_stars/navigation/foundation/navigation_topology.h"
+#include "beyond_the_stars/navigation/foundation/navigation_types.h"
+#include "beyond_the_stars/planning/core/i_navigation_provider.h"
+#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "beyond_the_stars/planning/core/query_options.h"
+#include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
+#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
+
+namespace beyond_the_stars {
+struct NavigationProviderRoutes::Impl {
+    std::shared_ptr<const INavigationProvider> provider;
+    NavigationIncrementalSettings settings;
+    bool flow{};
+    mutable std::mutex mutex;
+    std::shared_ptr<NavigationConnectivityGraph> graph =
+        std::make_shared<NavigationConnectivityGraph>();
+    std::shared_ptr<const NavigationProviderGraph> snapshot;
+    std::unique_ptr<NavigationIncrementalRoutes> solver;
+    std::optional<QueryPathPolicy> policy;
+    QueryPolicySet custom;
+    std::optional<std::uint64_t> revision;
+    NavigationTopologyNodeId goal{};
+    bool fieldDirty{true};
+    bool refreshRequired{true};
+    NavigationIncrementalInfo last;
+    std::string message;
+
+    bool samePolicy(const QueryOptions& options) const {
+        return policy == options.pathPolicy() && custom == options.policies;
+    }
+    PathStatus fail(PathStatus status, const char* text) {
+        last.status = status;
+        message = text;
+        return status;
+    }
+    PathStatus prepare(Vec3 target, const QueryOptions& options) {
+        message.clear();
+        if (!target.finite() || !options.valid() || options.search.allowPartial
+            || options.execution.observer)
+            return fail(PathStatus::invalidRequest,
+                        "fine retained routing requires a complete valid query");
+        if (const auto status = query_detail::interruptionStatus(options.execution);
+            status != PathStatus::success)
+            return fail(status, "fine retained query interrupted");
+        const auto current = provider->queryRevision();
+        if (!current)
+            return fail(PathStatus::staleVolume, "provider publication unavailable");
+        const bool changedPolicy = !samePolicy(options);
+        const bool changed = !snapshot || revision != current || changedPolicy;
+        if (changed) {
+            auto capture = provider->captureRoutingGraph(options, settings);
+            if (capture.status != PathStatus::success || !capture.graph) {
+                last.status = capture.status == PathStatus::success ? PathStatus::invalidRequest
+                                                                    : capture.status;
+                message = std::move(capture.message);
+                return last.status;
+            }
+            if (capture.graph->nodes().size() > settings.maximumNodes
+                || capture.graph->portals().size() > settings.maximumPortals)
+                return fail(PathStatus::budgetExceeded,
+                            "provider fine graph exceeds retained quotas");
+            if (provider->queryRevision() != current)
+                return fail(PathStatus::staleVolume, "provider changed during fine graph capture");
+            if (!graph->rebuild(capture.graph->nodes(),
+                                capture.graph->portals(),
+                                ConnectivityCostMode::explicitCost))
+                return fail(PathStatus::invalidRequest, "invalid provider fine graph");
+            if (!solver || changedPolicy) {
+                auto effective = settings;
+                effective.expansions(
+                    std::min(settings.maximumExpansions, options.search.maximumExpandedNodes));
+                solver = std::make_unique<NavigationIncrementalRoutes>(graph, effective);
+            }
+            snapshot = std::move(capture.graph);
+            policy = options.pathPolicy();
+            custom = options.policies;
+            revision = current;
+            fieldDirty = true;
+            refreshRequired = true;
+        }
+        const auto projected = snapshot->project(target, options);
+        if (!this->current(options))
+            return last.status;
+        if (!projected)
+            return fail(PathStatus::noPath, "fine graph goal projection failed");
+        if (refreshRequired || goal != *projected) {
+            const auto status = solver->refresh(*projected);
+            last = solver->info();
+            fieldDirty = true;
+            if (status != PathStatus::success)
+                return fail(status, "fine graph refresh refused");
+            goal = *projected;
+            refreshRequired = false;
+        }
+        return PathStatus::success;
+    }
+    bool current(const QueryOptions& options) {
+        const auto status = query_detail::interruptionStatus(options.execution);
+        if (status != PathStatus::success) {
+            fail(status, "fine retained query interrupted");
+            return false;
+        }
+        if (provider->queryRevision() != revision) {
+            fail(PathStatus::staleVolume, "provider changed during fine retained query");
+            return false;
+        }
+        return true;
+    }
+};
+
+NavigationProviderRoutes::NavigationProviderRoutes(
+    std::shared_ptr<const INavigationProvider> provider,
+    NavigationIncrementalSettings settings,
+    bool flow)
+    : impl_(std::make_unique<Impl>()) {
+    if (!provider || !provider->valid() || !settings.valid())
+        throw std::invalid_argument("invalid fine retained routing configuration");
+    impl_->provider = std::move(provider);
+    impl_->settings = settings;
+    impl_->flow = flow;
+}
+NavigationProviderRoutes::~NavigationProviderRoutes() = default;
+NavigationIncrementalInfo NavigationProviderRoutes::info() const {
+    std::lock_guard lock(impl_->mutex);
+    return impl_->last;
+}
+bool NavigationProviderRoutes::source(std::shared_ptr<const INavigationProvider> provider) {
+    std::lock_guard lock(impl_->mutex);
+    if (!provider || !provider->valid() || provider->domain() != impl_->provider->domain()
+        || provider->queryCapabilities().support(QueryFeature::retainedFineRouting)
+               != QueryFeatureSupport::supported)
+        return false;
+    if (provider == impl_->provider)
+        return true;
+    impl_->provider = std::move(provider);
+    impl_->snapshot.reset();
+    impl_->revision.reset();
+    impl_->refreshRequired = true;
+    impl_->fieldDirty = true;
+    impl_->last = {};
+    return true;
+}
+void NavigationProviderRoutes::clear() {
+    std::lock_guard lock(impl_->mutex);
+    impl_->solver.reset();
+    impl_->snapshot.reset();
+    impl_->graph->clear();
+    impl_->policy.reset();
+    impl_->custom = {};
+    impl_->revision.reset();
+    impl_->goal = 0;
+    impl_->last = {};
+    impl_->fieldDirty = true;
+    impl_->refreshRequired = true;
+}
+PathResult NavigationProviderRoutes::find(Vec3 start, Vec3 goal, const QueryOptions& options) {
+    std::lock_guard lock(impl_->mutex);
+    auto& state = *impl_;
+    try {
+        if (!start.finite())
+            return {state.fail(PathStatus::invalidRequest, "invalid fine graph start"),
+                    {},
+                    state.message};
+        if (state.prepare(goal, options) != PathStatus::success)
+            return {state.last.status, {}, state.message};
+        const auto source = state.snapshot->project(start, options);
+        if (!state.current(options))
+            return {state.last.status, {}, state.message};
+        if (!source)
+            return {state.fail(PathStatus::noPath, "fine graph start projection failed"),
+                    {},
+                    state.message};
+        std::size_t fieldExpansions{};
+        if (state.flow && state.fieldDirty) {
+            const auto field = state.solver->flowField();
+            state.last = field.info;
+            if (field.info.status != PathStatus::success)
+                return {state.last.status, {}, "fine flow repair refused"};
+            fieldExpansions = field.info.expandedNodes;
+            state.fieldDirty = false;
+        }
+        const auto route = state.solver->find(*source);
+        state.last = route.info;
+        state.last.expandedNodes += fieldExpansions;
+        if (route.info.status != PathStatus::success)
+            return {route.info.status, {}, "fine retained route unavailable"};
+        auto result = state.snapshot->materialize(
+            start, goal, route.route, state.last.expandedNodes, options);
+        if (!state.current(options))
+            return {state.last.status, {}, state.message};
+        state.last.status = result.status;
+        return result;
+    } catch (const std::bad_alloc&) {
+        return {state.fail(PathStatus::budgetExceeded, "fine retained allocation refused"),
+                {},
+                state.message};
+    }
+}
+NavigationFlowField NavigationProviderRoutes::field(Vec3 goal, const QueryOptions& options) {
+    std::lock_guard lock(impl_->mutex);
+    auto& state = *impl_;
+    try {
+        if (state.prepare(goal, options) != PathStatus::success)
+            return {state.last, {}};
+        auto result = state.solver->flowField();
+        state.last = result.info;
+        if (!state.current(options))
+            return {state.last, {}};
+        if (result.info.status == PathStatus::success)
+            state.fieldDirty = false;
+        return result;
+    } catch (const std::bad_alloc&) {
+        state.fail(PathStatus::budgetExceeded, "fine field allocation refused");
+        return {state.last, {}};
+    }
+}
+} // namespace beyond_the_stars

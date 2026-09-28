@@ -36,6 +36,14 @@ public:
         return query(id, provider, [&] { return provider->findPath(start, goal, options); });
     }
 
+    /// Runs an alternate retained solver under the same publication guard as ordinary queries.
+    template <typename Query>
+    auto retained(NavProviderId id,
+                  const std::shared_ptr<const INavigationProvider>& provider,
+                  Query&& execute) -> decltype(execute()) {
+        return query(id, provider, std::forward<Query>(execute));
+    }
+
     /// Admit a cached estimate only under its original provider publication.
     bool observe(NavProviderId id,
                  const std::shared_ptr<const INavigationProvider>& provider,

@@ -25,6 +25,9 @@ public:
     inspect(const InspectionSettings& settings = {}) const override;
     [[nodiscard]] PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
+    [[nodiscard]] NavigationProviderGraphCapture
+    captureRoutingGraph(const QueryOptions& options,
+                        const NavigationIncrementalSettings& limits) const override;
     [[nodiscard]] std::shared_ptr<const TrajectoryConstraint>
     captureMotionConstraint(const Path& path) const override;
     [[nodiscard]] const std::shared_ptr<const Volume>& volume() const noexcept {

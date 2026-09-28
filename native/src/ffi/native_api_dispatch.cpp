@@ -525,6 +525,15 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
 
     api.reservations_compare_prepared = &bts_reservations_compare_prepared;
     api.engine_set_braking = &bts_navigation_engine_set_braking;
+    api.provider_routes_create = &bts_navigation_provider_routes_create;
+    api.provider_routes_destroy = &bts_navigation_provider_routes_destroy;
+    api.provider_routes_find = &bts_navigation_provider_routes_find;
+    api.provider_routes_field = &bts_navigation_provider_routes_field;
+    api.provider_routes_info = &bts_navigation_provider_routes_info;
+    api.provider_routes_clear = &bts_navigation_provider_routes_clear;
+    api.provider_routes_source = &bts_navigation_provider_routes_source;
+    api.domain_routes_provider_info = &bts_navigation_domain_routes_provider_info;
+
     api.engine_traffic_playback = &bts_navigation_engine_traffic_playback;
     api.engine_formation_playback = &bts_navigation_engine_formation_playback;
     api.engine_replan_playback = &bts_navigation_engine_replan_playback;

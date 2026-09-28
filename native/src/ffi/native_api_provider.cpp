@@ -11,6 +11,7 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_capabilities.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/planning/incremental/navigation_provider_graph.h>
 #include <beyond_the_stars/plugin_api.h>
 
 #include <stdexcept>
@@ -35,6 +36,11 @@ public:
     }
     QueryCapabilities queryCapabilities() const noexcept override {
         return base_->queryCapabilities();
+    }
+    NavigationProviderGraphCapture
+    captureRoutingGraph(const QueryOptions& options,
+                        const NavigationIncrementalSettings& limits) const override {
+        return base_->captureRoutingGraph(options, limits);
     }
     std::uint64_t revision() const noexcept override {
         return base_->revision();

@@ -17,6 +17,11 @@ struct NavigationIncrementalSettings {
         configuration::defaults::pathfinding::incremental::maximumExpansions};
     IncrementalAlgorithm algorithm{static_cast<IncrementalAlgorithm>(
         configuration::defaults::pathfinding::incremental::algorithm)};
+    bool useFineGraph{configuration::defaults::pathfinding::incremental::fineGraph};
+    NavigationIncrementalSettings& fineGraph(bool value = true) noexcept {
+        useFineGraph = value;
+        return *this;
+    }
     NavigationIncrementalSettings& strategy(IncrementalAlgorithm value) noexcept {
         algorithm = value;
         return *this;
@@ -33,6 +38,7 @@ struct NavigationIncrementalSettings {
         maximumExpansions = value;
         return *this;
     }
+    bool operator==(const NavigationIncrementalSettings&) const noexcept = default;
     [[nodiscard]] bool valid() const noexcept;
 };
 struct NavigationIncrementalInfo {

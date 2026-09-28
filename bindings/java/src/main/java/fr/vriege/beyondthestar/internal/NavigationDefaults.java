@@ -452,6 +452,7 @@ public final class NavigationDefaults {
         public static final class Incremental {
             public static final long MAXIMUM_NODES = 65_536L;
             public static final long MAXIMUM_PORTALS = 262_144L;
+            public static final boolean FINE_GRAPH = false;
             public static final int ALGORITHM = 0;
             public static final long MAXIMUM_EXPANSIONS = 65_536L;
 

@@ -508,6 +508,7 @@ inline constexpr float maximumConnectionGap = BTS_CONFIG_VOLUME_RESOLUTION_MAXIM
 namespace pathfinding::incremental {
 inline constexpr std::uint64_t maximumNodes = BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_NODES;
 inline constexpr std::uint64_t maximumPortals = BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_PORTALS;
+inline constexpr bool fineGraph = BTS_CONFIG_PATHFINDING_INCREMENTAL_FINE_GRAPH != 0;
 inline constexpr int algorithm = BTS_CONFIG_PATHFINDING_INCREMENTAL_ALGORITHM;
 inline constexpr std::uint64_t maximumExpansions = BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_EXPANSIONS;
 } // namespace pathfinding::incremental

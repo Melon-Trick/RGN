@@ -267,6 +267,8 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsIncrementalSettings, maximum_expansions);
         BTS_EMIT_OFFSET(BtsIncrementalSettings, algorithm);
         BTS_EMIT_OFFSET(BtsIncrementalSettings, reserved);
+        BTS_EMIT_OFFSET(BtsIncrementalSettings, fine_graph);
+        BTS_EMIT_OFFSET(BtsIncrementalSettings, reserved2);
         BTS_EMIT_SIZE(BtsIncrementalInfo);
         BTS_EMIT_OFFSET(BtsIncrementalInfo, struct_size);
         BTS_EMIT_OFFSET(BtsIncrementalInfo, struct_version);
@@ -2062,6 +2064,15 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, engine_update_action);
         BTS_EMIT_OFFSET(BtsNativeApi, reservations_compare_prepared);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_set_braking);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_routes_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_routes_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_routes_find);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_routes_field);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_routes_info);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_routes_clear);
+        BTS_EMIT_OFFSET(BtsNativeApi, provider_routes_source);
+        BTS_EMIT_OFFSET(BtsNativeApi, domain_routes_provider_info);
+
         BTS_EMIT_OFFSET(BtsNativeApi, engine_traffic_playback);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_formation_playback);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_replan_playback);

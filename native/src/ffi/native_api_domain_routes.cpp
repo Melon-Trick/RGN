@@ -16,6 +16,15 @@ struct BtsDomainRoutes {
     std::shared_ptr<RetainedValue<NavigationDomainRoutes>> value;
 };
 extern "C" {
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_domain_routes_provider_info(
+    const BtsDomainRoutes* routes, uint64_t provider, BtsIncrementalInfo* info) {
+    if (!validStructure(info, sizeof(*info)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid fine domain info");
+    return ownedOperation(routes, [&](auto& value) {
+        *info = incrementalInfo(value.providerInfo(provider));
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_domain_routes_create(
     const BtsIncrementalSettings* settings, uint32_t flow, BtsDomainRoutes** output) {
     if (!output)

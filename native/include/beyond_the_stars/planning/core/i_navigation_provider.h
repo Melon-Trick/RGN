@@ -11,6 +11,8 @@
 #include <optional>
 
 namespace beyond_the_stars {
+struct NavigationIncrementalSettings;
+struct NavigationProviderGraphCapture;
 
 /// Uniform path-query interface implemented by every navigation domain.
 ///
@@ -55,6 +57,11 @@ public:
     }
     [[nodiscard]] virtual PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const = 0;
+    /// Optional fine graph. Unsupported bodies, policies and budgets are refused explicitly.
+    /// Stable node IDs retain their meaning across revisions of this provider.
+    [[nodiscard]] virtual NavigationProviderGraphCapture
+    captureRoutingGraph(const QueryOptions& options,
+                        const NavigationIncrementalSettings& limits) const;
     /// Evaluates one graph-search candidate. The default keeps the complete path so providers
     /// without a specialized estimator are never queried twice.
     [[nodiscard]] virtual PathEstimate

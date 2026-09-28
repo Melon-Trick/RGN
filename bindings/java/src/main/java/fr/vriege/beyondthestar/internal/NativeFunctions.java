@@ -1628,7 +1628,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 110;
+    private static final int REQUIRED_ABI_MINOR = 111;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -1821,6 +1821,48 @@ public final class NativeFunctions {
     private final MethodHandle domainRoutesCreate;
     private final MethodHandle domainRoutesDestroy;
     private final MethodHandle domainRoutesClear;
+    private final MethodHandle providerRoutesSource;
+
+    public void providerRoutesSource(MemorySegment routes, MemorySegment provider) {
+        check(intCall(providerRoutesSource, routes, provider));
+    }
+
+    private final MethodHandle providerRoutesCreate;
+    private final MethodHandle providerRoutesDestroy;
+    private final MethodHandle providerRoutesFind;
+    private final MethodHandle providerRoutesField;
+    private final MethodHandle providerRoutesInfo;
+    private final MethodHandle providerRoutesClear;
+    private final MethodHandle domainRoutesProviderInfo;
+
+    public void providerRoutesCreate(MemorySegment a0, MemorySegment a1, int a2, MemorySegment a3) {
+        check(intCall(providerRoutesCreate, a0, a1, a2, a3));
+    }
+
+    public void providerRoutesDestroy(MemorySegment a0) {
+        voidCall(providerRoutesDestroy, a0);
+    }
+
+    public void providerRoutesFind(MemorySegment a0, MemorySegment a1, MemorySegment a2) {
+        check(intCall(providerRoutesFind, a0, a1, a2));
+    }
+
+    public void providerRoutesField(MemorySegment a0, MemorySegment a1, MemorySegment a2) {
+        check(intCall(providerRoutesField, a0, a1, a2));
+    }
+
+    public void providerRoutesInfo(MemorySegment a0, MemorySegment a1) {
+        check(intCall(providerRoutesInfo, a0, a1));
+    }
+
+    public void providerRoutesClear(MemorySegment a0) {
+        check(intCall(providerRoutesClear, a0));
+    }
+
+    public void domainRoutesProviderInfo(MemorySegment a0, long a1, MemorySegment a2) {
+        check(intCall(domainRoutesProviderInfo, a0, a1, a2));
+    }
+
     private final MethodHandle domainRoutesInfo;
     private final MethodHandle engineSetDomainRoutes;
 
@@ -2741,6 +2783,19 @@ public final class NativeFunctions {
                 bind(linker, dispatch, NativeAbi.Api.DOMAIN_ROUTES_CREATE, ofInt(ADDRESS, JAVA_INT, ADDRESS));
         domainRoutesDestroy = bind(linker, dispatch, NativeAbi.Api.DOMAIN_ROUTES_DESTROY, ofVoid(ADDRESS));
         domainRoutesClear = bind(linker, dispatch, NativeAbi.Api.DOMAIN_ROUTES_CLEAR, ofInt(ADDRESS));
+        providerRoutesSource = bind(linker, dispatch, NativeAbi.Api.PROVIDER_ROUTES_SOURCE, ofInt(ADDRESS, ADDRESS));
+        providerRoutesCreate = bind(
+                linker, dispatch, NativeAbi.Api.PROVIDER_ROUTES_CREATE, ofInt(ADDRESS, ADDRESS, JAVA_INT, ADDRESS));
+        providerRoutesDestroy =
+                bind(linker, dispatch, NativeAbi.Api.PROVIDER_ROUTES_DESTROY, FunctionDescriptor.ofVoid(ADDRESS));
+        providerRoutesFind =
+                bind(linker, dispatch, NativeAbi.Api.PROVIDER_ROUTES_FIND, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        providerRoutesField =
+                bind(linker, dispatch, NativeAbi.Api.PROVIDER_ROUTES_FIELD, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        providerRoutesInfo = bind(linker, dispatch, NativeAbi.Api.PROVIDER_ROUTES_INFO, ofInt(ADDRESS, ADDRESS));
+        providerRoutesClear = bind(linker, dispatch, NativeAbi.Api.PROVIDER_ROUTES_CLEAR, ofInt(ADDRESS));
+        domainRoutesProviderInfo =
+                bind(linker, dispatch, NativeAbi.Api.DOMAIN_ROUTES_PROVIDER_INFO, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
         domainRoutesInfo = bind(linker, dispatch, NativeAbi.Api.DOMAIN_ROUTES_INFO, ofInt(ADDRESS, ADDRESS));
         engineSetDomainRoutes =
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_SET_DOMAIN_ROUTES, ofInt(ADDRESS, ADDRESS, ADDRESS));

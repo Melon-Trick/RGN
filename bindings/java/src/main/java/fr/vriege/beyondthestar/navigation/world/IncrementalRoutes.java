@@ -1,20 +1,15 @@
 package fr.vriege.beyondthestar.navigation.world;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
-import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
-import static java.lang.foreign.ValueLayout.JAVA_INT;
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeIncremental;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeTopology;
-import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import java.util.ArrayList;
 import java.util.Optional;
 
 /** Native reverse LPA* and shared flow fields. Retains its source graph after the Java graph closes.
@@ -94,28 +89,7 @@ public final class IncrementalRoutes extends NativeResource {
             var out = arena.allocate(ADDRESS);
             nativeFunctions().incrementalFlow(handle(), out);
             var field = out.get(ADDRESS, 0);
-            try {
-                var data = NativeMemory.structure(arena, NativeAbi.IncrementalInfo.SIZE);
-                nativeFunctions().flowInfo(field, data);
-                var info = NativeIncremental.info(data);
-                long count = info.status() == PathResultStatus.SUCCESS ? info.nodeCount() : 0;
-                var buffer = arena.allocate(Math.multiplyExact(count, NativeAbi.FlowEntry.SIZE), 8);
-                nativeFunctions().flowCopyEntries(field, 0, count, buffer);
-                var entries = new ArrayList<FlowEntry>(Math.toIntExact(count));
-                for (long i = 0; i < count; i++) {
-                    var row = buffer.asSlice(i * NativeAbi.FlowEntry.SIZE, NativeAbi.FlowEntry.SIZE);
-                    entries.add(new FlowEntry(
-                            row.get(JAVA_LONG, NativeAbi.FlowEntry.NODE),
-                            row.get(JAVA_LONG, NativeAbi.FlowEntry.NEXT),
-                            row.get(JAVA_DOUBLE, NativeAbi.FlowEntry.COST),
-                            NativeMemory.readVec3(row, NativeAbi.FlowEntry.DIRECTION),
-                            row.get(JAVA_INT, NativeAbi.FlowEntry.REACHABLE) != 0,
-                            row.get(JAVA_LONG, NativeAbi.FlowEntry.PORTAL_INDEX)));
-                }
-                return new FlowField(info, entries);
-            } finally {
-                nativeFunctions().flowDestroy(field);
-            }
+            return NativeIncremental.flow(nativeFunctions(), field, arena);
         }
     }
 }

@@ -3,6 +3,8 @@ package fr.vriege.beyondthestar;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
+import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import fr.vriege.beyondthestar.navigation.world.ConnectivityCostMode;
 import fr.vriege.beyondthestar.navigation.world.IncrementalAlgorithm;
@@ -49,9 +51,55 @@ final class JavaIncrementalTest {
         }
     }
 
+    private static void internalRoutes(BeyondTheStars sdk, IncrementalAlgorithm algorithm) {
+        var start = new Vec3(.5F, .5F, .5F);
+        var goal = new Vec3(6.5F, 5.5F, 4.5F);
+        var query = PathQuery.between(
+                start, goal, c -> c.algorithm(SearchAlgorithm.DIJKSTRA).radius(.1F));
+        var config = VolumeConfig.defaults(new Bounds3(Vec3.ZERO, new Vec3(8, 8, 8)), 1);
+        for (boolean flow : new boolean[] {false, true}) {
+            try (var volume = sdk.createVolume(config);
+                    var provider = volume.captureProvider();
+                    var retained = provider.incremental(c -> c.algorithm(algorithm), flow)) {
+                try (var expected = provider.findPath(query);
+                        var actual = retained.findPath(query)) {
+                    check(expected.info().cost() == actual.info().cost(), "fine Java cost agrees with full search");
+                }
+                check(retained.info().nodeCount() == 512, "internal field contains terrain states");
+                check(retained.flowField(query).entries().size() == 512, "fine field transport shares native entries");
+                volume.setOccupied(3, 3, 3, true);
+                try (var next = volume.captureProvider()) {
+                    retained.source(next);
+                    try (var expected = next.findPath(query);
+                            var actual = retained.findPath(query)) {
+                        check(
+                                Math.abs(expected.info().cost() - actual.info().cost()) < .001F,
+                                "replaced fine provider keeps exact search objective");
+                        check(retained.info().reusedNodes() > 0, "new captured generation repairs retained values");
+                    }
+                }
+                // Replacement is retained independently of its originating Java handle.
+                try (var path = retained.findPath(query)) {
+                    check(path.info().cost() > 0, "closed replacement handle remains queryable");
+                }
+                retained.clear();
+                check(retained.info().nodeCount() == 0, "fine state released");
+            }
+            try (var engine = sdk.createNavigationEngine();
+                    var retained = sdk.domainRoutes(c -> c.algorithm(algorithm).fineGraph(true), flow)) {
+                engine.buildVolume(new TriangleMesh(new float[0]), config);
+                try (var agent = engine.agent(c -> c.flight().radius(.1F).incremental(retained))) {
+                    agent.navigate(query);
+                    check(retained.providerInfo(0).nodeCount() == 512, "Java Engine consumes fine terrain graph");
+                }
+            }
+        }
+    }
+
     private static void run(IncrementalAlgorithm algorithm) {
         var sdk = BeyondTheStars.loadDefault();
         fineRoutes(sdk, algorithm);
+        internalRoutes(sdk, algorithm);
         var nodes = List.of(
                 new TopologyNode(1, new Bounds3(Vec3.ZERO, new Vec3(1, 1, 1))),
                 new TopologyNode(2, new Bounds3(new Vec3(1, 0, 0), new Vec3(2, 1, 1))),

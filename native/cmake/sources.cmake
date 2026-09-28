@@ -12,11 +12,13 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_reservation_recovery.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_incremental.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_domain_routes.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_provider_routes.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_mapf.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_formation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_traffic.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_reserved_traffic.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/incremental/navigation_incremental_routes.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/incremental/navigation_provider_routes.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/navigation_congestion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/navigation_reservations.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/reservation_batch_scheduler.cpp"
@@ -165,6 +167,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/world/volume_registry.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/world/world_state.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/volume_navigation_provider.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/volume_routing_graph.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/i_navigation_provider.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/multi_domain/navigation_transition_generator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/navigation_kinematic_link_builder.cpp"
@@ -261,7 +264,8 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_runtime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_scheduler.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_world_updates.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/managed_navigation_provider.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/managed_navigation_provider.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/managed_routing_graph.cpp")
 
 # Keep one explicit manifest, then classify every owned source exactly once.
 # An unclassified source is an architecture error rather than an implicit

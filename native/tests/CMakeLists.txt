@@ -61,6 +61,17 @@ foreach(corpus dungeon undulating)
 endforeach()
 
 beyond_the_stars_native_test(beyond-the-stars.domain-incremental domain_incremental_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.provider-incremental provider_incremental_tests.cpp)
+add_executable(beyond-the-stars.provider-incremental-corpus provider_incremental_corpus_tests.cpp)
+target_link_libraries(beyond-the-stars.provider-incremental-corpus PRIVATE BeyondTheStars::Native)
+foreach(corpus dungeon undulating)
+    add_test(NAME beyond-the-stars.provider-incremental.${corpus}
+        COMMAND beyond-the-stars.provider-incremental-corpus
+            "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/${corpus}.obj"
+            "${PROJECT_BINARY_DIR}/provider-incremental-${corpus}.csv")
+    set_tests_properties(beyond-the-stars.provider-incremental.${corpus} PROPERTIES
+        LABELS "corpus;regression" TIMEOUT 180)
+endforeach()
 beyond_the_stars_native_test(beyond-the-stars.incremental incremental_tests.cpp)
 foreach(corpus dungeon undulating)
     add_test(NAME beyond-the-stars.incremental.${corpus}

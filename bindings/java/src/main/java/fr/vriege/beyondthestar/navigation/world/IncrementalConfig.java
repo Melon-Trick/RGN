@@ -8,14 +8,28 @@ import java.util.function.Consumer;
  * @param maximumNodes snapshot node cap
  * @param maximumPortals snapshot directed portal cap
  * @param maximumExpansions expansions per repair call
- * @param algorithm native search strategy */
+ * @param algorithm native search strategy
+ * @param fineGraph require fine terrain graph repair in Engine domain routes */
 public record IncrementalConfig(
-        long maximumNodes, long maximumPortals, long maximumExpansions, IncrementalAlgorithm algorithm) {
+        long maximumNodes,
+        long maximumPortals,
+        long maximumExpansions,
+        IncrementalAlgorithm algorithm,
+        boolean fineGraph) {
     /** Validates and retains the supplied record components. */
     public IncrementalConfig {
         Objects.requireNonNull(algorithm);
         if (maximumNodes <= 0 || maximumPortals <= 0 || maximumExpansions <= 0)
             throw new IllegalArgumentException("positive incremental limits required");
+    }
+    /** Preserves the original strategy constructor.
+     * @param maximumNodes node cap
+     * @param maximumPortals portal cap
+     * @param maximumExpansions expansion cap
+     * @param algorithm native strategy */
+    public IncrementalConfig(
+            long maximumNodes, long maximumPortals, long maximumExpansions, IncrementalAlgorithm algorithm) {
+        this(maximumNodes, maximumPortals, maximumExpansions, algorithm, false);
     }
     /** Preserves the original reverse LPA* configuration constructor.
      * @param maximumNodes node cap
@@ -34,7 +48,8 @@ public record IncrementalConfig(
                 NavigationDefaults.Pathfinding.Incremental.MAXIMUM_NODES,
                 NavigationDefaults.Pathfinding.Incremental.MAXIMUM_PORTALS,
                 NavigationDefaults.Pathfinding.Incremental.MAXIMUM_EXPANSIONS,
-                IncrementalAlgorithm.values()[NavigationDefaults.Pathfinding.Incremental.ALGORITHM]);
+                IncrementalAlgorithm.values()[NavigationDefaults.Pathfinding.Incremental.ALGORITHM],
+                NavigationDefaults.Pathfinding.Incremental.FINE_GRAPH);
     }
     /**
      * Creates an immutable configuration through fluent input.

@@ -20,9 +20,6 @@ using namespace beyond_the_stars::ffi_detail;
 struct BtsNavigationIncremental {
     std::shared_ptr<RetainedValue<NavigationIncrementalRoutes>> value;
 };
-struct BtsNavigationFlowField {
-    NavigationFlowField value;
-};
 extern "C" {
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_incremental_create(const BtsNavigationConnectivityGraph* graph,

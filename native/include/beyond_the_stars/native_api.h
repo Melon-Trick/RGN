@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 110,
+    BTS_NATIVE_ABI_VERSION_MINOR = 111,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -2523,6 +2523,7 @@ enum {
     BTS_QUERY_FEATURE_DEADLINE = 1U << 23U,
     BTS_QUERY_FEATURE_SCRATCH_ADMISSION = 1U << 24U,
     BTS_QUERY_FEATURE_GENERIC_POLICY = 1U << 25U,
+    BTS_QUERY_FEATURE_RETAINED_FINE_ROUTING = 1U << 26U,
 };
 
 typedef struct BtsQueryCapabilities {
@@ -4414,6 +4415,7 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_mapf_copy_step
  * Fine paths/body clearance remain the responsibility of the domain query. */
 typedef struct BtsNavigationIncremental BtsNavigationIncremental;
 typedef struct BtsDomainRoutes BtsDomainRoutes;
+typedef struct BtsProviderRoutes BtsProviderRoutes;
 typedef struct BtsNavigationFlowField BtsNavigationFlowField;
 enum {
     BTS_INCREMENTAL_REVERSE_LPA = 0,
@@ -4424,8 +4426,10 @@ typedef struct BtsIncrementalSettings {
     uint64_t maximum_nodes, maximum_portals, maximum_expansions;
     /** ABI 1.77. Older 32-byte settings select reverse LPA*. */
     uint32_t algorithm, reserved;
+    /** ABI 1.111: require fine terrain graphs for domain routes. Older sizes select 0. */
+    uint32_t fine_graph, reserved2;
 } BtsIncrementalSettings;
-#define BTS_INCREMENTAL_SETTINGS_INIT {sizeof(BtsIncrementalSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_NODES, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_PORTALS, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_EXPANSIONS, BTS_CONFIG_PATHFINDING_INCREMENTAL_ALGORITHM, 0}
+#define BTS_INCREMENTAL_SETTINGS_INIT {sizeof(BtsIncrementalSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_NODES, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_PORTALS, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_EXPANSIONS, BTS_CONFIG_PATHFINDING_INCREMENTAL_ALGORITHM, 0, BTS_CONFIG_PATHFINDING_INCREMENTAL_FINE_GRAPH, 0}
 typedef struct BtsIncrementalInfo {
     uint32_t struct_size, struct_version, status, reserved;
     uint64_t generation, goal, node_count, portal_count, expanded_nodes, reused_nodes, queued_nodes;
@@ -4445,6 +4449,16 @@ typedef struct BtsFlowEntry {
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_domain_routes_create(const BtsIncrementalSettings* settings, uint32_t flow, BtsDomainRoutes** output);
 BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_domain_routes_destroy(BtsDomainRoutes* routes);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_domain_routes_clear(BtsDomainRoutes* routes);
+/** ABI 1.111: provider-owned fine graph queries and internal terrain diagnostics. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_routes_source(BtsProviderRoutes*, const BtsNavigationProvider*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_routes_create(const BtsNavigationProvider*, const BtsIncrementalSettings*, uint32_t, BtsProviderRoutes**);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_provider_routes_destroy(BtsProviderRoutes*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_routes_find(BtsProviderRoutes*, const BtsNavigationPathQuery*, BtsNavigationPath**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_routes_field(BtsProviderRoutes*, const BtsNavigationPathQuery*, BtsNavigationFlowField**);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_routes_info(const BtsProviderRoutes*, BtsIncrementalInfo*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_provider_routes_clear(BtsProviderRoutes*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_domain_routes_provider_info(const BtsDomainRoutes*, uint64_t, BtsIncrementalInfo*);
+
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_domain_routes_info(const BtsDomainRoutes* routes, BtsIncrementalInfo* info);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_set_domain_routes(BtsNavigationEngine* engine, const BtsNavigationEngineHandle* agent, const BtsDomainRoutes* routes);
 
@@ -6316,6 +6330,14 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
     const BtsNavigationQueryPolicy*, const BtsTrafficSettings*, const BtsReservationRecoverySettings*,
     BtsReservationRecoveryBuffer*, BtsReservationRecoveryBuffer*, BtsTrafficInfo*);
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_set_braking)(BtsNavigationEngine*, const BtsNavigationEngineHandle*, uint32_t);
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_routes_create)(const BtsNavigationProvider*, const BtsIncrementalSettings*, uint32_t, BtsProviderRoutes**);
+    void(BTS_NATIVE_CALL* provider_routes_destroy)(BtsProviderRoutes*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_routes_find)(BtsProviderRoutes*, const BtsNavigationPathQuery*, BtsNavigationPath**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_routes_field)(BtsProviderRoutes*, const BtsNavigationPathQuery*, BtsNavigationFlowField**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_routes_info)(const BtsProviderRoutes*, BtsIncrementalInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_routes_clear)(BtsProviderRoutes*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* domain_routes_provider_info)(const BtsDomainRoutes*, uint64_t, BtsIncrementalInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* provider_routes_source)(BtsProviderRoutes*, const BtsNavigationProvider*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

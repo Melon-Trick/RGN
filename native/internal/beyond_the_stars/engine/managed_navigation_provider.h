@@ -73,6 +73,10 @@ public:
     ManagedNavigationProvider(ManagedNavigationProvider&&) = delete;
     ManagedNavigationProvider& operator=(ManagedNavigationProvider&&) = delete;
 
+    [[nodiscard]] QueryCapabilities queryCapabilities() const noexcept override;
+    [[nodiscard]] NavigationProviderGraphCapture
+    captureRoutingGraph(const QueryOptions& options,
+                        const NavigationIncrementalSettings& limits) const override;
     [[nodiscard]] NavDomain domain() const noexcept override;
     [[nodiscard]] bool valid() const noexcept override;
     [[nodiscard]] Aabb bounds() const noexcept override;
@@ -113,7 +117,9 @@ private:
     [[nodiscard]] bool cacheable(const QueryOptions& options) const noexcept;
     [[nodiscard]] CacheKey
     key(Vec3 start, Vec3 goal, const QueryOptions& options, std::uint64_t revision) const noexcept;
-    void applySelectionCost(PathResult& result) const noexcept;
+    struct RoutingGraph;
+    [[nodiscard]] static PathResult
+    finalizePath(PathResult result, float scale, const RetainedMemoryBudget& budget);
     // These helpers require budget_->mutex. A nonempty cache owns one recentProviders node.
     void touchCache() const noexcept;
     void evictOldest() const noexcept;

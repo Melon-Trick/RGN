@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.navigation.world;
 public final class IncrementalSetup {
     private long maximumNodes, maximumPortals, maximumExpansions;
     private IncrementalAlgorithm algorithm;
+    private boolean fineGraph;
 
     /** Starts with defaults from the shared configuration schema. */
     public IncrementalSetup() {
@@ -11,6 +12,14 @@ public final class IncrementalSetup {
         maximumPortals = defaults.maximumPortals();
         maximumExpansions = defaults.maximumExpansions();
         algorithm = defaults.algorithm();
+        fineGraph = defaults.fineGraph();
+    }
+    /** Requires internal terrain graph repair when attached to Engine.
+     * @param value require fine graphs rather than ordinary segment searches
+     * @return this */
+    public IncrementalSetup fineGraph(boolean value) {
+        fineGraph = value;
+        return this;
     }
     /** Selects the native strategy.
      * @param value incremental algorithm
@@ -55,6 +64,6 @@ public final class IncrementalSetup {
      * @return validated settings
      */
     public IncrementalConfig settings() {
-        return new IncrementalConfig(maximumNodes, maximumPortals, maximumExpansions, algorithm);
+        return new IncrementalConfig(maximumNodes, maximumPortals, maximumExpansions, algorithm, fineGraph);
     }
 }

@@ -311,6 +311,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `volume.resolution.maximumConnectionGap` | float | `0.001` | - | world | setting | Native resolution maximumConnectionGap; shared host default. |
 | `pathfinding.incremental.maximumNodes` | uint64 | `65536` | 1 .. 1000000000 | count | soft_limit | Maximum retained coarse nodes, checked before snapshot copying. |
 | `pathfinding.incremental.maximumPortals` | uint64 | `262144` | 1 .. 1000000000 | count | soft_limit | Maximum retained directed portals, checked before snapshot copying. |
+| `pathfinding.incremental.fineGraph` | bool | `False` | - | boolean | setting | Require provider-owned fine graphs in retained Engine routes; unsupported configurations are refused. |
 | `pathfinding.incremental.algorithm` | int32 | `0` | 0 .. 1 | enum | setting | Incremental strategy: reverse LPA (0) or moving-root D* Lite (1). |
 | `pathfinding.incremental.maximumExpansions` | uint64 | `65536` | 1 .. 1000000000 | count | soft_limit | Maximum LPA repair expansions per call; unfinished state is retained. |
 | `pathfinding.mapf.maximumAgents` | uint64 | `32` | 1 .. 1000000000 | count | soft_limit | CBS maximumAgents; coarse schedules require terrain and execution validation. |
