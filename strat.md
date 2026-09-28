@@ -5088,7 +5088,18 @@ partagées immuables ; chaque copie garde ses coûts et sa frontière propres.
 Copie Dungeon Volume : 17,20 → 0,341 Mo alloués, captures identiques sur
 huit alternances par corpus. Windows 241/241 après reprise du crash,
 minimal 4/4, Python/Java, quatre unités clang-tidy et cinq comparatifs
-historiques passent. Suite : imputation des graphes et états de recherche
-au budget partagé, puis foule/actions réservées, formations/CBS physiques
-et GPU. Les trois clones d’imports Java et REG-002 restent ouverts.
+historiques passent. L'imputation mémoire est livrée dans le lot ABI 1.113
+ci-dessous ; foule/actions réservées, formations/CBS physiques et GPU restent ouverts. Les trois clones d’imports Java et REG-002 restent ouverts.
 [Preuves et limites](test/benchmarks/reports/shared-routing-topology-20260928/README.md).
+
+
+PLAN-001 / PUB-001, 28 septembre, ABI 1.113 : graphes retenus, indices et états
+de recherche imputés au budget partagé, configuration C++/C/Java et plafond
+Studio persisté. Les copies et générations coexistantes sont admises ensemble.
+10 784 demandes Recast conservent leurs résultats ; minimal 6/6, 18 unités
+clang-tidy, Python/Java/publication et cinq comparatifs historiques passent.
+Campagne complète 240/241 (inventaire du nouveau défaut C), puis correction
+validée par 11/11 ciblés. Le refus à deux agents sur la même destination est
+conservé : poursuivre la foule, les actions réservées, formations/CBS physiques
+et GPU. Ce lot ne ferme ni PLAN-001, ni PUB-001, ni REG-002.
+[Preuves et limites](test/benchmarks/reports/retained-routing-budget-20260928/README.md).

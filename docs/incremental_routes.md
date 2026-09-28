@@ -84,7 +84,61 @@ sont contrôlés avant copie. La préparation du nouvel état parcourt O(V + E),
 avec les coûts précédents repris par identifiant si l'objectif ne change pas.
 Le nouvel état remplace l'ancien seulement après préparation réussie ; pendant
 cette opération, les deux états peuvent coexister en mémoire. Les quotas bornent
-leurs cardinalités, pas un budget mémoire global en octets.
+leurs cardinalités ; le budget partagé ci-dessous admet aussi ce chevauchement.
+
+## Budget partagé — ABI 1.113
+
+La configuration chaînée accepte un `RetainedMemoryBudget` commun :
+
+```cpp
+auto budget = std::make_shared<RetainedMemoryBudget>(64 * 1024 * 1024);
+NavigationProviderRoutes routes(provider,
+    NavigationIncrementalSettings{}.memory(budget).strategy(IncrementalAlgorithm::dStarLite));
+```
+
+```java
+try (var budget = sdk.retainedMemoryBudget(64L * 1024 * 1024);
+     var routes = provider.flowField(c -> c
+         .memoryBudget(budget).algorithm(IncrementalAlgorithm.D_STAR_LITE))) {
+    var field = routes.flowField(goal, q -> q.algorithm(SearchAlgorithm.DIJKSTRA));
+    var bytes = budget.info().usedBytes();
+}
+```
+
+En C, renseigner `BtsIncrementalSettings.memory_budget`. Les préfixes de 32,
+40 et 48 octets restent acceptés sans ce champ. Le service retient le budget
+au-delà de la destruction du handle C/Java. Le même réglage s'applique aux
+solveurs de connectivité, aux graphes fins et aux contextes multi-domaines.
+Sans budget de service, les requêtes fines utilisent celui de leur exécution,
+notamment le budget Engine. Un budget de service différent de celui de la
+requête est explicitement refusé ; aucun plafond n'est contourné.
+Pour les agents Engine, laisser ce budget de service vide et régler
+`maximumRetainedBytes` dans la configuration du moteur : les graphes et
+frontières rejoignent alors son budget partagé existant.
+
+Les publications de graphes fins, leurs indices et adjacences, les coûts
+immuables du solveur et ses vecteurs de recherche sont admis avant allocation.
+Une publication partagée n'est chargée qu'une fois ; chaque copie indépendante
+paie ses propres coûts et sa frontière. La capacité complète de cette frontière
+est réservée avant publication, même si sa file est vide au moment de la copie.
+Un refus de remplacement conserve l'ancien état de solveur ; libérer les autres
+propriétaires permet de réessayer. `clear()` libère les charges dont le contexte
+est le dernier propriétaire.
+
+Ce compteur couvre les buffers retenus et leurs capacités, pas le RSS : objets
+de service, résultats rendus à l'appelant, callbacks hôtes et métadonnées de
+l'allocateur restent distincts. Le graphe de connectivité fourni extérieurement
+à un solveur reste détenu et financé par son créateur. Les ressources de runtime
+ne sont pas sérialisées en pointeurs dans les scènes Studio.
+
+Dans Studio, **Chronologie → Mémoire des champs** règle un plafond commun en
+octets (`0` : sans plafond). La scène sauvegarde `retained_routing_budget_bytes` ;
+le rapport graphique/headless expose `retained_routing_memory` avec le plafond,
+les octets actuellement admis et le booléen `bounded`. Sans plafond, le compteur
+n'est pas activé : `used_bytes=0` n'est alors pas une mesure de consommation.
+Les destinations compatibles partagent leur champ et son allocation. Une
+reconstruction conservant le plafond partage aussi le budget avec l'ancienne
+scène, pour admettre leur coexistence ; changer le plafond invalide cette reprise.
 
 `maximumExpansions` borne chaque appel de réparation, pas le temps de capture ou
 de sérialisation. `BUDGET_EXCEEDED` conserve le travail et autorise une reprise au
@@ -275,9 +329,9 @@ paddé peut donc exiger plus de budget que sa géométrie visible. Le mode n’e
 un index SVO adaptatif. Les grands volumes fins peuvent être refusés ; augmenter
 les quotas augmente aussi la mémoire et le temps de capture.
 
-Les buffers capturés utilisent le budget fourni ; les copies du graphe de
-connectivité et les états du solveur restent bornés en cardinalité, pas encore par
-un ledger global en octets. Une édition recapture O(V+E), puis réutilise les coûts
+Les buffers capturés, les publications du graphe de connectivité et les états du
+solveur utilisent le même budget mémoire optionnel (ABI 1.113), en plus des quotas
+de cardinalité. Une édition recapture O(V+E), puis réutilise les coûts
 par ID et répare les incohérences. À génération/politique/objectif identiques,
 une requête suivante réutilise le champ. Le contexte Engine conserve un objectif
 par provider : changer fréquemment de destination limite le gain. Les callbacks
