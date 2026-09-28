@@ -441,3 +441,14 @@ et le contexte de la scène active reste intact. Aucun ticket global clos.
 Suite : charges de foule et budgets, puis formations/CBS physiques et GPU ;
 les limites des actions réservées restent suivies dans remaining.md.
 [Preuves et limites](test/benchmarks/reports/studio-retained-routing-20260928/README.md).
+
+
+PLAN-001 / STREAM-001, 28 septembre : campagnes de routes partagées jusqu’à
+256 requêtes sur Dungeon/Undulating, mondes modifiés et deux sens. Deux
+défauts de support Ground corrigés sans élargir le contrôle à 1 mm : hauteur
+au XY final et départ hors triangle détaillé. Windows 241/241, Python/Java,
+trois unités clang-tidy et cinq comparatifs historiques passent. Les trois
+clones historiques d’imports Java restent. Suite : réduire la copie des
+topologies immuables (17,20 Mo alloués sur Dungeon Volume), puis compléter
+foule, actions réservées, formations/CBS physiques et GPU. Aucun ticket clos.
+[Preuves et limites](test/benchmarks/reports/retained-load-20260928/README.md).
