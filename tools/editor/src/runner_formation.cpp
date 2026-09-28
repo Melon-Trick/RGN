@@ -1,5 +1,6 @@
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/planning/coordination/navigation_formation.h>
+#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 
 #include <algorithm>
 #include <chrono>
@@ -22,6 +23,8 @@
 namespace bts_editor {
 using namespace beyond_the_stars;
 bool Runner::prepareFormation(const Document& document) {
+    formationMatching_.reset();
+    formationEvaluationOffset_ = 0;
     formationResult = {};
     formationTargets.clear();
     formationCosts.clear();
@@ -146,7 +149,9 @@ bool Runner::prepareFormation(const Document& document) {
     auto settings = program.settings;
     settings.layout(NavigationFormationShape::custom)
         .evaluations(settings.maximumEvaluations - consumed);
-    NavigationFormation matching(settings);
+    formationMatching_ = std::make_unique<NavigationFormation>(settings);
+    auto& matching = *formationMatching_;
+    formationEvaluationOffset_ = consumed;
     if (!matching.frame(program.frame) || !matching.slots(slots) || !matching.costs(costs))
         return rejected(PathStatus::invalidRequest, "Formation : configuration refusee");
     for (const auto& agent : agents)
@@ -163,6 +168,35 @@ bool Runner::prepareFormation(const Document& document) {
     formationForecastSteps = 0;
     if (formationResult.status != PathStatus::success)
         return rejected(formationResult.status, "Formation : aucune affectation accessible");
+    const auto applied = applyFormation(document);
+    formationMs = elapsedMilliseconds(started);
+    return applied;
+}
+bool Runner::nextFormation(const Document& document) {
+    if (!formationMatching_ || document.formation.settings.maximumAssignments == 1
+        || !std::ranges::any_of(actors_, [](const auto& actor) {
+               const auto& conflict = actor.reservationResult;
+               return conflict.status == ReservationStatus::conflict
+                      || (conflict.status == ReservationStatus::budgetExceeded
+                          && conflict.otherAgent != 0);
+           }))
+        return false;
+    const auto started = std::chrono::steady_clock::now();
+    if (!formationMatching_->next())
+        return false;
+    const auto shape = formationResult.shape;
+    const auto columns = formationResult.columns;
+    const auto narrowed = formationResult.narrowed;
+    formationResult = *formationMatching_->result();
+    formationResult.evaluations += formationEvaluationOffset_;
+    formationResult.shape = shape;
+    formationResult.columns = columns;
+    formationResult.narrowed = narrowed;
+    const bool applied = formationResult.status == PathStatus::success && applyFormation(document);
+    formationMs += elapsedMilliseconds(started);
+    return applied;
+}
+bool Runner::applyFormation(const Document& document) {
     // This runner is the worker-owned candidate scene. Live publication happens only after
     // the complete group has passed physical reservation admission and SceneJob publication.
     for (const auto& assignment : formationResult.assignments) {
@@ -172,12 +206,13 @@ bool Runner::prepareFormation(const Document& document) {
         actor.targetIndex = 0;
         actor.formationSlot = assignment.slot;
         actor.parked = actor.arrived = false;
-        if (!planLeg(actor, document.actors[index], document, false))
-            return rejected(actor.route.status == PathStatus::success ? PathStatus::noPath
-                                                                      : actor.route.status,
-                            "Formation : route finale refusee");
+        if (!planLeg(actor, document.actors[index], document, false)) {
+            formationResult.status =
+                actor.route.status == PathStatus::success ? PathStatus::noPath : actor.route.status;
+            message = "Formation : route finale refusee";
+            return false;
+        }
     }
-    formationMs = elapsedMilliseconds(started);
     formationFailedAgent = formationFailedSlot = 0;
     formationForecastSteps = 0;
     return true;

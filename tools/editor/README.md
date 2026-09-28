@@ -12,6 +12,8 @@ chevron, cercle et places libres sont enregistrés avec la scène. La reconstruc
 s'effectue dans le worker ; GUI et headless utilisent le même runner.
 Les routes avec sauts, échelles et escalade participent à l'affectation avec leurs
 durées physiques et les capacités individuelles des agents.
+Le quota **Affectations candidates** permet d'essayer d'autres places après un
+conflit de réservation ; le calcul et les refus sont les mêmes en headless.
 [Utilisation, API et limites](../../docs/studio_formations.md).
 
 Les propriétés de l'agent exposent **Pas de prévision max** : 32 par défaut, 0 pour

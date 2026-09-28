@@ -26,6 +26,11 @@ def behavior(report):
         {key: value for key, value in agent.items() if key != "query_ms"}
         for agent in result["agents"]
     ]
+    if "formation" in result:
+        result["formation"] = {
+            key: value for key, value in result["formation"].items()
+            if key != "calculation_ms"
+        }
     return result
 
 

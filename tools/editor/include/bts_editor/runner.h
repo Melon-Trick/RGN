@@ -177,6 +177,10 @@ public:
     std::string message;
 
 private:
+    std::unique_ptr<beyond_the_stars::NavigationFormation> formationMatching_;
+    std::size_t formationEvaluationOffset_{};
+    bool nextFormation(const Document& document);
+    bool applyFormation(const Document& document);
     struct TrafficWork;
     std::future<std::shared_ptr<TrafficWork>> trafficWork_;
     bool asynchronousTraffic_{};

@@ -16,14 +16,16 @@ from matplotlib.ticker import MaxNLocator
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
 
-def render(ground, flight, output, environment):
+def render(ground, flight, output, environment,
+           title="Studio · formations exécutées autour d’un obstacle"):
     reports = [json.loads(path.read_text(encoding="utf-8")) for path in (ground, flight)]
     colors = ("#007e94", "#cd7719", "#9b4faa", "#4467c0")
     background, ink = "#f4f7fa", "#203246"
     fig = plt.figure(figsize=(15, 12), facecolor=background)
     grid = fig.add_gridspec(2, 2, height_ratios=(1.65, 1), top=.88, bottom=.17,
                            left=.07, right=.94, hspace=.32, wspace=.24)
-    for column, (report, title) in enumerate(zip(reports, ("Au sol", "En vol"))):
+    occupied = False
+    for column, (report, domain_title) in enumerate(zip(reports, ("Au sol", "En vol"))):
         if report["navigation"] != "succeeded" or report["formation"]["status"] != 0:
             raise ValueError("A successful native formation execution is required")
         spatial = fig.add_subplot(grid[0, column], projection="3d" if column else None)
@@ -55,6 +57,17 @@ def render(ground, flight, output, environment):
             times = np.arange(1, len(trail)) * report["time_step_s"]
             velocities = np.linalg.norm(np.diff(trail, axis=0), axis=1) / report["time_step_s"]
             speed.plot(times, velocities, color=color, lw=1.6, label=f"Agent {index + 1}")
+        members = {item["agent"] for item in report["formation"]["assignments"]}
+        for index, actor in enumerate(report["agents"], 1):
+            if index in members or not actor["trail"]:
+                continue
+            trail = np.asarray(actor["trail"])
+            if not np.all(trail == trail[0]):
+                continue
+            occupied = True
+            point = trail[0]
+            spatial.scatter(*point[:3 if column else 2], color="#aa3344", marker="X", s=100)
+            points.append(point)
         cloud = np.asarray(points)
         lo, hi = cloud.min(axis=0) - 2, cloud.max(axis=0) + 2
         spatial.set(xlim=(lo[0], hi[0]), ylim=(lo[1], hi[1]), xlabel="X (m)", ylabel="Y (m)")
@@ -67,7 +80,7 @@ def render(ground, flight, output, environment):
         else:
             spatial.set_aspect("equal", adjustable="box")
             spatial.grid(alpha=.18)
-        spatial.set_title(title, color=ink, fontsize=16, pad=16)
+        spatial.set_title(domain_title, color=ink, fontsize=16, pad=16)
         speed.set(xlabel="Temps simulé (s)", ylabel="Vitesse observée (m/s)", ylim=(0, None))
         speed.grid(alpha=.18)
         speed.legend(frameon=False, ncol=2, fontsize=9)
@@ -76,14 +89,18 @@ def render(ground, flight, output, environment):
                  f"Affectation {report['formation']['calculation_ms']:.2f} ms\n"
                  f"Construction {report['build_ms']:.2f} ms · Pas {report['last_step_ms']:.3f} ms",
                  fontsize=11, color=ink)
-    fig.suptitle("Studio · formations exécutées autour d’un obstacle", fontsize=22,
+    fig.suptitle(title, fontsize=22,
                  color=ink, weight="bold", y=.97)
     fig.text(.5, .925, environment, ha="center", fontsize=11, color=ink)
-    fig.legend(handles=[
+    legend = [
         Line2D([], [], color=ink, label="Ligne : déplacement observé"),
         Line2D([], [], color=ink, marker="o", ls="", label="Rond : départ"),
         Line2D([], [], color=ink, marker="*", ls="", label="Étoile : place attribuée"),
-        Patch(facecolor="#b4bdc6", label="Gris : terrain et obstacle")],
+        Patch(facecolor="#b4bdc6", label="Gris : terrain et obstacle")]
+    if occupied:
+        legend.append(Line2D([], [], color="#aa3344", marker="X", ls="",
+                             label="Croix : agent immobile hors formation"))
+    fig.legend(handles=legend,
         loc="lower center", bbox_to_anchor=(.5, .02), ncol=2, frameon=False)
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=150, facecolor=background)
@@ -96,5 +113,6 @@ if __name__ == "__main__":
     parser.add_argument("flight", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--environment", required=True)
+    parser.add_argument("--title", default="Studio · formations exécutées autour d’un obstacle")
     args = parser.parse_args()
-    render(args.ground, args.flight, args.output, args.environment)
+    render(args.ground, args.flight, args.output, args.environment, args.title)

@@ -69,6 +69,49 @@ Document scene(const std::filesystem::path& input,
     }
     return document;
 }
+void occupiedTarget(const std::filesystem::path& input,
+                    const std::filesystem::path& output,
+                    bool flight,
+                    bool reverse) {
+    auto document = scene(input, flight, reverse, NavigationFormationShape::custom, false);
+    document.actors.resize(2);
+    const float sign = reverse ? -1.F : 1.F;
+    const float height = flight ? 3.F : 0.F;
+    document.actors[0].start = {-4 * sign, 0, height};
+    document.actors[0].goal = {0, 0, height};
+    document.actors[1].start = document.actors[0].goal;
+    document.actors[1].behavior.kind = BehaviorKind::idle;
+    document.formation.slots = {{11, {0, 0, height}, .5F}, {22, {-4 * sign, 6, height}, .5F}};
+    document.formation.settings.assignments(1);
+    document.reservationDelaySteps = 0;
+    document.reservationRecovery.delay(false);
+    Runner refused;
+    require(refused.rebuild(document) && refused.report().failed()
+                && refused.formationResult.assignments.front().slot == 11,
+            "one matching reproduces the occupied target failure");
+    const auto name = std::string(flight ? "volume" : "ground") + (reverse ? "-return" : "-out");
+    saveRunReport(document, refused, output / (name + "-occupied-before.json"), true);
+    document.formation.settings.assignments(8);
+    const auto path = output / (name + "-occupied-scene.json");
+    saveDocument(document, path);
+    document = loadDocument(path);
+    require(document.snapshot().formation.settings.maximumAssignments == 8,
+            "ranked matching quota survives persistence and worker snapshot");
+    Runner runner;
+    const bool built = runner.rebuild(document);
+    saveRunReport(document, runner, output / (name + "-occupied-admission.json"), true);
+    require(built && !runner.report().failed()
+                && runner.formationResult.assignments.front().slot == 22,
+            "Studio chooses an available alternative without moving the idle actor");
+    for (std::size_t step = 0; step < 3000 && runner.report().navigation() != RunVerdict::succeeded;
+         ++step)
+        if (!runner.step(document))
+            break;
+    saveRunReport(document, runner, output / (name + "-occupied-after.json"), true);
+    require(!runner.report().failed() && runner.report().navigation() == RunVerdict::succeeded
+                && runner.actors()[1].position == document.actors[1].start,
+            "ranked Studio formation physically arrives with the stationary body intact");
+}
 void execute(Document& document, Runner& runner, const std::filesystem::path& report) {
     if (!runner.rebuild(document)) {
         saveRunReport(document, runner, report, true);
@@ -143,6 +186,9 @@ int main(int argc, char** argv) {
         const std::filesystem::path output(argv[2]);
         std::filesystem::create_directories(output);
         forecastStopping(argv[1], output);
+        for (bool flight : {false, true})
+            for (bool reverse : {false, true})
+                occupiedTarget(argv[1], output, flight, reverse);
         {
             auto blocked = scene(argv[1], false, false, NavigationFormationShape::column, true);
             blocked.formation.frame.translation.x = 4;

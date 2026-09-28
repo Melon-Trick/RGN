@@ -277,7 +277,14 @@ bool Runner::reset(const Document& document, const RunnerContinuation* continuat
     message = "Navigation reconstruite";
     resetReport(document);
     timeline_.clear();
-    if (!prepareReservations(document, continuation != nullptr) && !report_.failed())
+    bool reserved = prepareReservations(document, continuation != nullptr);
+    while (!reserved && nextFormation(document)) {
+        halted_ = false;
+        resetReport(document);
+        reserved = prepareReservations(document, continuation != nullptr);
+    }
+    formationMatching_.reset();
+    if (!reserved && !report_.failed())
         return false;
     timeline_.record(actors_, report_.steps, seconds);
     return true;

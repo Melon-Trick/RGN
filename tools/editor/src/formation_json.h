@@ -17,7 +17,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationFormationSettings,
                                                 spacing,
                                                 corridorWidth,
                                                 clearanceMargin,
-                                                switchPenalty)
+                                                switchPenalty,
+                                                maximumAssignments)
 } // namespace beyond_the_stars
 
 namespace bts_editor {

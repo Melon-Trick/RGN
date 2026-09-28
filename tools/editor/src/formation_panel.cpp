@@ -41,15 +41,18 @@ void drawFormationControls(Application& app) {
     changed |= ImGui::DragFloat("Marge entre places (m)", &settings.clearanceMargin, .05F, 0, 10);
     changed |= ImGui::InputDouble("Cout de changement (s)", &settings.switchPenalty, .1, 1, "%.2f");
     std::uint64_t columns = settings.columns, agents = settings.maximumAgents,
-                  slots = settings.maximumSlots, evaluations = settings.maximumEvaluations;
+                  slots = settings.maximumSlots, evaluations = settings.maximumEvaluations,
+                  assignments = settings.maximumAssignments;
     changed |= ImGui::InputScalar("Colonnes", ImGuiDataType_U64, &columns);
     changed |= ImGui::InputScalar("Plafond agents", ImGuiDataType_U64, &agents);
     changed |= ImGui::InputScalar("Plafond places", ImGuiDataType_U64, &slots);
     changed |= ImGui::InputScalar("Plafond evaluations", ImGuiDataType_U64, &evaluations);
+    changed |= ImGui::InputScalar("Affectations candidates", ImGuiDataType_U64, &assignments);
     settings.columns = static_cast<std::size_t>(std::max<std::uint64_t>(1, columns));
     settings.maximumAgents = static_cast<std::size_t>(std::max<std::uint64_t>(1, agents));
     settings.maximumSlots = static_cast<std::size_t>(std::max<std::uint64_t>(1, slots));
     settings.maximumEvaluations = static_cast<std::size_t>(std::max<std::uint64_t>(1, evaluations));
+    settings.maximumAssignments = static_cast<std::size_t>(std::max<std::uint64_t>(1, assignments));
     if (settings.shape == beyond_the_stars::NavigationFormationShape::custom) {
         if (ImGui::Button("Ajouter une place") && program.slots.size() < settings.maximumSlots) {
             std::uint64_t id = 1;
