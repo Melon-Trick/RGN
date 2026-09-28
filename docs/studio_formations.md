@@ -52,11 +52,51 @@ en ABI **1.90**. Le buffer doit pouvoir recevoir toutes les places demandées ;
 aucun résultat partiel n'est publié lors d'un refus. Java renvoie une liste
 immuable. Les places personnalisées sont fournies par l'hôte, sans génération.
 
+## Affectations alternatives — ABI 1.114
+
+**Affectations candidates** borne le nombre de choix, premier choix inclus
+(défaut : 32 ; `1` conserve un seul choix). Engine et Studio essaient le suivant
+si l'admission rencontre un agent bloquant, y compris lorsque le quota de délais
+est épuisé. Les réservations et destinations actives ne changent qu'après
+admission complète. Aucun agent n'est déplacé pour rendre une place disponible.
+
+Le module natif `formation/alternatives.cpp` partitionne l'espace des
+affectations selon [Murty](https://pubsonline.informs.org/doi/10.1287/opre.16.3.682),
+puis réutilise le matcher hongrois existant. Les sous-problèmes sont disjoints ;
+les candidats sortent par coût croissant, pénalité de changement comprise.
+Le premier choix conserve le calcul existant ; les autres partitions ne sont
+construites qu'à la demande. Les limites d'évaluations, d'annulation et de délai
+couvrent toute la séquence. Le quota d'affectations épuisé renvoie
+`budgetExceeded`, pas une preuve d'absence de solution.
+
+```cpp
+auto settings = NavigationFormationSettings{}.assignments(16).evaluations(1000000);
+// Fournir settings à engine.navigateFormation(...), ou à NavigationFormation.
+// Après execute(), next() expose le candidat suivant dans result().
+```
+
+```java
+try (var job = sdk.formation(s -> s.maximumAssignments(16).maximumEvaluations(1000000))) {
+    // Ajouter agents, places et coûts avant execute(0).
+    // job.next() renvoie les diagnostics ; job.result() copie l'affectation native.
+}
+```
+
+Le C ajoute `BtsFormationSettings.maximum_assignments` et
+`bts_navigation_formation_next`. Le préfixe historique de 72 octets reste accepté
+avec un seul choix, comme l'ancien constructeur Java à neuf arguments. Les
+préfixes tronqués dans le nouveau champ sont refusés. Une itération autonome
+fournit des places : l'hôte doit encore les admettre physiquement.
+
+Les coûts sont ceux des trajets fins évalués, avant leur ordonnancement. Le
+premier candidat admis n'est donc pas une preuve d'optimalité de la durée totale
+de groupe. Cette énumération ne remplace pas CBS, ne crée pas d'autres trajets
+vers une même place et reste bornée en travail, pas en RSS global.
+
 ## Portée actuelle
 
 Le groupe rejoint une disposition finale. Le maintien d'une forme rigide pendant
-tout le déplacement, la mesure automatique de la largeur du passage et la
-recherche d'une autre affectation après conflit de réservations restent à livrer.
+tout le déplacement et la mesure automatique de la largeur du passage restent à livrer.
 La matrice Studio est calculée en série dans le worker. Les actions utilisent la
 même capture `ActionSession` que leurs réservations : marche, saut, chute,
 échelle et escalade suivent les capacités de chaque agent. Les programmes

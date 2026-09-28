@@ -1533,8 +1533,8 @@ cibles de formation peut désormais alimenter `navigateReservations` C++/C/Java
 publication partielle. La matrice fine automatique et les durées physiques sont raccordées par
 `navigateFormation` (ABI 1.88), avec capacités individuelles et publication atomique.
 Son coût mesuré passe de 86–106 s à environ 1,7 s à 16 agents après correction
-du coût géométrique any-angle ; il reste à optimiser ; alternatives
-d'affectation, formes maintenues en déplacement et Studio restent ouverts ;
+du coût géométrique any-angle ; il reste à optimiser. Studio et les alternatives
+d'affectation sont raccordés (ABI 1.114) ; les formes maintenues en déplacement restent ouvertes ;
 le backend GPU n'est pas livré. [Preuves](test/benchmarks/reports/group-navigation-20260924/README.md). CBS est
 livré comme service autonome grossier, avec les limites décrites ci-dessous. Theta*/Lazy Theta*,
 le funnel et le lissage ne remplacent pas une découpe géométrique dynamique.
@@ -2170,3 +2170,15 @@ validée par 11/11 ciblés. Le refus à deux agents sur la même destination est
 conservé : poursuivre la foule, les actions réservées, formations/CBS physiques
 et GPU. Ce lot ne ferme ni PLAN-001, ni PUB-001, ni REG-002.
 [Preuves et limites](test/benchmarks/reports/retained-routing-budget-20260928/README.md).
+
+PLAN-001, 28 septembre, ABI 1.114 : affectations alternatives par partitions de
+Murty et matcher hongrois partagé, exposées C++/C/Java. Engine/Studio essaient
+les places dans l'ordre des coûts et publient uniquement un groupe admis.
+Les quotas, délai et annulation couvrent l'énumération ; le premier placement
+ne calcule pas les suivants. Quatre replays Studio occupés Ground/Volume,
+aller/retour, arrivent sans déplacer l'agent immobile. Campagne 241/242 (liste
+d'exports C), puis correction et 10/10 ciblés, Python/Java/publication ; minimal
+8/8, quinze unités clang-tidy et cinq comparatifs historiques passent.
+Les trois clones d'imports Java sont inchangés. Prochaine action : modèles
+dynamiques avec actions réservées, puis maintien des formations/CBS physiques
+et GPU ; aucune clôture globale. [Preuves](test/benchmarks/reports/formation-alternatives-20260928/README.md).

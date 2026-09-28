@@ -474,3 +474,15 @@ validée par 11/11 ciblés. Le refus à deux agents sur la même destination est
 conservé : poursuivre la foule, les actions réservées, formations/CBS physiques
 et GPU. Ce lot ne ferme ni PLAN-001, ni PUB-001, ni REG-002.
 [Preuves et limites](test/benchmarks/reports/retained-routing-budget-20260928/README.md).
+
+PLAN-001, 28 septembre, ABI 1.114 : affectations alternatives par partitions de
+Murty et matcher hongrois partagé, exposées C++/C/Java. Engine/Studio essaient
+les places dans l'ordre des coûts et publient uniquement un groupe admis.
+Les quotas, délai et annulation couvrent l'énumération ; le premier placement
+ne calcule pas les suivants. Quatre replays Studio occupés Ground/Volume,
+aller/retour, arrivent sans déplacer l'agent immobile. Campagne 241/242 (liste
+d'exports C), puis correction et 10/10 ciblés, Python/Java/publication ; minimal
+8/8, quinze unités clang-tidy et cinq comparatifs historiques passent.
+Les trois clones d'imports Java sont inchangés. Prochaine action : modèles
+dynamiques avec actions réservées, puis maintien des formations/CBS physiques
+et GPU ; aucune clôture globale. [Preuves](test/benchmarks/reports/formation-alternatives-20260928/README.md).

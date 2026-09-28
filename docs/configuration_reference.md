@@ -332,3 +332,4 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `pathfinding.formation.corridorWidth` | float | `0` | - | world | setting | Formation corridorWidth; placement targets need host routing and execution. |
 | `pathfinding.formation.clearanceMargin` | float | `0.05` | - | world | setting | Formation clearanceMargin; placement targets need host routing and execution. |
 | `pathfinding.formation.switchPenalty` | double | `0.25` | - | seconds | setting | Formation switchPenalty; placement targets need host routing and execution. |
+| `pathfinding.formation.maximumAssignments` | uint64 | `32` | - | count | setting | Maximum distinct formation matchings, including the initial minimum-cost assignment; evaluations and deadline are shared. |
