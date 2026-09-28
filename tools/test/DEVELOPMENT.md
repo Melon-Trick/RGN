@@ -5,6 +5,7 @@ Depuis la racine, avec Python et JDK 25, réutiliser un arbre CMake déjà confi
 ```sh
 python tools/test/development.py --scope actions
 python tools/test/development.py --scope bindings
+python tools/test/development.py --scope formations
 python tools/test/development.py --scope full
 ```
 
@@ -13,6 +14,12 @@ puis **toute la suite Java FFM**, les contrats Java, Spotless et Javadoc.
 Gradle compile une seule fois ; il réutilise ses classes pour `nativeTest`.
 Il n'est donc pas nécessaire de relancer `run_tests.ps1` après ce passage.
 `--publication` ajoute les artefacts et leur vérification Maven au même graphe.
+
+`formations` couvre le matcher, les alternatives physiques rapides, C/Java et
+leurs contrats de configuration. Le cas historique `formation-navigation`
+(environ deux minutes sur Windows ARM64) reste dans `full`, avec les corpus et
+les replays Studio ; il n'est pas réexécuté à chaque correction de transport.
+Ce profil court ne suffit pas à clôturer un changement de navigation.
 
 `full` construit toutes les cibles, lance tout le catalogue CTest du build, les
 tests Python des outils et Java. CTest conserve les timeouts, fixtures et
