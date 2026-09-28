@@ -293,9 +293,10 @@ capacités et les réservations habituelles.
 
 Le constructeur de copie C++ de `NavigationProviderRoutes`,
 `bts_navigation_provider_routes_copy` et `ProviderRoutes.copy()` conservent les
-coûts et la frontière de recherche dans un contexte indépendant. La copie coûte
-O(V+E) en mémoire et sérialise la lecture du contexte source. Les captures
-immuables restent partagées ; modifier la source ou vider la copie ne modifie
+coûts et la frontière de recherche dans un contexte indépendant. La copie alloue
+O(V) pour les états de recherche et sérialise la lecture du contexte source.
+Topologies, indices d'adjacence et captures immuables restent partagés ; les
+arêtes ne sont pas recopiées. Modifier la source ou vider la copie ne modifie
 jamais l'original. Les quotas et politiques restent identiques. Une copie n'est
 pas une nouvelle validation géométrique : appeler `source(nextProvider)` puis
 `findPath` pour réparer et contrôler le chemin sur un terrain remplacé.

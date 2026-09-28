@@ -2148,3 +2148,14 @@ clones historiques d’imports Java restent. Suite : réduire la copie des
 topologies immuables (17,20 Mo alloués sur Dungeon Volume), puis compléter
 foule, actions réservées, formations/CBS physiques et GPU. Aucun ticket clos.
 [Preuves et limites](test/benchmarks/reports/retained-load-20260928/README.md).
+
+
+PLAN-001, 28 septembre : publications de graphes et topologies de solveur
+partagées immuables ; chaque copie garde ses coûts et sa frontière propres.
+Copie Dungeon Volume : 17,20 → 0,341 Mo alloués, captures identiques sur
+huit alternances par corpus. Windows 241/241 après reprise du crash,
+minimal 4/4, Python/Java, quatre unités clang-tidy et cinq comparatifs
+historiques passent. Suite : imputation des graphes et états de recherche
+au budget partagé, puis foule/actions réservées, formations/CBS physiques
+et GPU. Les trois clones d’imports Java et REG-002 restent ouverts.
+[Preuves et limites](test/benchmarks/reports/shared-routing-topology-20260928/README.md).
