@@ -3,15 +3,22 @@
 #include <utility>
 
 #include <bts_editor/document.h>
+#include <bts_editor/retained_routing.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/runner_continuation.h>
 
 namespace bts_editor {
-bool Runner::rebuild(const Document& document, const RunnerContinuation* continuation) {
-    if (!continuation)
-        return rebuildPrepared(document, nullptr);
+bool Runner::rebuild(const Document& document,
+                     const RunnerContinuation* continuation,
+                     const RunnerRoutingCache* routing) {
     Runner candidate(models_);
-    if (!candidate.rebuildPrepared(document, continuation) || candidate.report().failed()) {
+    candidate.asynchronousTraffic_ = asynchronousTraffic_;
+    candidate.routingSeeds_ = routing        ? *routing
+                              : continuation ? continuation->routing_
+                                             : routingCache();
+    const bool rebuilt = candidate.rebuildPrepared(document, continuation);
+    candidate.routingSeeds_.clear();
+    if (continuation && (!rebuilt || candidate.report().failed())) {
         message = candidate.report().error.empty() ? candidate.message : candidate.report().error;
         for (const auto& actor : candidate.report().agents)
             if (actor.failure) {
@@ -21,7 +28,7 @@ bool Runner::rebuild(const Document& document, const RunnerContinuation* continu
         return false;
     }
     *this = std::move(candidate);
-    return true;
+    return rebuilt;
 }
 std::optional<RunnerContinuation> Runner::continuation() const {
     if (!continuationSupported_ || actors_.empty() || !std::isfinite(seconds) || seconds < 0)
@@ -29,6 +36,7 @@ std::optional<RunnerContinuation> Runner::continuation() const {
     RunnerContinuation result;
     result.configuration_ = actorConfiguration_;
     result.seconds_ = seconds;
+    result.routing_ = routingCache();
     result.actors_.reserve(actors_.size());
     for (const auto& actor : actors_) {
         if ((actor.actions && !actor.actions->canWait()) || !actor.observedMovement().valid()

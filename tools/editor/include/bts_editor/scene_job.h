@@ -25,7 +25,8 @@ public:
     }
     bool build(const Document& document,
                std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models =
-                   std::make_shared<beyond_the_stars::NavigationMotionModelRegistry>());
+                   std::make_shared<beyond_the_stars::NavigationMotionModelRegistry>(),
+               RunnerRoutingCache routing = {});
     /// The owner pauses simulation until poll/publication; document revisions reject edited jobs.
     bool continueBuild(const Document& document,
                        RunnerContinuation continuation,

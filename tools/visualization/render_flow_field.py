@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 from pathlib import Path
 
 import matplotlib
@@ -14,16 +15,30 @@ from matplotlib.ticker import MaxNLocator
 import numpy as np
 
 
-def render(source: Path, output: Path) -> None:
-    with source.open(encoding="utf-8", newline="") as stream:
-        reader = csv.DictReader(stream)
-        fields = reader.fieldnames
-        if not fields or not {"node", "next"}.issubset(fields):
-            raise ValueError("native field must declare node and next identifiers")
-        # Stable geometry IDs use all 64 bits; float64 would silently merge distinct nodes.
-        dtype = [(name, np.uint64 if name in {"node", "next"} else np.float64)
-                 for name in fields]
-        data = np.array([tuple(row[name] for name in fields) for row in reader], dtype=dtype)
+def load_field(source: Path, field_index: int = 0) -> np.ndarray:
+    if source.suffix.lower() == ".json":
+        report = json.loads(source.read_text(encoding="utf-8"))
+        field = report["flow_fields"][field_index]
+        if field["truncated"]:
+            raise ValueError("cannot reconstruct graph routes from a truncated field capture")
+        fields = ["node", "next", "x", "y", "z", "cost", "dx", "dy", "dz", "reachable"]
+        rows = [(cell["node"], cell["next"], *cell["position"],
+                 cell["cost"] if cell["cost"] is not None else float("inf"),
+                 *cell["direction"], int(cell["reachable"])) for cell in field["cells"]]
+    else:
+        with source.open(encoding="utf-8", newline="") as stream:
+            reader = csv.DictReader(stream)
+            fields = reader.fieldnames
+            if not fields or not {"node", "next"}.issubset(fields):
+                raise ValueError("native field must declare node and next identifiers")
+            rows = [tuple(row[name] for name in fields) for row in reader]
+    # Stable geometry IDs use all 64 bits; float64 would silently merge distinct nodes.
+    dtype = [(name, np.uint64 if name in {"node", "next"} else np.float64) for name in fields]
+    return np.array(rows, dtype=dtype)
+
+
+def render(source: Path, output: Path, field_index: int = 0) -> None:
+    data = load_field(source, field_index)
     live = data[data["reachable"] == 1]
     if not len(live):
         raise ValueError("native field has no reachable nodes")
@@ -54,10 +69,16 @@ def render(source: Path, output: Path) -> None:
     view.plot(*route.T, color="#ed852b", linewidth=2)
     spans = np.asarray([np.ptp(data[axis]) for axis in ("x", "y", "z")])
     view.set_box_aspect(np.maximum(spans, np.max(spans) * .01))
-    view.set(xlabel="X (m)", ylabel="Y (m)", zlabel="Z (m)", title="Graphe de triangles • proportions réelles")
+    view.set(xlabel="X (m)", ylabel="Y (m)", zlabel="Z (m)", title="Graphe natif • proportions réelles")
     view.view_init(elev=45, azim=-65)
-    view.zaxis.set_major_locator(MaxNLocator(2))
-    fig.suptitle(f"Flow field natif · {source.stem.removeprefix('incremental-')}", fontsize=20, weight="bold")
+    if spans[2] < np.max(spans) * .01:
+        view.set_zticks([float(np.median(data["z"]))])
+    else:
+        view.zaxis.set_major_locator(MaxNLocator(2))
+    title = source.stem.removeprefix('incremental-')
+    if source.suffix.lower() == ".json":
+        title = json.loads(source.read_text(encoding="utf-8")).get("scene", {}).get("name", title)
+    fig.suptitle(f"Flow field natif · {title}", fontsize=20, weight="bold")
     fig.text(.07, .91, f"{len(data):,} cellules · {len(live):,} accessibles · {len(route)-1} passages sur le trajet illustré".replace(",", " "), fontsize=11)
     fig.legend(handles=[
         Line2D([], [], color="#ed852b", lw=3, label="Orange : cellules successives du graphe"),
@@ -76,5 +97,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--field", type=int, default=0, help="Field index in a Studio JSON report")
     args = parser.parse_args()
-    render(args.source, args.output)
+    render(args.source, args.output, args.field)

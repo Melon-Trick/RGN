@@ -25,7 +25,7 @@ void Application::rebuild(bool play, bool continueFromObservations) {
             static_cast<void>(
                 job.continueBuild(document, std::move(*continuation), runner.motionModels()));
         } else
-            static_cast<void>(job.build(document, runner.motionModels()));
+            static_cast<void>(job.build(document, runner.motionModels(), runner.routingCache()));
         error.clear();
     } catch (const std::exception& e) {
         error = e.what();

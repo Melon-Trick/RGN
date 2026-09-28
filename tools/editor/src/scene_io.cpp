@@ -1,6 +1,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -294,6 +295,7 @@ Document loadDocument(const std::filesystem::path& path) {
                 data.at("layers").value(layerDefinitions[i].name, result.view.visible[i]);
     }
     result.view.selectedActorOnly = data.value("selected_actor_only", true);
+    result.view.maximumFlowArrows = std::clamp(data.value("maximum_flow_arrows", 256), 16, 4096);
     return result;
 }
 namespace {
@@ -402,6 +404,7 @@ Json documentJson(const Document& document) {
     for (std::size_t i = 0; i < layerDefinitions.size(); ++i)
         data["layers"][layerDefinitions[i].name] = document.view.visible[i];
     data["selected_actor_only"] = document.view.selectedActorOnly;
+    data["maximum_flow_arrows"] = document.view.maximumFlowArrows;
     return data;
 }
 void saveDocument(const Document& document, const std::filesystem::path& path) {

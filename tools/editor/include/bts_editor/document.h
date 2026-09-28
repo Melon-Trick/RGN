@@ -55,6 +55,7 @@ enum class Layer : std::size_t {
     dynamics,
     traffic,
     reservations,
+    flowField,
     count
 };
 struct LayerDefinition {
@@ -85,7 +86,8 @@ inline constexpr std::array<LayerDefinition, static_cast<std::size_t>(Layer::cou
          {"Trajectoire", "Courbe native suivie", {.98F, .65F, .25F}, true},
          {"Axes dynamiques", "Avant cyan, haut orange du modele", {.2F, .8F, 1.F}, false},
          {"Trafic", "Zones de cout des agents observes", {1.F, .35F, .1F}, false},
-         {"Reservations", "Trajets alloues dans le temps", {.8F, .4F, 1.F}, false}}};
+         {"Reservations", "Trajets alloues dans le temps", {.8F, .4F, 1.F}, false},
+         {"Champ", "Directions calculees vers l'objectif", {.3F, .9F, .85F}, false}}};
 
 enum class ViewPreset {
     navigation,
@@ -100,6 +102,7 @@ struct ViewOptions {
     int regionFilter{-1};
     int selectedActor{};
     std::size_t maximumPrimitives{200'000};
+    int maximumFlowArrows{256};
     ViewOptions();
     void applyPreset(ViewPreset preset);
     [[nodiscard]] bool show(Layer layer) const;

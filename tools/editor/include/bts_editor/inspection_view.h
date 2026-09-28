@@ -30,13 +30,17 @@ visibleInspections(const Runner& runner, const ViewOptions& view) {
                : runner.inspections();
 }
 inline bool layerAvailable(const Runner& runner, const Document& document, Layer layer) {
-    if (layer == Layer::reservations) {
+    if (layer == Layer::reservations || layer == Layer::flowField) {
         if (!runner.current(document))
             return false;
         for (std::size_t i = 0; i < runner.actors().size(); ++i)
             if ((!document.view.selectedActorOnly
                  || static_cast<int>(i) == document.view.selectedActor)
-                && !runner.actors()[i].reservedPoints.empty())
+                && (layer == Layer::reservations
+                        ? !runner.actors()[i].reservedPoints.empty()
+                        : runner.actors()[i].retainedRouting
+                              && runner.actors()[i].retainedRouting->field
+                              && !runner.actors()[i].retainedRouting->field->entries.empty()))
                 return true;
         return false;
     }

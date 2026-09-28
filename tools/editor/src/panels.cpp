@@ -216,9 +216,19 @@ void layerPanel(Application& app) {
     ImGui::Checkbox("Trajet de l'agent selectionne", &view.selectedActorOnly);
     ImGui::Checkbox("Voir a travers (debug)", &view.xray);
     ImGui::SeparatorText("Navigation");
-    layerControls(
-        app,
-        {Layer::actors, Layer::curve, Layer::path, Layer::corridor, Layer::program, Layer::trails});
+    layerControls(app,
+                  {Layer::actors,
+                   Layer::curve,
+                   Layer::path,
+                   Layer::corridor,
+                   Layer::program,
+                   Layer::trails,
+                   Layer::flowField});
+    if (view.show(Layer::flowField)) {
+        ImGui::SetNextItemWidth(130);
+        ImGui::SliderInt("Fleches max / champ", &view.maximumFlowArrows, 16, 4096);
+        view.maximumFlowArrows = std::clamp(view.maximumFlowArrows, 16, 4096);
+    }
     ImGui::SeparatorText("Surface");
     layerControls(app, {Layer::terrain, Layer::regions, Layer::navmesh});
     if (ImGui::CollapsingHeader("Diagnostics detailles"))

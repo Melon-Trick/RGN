@@ -222,6 +222,9 @@ void saveRunReport(const Document& document,
             data["source_geometry"].push_back(
                 {pointJson(triangle.a), pointJson(triangle.b), pointJson(triangle.c)});
     }
+    std::vector<const RetainedActorRouting*> flowFields;
+    if (includeGeometry)
+        data["flow_fields"] = nlohmann::json::array();
     for (std::size_t i = 0; i < report.agents.size(); ++i) {
         const auto& actor = report.agents[i];
         const auto& state = runner.actors()[i];
@@ -273,6 +276,33 @@ void saveRunReport(const Document& document,
                                {"expanded", state.retainedInfo.expandedNodes},
                                {"reused", state.retainedInfo.reusedNodes},
                                {"queued", state.retainedInfo.queuedNodes}};
+        if (includeGeometry && state.retainedRouting && state.retainedRouting->field) {
+            const auto* routing = state.retainedRouting.get();
+            auto found = std::ranges::find(flowFields, routing);
+            const auto index = static_cast<std::size_t>(found - flowFields.begin());
+            item["incremental"]["field_index"] = index;
+            if (found == flowFields.end()) {
+                flowFields.push_back(routing);
+                const auto& field = *routing->field;
+                auto cells = nlohmann::json::array();
+                const auto count = std::min(field.entries.size(), document.view.maximumPrimitives);
+                for (std::size_t cell = 0; cell < count; ++cell) {
+                    const auto& entry = field.entries[cell];
+                    cells.push_back({{"node", entry.node},
+                                     {"next", entry.next},
+                                     {"reachable", entry.reachable},
+                                     {"cost", entry.cost},
+                                     {"position", pointJson(entry.position)},
+                                     {"direction", pointJson(entry.direction)}});
+                }
+                data["flow_fields"].push_back({{"domain", routing->provider->domain().value()},
+                                               {"goal", pointJson(routing->goal)},
+                                               {"generation", field.info.generation},
+                                               {"status", static_cast<unsigned>(field.info.status)},
+                                               {"truncated", count != field.entries.size()},
+                                               {"cells", std::move(cells)}});
+            }
+        }
         item["effective_query"] =
             state.effectiveQuery ? nlohmann::json(*state.effectiveQuery) : nlohmann::json(nullptr);
         item["dynamics"] = document.actors[i].dynamics;
@@ -362,3 +392,6 @@ void saveRunReport(const Document& document,
     writeJson(data, path);
 }
 } // namespace bts_editor
+#include <vector>
+
+#include <bts_editor/retained_routing.h>

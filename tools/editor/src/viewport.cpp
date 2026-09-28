@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 
@@ -6,7 +7,9 @@
 
 #include <bts_editor/actor_body.h>
 #include <bts_editor/behavior.h>
+#include <bts_editor/flow_view.h>
 #include <bts_editor/inspection_view.h>
+#include <bts_editor/retained_routing.h>
 #include <bts_editor/scene_object.h>
 #include <bts_editor/terrain_brush.h>
 #include <bts_editor/viewport_annotations.h>
@@ -286,6 +289,35 @@ void drawScene(Application& app, bool terrainEditor) {
             if (budget(6)) {
                 triangleEdges(triangle, lift);
             }
+    }
+    if (!terrainEditor && app.timelineIndex < 0 && app.runner.current(d)
+        && view.show(Layer::flowField)) {
+        color(Layer::flowField);
+        const auto& actors = app.runner.actors();
+        std::vector<const RetainedActorRouting*> drawn;
+        for (std::size_t index = 0; index < actors.size(); ++index) {
+            if (view.selectedActorOnly && static_cast<int>(index) != view.selectedActor)
+                continue;
+            const auto& entry = actors[index].retainedRouting;
+            if (!entry || !entry->field || std::ranges::find(drawn, entry.get()) != drawn.end())
+                continue;
+            drawn.push_back(entry.get());
+            const auto length =
+                entry->provider->domain() == beyond_the_stars::navigation_domains::volume
+                    ? d.voxelSize * .6F
+                    : d.ground.cellSize * 2.F;
+            const auto& cells = entry->field->entries;
+            const auto count =
+                static_cast<std::size_t>(std::clamp(view.maximumFlowArrows, 16, 4096));
+            const auto stride = cells.empty() ? 1 : 1 + (cells.size() - 1) / count;
+            for (std::size_t cell = 0; cell < cells.size(); cell += stride)
+                if (const auto arrow = flowArrow(cells[cell], length)) {
+                    if (!budget(6))
+                        break;
+                    for (const auto point : *arrow)
+                        vertex(point + lift);
+                }
+        }
     }
     for (std::size_t i = 0; i < d.actors.size(); ++i) {
         const auto& actor = d.actors[i];

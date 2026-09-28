@@ -101,7 +101,10 @@ public:
         return models_;
     }
     static constexpr float timeStep = 1.F / 60.F;
-    bool rebuild(const Document& document, const RunnerContinuation* continuation = nullptr);
+    bool rebuild(const Document& document,
+                 const RunnerContinuation* continuation = nullptr,
+                 const RunnerRoutingCache* routing = nullptr);
+    [[nodiscard]] RunnerRoutingCache routingCache() const;
     bool reset(const Document& document);
     /// Continuous actors with complete observations; the worker validates geometry before
     /// publication.
@@ -178,6 +181,7 @@ private:
     bool prepareFormation(const Document& document);
     std::string actorConfiguration_;
     bool continuationSupported_{};
+    RunnerRoutingCache routingSeeds_;
     bool rebuildPrepared(const Document& document, const RunnerContinuation* continuation);
     bool reset(const Document& document, const RunnerContinuation* continuation);
     std::shared_ptr<beyond_the_stars::NavigationReservations> reservations_;

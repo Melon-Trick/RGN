@@ -1,5 +1,11 @@
 # Navigation Studio
 
+Les agents configurés avec un champ incrémental partagent ses calculs par
+destination et profil. **Champ** affiche les directions natives ;
+le rapport géométrique les exporte aussi. Une reconstruction répare une copie
+des coûts précédents dans le worker, sans modifier le contexte de la scène
+encore affichée. [Contrats et limites](../../docs/incremental_routes.md).
+
 **Chronologie → Formation du groupe** calcule les places et l'affectation native,
 puis réserve les déplacements physiques des agents. Ligne, colonne, grille,
 chevron, cercle et places libres sont enregistrés avec la scène. La reconstruction

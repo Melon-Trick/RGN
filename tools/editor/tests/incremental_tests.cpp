@@ -2,6 +2,7 @@
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
 
+#include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <fstream>
@@ -10,6 +11,8 @@
 #include <utility>
 
 #include <bts_editor/document.h>
+#include <bts_editor/flow_view.h>
+#include <bts_editor/inspection_view.h>
 #include <bts_editor/run_report.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/scene_json.h>
@@ -123,7 +126,65 @@ int main(int argc, char** argv) {
                         && runner.actors()[0].retainedInfo.expandedNodes > 0
                         && runner.actors()[1].retainedInfo.expandedNodes == 0,
                     "matching actors must consume one shared destination field");
+            const auto old = runner.actors()[0].retainedRouting;
+            const auto oldInfo = old->routes->info();
+            require(old->field && !old->field->entries.empty(),
+                    "Studio retains native field for display");
+            std::size_t arrows{};
+            for (const auto& entry : old->field->entries)
+                if (const auto arrow = flowArrow(entry, .5F)) {
+                    require((*arrow)[0] == entry.position
+                                && ((*arrow)[1] - entry.position).length() > .49F,
+                            "field drawing uses actual native origins and directions");
+                    ++arrows;
+                }
+            require(arrows > 0, "field contains drawable directions");
+            shared.view.visible[static_cast<std::size_t>(Layer::flowField)] = true;
+            shared.view.maximumFlowArrows = 192;
+            const auto sceneFile =
+                output / ("field-scene-" + std::to_string(domain.value()) + ".json");
+            saveDocument(shared, sceneFile);
+            require(loadDocument(sceneFile).view.show(Layer::flowField), "field layer persistence");
+            require(loadDocument(sceneFile).view.maximumFlowArrows == 192
+                        && layerAvailable(runner, shared, Layer::flowField),
+                    "field density persists and availability follows captured data");
+            const auto fieldReport = output / ("field-" + std::to_string(domain.value()) + ".json");
+            saveRunReport(shared, runner, fieldReport, true);
+            std::ifstream fieldInput(fieldReport);
+            const auto fieldJson = nlohmann::json::parse(fieldInput);
+            require(fieldJson.at("flow_fields").size() == 1
+                        && fieldJson.at("agents").at(0).at("incremental").at("field_index")
+                               == fieldJson.at("agents").at(1).at("incremental").at("field_index"),
+                    "headless exports one field per shared destination");
+            auto edited = shared.snapshot();
+            edited.addBox({-4, -4, 5}, {2, 3, 6});
+            Runner rebuilt;
+            const auto cache = runner.routingCache();
+            require(cache.size() == 1 && rebuilt.rebuild(edited, nullptr, &cache),
+                    "worker cache rebuild");
+            require(!rebuilt.report().failed() && rebuilt.actors()[0].retainedInfo.reusedNodes > 0
+                        && rebuilt.actors()[0].retainedRouting != old
+                        && rebuilt.actors()[0].retainedRouting
+                               == rebuilt.actors()[1].retainedRouting,
+                    "edited world repairs independent retained costs, shared by compatible agents");
+            require(old->routes->info().generation == oldInfo.generation
+                        && old->routes->info().nodeCount == oldInfo.nodeCount,
+                    "worker repair never mutates the displayed scene context");
+            require(runner.rebuild(shared) && runner.actors()[0].retainedInfo.reusedNodes > 0,
+                    "direct rebuild also preserves retained costs");
+            edited.actors.front().incremental.nodes(4);
+            require(rebuilt.rebuild(edited) && rebuilt.report().failed()
+                        && rebuilt.actors()[0].route.status == PathStatus::budgetExceeded,
+                    "changed quotas are not bypassed by retained state");
+            require(old->routes->info().generation == oldInfo.generation,
+                    "refused copy leaves original context intact");
         }
+        NavigationFlowEntry vertical;
+        vertical.reachable = true;
+        vertical.direction = {0, 0, 1};
+        require(flowArrow(vertical, .5F).has_value(), "vertical flight arrow is not degenerate");
+        vertical.reachable = false;
+        require(!flowArrow(vertical, .5F), "unreachable cells have no direction arrow");
         auto refused = fixture(false, false);
         refused.actors.front().incremental.fineGraph().nodes(4);
         Runner bounded;

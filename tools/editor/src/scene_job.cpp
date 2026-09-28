@@ -10,6 +10,7 @@
 #include <utility>
 
 #include <bts_editor/document.h>
+#include <bts_editor/retained_routing.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/runner_continuation.h>
 #include <bts_editor/scene_job.h>
@@ -22,13 +23,15 @@ PreparedScene prepare(Document document,
                       std::uint64_t revision,
                       double importMs,
                       std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models,
-                      const RunnerContinuation* continuation = nullptr) {
+                      const RunnerContinuation* continuation = nullptr,
+                      const RunnerRoutingCache* routing = nullptr) {
     PreparedScene result;
     result.revision = revision;
     result.importMs = importMs;
     try {
         result.runner = std::make_unique<Runner>(std::move(models));
-        if (!result.runner->rebuild(document, continuation) || result.runner->report().failed()) {
+        if (!result.runner->rebuild(document, continuation, routing)
+            || result.runner->report().failed()) {
             result.error = result.runner->message;
             if (continuation)
                 result.runner.reset(); // A continuation never replaces the live group on refusal.
@@ -43,13 +46,18 @@ PreparedScene prepare(Document document,
 }
 } // namespace
 bool SceneJob::build(const Document& document,
-                     std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models) {
+                     std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models,
+                     RunnerRoutingCache routing) {
     if (active())
         return false;
     pending_ = std::async(
-        std::launch::async, [snapshot = document.snapshot(), models = std::move(models)]() mutable {
+        std::launch::async,
+        [snapshot = document.snapshot(),
+         models = std::move(models),
+         routing = std::move(routing)]() mutable {
             const auto revision = snapshot.revision;
-            return prepare(std::move(snapshot), false, revision, 0, std::move(models));
+            return prepare(
+                std::move(snapshot), false, revision, 0, std::move(models), nullptr, &routing);
         });
     return true;
 }
