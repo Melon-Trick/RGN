@@ -1,4 +1,5 @@
 #pragma once
+#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
 
 #include <memory>
@@ -9,10 +10,19 @@ namespace beyond_the_stars::connectivity_detail {
 // Published topology is immutable. Captures and independent graph handles may share it;
 // rebuilding a handle replaces its publication without changing existing readers.
 struct GraphStorage {
-    std::vector<NavigationConnectivityNode> nodes;
-    std::vector<NavigationPortal> portals;
-    std::unordered_map<NavigationTopologyNodeId, std::size_t> indices;
-    std::vector<std::vector<std::size_t>> outgoing;
+    using Adjacency = foundation_detail::SharedBudgetVector<std::size_t>;
+    explicit GraphStorage(std::shared_ptr<RetainedMemoryBudget> ledger = {})
+        : budget(std::move(ledger)),
+          nodes(foundation_detail::SharedBudgetAllocator<NavigationConnectivityNode>(budget.get())),
+          portals(foundation_detail::SharedBudgetAllocator<NavigationPortal>(budget.get())),
+          indices(foundation_detail::SharedBudgetAllocator<
+                  std::pair<const NavigationTopologyNodeId, std::size_t>>(budget.get())),
+          outgoing(foundation_detail::SharedBudgetAllocator<Adjacency>(budget.get())) {}
+    std::shared_ptr<RetainedMemoryBudget> budget;
+    foundation_detail::SharedBudgetVector<NavigationConnectivityNode> nodes;
+    foundation_detail::SharedBudgetVector<NavigationPortal> portals;
+    foundation_detail::SharedBudgetMap<NavigationTopologyNodeId, std::size_t> indices;
+    foundation_detail::SharedBudgetVector<Adjacency> outgoing;
     ConnectivityCostMode costMode{ConnectivityCostMode::geometric};
 };
 struct Snapshot {
@@ -23,6 +33,12 @@ struct Snapshot {
     ConnectivityCostMode costMode{ConnectivityCostMode::geometric};
 };
 struct SnapshotAccess {
+    static bool rebuild(NavigationConnectivityGraph& graph,
+                        std::span<const NavigationConnectivityNode> nodes,
+                        std::span<const NavigationPortal> portals,
+                        const std::shared_ptr<RetainedMemoryBudget>& budget) {
+        return graph.publish(nodes, portals, ConnectivityCostMode::explicitCost, budget);
+    }
     static std::shared_ptr<NavigationConnectivityGraph>
     copy(const NavigationConnectivityGraph& graph) {
         std::shared_lock lock(graph.mutex_);

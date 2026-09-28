@@ -61,9 +61,11 @@ final class JavaIncrementalTest {
                 start, goal, c -> c.algorithm(SearchAlgorithm.DIJKSTRA).radius(.1F));
         var config = VolumeConfig.defaults(new Bounds3(Vec3.ZERO, new Vec3(8, 8, 8)), 1);
         for (boolean flow : new boolean[] {false, true}) {
-            try (var volume = sdk.createVolume(config);
+            try (var budget = sdk.retainedMemoryBudget(8 * 1024 * 1024);
+                    var volume = sdk.createVolume(config);
                     var provider = volume.captureProvider();
-                    var retained = provider.incremental(c -> c.algorithm(algorithm), flow)) {
+                    var retained =
+                            provider.incremental(c -> c.algorithm(algorithm).memoryBudget(budget), flow)) {
                 try (var expected = provider.findPath(query);
                         var actual = retained.findPath(query)) {
                     check(expected.info().cost() == actual.info().cost(), "fine Java cost agrees with full search");
@@ -74,13 +76,17 @@ final class JavaIncrementalTest {
                     check(
                             entry.position().x() >= .5F && entry.position().x() <= 7.5F,
                             "native flow origins survive ABI transport");
+                long retainedBytes = budget.info().usedBytes();
+                check(retainedBytes > 0, "fine native storage must be charged through the Java builder");
                 try (var copy = retained.copy();
                         var path = copy.findPath(query)) {
+                    check(budget.info().usedBytes() > retainedBytes, "copy charges its independent mutable states");
                     check(
                             path.pointCount() > 1 && copy.info().expandedNodes() == 0,
                             "copied Java context preserves computed costs");
                     copy.clear();
                     check(retained.info().nodeCount() == 512, "clearing copy leaves source intact");
+                    check(budget.info().usedBytes() == retainedBytes, "copy clear releases only its own charges");
                 }
                 volume.setOccupied(3, 3, 3, true);
                 try (var next = volume.captureProvider()) {
@@ -99,6 +105,7 @@ final class JavaIncrementalTest {
                 }
                 retained.clear();
                 check(retained.info().nodeCount() == 0, "fine state released");
+                check(budget.info().usedBytes() == 0, "all retained fine charges released");
             }
             try (var engine = sdk.createNavigationEngine();
                     var retained = sdk.domainRoutes(c -> c.algorithm(algorithm).fineGraph(true), flow)) {
@@ -165,8 +172,27 @@ final class JavaIncrementalTest {
         }
     }
 
+    @SuppressWarnings("try")
+    private static void retainedBudgetLifetime(BeyondTheStars sdk, IncrementalAlgorithm algorithm) {
+        var query = PathQuery.between(
+                new Vec3(.5F, .5F, .5F),
+                new Vec3(2.5F, 2.5F, 2.5F),
+                c -> c.algorithm(SearchAlgorithm.DIJKSTRA).radius(.1F));
+        var config = VolumeConfig.defaults(new Bounds3(Vec3.ZERO, new Vec3(4, 4, 4)), 1);
+        try (var volume = sdk.createVolume(config);
+                var provider = volume.captureProvider();
+                var budget = sdk.retainedMemoryBudget(1);
+                var routes = provider.flowField(c -> c.algorithm(algorithm).memoryBudget(budget))) {
+            budget.close();
+            check(
+                    routes.flowField(query).info().status() == PathResultStatus.BUDGET_EXCEEDED,
+                    "retained budget survives closed Java owner and refuses allocation");
+        }
+    }
+
     private static void run(IncrementalAlgorithm algorithm) {
         var sdk = BeyondTheStars.loadDefault();
+        retainedBudgetLifetime(sdk, algorithm);
         surfaceRoutes(sdk, algorithm);
         fineRoutes(sdk, algorithm);
         internalRoutes(sdk, algorithm);

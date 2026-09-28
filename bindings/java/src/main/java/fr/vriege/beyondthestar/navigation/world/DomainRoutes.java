@@ -28,7 +28,10 @@ public final class DomainRoutes extends NativeResource {
     public static DomainRoutes create(NativeFunctions runtime, IncrementalConfig config, boolean flow) {
         try (var arena = Arena.ofConfined()) {
             var out = arena.allocate(ADDRESS);
-            runtime.domainRoutesCreate(NativeIncremental.settings(arena, config), flow ? 1 : 0, out);
+            NativeIncremental.settings(runtime, arena, config, settings -> {
+                runtime.domainRoutesCreate(settings, flow ? 1 : 0, out);
+                return null;
+            });
             return new DomainRoutes(runtime, out.get(ADDRESS, 0));
         }
     }

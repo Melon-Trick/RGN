@@ -149,7 +149,8 @@ void run(const std::filesystem::path& input,
     std::ofstream csv(output);
     require(static_cast<bool>(csv), "load report writable");
     csv << "domain,edited,reverse,algorithm,agents,nodes,portals,field_ms,field_allocations,field_"
-           "bytes,copy_ms,copy_bytes,ordinary_ms,retained_ms,success,expanded,reused\n";
+           "bytes,copy_ms,copy_bytes,ordinary_ms,retained_ms,success,expanded,reused,ledger_"
+           "bytes\n";
     std::size_t compared{}, successes{}, repairs{};
     bool boundedCopies = true;
     for (const bool ground : {false, true}) {
@@ -158,7 +159,9 @@ void run(const std::filesystem::path& input,
             const auto goal = original.sources[original.sources.size() * (reverse ? 1 : 3) / 4];
             for (const auto algorithm :
                  {IncrementalAlgorithm::reverseLpa, IncrementalAlgorithm::dStarLite}) {
+                auto ledger = std::make_shared<RetainedMemoryBudget>(256 * 1024 * 1024);
                 auto limits = NavigationIncrementalSettings{}
+                                  .memory(ledger)
                                   .strategy(algorithm)
                                   .nodes(32768)
                                   .portals(800000)
@@ -286,10 +289,13 @@ void run(const std::filesystem::path& input,
                             << ',' << measured.second.bytes << ',' << copy.milliseconds << ','
                             << copy.bytes << ',' << ordinaryMs << ',' << retainedMs << ','
                             << successful << ',' << info.expandedNodes << ',' << info.reusedNodes
-                            << '\n';
+                            << ',' << ledger->used() << '\n';
                         csv.flush();
                     }
                 }
+                require(ledger->used() > 0, "external graph and solver are charged");
+                context->clear();
+                require(ledger->used() == 0, "external graph clear releases every retained charge");
             }
         }
     }

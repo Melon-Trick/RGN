@@ -19,6 +19,8 @@
 #include <utility>
 #include <vector>
 
+#include "beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h"
+
 namespace beyond_the_stars {
 namespace {
 
@@ -71,13 +73,12 @@ bool NavigationConnectivityGraph::rebuild(std::span<const NavigationConnectivity
                 portals.push_back(geometricPortal(rebuilt[first], rebuilt[second]));
                 portals.push_back(geometricPortal(rebuilt[second], rebuilt[first]));
             }
-    return publish(std::move(rebuilt), std::move(portals));
+    return publish(rebuilt, portals);
 }
 
 bool NavigationConnectivityGraph::rebuild(std::span<const NavigationConnectivityNode> nodes,
                                           std::span<const NavigationPortal> portals) {
-    return publish(std::vector<NavigationConnectivityNode>(nodes.begin(), nodes.end()),
-                   std::vector<NavigationPortal>(portals.begin(), portals.end()));
+    return publish(nodes, portals);
 }
 
 bool NavigationConnectivityGraph::rebuild(std::span<const NavigationConnectivityNode> nodes,
@@ -85,18 +86,25 @@ bool NavigationConnectivityGraph::rebuild(std::span<const NavigationConnectivity
                                           ConnectivityCostMode costs) {
     if (costs != ConnectivityCostMode::geometric && costs != ConnectivityCostMode::explicitCost)
         return false;
-    return publish(std::vector<NavigationConnectivityNode>(nodes.begin(), nodes.end()),
-                   std::vector<NavigationPortal>(portals.begin(), portals.end()),
-                   costs);
+    return publish(nodes, portals, costs);
 }
 
-bool NavigationConnectivityGraph::publish(std::vector<NavigationConnectivityNode> nodes,
-                                          std::vector<NavigationPortal> portals,
-                                          ConnectivityCostMode costs) {
+bool NavigationConnectivityGraph::publish(std::span<const NavigationConnectivityNode> sourceNodes,
+                                          std::span<const NavigationPortal> sourcePortals,
+                                          ConnectivityCostMode costs,
+                                          const std::shared_ptr<RetainedMemoryBudget>& budget) {
+    auto publication = std::allocate_shared<connectivity_detail::GraphStorage>(
+        foundation_detail::SharedBudgetAllocator<connectivity_detail::GraphStorage>(budget.get()),
+        budget);
+    auto& nodes = publication->nodes;
+    auto& portals = publication->portals;
+    auto& indices = publication->indices;
+    auto& outgoing = publication->outgoing;
+    nodes.assign(sourceNodes.begin(), sourceNodes.end());
+    portals.assign(sourcePortals.begin(), sourcePortals.end());
     std::sort(nodes.begin(), nodes.end(), [](const auto& lhs, const auto& rhs) {
         return lhs.id < rhs.id;
     });
-    std::unordered_map<NavigationTopologyNodeId, std::size_t> indices;
     indices.reserve(nodes.size());
     for (std::size_t index = 0; index < nodes.size(); ++index)
         if (nodes[index].id == 0 || !nodes[index].bounds.valid()
@@ -116,7 +124,9 @@ bool NavigationConnectivityGraph::publish(std::vector<NavigationConnectivityNode
             return lhs.exit.y < rhs.exit.y;
         return lhs.exit.z < rhs.exit.z;
     });
-    std::vector<std::vector<std::size_t>> outgoing(nodes.size());
+    outgoing.reserve(nodes.size());
+    for (std::size_t i = 0; i < nodes.size(); ++i)
+        outgoing.emplace_back(foundation_detail::SharedBudgetAllocator<std::size_t>(budget.get()));
     for (std::size_t index = 0; index < portals.size(); ++index) {
         const NavigationPortal& portal = portals[index];
         const auto from = indices.find(portal.from);
@@ -128,11 +138,6 @@ bool NavigationConnectivityGraph::publish(std::vector<NavigationConnectivityNode
         outgoing[from->second].push_back(index);
     }
 
-    auto publication = std::make_shared<connectivity_detail::GraphStorage>();
-    publication->nodes = std::move(nodes);
-    publication->portals = std::move(portals);
-    publication->indices = std::move(indices);
-    publication->outgoing = std::move(outgoing);
     publication->costMode = costs;
     std::unique_lock lock(mutex_);
     storage_ = std::move(publication);
@@ -248,12 +253,12 @@ NavigationRoute NavigationConnectivityGraph::routeByIndex(std::size_t start,
 
 std::vector<NavigationConnectivityNode> NavigationConnectivityGraph::nodes() const {
     std::shared_lock lock(mutex_);
-    return storage_->nodes;
+    return {storage_->nodes.begin(), storage_->nodes.end()};
 }
 
 std::vector<NavigationPortal> NavigationConnectivityGraph::portals() const {
     std::shared_lock lock(mutex_);
-    return storage_->portals;
+    return {storage_->portals.begin(), storage_->portals.end()};
 }
 
 std::uint64_t NavigationConnectivityGraph::generation() const noexcept {

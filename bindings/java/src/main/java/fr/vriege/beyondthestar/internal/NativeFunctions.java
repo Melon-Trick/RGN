@@ -1628,7 +1628,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 112;
+    private static final int REQUIRED_ABI_MINOR = 113;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,

@@ -34,7 +34,7 @@
 // IWYU pragma: end_exports
 
 struct BtsRetainedBudget {
-    beyond_the_stars::RetainedMemoryBudget value;
+    std::shared_ptr<beyond_the_stars::RetainedMemoryBudget> value;
 };
 
 /// Shared read access to a live Volume or a captured provider generation.

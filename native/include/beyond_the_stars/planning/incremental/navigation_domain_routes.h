@@ -16,7 +16,8 @@ struct RetainedRouteAccess;
 /// by their provider and checked against the same publication before returning a route.
 class NavigationDomainRoutes final {
 public:
-    explicit NavigationDomainRoutes(NavigationIncrementalSettings settings = {}, bool flow = false);
+    explicit NavigationDomainRoutes(const NavigationIncrementalSettings& settings = {},
+                                    bool flow = false);
     ~NavigationDomainRoutes();
     NavigationDomainRoutes(const NavigationDomainRoutes&) = delete;
     NavigationDomainRoutes& operator=(const NavigationDomainRoutes&) = delete;

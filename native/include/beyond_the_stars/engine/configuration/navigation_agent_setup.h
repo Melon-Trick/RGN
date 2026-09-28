@@ -18,7 +18,7 @@ public:
         retainedRouting_ = std::move(routes);
         return *this;
     }
-    NavigationAgentSetup& incremental(NavigationIncrementalSettings settings = {},
+    NavigationAgentSetup& incremental(const NavigationIncrementalSettings& settings = {},
                                       bool flow = false) {
         return incremental(std::make_shared<NavigationDomainRoutes>(settings, flow));
     }
@@ -29,7 +29,7 @@ public:
         std::invoke(std::forward<Configure>(configure), settings);
         return incremental(settings, flow);
     }
-    NavigationAgentSetup& flowField(NavigationIncrementalSettings settings = {}) {
+    NavigationAgentSetup& flowField(const NavigationIncrementalSettings& settings = {}) {
         return incremental(settings, true);
     }
     NavigationAgentSetup& traffic(NavigationTrafficSettings value) {

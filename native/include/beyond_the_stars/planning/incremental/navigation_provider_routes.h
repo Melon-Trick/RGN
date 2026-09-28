@@ -12,7 +12,7 @@ namespace beyond_the_stars {
 class NavigationProviderRoutes final {
 public:
     explicit NavigationProviderRoutes(std::shared_ptr<const INavigationProvider> provider,
-                                      NavigationIncrementalSettings settings = {},
+                                      const NavigationIncrementalSettings& settings = {},
                                       bool flow = false);
     ~NavigationProviderRoutes();
     /// Copies the admitted costs/frontier into an independent mutable context under the source
@@ -22,8 +22,8 @@ public:
     NavigationProviderRoutes& operator=(const NavigationProviderRoutes&) = delete;
     NavigationProviderRoutes(NavigationProviderRoutes&&) = delete;
     NavigationProviderRoutes& operator=(NavigationProviderRoutes&&) = delete;
-    [[nodiscard]] PathResult find(Vec3 start, Vec3 goal, const QueryOptions& options = {});
-    [[nodiscard]] NavigationFlowField field(Vec3 goal, const QueryOptions& options = {});
+    [[nodiscard]] PathResult find(Vec3 start, Vec3 goal, const QueryOptions& requested = {});
+    [[nodiscard]] NavigationFlowField field(Vec3 goal, const QueryOptions& requested = {});
     [[nodiscard]] NavigationIncrementalInfo info() const;
     /// Replace a captured generation in the same domain. Stable node IDs retain repair values;
     /// every edge/projection is captured and certified again before a path is returned.

@@ -53,8 +53,10 @@ public final class NavigationProvider extends NativeResource implements Queryabl
         return withBorrowedHandle(source -> NativeHandles.create(
                 arena -> {
                     var out = arena.allocate(ADDRESS);
-                    nativeFunctions()
-                            .providerRoutesCreate(source, NativeIncremental.settings(arena, config), flow ? 1 : 0, out);
+                    NativeIncremental.settings(nativeFunctions(), arena, config, settings -> {
+                        nativeFunctions().providerRoutesCreate(source, settings, flow ? 1 : 0, out);
+                        return null;
+                    });
                     return out.get(ADDRESS, 0);
                 },
                 value -> new ProviderRoutes(nativeFunctions(), value),

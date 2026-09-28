@@ -230,8 +230,73 @@ void exercise(IncrementalAlgorithm algorithm, bool flow, bool reverse) {
     require(retained.find(crossStart, goal, options).status == PathStatus::success,
             "memory refusal can be retried with an admitted budget");
     require(options.execution.memoryBudget->used() > 0, "captured fine buffers remain charged");
+    const auto originalBytes = options.execution.memoryBudget->used();
+    {
+        NavigationProviderRoutes copy(retained);
+        require(options.execution.memoryBudget->used() > originalBytes,
+                "independent solver copy is charged to the same retained budget");
+        copy.clear();
+        require(options.execution.memoryBudget->used() == originalBytes,
+                "copy clear releases only its mutable search storage");
+    }
+    {
+        auto exhausted = options.execution.memoryBudget->tryReserve(
+            options.execution.memoryBudget->maximum() - originalBytes);
+        require(exhausted.has_value(), "reserve remaining ledger capacity");
+        bool refusedCopy{};
+        try {
+            NavigationProviderRoutes copy(retained);
+            copy.clear();
+        } catch (const foundation_detail::MemoryBudgetExceeded&) {
+            refusedCopy = true;
+        }
+        require(refusedCopy, "copy refuses an exhausted retained ledger");
+    }
+    require(options.execution.memoryBudget->used() == originalBytes,
+            "failed copy restores the ledger and source storage");
+    auto refusedOptions = options;
+    refusedOptions.execution.memoryBudget = std::make_shared<RetainedMemoryBudget>(1);
+    require(retained.find(crossStart, goal, refusedOptions).status == PathStatus::budgetExceeded,
+            "a different query ledger must not reuse uncharged cached storage");
+    require(refusedOptions.execution.memoryBudget->used() == 0
+                && options.execution.memoryBudget->used() == originalBytes,
+            "failed ledger migration preserves existing charges");
+    require(retained.find(crossStart, goal, options).status == PathStatus::success,
+            "original ledger remains queryable after refused migration");
+    for (const auto capacity :
+         {originalBytes / 2, originalBytes - 1, originalBytes, originalBytes * 2}) {
+        auto migrating = options;
+        migrating.execution.memoryBudget = std::make_shared<RetainedMemoryBudget>(capacity);
+        {
+            NavigationProviderRoutes copy(retained);
+            const auto status = copy.find(crossStart, goal, migrating).status;
+            require(status == PathStatus::success || status == PathStatus::budgetExceeded,
+                    "partial admission returns a bounded refusal or a complete route");
+            if (status == PathStatus::budgetExceeded)
+                require(copy.find(crossStart, goal, options).status == PathStatus::success,
+                        "late admission failure preserves the former graph and solver");
+        }
+        require(migrating.execution.memoryBudget->used() == 0
+                    && options.execution.memoryBudget->used() == originalBytes,
+                "partial graph/solver admission leaks no budget charge");
+    }
     retained.clear();
     require(options.execution.memoryBudget->used() == 0, "clear releases captured fine buffers");
+    {
+        NavigationProviderRoutes configured(
+            provider,
+            NavigationIncrementalSettings{limits}.memory(options.execution.memoryBudget),
+            flow);
+        auto implicit = options;
+        implicit.execution.memoryBudget.reset();
+        require(configured.find(crossStart, goal, implicit).status == PathStatus::success
+                    && options.execution.memoryBudget->used() > 0,
+                "fluent service ledger applies without a query ledger");
+        require(configured.find(crossStart, goal, refusedOptions).status
+                    == PathStatus::invalidRequest,
+                "conflicting service and query ledgers are explicitly rejected");
+    }
+    require(options.execution.memoryBudget->used() == 0, "service destruction releases its ledger");
     options.execution.deadline = std::chrono::steady_clock::now();
     require(retained.find(crossStart, goal, options).status == PathStatus::timedOut,
             "expired deadline cannot publish a path");

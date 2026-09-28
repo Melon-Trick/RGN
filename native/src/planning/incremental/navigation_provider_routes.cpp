@@ -33,6 +33,7 @@ struct NavigationProviderRoutes::Impl {
         std::make_shared<NavigationConnectivityGraph>();
     std::shared_ptr<const NavigationProviderGraph> snapshot;
     std::unique_ptr<NavigationIncrementalRoutes> solver;
+    std::shared_ptr<RetainedMemoryBudget> budget;
     std::optional<QueryPathPolicy> policy;
     QueryPolicySet custom;
     std::optional<std::uint64_t> revision;
@@ -50,6 +51,17 @@ struct NavigationProviderRoutes::Impl {
         message = text;
         return status;
     }
+    bool configure(const QueryOptions& requested, QueryOptions& options) {
+        options = requested;
+        if (settings.memoryBudget && options.execution.memoryBudget
+            && settings.memoryBudget != options.execution.memoryBudget) {
+            fail(PathStatus::invalidRequest, "service and query memory ledgers differ");
+            return false;
+        }
+        if (settings.memoryBudget)
+            options.execution.memoryBudget = settings.memoryBudget;
+        return true;
+    }
     PathStatus prepare(Vec3 target, const QueryOptions& options) {
         message.clear();
         if (!target.finite() || !options.valid() || options.search.allowPartial
@@ -62,7 +74,7 @@ struct NavigationProviderRoutes::Impl {
         const auto current = provider->queryRevision();
         if (!current)
             return fail(PathStatus::staleVolume, "provider publication unavailable");
-        const bool changedPolicy = !samePolicy(options);
+        const bool changedPolicy = !samePolicy(options) || budget != options.execution.memoryBudget;
         const bool changed = !snapshot || revision != current || changedPolicy;
         if (changed) {
             auto capture = provider->captureRoutingGraph(options, settings);
@@ -78,16 +90,33 @@ struct NavigationProviderRoutes::Impl {
                             "provider fine graph exceeds retained quotas");
             if (provider->queryRevision() != current)
                 return fail(PathStatus::staleVolume, "provider changed during fine graph capture");
-            if (!graph->rebuild(capture.graph->nodes(),
-                                capture.graph->portals(),
-                                ConnectivityCostMode::explicitCost))
+            auto nextGraph =
+                changedPolicy ? connectivity_detail::SnapshotAccess::copy(*graph) : graph;
+            if (!connectivity_detail::SnapshotAccess::rebuild(*nextGraph,
+                                                              capture.graph->nodes(),
+                                                              capture.graph->portals(),
+                                                              options.execution.memoryBudget))
                 return fail(PathStatus::invalidRequest, "invalid provider fine graph");
             if (!solver || changedPolicy) {
                 auto effective = settings;
+                effective.memory(options.execution.memoryBudget);
                 effective.expansions(
                     std::min(settings.maximumExpansions, options.search.maximumExpandedNodes));
-                solver = std::make_unique<NavigationIncrementalRoutes>(graph, effective);
+                auto replacement =
+                    std::make_unique<NavigationIncrementalRoutes>(nextGraph, effective);
+                const auto projected = capture.graph->project(target, options);
+                if (!projected)
+                    return fail(PathStatus::noPath, "fine graph goal projection failed");
+                const auto status = replacement->refresh(*projected);
+                if (status != PathStatus::success)
+                    return fail(status, "fine graph refresh refused");
+                if (provider->queryRevision() != current)
+                    return fail(PathStatus::staleVolume,
+                                "provider changed during fine graph capture");
+                solver = std::move(replacement);
             }
+            graph = std::move(nextGraph);
+            budget = options.execution.memoryBudget;
             snapshot = std::move(capture.graph);
             policy = options.pathPolicy();
             custom = options.policies;
@@ -127,7 +156,7 @@ struct NavigationProviderRoutes::Impl {
 
 NavigationProviderRoutes::NavigationProviderRoutes(
     std::shared_ptr<const INavigationProvider> provider,
-    NavigationIncrementalSettings settings,
+    const NavigationIncrementalSettings& settings,
     bool flow)
     : impl_(std::make_unique<Impl>()) {
     if (!provider || !provider->valid() || !settings.valid())
@@ -148,6 +177,7 @@ NavigationProviderRoutes::NavigationProviderRoutes(const NavigationProviderRoute
     impl_->snapshot = source.snapshot;
     if (source.solver)
         impl_->solver.reset(new NavigationIncrementalRoutes(*source.solver, impl_->graph));
+    impl_->budget = source.budget;
     impl_->policy = source.policy;
     impl_->custom = source.custom;
     impl_->revision = source.revision;
@@ -182,6 +212,7 @@ void NavigationProviderRoutes::clear() {
     impl_->solver.reset();
     impl_->snapshot.reset();
     impl_->graph->clear();
+    impl_->budget.reset();
     impl_->policy.reset();
     impl_->custom = {};
     impl_->revision.reset();
@@ -190,10 +221,13 @@ void NavigationProviderRoutes::clear() {
     impl_->fieldDirty = true;
     impl_->refreshRequired = true;
 }
-PathResult NavigationProviderRoutes::find(Vec3 start, Vec3 goal, const QueryOptions& options) {
+PathResult NavigationProviderRoutes::find(Vec3 start, Vec3 goal, const QueryOptions& requested) {
     std::lock_guard lock(impl_->mutex);
     auto& state = *impl_;
     try {
+        QueryOptions options;
+        if (!state.configure(requested, options))
+            return {state.last.status, {}, state.message};
         if (!start.finite())
             return {state.fail(PathStatus::invalidRequest, "invalid fine graph start"),
                     {},
@@ -233,10 +267,13 @@ PathResult NavigationProviderRoutes::find(Vec3 start, Vec3 goal, const QueryOpti
                 state.message};
     }
 }
-NavigationFlowField NavigationProviderRoutes::field(Vec3 goal, const QueryOptions& options) {
+NavigationFlowField NavigationProviderRoutes::field(Vec3 goal, const QueryOptions& requested) {
     std::lock_guard lock(impl_->mutex);
     auto& state = *impl_;
     try {
+        QueryOptions options;
+        if (!state.configure(requested, options))
+            return {state.last, {}};
         if (state.prepare(goal, options) != PathStatus::success)
             return {state.last, {}};
         auto result = state.solver->flowField();

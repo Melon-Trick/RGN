@@ -9,7 +9,7 @@ struct RetainedRouteAccess {
                                         std::shared_ptr<const MultiDomainGraph> graph,
                                         Vec3 start,
                                         Vec3 goal,
-                                        const QueryOptions& options,
+                                        const QueryOptions& requested,
                                         const MultiDomainSettings& settings,
                                         foundation_detail::BudgetMemoryResource* memory);
 };

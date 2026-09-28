@@ -118,6 +118,14 @@ void exercise(IncrementalAlgorithm algorithm, bool flow) {
     require(compare(start, goal).query.status == PathStatus::success, "initial route");
     require(retained->info().expandedNodes > 0,
             "field repair work must remain visible in diagnostics");
+    const auto admittedGeneration = retained->info().generation;
+    auto invalid = options;
+    invalid.execution.memoryBudget = std::make_shared<RetainedMemoryBudget>(1024 * 1024);
+    invalid.traversal.agentRadius = -1;
+    require(planner.findPath(start, goal, invalid, settings).query.status
+                    == PathStatus::invalidRequest
+                && retained->info().generation == admittedGeneration,
+            "invalid query must not switch the retained ledger or erase its state");
     const auto secondEstimates = second->estimates;
     const auto secondMaterializations = second->materializations;
     require(planner.findPath({2, 5, 5}, goal, options, settings).query.status

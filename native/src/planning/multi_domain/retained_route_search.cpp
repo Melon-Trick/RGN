@@ -2,6 +2,7 @@
 #include <beyond_the_stars/planning/incremental/navigation_provider_routes.h>
 #include <beyond_the_stars/planning/multi_domain/retained_route_search.h>
 #include <beyond_the_stars/planning/multi_domain/route_search_support.h>
+#include <beyond_the_stars/world/topology/connectivity_snapshot.h>
 
 #include <algorithm>
 #include <cmath>
@@ -19,6 +20,7 @@
 
 #include "beyond_the_stars/navigation/foundation/memory/budget_allocator.h"
 #include "beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h"
+#include "beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h"
 #include "beyond_the_stars/navigation/foundation/navigation_action.h"
 #include "beyond_the_stars/navigation/foundation/navigation_domain.h"
 #include "beyond_the_stars/navigation/foundation/navigation_topology.h"
@@ -35,6 +37,8 @@
 
 namespace beyond_the_stars {
 using namespace multi_domain_detail;
+using foundation_detail::SharedBudgetAllocator;
+using foundation_detail::SharedBudgetOrderedMap;
 namespace {
 using NodeKey = std::tuple<NavProviderId, float, float, float>;
 NodeKey key(SearchNode node) {
@@ -63,6 +67,7 @@ struct NavigationDomainRoutes::Impl {
     NavigationIncrementalSettings settings;
     bool flow{};
     std::size_t expansionBudget{};
+    std::shared_ptr<RetainedMemoryBudget> budget;
     NavigationIncrementalInfo lastInfo;
     mutable std::mutex mutex;
     std::shared_ptr<NavigationConnectivityGraph> connectivity;
@@ -74,34 +79,37 @@ struct NavigationDomainRoutes::Impl {
     NavigationActionSet actions;
     Vec3 goal{};
     bool nearest{};
-    std::map<NodeKey, std::uint64_t> identities;
+    SharedBudgetOrderedMap<NodeKey, std::uint64_t> identities;
     std::uint64_t nextIdentity{3};
-    std::map<std::pair<std::uint64_t, std::size_t>, CachedCost> costs;
-    std::map<NavProviderId, std::unique_ptr<NavigationProviderRoutes>> fine;
+    SharedBudgetOrderedMap<std::pair<std::uint64_t, std::size_t>, CachedCost> costs;
+    SharedBudgetOrderedMap<NavProviderId, std::unique_ptr<NavigationProviderRoutes>> fine;
 
-    Impl(NavigationIncrementalSettings limits, bool fullField) : settings(limits), flow(fullField) {
+    Impl(const NavigationIncrementalSettings& limits, bool fullField)
+        : settings(limits), flow(fullField), budget(limits.memoryBudget) {
         if (!settings.valid())
             throw std::invalid_argument("invalid retained domain routing limits");
         reset();
     }
     void reset() {
         auto replacement = std::make_shared<NavigationConnectivityGraph>();
-        auto search = std::make_unique<NavigationIncrementalRoutes>(replacement, settings);
+        auto search = std::make_unique<NavigationIncrementalRoutes>(
+            replacement, NavigationIncrementalSettings{settings}.memory(budget));
         expansionBudget = settings.maximumExpansions;
         connectivity = std::move(replacement);
         solver = std::move(search);
         graph.reset();
         policy.reset();
         custom = {};
-        identities.clear();
-        costs.clear();
-        fine.clear();
+        decltype(identities)(decltype(identities)::allocator_type(budget.get())).swap(identities);
+        decltype(costs)(decltype(costs)::allocator_type(budget.get())).swap(costs);
+        decltype(fine)(decltype(fine)::allocator_type(budget.get())).swap(fine);
         nextIdentity = 3;
         lastInfo = {};
     }
 };
 
-NavigationDomainRoutes::NavigationDomainRoutes(NavigationIncrementalSettings settings, bool flow)
+NavigationDomainRoutes::NavigationDomainRoutes(const NavigationIncrementalSettings& settings,
+                                               bool flow)
     : impl_(std::make_unique<Impl>(settings, flow)) {}
 NavigationDomainRoutes::~NavigationDomainRoutes() = default;
 NavigationIncrementalInfo NavigationDomainRoutes::info() const {
@@ -144,7 +152,7 @@ DomainRouteSearchResult RetainedRouteAccess::find(NavigationDomainRoutes& retain
                                                   std::shared_ptr<const MultiDomainGraph> graph,
                                                   Vec3 start,
                                                   Vec3 goal,
-                                                  const QueryOptions& options,
+                                                  const QueryOptions& requested,
                                                   const MultiDomainSettings& settings,
                                                   foundation_detail::BudgetMemoryResource* memory) {
     auto& state = *retained.impl_;
@@ -152,12 +160,27 @@ DomainRouteSearchResult RetainedRouteAccess::find(NavigationDomainRoutes& retain
     const auto failure = [](PathStatus status, const char* message) -> DomainRouteSearchResult {
         return {status, message, {}, 0, {}};
     };
+    auto options = requested;
     if (!start.finite() || !goal.finite() || !options.valid() || !settings.valid())
         return failure(PathStatus::invalidRequest, "invalid retained domain request");
     if (options.search.allowPartial)
         return failure(PathStatus::invalidRequest, "retained goal routing requires complete paths");
     if (const auto status = interrupted(options))
         return interruptionResult(*status, 0);
+    if (state.settings.memoryBudget && options.execution.memoryBudget
+        && state.settings.memoryBudget != options.execution.memoryBudget)
+        return failure(PathStatus::invalidRequest, "service and query memory ledgers differ");
+    if (state.settings.memoryBudget)
+        options.execution.memoryBudget = state.settings.memoryBudget;
+    if (state.budget != options.execution.memoryBudget) {
+        state.budget = options.execution.memoryBudget;
+        state.reset();
+    }
+    std::optional<foundation_detail::BudgetMemoryResource> localMemory;
+    if (!memory && state.budget) {
+        localMemory.emplace(*state.budget);
+        memory = &*localMemory;
+    }
     if (graph->providers().size() > state.settings.maximumNodes
         || graph->transitions().size() > settings.maximumTransitions
         || graph->orientations().size()
@@ -357,13 +380,15 @@ DomainRouteSearchResult RetainedRouteAccess::find(NavigationDomainRoutes& retain
     if (!readSet.current())
         return failure(PathStatus::staleVolume,
                        "provider changed during retained graph preparation");
-    if (!state.connectivity->rebuild(nodes, portals, ConnectivityCostMode::explicitCost))
+    if (!connectivity_detail::SnapshotAccess::rebuild(
+            *state.connectivity, nodes, portals, state.budget))
         return failure(PathStatus::invalidRequest, "invalid retained provider graph");
     const auto budget =
         std::min(state.settings.maximumExpansions, settings.maximumHighLevelExpansions);
     if (budget != state.expansionBudget) {
         state.solver = std::make_unique<NavigationIncrementalRoutes>(
-            state.connectivity, NavigationIncrementalSettings{state.settings}.expansions(budget));
+            state.connectivity,
+            NavigationIncrementalSettings{state.settings}.expansions(budget).memory(state.budget));
         state.expansionBudget = budget;
     }
     auto status = state.solver->refresh(1);

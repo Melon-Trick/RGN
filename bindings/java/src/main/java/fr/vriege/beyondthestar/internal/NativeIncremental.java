@@ -1,5 +1,6 @@
 package fr.vriege.beyondthestar.internal;
 
+import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -12,12 +13,19 @@ import fr.vriege.beyondthestar.navigation.world.IncrementalInfo;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
+import java.util.function.Function;
 
 /** Shared marshalling for coarse and provider-backed incremental routing. */
 public final class NativeIncremental {
     private NativeIncremental() {}
 
-    public static MemorySegment settings(Arena arena, IncrementalConfig config) {
+    public static <T> T settings(
+            NativeFunctions runtime, Arena arena, IncrementalConfig config, Function<MemorySegment, T> operation) {
+        if (config.memoryBudget() == null) return operation.apply(settings(arena, config, MemorySegment.NULL));
+        return config.memoryBudget().borrow(runtime, budget -> operation.apply(settings(arena, config, budget)));
+    }
+
+    private static MemorySegment settings(Arena arena, IncrementalConfig config, MemorySegment budget) {
         var settings = NativeMemory.structure(arena, NativeAbi.IncrementalSettings.SIZE);
         settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_NODES, config.maximumNodes());
         settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_PORTALS, config.maximumPortals());
@@ -27,6 +35,7 @@ public final class NativeIncremental {
                 NativeAbi.IncrementalSettings.ALGORITHM,
                 config.algorithm().ordinal());
         settings.set(JAVA_INT, NativeAbi.IncrementalSettings.FINE_GRAPH, config.fineGraph() ? 1 : 0);
+        settings.set(ADDRESS, NativeAbi.IncrementalSettings.MEMORY_BUDGET, budget);
         return settings;
     }
 

@@ -1,9 +1,23 @@
 package fr.vriege.beyondthestar.navigation.world;
+
+import fr.vriege.beyondthestar.runtime.RetainedMemoryBudget;
+
 /** Fluent native incremental search settings. */
 public final class IncrementalSetup {
     private long maximumNodes, maximumPortals, maximumExpansions;
     private IncrementalAlgorithm algorithm;
     private boolean fineGraph;
+    private RetainedMemoryBudget memoryBudget;
+
+    /** Charges retained graph and mutable search buffers to a shared native ledger.
+     * Native services retain it after its Java handle closes. A distinct Engine/query
+     * ledger is rejected; use the same budget for both.
+     * @param value shared budget, null to use the query budget or unbounded default
+     * @return this */
+    public IncrementalSetup memoryBudget(RetainedMemoryBudget value) {
+        memoryBudget = value;
+        return this;
+    }
 
     /** Starts with defaults from the shared configuration schema. */
     public IncrementalSetup() {
@@ -64,6 +78,7 @@ public final class IncrementalSetup {
      * @return validated settings
      */
     public IncrementalConfig settings() {
-        return new IncrementalConfig(maximumNodes, maximumPortals, maximumExpansions, algorithm, fineGraph);
+        return new IncrementalConfig(
+                maximumNodes, maximumPortals, maximumExpansions, algorithm, fineGraph, memoryBudget);
     }
 }

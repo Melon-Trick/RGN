@@ -28,8 +28,8 @@ bts_navigation_retained_budget_create(uint64_t maximum_bytes, BtsRetainedBudget*
     if (maximum_bytes > std::numeric_limits<std::size_t>::max())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "retained budget overflow");
     return protect([&] {
-        *output =
-            new BtsRetainedBudget{RetainedMemoryBudget(static_cast<std::size_t>(maximum_bytes))};
+        *output = new BtsRetainedBudget{
+            std::make_shared<RetainedMemoryBudget>(static_cast<std::size_t>(maximum_bytes))};
         return BTS_NAVIGATION_SUCCESS;
     });
 }
@@ -40,8 +40,8 @@ BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_retained_budget_info(const BtsRetainedBudget* value, BtsRetainedBudgetInfo* output) {
     if (!value || !validStructure(output, sizeof(*output)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid retained budget info");
-    output->maximum_bytes = value->value.maximum();
-    output->used_bytes = value->value.used();
+    output->maximum_bytes = value->value->maximum();
+    output->used_bytes = value->value->used();
     return BTS_NAVIGATION_SUCCESS;
 }
 BtsNavigationStatus BTS_NATIVE_CALL
@@ -56,7 +56,7 @@ bts_navigation_occlusion_create(const BtsNavigationVolume* volume,
     return protect([&] {
         *output =
             new BtsNavigationOcclusion{std::make_shared<RetainedValue<NavigationDynamicOcclusion>>(
-                volume->value, budget ? &budget->value : nullptr)};
+                volume->value, budget ? budget->value.get() : nullptr)};
         return BTS_NAVIGATION_SUCCESS;
     });
 }

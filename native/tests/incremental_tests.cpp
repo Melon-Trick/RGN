@@ -44,6 +44,31 @@ void compare(NavigationIncrementalRoutes& planner,
                 "cost differs from full graph search");
     }
 }
+void memoryAdmission(IncrementalAlgorithm algorithm) {
+    auto graph = std::make_shared<NavigationConnectivityGraph>();
+    const std::vector<NavigationConnectivityNode> nodes{{1, {{0, 0, 0}, {1, 1, 1}}},
+                                                        {2, {{1, 0, 0}, {2, 1, 1}}}};
+    require(graph->rebuild(nodes), "budget fixture graph");
+    auto ledger = std::make_shared<RetainedMemoryBudget>(65536);
+    {
+        NavigationIncrementalRoutes routes(
+            graph, NavigationIncrementalSettings{}.strategy(algorithm).memory(ledger));
+        require(routes.refresh(2) == PathStatus::success, "admit retained solver");
+        const auto charged = ledger->used();
+        require(charged > 0, "solver charges frontier and immutable costs");
+        {
+            auto hold = ledger->tryReserve(ledger->maximum() - charged);
+            require(hold.has_value(), "exhaust ledger for goal replacement");
+            require(routes.refresh(1) == PathStatus::budgetExceeded,
+                    "goal replacement refuses overlapping state when ledger full");
+            require(routes.find(1).info.status == PathStatus::success,
+                    "failed replacement keeps the old goal queryable");
+        }
+        require(ledger->used() == charged, "replacement failure releases temporary storage");
+        require(routes.refresh(1) == PathStatus::success, "retry replacement after release");
+    }
+    require(ledger->used() == 0, "last solver releases charged storage");
+}
 void weighted(IncrementalAlgorithm algorithm) {
     auto graph = std::make_shared<NavigationConnectivityGraph>();
     const Vec3 a{0, 0, 0}, b{100, 0, 0}, c{1, 0, 0};
@@ -311,6 +336,7 @@ int main(int argc, char** argv) {
         focusedSearch();
         for (const auto algorithm :
              {IncrementalAlgorithm::reverseLpa, IncrementalAlgorithm::dStarLite}) {
+            memoryAdmission(algorithm);
             weighted(algorithm);
             boundaries(algorithm);
             for (const auto costs :

@@ -269,6 +269,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsIncrementalSettings, reserved);
         BTS_EMIT_OFFSET(BtsIncrementalSettings, fine_graph);
         BTS_EMIT_OFFSET(BtsIncrementalSettings, reserved2);
+        BTS_EMIT_OFFSET(BtsIncrementalSettings, memory_budget);
         BTS_EMIT_SIZE(BtsIncrementalInfo);
         BTS_EMIT_OFFSET(BtsIncrementalInfo, struct_size);
         BTS_EMIT_OFFSET(BtsIncrementalInfo, struct_version);

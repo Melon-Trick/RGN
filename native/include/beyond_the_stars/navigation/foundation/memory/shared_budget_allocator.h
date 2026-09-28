@@ -6,9 +6,12 @@
 #include <cassert>
 #include <cstddef>
 #include <limits>
+#include <map>
 #include <memory>
 #include <new>
 #include <type_traits>
+#include <unordered_map>
+#include <vector>
 
 namespace beyond_the_stars::foundation_detail {
 
@@ -65,5 +68,17 @@ private:
     }
     std::shared_ptr<RetainedMemoryBudget::State> state_;
 };
+
+template <typename T>
+using SharedBudgetVector = std::vector<T, SharedBudgetAllocator<T>>;
+template <typename K, typename V>
+using SharedBudgetMap = std::unordered_map<K,
+                                           V,
+                                           std::hash<K>,
+                                           std::equal_to<K>,
+                                           SharedBudgetAllocator<std::pair<const K, V>>>;
+template <typename K, typename V>
+using SharedBudgetOrderedMap =
+    std::map<K, V, std::less<K>, SharedBudgetAllocator<std::pair<const K, V>>>;
 
 } // namespace beyond_the_stars::foundation_detail

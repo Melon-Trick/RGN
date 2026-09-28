@@ -50,9 +50,11 @@ public final class NavigationConnectivity extends NativeResource {
      * @return retained LPA* service */
     public IncrementalRoutes incremental(IncrementalConfig config) {
         try (var arena = Arena.ofConfined()) {
-            var settings = NativeIncremental.settings(arena, config);
             var out = arena.allocate(ADDRESS);
-            nativeFunctions().incrementalCreate(handle(), settings, out);
+            withBorrowedHandle(source -> NativeIncremental.settings(nativeFunctions(), arena, config, settings -> {
+                nativeFunctions().incrementalCreate(source, settings, out);
+                return null;
+            }));
             return new IncrementalRoutes(nativeFunctions(), out.get(ADDRESS, 0));
         }
     }

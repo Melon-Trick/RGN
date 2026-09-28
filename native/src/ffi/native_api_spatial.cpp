@@ -34,7 +34,7 @@ BtsNavigationStatus withSettings(const BtsSpatialQuerySettings* in, Operation op
     if (!in->scratch_budget)
         return operation(settings);
     try {
-        const auto& budget = in->scratch_budget->value;
+        const auto& budget = *in->scratch_budget->value;
         foundation_detail::BudgetMemoryResource scratch(budget);
         settings.scratch = &scratch;
         return operation(settings);

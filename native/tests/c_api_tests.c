@@ -714,6 +714,29 @@ static int test_incremental_modes(void) {
                         bts_navigation_incremental_create(graph, &settings, &planner)
                                 == BTS_NAVIGATION_INVALID_ARGUMENT
                             && planner == NULL);
+    // Later legacy prefixes also remain valid, with no appended ledger read.
+    settings.algorithm = BTS_INCREMENTAL_D_STAR_LITE;
+    const uint32_t prefixes[] = {40, 48};
+    for (size_t i = 0; i < 2; ++i) {
+        settings.struct_size = prefixes[i];
+        void* prefix = bts_test_copy_prefix(&settings, sizeof(settings), settings.struct_size);
+        bts_test_accumulate(&ok, prefix != NULL);
+        if (prefix) {
+            bts_test_accumulate(&ok, bts_navigation_incremental_create(graph, prefix, &planner)
+                                     == BTS_NAVIGATION_SUCCESS && planner != NULL);
+            bts_navigation_incremental_destroy(planner);
+            free(prefix);
+        }
+    }
+    settings.struct_size = sizeof(settings);
+    BtsRetainedBudget* ledger = NULL;
+    bts_test_accumulate(&ok, bts_navigation_retained_budget_create(1, &ledger) == BTS_NAVIGATION_SUCCESS);
+    settings.memory_budget = ledger;
+    bts_test_accumulate(&ok, bts_navigation_incremental_create(graph, &settings, &planner)
+                             == BTS_NAVIGATION_SUCCESS && planner != NULL);
+    bts_navigation_retained_budget_destroy(ledger);
+    // The service retains the ledger even after its C handle is destroyed.
+    bts_navigation_incremental_destroy(planner);
     bts_navigation_connectivity_destroy(graph);
     return ok;
 }

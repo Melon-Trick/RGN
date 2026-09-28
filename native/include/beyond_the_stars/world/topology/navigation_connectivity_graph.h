@@ -8,6 +8,7 @@
 #include <vector>
 
 namespace beyond_the_stars {
+class RetainedMemoryBudget;
 namespace connectivity_detail {
 struct SnapshotAccess;
 struct GraphStorage;
@@ -59,9 +60,10 @@ public:
 
 private:
     friend struct connectivity_detail::SnapshotAccess;
-    [[nodiscard]] bool publish(std::vector<NavigationConnectivityNode> nodes,
-                               std::vector<NavigationPortal> portals,
-                               ConnectivityCostMode costs = ConnectivityCostMode::geometric);
+    [[nodiscard]] bool publish(std::span<const NavigationConnectivityNode> nodes,
+                               std::span<const NavigationPortal> portals,
+                               ConnectivityCostMode costs = ConnectivityCostMode::geometric,
+                               const std::shared_ptr<RetainedMemoryBudget>& budget = {});
     [[nodiscard]] NavigationRoute routeByIndex(std::size_t start, std::size_t goal) const;
 
     mutable std::shared_mutex mutex_;

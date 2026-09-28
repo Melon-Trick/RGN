@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.92. */
+/** Canonical 64-bit memory contract for native ABI 1.113. */
 public final class NativeAbi {
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
@@ -288,7 +288,7 @@ public final class NativeAbi {
     public static final class IncrementalSettings {
         private IncrementalSettings() {}
 
-        public static final int SIZE = 48;
+        public static final int SIZE = 56;
         public static final long STRUCT_SIZE = 0;
         public static final long STRUCT_VERSION = 4;
         public static final long MAXIMUM_NODES = 8;
@@ -298,6 +298,7 @@ public final class NativeAbi {
         public static final long RESERVED = 36;
         public static final long FINE_GRAPH = 40;
         public static final long RESERVED2 = 44;
+        public static final long MEMORY_BUDGET = 48;
     }
 
     public static final class IncrementalInfo {
@@ -3517,6 +3518,7 @@ public final class NativeAbi {
                 entry("BtsIncrementalSettings.reserved", IncrementalSettings.RESERVED),
                 entry("BtsIncrementalSettings.fine_graph", IncrementalSettings.FINE_GRAPH),
                 entry("BtsIncrementalSettings.reserved2", IncrementalSettings.RESERVED2),
+                entry("BtsIncrementalSettings.memory_budget", IncrementalSettings.MEMORY_BUDGET),
                 entry("BtsIncrementalInfo.size", IncrementalInfo.SIZE),
                 entry("BtsIncrementalInfo.struct_size", IncrementalInfo.STRUCT_SIZE),
                 entry("BtsIncrementalInfo.struct_version", IncrementalInfo.STRUCT_VERSION),

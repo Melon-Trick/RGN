@@ -8,17 +8,21 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <new>
 #include <stdexcept>
 #include <unordered_map>
 #include <utility>
 #include <vector>
 
+#include "beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h"
 #include "beyond_the_stars/navigation/foundation/navigation_topology.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
 
 namespace beyond_the_stars {
 namespace {
+using foundation_detail::SharedBudgetAllocator;
+using foundation_detail::SharedBudgetVector;
 constexpr auto absent = std::numeric_limits<std::size_t>::max();
 struct Score {
     double cost{std::numeric_limits<double>::infinity()};
@@ -35,11 +39,14 @@ struct Key {
     auto operator<=>(const Key&) const = default;
 };
 struct Topology {
+    explicit Topology(const RetainedMemoryBudget* budget)
+        : edges(SharedBudgetAllocator<Edge>(budget)),
+          incoming(SharedBudgetAllocator<SharedBudgetVector<std::size_t>>(budget)) {}
     // Read-only across independent routing contexts. Only costs, priorities and frontiers
     // belong to a mutable solver state; copying a route must not duplicate all its edges.
     connectivity_detail::Snapshot snapshot;
-    std::vector<Edge> edges;
-    std::vector<std::vector<std::size_t>> incoming;
+    SharedBudgetVector<Edge> edges;
+    SharedBudgetVector<SharedBudgetVector<std::size_t>> incoming;
     const auto& indices() const {
         return snapshot.storage->indices;
     }
@@ -49,10 +56,16 @@ struct Topology {
     double distanceScale{};
 };
 struct State {
+    explicit State(const RetainedMemoryBudget* budget)
+        : g(SharedBudgetAllocator<Score>(budget)), rhs(SharedBudgetAllocator<Score>(budget)),
+          keys(SharedBudgetAllocator<Key>(budget)),
+          best(SharedBudgetAllocator<std::size_t>(budget)),
+          heap(SharedBudgetAllocator<std::size_t>(budget)),
+          positions(SharedBudgetAllocator<std::size_t>(budget)) {}
     std::shared_ptr<const Topology> topology;
-    std::vector<Score> g, rhs;
-    std::vector<Key> keys;
-    std::vector<std::size_t> best, heap, positions;
+    SharedBudgetVector<Score> g, rhs;
+    SharedBudgetVector<Key> keys;
+    SharedBudgetVector<std::size_t> best, heap, positions;
     std::size_t goal{}, reused{};
     std::size_t focus{absent};
     double keyOffset{};
@@ -186,15 +199,18 @@ struct State {
     }
 };
 
-std::unique_ptr<State> prepare(connectivity_detail::Snapshot snapshot,
+std::shared_ptr<State> prepare(connectivity_detail::Snapshot snapshot,
                                NavigationTopologyNodeId goal,
-                               const State* previous) {
-    auto state = std::make_unique<State>();
-    auto topology = std::make_shared<Topology>();
+                               const State* previous,
+                               const RetainedMemoryBudget* budget) {
+    auto state = std::allocate_shared<State>(SharedBudgetAllocator<State>(budget), budget);
+    auto topology = std::allocate_shared<Topology>(SharedBudgetAllocator<Topology>(budget), budget);
     state->topology = topology;
     topology->snapshot = std::move(snapshot);
     const auto count = topology->snapshot.nodes.size();
-    topology->incoming.resize(count);
+    topology->incoming.reserve(count);
+    for (std::size_t i = 0; i < count; ++i)
+        topology->incoming.emplace_back(SharedBudgetAllocator<std::size_t>(budget));
     state->g.resize(count);
     state->rhs.resize(count);
     state->keys.resize(count);
@@ -246,7 +262,7 @@ struct NavigationIncrementalRoutes::Impl {
     std::shared_ptr<const NavigationConnectivityGraph> graph;
     NavigationIncrementalSettings settings;
     mutable std::mutex mutex;
-    std::unique_ptr<State> state;
+    std::shared_ptr<State> state;
     NavigationIncrementalInfo report;
 
     void describe(PathStatus status, std::size_t expanded = 0) {
@@ -292,7 +308,7 @@ bool NavigationIncrementalSettings::valid() const noexcept {
 }
 NavigationIncrementalRoutes::NavigationIncrementalRoutes(
     std::shared_ptr<const NavigationConnectivityGraph> graph,
-    NavigationIncrementalSettings settings)
+    const NavigationIncrementalSettings& settings)
     : impl_(std::make_unique<Impl>()) {
     if (!graph || !settings.valid())
         throw std::invalid_argument("invalid incremental configuration");
@@ -307,8 +323,13 @@ NavigationIncrementalRoutes::NavigationIncrementalRoutes(
     std::lock_guard lock(other.impl_->mutex);
     impl_->graph = std::move(graph);
     impl_->settings = other.impl_->settings;
-    if (other.impl_->state)
-        impl_->state = std::make_unique<State>(*other.impl_->state);
+    if (other.impl_->state) {
+        impl_->state = std::allocate_shared<State>(
+            SharedBudgetAllocator<State>(impl_->settings.memoryBudget.get()), *other.impl_->state);
+        // A copied heap otherwise loses its spare capacity. Admit its entire repair frontier
+        // before publishing the copy so future queue updates cannot fail halfway through.
+        impl_->state->heap.reserve(impl_->state->g.size());
+    }
     impl_->report = other.impl_->report;
 }
 PathStatus NavigationIncrementalRoutes::refresh(NavigationTopologyNodeId goal) {
@@ -337,8 +358,12 @@ PathStatus NavigationIncrementalRoutes::refresh(NavigationTopologyNodeId goal) {
     if (!impl_->state || impl_->state->topology->snapshot.generation != snapshot.generation
         || impl_->state->topology->snapshot.nodes[impl_->state->goal].id != goal) {
         try {
-            auto replacement = prepare(std::move(snapshot), goal, impl_->state.get());
+            auto replacement = prepare(
+                std::move(snapshot), goal, impl_->state.get(), impl_->settings.memoryBudget.get());
             impl_->state = std::move(replacement);
+        } catch (const std::bad_alloc&) {
+            impl_->describe(PathStatus::budgetExceeded);
+            return impl_->report.status;
         } catch (const std::invalid_argument&) {
             impl_->describe(PathStatus::invalidRequest);
             return impl_->report.status;

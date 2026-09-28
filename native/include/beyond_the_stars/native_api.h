@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 112,
+    BTS_NATIVE_ABI_VERSION_MINOR = 113,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4428,8 +4428,10 @@ typedef struct BtsIncrementalSettings {
     uint32_t algorithm, reserved;
     /** ABI 1.111: require fine terrain graphs for domain routes. Older sizes select 0. */
     uint32_t fine_graph, reserved2;
+    /** ABI 1.113: optional retained graph/search ledger, shared beyond this handle's lifetime. */
+    const BtsRetainedBudget* memory_budget;
 } BtsIncrementalSettings;
-#define BTS_INCREMENTAL_SETTINGS_INIT {sizeof(BtsIncrementalSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_NODES, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_PORTALS, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_EXPANSIONS, BTS_CONFIG_PATHFINDING_INCREMENTAL_ALGORITHM, 0, BTS_CONFIG_PATHFINDING_INCREMENTAL_FINE_GRAPH, 0}
+#define BTS_INCREMENTAL_SETTINGS_INIT {sizeof(BtsIncrementalSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_NODES, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_PORTALS, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_EXPANSIONS, BTS_CONFIG_PATHFINDING_INCREMENTAL_ALGORITHM, 0, BTS_CONFIG_PATHFINDING_INCREMENTAL_FINE_GRAPH, 0, NULL}
 typedef struct BtsIncrementalInfo {
     uint32_t struct_size, struct_version, status, reserved;
     uint64_t generation, goal, node_count, portal_count, expanded_nodes, reused_nodes, queued_nodes;

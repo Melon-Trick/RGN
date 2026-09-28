@@ -1,5 +1,6 @@
 #pragma once
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
 
@@ -18,6 +19,13 @@ struct NavigationIncrementalSettings {
     IncrementalAlgorithm algorithm{static_cast<IncrementalAlgorithm>(
         configuration::defaults::pathfinding::incremental::algorithm)};
     bool useFineGraph{configuration::defaults::pathfinding::incremental::fineGraph};
+    /// Optional ledger for retained graph/search storage. A query may supply the same ledger;
+    /// distinct service and query ledgers are rejected rather than bypassing either limit.
+    std::shared_ptr<RetainedMemoryBudget> memoryBudget;
+    NavigationIncrementalSettings& memory(std::shared_ptr<RetainedMemoryBudget> value) noexcept {
+        memoryBudget = std::move(value);
+        return *this;
+    }
     NavigationIncrementalSettings& fineGraph(bool value = true) noexcept {
         useFineGraph = value;
         return *this;
@@ -70,7 +78,7 @@ struct NavigationIncrementalResult {
 class NavigationIncrementalRoutes final {
 public:
     explicit NavigationIncrementalRoutes(std::shared_ptr<const NavigationConnectivityGraph> graph,
-                                         NavigationIncrementalSettings settings = {});
+                                         const NavigationIncrementalSettings& settings = {});
     ~NavigationIncrementalRoutes();
     NavigationIncrementalRoutes(const NavigationIncrementalRoutes&) = delete;
     NavigationIncrementalRoutes& operator=(const NavigationIncrementalRoutes&) = delete;

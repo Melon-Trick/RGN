@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar.navigation.world;
 
 import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.runtime.RetainedMemoryBudget;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -9,18 +10,34 @@ import java.util.function.Consumer;
  * @param maximumPortals snapshot directed portal cap
  * @param maximumExpansions expansions per repair call
  * @param algorithm native search strategy
- * @param fineGraph require fine terrain graph repair in Engine domain routes */
+ * @param fineGraph require fine terrain graph repair in Engine domain routes
+ * @param memoryBudget optional shared ledger, null for the query or unbounded default */
 public record IncrementalConfig(
         long maximumNodes,
         long maximumPortals,
         long maximumExpansions,
         IncrementalAlgorithm algorithm,
-        boolean fineGraph) {
+        boolean fineGraph,
+        RetainedMemoryBudget memoryBudget) {
     /** Validates and retains the supplied record components. */
     public IncrementalConfig {
         Objects.requireNonNull(algorithm);
         if (maximumNodes <= 0 || maximumPortals <= 0 || maximumExpansions <= 0)
             throw new IllegalArgumentException("positive incremental limits required");
+    }
+    /** Preserves the fine-graph configuration constructor.
+     * @param maximumNodes node cap
+     * @param maximumPortals portal cap
+     * @param maximumExpansions expansion cap
+     * @param algorithm native strategy
+     * @param fineGraph require internal terrain graphs */
+    public IncrementalConfig(
+            long maximumNodes,
+            long maximumPortals,
+            long maximumExpansions,
+            IncrementalAlgorithm algorithm,
+            boolean fineGraph) {
+        this(maximumNodes, maximumPortals, maximumExpansions, algorithm, fineGraph, null);
     }
     /** Preserves the original strategy constructor.
      * @param maximumNodes node cap
