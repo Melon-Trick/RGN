@@ -529,6 +529,13 @@ explicitement sauvegardée. Aucun interrupteur global de déplacement n'est cons
 au-dessus des onglets **Timeline**, **Bilan** et **Mesures**. Les calques ne
 contiennent plus les commandes de simulation.
 
+**Chronologie → Mémoire des champs** limite la mémoire des recherches retenues
+et des flow fields de la scène. Le plafond en octets est commun aux agents et
+au worker de reconstruction ; `0` conserve le fonctionnement sans plafond.
+La scène sauvegarde ce réglage et les rapports GUI/headless exposent le compteur
+réel lorsqu'il est activé. Un refus apparaît comme `route_budget_exceeded`.
+Les champs partagés sont comptés une fois, leurs copies de calcul séparément.
+
 ### Priorités de départ
 
 Dans les réservations de la Chronologie, **Ordres de priorite max** borne les

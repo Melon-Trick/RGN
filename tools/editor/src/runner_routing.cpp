@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <new>
 #include <utility>
 
 #include <bts_editor/document.h>
@@ -29,7 +30,7 @@ RunnerRoutingCache Runner::routingCache() const {
 PathResult Runner::findRoute(ActorState& state,
                              const ActorDefinition& definition,
                              Vec3 destination,
-                             const QueryOptions& options) {
+                             const QueryOptions& options) try {
     state.retainedInfo = {};
     if (!definition.incremental.useFineGraph) {
         state.retainedRouting.reset();
@@ -37,11 +38,14 @@ PathResult Runner::findRoute(ActorState& state,
                    ? state.groundProvider->findPath(state.position, destination, options)
                    : NavigationPlanner::findPath(*volume_, state.position, destination, options);
     }
+    auto settings = definition.incremental;
+    if (routingBudget_)
+        settings.memory(routingBudget_);
     const auto compatible = [&](const auto& entry) {
         return entry && entry->provider->domain() == definition.navigationDomain
-               && entry->settings == definition.incremental
-               && entry->flow == definition.incrementalFlow && entry->goal == destination
-               && entry->policy == options.pathPolicy() && entry->custom == options.policies;
+               && entry->settings == settings && entry->flow == definition.incrementalFlow
+               && entry->goal == destination && entry->policy == options.pathPolicy()
+               && entry->custom == options.policies;
     };
     const auto matches = [&](const auto& entry, const ActorState& owner) {
         return owner.groundProvider == state.groundProvider && compatible(entry);
@@ -64,7 +68,7 @@ PathResult Runner::findRoute(ActorState& state,
                    != QueryFeatureSupport::supported)
             return {PathStatus::invalidRequest, {}, "Graphe fin indisponible pour ce terrain"};
         auto entry = std::make_shared<RetainedActorRouting>();
-        entry->settings = definition.incremental;
+        entry->settings = settings;
         entry->flow = definition.incrementalFlow;
         entry->goal = destination;
         entry->policy = options.pathPolicy();
@@ -89,5 +93,8 @@ PathResult Runner::findRoute(ActorState& state,
         entry.field =
             std::make_shared<const NavigationFlowField>(entry.routes->field(destination, options));
     return result;
+} catch (const std::bad_alloc&) {
+    state.retainedInfo.status = PathStatus::budgetExceeded;
+    return {PathStatus::budgetExceeded, {}, "Budget memoire des champs depasse"};
 }
 } // namespace bts_editor

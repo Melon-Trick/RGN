@@ -77,10 +77,15 @@ void saveRunReport(const Document& document,
     if (!runner.reportCurrent(document))
         throw std::runtime_error("Reconstruire avant d'exporter : la scene a change");
     const auto& report = runner.report();
+    const auto& routingBudget = runner.routingBudget();
     const bool integrated = std::ranges::any_of(
         runner.actors(), [](const auto& actor) { return static_cast<bool>(actor.model); });
     nlohmann::json data{
         {"report_schema", 1},
+        {"retained_routing_memory",
+         {{"maximum_bytes", routingBudget ? routingBudget->maximum() : 0},
+          {"used_bytes", routingBudget ? routingBudget->used() : 0},
+          {"bounded", static_cast<bool>(routingBudget)}}},
         {"scene", documentJson(document)},
         {"verdict", report.failed() ? "failed" : "unverified"},
         {"navigation", verdictName(report.navigation())},

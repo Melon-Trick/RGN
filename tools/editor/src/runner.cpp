@@ -60,6 +60,18 @@ bool Runner::rebuildPrepared(const Document& document, const RunnerContinuation*
         trafficWork_ = {};
     }
     nextGroupTrafficCheck_ = 0;
+    routingBudget_.reset();
+    if (document.retainedRoutingBudgetBytes) {
+        for (const auto& seed : routingSeeds_)
+            if (seed && seed->settings.memoryBudget
+                && seed->settings.memoryBudget->maximum() == document.retainedRoutingBudgetBytes) {
+                routingBudget_ = seed->settings.memoryBudget;
+                break;
+            }
+        if (!routingBudget_)
+            routingBudget_ =
+                std::make_shared<RetainedMemoryBudget>(document.retainedRoutingBudgetBytes);
+    }
     lastGroupTrafficSwitch_ = -std::numeric_limits<double>::infinity();
     actors_.clear();
     ground_.reset();

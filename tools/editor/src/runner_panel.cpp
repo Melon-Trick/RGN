@@ -67,6 +67,23 @@ void drawRunnerControls(Application& app) {
     }
     ImGui::EndDisabled();
     drawFormationControls(app);
+    if (ImGui::TreeNodeEx("Memoire des champs",
+                          app.document.retainedRoutingBudgetBytes ? ImGuiTreeNodeFlags_DefaultOpen
+                                                                  : 0)) {
+        auto capacity = static_cast<std::uint64_t>(app.document.retainedRoutingBudgetBytes);
+        constexpr std::uint64_t step = 1024ULL * 1024;
+        if (ImGui::InputScalar("Plafond (octets)", ImGuiDataType_U64, &capacity, &step)) {
+            app.document.retainedRoutingBudgetBytes = static_cast<std::size_t>(capacity);
+            ++app.document.revision;
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("0 : sans plafond");
+        if (const auto& budget = app.runner.routingBudget())
+            ImGui::Text("Champs : %.2f / %.2f Mio",
+                        static_cast<double>(budget->used()) / 1048576.0,
+                        static_cast<double>(budget->maximum()) / 1048576.0);
+        ImGui::TreePop();
+    }
     if (ImGui::TreeNode("Trafic global")) {
         auto& document = app.document;
         bool changed = ImGui::Checkbox("Collecter les agents", &document.trafficEnabled);

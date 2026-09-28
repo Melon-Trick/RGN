@@ -156,6 +156,7 @@ struct Document {
     beyond_the_stars::InspectionSettings inspection;
     ViewOptions view;
     float voxelSize{1};
+    std::size_t retainedRoutingBudgetBytes{};
     std::optional<Aabb> importedBounds;
     std::uint64_t revision{};
 

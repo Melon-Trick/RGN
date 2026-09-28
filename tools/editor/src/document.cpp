@@ -65,6 +65,7 @@ Document Document::snapshot() const {
     copy.inspection = inspection;
     copy.view = view;
     copy.voxelSize = voxelSize;
+    copy.retainedRoutingBudgetBytes = retainedRoutingBudgetBytes;
     copy.trafficEnabled = trafficEnabled;
     copy.groupTraffic = groupTraffic;
     copy.reservationsEnabled = reservationsEnabled;

@@ -139,6 +139,11 @@ Document loadDocument(const std::filesystem::path& path) {
             throw std::runtime_error("Parametres de relief invalides");
     }
     result.voxelSize = data.value("voxel_size", 1.F);
+    const auto routingBudget = data.value("retained_routing_budget_bytes", Json(std::size_t{}));
+    if (!routingBudget.is_number_unsigned()
+        || routingBudget.get<std::uint64_t>() > std::numeric_limits<std::size_t>::max())
+        throw std::runtime_error("Budget des champs invalide");
+    result.retainedRoutingBudgetBytes = routingBudget.get<std::size_t>();
     if (data.contains("formation"))
         data.at("formation").get_to(result.formation);
     if (data.contains("reservations")) {
@@ -376,6 +381,7 @@ Json documentJson(const Document& document) {
     data["inspection"] = {{"maximum_primitives", document.inspection.maximumPrimitives},
                           {"maximum_work_items", document.inspection.maximumWorkItems},
                           {"maximum_scratch_bytes", document.inspection.maximumScratchBytes}};
+    data["retained_routing_budget_bytes"] = document.retainedRoutingBudgetBytes;
     data["procedural"] = {{"resolution", document.procedural.terrain.resolution},
                           {"amplitude", document.procedural.terrain.amplitude},
                           {"cell_size", document.procedural.terrain.cellSize},

@@ -159,6 +159,10 @@ public:
     std::uint64_t formationFailedAgent{}, formationFailedSlot{};
     std::size_t formationForecastSteps{};
     BuildMetrics buildMetrics;
+    [[nodiscard]] const std::shared_ptr<beyond_the_stars::RetainedMemoryBudget>&
+    routingBudget() const {
+        return routingBudget_;
+    }
     [[nodiscard]] std::vector<beyond_the_stars::NavigationCongestionObservation>
     trafficObservations() const {
         return traffic_ ? traffic_->observations()
@@ -182,6 +186,7 @@ private:
     std::string actorConfiguration_;
     bool continuationSupported_{};
     RunnerRoutingCache routingSeeds_;
+    std::shared_ptr<beyond_the_stars::RetainedMemoryBudget> routingBudget_;
     bool rebuildPrepared(const Document& document, const RunnerContinuation* continuation);
     bool reset(const Document& document, const RunnerContinuation* continuation);
     std::shared_ptr<beyond_the_stars::NavigationReservations> reservations_;

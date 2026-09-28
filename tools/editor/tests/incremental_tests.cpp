@@ -114,6 +114,7 @@ int main(int argc, char** argv) {
                 }
         for (const auto domain : {navigation_domains::volume, navigation_domains::ground}) {
             auto shared = fixture(false, false, domain);
+            shared.retainedRoutingBudgetBytes = std::size_t{64} * 1024 * 1024;
             shared.actors.front().incremental.fineGraph();
             shared.actors.front().incrementalFlow = true;
             auto second = shared.actors.front();
@@ -127,6 +128,8 @@ int main(int argc, char** argv) {
                         && runner.actors()[1].retainedInfo.expandedNodes == 0,
                     "matching actors must consume one shared destination field");
             const auto old = runner.actors()[0].retainedRouting;
+            require(runner.routingBudget() && runner.routingBudget()->used() > 0,
+                    "Studio fields use the shared scene ledger");
             const auto oldInfo = old->routes->info();
             require(old->field && !old->field->entries.empty(),
                     "Studio retains native field for display");
@@ -148,6 +151,9 @@ int main(int argc, char** argv) {
             require(loadDocument(sceneFile).view.maximumFlowArrows == 192
                         && layerAvailable(runner, shared, Layer::flowField),
                     "field density persists and availability follows captured data");
+            require(loadDocument(sceneFile).retainedRoutingBudgetBytes
+                        == shared.retainedRoutingBudgetBytes,
+                    "shared field memory ceiling survives save/import");
             const auto fieldReport = output / ("field-" + std::to_string(domain.value()) + ".json");
             saveRunReport(shared, runner, fieldReport, true);
             std::ifstream fieldInput(fieldReport);
@@ -156,6 +162,9 @@ int main(int argc, char** argv) {
                         && fieldJson.at("agents").at(0).at("incremental").at("field_index")
                                == fieldJson.at("agents").at(1).at("incremental").at("field_index"),
                     "headless exports one field per shared destination");
+            require(fieldJson.at("retained_routing_memory").at("used_bytes")
+                        == runner.routingBudget()->used(),
+                    "headless report exports actual admitted field storage");
             auto edited = shared.snapshot();
             edited.addBox({-4, -4, 5}, {2, 3, 6});
             Runner rebuilt;
@@ -170,6 +179,8 @@ int main(int argc, char** argv) {
             require(old->routes->info().generation == oldInfo.generation
                         && old->routes->info().nodeCount == oldInfo.nodeCount,
                     "worker repair never mutates the displayed scene context");
+            require(rebuilt.routingBudget() == runner.routingBudget(),
+                    "worker replacement shares the ledger and admits overlapping states");
             require(runner.rebuild(shared) && runner.actors()[0].retainedInfo.reusedNodes > 0,
                     "direct rebuild also preserves retained costs");
             edited.actors.front().incremental.nodes(4);
@@ -178,6 +189,12 @@ int main(int argc, char** argv) {
                     "changed quotas are not bypassed by retained state");
             require(old->routes->info().generation == oldInfo.generation,
                     "refused copy leaves original context intact");
+            auto tight = shared.snapshot();
+            tight.retainedRoutingBudgetBytes = 1;
+            Runner outOfMemory;
+            require(outOfMemory.rebuild(tight, nullptr, &cache) && outOfMemory.report().failed()
+                        && outOfMemory.actors()[0].route.status == PathStatus::budgetExceeded,
+                    "a lower scene ceiling cannot reuse a field charged to the old ledger");
         }
         NavigationFlowEntry vertical;
         vertical.reachable = true;
