@@ -9,6 +9,7 @@
 #include <iostream>
 #include <memory>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 
 #include "beyond_the_stars/engine/navigation_engine_types.h"
@@ -26,6 +27,62 @@ void require(bool value, const char* message) {
         throw std::runtime_error(message);
 }
 constexpr float dt = .03125F;
+void occupiedTarget(bool reverse) {
+    NavigationEngine engine;
+    auto built = Volume::empty({{-12, -12, -6}, {12, 12, 6}}, {.5F, 0});
+    require(built && engine.addVolume(built.volume), "ranked formation volume");
+    auto table = std::make_shared<NavigationReservations>();
+    require(table->advance(1, 0) == ReservationStatus::success, "ranked clock");
+    const float sign = reverse ? -1.F : 1.F;
+    const std::array blocked{NavigationTimedPoint{{}, 0}, NavigationTimedPoint{{}, 100}};
+    require(table->reserve(1, 99, .5F, blocked).status == ReservationStatus::success,
+            "occupied cheaper target");
+    auto agent = engine.agent([&](auto& a) {
+        a.flight().radius(.2F).height(.4F).speed(2).reservations(
+            NavigationReservationExecution{}.source(table).owner(1, 1).body(.3F));
+    });
+    require(agent.has_value(), "ranked formation agent");
+    std::array<NavigationReservationObservation<NavigationEngineAgentHandle>, 1> group;
+    group[0].agent = *agent;
+    group[0].observed.position = {-4 * sign, 0, 0};
+    const std::array slots{NavigationFormationSlot{11, {}, .5F},
+                           NavigationFormationSlot{22, {-4 * sign, 6, 0}, .5F}};
+    auto config =
+        NavigationFormationSettings{}.layout(NavigationFormationShape::custom).assignments(1);
+    const auto recovery = NavigationReservationRecoverySettings{}.step(dt).steps(2048).points(8192);
+    const auto before = engine.status(*agent).request;
+    const auto refused = engine.navigateFormation(*table, group, {}, config, recovery, slots);
+    require(refused.placement.status == PathStatus::success
+                && refused.placement.assignments[0].slot == 11
+                && refused.admission.conflict.status == ReservationStatus::conflict
+                && engine.status(*agent).request == before,
+            "one matching preserves the historical conflict and live request");
+    config.assignments(8);
+    const auto result = engine.navigateFormation(*table, group, {}, config, recovery, slots);
+    require(result.placement.status == PathStatus::success
+                && result.placement.assignments[0].slot == 22
+                && result.admission.status == PathStatus::success
+                && table->sample(1, 99, 50).position == Vec3{},
+            "ranked fallback admits the free target and preserves external occupancy");
+    std::size_t step{};
+    for (; step < 2048 && engine.status(*agent).state != NavigationEngineAgentState::succeeded;
+         ++step) {
+        require(table->advance(1, static_cast<double>(step) * static_cast<double>(dt))
+                    == ReservationStatus::success,
+                "ranked replay clock");
+        const auto output = engine.update(*agent, group[0].observed, dt);
+        require(output.movement.valid, "ranked replay movement");
+        auto& state = group[0].observed;
+        state.position += output.movement.desiredVelocity * dt;
+        state.velocity = output.movement.desiredVelocity;
+        state.acceleration = output.movement.desiredAcceleration;
+        state.forward = output.movement.desiredForward;
+        state.up = output.movement.desiredUp;
+        require(state.position.length() > .7F, "ranked body avoids the occupied target");
+    }
+    require(step < 2048 && distance(group[0].observed.position, slots[1].position) < .3F,
+            "ranked alternative physically arrives");
+}
 void narrowPassage(bool reverse, std::ostream* csv) {
     NavigationEngine engine;
     auto built = Volume::empty({{-12, -12, -6}, {12, 12, 6}}, {.25F, 0});
@@ -146,13 +203,19 @@ void narrowPassage(bool reverse, std::ostream* csv) {
 } // namespace
 int main(int argc, char** argv) {
     try {
+        if (argc == 2 && std::string_view(argv[1]) == "--alternatives") {
+            occupiedTarget(false);
+            occupiedTarget(true);
+            return 0;
+        }
         std::ofstream csv;
         if (argc > 1) {
             csv.open(argv[1]);
             csv << "reverse,kind,agent,seconds,x,y,z,radius\n";
         }
-        for (const bool reverse : {false, true})
+        for (const bool reverse : {false, true}) {
             narrowPassage(reverse, csv ? &csv : nullptr);
+        }
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

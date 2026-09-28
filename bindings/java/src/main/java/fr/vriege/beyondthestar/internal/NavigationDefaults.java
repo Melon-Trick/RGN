@@ -483,6 +483,7 @@ public final class NavigationDefaults {
             public static final float CORRIDOR_WIDTH = 0.0F;
             public static final float CLEARANCE_MARGIN = 0.05F;
             public static final double SWITCH_PENALTY = 0.25;
+            public static final long MAXIMUM_ASSIGNMENTS = 32L;
 
             private Formation() {}
         }

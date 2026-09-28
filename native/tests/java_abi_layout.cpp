@@ -49,6 +49,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsFormationSettings, clearance_margin);
         BTS_EMIT_OFFSET(BtsFormationSettings, reserved2);
         BTS_EMIT_OFFSET(BtsFormationSettings, switch_penalty);
+        BTS_EMIT_OFFSET(BtsFormationSettings, maximum_assignments);
         BTS_EMIT_SIZE(BtsFormationAgent);
         BTS_EMIT_OFFSET(BtsFormationAgent, id);
         BTS_EMIT_OFFSET(BtsFormationAgent, position);
@@ -203,6 +204,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, formation_slots);
         BTS_EMIT_OFFSET(BtsNativeApi, formation_costs);
         BTS_EMIT_OFFSET(BtsNativeApi, formation_execute);
+        BTS_EMIT_OFFSET(BtsNativeApi, formation_next);
         BTS_EMIT_OFFSET(BtsNativeApi, formation_cancel);
         BTS_EMIT_OFFSET(BtsNativeApi, formation_info);
         BTS_EMIT_OFFSET(BtsNativeApi, formation_copy_assignments);

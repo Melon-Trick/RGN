@@ -147,8 +147,20 @@ public final class FormationJob extends SerializedNativeJob {
         });
     }
 
+    /** Advances to the next distinct matching in nondecreasing cost order.
+     * The initial deadline and total evaluation/candidate quotas remain shared.
+     * Exhaustion reports NO_PATH; reaching a quota reports BUDGET_EXCEEDED.
+     * @return next matching diagnostics
+     */
+    public FormationInfo next() {
+        return exclusive(value -> {
+            nativeFunctions().formationNext(value);
+            return readInfo(value);
+        });
+    }
+
     /**
-     * May be called while execute is running.
+     * May be called while execute or next is running.
      */
     public void cancel() {
         withBorrowedHandle(value -> {

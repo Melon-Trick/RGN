@@ -15,6 +15,7 @@ import java.util.function.Consumer;
  * @param corridorWidth corridorWidth
  * @param clearanceMargin clearanceMargin
  * @param switchPenalty switchPenalty
+ * @param maximumAssignments maximum distinct matching candidates
  */
 public record FormationConfig(
         long maximumAgents,
@@ -25,7 +26,41 @@ public record FormationConfig(
         float spacing,
         float corridorWidth,
         float clearanceMargin,
-        double switchPenalty) {
+        double switchPenalty,
+        long maximumAssignments) {
+    /** Compatibility constructor: preserve one matching for legacy configuration.
+     * @param maximumAgents agent quota
+     * @param maximumSlots slot quota
+     * @param maximumEvaluations shared work quota
+     * @param shape layout
+     * @param columns layout columns
+     * @param spacing preferred spacing
+     * @param corridorWidth passage width
+     * @param clearanceMargin extra separation
+     * @param switchPenalty reassignment penalty
+     */
+    public FormationConfig(
+            long maximumAgents,
+            long maximumSlots,
+            long maximumEvaluations,
+            FormationShape shape,
+            long columns,
+            float spacing,
+            float corridorWidth,
+            float clearanceMargin,
+            double switchPenalty) {
+        this(
+                maximumAgents,
+                maximumSlots,
+                maximumEvaluations,
+                shape,
+                columns,
+                spacing,
+                corridorWidth,
+                clearanceMargin,
+                switchPenalty,
+                1);
+    }
     /** Validates and retains the supplied record components. */
     public FormationConfig {
         Objects.requireNonNull(shape);
@@ -34,6 +69,7 @@ public record FormationConfig(
                 || maximumSlots == Long.MAX_VALUE
                 || maximumAgents > Long.MAX_VALUE / maximumSlots
                 || maximumEvaluations <= 0
+                || maximumAssignments <= 0
                 || columns <= 0
                 || !Float.isFinite(spacing)
                 || spacing <= 0
@@ -70,6 +106,7 @@ public record FormationConfig(
                 NavigationDefaults.Pathfinding.Formation.SPACING,
                 NavigationDefaults.Pathfinding.Formation.CORRIDOR_WIDTH,
                 NavigationDefaults.Pathfinding.Formation.CLEARANCE_MARGIN,
-                NavigationDefaults.Pathfinding.Formation.SWITCH_PENALTY);
+                NavigationDefaults.Pathfinding.Formation.SWITCH_PENALTY,
+                NavigationDefaults.Pathfinding.Formation.MAXIMUM_ASSIGNMENTS);
     }
 }

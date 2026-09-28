@@ -3,6 +3,7 @@
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_state.h>
 #include <beyond_the_stars/engine/session/service_planning.h>
+#include <beyond_the_stars/planning/coordination/formation_alternatives.h>
 
 #include <cstddef>
 #include <limits>
@@ -104,20 +105,44 @@ NavigationReservationRecovery reconcileReservations(
         destinations = goals;
     }
     std::vector<runtime_detail::DestinationQueue> preparedDestinations;
-    if (!destinations.empty()) {
-        preparedDestinations.reserve(destinations.size());
-        for (std::size_t i = 0; i < destinations.size(); ++i) {
-            preparedDestinations.emplace_back(implementation_->retention->retainedBudget.get());
-            if (!preparedDestinations.back().reset(destinations[i]))
-                return result;
-            requests[i].destination = destinations[i];
-            requests[i].newRequest = true;
+    for (;;) {
+        preparedDestinations.clear();
+        if (!destinations.empty()) {
+            preparedDestinations.reserve(destinations.size());
+            for (std::size_t i = 0; i < destinations.size(); ++i) {
+                preparedDestinations.emplace_back(implementation_->retention->retainedBudget.get());
+                if (!preparedDestinations.back().reset(destinations[i]))
+                    return result;
+                requests[i].destination = destinations[i];
+                requests[i].newRequest = true;
+            }
         }
+        result =
+            replan
+                ? engine_detail::ServicePlanning::replanReservations(
+                      implementation_->service, table, requests, settings, formed.generationCheck)
+                : implementation_->service.recoverReservations(table, group, settings);
+        if (!formation || result.status == PathStatus::success
+            || (result.conflict.status != ReservationStatus::conflict
+                && (result.conflict.status != ReservationStatus::budgetExceeded
+                    || result.conflict.otherAgent == 0))
+            || formation->settings.maximumAssignments == 1)
+            break;
+        formation_detail::Alternatives& alternatives = *formed.alternatives;
+        auto next = alternatives.next(formed.control);
+        next.evaluations += formed.evaluationOffset;
+        next.shape = formation->placement.shape;
+        next.columns = formation->placement.columns;
+        next.narrowed = formation->placement.narrowed;
+        formation->placement = std::move(next);
+        if (formation->placement.status != PathStatus::success) {
+            result.status = formation->placement.status;
+            break;
+        }
+        for (const auto& assignment : formation->placement.assignments)
+            goals.at(assignment.agent - 1) = assignment.position;
+        destinations = goals;
     }
-    result = replan
-                 ? engine_detail::ServicePlanning::replanReservations(
-                       implementation_->service, table, requests, settings, formed.generationCheck)
-                 : implementation_->service.recoverReservations(table, group, settings);
     if (result.status == PathStatus::success)
         for (std::size_t i = 0; i < observations.size(); ++i) {
             const auto& observation = observations[i];

@@ -344,6 +344,12 @@ public final class NativeFunctions {
         check(intCall(formationCosts, value, costs, count));
     }
 
+    private final MethodHandle formationNext;
+
+    public void formationNext(MemorySegment value) {
+        check(intCall(formationNext, value));
+    }
+
     private final MethodHandle formationExecute;
 
     public void formationExecute(MemorySegment value, double timeoutSeconds) {
@@ -1628,7 +1634,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 113;
+    private static final int REQUIRED_ABI_MINOR = 114;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -2395,6 +2401,7 @@ public final class NativeFunctions {
         formationAdd = bind(linker, dispatch, NativeAbi.Api.FORMATION_ADD, ofInt(ADDRESS, ADDRESS));
         formationSlots = bind(linker, dispatch, NativeAbi.Api.FORMATION_SLOTS, ofInt(ADDRESS, ADDRESS, JAVA_LONG));
         formationCosts = bind(linker, dispatch, NativeAbi.Api.FORMATION_COSTS, ofInt(ADDRESS, ADDRESS, JAVA_LONG));
+        formationNext = bind(linker, dispatch, NativeAbi.Api.FORMATION_NEXT, ofInt(ADDRESS));
         formationExecute = bind(linker, dispatch, NativeAbi.Api.FORMATION_EXECUTE, ofInt(ADDRESS, JAVA_DOUBLE));
         formationCancel = bind(linker, dispatch, NativeAbi.Api.FORMATION_CANCEL, ofVoid(ADDRESS));
         formationInfo = bind(linker, dispatch, NativeAbi.Api.FORMATION_INFO, ofInt(ADDRESS, ADDRESS));

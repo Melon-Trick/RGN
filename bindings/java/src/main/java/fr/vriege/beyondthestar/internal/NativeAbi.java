@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.113. */
+/** Canonical 64-bit memory contract for native ABI 1.114. */
 public final class NativeAbi {
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
@@ -152,7 +152,7 @@ public final class NativeAbi {
     }
 
     public static final class FormationSettings {
-        public static final int SIZE = 72;
+        public static final int SIZE = 80;
         public static final long STRUCT_SIZE = 0;
         public static final long STRUCT_VERSION = 4;
         public static final long MAXIMUM_AGENTS = 8;
@@ -166,6 +166,8 @@ public final class NativeAbi {
         public static final long CLEARANCE_MARGIN = 56;
         public static final long RESERVED2 = 60;
         public static final long SWITCH_PENALTY = 64;
+
+        public static final long MAXIMUM_ASSIGNMENTS = 72;
 
         private FormationSettings() {}
     }
@@ -1712,7 +1714,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4152;
+        public static final int NATIVE_API = 4160;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -2061,6 +2063,7 @@ public final class NativeAbi {
         public static final long PROVIDER_ROUTES_SOURCE = 4128;
         public static final long PROVIDER_ROUTES_COPY = 4136;
         public static final long FLOW_COPY_POSITIONS = 4144;
+        public static final long FORMATION_NEXT = 4152;
 
         public static final long ENGINE_TRAFFIC_PLAYBACK = 4048;
         public static final long ENGINE_FORMATION_PLAYBACK = 4040;
@@ -3288,6 +3291,7 @@ public final class NativeAbi {
                 entry("BtsFormationSettings.clearance_margin", FormationSettings.CLEARANCE_MARGIN),
                 entry("BtsFormationSettings.reserved2", FormationSettings.RESERVED2),
                 entry("BtsFormationSettings.switch_penalty", FormationSettings.SWITCH_PENALTY),
+                entry("BtsFormationSettings.maximum_assignments", FormationSettings.MAXIMUM_ASSIGNMENTS),
                 entry("BtsFormationAgent.size", FormationAgent.SIZE),
                 entry("BtsFormationAgent.id", FormationAgent.ID),
                 entry("BtsFormationAgent.position", FormationAgent.POSITION),
@@ -5271,6 +5275,7 @@ public final class NativeAbi {
                 entry("BtsNativeApi.provider_routes_source", Api.PROVIDER_ROUTES_SOURCE),
                 entry("BtsNativeApi.provider_routes_copy", Api.PROVIDER_ROUTES_COPY),
                 entry("BtsNativeApi.flow_copy_positions", Api.FLOW_COPY_POSITIONS),
+                entry("BtsNativeApi.formation_next", Api.FORMATION_NEXT),
                 entry("BtsNativeApi.engine_traffic_playback", Api.ENGINE_TRAFFIC_PLAYBACK),
                 entry("BtsNativeApi.engine_formation_playback", Api.ENGINE_FORMATION_PLAYBACK),
                 entry("BtsNativeApi.engine_replan_playback", Api.ENGINE_REPLAN_PLAYBACK),

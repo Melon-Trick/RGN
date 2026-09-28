@@ -13,6 +13,9 @@
 #include <memory>
 #include <optional>
 
+namespace beyond_the_stars::formation_detail {
+class Alternatives;
+}
 namespace beyond_the_stars::engine_detail {
 
 /// Private three-phase request contract. begin/publish require the session owner's lock;
@@ -77,6 +80,9 @@ struct ServicePlanning {
     struct FormationWork {
         NavigationFormationResult placement;
         std::function<PathStatus()> generationCheck;
+        std::shared_ptr<formation_detail::Alternatives> alternatives;
+        QueryControl control;
+        std::size_t evaluationOffset{};
     };
     [[nodiscard]] static FormationWork
     assignFormation(NavigationService& service,

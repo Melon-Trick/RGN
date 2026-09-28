@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/distance.h>
+#include <beyond_the_stars/planning/coordination/formation_alternatives.h>
 #include <beyond_the_stars/planning/coordination/formation_layout.h>
 #include <beyond_the_stars/planning/coordination/navigation_formation.h>
 #include <beyond_the_stars/planning/core/one_shot_query.h>
@@ -219,8 +220,8 @@ NavigationFormationResult formation_detail::place(std::span<const NavigationForm
 }
 
 bool NavigationFormationSettings::valid() const noexcept {
-    return maximumAgents > 0 && maximumSlots > 0 && maximumEvaluations > 0 && columns > 0
-           && maximumSlots < std::numeric_limits<std::size_t>::max()
+    return maximumAgents > 0 && maximumSlots > 0 && maximumEvaluations > 0 && maximumAssignments > 0
+           && columns > 0 && maximumSlots < std::numeric_limits<std::size_t>::max()
            && maximumAgents <= std::numeric_limits<std::size_t>::max() / maximumSlots
            && shape <= NavigationFormationShape::custom && std::isfinite(spacing) && spacing > 0
            && std::isfinite(corridorWidth) && corridorWidth >= 0 && std::isfinite(clearanceMargin)
@@ -234,6 +235,8 @@ struct NavigationFormation::Impl {
     std::vector<double> costs;
     query_detail::OneShotQuery execution;
     NavigationFormationResult output;
+    std::unique_ptr<formation_detail::Alternatives> alternatives;
+    QueryControl control;
 };
 NavigationFormation::NavigationFormation(NavigationFormationSettings settings)
     : impl_(std::make_unique<Impl>()) {
@@ -280,9 +283,17 @@ bool NavigationFormation::costs(std::span<const double> values) {
 }
 bool NavigationFormation::execute(double timeoutSeconds) {
     return impl_->execution.execute(timeoutSeconds, [&](const QueryControl& control) {
-        impl_->output = formation_detail::place(
-            impl_->agents, impl_->frame, impl_->settings, impl_->slots, impl_->costs, control);
+        impl_->control = control;
+        impl_->alternatives = std::make_unique<formation_detail::Alternatives>(
+            impl_->agents, impl_->frame, impl_->settings, impl_->slots, impl_->costs);
+        impl_->output = impl_->alternatives->next(control);
     });
+}
+bool NavigationFormation::next() {
+    if (!impl_->execution.completed() || impl_->output.status != PathStatus::success)
+        return false;
+    impl_->output = impl_->alternatives->next(impl_->control);
+    return true;
 }
 void NavigationFormation::cancel() noexcept {
     impl_->execution.cancel();

@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <exception>
 #include <fstream>
@@ -14,8 +15,10 @@
 #include <numeric>
 #include <random>
 #include <ratio>
+#include <set>
 #include <span>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 #include "beyond_the_stars/navigation/foundation/navigation_transform.h"
@@ -26,6 +29,84 @@ namespace {
 void require(bool ok, const char* why) {
     if (!ok)
         throw std::runtime_error(why);
+}
+void alternatives() {
+    for (std::size_t n = 1; n <= 4; ++n) {
+        const auto m = n + 1;
+        std::vector<NavigationFormationAgent> agents;
+        std::vector<NavigationFormationSlot> slots;
+        std::vector<double> costs(n * m);
+        agents.reserve(n);
+        slots.reserve(m);
+        for (std::size_t i = 0; i < n; ++i)
+            agents.push_back({100 - i, {}, .1F, 1, m});
+        for (std::size_t j = 0; j < m; ++j)
+            slots.push_back({j + 1, {static_cast<float>(j * 2), 0, 0}, .2F});
+        for (std::size_t k = 0; k < costs.size(); ++k)
+            costs[k] =
+                k % 7 == 3 ? std::numeric_limits<double>::infinity() : static_cast<double>(k % 3);
+        std::vector<std::size_t> permutation(m);
+        std::iota(permutation.begin(), permutation.end(), std::size_t{});
+        std::set<std::vector<std::uint64_t>> expected;
+        do {
+            std::vector<std::uint64_t> ids;
+            double cost{};
+            for (std::size_t i = 0; i < n; ++i) {
+                ids.push_back(slots[permutation[i]].id);
+                cost += costs[i * m + permutation[i]];
+            }
+            if (std::isfinite(cost))
+                expected.insert(std::move(ids));
+        } while (std::next_permutation(permutation.begin(), permutation.end()));
+        NavigationFormation job(NavigationFormationSettings{}
+                                    .layout(NavigationFormationShape::custom)
+                                    .assignments(512)
+                                    .evaluations(10000000));
+        for (const auto& agent : agents)
+            require(job.add(agent), "ranked formation agent");
+        require(job.slots(slots) && job.costs(costs) && !job.next() && job.execute(),
+                "ranked assignment lifecycle");
+        double previous = -1;
+        std::set<std::vector<std::uint64_t>> observed;
+        while (job.result()->status == PathStatus::success) {
+            const auto& result = *job.result();
+            require(result.totalCost >= previous, "matching costs must be nondecreasing");
+            previous = result.totalCost;
+            double oracle{};
+            std::vector<std::uint64_t> ids;
+            for (std::size_t i = 0; i < n; ++i) {
+                const auto& assignment = result.assignments[i];
+                require(assignment.agent == agents[i].id, "input order is retained");
+                ids.push_back(assignment.slot);
+                oracle += costs[i * m + assignment.slot - 1]
+                          + (assignment.slot == agents[i].previousSlot ? 0 : .25);
+            }
+            require(oracle == result.totalCost && observed.insert(ids).second,
+                    "ranked matching cost and uniqueness");
+            require(job.next(), "next matching executed");
+        }
+        require(job.result()->status == PathStatus::noPath && observed == expected && !job.next(),
+                "ranked matchings cover the exhaustive rectangular oracle");
+    }
+    NavigationFormation bounded(NavigationFormationSettings{}.assignments(1));
+    require(bounded.add({1, {}, .1F, 1, 0}) && bounded.execute() && bounded.next()
+                && bounded.result()->status == PathStatus::budgetExceeded,
+            "rank cap is not a proof of exhaustion");
+    NavigationFormation cancelled;
+    require(cancelled.add({1, {}, .1F, 1, 0}) && cancelled.execute(), "cancelled ranking starts");
+    cancelled.cancel();
+    require(cancelled.next() && cancelled.result()->status == PathStatus::cancelled,
+            "cancellation covers later partitions");
+    NavigationFormation measured;
+    require(measured.add({1, {}, .1F, 1, 0}) && measured.execute()
+                && measured.result()->status == PathStatus::success,
+            "measure generated matching work");
+    NavigationFormation exact(
+        NavigationFormationSettings{}.evaluations(measured.result()->evaluations));
+    require(exact.add({1, {}, .1F, 1, 0}) && exact.execute()
+                && exact.result()->status == PathStatus::success && exact.next()
+                && exact.result()->status == PathStatus::budgetExceeded,
+            "exactly exhausted generated matching budget is not invalid input");
 }
 NavigationFormationResult placeFormation(std::span<const NavigationFormationAgent> agents,
                                          const NavigationTransform& frame,
@@ -135,6 +216,7 @@ void regroup(const char* output) {
 int main(int argc, char** argv) {
     try {
         boundaries();
+        alternatives();
         regroup(argc > 1 ? argv[1] : nullptr);
         // Fixed external-oracle workload, deliberately reproducible rather than cryptographic.
         // NOLINTNEXTLINE(bugprone-random-generator-seed)

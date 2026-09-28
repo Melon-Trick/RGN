@@ -3,6 +3,7 @@
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/navigation/foundation/scoped_workers.h>
+#include <beyond_the_stars/planning/coordination/formation_alternatives.h>
 #include <beyond_the_stars/planning/coordination/formation_layout.h>
 
 #include <algorithm>
@@ -239,7 +240,11 @@ ServicePlanning::assignFormation(NavigationService& service,
         config.maximumEvaluations -= output.evaluations;
         if (!config.maximumEvaluations)
             throw Failure{PathStatus::budgetExceeded};
-        auto matched = formation_detail::place(agents, frame, config, slots, costs, execution);
+        result.alternatives =
+            std::make_shared<formation_detail::Alternatives>(agents, frame, config, slots, costs);
+        result.control = execution;
+        result.evaluationOffset = output.evaluations;
+        auto matched = result.alternatives->next(execution);
         matched.evaluations += output.evaluations;
         matched.shape = output.shape;
         matched.columns = output.columns;

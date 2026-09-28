@@ -190,7 +190,7 @@ modelAdapter_navigate_formation(BtsNavigationEngine* engine,
                                 BtsReservationRecoveryInfo* info,
                                 const BtsActionPredictionCallback* predictors = nullptr,
                                 void* const* contexts = nullptr) {
-    if (!frame || !validStructure(formation, sizeof(*formation))
+    if (!frame || !validFormationSettings(formation)
         || !validStructure(placement, sizeof(*placement)) || !validBuffer(slots, slotCount))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid formation navigation input");
     const auto config = formationSettings(*formation);

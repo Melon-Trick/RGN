@@ -65,6 +65,16 @@ void layoutContracts() {
             "overflowing frame never publishes nonfinite or partial targets");
 }
 void contracts() {
+    BtsFormationSettings legacy = BTS_FORMATION_SETTINGS_INIT;
+    legacy.struct_size = static_cast<uint32_t>(offsetof(BtsFormationSettings, maximum_assignments));
+    legacy.maximum_assignments = 0;
+    BtsNavigationFormation* oldJob{};
+    require(bts_navigation_formation_create(&legacy, &oldJob) == BTS_NAVIGATION_SUCCESS,
+            "72-byte settings do not read the new tail");
+    bts_navigation_formation_destroy(oldJob);
+    ++legacy.struct_size;
+    require(bts_navigation_formation_create(&legacy, &oldJob) == BTS_NAVIGATION_INVALID_ARGUMENT,
+            "partial optional field is rejected");
     BtsFormationSettings settings = BTS_FORMATION_SETTINGS_INIT;
     settings.maximum_agents = 2;
     settings.maximum_slots = 2;
@@ -117,6 +127,14 @@ void contracts() {
             "empty terminal range");
     require(bts_navigation_formation_execute(job, 0) == BTS_NAVIGATION_INVALID_ARGUMENT,
             "one shot");
+    require(bts_navigation_formation_next(job) == BTS_NAVIGATION_SUCCESS
+                && bts_navigation_formation_info(job, &info) == BTS_NAVIGATION_SUCCESS
+                && info.status == BTS_PATH_SUCCESS && info.total_cost == 20.5,
+            "C ranking preserves reassignment penalties");
+    require(bts_navigation_formation_next(job) == BTS_NAVIGATION_SUCCESS
+                && bts_navigation_formation_info(job, &info) == BTS_NAVIGATION_SUCCESS
+                && info.status == BTS_PATH_NO_PATH && info.assignment_count == 0,
+            "C ranking exhaustion");
     bts_navigation_formation_destroy(job);
     bts_navigation_formation_cancel(nullptr);
     settings.shape = std::numeric_limits<std::uint32_t>::max();

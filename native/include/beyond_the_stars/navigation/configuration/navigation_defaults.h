@@ -535,6 +535,7 @@ inline constexpr float spacing = BTS_CONFIG_PATHFINDING_FORMATION_SPACING;
 inline constexpr float corridorWidth = BTS_CONFIG_PATHFINDING_FORMATION_CORRIDOR_WIDTH;
 inline constexpr float clearanceMargin = BTS_CONFIG_PATHFINDING_FORMATION_CLEARANCE_MARGIN;
 inline constexpr double switchPenalty = BTS_CONFIG_PATHFINDING_FORMATION_SWITCH_PENALTY;
+inline constexpr std::uint64_t maximumAssignments = BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_ASSIGNMENTS;
 } // namespace pathfinding::formation
 
 } // namespace beyond_the_stars::configuration::defaults

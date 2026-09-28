@@ -31,6 +31,12 @@ struct NavigationFormationSettings {
     float corridorWidth{configuration::defaults::pathfinding::formation::corridorWidth};
     float clearanceMargin{configuration::defaults::pathfinding::formation::clearanceMargin};
     double switchPenalty{configuration::defaults::pathfinding::formation::switchPenalty};
+    std::size_t maximumAssignments{
+        configuration::defaults::pathfinding::formation::maximumAssignments};
+    NavigationFormationSettings& assignments(std::size_t value) noexcept {
+        maximumAssignments = value;
+        return *this;
+    }
     NavigationFormationSettings& agents(std::size_t value) noexcept {
         maximumAgents = value;
         return *this;
@@ -165,6 +171,10 @@ public:
     /// Optional row-major agent/slot costs. Positive infinity forbids a pairing.
     bool costs(std::span<const double> values);
     bool execute(double timeoutSeconds = 0);
+    /// Advance to the next distinct matching in nondecreasing cost order. The initial
+    /// deadline, cancellation flag and total evaluation budget cover the entire sequence.
+    /// Exhaustion reports noPath; hitting a quota reports budgetExceeded, never completeness.
+    bool next();
     /// May overlap execution; other operations/destruction must be serialized.
     void cancel() noexcept;
     [[nodiscard]] const NavigationFormationResult* result() const noexcept;

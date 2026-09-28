@@ -332,6 +332,7 @@
     {"key":"pathfinding.formation.spacing","domain":"pathfinding","group":"formation","name":"spacing","type":"float","default":1.5,"unit":"world","classification":"setting","description":"Formation spacing; placement targets need host routing and execution."},
     {"key":"pathfinding.formation.corridorWidth","domain":"pathfinding","group":"formation","name":"corridorWidth","type":"float","default":0,"unit":"world","classification":"setting","description":"Formation corridorWidth; placement targets need host routing and execution."},
     {"key":"pathfinding.formation.clearanceMargin","domain":"pathfinding","group":"formation","name":"clearanceMargin","type":"float","default":0.05,"unit":"world","classification":"setting","description":"Formation clearanceMargin; placement targets need host routing and execution."},
-    {"key":"pathfinding.formation.switchPenalty","domain":"pathfinding","group":"formation","name":"switchPenalty","type":"double","default":0.25,"unit":"seconds","classification":"setting","description":"Formation switchPenalty; placement targets need host routing and execution."}
+    {"key":"pathfinding.formation.switchPenalty","domain":"pathfinding","group":"formation","name":"switchPenalty","type":"double","default":0.25,"unit":"seconds","classification":"setting","description":"Formation switchPenalty; placement targets need host routing and execution."},
+    {"key":"pathfinding.formation.maximumAssignments","domain":"pathfinding","group":"formation","name":"maximumAssignments","type":"uint64","default":32,"unit":"count","classification":"setting","description":"Maximum distinct formation matchings, including the initial minimum-cost assignment; evaluations and deadline are shared."}
   ]
 }

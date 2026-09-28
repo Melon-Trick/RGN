@@ -93,6 +93,23 @@ final class JavaFormationTest {
                             && job.result().assignments().isEmpty(),
                     "no partial placement under quota");
         }
+        try (var job = sdk.formation(s -> s.shape(FormationShape.CUSTOM).maximumAssignments(4))) {
+            job.add(FormationAgent.configure(a -> a.id(1).maximumSpeed(1).radius(.1F)));
+            job.slots(List.of(
+                    FormationSlot.configure(
+                            s -> s.id(11).position(new Vec3(2, 0, 0)).clearance(.2F)),
+                    FormationSlot.configure(
+                            s -> s.id(22).position(new Vec3(4, 0, 0)).clearance(.2F))));
+            check(
+                    job.execute(0).status() == PathResultStatus.SUCCESS
+                            && job.result().assignments().getFirst().slot() == 11,
+                    "first native matching");
+            check(
+                    job.next().status() == PathResultStatus.SUCCESS
+                            && job.result().assignments().getFirst().slot() == 22,
+                    "next native matching");
+            check(job.next().status() == PathResultStatus.NO_PATH, "native matching exhaustion");
+        }
         try (var job = sdk.formation(s -> s.shape(FormationShape.CIRCLE))) {
             job.add(FormationAgent.configure(a -> a.id(1).maximumSpeed(1)));
             job.cancel();

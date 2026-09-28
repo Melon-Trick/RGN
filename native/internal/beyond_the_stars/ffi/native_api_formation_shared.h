@@ -6,21 +6,32 @@
 #include <vector>
 
 namespace beyond_the_stars::ffi_detail {
+inline bool validFormationSettings(const BtsFormationSettings* value) {
+    return validStructure(value, offsetof(BtsFormationSettings, maximum_assignments))
+           && (value->struct_size == offsetof(BtsFormationSettings, maximum_assignments)
+               || value->struct_size >= sizeof(BtsFormationSettings));
+}
 inline std::optional<NavigationFormationSettings>
 formationSettings(const BtsFormationSettings& settings) {
-    const NavigationFormationSettings config{static_cast<std::size_t>(settings.maximum_agents),
-                                             static_cast<std::size_t>(settings.maximum_slots),
-                                             static_cast<std::size_t>(settings.maximum_evaluations),
-                                             static_cast<NavigationFormationShape>(settings.shape),
-                                             static_cast<std::size_t>(settings.columns),
-                                             settings.spacing,
-                                             settings.corridor_width,
-                                             settings.clearance_margin,
-                                             settings.switch_penalty};
+    const NavigationFormationSettings config{
+        static_cast<std::size_t>(settings.maximum_agents),
+        static_cast<std::size_t>(settings.maximum_slots),
+        static_cast<std::size_t>(settings.maximum_evaluations),
+        static_cast<NavigationFormationShape>(settings.shape),
+        static_cast<std::size_t>(settings.columns),
+        settings.spacing,
+        settings.corridor_width,
+        settings.clearance_margin,
+        settings.switch_penalty,
+        settings.struct_size >= sizeof(BtsFormationSettings)
+            ? static_cast<std::size_t>(settings.maximum_assignments)
+            : 1};
     if (!config.valid() || config.maximumAgents != settings.maximum_agents
         || config.maximumSlots != settings.maximum_slots
         || config.maximumEvaluations != settings.maximum_evaluations
-        || config.columns != settings.columns)
+        || config.columns != settings.columns
+        || (settings.struct_size >= sizeof(BtsFormationSettings)
+            && config.maximumAssignments != settings.maximum_assignments))
         return std::nullopt;
     return config;
 }

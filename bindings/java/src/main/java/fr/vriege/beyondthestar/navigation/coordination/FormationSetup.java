@@ -109,6 +109,17 @@ public final class FormationSetup {
         return this;
     }
 
+    private long maximumAssignments = defaults.maximumAssignments();
+
+    /** Sets the candidate matching limit, including the first one.
+     * @param value positive candidate quota
+     * @return this setup
+     */
+    public FormationSetup maximumAssignments(long value) {
+        maximumAssignments = value;
+        return this;
+    }
+
     FormationConfig settings() {
         return new FormationConfig(
                 maximumAgents,
@@ -119,6 +130,7 @@ public final class FormationSetup {
                 spacing,
                 corridorWidth,
                 clearanceMargin,
-                switchPenalty);
+                switchPenalty,
+                maximumAssignments);
     }
 }

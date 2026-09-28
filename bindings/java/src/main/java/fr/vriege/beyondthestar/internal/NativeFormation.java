@@ -62,6 +62,7 @@ public final class NativeFormation {
 
     public static MemorySegment writeSettings(Arena arena, FormationConfig config) {
         var settings = NativeMemory.structure(arena, NativeAbi.FormationSettings.SIZE);
+        settings.set(JAVA_LONG, NativeAbi.FormationSettings.MAXIMUM_ASSIGNMENTS, config.maximumAssignments());
         settings.set(JAVA_LONG, NativeAbi.FormationSettings.MAXIMUM_AGENTS, config.maximumAgents());
         settings.set(JAVA_LONG, NativeAbi.FormationSettings.MAXIMUM_SLOTS, config.maximumSlots());
         settings.set(JAVA_LONG, NativeAbi.FormationSettings.MAXIMUM_EVALUATIONS, config.maximumEvaluations());

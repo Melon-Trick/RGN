@@ -27,8 +27,7 @@ bts_navigation_formation_layout(const BtsFormationSettings* settings,
                                 BtsFormationLayoutInfo* output,
                                 BtsFormationSlot* slots,
                                 uint64_t capacity) {
-    if (!validStructure(settings, sizeof(*settings)) || !frame
-        || !validStructure(output, sizeof(*output)))
+    if (!validFormationSettings(settings) || !frame || !validStructure(output, sizeof(*output)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid formation layout input");
     const auto config = formationSettings(*settings);
     if (!config || count > config->maximumAgents || count > config->maximumSlots || count > capacity
@@ -62,7 +61,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_create(
     if (!output)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null formation output");
     *output = nullptr;
-    if (!validStructure(settings, sizeof(*settings)))
+    if (!validFormationSettings(settings))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid formation settings");
     const auto config = formationSettings(*settings);
     if (!config)
@@ -129,6 +128,15 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_execute(BtsNavigati
         return value->value.execute(timeoutSeconds)
                    ? BTS_NAVIGATION_SUCCESS
                    : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "formation execution rejected");
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_next(BtsNavigationFormation* value) {
+    if (!value)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "null formation job");
+    return protect([&] {
+        return value->value.next()
+                   ? BTS_NAVIGATION_SUCCESS
+                   : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "formation ranking unavailable");
     });
 }
 void BTS_NATIVE_CALL bts_navigation_formation_cancel(BtsNavigationFormation* value) {

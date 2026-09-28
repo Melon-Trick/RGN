@@ -490,6 +490,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.formation_add = &bts_navigation_formation_add;
     api.formation_slots = &bts_navigation_formation_slots;
     api.formation_costs = &bts_navigation_formation_costs;
+    api.formation_next = &bts_navigation_formation_next;
     api.formation_execute = &bts_navigation_formation_execute;
     api.formation_cancel = &bts_navigation_formation_cancel;
     api.formation_info = &bts_navigation_formation_info;

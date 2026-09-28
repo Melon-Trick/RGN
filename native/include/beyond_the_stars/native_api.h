@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 113,
+    BTS_NATIVE_ABI_VERSION_MINOR = 114,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -4325,8 +4325,10 @@ typedef struct BtsFormationSettings {
     float spacing, corridor_width, clearance_margin;
     uint32_t reserved2;
     double switch_penalty;
+    /** ABI 1.114: optional candidate limit; old 72-byte input preserves one matching. */
+    uint64_t maximum_assignments;
 } BtsFormationSettings;
-#define BTS_FORMATION_SETTINGS_INIT {sizeof(BtsFormationSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_AGENTS, BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_SLOTS, BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_EVALUATIONS, BTS_CONFIG_PATHFINDING_FORMATION_SHAPE, 0, BTS_CONFIG_PATHFINDING_FORMATION_COLUMNS, BTS_CONFIG_PATHFINDING_FORMATION_SPACING, BTS_CONFIG_PATHFINDING_FORMATION_CORRIDOR_WIDTH, BTS_CONFIG_PATHFINDING_FORMATION_CLEARANCE_MARGIN, 0, BTS_CONFIG_PATHFINDING_FORMATION_SWITCH_PENALTY}
+#define BTS_FORMATION_SETTINGS_INIT {sizeof(BtsFormationSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_AGENTS, BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_SLOTS, BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_EVALUATIONS, BTS_CONFIG_PATHFINDING_FORMATION_SHAPE, 0, BTS_CONFIG_PATHFINDING_FORMATION_COLUMNS, BTS_CONFIG_PATHFINDING_FORMATION_SPACING, BTS_CONFIG_PATHFINDING_FORMATION_CORRIDOR_WIDTH, BTS_CONFIG_PATHFINDING_FORMATION_CLEARANCE_MARGIN, 0, BTS_CONFIG_PATHFINDING_FORMATION_SWITCH_PENALTY, BTS_CONFIG_PATHFINDING_FORMATION_MAXIMUM_ASSIGNMENTS}
 typedef struct BtsFormationAgent {
     uint64_t id;
     BtsVec3 position;
@@ -4364,6 +4366,7 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_add(
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_slots(BtsNavigationFormation* value, const BtsFormationSlot* slots, uint64_t count);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_costs(BtsNavigationFormation* value, const double* costs, uint64_t count);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_execute(BtsNavigationFormation* value, double timeout_seconds);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_next(BtsNavigationFormation* value);
 BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_formation_cancel(BtsNavigationFormation* value);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_info(const BtsNavigationFormation* value, BtsFormationInfo* output);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_formation_copy_assignments(const BtsNavigationFormation* value, uint64_t first, uint64_t count, BtsFormationAssignment* output);
@@ -6346,6 +6349,7 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
     BtsNavigationStatus(BTS_NATIVE_CALL* provider_routes_source)(BtsProviderRoutes*, const BtsNavigationProvider*);
     BtsNavigationStatus(BTS_NATIVE_CALL* provider_routes_copy)(const BtsProviderRoutes*, BtsProviderRoutes**);
     BtsNavigationStatus(BTS_NATIVE_CALL* flow_copy_positions)(const BtsNavigationFlowField*, uint64_t, uint64_t, BtsVec3*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* formation_next)(BtsNavigationFormation*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.
