@@ -4,6 +4,7 @@ import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
+import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import fr.vriege.beyondthestar.navigation.world.ConnectivityCostMode;
@@ -96,10 +97,41 @@ final class JavaIncrementalTest {
         }
     }
 
+    private static void groundRoutes(BeyondTheStars sdk, IncrementalAlgorithm algorithm) {
+        var geometry = new TriangleMesh(new float[] {0, 0, 0, 12, 0, 0, 12, 12, 0, 0, 0, 0, 12, 12, 0, 0, 12, 0});
+        var bounds = new Bounds3(new Vec3(-1, -1, -1), new Vec3(13, 13, 3));
+        var config = GroundNavigationConfig.defaults().withMaximumGeneratedLinks(0);
+        var query = PathQuery.between(
+                new Vec3(1, 1, 0),
+                new Vec3(11, 11, 0),
+                c -> c.algorithm(SearchAlgorithm.DIJKSTRA).radius(.3F));
+        for (boolean flow : new boolean[] {false, true}) {
+            try (var ground = sdk.createGroundNavigation(geometry, bounds, config);
+                    var provider = ground.captureProvider();
+                    var retained = provider.incremental(c -> c.algorithm(algorithm), flow)) {
+                try (var path = retained.findPath(query)) {
+                    check(
+                            path.pointCount() > 1 && retained.info().nodeCount() > 0,
+                            "Java fine Ground materializes its native surface");
+                }
+                check(retained.flowField(query).entries().size() > 0, "Java Ground fine field");
+            }
+            try (var engine = sdk.createNavigationEngine();
+                    var retained = sdk.domainRoutes(c -> c.fineGraph(true).algorithm(algorithm), flow)) {
+                engine.buildGround(geometry, bounds, config);
+                try (var agent = engine.agent(c -> c.radius(.3F).incremental(retained))) {
+                    agent.navigate(query);
+                    check(retained.providerInfo(0).nodeCount() > 0, "Java Engine consumes Ground fine graph");
+                }
+            }
+        }
+    }
+
     private static void run(IncrementalAlgorithm algorithm) {
         var sdk = BeyondTheStars.loadDefault();
         fineRoutes(sdk, algorithm);
         internalRoutes(sdk, algorithm);
+        if (JavaBindingTestSuite.groundAvailable(sdk)) groundRoutes(sdk, algorithm);
         var nodes = List.of(
                 new TopologyNode(1, new Bounds3(Vec3.ZERO, new Vec3(1, 1, 1))),
                 new TopologyNode(2, new Bounds3(new Vec3(1, 0, 0), new Vec3(2, 1, 1))),
