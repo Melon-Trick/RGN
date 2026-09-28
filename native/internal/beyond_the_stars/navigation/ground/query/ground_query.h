@@ -571,6 +571,11 @@ public:
 	/// @return The navigation mesh the query object is using.
 	const btsGroundQueryNavMesh* getAttachedNavMesh() const { return m_nav; }
 
+	/// Returns portal points between two polygons.
+	btsGroundQueryStatus getPortalPoints(btsGroundQueryPolyRef from, btsGroundQueryPolyRef to, float* left, float* right,
+							 unsigned char& fromType, unsigned char& toType) const;
+
+
 	/// @}
 	
 private:
@@ -578,9 +583,6 @@ private:
 	void queryPolygonsInTile(const btsGroundQueryMeshTile* tile, const float* qmin, const float* qmax,
 							 const btsGroundQueryQueryFilter* filter, btsGroundQueryPolyQuery* query) const;
 
-	/// Returns portal points between two polygons.
-	btsGroundQueryStatus getPortalPoints(btsGroundQueryPolyRef from, btsGroundQueryPolyRef to, float* left, float* right,
-							 unsigned char& fromType, unsigned char& toType) const;
 	btsGroundQueryStatus getPortalPoints(btsGroundQueryPolyRef from, const btsGroundQueryPoly* fromPoly, const btsGroundQueryMeshTile* fromTile,
 							 btsGroundQueryPolyRef to, const btsGroundQueryPoly* toPoly, const btsGroundQueryMeshTile* toTile,
 							 float* left, float* right) const;

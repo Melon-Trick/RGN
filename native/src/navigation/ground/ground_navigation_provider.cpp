@@ -41,6 +41,10 @@ GroundNavigationProvider::GroundNavigationProvider(GroundNavigationProvider&&) n
 GroundNavigationProvider&
 GroundNavigationProvider::operator=(GroundNavigationProvider&&) noexcept = default;
 
+std::uint64_t GroundNavigationProvider::revision() const noexcept {
+    return implementation_ ? implementation_->source : 0;
+}
+
 bool GroundNavigationProvider::valid() const noexcept {
     return implementation_ && implementation_->mesh && implementation_->query;
 }

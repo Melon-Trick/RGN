@@ -388,6 +388,12 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
 endif()
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
+    beyond_the_stars_native_test(beyond-the-stars.ground-incremental ground_incremental_tests.cpp)
+    foreach(mesh dungeon undulating)
+        add_test(NAME beyond-the-stars.ground-incremental.${mesh}
+            COMMAND beyond-the-stars.ground-incremental "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/${mesh}.obj")
+        set_tests_properties(beyond-the-stars.ground-incremental.${mesh} PROPERTIES LABELS "corpus;ground;regression" TIMEOUT 600)
+    endforeach()
     beyond_the_stars_native_test(beyond-the-stars.ground-publication-failure ground_publication_failure_tests.cpp)
     beyond_the_stars_native_test(beyond-the-stars.ground-build-ownership ground_build_ownership_tests.cpp)
     target_include_directories(beyond-the-stars.ground-build-ownership PRIVATE

@@ -19,6 +19,10 @@ namespace query_detail {
 class QueryPolicyInvocation;
 }
 
+namespace ground::routing_detail {
+struct GraphAccess;
+}
+
 namespace ground::portal_detail {
 struct SurfaceAccess;
 }
@@ -223,6 +227,10 @@ public:
 class GroundNavigationProvider final : public INavigationProvider {
 public:
     [[nodiscard]] QueryCapabilities queryCapabilities() const noexcept override;
+    [[nodiscard]] std::uint64_t revision() const noexcept override;
+    [[nodiscard]] NavigationProviderGraphCapture
+    captureRoutingGraph(const QueryOptions& options,
+                        const NavigationIncrementalSettings& limits) const override;
     [[nodiscard]] NavigationInspection
     inspect(const InspectionSettings& settings = {}) const override;
     /// Optional shared admission for baked mesh, query pools and rejected-link payload.
@@ -262,6 +270,7 @@ public:
 
 private:
     friend struct ground::portal_detail::SurfaceAccess;
+    friend struct ground::routing_detail::GraphAccess;
     [[nodiscard]] PathResult findPathInternal(Vec3 start,
                                               Vec3 goal,
                                               const QueryOptions& options,
@@ -273,7 +282,7 @@ private:
                                           query_detail::QueryPolicyInvocation* host) const;
     struct Implementation;
     std::shared_ptr<RetainedMemoryBudget> retainedBudget_;
-    std::unique_ptr<Implementation> implementation_;
+    std::shared_ptr<Implementation> implementation_;
 };
 
 } // namespace beyond_the_stars

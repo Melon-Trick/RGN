@@ -5,7 +5,8 @@
 
 namespace beyond_the_stars::ground::detail {
 // Repair only representational XY rounding at a detailed surface boundary.
-// Successful points are unchanged; no geometric tolerance or floor search is used.
+// Successful points are unchanged; repaired XY coordinates receive the corresponding detailed
+// triangle height. No geometric tolerance or floor search is used.
 bool roundSurfacePoint(const btsGroundQueryNavMesh& mesh,
                        btsGroundQueryPolyRef reference,
                        Vec3& point);

@@ -32,7 +32,7 @@ bool roundSurfacePoint(const btsGroundQueryNavMesh& mesh,
     if (polygon->getType() != BTS_GROUND_QUERY_POLYTYPE_GROUND)
         return false;
     const auto& detail = tile->detailMeshes[polygon - tile->polys];
-    const auto supported = [&](Vec3 p) {
+    const auto supported = [&](Vec3 p, float* height = nullptr) {
         for (unsigned i = 0; i < detail.triCount; ++i) {
             const auto* indices =
                 &tile->detailTris[(static_cast<std::size_t>(detail.triBase) + i) * 4];
@@ -46,8 +46,21 @@ bool roundSurfacePoint(const btsGroundQueryNavMesh& mesh,
                                              * 3];
                 triangle[j] = {v[0], v[2], v[1]};
             }
-            if (contains(triangle, p))
+            if (contains(triangle, p)) {
+                if (height) {
+                    const auto& a = triangle[0];
+                    const auto& b = triangle[1];
+                    const auto& c = triangle[2];
+                    const double area = signedAreaXY(a, b, c);
+                    const double u = signedAreaXY(a, p, c) / area;
+                    const double v = signedAreaXY(a, b, p) / area;
+                    *height = static_cast<float>(
+                        static_cast<double>(a.z)
+                        + u * (static_cast<double>(b.z) - static_cast<double>(a.z))
+                        + v * (static_cast<double>(c.z) - static_cast<double>(a.z)));
+                }
                 return true;
+            }
         }
         return false;
     };
@@ -64,8 +77,8 @@ bool roundSurfacePoint(const btsGroundQueryNavMesh& mesh,
         };
         for (int x = -1; x <= 1; ++x)
             for (int y = -1; y <= 1; ++y) {
-                const Vec3 candidate{shifted(original.x, x), shifted(original.y, y), original.z};
-                if (supported(candidate)) {
+                Vec3 candidate{shifted(original.x, x), shifted(original.y, y), original.z};
+                if (supported(candidate, &candidate.z)) {
                     point = candidate;
                     return true;
                 }

@@ -13,7 +13,8 @@ namespace beyond_the_stars::navigation_detail {
                                           QueryFeature::corridorCapture,
                                           QueryFeature::trajectorySpeed,
                                           QueryFeature::cancellation,
-                                          QueryFeature::deadline});
+                                          QueryFeature::deadline,
+                                          QueryFeature::retainedFineRouting});
     const auto adapted = queryFeatures({QueryFeature::heuristic, QueryFeature::agentRadius});
     return {queryAlgorithms({SearchAlgorithm::aStar, SearchAlgorithm::dijkstra}),
             queryAlgorithms({SearchAlgorithm::thetaStar, SearchAlgorithm::lazyThetaStar}),
