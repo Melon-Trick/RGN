@@ -164,6 +164,12 @@ target_include_directories(beyond-the-stars.graph-metadata-memory PRIVATE "${PRO
 beyond_the_stars_native_test(beyond-the-stars.agent-route agent_route_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.movement-controller movement_controller_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.surface-navigation surface_navigation_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.surface-incremental surface_incremental_tests.cpp)
+foreach(mesh dungeon undulating)
+    add_test(NAME beyond-the-stars.surface-incremental.${mesh}
+        COMMAND beyond-the-stars.surface-incremental "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/${mesh}.obj")
+    set_tests_properties(beyond-the-stars.surface-incremental.${mesh} PROPERTIES LABELS "corpus;surface;regression" TIMEOUT 600)
+endforeach()
 beyond_the_stars_native_test(beyond-the-stars.tactical-navigation tactical_navigation_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.upstream-parity upstream_parity_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.runtime-scalability runtime_scalability_tests.cpp)

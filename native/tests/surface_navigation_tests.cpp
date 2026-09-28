@@ -3,6 +3,7 @@
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>
+#include <beyond_the_stars/test/surface_fixture.h>
 
 #include <array>
 #include <atomic>
@@ -23,17 +24,7 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-beyond_the_stars::TriangleSoup makeFloorWallCeiling() {
-    using beyond_the_stars::Triangle;
-    return beyond_the_stars::TriangleSoup({
-        Triangle{{0.0F, 0.0F, 0.0F}, {2.0F, 0.0F, 0.0F}, {2.0F, 2.0F, 0.0F}},
-        Triangle{{0.0F, 0.0F, 0.0F}, {2.0F, 2.0F, 0.0F}, {0.0F, 2.0F, 0.0F}},
-        Triangle{{0.0F, 2.0F, 0.0F}, {2.0F, 2.0F, 0.0F}, {2.0F, 2.0F, 2.0F}},
-        Triangle{{0.0F, 2.0F, 0.0F}, {2.0F, 2.0F, 2.0F}, {0.0F, 2.0F, 2.0F}},
-        Triangle{{0.0F, 2.0F, 2.0F}, {2.0F, 2.0F, 2.0F}, {2.0F, 0.0F, 2.0F}},
-        Triangle{{0.0F, 2.0F, 2.0F}, {2.0F, 0.0F, 2.0F}, {0.0F, 0.0F, 2.0F}},
-    });
-}
+using beyond_the_stars::test::makeFloorWallCeiling;
 
 bool surfaceScratchAdmission() {
     using namespace beyond_the_stars;

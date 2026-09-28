@@ -3,6 +3,7 @@
 namespace beyond_the_stars::navigation_detail {
 [[nodiscard]] constexpr QueryCapabilities surfaceQueryCapabilities() noexcept {
     const auto supported = queryFeatures({QueryFeature::genericPolicy,
+                                          QueryFeature::retainedFineRouting,
                                           QueryFeature::heuristicWeight,
                                           QueryFeature::expansionBudget,
                                           QueryFeature::fixedTraversalCost,

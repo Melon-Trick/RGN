@@ -10,6 +10,7 @@
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 #include <beyond_the_stars/navigation/surface/surface_pathfinder.h>
 #include <beyond_the_stars/navigation/surface/surface_query_capabilities.h>
+#include <beyond_the_stars/navigation/surface/surface_routing_graph.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_capabilities.h>
 #include <beyond_the_stars/planning/core/query_options.h>
@@ -29,6 +30,9 @@
 #include <span>
 #include <utility>
 #include <vector>
+
+#include "beyond_the_stars/planning/core/i_navigation_provider.h"
+#include "beyond_the_stars/planning/incremental/navigation_provider_graph.h"
 
 namespace beyond_the_stars {
 
@@ -228,6 +232,19 @@ SurfaceNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
         }
     }
     return result;
+}
+
+NavigationProviderGraphCapture
+SurfaceNavigationProvider::captureRoutingGraph(const QueryOptions& options,
+                                               const NavigationIncrementalSettings& limits) const {
+    if (!implementation_)
+        return {PathStatus::invalidRequest, {}, "surface provider unavailable"};
+    std::shared_ptr<const surface_detail::SurfaceGraph> graph;
+    {
+        std::shared_lock lock(implementation_->mutex);
+        graph = implementation_->graph;
+    }
+    return surface_detail::captureSurfaceRoutingGraph(std::move(graph), options, limits);
 }
 
 std::optional<SurfaceProjectionResult>

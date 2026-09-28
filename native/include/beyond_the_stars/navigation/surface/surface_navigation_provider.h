@@ -119,6 +119,10 @@ public:
     [[nodiscard]] PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
 
+    [[nodiscard]] NavigationProviderGraphCapture
+    captureRoutingGraph(const QueryOptions& options,
+                        const NavigationIncrementalSettings& limits) const override;
+
     [[nodiscard]] std::optional<SurfaceProjectionResult>
     project(Vec3 point, float maximumDistance = -1.0F) const;
     [[nodiscard]] std::vector<std::optional<SurfaceProjectionResult>>
