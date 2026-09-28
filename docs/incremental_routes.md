@@ -197,8 +197,21 @@ Les identités Ground dérivent de la géométrie et des attributs des polygones
 une renumérotation interne ne détruit pas les coûts réutilisables. Si le polygone
 objectif change de géométrie, son identité change et les coûts sont recalculés.
 Une capture conserve son maillage même après reconstruction du provider. Chaque
-publication Ground reçoit une révision distincte. Surface ne fournit pas encore
-son graphe fin ; une demande explicite est refusée sans substitution silencieuse.
+publication Ground reçoit une révision distincte.
+
+**Surface** capture les triangles actifs et leurs adjacences orientées. Le coût
+partage les normales, pentes, frais fixes et callbacks de la recherche ordinaire.
+La reconstruction conserve le dépliage intrinsèque et chaque pli : les directions
+du champ ne remplacent pas ce chemin fin. Les identités dérivent des triangles
+et de leurs normales, indépendamment de la numérotation d'entrée. Désactiver un
+patch répare le champ ; réordonner les triangles préserve les valeurs compatibles.
+Un objectif exactement sur une frontière peut se projeter sur un autre triangle
+après réordonnancement et ainsi changer d'identité.
+
+Le contrat Surface reste celui d'un point sur une feuille : les rayons positifs
+sont explicitement refusés. Cet adaptateur n'ajoute ni dégagement corporel ni
+locomotion Surface à Studio. Engine et les chaînes C++/C/Java utilisent le même
+mode `fineGraph` ; sélectionner le domaine Surface et un rayon nul pour ce contrat.
 
 ```cpp
 auto routes = std::make_shared<NavigationDomainRoutes>(

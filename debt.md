@@ -2118,3 +2118,13 @@ Studio 40 replays et cinq comparatifs historiques passent. Surface, champs entre
 reconstructions Studio, vue des directions, foule et ledger restent ouverts,
 ainsi que les autres intégrations PLAN-001. Aucun ticket clos.
 [Preuves](test/benchmarks/reports/fine-ground-routing-20260928/README.md).
+
+
+PLAN-001, 28 septembre : Surface partage ses coûts et sa reconstruction avec le
+graphe fin retenu ; Engine et Java consomment ce service. Les plis et snapshots
+sont conservés, les IDs résistent à la renumérotation et les états se réparent
+après désactivation. Le rayon positif reste refusé, sans prétendre résoudre
+SURF-001 ou fournir un corps Studio. Campagne 238/239 (fixture ambiguë), puis
+3/3 ciblés corrigés, Java/publication, Python, minimal 4/4 et trois comparatifs
+passent. Suite : reprise Studio, vue des champs, foule et intégrations restantes.
+[Preuves](test/benchmarks/reports/fine-surface-routing-20260928/README.md).

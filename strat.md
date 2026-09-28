@@ -5047,3 +5047,17 @@ Recalculer la hauteur après réparation XY sur le même triangle détaillé, pu
 reprendre cette hauteur dans les contrôles suivants. Les anciennes tolérances
 restent inchangées. Suite : Surface, réparation Studio et vue des champs.
 [Preuves](test/benchmarks/reports/fine-ground-routing-20260928/README.md).
+
+
+### PLAN-001 — graphe fin Surface, 28 septembre 2026
+
+Partager calcul des coûts et matérialisation intrinsèque entre la recherche
+ordinaire et les routes retenues. Le graphe représente les triangles actifs ;
+son identité géométrique inclut la normale. Le funnel déplie les triangles avant
+de reconstruire chaque pli. Les directions du champ sont des indications de
+graphe, jamais des vitesses ou une preuve corporelle. Le point Surface est pris
+en charge, les rayons positifs restent explicitement refusés. Les identifiants
+64 bits restent entiers jusque dans les lecteurs des preuves visuelles.
+Ne pas exiger une identité d'objectif stable quand une projection ambiguë sur
+une frontière choisit un autre triangle après réordonnancement.
+[Preuves](test/benchmarks/reports/fine-surface-routing-20260928/README.md).
