@@ -5031,3 +5031,19 @@ partage les contextes entre acteurs compatibles, bornés par les acteurs vivants
 Suite : adaptateur Ground et support Surface, réparation des captures Studio,
 mesures de foule, formations/CBS physiques et backend GPU profilé.
 [Contrat](docs/incremental_routes.md), [preuves](test/benchmarks/reports/fine-volume-routing-20260928/README.md).
+
+
+### PLAN-001 — graphe fin Ground, 28 septembre 2026
+
+Ground capture le vrai graphe de polygones/liens dans une génération retenue.
+Projection et matérialisation passent par les mêmes noyaux que les requêtes
+ordinaires. Le graphe minimise des coûts fixes centre–portail–centre ; le funnel
+reste responsable du chemin final. Cela ne promet pas une identité d'objectif
+avec l'A* ordinaire dépendant du point d'entrée. Les identités géométriques
+survivent à une renumérotation ; un objectif modifié réinitialise ses coûts.
+Réutiliser les services ProviderRoutes/DomainRoutes et les chaînes C++/C/Java,
+sans ajouter un second solveur ni copier l'algorithme dans Studio ou Java.
+Recalculer la hauteur après réparation XY sur le même triangle détaillé, puis
+reprendre cette hauteur dans les contrôles suivants. Les anciennes tolérances
+restent inchangées. Suite : Surface, réparation Studio et vue des champs.
+[Preuves](test/benchmarks/reports/fine-ground-routing-20260928/README.md).

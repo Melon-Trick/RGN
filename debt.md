@@ -2108,3 +2108,13 @@ Les publications peuvent remplacer la source en conservant les valeurs réparabl
 Ground/Surface, réparation entre reconstructions Studio, vue des directions,
 charges de foule et ledger complet restent ouverts ; aucun ticket clos.
 [Validation et limites](test/benchmarks/reports/fine-volume-routing-20260928/README.md).
+
+
+PLAN-001, 28 septembre : adaptateur fin Ground livré via le service commun ;
+captures retenues, identités géométriques, projection/funnel/corridors/actions
+partagés avec la requête ordinaire. Défaut de hauteur après ajustement XY corrigé
+sur le corpus externe sans élargir la tolérance. Windows 236/236, Python/Java,
+Studio 40 replays et cinq comparatifs historiques passent. Surface, champs entre
+reconstructions Studio, vue des directions, foule et ledger restent ouverts,
+ainsi que les autres intégrations PLAN-001. Aucun ticket clos.
+[Preuves](test/benchmarks/reports/fine-ground-routing-20260928/README.md).

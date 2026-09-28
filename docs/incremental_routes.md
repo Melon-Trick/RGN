@@ -180,12 +180,25 @@ avec le corps et les politiques ; LPA*/D* Lite partagent toujours le même noyau
 Une primitive de debug ne certifie jamais une arête. La capacité
 `QueryFeature::retainedFineRouting` annonce la présence de cet adaptateur.
 
-L’adaptateur livré ici est **Volume** : cellules libres, voisinage 6/18/26, rayon,
+L’adaptateur **Volume** utilise les cellules libres, voisinage 6/18/26, rayon,
 filtres et coûts natifs, puis reconstruction, post-traitement et corridors
 habituels. Il accepte A*/Dijkstra sans chemin partiel, observateur d’expansions ni
 heuristique hôte. L’heuristique de réparation appartient à la stratégie retenue.
-Ground/Surface ne fournissent pas encore leur graphe fin ; une demande explicite
-est refusée, sans substitution silencieuse par une recherche complète.
+**Ground** capture les polygones et liens dirigés du maillage de navigation.
+Il partage la projection, le funnel, l'échantillonnage du terrain détaillé et la
+matérialisation des corridors/actions avec les requêtes ordinaires. Son coût de
+graphe suit centre de polygone → portail → centre voisin, avec les préférences et
+coûts hôte. Cet objectif fixe permet la réparation ; il n'est pas identique au
+coût dépendant du point d'entrée de la recherche Ground ordinaire. Le chemin
+final suit le funnel, pas une succession de centres de polygones. Les capacités
+du bake et les restrictions de requête restent applicables.
+
+Les identités Ground dérivent de la géométrie et des attributs des polygones ;
+une renumérotation interne ne détruit pas les coûts réutilisables. Si le polygone
+objectif change de géométrie, son identité change et les coûts sont recalculés.
+Une capture conserve son maillage même après reconstruction du provider. Chaque
+publication Ground reçoit une révision distincte. Surface ne fournit pas encore
+son graphe fin ; une demande explicite est refusée sans substitution silencieuse.
 
 ```cpp
 auto routes = std::make_shared<NavigationDomainRoutes>(
@@ -242,7 +255,7 @@ conservée entre reconstructions Studio restent à raccorder.
 
 ### Coût et limites du mode fin
 
-La première capture parcourt **toutes les cellules adressables**, y compris les
+La première capture Volume parcourt **toutes les cellules adressables**, y compris les
 cellules bloquées, puis les arêtes autorisées. `maximumNodes` borne aussi ce
 parcours avant allocation ; `maximumPortals` borne les arêtes dirigées. Un volume
 paddé peut donc exiger plus de budget que sa géométrie visible. Le mode n’est pas
