@@ -5061,3 +5061,12 @@ en charge, les rayons positifs restent explicitement refusés. Les identifiants
 Ne pas exiger une identité d'objectif stable quand une projection ambiguë sur
 une frontière choisit un autre triangle après réordonnancement.
 [Preuves](test/benchmarks/reports/fine-surface-routing-20260928/README.md).
+
+
+PLAN-001, 28 septembre, ABI 1.112 : copies indépendantes des coûts/frontières
+C++/C/Java, reprise des champs compatibles par le worker Studio, calque des
+directions et export headless partagé. Les quotas modifiés restent applicables
+et le contexte de la scène active reste intact. Aucun ticket global clos.
+Suite : charges de foule et budgets, puis formations/CBS physiques et GPU ;
+les limites des actions réservées restent suivies dans remaining.md.
+[Preuves et limites](test/benchmarks/reports/studio-retained-routing-20260928/README.md).

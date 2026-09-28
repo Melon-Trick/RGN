@@ -2128,3 +2128,12 @@ SURF-001 ou fournir un corps Studio. Campagne 238/239 (fixture ambiguë), puis
 3/3 ciblés corrigés, Java/publication, Python, minimal 4/4 et trois comparatifs
 passent. Suite : reprise Studio, vue des champs, foule et intégrations restantes.
 [Preuves](test/benchmarks/reports/fine-surface-routing-20260928/README.md).
+
+
+PLAN-001, 28 septembre, ABI 1.112 : copies indépendantes des coûts/frontières
+C++/C/Java, reprise des champs compatibles par le worker Studio, calque des
+directions et export headless partagé. Les quotas modifiés restent applicables
+et le contexte de la scène active reste intact. Aucun ticket global clos.
+Suite : charges de foule et budgets, puis formations/CBS physiques et GPU ;
+les limites des actions réservées restent suivies dans remaining.md.
+[Preuves et limites](test/benchmarks/reports/studio-retained-routing-20260928/README.md).

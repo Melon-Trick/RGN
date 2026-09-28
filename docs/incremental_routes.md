@@ -262,9 +262,9 @@ Studio expose la recherche incrémentale et le champ partagé dans les propriét
 de l’agent. Le worker GUI et le headless appellent le même service natif ; les
 acteurs ayant terrain, objectif et politiques identiques partagent un contexte.
 Réglages, quotas et compteurs sont sauvegardés et exportés. Chemin, corridor et
-trajectoire restent rendus par leurs vues habituelles. La reconstruction complète
-de la scène recrée ses contextes ; les flèches du champ et la réparation fine
-conservée entre reconstructions Studio restent à raccorder.
+trajectoire restent rendus par leurs vues habituelles. La reconstruction répare
+des copies indépendantes des contextes compatibles ; le calque de directions
+consomme le champ partagé déjà calculé (voir ABI 1.112 ci-dessous).
 
 ### Coût et limites du mode fin
 
@@ -288,3 +288,46 @@ son quota d’expansions.
 Les directions seules ne sont pas des commandes physiques. `findPath` matérialise
 le chemin et son corridor ; Engine/Studio appliquent ensuite le suivi, les
 capacités et les réservations habituelles.
+
+## Reconstruction indépendante — ABI 1.112
+
+Le constructeur de copie C++ de `NavigationProviderRoutes`,
+`bts_navigation_provider_routes_copy` et `ProviderRoutes.copy()` conservent les
+coûts et la frontière de recherche dans un contexte indépendant. La copie coûte
+O(V+E) en mémoire et sérialise la lecture du contexte source. Les captures
+immuables restent partagées ; modifier la source ou vider la copie ne modifie
+jamais l'original. Les quotas et politiques restent identiques. Une copie n'est
+pas une nouvelle validation géométrique : appeler `source(nextProvider)` puis
+`findPath` pour réparer et contrôler le chemin sur un terrain remplacé.
+
+```java
+try (var candidate = routes.copy()) {
+    candidate.source(nextProvider);
+    try (var path = candidate.findPath(query)) {
+        // Publier seulement après vérification du résultat.
+    }
+}
+```
+
+Studio transmet les références des destinations actives au worker de construction.
+Celui-ci copie les contextes compatibles, remplace leur terrain, puis recalcule
+les chemins. Les acteurs compatibles partagent la nouvelle copie. L'ancienne
+scène conserve ses calculs pendant cette préparation. Une reprise physique
+refusée conserve la scène active ; un changement de politique ou de quotas
+crée un nouveau contexte. Aucun historique de destinations n'est accumulé.
+
+Chaque entrée de champ expose maintenant son origine `position` en C++ et Java.
+Le C utilise `bts_navigation_flow_copy_positions` ; le layout `BtsFlowEntry`
+existant reste inchangé. Cette origine est le centre de la cellule de graphe,
+pas un point de support certifié. Le calque Studio **Champ** lit
+les champs déjà calculés, avec le budget de rendu et le filtre d'agent habituels.
+Le nombre maximal de flèches par champ est réglable et sauvegardé ; la sélection
+uniforme des cellules borne l'affichage sans recalculer ni modifier le champ.
+Il n'est pas affiché pendant la lecture d'une ancienne frame de chronologie.
+L'export géométrique contient `flow_fields` et les références `field_index` des
+agents, sans recopier les destinations partagées ; `truncated` signale le budget
+d'export. Le renderer accepte ces rapports JSON ou les CSV natifs :
+
+```sh
+python tools/visualization/render_flow_field.py rapport.json champ.png --field 0
+```
