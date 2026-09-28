@@ -16,7 +16,7 @@ public:
                                       bool flow = false);
     ~NavigationProviderRoutes();
     /// Copies the admitted costs/frontier into an independent mutable context under the source
-    /// lock. Immutable terrain captures remain shared. O(V+E) storage; allocation failure leaves
+    /// lock. Immutable terrain/topology stay shared. O(V) new storage; allocation failure leaves
     /// the source intact. Replacing the copy's source never invalidates the original context.
     NavigationProviderRoutes(const NavigationProviderRoutes& other);
     NavigationProviderRoutes& operator=(const NavigationProviderRoutes&) = delete;

@@ -151,6 +151,7 @@ void run(const std::filesystem::path& input,
     csv << "domain,edited,reverse,algorithm,agents,nodes,portals,field_ms,field_allocations,field_"
            "bytes,copy_ms,copy_bytes,ordinary_ms,retained_ms,success,expanded,reused\n";
     std::size_t compared{}, successes{}, repairs{};
+    bool boundedCopies = true;
     for (const bool ground : {false, true}) {
         const auto original = world(mesh, ground), updated = world(changed, ground);
         for (const bool reverse : {false, true}) {
@@ -172,6 +173,10 @@ void run(const std::filesystem::path& input,
                             [&] { return std::make_unique<NavigationProviderRoutes>(*context); });
                         context = std::move(measured.first);
                         copy = measured.second;
+                        // Fixed overhead plus a per-node frontier allowance. Immutable edges
+                        // must not be copied. This fixture uses no allocating host callbacks.
+                        boundedCopies =
+                            boundedCopies && copy.bytes <= 65536 + 128 * context->info().nodeCount;
                         require(context->source(fixture.provider),
                                 "rebind copied field to edited terrain");
                     }
@@ -290,6 +295,7 @@ void run(const std::filesystem::path& input,
     }
     require(successes > 0 && repairs > 0,
             "load campaign must exercise successful routes and repairs");
+    require(boundedCopies, "retained copy exceeds its per-node allocation allowance");
     std::cout << "requests=" << compared << " success=" << successes
               << " repaired_fields=" << repairs << " removed_triangles=" << removed << '\n';
 }

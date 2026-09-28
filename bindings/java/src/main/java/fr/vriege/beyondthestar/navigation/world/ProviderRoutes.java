@@ -95,7 +95,8 @@ public final class ProviderRoutes extends NativeResource implements QueryableNav
     }
 
     /** Copies computed costs into an independent mutable context. Immutable terrain is shared;
-     * changing the copy's source does not affect the original. Native allocation is O(nodes+edges).
+     * changing the copy's source does not affect the original. Native allocation is O(nodes);
+     * the immutable graph topology and terrain remain shared.
      * @return owned independent context */
     public ProviderRoutes copy() {
         return withBorrowedHandle(owner -> {

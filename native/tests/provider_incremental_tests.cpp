@@ -57,6 +57,14 @@ void replacementWithSameRevision() {
     options.postProcessing.shortcutPath = false;
     options.postProcessing.smoothingSubdivisions = 0;
     const Vec3 start{1.5F, 1.5F, 1.5F}, goal{6.5F, 1.5F, 1.5F};
+    auto survivingCopy = [&] {
+        NavigationProviderRoutes temporary(first);
+        require(temporary.find(start, goal, options).status == PathStatus::success,
+                "copy lifetime fixture");
+        return std::make_unique<NavigationProviderRoutes>(temporary);
+    }();
+    require(survivingCopy->find(start, goal, options).status == PathStatus::success,
+            "copy retains topology after original context destruction");
     NavigationProviderRoutes routes(first);
     const auto old = routes.find(start, goal, options);
     NavigationProviderRoutes copy(routes);

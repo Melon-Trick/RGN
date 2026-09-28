@@ -3,12 +3,23 @@
 
 #include <memory>
 #include <shared_mutex>
+#include <unordered_map>
 
 namespace beyond_the_stars::connectivity_detail {
-struct Snapshot {
-    std::uint64_t generation{};
+// Published topology is immutable. Captures and independent graph handles may share it;
+// rebuilding a handle replaces its publication without changing existing readers.
+struct GraphStorage {
     std::vector<NavigationConnectivityNode> nodes;
     std::vector<NavigationPortal> portals;
+    std::unordered_map<NavigationTopologyNodeId, std::size_t> indices;
+    std::vector<std::vector<std::size_t>> outgoing;
+    ConnectivityCostMode costMode{ConnectivityCostMode::geometric};
+};
+struct Snapshot {
+    std::uint64_t generation{};
+    std::shared_ptr<const GraphStorage> storage;
+    std::span<const NavigationConnectivityNode> nodes;
+    std::span<const NavigationPortal> portals;
     ConnectivityCostMode costMode{ConnectivityCostMode::geometric};
 };
 struct SnapshotAccess {
@@ -16,12 +27,8 @@ struct SnapshotAccess {
     copy(const NavigationConnectivityGraph& graph) {
         std::shared_lock lock(graph.mutex_);
         auto result = std::make_shared<NavigationConnectivityGraph>();
-        result->nodes_ = graph.nodes_;
-        result->portals_ = graph.portals_;
-        result->indices_ = graph.indices_;
-        result->outgoing_ = graph.outgoing_;
+        result->storage_ = graph.storage_;
         result->generation_ = graph.generation_;
-        result->costMode_ = graph.costMode_;
         return result;
     }
     static bool capture(const NavigationConnectivityGraph& graph,
@@ -29,9 +36,10 @@ struct SnapshotAccess {
                         std::size_t maximumPortals,
                         Snapshot& out) {
         std::shared_lock lock(graph.mutex_);
-        if (graph.nodes_.size() > maximumNodes || graph.portals_.size() > maximumPortals)
+        const auto& data = *graph.storage_;
+        if (data.nodes.size() > maximumNodes || data.portals.size() > maximumPortals)
             return false;
-        out = {graph.generation_, graph.nodes_, graph.portals_, graph.costMode_};
+        out = {graph.generation_, graph.storage_, data.nodes, data.portals, data.costMode};
         return true;
     }
 };

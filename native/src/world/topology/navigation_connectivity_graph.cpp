@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <mutex>
 #include <queue>
 #include <shared_mutex>
@@ -47,6 +48,9 @@ float nodeMeasure(const NavigationConnectivityNode& node) noexcept {
 }
 
 } // namespace
+
+NavigationConnectivityGraph::NavigationConnectivityGraph()
+    : storage_(std::make_shared<const connectivity_detail::GraphStorage>()) {}
 
 bool NavigationConnectivityGraph::rebuild(std::span<const NavigationConnectivityNode> nodes,
                                           float maximumConnectionGap) {
@@ -124,22 +128,23 @@ bool NavigationConnectivityGraph::publish(std::vector<NavigationConnectivityNode
         outgoing[from->second].push_back(index);
     }
 
+    auto publication = std::make_shared<connectivity_detail::GraphStorage>();
+    publication->nodes = std::move(nodes);
+    publication->portals = std::move(portals);
+    publication->indices = std::move(indices);
+    publication->outgoing = std::move(outgoing);
+    publication->costMode = costs;
     std::unique_lock lock(mutex_);
-    nodes_ = std::move(nodes);
-    portals_ = std::move(portals);
-    indices_ = std::move(indices);
-    outgoing_ = std::move(outgoing);
-    costMode_ = costs;
+    storage_ = std::move(publication);
     ++generation_;
     return true;
 }
 
 void NavigationConnectivityGraph::clear() {
+    auto publication = std::make_shared<connectivity_detail::GraphStorage>();
     std::unique_lock lock(mutex_);
-    nodes_.clear();
-    portals_.clear();
-    indices_.clear();
-    outgoing_.clear();
+    publication->costMode = storage_->costMode;
+    storage_ = std::move(publication);
     ++generation_;
 }
 
@@ -147,19 +152,19 @@ NavigationRoute NavigationConnectivityGraph::route(Vec3 start, Vec3 goal) const 
     if (!start.finite() || !goal.finite())
         return {};
     std::shared_lock lock(mutex_);
-    std::size_t startIndex = nodes_.size();
-    std::size_t goalIndex = nodes_.size();
-    for (std::size_t index = 0; index < nodes_.size(); ++index) {
-        if (nodes_[index].bounds.contains(start)
-            && (startIndex == nodes_.size()
-                || nodeMeasure(nodes_[index]) < nodeMeasure(nodes_[startIndex])))
+    std::size_t startIndex = storage_->nodes.size();
+    std::size_t goalIndex = storage_->nodes.size();
+    for (std::size_t index = 0; index < storage_->nodes.size(); ++index) {
+        if (storage_->nodes[index].bounds.contains(start)
+            && (startIndex == storage_->nodes.size()
+                || nodeMeasure(storage_->nodes[index]) < nodeMeasure(storage_->nodes[startIndex])))
             startIndex = index;
-        if (nodes_[index].bounds.contains(goal)
-            && (goalIndex == nodes_.size()
-                || nodeMeasure(nodes_[index]) < nodeMeasure(nodes_[goalIndex])))
+        if (storage_->nodes[index].bounds.contains(goal)
+            && (goalIndex == storage_->nodes.size()
+                || nodeMeasure(storage_->nodes[index]) < nodeMeasure(storage_->nodes[goalIndex])))
             goalIndex = index;
     }
-    if (startIndex == nodes_.size() || goalIndex == nodes_.size())
+    if (startIndex == storage_->nodes.size() || goalIndex == storage_->nodes.size())
         return {};
     return routeByIndex(startIndex, goalIndex);
 }
@@ -167,9 +172,9 @@ NavigationRoute NavigationConnectivityGraph::route(Vec3 start, Vec3 goal) const 
 NavigationRoute NavigationConnectivityGraph::route(NavigationTopologyNodeId start,
                                                    NavigationTopologyNodeId goal) const {
     std::shared_lock lock(mutex_);
-    const auto startIndex = indices_.find(start);
-    const auto goalIndex = indices_.find(goal);
-    if (startIndex == indices_.end() || goalIndex == indices_.end())
+    const auto startIndex = storage_->indices.find(start);
+    const auto goalIndex = storage_->indices.find(goal);
+    if (startIndex == storage_->indices.end() || goalIndex == storage_->indices.end())
         return {};
     return routeByIndex(startIndex->second, goalIndex->second);
 }
@@ -178,10 +183,10 @@ NavigationRoute NavigationConnectivityGraph::routeByIndex(std::size_t start,
                                                           std::size_t goal) const {
     NavigationRoute result;
     result.topologyGeneration = generation_;
-    if (start >= nodes_.size() || goal >= nodes_.size())
+    if (start >= storage_->nodes.size() || goal >= storage_->nodes.size())
         return result;
     if (start == goal) {
-        result.nodes.push_back(nodes_[start].id);
+        result.nodes.push_back(storage_->nodes[start].id);
         return result;
     }
 
@@ -195,9 +200,9 @@ NavigationRoute NavigationConnectivityGraph::routeByIndex(std::size_t start,
         }
     };
     std::priority_queue<Entry, std::vector<Entry>, Greater> pending;
-    std::vector<float> costs(nodes_.size(), std::numeric_limits<float>::infinity());
-    std::vector<std::size_t> parents(nodes_.size(), nodes_.size());
-    std::vector<std::size_t> parentPortals(nodes_.size(), portals_.size());
+    std::vector<float> costs(storage_->nodes.size(), std::numeric_limits<float>::infinity());
+    std::vector<std::size_t> parents(storage_->nodes.size(), storage_->nodes.size());
+    std::vector<std::size_t> parentPortals(storage_->nodes.size(), storage_->portals.size());
     costs[start] = 0.0F;
     pending.push({0.0F, start});
     while (!pending.empty()) {
@@ -207,11 +212,11 @@ NavigationRoute NavigationConnectivityGraph::routeByIndex(std::size_t start,
             continue;
         if (current.node == goal)
             break;
-        for (const std::size_t portalIndex : outgoing_[current.node]) {
-            const NavigationPortal& portal = portals_[portalIndex];
-            const std::size_t next = indices_.at(portal.to);
+        for (const std::size_t portalIndex : storage_->outgoing[current.node]) {
+            const NavigationPortal& portal = storage_->portals[portalIndex];
+            const std::size_t next = storage_->indices.at(portal.to);
             const float edgeCost = connectivity_detail::edgeCost(
-                nodes_[current.node], portal, nodes_[next], costMode_);
+                storage_->nodes[current.node], portal, storage_->nodes[next], storage_->costMode);
             const float candidate = current.cost + edgeCost;
             if (candidate + 1.0e-5F >= costs[next])
                 continue;
@@ -225,14 +230,15 @@ NavigationRoute NavigationConnectivityGraph::routeByIndex(std::size_t start,
         return result;
 
     for (std::size_t cursor = goal;; cursor = parents[cursor]) {
-        result.nodes.push_back(nodes_[cursor].id);
+        result.nodes.push_back(storage_->nodes[cursor].id);
         if (cursor == start)
             break;
-        if (parents[cursor] == nodes_.size() || parentPortals[cursor] == portals_.size()) {
+        if (parents[cursor] == storage_->nodes.size()
+            || parentPortals[cursor] == storage_->portals.size()) {
             result.nodes.clear();
             return result;
         }
-        result.portals.push_back(portals_[parentPortals[cursor]]);
+        result.portals.push_back(storage_->portals[parentPortals[cursor]]);
     }
     std::reverse(result.nodes.begin(), result.nodes.end());
     std::reverse(result.portals.begin(), result.portals.end());
@@ -242,12 +248,12 @@ NavigationRoute NavigationConnectivityGraph::routeByIndex(std::size_t start,
 
 std::vector<NavigationConnectivityNode> NavigationConnectivityGraph::nodes() const {
     std::shared_lock lock(mutex_);
-    return nodes_;
+    return storage_->nodes;
 }
 
 std::vector<NavigationPortal> NavigationConnectivityGraph::portals() const {
     std::shared_lock lock(mutex_);
-    return portals_;
+    return storage_->portals;
 }
 
 std::uint64_t NavigationConnectivityGraph::generation() const noexcept {
@@ -257,7 +263,7 @@ std::uint64_t NavigationConnectivityGraph::generation() const noexcept {
 
 NavigationConnectivityInfo NavigationConnectivityGraph::info() const noexcept {
     std::shared_lock lock(mutex_);
-    return {nodes_.size(), portals_.size(), generation_};
+    return {storage_->nodes.size(), storage_->portals.size(), generation_};
 }
 
 } // namespace beyond_the_stars

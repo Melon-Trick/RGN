@@ -2,15 +2,16 @@
 
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 
+#include <memory>
 #include <shared_mutex>
 #include <span>
-#include <unordered_map>
 #include <vector>
 
 namespace beyond_the_stars {
 namespace connectivity_detail {
 struct SnapshotAccess;
-}
+struct GraphStorage;
+} // namespace connectivity_detail
 
 /// Whether portal cost supplements geometry or is the complete edge objective supplied by a
 /// domain adapter. Explicit costs support cheap/custom transitions without double-counting
@@ -35,6 +36,7 @@ struct NavigationConnectivityInfo {
 /// Thread-safe immutable-on-publish graph for coarse chunk/provider routing.
 class NavigationConnectivityGraph final {
 public:
+    NavigationConnectivityGraph();
     /// Rebuilds implicit bidirectional portals between geometrically adjacent nodes.
     [[nodiscard]] bool rebuild(std::span<const NavigationConnectivityNode> nodes,
                                float maximumConnectionGap = 0.0F);
@@ -63,12 +65,8 @@ private:
     [[nodiscard]] NavigationRoute routeByIndex(std::size_t start, std::size_t goal) const;
 
     mutable std::shared_mutex mutex_;
-    std::vector<NavigationConnectivityNode> nodes_;
-    std::vector<NavigationPortal> portals_;
-    std::unordered_map<NavigationTopologyNodeId, std::size_t> indices_;
-    std::vector<std::vector<std::size_t>> outgoing_;
+    std::shared_ptr<const connectivity_detail::GraphStorage> storage_;
     std::uint64_t generation_{1};
-    ConnectivityCostMode costMode_{ConnectivityCostMode::geometric};
 };
 
 } // namespace beyond_the_stars
