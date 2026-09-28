@@ -14,6 +14,8 @@ struct ActionFrame {
     std::string failure;
     std::string message;
     bool landed{};
+    std::optional<beyond_the_stars::NavigationDrivenState> dynamics;
+    std::size_t modelSteps{};
     [[nodiscard]] std::optional<beyond_the_stars::MovementState>
     apply(const beyond_the_stars::MovementState& observed, float dt) const;
 };
@@ -25,6 +27,12 @@ public:
                   const BodyAudit& collision);
     bool plan(Vec3 start, Vec3 goal, const beyond_the_stars::QueryOptions& options);
     [[nodiscard]] ActionFrame step(Vec3 position, Vec3 velocity, Vec3 acceleration, float timeStep);
+    [[nodiscard]] ActionFrame drive(const beyond_the_stars::NavigationDrivenForecast& observed,
+                                    float dt);
+    [[nodiscard]] beyond_the_stars::NavigationDrivenSchedule drivenSchedule(
+        const beyond_the_stars::NavigationDrivenForecast& observed,
+        const beyond_the_stars::NavigationMotionScheduleSettings& settings,
+        std::vector<beyond_the_stars::TrajectoryConstraintStamp>* stamps = nullptr) const;
     [[nodiscard]] std::unique_ptr<ActionSession> snapshot() const;
     /// Finish an engaged action before stopping; retain the route for resume.
     bool braking(bool value) {
@@ -59,6 +67,7 @@ public:
     }
 
 private:
+    [[nodiscard]] beyond_the_stars::NavigationDrivenActionPredictor drivenPredictor() const;
     ActionSession(beyond_the_stars::NavigationService service, const ActionSession& source);
     beyond_the_stars::NavigationService service_;
     beyond_the_stars::NavigationAgentHandle agent_;
@@ -68,6 +77,7 @@ private:
     beyond_the_stars::PathResult route_;
     std::optional<beyond_the_stars::MotionPlan> plan_;
     std::optional<ActionTrajectory> trajectory_;
+    std::shared_ptr<const std::vector<std::shared_ptr<const ActionTrajectory>>> drivenTrajectories_;
     std::optional<beyond_the_stars::NavigationPendingAction> pending_;
     std::vector<std::vector<Vec3>> guides_;
     Vec3 approachFrom_{};

@@ -1,24 +1,26 @@
+#include <beyond_the_stars/engine/session/navigation_service.h>
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <beyond_the_stars/planning/core/navigation_domain_transition.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_options.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 #include <bts_editor/action_session.h>
 #include <bts_editor/actor_body.h>
 
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/motion/actions/navigation_action_system.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/navigation/foundation/navigation_action.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/ground/ground_navigation_provider.h"
-#include "beyond_the_stars/planning/core/navigation_domain_route.h"
-#include "beyond_the_stars/planning/core/navigation_domain_transition.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/query_options.h"
 #include "bts_editor/action_trajectory.h"
 #include "bts_editor/body_audit.h"
 #include "bts_editor/document.h"
@@ -141,6 +143,7 @@ bool ActionSession::plan(Vec3 start, Vec3 goal, const QueryOptions& options) {
     failure_.clear();
     message_.clear();
     trajectory_.reset();
+    drivenTrajectories_.reset();
     pending_.reset();
     guides_.clear();
     NavigationServiceRequestSettings settings;
@@ -168,6 +171,8 @@ bool ActionSession::plan(Vec3 start, Vec3 goal, const QueryOptions& options) {
         failure_ = "action_plan_invalid";
         return false;
     }
+    auto physical = std::make_shared<std::vector<std::shared_ptr<const ActionTrajectory>>>(
+        plan_->segmentCount());
     std::size_t samples = 0;
     for (std::size_t i = 0; i < plan_->segmentCount(); ++i) {
         const auto* action = plan_->departure(i);
@@ -194,7 +199,9 @@ bool ActionSession::plan(Vec3 start, Vec3 goal, const QueryOptions& options) {
             return false;
         }
         guides_.push_back(trajectory->samples());
+        (*physical)[i] = std::make_shared<const ActionTrajectory>(std::move(*trajectory));
     }
+    drivenTrajectories_ = std::move(physical);
     return true;
 }
 ActionFrame ActionSession::step(Vec3 position, Vec3 velocity, Vec3 acceleration, float timeStep) {

@@ -1,6 +1,7 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
@@ -50,6 +51,8 @@ ActorState::reservationSchedule(const ActorDefinition& definition,
             result.points = {{position, settings.startSeconds}, {position, end}};
             return result;
         }
+        if (actions && model)
+            return actions->drivenSchedule(drivenForecast(definition), settings, stamps).schedule;
         if (actions)
             return actions->schedule(observedMovement(), settings, diagnostic, stamps);
         if (model) {
@@ -97,7 +100,9 @@ bool Runner::recoverReservations(const Document& document, std::size_t trigger, 
     auto config = document.reservationRecovery;
     config.step(timeStep).brake(braking);
     std::vector<double> arrivals;
+    bool preparedTrajectories{};
     const auto forecast = [&]() {
+        preparedTrajectories = false;
         NavigationReservationRecovery failure;
         if (!config.valid() || indices.size() > config.maximumAgents)
             return failure;
@@ -135,10 +140,12 @@ bool Runner::recoverReservations(const Document& document, std::size_t trigger, 
                              std::move(schedule),
                              actor.reservationCanWait(document.actors[index])});
         }
+        preparedTrajectories = true;
         return publishMotionReservations(*reservations_, std::move(group), config);
     };
     auto recovered = forecast();
-    if (recovered.status == PathStatus::noPath && document.reservationBrakeOnConflict && !braking) {
+    if (preparedTrajectories && recovered.status == PathStatus::noPath
+        && document.reservationBrakeOnConflict && !braking) {
         config.brake();
         recovered = forecast();
     }
@@ -149,7 +156,11 @@ bool Runner::recoverReservations(const Document& document, std::size_t trigger, 
         const auto failed =
             recovered.failedAgent < indices.size() ? indices[recovered.failedAgent] : trigger;
         actors_[failed].reservationResult = recovered.conflict;
-        return failReservation(failed, "reservation_recovery_failed", "Recalage du groupe refuse");
+        return failReservation(failed,
+                               preparedTrajectories ? "reservation_recovery_failed"
+                                                    : "reservation_preview_failed",
+                               preparedTrajectories ? "Recalage du groupe refuse"
+                                                    : "Prevision du trajet physique refusee");
     }
     for (std::size_t i = 0; i < indices.size(); ++i) {
         auto& actor = actors_[indices[i]];
@@ -325,6 +336,7 @@ bool Runner::prepareReservations(const Document& document, bool continuation) {
         actor.reservedPoints.assign(wait.begin(), wait.end());
     }
     if (continuation
+        || document.reservationRecovery.algorithm == NavigationReservationAlgorithm::cbs
         || (document.reservationRecovery.delayDeparture
             && document.reservationRecovery.maximumPriorityOrders > 1)) {
         const auto first = std::ranges::find_if(

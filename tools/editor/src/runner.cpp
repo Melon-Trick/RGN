@@ -1,11 +1,17 @@
 #include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <beyond_the_stars/world/volume/volume_build_settings.h>
 #include <beyond_the_stars/world/volume/volume_builder.h>
 
 #include <algorithm>
@@ -29,12 +35,6 @@
 #include <bts_editor/runner_continuation.h>
 #include <bts_editor/timing.h>
 
-#include "beyond_the_stars/motion/avoidance/local_avoidance.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/navigation/ground/ground_navigation_provider.h"
-#include "beyond_the_stars/world/geometry/triangle_soup.h"
-#include "beyond_the_stars/world/volume/volume_build_settings.h"
 #include "bts_editor/document.h"
 
 namespace bts_editor {
@@ -205,6 +205,7 @@ bool Runner::reset(const Document& document, const RunnerContinuation* continuat
             state.acceleration = observed.movement.acceleration;
             state.dynamics.motion.state.transform.forward = observed.movement.forward;
             state.dynamics.motion.state.transform.up = observed.movement.up;
+            state.physicalSupport = observed.movement.support;
             if (observed.dynamics)
                 state.dynamics = *observed.dynamics;
             state.targets = observed.targets;
@@ -341,12 +342,15 @@ bool Runner::stepFrame(const Document& document) {
             ActionFrame frame;
             if (actor.reservation && seconds < actor.actionReservationStart) {
                 frame = actor.actions->wait(observation);
+            } else if (actor.model) {
+                frame = actor.actions->drive(actor.drivenForecast(definition), timeStep);
             } else {
                 frame = actor.actions->step(
                     actor.position, actor.velocity, actor.acceleration, timeStep);
             }
             if (actor.reservation) {
-                actor.actionState = frame.apply(observation, timeStep);
+                actor.actionState = frame.dynamics ? std::optional{frame.dynamics->movementState()}
+                                                   : frame.apply(observation, timeStep);
                 if (!actor.actionState)
                     return failReservation(index, "action_step_invalid", "Pas d'action invalide");
                 actor.reservationResult = reservations_->checkStep(
@@ -359,6 +363,11 @@ bool Runner::stepFrame(const Document& document) {
                 if (actor.reservationResult.status != ReservationStatus::success)
                     return failReservation(
                         index, "action_reservation_deviation", "Action hors reservation");
+            }
+            if (frame.dynamics) {
+                actor.proposedDynamics = DynamicsFrame{
+                    frame.dynamics->motion, frame.dynamics->control, frame.modelSteps};
+                actor.actionState = frame.dynamics->movementState();
             }
             command = frame.movement;
             actor.actionPosition = frame.position;
@@ -528,13 +537,15 @@ bool Runner::stepFrame(const Document& document) {
         if (!actor.runnable)
             continue;
         const auto previousVelocity = actor.velocity;
-        if (actor.actionState) {
-            actor.position = actor.actionState->position;
-            actor.velocity = actor.actionState->velocity;
-        } else if (actor.proposedDynamics) {
+        if (actor.actionState)
+            actor.physicalSupport = actor.actionState->support;
+        if (actor.proposedDynamics) {
             actor.dynamics = *actor.proposedDynamics;
             actor.position = actor.dynamics.motion.state.transform.translation;
             actor.velocity = actor.dynamics.motion.state.linearVelocity;
+        } else if (actor.actionState) {
+            actor.position = actor.actionState->position;
+            actor.velocity = actor.actionState->velocity;
         } else if (actor.actionPosition) {
             actor.velocity = (*actor.actionPosition - actor.position) / timeStep;
             actor.position = *actor.actionPosition;

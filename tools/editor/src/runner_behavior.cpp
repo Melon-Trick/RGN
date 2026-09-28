@@ -1,3 +1,4 @@
+#include <beyond_the_stars/motion/avoidance/avoidance_settings.h>
 #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
@@ -21,7 +22,6 @@
 #include <bts_editor/runner.h>
 #include <bts_editor/timing.h>
 
-#include "beyond_the_stars/motion/avoidance/avoidance_settings.h"
 #include "bts_editor/action_session.h"
 #include "bts_editor/motion_preview.h"
 
@@ -143,7 +143,7 @@ bool Runner::planLeg(ActorState& state,
             return false;
         }
     }
-    if (definition.dynamics.kind != DynamicsKind::kinematic
+    if (definition.dynamics.kind != DynamicsKind::kinematic && !definition.dynamics.actionMotion
         && (state.actions || !state.route.path.discontinuities.empty())) {
         state.runnable = false;
         state.planningFailure = "dynamics_action_unsupported";

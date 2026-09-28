@@ -1,4 +1,12 @@
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/motion/control/navigation_reserved_traffic.h>
+#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
+#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_query_policy.h>
+#include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
@@ -17,14 +25,6 @@
 #include <bts_editor/runner.h>
 #include <bts_editor/timing.h>
 
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_execution.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/planning/core/navigation_query_policy.h"
-#include "beyond_the_stars/planning/core/query_options.h"
 #include "bts_editor/document.h"
 
 namespace bts_editor {
@@ -87,6 +87,7 @@ bool Runner::reconsiderReservedTraffic(const Document& document, bool asynchrono
             capture->acceleration = actor.acceleration;
             capture->model = actor.model;
             capture->dynamics = actor.dynamics;
+            capture->physicalSupport = actor.physicalSupport;
             capture->reservation = actor.reservation;
             capture->runnable = actor.runnable;
             capture->arrived = actor.arrived;

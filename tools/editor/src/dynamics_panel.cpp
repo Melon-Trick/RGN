@@ -57,6 +57,11 @@ void drawActorDynamics(Application& app, ActorDefinition& actor) {
         changed = true;
     }
     if (config.kind != DynamicsKind::kinematic) {
+        changed |=
+            ImGui::Checkbox("Courbes d actions, reception inelastique", &config.actionMotion);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Trajectoires natives pendant les franchissements, orientation tenue "
+                              "et arret a reception.");
         if (config.kind == DynamicsKind::registered) {
             std::array<char, 256> name{};
             std::strncpy(name.data(), config.modelName.c_str(), name.size() - 1);

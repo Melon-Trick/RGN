@@ -17,6 +17,8 @@ struct ActorDynamics {
     beyond_the_stars::NavigationMotionDriverSettings driver;
     DynamicsKind kind{DynamicsKind::kinematic};
     std::string modelName;
+    /// Explicit Studio rail/arc executor with fixed orientation and inelastic landing.
+    bool actionMotion{};
     beyond_the_stars::GroundVehicleMotionSettings vehicle;
     beyond_the_stars::SixDofMotionSettings sixDof;
     beyond_the_stars::NavigationMotionEnvironment environment;

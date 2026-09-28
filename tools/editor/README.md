@@ -37,9 +37,14 @@ Chronologie → **Réservations temporelles** active séparément les horaires d
 contrôleur, les attentes et l’arrêt complet. Réglages, rapports et calque
 **Réservations** suivent le même runner GUI/headless ; la chronologie conserve
 les horaires des anciens trajets. Les modèles dynamiques utilisent la même
-prévision et les mêmes actuateurs à l’exécution ; leur combinaison avec des actions
-reste refusée. Les routes cinématiques peuvent composer marche, saut, chute,
+prévision et les mêmes actuateurs à l’exécution. Le modèle peut activer l’exécuteur
+explicite **Courbes d’actions, réception inélastique** ; il conserve la pose et
+impose un arrêt à la réception. Un trajet physiquement non suivi reste refusé.
+Les routes cinématiques peuvent composer marche, saut, chute,
 échelle et escalade avec le même exécuteur hôte à la prévision et à l'exécution.
+**Coordination → CBS — départs physiques** coordonne les départs des trajectoires
+préparées. Ses quotas et son mode sont persistés et exportés ; les priorités
+restent disponibles. [Configuration et portée](../../docs/physical_cbs.md).
 **Recaler le groupe** active la reprise d'un horaire absent
 ou d'une observation hors marge ; **Reprendre / recaler** la demande au prochain
 pas, en conservant vitesse et accélération. Le résultat est atomique pour le

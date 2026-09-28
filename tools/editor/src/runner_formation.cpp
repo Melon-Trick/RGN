@@ -1,6 +1,8 @@
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_formation.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <chrono>
@@ -14,8 +16,6 @@
 #include <bts_editor/runner.h>
 #include <bts_editor/timing.h>
 
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "bts_editor/actor_dynamics.h"
 #include "bts_editor/behavior.h"
 #include "bts_editor/document.h"
@@ -106,6 +106,7 @@ bool Runner::prepareFormation(const Document& document) {
         candidate.velocity = live.velocity;
         candidate.acceleration = live.acceleration;
         candidate.dynamics = live.dynamics;
+        candidate.physicalSupport = live.physicalSupport;
         candidate.model = live.model;
         candidate.groundProvider = live.groundProvider;
         candidate.targets = {slot.position};

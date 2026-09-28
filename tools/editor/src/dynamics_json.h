@@ -10,6 +10,7 @@ namespace bts_editor {
 inline void to_json(nlohmann::json& j, const ActorDynamics& value) {
     j = {{"kind", static_cast<int>(value.kind)},
          {"modelName", value.modelName},
+         {"actionMotion", value.actionMotion},
          {"forward", jsonValue(value.forward)},
          {"up", jsonValue(value.up)},
          {"horizon", value.driver.horizon},
@@ -30,6 +31,7 @@ inline void from_json(const nlohmann::json& j, ActorDynamics& value) {
     ActorDynamics result;
     result.kind = static_cast<DynamicsKind>(j.value("kind", 0));
     result.modelName = j.value("modelName", std::string{});
+    result.actionMotion = j.value("actionMotion", false);
     result.driver.horizon = j.value("horizon", result.driver.horizon);
     result.driver.predictionSteps = j.value("predictionSteps", result.driver.predictionSteps);
     result.driver.sweeps = j.value("sweeps", result.driver.sweeps);

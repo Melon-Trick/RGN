@@ -20,7 +20,8 @@ using namespace beyond_the_stars;
 ActionSession::ActionSession(NavigationService service, const ActionSession& source)
     : service_(std::move(service)), agent_(source.agent_), actor_(source.actor_),
       limits_(source.limits_), collision_(source.collision_), route_(source.route_),
-      plan_(source.plan_), trajectory_(source.trajectory_), pending_(source.pending_),
+      plan_(source.plan_), trajectory_(source.trajectory_),
+      drivenTrajectories_(source.drivenTrajectories_), pending_(source.pending_),
       guides_(source.guides_), approachFrom_(source.approachFrom_), elapsed_(source.elapsed_),
       approachDuration_(source.approachDuration_), trajectoryElapsed_(source.trajectoryElapsed_),
       completed_(source.completed_), completedActions_(source.completedActions_),

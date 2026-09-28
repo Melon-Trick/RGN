@@ -17,7 +17,8 @@
 
 #include "dynamics_json.h"
 #include "formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
-#include "settings_json.h"  // IWYU pragma: keep -- ADL query policy codec.
+#include "reservation_cbs_json.h"
+#include "settings_json.h" // IWYU pragma: keep -- ADL query policy codec.
 
 namespace bts_editor {
 const char* verdictName(RunVerdict verdict) {
@@ -168,6 +169,7 @@ void saveRunReport(const Document& document,
         {"recovery_seconds", runner.reservationRecoverySeconds},
         {"recovery_braking", runner.reservationRecoveryBraking},
         {"agents", nlohmann::json::array()}};
+    data["reservations"].update(reservationCbsJson(document.reservationRecovery));
     for (std::size_t i = 0; i < runner.actors().size(); ++i) {
         const auto& actor = runner.actors()[i];
         if (!actor.reservation)

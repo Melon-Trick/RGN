@@ -1,3 +1,5 @@
+#include <beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h>
+
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -130,6 +132,16 @@ void drawRunnerControls(Application& app) {
         changed |= ImGui::Checkbox("Recalage en freinage", &document.reservationRecovery.braking);
         changed |= ImGui::Checkbox("Decaler les departs apres arret",
                                    &document.reservationRecovery.delayDeparture);
+        int algorithm = document.reservationRecovery.algorithm
+                                == beyond_the_stars::NavigationReservationAlgorithm::cbs
+                            ? 1
+                            : 0;
+        if (ImGui::Combo("Coordination", &algorithm, "Priorites\0CBS - departs physiques\0")) {
+            document.reservationRecovery.strategy(
+                algorithm == 1 ? beyond_the_stars::NavigationReservationAlgorithm::cbs
+                               : beyond_the_stars::NavigationReservationAlgorithm::priority);
+            changed = true;
+        }
         if (ImGui::Button("Reprendre / recaler"))
             app.runner.requestReservationRecovery();
         ImGui::SameLine();
@@ -149,11 +161,15 @@ void drawRunnerControls(Application& app) {
         const struct {
             const char* label;
             std::size_t* value;
-        } limits[]{{"Pas de prevision max", &document.reservationRecovery.maximumSteps},
-                   {"Attente max (pas)", &document.reservationDelaySteps},
-                   {"Ordres de priorite max", &document.reservationRecovery.maximumPriorityOrders},
-                   {"Agents reserves max", &document.reservationRecovery.maximumAgents},
-                   {"Points reserves max", &document.reservationRecovery.maximumPoints}};
+        } limits[]{
+            {"Pas de prevision max", &document.reservationRecovery.maximumSteps},
+            {"Attente max (pas)", &document.reservationDelaySteps},
+            {"Ordres de priorite max", &document.reservationRecovery.maximumPriorityOrders},
+            {"Agents reserves max", &document.reservationRecovery.maximumAgents},
+            {"Points reserves max", &document.reservationRecovery.maximumPoints},
+            {"Noeuds CBS max", &document.reservationRecovery.cbsSettings.maximumNodes},
+            {"Comparaisons CBS max", &document.reservationRecovery.cbsSettings.maximumExpansions},
+            {"Memoire CBS max (octets)", &document.reservationRecovery.cbsSettings.maximumBytes}};
         for (const auto& limit : limits) {
             auto value = static_cast<std::uint64_t>(*limit.value);
             if (ImGui::InputScalar(limit.label, ImGuiDataType_U64, &value)

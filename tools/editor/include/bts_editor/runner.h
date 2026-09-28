@@ -44,6 +44,8 @@ struct ActorState {
     std::optional<beyond_the_stars::MovementState> actionState;
     std::optional<beyond_the_stars::MotionPlan> actionSupport;
     bool landed{};
+    beyond_the_stars::NavigationSupportState physicalSupport{
+        beyond_the_stars::NavigationSupportState::unknown};
     std::shared_ptr<const beyond_the_stars::INavigationMotionModel> model;
     DynamicsFrame dynamics;
     std::optional<DynamicsFrame> proposedDynamics;
@@ -76,6 +78,7 @@ struct ActorState {
         if (model || reservation) {
             state.forward = dynamics.motion.state.transform.forward;
             state.up = dynamics.motion.state.transform.up;
+            state.support = physicalSupport;
         }
         return state;
     }
@@ -89,6 +92,7 @@ struct ActorState {
         result.observed.motion = dynamics.motion;
         result.observed.control = dynamics.control;
         result.observed.observedAcceleration = acceleration;
+        result.observed.support = physicalSupport;
         return result;
     }
 };

@@ -373,6 +373,7 @@ void rejectActions(const std::filesystem::path& source) {
 void persistence(const std::filesystem::path& source, const std::filesystem::path& output) {
     auto document = scene(source, DynamicsKind::sixDof);
     auto& c = document.actors[0].dynamics;
+    c.actionMotion = true;
     c.sixDof.mass = 37;
     c.sixDof.inertia = {3, 4, 5};
     c.sixDof.maximumControlTorque = {11, 12, 13};
