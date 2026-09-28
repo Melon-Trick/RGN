@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 from pathlib import Path
 
 import matplotlib
@@ -14,7 +15,15 @@ import numpy as np
 
 
 def render(source: Path, output: Path) -> None:
-    data = np.genfromtxt(source, delimiter=",", names=True)
+    with source.open(encoding="utf-8", newline="") as stream:
+        reader = csv.DictReader(stream)
+        fields = reader.fieldnames
+        if not fields or not {"node", "next"}.issubset(fields):
+            raise ValueError("native field must declare node and next identifiers")
+        # Stable geometry IDs use all 64 bits; float64 would silently merge distinct nodes.
+        dtype = [(name, np.uint64 if name in {"node", "next"} else np.float64)
+                 for name in fields]
+        data = np.array([tuple(row[name] for name in fields) for row in reader], dtype=dtype)
     live = data[data["reachable"] == 1]
     if not len(live):
         raise ValueError("native field has no reachable nodes")
@@ -49,11 +58,11 @@ def render(source: Path, output: Path) -> None:
     view.view_init(elev=45, azim=-65)
     view.zaxis.set_major_locator(MaxNLocator(2))
     fig.suptitle(f"Flow field natif · {source.stem.removeprefix('incremental-')}", fontsize=20, weight="bold")
-    fig.text(.07, .91, f"{len(data):,} régions · {len(live):,} accessibles · {len(route)-1} passages sur le trajet illustré".replace(",", " "), fontsize=11)
+    fig.text(.07, .91, f"{len(data):,} cellules · {len(live):,} accessibles · {len(route)-1} passages sur le trajet illustré".replace(",", " "), fontsize=11)
     fig.legend(handles=[
-        Line2D([], [], color="#ed852b", lw=3, label="Orange : succession des régions du trajet"),
+        Line2D([], [], color="#ed852b", lw=3, label="Orange : cellules successives du graphe"),
         Line2D([], [], marker=">", color="#222b39", lw=0, label="Flèches : direction vers le prochain passage"),
-        Line2D([], [], marker="o", color="#c5ccd4", lw=0, label="Gris : régions sans accès à cet objectif"),
+        Line2D([], [], marker="o", color="#c5ccd4", lw=0, label="Gris : cellules sans accès à cet objectif"),
     ], loc="lower center", ncol=1, frameon=False)
     fig.subplots_adjust(left=.065, right=.95, bottom=.28, top=.84, wspace=.15)
     scale = fig.add_axes((.35, .19, .3, .018))

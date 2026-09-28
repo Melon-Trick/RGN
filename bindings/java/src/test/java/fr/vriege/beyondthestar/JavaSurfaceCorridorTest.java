@@ -17,9 +17,8 @@ import java.util.List;
 final class JavaSurfaceCorridorTest {
     private JavaSurfaceCorridorTest() {}
 
-    static void run() {
-        sharedQueryBudget();
-        var geometry = new TriangleMesh(new float[] {
+    static TriangleMesh foldedGeometry() {
+        return new TriangleMesh(new float[] {
             0, 0, 0, 2, 0, 0, 2, 2, 0,
             0, 0, 0, 2, 2, 0, 0, 2, 0,
             0, 2, 0, 2, 2, 0, 2, 2, 2,
@@ -27,6 +26,11 @@ final class JavaSurfaceCorridorTest {
             0, 2, 2, 2, 2, 2, 2, 0, 2,
             0, 2, 2, 2, 0, 2, 0, 0, 2
         });
+    }
+
+    static void run() {
+        sharedQueryBudget();
+        var geometry = foldedGeometry();
         NavigationCorridor retained = null;
         try {
             float[] captured;

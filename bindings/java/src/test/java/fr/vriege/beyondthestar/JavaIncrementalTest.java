@@ -3,7 +3,9 @@ package fr.vriege.beyondthestar;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
+import fr.vriege.beyondthestar.navigation.engine.SurfaceNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
@@ -127,8 +129,33 @@ final class JavaIncrementalTest {
         }
     }
 
+    private static void surfaceRoutes(BeyondTheStars sdk, IncrementalAlgorithm algorithm) {
+        var query = PathQuery.between(
+                new Vec3(.5F, .5F, 0), new Vec3(1.5F, .5F, 2), c -> c.algorithm(SearchAlgorithm.DIJKSTRA));
+        for (boolean flow : new boolean[] {false, true}) {
+            try (var engine = sdk.createNavigationEngine();
+                    var retained = sdk.domainRoutes(c -> c.fineGraph(true).algorithm(algorithm), flow)) {
+                engine.buildSurface(JavaSurfaceCorridorTest.foldedGeometry(), SurfaceNavigationConfig.defaults());
+                try (var agent = engine.agent(c ->
+                        c.domains(List.of(NavigationDomains.SURFACE)).radius(0).incremental(retained))) {
+                    agent.navigate(query);
+                    check(retained.providerInfo(0).nodeCount() == 6, "Java Engine consumes Surface fine graph");
+                    try (var path = agent.route();
+                            var corridor = path.corridor(0)) {
+                        check(
+                                path.pointCount() >= 5 && corridor.info().domain() == NavigationDomains.SURFACE,
+                                "Surface retained route keeps its folded corridor through ABI");
+                    }
+                    agent.navigate(query);
+                    check(retained.providerInfo(0).expandedNodes() == 0, "Java Surface destination costs reused");
+                }
+            }
+        }
+    }
+
     private static void run(IncrementalAlgorithm algorithm) {
         var sdk = BeyondTheStars.loadDefault();
+        surfaceRoutes(sdk, algorithm);
         fineRoutes(sdk, algorithm);
         internalRoutes(sdk, algorithm);
         if (JavaBindingTestSuite.groundAvailable(sdk)) groundRoutes(sdk, algorithm);
