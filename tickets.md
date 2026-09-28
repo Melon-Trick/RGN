@@ -14,6 +14,13 @@ plus les régressions éditeur Windows/Linux ; [preuves](test/benchmarks/reports
 
 ## Suite prioritaire
 
+Lot ABI 1.115 : modèles/actions composés, départs physiques CBS et horaires de
+formation synchronisés livrés. 30/30 contrats ciblés, Java/publication, parité
+GUI/headless et cinq comparatifs historiques passent ; le corpus complet avait
+246/247 avant correction du seul garde de format. Les virages continus, les
+alternatives CBS, les actions interrompues, les foules et le GPU restent actifs.
+[Preuves et limites](test/benchmarks/reports/physical-coordination-20260928/README.md).
+
 Priorité réaffirmée le 23 septembre : terminer les intégrations **PLAN-001** de
 bout en bout. Le découpage steering/lissage/recherche est livré ; les extractions
 ARCH-001 restantes accompagnent les implémentations concernées sans repousser
@@ -60,7 +67,7 @@ ne résout pas rétroactivement ses écarts ni la dette d'horloge REG-002.
 
 | Ticket | Type | Statut | Acquis | Prochaine action / limite | Preuve |
 | --- | --- | --- | --- | --- | --- |
-| [ARCH-001](debt.md#arch-001) | architecture | Partiel | Coordination, LPA*/D* Lite/flow fields, CBS et cibles de formation autonomes C++/C/Java ; congestion raccordée aux requêtes Engine ; suivi SDK `noLocomotion` et recalcul après déviation ; 513 fonctions et 46 configurations contrôlées | Prévision, suivi, recalage et freinage réservé cinématique Engine/Studio raccordés ; départs différés et replans géométriques atomiques Engine raccordés ; modèles Engine/Studio raccordés ; compléter actions réservées et consommateurs des autres services ; capacités/chemins fins CBS encore ouverts | [CBS](docs/multi_agent_planning.md), [preuves](test/benchmarks/reports/mapf-20260922/README.md) |
+| [ARCH-001](debt.md#arch-001) | architecture | Partiel | Coordination, LPA*/D* Lite/flow fields, CBS et cibles de formation autonomes C++/C/Java ; congestion raccordée aux requêtes Engine ; suivi SDK `noLocomotion` et recalcul après déviation ; 523 fonctions et 48 configurations contrôlées | Prévision, suivi, recalage et freinage réservé cinématique Engine/Studio raccordés ; départs différés et replans géométriques atomiques Engine raccordés ; modèles Engine/Studio raccordés ; compléter actions réservées et consommateurs des autres services ; capacités/chemins fins CBS encore ouverts | [CBS](docs/multi_agent_planning.md), [preuves](test/benchmarks/reports/mapf-20260922/README.md) |
 | [EDIT-001](debt.md#edit-001) | fonctionnalité | Partiel | 24/24 cartes et 24 variantes Windows/Linux ; vol par agent ; Chronologie et runner partagés ; saut hors portée corrigé, Windows 135/135 | Reprise Linux du saut ; décollage/atterrissage automatique ; coût des maillages détaillés, grands imports, physique/contact, confort global, alternatives, streaming/hiérarchie et macOS | [Saut](test/benchmarks/reports/jump-range-20260916/README.md), [fluidité](test/benchmarks/reports/map-fluidity-20260915/README.md), [Vol](test/benchmarks/reports/agent-flight-20260915/README.md) |
 | [STREAM-001](debt.md#stream-001) | bug | Partiel | 88 tests fonctionnels ; campagne globale du 14 septembre acceptée ; 1 536 comparaisons ; endpoints exacts préservés | Endpoints exacts corrigés ; audit strict refusé sur 2 110 points : plages de jonction et arrondis à examiner ; six extras, 49 écarts d’actions et campagne temporelle encore ouverts | [Audit et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md), [estimations](test/benchmarks/reports/ground-estimates-20260914/README.md) |
 | [LINT-002](debt.md#lint-002) | qualité | Ouvert | 254/270 unités passent ; 21 diagnostics sur 16 unités restent | Traiter les diagnostics, conserver les contrats des fixtures et refaire le scan global | [Dernier état](test/benchmarks/reports/morton-lut/README.md) |

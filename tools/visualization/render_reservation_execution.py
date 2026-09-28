@@ -11,6 +11,63 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
+def render_group(rows, output, environment):
+    """Render measured multi-agent playback, keeping each route direction separate."""
+    directions = sorted({row["direction"] for row in rows})
+    colors = ("#00879a", "#ce811e", "#7950a5", "#4265ad")
+    background, ink = "#f4f7fa", "#203246"
+    fig, axes = plt.subplots(2, len(directions), squeeze=False,
+                             figsize=(7 * len(directions), 10), facecolor=background)
+    fig.subplots_adjust(top=.81, bottom=.14, hspace=.32, wspace=.25)
+    all_points = np.array([[float(row[key]) for key in ("x", "y")] for row in rows])
+    lower, upper = all_points.min(axis=0), all_points.max(axis=0)
+    margin = np.maximum((upper - lower) * .12, .5)
+    duration = max(float(row["seconds"]) for row in rows)
+    maximum_speed = max(float(row["maximum_speed"]) for row in rows)
+    for column, direction in enumerate(directions):
+        selected = [row for row in rows if row["direction"] == direction]
+        agents = sorted({row["agent"] for row in selected}, key=int)
+        spatial, speed_plot = axes[:, column]
+        for index, agent in enumerate(agents):
+            samples = [row for row in selected if row["agent"] == agent]
+            times = np.array([float(row["seconds"]) for row in samples])
+            points = np.array([[float(row[key]) for key in ("x", "y", "z")]
+                               for row in samples])
+            speeds = np.array([float(row["speed"]) for row in samples])
+            limits = np.array([float(row["maximum_speed"]) for row in samples])
+            if (len(times) < 2 or not np.all(np.diff(times) > 0)
+                    or not all(np.isfinite(value).all() for value in (times, points, speeds, limits))):
+                raise ValueError("Invalid native group playback samples")
+            if np.ptp(points[:, 2]) > 1.e-5:
+                raise ValueError("This top-down evidence view requires a planar playback")
+            color = colors[index % len(colors)]
+            spatial.plot(points[:, 0], points[:, 1], color=color, lw=2,
+                         label=f"Agent {agent} · trajet exécuté")
+            spatial.scatter(*points[0, :2], color=color, marker="o", s=40)
+            spatial.scatter(*points[-1, :2], color=color, marker="*", s=130)
+            speed_plot.plot(times, speeds, color=color, lw=2)
+            speed_plot.plot(times, limits, color=color, ls="--", lw=1, alpha=.65)
+        spatial.set_title("Aller" if direction == "forward" else
+                          "Retour" if direction == "reverse" else direction, fontsize=17)
+        spatial.set(xlabel="X (m)", ylabel="Y (m)",
+                    xlim=(lower[0] - margin[0], upper[0] + margin[0]),
+                    ylim=(lower[1] - margin[1], upper[1] + margin[1]))
+        spatial.set_aspect("equal", adjustable="box")
+        speed_plot.set(xlabel="Temps simulé (s)", ylabel="Vitesse observée (m/s)",
+                       xlim=(0, duration * 1.02), ylim=(0, maximum_speed * 1.08))
+        for axis in (spatial, speed_plot):
+            axis.grid(alpha=.2)
+    fig.text(.08, .94, "CBS · réservations exécutées", color=ink, fontsize=25, weight="bold")
+    fig.text(.08, .89, environment, color=ink, fontsize=12)
+    fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="upper left",
+               bbox_to_anchor=(.075, .875), frameon=False, ncol=4, fontsize=11)
+    fig.text(.08, .06, "● Premier échantillon   ★ Arrivée   — Vitesse observée   – – Limite de l’agent",
+             color=ink, fontsize=12)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output, dpi=150, facecolor=background)
+    plt.close(fig)
+
+
 def render_playback(rows, output, environment):
     """Compare captured native positions, including externally predicted action ticks."""
     data = {key: np.array([float(row[key]) for row in rows]) for key in rows[0]}
@@ -46,6 +103,9 @@ def render(source, output, environment):
         rows = list(csv.DictReader(stream))
     if not rows:
         raise ValueError("Missing native execution samples")
+    if "agent" in rows[0] and "direction" in rows[0]:
+        render_group(rows, output, environment)
+        return
     if "observed_x" in rows[0]:
         render_playback(rows, output, environment)
         return

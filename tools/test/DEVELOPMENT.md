@@ -6,6 +6,7 @@ Depuis la racine, avec Python et JDK 25, réutiliser un arbre CMake déjà confi
 python tools/test/development.py --scope actions
 python tools/test/development.py --scope bindings
 python tools/test/development.py --scope formations
+python tools/test/development.py --scope coordination
 python tools/test/development.py --scope full
 ```
 
@@ -20,6 +21,13 @@ leurs contrats de configuration. Le cas historique `formation-navigation`
 (environ deux minutes sur Windows ARM64) reste dans `full`, avec les corpus et
 les replays Studio ; il n'est pas réexécuté à chaque correction de transport.
 Ce profil court ne suffit pas à clôturer un changement de navigation.
+
+`coordination` regroupe les contrats physiques Engine, les actions avec modèles,
+les réservations, CBS, les formations mobiles et leurs transports C/Java. Il
+rejoue les anciens contrats voisins et les gardes de parité sur le même build.
+Les replays Studio, les corpus externes, les grands groupes et les comparaisons
+de performance restent dans les campagnes élargies ; ce profil sert à corriger
+rapidement un contrat entre deux campagnes.
 
 `full` construit toutes les cibles, lance tout le catalogue CTest du build, les
 tests Python des outils et Java. CTest conserve les timeouts, fixtures et

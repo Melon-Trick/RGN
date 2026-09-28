@@ -1512,6 +1512,11 @@ consommateurs de coordination listés ci-dessus.
 
 ## PLAN-001 — Planification avancée et résidence du terrain
 
+28 septembre, ABI 1.115 : composition modèle/action en état complet, CBS des
+départs physiques et horaires de formations synchronisés validés. Alternatives
+géométriques CBS, virages continus, interruption/récupération des actions, foules
+et GPU restent ouverts. [Validation et limites](test/benchmarks/reports/physical-coordination-20260928/README.md).
+
 Ouvert le 21 septembre 2026 à la demande de l'utilisateur. Le scheduler
 parallélise des requêtes unitaires ; le lot autonome public C++/C/Java est livré
 le 22 septembre. Son intégration aux requêtes groupées Engine et à l'éditeur reste

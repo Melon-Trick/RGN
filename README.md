@@ -28,19 +28,23 @@ and physical link envelopes, with no terminal builder call. See
 [Traffic-aware route reconsideration](docs/traffic_routing.md) is opt-in per agent,
 with physical forecasts, gain thresholds, cooldown and matching C++/C/Java/Studio controls.
 
-The SDK also exposes [incremental coarse routes and flow fields](docs/incremental_routes.md),
+The SDK also exposes [incremental routes and flow fields](docs/incremental_routes.md),
 sharing retained LPA*/D* Lite state across destination queries and graph revisions,
-with fluent strategy selection in C++ and Java.
+with fine-domain adapters and fluent strategy selection in C++ and Java.
 The [bounded CBS service](docs/multi_agent_planning.md) jointly plans coarse
 multi-agent schedules with continuous sphere separation, waits and portal identities.
 [Formation assignment](docs/formations.md) adds bounded minimum-cost target placement,
 with six layouts, passage compression and caller-supplied route costs.
+[Physical CBS admission](docs/physical_cbs.md) coordinates departures of prepared
+trajectories in Engine and Studio. [Moving formations](docs/moving_formations.md)
+produce synchronized, terrain-checked schedules; their live group integration
+and continuous turns remain separate work.
 
 ## Shared navigation contracts
 
 C++, the stable C ABI and Java share query policies, retained results, ownership,
-extension callbacks and configuration builders. ABI 1.110 exposes 505 functions;
-the parity guard checks 46 configuration families and editor policy codecs.
+extension callbacks and configuration builders. ABI 1.115 exposes 523 functions;
+the parity guard checks 48 configuration families and editor policy codecs.
 
 Volume and Surface share an optional [terrain residency policy](docs/terrain_residency.md)
 with motion prediction, corridor pins and eviction weighted by rebuild cost.
@@ -51,7 +55,9 @@ published reservation, configured through the C++/Java chains.
 [Physical model forecasts and execution](docs/driven_motion.md) share the native
 controller, atomic group recovery and Studio runner. [External action proposals](docs/action_trajectories.md)
 can execute under Engine reservations; Studio also recovers composite action groups.
-Automatic action orchestration and fine-domain incremental/CBS integrations remain tracked under PLAN-001.
+Full-state action callbacks preserve model state across transitions. Physical
+interruption, alternative fine routes for CBS and crowd-scale execution remain
+tracked under PLAN-001.
 See the [contract inventory and validation limits](docs/extensibility_audit.md).
 
 Providers, planners, motion models, smoothing, avoidance, inspection and corridors

@@ -5121,3 +5121,14 @@ du candidat suivant sont refusées une à une ; chaque refus termine le job avec
 `budgetExceeded`, sans cibles partielles. Régression négative conservée, puis
 10/10 ciblés avec Python/Java/publication, minimal et trois unités clang-tidy
 passent. [Preuves](test/benchmarks/reports/formation-alternatives-20260928/README.md#refus-mémoire).
+
+
+### PLAN-001 — coordination physique, ABI 1.115
+
+Partager le callback pur d’action sur l’état complet du modèle entre exécution,
+prévision et reprise. Partager la frontière CBS et les contrôles des prévisions
+préparées ; séparer sélection de route et recherche des départs. Les formations
+séparent la largeur rigide/adaptative de la continuité temporelle ; un progrès
+commun respecte les limites de tous les membres. Ne pas annoncer la continuité
+des virages à partir des horaires avec arrêt aux nœuds. Les contrats et limites
+sont retenus dans les [preuves](test/benchmarks/reports/physical-coordination-20260928/README.md).

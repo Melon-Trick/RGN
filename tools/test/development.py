@@ -147,7 +147,7 @@ def java_steps(args, report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scope", default="auto", help="auto, docs, tools, bindings, actions or full")
+    parser.add_argument("--scope", default="auto", help="auto, docs, tools, bindings, actions, formations, coordination or full")
     parser.add_argument("--policy", type=Path, default=POLICY)
     parser.add_argument("--base", default="HEAD", help="Git revision compared with working tree, including untracked files")
     parser.add_argument("--build", type=Path, default=ROOT / ("build/Windows/native-dev" if os.name == "nt" else "build/native-dev"))

@@ -31,6 +31,11 @@ def behavior(report):
             key: value for key, value in result["formation"].items()
             if key != "calculation_ms"
         }
+    if "reservations" in result:
+        result["reservations"] = {
+            key: value for key, value in result["reservations"].items()
+            if key != "recovery_ms"
+        }
     return result
 
 
