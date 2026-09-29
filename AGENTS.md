@@ -30,6 +30,8 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 - Read `tickets.md`, then the relevant sections of `remaining.md`, `debt.md` and `strat.md`
   before continuing tracked work. Keep the next concrete action and remaining limitations current.
 - Communicate briefly in French. Continue authorized work without repeatedly asking to proceed.
+- Work with a single agent. Do not restart delegation or parallel agents unless the user
+  explicitly asks again. Prefer small, validated commits and bounded validation scopes.
 - When the user authorizes a multi-agent team, follow [docs/team_workflow.md](docs/team_workflow.md).
   Assign file ownership and centralize shared ABI changes, build scheduling and Git integration.
 - Keep native C++ generic across host worlds. Maintain the host-neutral Java bindings,
