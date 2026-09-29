@@ -6,11 +6,39 @@
 #include <array>
 #include <cmath>
 #include <optional>
+#include <span>
 
 namespace beyond_the_stars::detail {
 
 inline constexpr std::array<Int3, 6> cardinalVoxelDirections{
     {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}};
+
+template <std::size_t Count>
+consteval std::array<Int3, Count> makeVoxelNeighbourDirections() {
+    std::array<Int3, Count> result{};
+    std::size_t index{};
+    for (std::int32_t z = -1; z <= 1; ++z)
+        for (std::int32_t y = -1; y <= 1; ++y)
+            for (std::int32_t x = -1; x <= 1; ++x) {
+                const int axes =
+                    static_cast<int>(x != 0) + static_cast<int>(y != 0) + static_cast<int>(z != 0);
+                if (axes && (Count != 6 || axes == 1) && (Count != 18 || axes != 3))
+                    result[index++] = {x, y, z};
+            }
+    return result;
+}
+
+/// Same deterministic neighbour order for ordinary searches and retained graph captures.
+[[nodiscard]] inline std::span<const Int3> voxelNeighbourDirections(int connectivity) noexcept {
+    static constexpr auto six = makeVoxelNeighbourDirections<6>();
+    static constexpr auto eighteen = makeVoxelNeighbourDirections<18>();
+    static constexpr auto twentySix = makeVoxelNeighbourDirections<26>();
+    if (connectivity == 6)
+        return six;
+    if (connectivity == 18)
+        return eighteen;
+    return twentySix;
+}
 
 [[nodiscard]] inline bool gridContains(Int3 dimensions, Int3 coordinate) noexcept {
     return coordinate.x >= 0 && coordinate.y >= 0 && coordinate.z >= 0

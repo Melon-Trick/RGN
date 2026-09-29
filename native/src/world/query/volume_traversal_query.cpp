@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
 #include <deque>
 #include <limits>
 #include <memory_resource>
@@ -56,20 +55,12 @@ std::span<const Int3> VolumeTraversalQuery::freeNeighbours(Int3 coordinate,
                                                            float radius) const {
     if (!contains(coordinate) || !std::isfinite(radius))
         return {};
-    connectivity = connectivity == 6 || connectivity == 18 ? connectivity : 26;
     std::size_t count{};
-    for (std::int32_t z = -1; z <= 1; ++z)
-        for (std::int32_t y = -1; y <= 1; ++y)
-            for (std::int32_t x = -1; x <= 1; ++x) {
-                const int axes =
-                    static_cast<int>(x != 0) + static_cast<int>(y != 0) + static_cast<int>(z != 0);
-                if (axes == 0 || (connectivity == 6 && axes != 1)
-                    || (connectivity == 18 && axes == 3))
-                    continue;
-                const Int3 neighbour = coordinate + Int3{x, y, z};
-                if (traversable(neighbour, radius))
-                    storage[count++] = neighbour;
-            }
+    for (const auto direction : voxelNeighbourDirections(connectivity)) {
+        const Int3 neighbour = coordinate + direction;
+        if (traversable(neighbour, radius))
+            storage[count++] = neighbour;
+    }
     return storage.first(count);
 }
 

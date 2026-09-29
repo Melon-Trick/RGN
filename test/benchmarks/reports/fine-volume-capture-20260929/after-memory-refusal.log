@@ -1,0 +1,53 @@
+Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev
+      Start  38: beyond-the-stars.volume-capture
+      Start  39: beyond-the-stars.volume-capture-large
+      Start 240: beyond-the-stars.editor-reports
+      Start 266: beyond-the-stars.editor-cbs-reservations
+ 1/14 Test  #38: beyond-the-stars.volume-capture ...................   Passed    0.09 sec
+      Start  45: beyond-the-stars.engine-composite-traffic
+ 2/14 Test #266: beyond-the-stars.editor-cbs-reservations ..........***Failed    0.16 sec
+ground-out: 305 physical CBS frames
+Studio rollout rejected actor=0 route=0 frame=117 dt=0.01666666753590107 speed=3 acc=8 decel=12 jerk=64 p=-1.1115233898162842,-1.2961087226867676,0.10000003129243851 v=2.571260929107666,-0.7225765585899353,0 a=-5.2655835151672363,1.0289490222930908,0
+ground-out-catalog message=Catalogue : prevision refusee status=2 failed=18446744073709551615 queries=1 prepared=0 admissions=0 expansions=0 bytes=0
+CBS Studio group build
+
+      Start 142: beyond-the-stars.cbs-physical-corpus.undulating
+ 3/14 Test  #39: beyond-the-stars.volume-capture-large .............   Passed    0.56 sec
+      Start 265: beyond-the-stars.editor-composed-dynamics
+ 4/14 Test #142: beyond-the-stars.cbs-physical-corpus.undulating ...   Passed    1.22 sec
+      Start  42: beyond-the-stars.driven-motion
+ 5/14 Test  #42: beyond-the-stars.driven-motion ....................   Passed    0.39 sec
+      Start  44: beyond-the-stars.engine-driven-interruption
+ 6/14 Test  #44: beyond-the-stars.engine-driven-interruption .......   Passed    0.21 sec
+      Start 141: beyond-the-stars.cbs-physical-corpus.dungeon
+ 7/14 Test #141: beyond-the-stars.cbs-physical-corpus.dungeon ......   Passed    0.20 sec
+      Start  36: beyond-the-stars.cbs-catalog-engine
+ 8/14 Test  #36: beyond-the-stars.cbs-catalog-engine ...............   Passed    0.10 sec
+      Start  47: beyond-the-stars.driven-motion-api
+ 9/14 Test  #47: beyond-the-stars.driven-motion-api ................   Passed    0.10 sec
+      Start  78: beyond-the-stars.movement-controller
+10/14 Test  #78: beyond-the-stars.movement-controller ..............   Passed    0.08 sec
+      Start 124: beyond-the-stars.c-api-motion-policy
+11/14 Test #124: beyond-the-stars.c-api-motion-policy ..............   Passed    0.01 sec
+12/14 Test #240: beyond-the-stars.editor-reports ...................   Passed    3.04 sec
+13/14 Test #265: beyond-the-stars.editor-composed-dynamics .........   Passed    2.66 sec
+14/14 Test  #45: beyond-the-stars.engine-composite-traffic .........   Passed    3.18 sec
+
+93% tests passed, 1 tests failed out of 14
+
+Label Time Summary:
+collision       =   3.04 sec*proc (1 test)
+coordination    =   1.42 sec*proc (2 tests)
+corpus          =   4.46 sec*proc (3 tests)
+editor          =   5.87 sec*proc (3 tests)
+motion          =   2.66 sec*proc (1 test)
+navigation      =   0.16 sec*proc (1 test)
+regression      =   4.80 sec*proc (5 tests)
+scale           =   0.56 sec*proc (1 test)
+volume          =   0.56 sec*proc (1 test)
+
+Total Test time (real) =   3.28 sec
+
+The following tests FAILED:
+	266 - beyond-the-stars.editor-cbs-reservations (Failed) editor navigation regression
+Errors while running CTest

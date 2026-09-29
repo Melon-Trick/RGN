@@ -5132,3 +5132,7 @@ séparent la largeur rigide/adaptative de la continuité temporelle ; un progrè
 commun respecte les limites de tous les membres. Ne pas annoncer la continuité
 des virages à partir des horaires avec arrêt aux nœuds. Les contrats et limites
 sont retenus dans les [preuves](test/benchmarks/reports/physical-coordination-20260928/README.md).
+
+### PLAN-001 — capture fine Volume, 29 septembre 2026
+
+Lot du 29 septembre : la capture fine Volume certifie le dégagement une seule fois par cellule. Les six comparatifs 8³/32³/64³, avant/après édition, passent huit alternances et leurs contrôles ; gain médian de 19 à 26 %, topologie inchangée. Le refus mémoire direct est explicite et le stockage retenu est libéré. Les foules physiques, les autres intégrations PLAN-001 et les postes mémoire hors buffers restent ouverts ; [preuves](test/benchmarks/reports/fine-volume-capture-20260929/README.md).

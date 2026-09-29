@@ -8,11 +8,11 @@
 #include <beyond_the_stars/planning/search/search_cost.h>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <new>
 #include <optional>
 #include <span>
 #include <utility>
@@ -28,6 +28,7 @@
 #include "beyond_the_stars/planning/core/query_policy_invocation.h"
 #include "beyond_the_stars/planning/search/path_query.h"
 #include "beyond_the_stars/planning/search/search_context.h"
+#include "beyond_the_stars/world/geometry/voxel_grid_geometry.h"
 #include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
 
 namespace beyond_the_stars {
@@ -87,7 +88,10 @@ public:
         const PreparedPathQuery query{
             *volume_, {}, {}, options, {}, {}, volume_->revision(), nullptr, memory_.get()};
         SearchContext context(memory_.get());
-        std::array<Int3, 26> neighbours;
+        // Certify body clearance once per fine cell. Every outgoing edge reuses this immutable
+        // certificate; diagonal, cost and host-policy checks still run on each directed edge.
+        foundation_detail::BudgetVector<std::uint8_t> traversable(memory_.get());
+        traversable.resize(static_cast<std::size_t>(x * y * z));
         for (std::int32_t k = 0; k < size.z; ++k)
             for (std::int32_t j = 0; j < size.y; ++j)
                 for (std::int32_t i = 0; i < size.x; ++i) {
@@ -96,29 +100,36 @@ public:
                     const Int3 cell{i, j, k};
                     if (!volume_->traversable(cell, options.traversal.agentRadius))
                         continue;
+                    traversable[identity(cell) - 1] = 1;
                     nodes_.push_back({identity(cell), volume_->voxelBounds(cell)});
-                    for (const auto next : volume_->freeNeighbours(cell,
-                                                                   neighbours,
-                                                                   options.search.connectivity,
-                                                                   options.traversal.agentRadius)) {
-                        if (options.policies.queryFilter
-                            && !options.policies.queryFilter->allow(*volume_, cell, next))
-                            continue;
-                        if (!diagonalTransitionAllowed(query, context, cell, next))
-                            continue;
-                        const auto cost = transitionCost(query, cell, next);
-                        if (!std::isfinite(cost) || cost < 0)
-                            continue;
-                        if (portals_.size() == limits.maximumPortals)
-                            return PathStatus::budgetExceeded;
-                        portals_.push_back({identity(cell),
-                                            identity(next),
-                                            volume_->voxelCenter(cell),
-                                            volume_->voxelCenter(next),
-                                            cost,
-                                            0});
-                    }
                 }
+        for (const auto& node : nodes_) {
+            if (const auto stopped = queryInterruption(options))
+                return stopped->status;
+            const auto cell = coordinate(node.id);
+            for (const auto direction :
+                 detail::voxelNeighbourDirections(options.search.connectivity)) {
+                const auto next = cell + direction;
+                if (!volume_->contains(next) || !traversable[identity(next) - 1])
+                    continue;
+                if (options.policies.queryFilter
+                    && !options.policies.queryFilter->allow(*volume_, cell, next))
+                    continue;
+                if (!diagonalTransitionAllowed(query, context, cell, next))
+                    continue;
+                const auto cost = transitionCost(query, cell, next);
+                if (!std::isfinite(cost) || cost < 0)
+                    continue;
+                if (portals_.size() == limits.maximumPortals)
+                    return PathStatus::budgetExceeded;
+                portals_.push_back({identity(cell),
+                                    identity(next),
+                                    volume_->voxelCenter(cell),
+                                    volume_->voxelCenter(next),
+                                    cost,
+                                    0});
+            }
+        }
         return nodes_.empty() ? PathStatus::noPath : PathStatus::success;
     }
     PathResult materializeImpl(Vec3 start,
@@ -203,9 +214,8 @@ private:
     QueryPolicySet custom_;
 };
 } // namespace
-NavigationProviderGraphCapture
-VolumeNavigationProvider::captureRoutingGraph(const QueryOptions& options,
-                                              const NavigationIncrementalSettings& limits) const {
+NavigationProviderGraphCapture VolumeNavigationProvider::captureRoutingGraph(
+    const QueryOptions& options, const NavigationIncrementalSettings& limits) const try {
     if (!volume_ || !options.valid() || !limits.valid() || options.search.allowPartial
         || (options.search.algorithm != SearchAlgorithm::aStar
             && options.search.algorithm != SearchAlgorithm::dijkstra)
@@ -230,5 +240,7 @@ VolumeNavigationProvider::captureRoutingGraph(const QueryOptions& options,
     return {status,
             status == PathStatus::success ? std::move(snapshot) : nullptr,
             status == PathStatus::success ? "" : "fine voxel graph capture refused"};
+} catch (const std::bad_alloc&) {
+    return {PathStatus::budgetExceeded, {}, "fine voxel graph allocation refused"};
 }
 } // namespace beyond_the_stars
