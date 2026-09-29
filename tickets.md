@@ -1,5 +1,16 @@
 # État des tickets
 
+Point de reprise du **29 septembre** : les correctifs de réentrance des registres
+modèles, slots, actions et volumes sont validés et poussés sur `main`, ainsi que
+l'extraction des six générateurs de comportement Studio. Les preuves restent
+attachées à chaque petit commit. La revue transversale continue dans
+[la matrice d'architecture](docs/architecture_review_findings.md).
+PLAN-001 n'est pas clos : les patrouilles physiques ORCA, le catalogue CBS
+Undulating à 16 agents et les validations élargies du lot intégré restent ouverts.
+Les essais GPU existent dans l'arbre de travail ; leur présence ne certifie pas
+un gain ni la clôture du lot. Aucun des quatre chantiers n'est déclaré terminé ici.
+
+
 Mis à jour le **29 septembre 2026**. Synthèse des 11 tickets actifs identifiés dans
 [debt.md](debt.md), selon [convention.md](convention.md). Les tickets clos sont
 retirés du suivi actif ; Git conserve leur historique. Les rapports détaillent

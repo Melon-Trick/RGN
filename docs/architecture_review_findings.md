@@ -1,0 +1,130 @@
+# Revue transversale d'architecture — ARCH-001
+
+État de travail du 29 septembre 2026, selon [CODE_REVIEW.md](../CODE_REVIEW.md).
+Cette matrice décrit la couverture de revue, pas une conformité globale. Les sources
+vendored, les sorties générées et les fixtures Foxglove sont exclues des corrections.
+Le coordinateur conserve l'intégration Git et les validations partagées.
+
+## Constats confirmés et corrections
+
+| Référence | Source / symbole | Risque et preuve | Correction / contrat cible | Validation et état |
+| --- | --- | --- | --- | --- |
+| A1 | `native/src/planning/incremental/batch_field.cpp`, `BatchField::solve` | Le chemin CPU lisait `scores[edge.to]` sans admission des indices/coûts, tandis que Vulkan refusait ces mêmes entrées. La façade contenait aussi l'algorithme CPU et le choix du concret Vulkan. | Admission unique avant scratch/publication ; `compute/IBatchBackend`, valeurs partagées, CPU/Vulkan séparés, composition immuable. Un appel virtuel par solve, aucun dans la relaxation. | Intégré. Contrats CPU/GPU, quatre corpus externes, voisins Ground et avoidance : checkpoint `build/plan-team/kernel-backends/20260929-093006-4e088204`, 10/10. Le minimal sans Vulkan et la comparaison temporelle restent à retenir. |
+| A2 | `native/cmake/validate_architecture.cmake`, extraction des includes | Le contrôle ne lisait que les includes qualifiés `beyond_the_stars/…`. Un chemin relatif ou un basename privé contournait les dépendances ; un header public pouvait inclure un privé par chemin relatif. | Résolution canonique dans `include_resolution.cmake`, puis même propriétaire et même graphe déclarés. Racines réelles du target ; système/vendor séparés ; include owned introuvable refusé. | Intégré. `tools/test/test_native_include_architecture.py` : six tests, dix fixtures CMake, tous passent. Configurations réelles complète et minimale validées par le coordinateur. |
+| A3 | `motion/avoidance/reciprocal/physical_modes.cpp`, `motionPlaneFunction` | Tableau manuel et recherche linéaire sans détection à compilation des clés dupliquées/manquantes. | `StaticAlgorithmTable` existant ; même contrat de fonction pure `ReciprocalPlaneFunction`, implémentations ORCA/freinage séparées. | Intégré, checkpoint A1. Aucun enum/ABI supplémentaire. |
+| A4 | `motion/avoidance/local_avoidance.h`, méthodes physiques ; `ffi/native_api_avoidance.cpp` | Observation/état/certification physiques accessibles uniquement via le concret `LocalAvoidanceSystem`. Le transport utilise `specific<LocalAvoidanceSystem>` et `get_if<LocalAvoidanceSystem>`. Une nouvelle implémentation physique exigerait de modifier les consommateurs. | Petit port de capacité `IPhysicalAvoidance`, acquisition optionnelle depuis le contrat commun, refus explicite pour steering seul. Conserver les appels source, la table C et tous ses layouts. | Intégré : port indépendant acquis par interface, consommateurs C et Studio migrés. Test de substitution isolé positif (absence, hôte inconnu, état complet). C++ recompilation nécessaire ; aucune structure C modifiée. Contrats de substitution et physiques natifs communs validés ; C/Java restent à rejouer après migration du consommateur. |
+| A5 | `tools/editor/src/behavior.cpp`, `behaviorTargets` | Génération de six comportements dans une chaîne de branches de la façade. Chaque nouveau comportement modifie validation/composition et calcul ensemble. | Contrat statique de génération de destinations, implémentations séparées et table ; garder validation commune, enum et JSON existants. | Livré par `8fa2b28c` : six stratégies, caractérisation avant/après et CTest dédié, neuf unités clang-tidy. [Preuves](../test/benchmarks/reports/behavior-strategies-20260929/README.md). Le contrat pur ne remplace pas les replays de navigation/JSON. |
+| A6 | `tools/editor/src/scene_object.cpp`, génération géométrique | Générateurs ramp/stairs/ladder/column/bridge et choix de mode réunis ; fallback default dessine une boîte, ce qui masque un mode non inscrit. | Contrat de générateur local, table exhaustive ; transformation et validation partagées, refus explicite d'identité inconnue. | Livré par `5d5948f6` : huit identités, six générateurs, 32 variantes avant/après à empreinte identique, CTest dédié et neuf unités clang-tidy. [Preuves](../test/benchmarks/reports/scene-geometry-strategies-20260929/README.md). Format JSON inchangé. |
+| A7 | `.clang-tidy`, `native/cmake/check_source_size.cmake` | La limite de lignes ne mesure ni complexité cognitive ni imbrication. Les checks de complexité ne sont pas activés. Une extraction sous 600 lignes ne prouve pas SRP. | Rapport AST initial, seuils justifiés par famille puis garde différentielle des nouvelles violations. Ne pas accepter automatiquement tous les dépassements comme baseline verte. | Inventaire AST produit sur dix unités ciblées ; aucun seuil annoncé comme validé. Voir mesures ci-dessous. |
+
+## Réentrance des extensions hôtes — priorité haute
+
+- **Modèles (corrigé, contrats communs validés)** :
+  `navigation_motion_model_registry.cpp::unregisterModel/clear` libéraient la dernière
+  référence sous `shared_mutex`. Le deleter hôte pouvait réentrer et bloquer.
+  Les nœuds/cartes sont désormais retirés sous verrou, puis détruits après déverrouillage.
+  `registerModel` conserve un propriétaire hors verrou même si l'insertion/allocation échoue.
+  Preuve `build/plan-team/architecture-review/registry-proof/results.json` : anciens
+  unregister/clear bloquent chacun cinq secondes ; les trois cas corrigés passent.
+  Le doublon est une caractérisation positive sur cette STL, pas un échec ancien inventé.
+- **Actions (corrigé, neuf contrats communs validés)** :
+  `navigation_action_system.cpp` retirait factories/handlers sous mutex et copiait le
+  callable de factory sous mutex dans `begin`. Les nœuds sont préparés hors verrou,
+  transférés sans copie/allocation, puis retirés avant destruction hors verrou.
+  La capacité réservée épingle la registration pendant la copie de factory déverrouillée.
+  Preuve `build/plan-team/architecture-review/action-registry-proof/results.json` : six
+  blocages anciens bornés à deux secondes ; neuf cas corrigés passent, avec lecture
+  et écriture réentrantes. Les trois doublons restent caractérisés sur cette STL.
+- **SlotRegistry (corrigé par le coordinateur, commit c54a1475)** : `eraseLocked`, `replace`,
+  `clear` et destruction de `InsertionBatch::pending_` libéraient des propriétaires sous
+  les verrous de lecture/écriture. Affecte providers, filtres/coûts/heuristiques et
+  planners. Préserver générations et nettoyage sans allocation exige un scratch de
+  retrait admis lors de l'insertion, pas un tableau temporaire alloué au moment du clear.
+  Le batch actif garde un contrat de réentrance **en lecture seulement**, y compris
+  pour les temporaires refusés ; mutable reentrance n'est garantie qu'après sa fin.
+  Une transaction optimiste serait nécessaire pour une garantie plus forte.
+
+- **VolumeRegistry (corrigé, validation commune à retenir)** : `unregisterVolumes`,
+  `clear` et `publishWorld` libéraient l'ancien snapshot avant le writer lock.
+  Le dernier propriétaire d'un Volume pouvait appeler un deleter hôte sous verrou.
+  Le snapshot retiré survit maintenant au verrou ; publication et générations inchangées.
+  [Preuve avant/après](../test/benchmarks/reports/volume-registry-reentrance-20260929/README.md) :
+  quatre blocages anciens, cinq cas corrigés passent, y compris refus atomique et
+  propriétaire externe retardant la libération.
+
+La destruction du registre lui-même clôt sa durée de vie : les callbacks ne peuvent
+pas réentrer un objet en cours de destruction. Cette limite ne justifie aucun verrou
+pendant les opérations publiques ordinaires. Les événements de registre passent par
+`registry_event_emitter` après les mutations ; leurs callbacks restent hors verrous.
+
+## Lots actifs revus avant intégration
+
+- **CBS** : revue du découpage proposé `IReservationCbsDomain` et contexte de recherche.
+  Domaine général et domaine de différences temporelles séparés ; frontière, coûts,
+  budgets, oracle continu et publication communs. Les matrices/bandes appartiennent
+  au domaine optimisé, pas au contexte commun. Repli vers le domaine général conserve
+  les charges déjà consommées. Pas de nouveau mode public pour une optimisation
+  dont l'équivalence est prouvée. Extraction finale relue : concept typé `ReservationCbsDomain`, états propres aux domaines et boucle best-first commune. Assertions sur les deux enfants et préconditions des horaires conservées ; preuves retenues dans `test/benchmarks/reports/physical-cbs-relative-domains-20260929`.
+- **Formations** : contrat statique `Executor` et table `moving_execution_modes`,
+  implémentations `moving_stopped` / `moving_continuous` distinctes. `Work::leg` est
+  réellement partagé par les deux ; `progress` / `append` portent prévision et
+  certification communes. Compléter la documentation de durée de vie, réentrance,
+  annulation et publication du contrat, sans fabriquer une interface par helper.
+- **Physique/actions** : garde cinématique et quantification du stockage séparées.
+  Le helper numérique `visitMetricFloatLattice` proposé réutilise le prédicat strict,
+  dans le package contraintes ; il ne relâche pas l'enveloppe. Garde des entrées et
+  borne d'itérations demandées avant intégration. Les transitions d'action ne sont
+  pas artificiellement transformées en stratégies.
+- **CPU/GPU** : A1 corrige réellement contrat, responsabilité et consommation.
+  Les implémentations restent natives. Détection de capacité utilise la même
+  registration que construction, sans fallback CPU implicite.
+
+## Carte de couverture et prochaines inspections
+
+| Couche | Contrats observés / propriétaire | Revue actuelle | Prochaine preuve requise |
+| --- | --- | --- | --- |
+| Fondation | `navigation/foundation`, budgets retenus, `StaticAlgorithmTable`, types/précision | Primitives utilisées par les corrections ; pas de service locator ajouté | Audit complet ownership/allocation et variantes de validation |
+| Runtime | `engine/scheduling`, `engine/events`, contrôle d'exécution partagé | Frontières CMake lues ; inventaire incomplet | Annulation/échéances ; étendre les preuves de réentrance des registres au runtime |
+| Monde / fournisseurs | `world/*`, Ground/Surface/Volume, providers | Graphe de modules et interdiction Ground→multi_domain examinés | Audit des contrats de projection/support/identités et duplication de certification |
+| Planning | incremental/compute, CBS/coordon­nation | A1 ; domaines CBS revus sur proposition et oracles | Extraction CBS finale relue ; autres familles de recherche/lissage à inventorier |
+| Mouvement | formations, avoidance, contraintes, modèles/actions | A3/A4 ; revue statique des familles actives | Ports physiques communs et contrôle des callbacks ; conservation des limites physiques |
+| Engine | session/routing/transactions | Réutilisation des forecasts/publications existants observée | Inventaire des responsabilités de `NavigationService` et de son état ; ordre des verrous |
+| C ABI | transports, dispatch, préfixes et layouts | Parité ABI117 existante ; A4 consommateurs | Revue systématique conversions/admission/ownership, sans migration aveugle de structs imbriqués |
+| Java | FFM, configs, propriétaires natifs | Aucun algorithme CBS/GPU ajouté en Java | Ports substituables, durée de vie callbacks, contrats de fermeture et exceptions |
+| Studio | GUI/headless, génération, runner, rapports | A5/A6 et consommation avoidance | Séparer générateurs, audit persistance/rendering et orchestration Runner |
+| Tests/outils | development, régression, architecture | A2 et runners existants réutilisés | Mesures AST, garde imports Java et audit anti-duplication sémantique |
+
+## Fondations internes à consolider
+
+| Fondation | Propriétaire / contrat | Consommateurs concrets | Dépendances permises / tests |
+| --- | --- | --- | --- |
+| Catalogue statique | `navigation/foundation/StaticAlgorithmTable` | Formations, avoidance, batch backend | Types C++ ; clés invalides/dupliquées refusées en évaluation constante, parité publique séparée |
+| Admission batch | `planning/incremental/compute/IBatchBackend` et façade `BatchField` | Incremental batch CPU/Vulkan | Fondation et contrat de planning ; mêmes cas exacts/coûts/quotas/refus sur chaque backend |
+| Résolution des includes | CMake `include_resolution` + propriétaire existant | Toutes frontières et headers publics | Filesystem/configuration CMake ; fixtures positives/négatives autonomes |
+| Capacité physique locale | `IPhysicalAvoidance`, aucune logique de résolution dans le port | Runner, transport C, extensions hôtes | Contrats de mouvement/état ; absence explicite et substitution réelle |
+
+Les frameworks de contrôle d'exécution, mémoire, validation et publication ont déjà
+plusieurs consommateurs. Leur inventaire détaillé précède toute centralisation :
+les réservations demeurent un service de domaine, pas un champ supplémentaire d'un
+runtime universel. Aucun élément de cette revue ne clôture ARCH-001 ou PLAN-001.
+
+## Mesures initiales de complexité
+
+Inventaire ciblé avec clang-tidy 22, check AST
+`readability-function-cognitive-complexity`, seuil de rapport zéro, dix unités
+compilables et configuration native-dev. Ce seuil sert à inventorier ; aucun
+nouveau seuil de lint n'a été accepté automatiquement. Sources, version, hashes
+et logs : `build/plan-team/architecture-review/complexity/`.
+
+| Fonction | Score cognitif | Conséquence de revue |
+| --- | ---: | --- |
+| `Runner::stepFrame` | 195 | Séparer préparation, certification et publication de frame par contrats |
+| `NavigationService::updateImpl` | 113 | Distinguer les transitions d'exécution et les prévisions, état partagé explicite |
+| CBS `preview` avant extraction des domaines | 105 | Extraction des domaines relue ; mesure finale à actualiser |
+| `Runner::reset` / `rebuildPrepared` | 51 / 32 | Extraire composition et admission des ressources |
+| `MovementController::followIntent` / `followTrajectory` | 30 / 29 | Revoir invariants du kernel avant découpage ; ne pas dupliquer les gardes |
+| `BatchField::solve` après extraction CPU | 7 | Admission/orchestration distinctes de la relaxation |
+
+Des seuils de 15 pour l'orchestration et 25 pour les kernels cohérents sont des
+candidats à discuter, pas une politique validée. Les dépassements actuels restent
+visibles ; les scores seuls ne démontrent ni défaut ni conformité de responsabilité.

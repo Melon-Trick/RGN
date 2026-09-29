@@ -1,5 +1,15 @@
 # Stratégie de navigation
 
+Décisions appliquées le **29 septembre** : libérer les derniers propriétaires
+hôtes hors des verrous après publication atomique ; préadmettre le stockage de
+retrait lorsque le nettoyage ne doit pas allouer. Les registres modèles, slots,
+actions et volumes possèdent des preuves de réentrance. Les familles Studio
+réutilisent la table immuable de la fondation et séparent validation, composition
+et implémentations. La [matrice de revue](docs/architecture_review_findings.md)
+distingue désormais faits observés, corrections et couverture restant à établir.
+Ces règles ne remplacent pas les critères fonctionnels des quatre lots PLAN-001.
+
+
 ## Règle permanente d'architecture — 29 septembre 2026
 
 Le [mandat de revue](CODE_REVIEW.md) s'applique à tout développement et prime

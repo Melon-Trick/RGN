@@ -1,5 +1,15 @@
 # Dette technique suivie
 
+Reprise **29 septembre — ARCH-001 / PLAN-001** : les blocages réentrants des
+registres modèles, slots, actions et volumes sont corrigés et couverts par des
+régressions permanentes. La revue n'est pas close : les autres propriétaires,
+files d'exécution, interfaces et responsabilités restent audités dans
+[la matrice](docs/architecture_review_findings.md). Les générateurs de comportement
+Studio ont maintenant leur contrat et leurs implémentations séparées. Le refus
+CBS Undulating à 16 agents et les patrouilles physiques restent des défauts
+ouverts ; aucune limite de validation n'a été augmentée pour les dissimuler.
+
+
 <a id="lint-002"></a>
 
 ## LINT-002 — Résultat global Clang-tidy 23 à traiter

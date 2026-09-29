@@ -1,5 +1,14 @@
 # Travail restant — BeyondTheStars
 
+Reprise **29 septembre** : voir [tickets.md](tickets.md) pour l'état courant et
+[la revue d'architecture](docs/architecture_review_findings.md) pour le mandat
+permanent. Les corrections validées des registres et des générateurs de
+comportement ne sont pas des tâches à refaire. Restent notamment les patrouilles
+physiques, le grand catalogue CBS Undulating et les campagnes de non-régression
+avant la clôture globale PLAN-001 ; les résultats historiques ci-dessous gardent
+le périmètre et la date de leur preuve.
+
+
 État au **25 septembre 2026**. L’unification recensée est livrée ; le lot lissage
 et ses validations sont détaillés dans les [preuves](test/benchmarks/reports/smoothing-algorithms-20260922/README.md).
 Ce fichier ne conserve que les actions ouvertes ; les critères récurrents de
