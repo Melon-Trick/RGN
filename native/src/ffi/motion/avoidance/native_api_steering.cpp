@@ -1,5 +1,12 @@
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
 #include <beyond_the_stars/motion/intent/steering_intent.h>
+#include <beyond_the_stars/native_api.h>
+
+#include <cstddef>
+#include <optional>
+#include <string_view>
 
 extern "C" BtsNavigationStatus BTS_NATIVE_CALL bts_steering_evaluate(
     const BtsSteeringObservation* observation, const BtsSteeringIntent* settings, BtsVec3* output) {

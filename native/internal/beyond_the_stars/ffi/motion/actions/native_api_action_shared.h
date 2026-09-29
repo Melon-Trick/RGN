@@ -1,10 +1,16 @@
 #pragma once
 
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/queries/path_conversion.h>
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
+#include <utility>
 
 namespace beyond_the_stars::ffi_detail {
 

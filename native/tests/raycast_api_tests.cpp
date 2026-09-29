@@ -1,14 +1,24 @@
+
+#include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/plugins/plugin_geometry_conversion.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/engine/world/volume_registry.h>
+#include <beyond_the_stars/ffi/world/volume_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/core/navigation_planner.h>
 #include <beyond_the_stars/world/raycasting/navigation_multi_chunk_cone_caster.h>
 #include <beyond_the_stars/world/raycasting/navigation_multi_chunk_raycaster.h>
 #include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
 #include <beyond_the_stars/world/raycasting/raycast_setup.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <iostream>
+#include <memory>
 #include <span>
 #include <stdexcept>
 #include <vector>

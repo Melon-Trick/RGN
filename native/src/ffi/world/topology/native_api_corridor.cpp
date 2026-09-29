@@ -1,8 +1,21 @@
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/native_api.h>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#endif
+
 #include <beyond_the_stars/ffi/framework/transport/copy_range.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/queries/path_conversion.h>
+#include <beyond_the_stars/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 
+#include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <span>
+#include <string_view>
 
 struct BtsNavigationCorridor {
     beyond_the_stars::NavigationCorridorSpan span;

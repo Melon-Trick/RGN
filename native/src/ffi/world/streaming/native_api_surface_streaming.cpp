@@ -1,12 +1,29 @@
+#include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/streaming/surface_navigation_runtime.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
-#include <beyond_the_stars/ffi/world/native_geometry.h>
-#include <beyond_the_stars/ffi/world/streaming/native_invoker.h>
 #include <beyond_the_stars/ffi/framework/ownership/owned_operation.h>
 #include <beyond_the_stars/ffi/framework/ownership/retained_host_callback.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/queries/path_conversion.h>
+#include <beyond_the_stars/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/queries/provider_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/world/native_geometry.h>
+#include <beyond_the_stars/ffi/world/streaming/native_invoker.h>
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <beyond_the_stars/world/volume/volume.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <utility>
 
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;

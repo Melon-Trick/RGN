@@ -1,7 +1,18 @@
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/ffi/engine/native_api_engine_shared.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/queries/provider_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/planning/core/query_capabilities.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string_view>
 
 namespace {
 void writeCapabilities(const beyond_the_stars::QueryCapabilities& value,

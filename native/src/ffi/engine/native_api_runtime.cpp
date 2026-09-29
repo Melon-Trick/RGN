@@ -1,6 +1,28 @@
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/engine/scheduling/navigation_query_scheduler.h>
+#include <beyond_the_stars/ffi/abi/structure_sizes.h>
+#include <beyond_the_stars/ffi/engine/event_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/engine/query_conversion.h>
+#include <beyond_the_stars/ffi/engine/query_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/engine/world_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/queries/path_conversion.h>
+#include <beyond_the_stars/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/queries/policy_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/ffi/world/volume_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/native_api.h>
 
+#include <algorithm>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <utility>
 
 namespace {
 
@@ -222,8 +244,8 @@ bts_navigation_scheduler_submit(BtsNavigationScheduler* scheduler,
     }
     auto options = convertQuery(&path);
     if (options && currentLayout
-        && query->struct_size
-               >= offsetof(BtsNavigationAsyncQuery, observer) + sizeof(const BtsNavigationQueryObserver*)
+        && query->struct_size >= offsetof(BtsNavigationAsyncQuery, observer)
+                                     + sizeof(const BtsNavigationQueryObserver*)
         && query->observer)
         options->execution.observer = query->observer->value;
     if (options && currentLayout

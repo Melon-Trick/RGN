@@ -1,5 +1,11 @@
 #pragma once
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/native_api.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <string_view>
+#include <utility>
 
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
     #include <beyond_the_stars/motion/avoidance/context_steering.h>

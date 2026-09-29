@@ -1,8 +1,16 @@
 #pragma once
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
 #include <beyond_the_stars/ffi/framework/ownership/owned_operation.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 #include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <memory>
+#include <string_view>
+#include <utility>
 
 struct BtsNavigationConnectivityGraph {
     std::shared_ptr<

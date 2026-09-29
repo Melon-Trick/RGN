@@ -1,7 +1,15 @@
 #pragma once
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/abi/structure_sizes.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <optional>
 #include <vector>
 namespace beyond_the_stars::ffi_detail {
 inline std::optional<std::vector<Triangle>> convertTriangles(const BtsTriangle* triangles,

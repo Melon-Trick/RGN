@@ -1,18 +1,39 @@
+
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
+#include <beyond_the_stars/planning/core/navigation_planner.h>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#endif
 #include <beyond_the_stars/engine/plugins/plugin_geometry_conversion.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/engine/world/volume_registry.h>
+#include <beyond_the_stars/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/queries/provider_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/world/inspection_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 #include <beyond_the_stars/plugin_api.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <exception>
 #include <iostream>
+#include <memory>
+#include <optional>
 #include <stdexcept>
+#include <string_view>
+#include <utility>
 
 using namespace beyond_the_stars;
 namespace {

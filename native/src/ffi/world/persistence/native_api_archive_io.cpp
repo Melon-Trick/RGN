@@ -1,13 +1,22 @@
 #include <beyond_the_stars/engine/persistence/navigation_world_archive.h>
-#include <beyond_the_stars/ffi/world/persistence/archive_stream.h>
-#include <beyond_the_stars/ffi/framework/transport/copy_range.h>
-#include <beyond_the_stars/ffi/world/persistence/native_api_archive_internal.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
 #include <beyond_the_stars/ffi/framework/ownership/owned_operation.h>
+#include <beyond_the_stars/ffi/framework/transport/copy_range.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/world/persistence/archive_stream.h>
+#include <beyond_the_stars/ffi/world/persistence/native_api_archive_internal.h>
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/world/streaming/navigation_chunk.h>
 
+#include <cstddef>
+#include <cstdint>
 #include <istream>
+#include <limits>
+#include <memory>
+#include <optional>
 #include <ostream>
+#include <string_view>
+#include <utility>
 
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;

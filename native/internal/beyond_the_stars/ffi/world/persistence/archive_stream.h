@@ -5,9 +5,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
-#include <istream>
-#include <limits>
-#include <ostream>
+#include <ios>
 #include <streambuf>
 #include <vector>
 

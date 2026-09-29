@@ -1,5 +1,6 @@
 #pragma once
 #include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/native_api.h>
 
 #include <algorithm>
 #include <cstddef>

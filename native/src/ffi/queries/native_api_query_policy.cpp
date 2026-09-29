@@ -1,7 +1,16 @@
 #include <beyond_the_stars/engine/plugins/plugin_query_policy_context.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
 #include <beyond_the_stars/ffi/framework/ownership/retained_host_callback.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/queries/policy_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/planning/core/navigation_query_policy.h>
+
+#include <cstddef>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <string_view>
 
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;

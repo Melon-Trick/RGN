@@ -1,19 +1,34 @@
+#include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/ffi/abi/structure_sizes.h>
+#include <beyond_the_stars/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/ffi/engine/native_api_engine_shared.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/world/ground/ground_conversion.h>
 #include <beyond_the_stars/ffi/world/native_geometry.h>
 #include <beyond_the_stars/ffi/world/native_volume_settings.h>
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/ffi/world/volume_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <utility>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
 #endif
 
-#include <limits>
-#include <memory>
 #include <vector>
 
 namespace beyond_the_stars::ffi_detail {

@@ -1,15 +1,22 @@
+#include <beyond_the_stars/ffi/framework/ownership/owned_operation.h>
 #include <beyond_the_stars/ffi/framework/transport/copy_range.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/queries/path_conversion.h>
 #include <beyond_the_stars/ffi/world/topology/native_api_topology_internal.h> // IWYU pragma: keep
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/planning/coordination/navigation_mapf.h>
+#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <span>
-
-#include "beyond_the_stars/ffi/framework/ownership/owned_operation.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
+#include <string_view>
+#include <utility>
 
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;

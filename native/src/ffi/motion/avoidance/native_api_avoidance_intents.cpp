@@ -1,10 +1,12 @@
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
 #include <beyond_the_stars/ffi/motion/avoidance/native_api_avoidance_access.h>
 #include <beyond_the_stars/ffi/motion/avoidance/native_api_avoidance_intent_shared.h>
+#include <beyond_the_stars/native_api.h>
 
+#include <cstddef>
 #include <cstdint>
-
-#include "beyond_the_stars/ffi/abi/native_api_internal.h"
-#include "beyond_the_stars/native_api.h"
+#include <string_view>
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
 extern "C" BtsNavigationStatus BTS_NATIVE_CALL

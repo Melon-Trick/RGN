@@ -1,14 +1,19 @@
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/ffi/engine/native_api_engine_shared.h>
-#include <beyond_the_stars/ffi/planning/native_incremental.h>
 #include <beyond_the_stars/ffi/framework/ownership/owned_operation.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/planning/native_incremental.h>
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/planning/incremental/navigation_domain_routes.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
+#include <string_view>
 #include <utility>
-
-#include "beyond_the_stars/ffi/abi/native_api_internal.h"
-#include "beyond_the_stars/native_api.h"
 
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;

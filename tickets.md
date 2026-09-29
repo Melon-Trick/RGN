@@ -1,18 +1,14 @@
 # État des tickets
 
-Framework de transport FFI extrait : erreurs par thread, frontière d'exceptions
-et accès aux structures séparés des handles métier. Test lié sans Engine,
-garde de dépendances, 25 contrats C/Java puis checkpoint 4/4 et minimal 7/7.
-Le découpage des handles du header central reste la prochaine tranche.
-[Preuves](test/benchmarks/reports/ffi-transport-20260929/README.md).
-
-Organisation FFI du 29 septembre : 68 sources et 33 headers privés migrés vers
-leurs souspackages ; frameworks de transport identifiés, garde contre les fichiers
-à plat et [carte des frameworks du projet](docs/frameworks.md). Les contrats ABI
-et Java passent, ainsi que les 20 contrôles des consommateurs/ownership et les
-six contrôles du build minimal. ARCH-001 reste ouvert pour le header de handles
-central, Java `internal`, Studio et l'extraction du kernel technique.
-[Preuves](test/benchmarks/reports/ffi-packages-20260929/README.md).
+FFI du 29 septembre : souspackages par responsabilité, framework de transport
+testé sans Engine, header central supprimé et 24 handles répartis par famille.
+Version/dispatch, conversions, volumes et chemins ont leurs unités propres ;
+gardes CMake contre les réintroductions et dépendances métier interdites.
+25 contrats C/Java passent ; 143 contrôles clang-tidy passent après correction
+des includes révélés par la compilation isolée. 136 comparaisons de tokens
+confirment les corps conservés. ARCH-001 reste ouvert pour Java `internal`,
+Studio, le kernel technique et la revue globale des contrats.
+[Carte](docs/frameworks.md), [preuves](test/benchmarks/reports/ffi-handles-20260929/README.md).
 
 ABI **1.119** : capture/calcul/admission différés de l'avoidance C++/C/Java,
 préparation initiale Studio et affinité de destruction. 27 tests fonctionnels,

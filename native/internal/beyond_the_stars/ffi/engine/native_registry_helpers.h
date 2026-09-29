@@ -1,6 +1,9 @@
 #pragma once
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/native_api.h>
 
+#include <cstddef>
+#include <string_view>
 #include <utility>
 namespace beyond_the_stars::ffi_detail {
 template <class Registry, class... Args>

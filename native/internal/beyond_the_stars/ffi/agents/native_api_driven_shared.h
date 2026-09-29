@@ -3,6 +3,7 @@
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/native_api.h>
 
+#include <cstdint>
 #include <optional>
 namespace beyond_the_stars::ffi_detail {
 NavigationReservationExecution reservationExecution(const BtsReservations&,

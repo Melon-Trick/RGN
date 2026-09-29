@@ -1,12 +1,32 @@
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/ffi/abi/structure_sizes.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/native_api.h>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#endif
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/ffi/engine/native_api_engine_shared.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/motion/motion_conversion.h>
+#include <beyond_the_stars/ffi/queries/path_conversion.h>
+#include <beyond_the_stars/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/world/ground/ground_conversion.h>
+#include <beyond_the_stars/ffi/world/ground/ground_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <memory>
+#include <optional>
+#include <string_view>
+#include <utility>
 
 extern "C" {
 

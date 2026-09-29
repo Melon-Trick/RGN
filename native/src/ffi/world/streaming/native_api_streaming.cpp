@@ -1,12 +1,26 @@
 #include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
-#include <beyond_the_stars/ffi/world/streaming/native_api_streaming_internal.h>
-#include <beyond_the_stars/ffi/world/topology/native_api_topology_internal.h>
-#include <beyond_the_stars/ffi/world/streaming/native_invoker.h>
+#include <beyond_the_stars/ffi/engine/event_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/engine/world_handles.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/ffi/framework/ownership/owned_operation.h>
 #include <beyond_the_stars/ffi/framework/ownership/retained_host_callback.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/world/streaming/native_api_streaming_internal.h>
+#include <beyond_the_stars/ffi/world/streaming/native_invoker.h>
+#include <beyond_the_stars/ffi/world/topology/native_api_topology_internal.h>
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/ffi/world/volume_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/world/streaming/navigation_chunk.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <string_view>
+#include <utility>
 
 struct BtsNavigationChunkLoadRequest {
     std::shared_ptr<beyond_the_stars::NavigationChunk> value;

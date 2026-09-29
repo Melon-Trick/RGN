@@ -1,18 +1,26 @@
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#endif
 #include <beyond_the_stars/ffi/motion/avoidance/native_api_avoidance_access.h>
 #include <beyond_the_stars/ffi/motion/avoidance/native_api_avoidance_intent_shared.h>
 #include <beyond_the_stars/motion/avoidance/prepared_avoidance_intents.h>
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <optional>
+#include <string_view>
 #include <thread>
 #include <utility>
-
-#include "beyond_the_stars/ffi/abi/native_api_internal.h"
-#include "beyond_the_stars/native_api.h"
-#include "beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h"
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
 struct BtsPreparedAvoidanceIntents {

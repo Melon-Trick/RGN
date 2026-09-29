@@ -1,6 +1,13 @@
 #pragma once
+#include <beyond_the_stars/engine/streaming/navigation_residency.h>
 #include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
 #include <beyond_the_stars/ffi/framework/ownership/owned_operation.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/native_api.h>
+
+#include <cstdint>
 
 namespace beyond_the_stars::ffi_detail {
 template <class Handle>

@@ -1,12 +1,15 @@
 #pragma once
-
+#include <beyond_the_stars/ffi/abi/budget_handle.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/ffi/framework/execution/native_api_execution_control.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h>
+#include <beyond_the_stars/native_api.h>
 
 #include <cstddef>
 #include <limits>
+#include <memory>
 #include <optional>
+#include <utility>
 
 namespace beyond_the_stars::ffi_detail {
 inline std::optional<NavigationReservationCbsSettings>

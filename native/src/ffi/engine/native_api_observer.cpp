@@ -1,7 +1,14 @@
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
 #include <beyond_the_stars/ffi/framework/ownership/retained_host_callback.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/queries/policy_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_query_observer.h>
+
+#include <cstddef>
+#include <memory>
+#include <string_view>
 
 namespace {
 class HostQueryObserver final

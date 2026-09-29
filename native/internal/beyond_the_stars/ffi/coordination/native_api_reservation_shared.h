@@ -1,12 +1,23 @@
 #pragma once
-#include <beyond_the_stars/ffi/coordination/native_api_cbs_shared.h>
+#include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/ffi/agents/native_api_driven_shared.h>
+#include <beyond_the_stars/ffi/coordination/native_api_cbs_shared.h>
 #include <beyond_the_stars/ffi/engine/native_api_engine_shared.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/motion/motion_conversion.h>
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
+#include <beyond_the_stars/native_api.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <optional>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 namespace beyond_the_stars::ffi_detail {

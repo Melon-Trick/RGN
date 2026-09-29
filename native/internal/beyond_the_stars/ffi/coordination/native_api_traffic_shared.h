@@ -1,7 +1,10 @@
 #pragma once
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
 #include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
+#include <beyond_the_stars/native_api.h>
 
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <optional>
 

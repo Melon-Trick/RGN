@@ -1,11 +1,22 @@
 #pragma once
 #include <beyond_the_stars/engine/persistence/navigation_world_archive.h>
-#include <beyond_the_stars/ffi/framework/transport/copy_range.h>
-#include <beyond_the_stars/ffi/world/streaming/native_api_streaming_internal.h>
 #include <beyond_the_stars/ffi/framework/ownership/owned_operation.h>
+#include <beyond_the_stars/ffi/framework/transport/copy_range.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/world/streaming/native_api_streaming_internal.h>
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/world/streaming/navigation_chunk.h>
 
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
 #include <optional>
 #include <span>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 struct BtsNavigationWorldArchive {

@@ -1,14 +1,21 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/ffi/abi/structure_sizes.h>
 #include <beyond_the_stars/ffi/agents/native_api_driven_shared.h>
+#include <beyond_the_stars/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/ffi/engine/native_api_engine_shared.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
 #include <beyond_the_stars/ffi/motion/native_api_schedule_shared.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/native_api.h>
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <optional>
+#include <string_view>
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
 BtsNavigationStatus BTS_NATIVE_CALL

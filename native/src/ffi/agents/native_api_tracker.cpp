@@ -1,5 +1,21 @@
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/engine/world/volume_registry.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/ffi/world/volume_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h>
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/planning/core/navigation_planner.h>
+#include <beyond_the_stars/world/volume/volume.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <string_view>
 
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;

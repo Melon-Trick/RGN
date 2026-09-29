@@ -37,7 +37,8 @@ foreach(case IN ITEMS allowed unknown unknown_package wrong_owner reverse quoted
         ground_contract ground_planner providers_contract providers_planner retired_kinematic_generator
         retired_world_clearance retired_world_hierarchy retired_world_occupancy retired_world_persistence
         retired_world_query retired_world_raycasting retired_world_streaming retired_world_topology retired_world_volume
-        flat_ffi_source flat_ffi_header ffi_nested_allowed ffi_framework_feature_leak)
+        flat_ffi_source flat_ffi_header ffi_nested_allowed ffi_framework_feature_leak
+        ffi_central_header ffi_abi_feature_leak)
     set(root "${TEST_ROOT}/${case}")
     file(MAKE_DIRECTORY "${root}/src/world/geometry"
         "${root}/include/beyond_the_stars/world/geometry"
@@ -51,12 +52,18 @@ foreach(case IN ITEMS allowed unknown unknown_package wrong_owner reverse quoted
     set(compiling_owner world)
     set(expected "")
     set(nested_setup "")
-    if(case MATCHES "^(flat_ffi_source|flat_ffi_header|ffi_nested_allowed|ffi_framework_feature_leak)$")
+    if(case MATCHES "^(flat_ffi_source|flat_ffi_header|ffi_nested_allowed|ffi_framework_feature_leak|ffi_central_header|ffi_abi_feature_leak)$")
         set(nested_setup [=[
 set_property(GLOBAL PROPERTY BTS_NATIVE_NAMESPACE_ffi engine)
 set_property(TARGET engine PROPERTY BTS_NATIVE_MODULE_OWNS engine/session ffi)
 ]=])
-        if(case STREQUAL "flat_ffi_source")
+        if(case STREQUAL "ffi_central_header")
+            set(ffi_file "${root}/internal/beyond_the_stars/ffi/abi/native_api_internal.h")
+            set(expected "Retired central FFI header")
+        elseif(case STREQUAL "ffi_abi_feature_leak")
+            set(ffi_file "${root}/src/ffi/abi/version.cpp")
+            set(expected "ABI transport depends on feature details")
+        elseif(case STREQUAL "flat_ffi_source")
             set(ffi_file "${root}/src/ffi/value.cpp")
             set(expected "Flat FFI package")
         elseif(case STREQUAL "flat_ffi_header")
@@ -68,9 +75,11 @@ set_property(TARGET engine PROPERTY BTS_NATIVE_MODULE_OWNS engine/session ffi)
         get_filename_component(ffi_directory "${ffi_file}" DIRECTORY)
         file(MAKE_DIRECTORY "${ffi_directory}")
         file(WRITE "${ffi_file}" "// FFI ownership fixture.\n")
-        if(case STREQUAL "ffi_framework_feature_leak")
+        if(case STREQUAL "ffi_framework_feature_leak" OR case STREQUAL "ffi_abi_feature_leak")
             file(WRITE "${ffi_file}" "#include <beyond_the_stars/engine/session/value.h>\n")
-            set(expected "FFI transport framework depends on feature details")
+            if(case STREQUAL "ffi_framework_feature_leak")
+                set(expected "FFI transport framework depends on feature details")
+            endif()
         endif()
     elseif(case MATCHES "^(ground|providers)_(contract|planner)$")
         set(compiling_owner "${CMAKE_MATCH_1}")

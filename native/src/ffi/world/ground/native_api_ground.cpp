@@ -1,13 +1,30 @@
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/abi/structure_sizes.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/native_api.h>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#endif
+
+#include <beyond_the_stars/ffi/queries/path_conversion.h>
+#include <beyond_the_stars/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/world/ground/ground_conversion.h>
+#include <beyond_the_stars/ffi/world/ground/ground_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <utility>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
     #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #endif
 
-#include <limits>
-#include <memory>
 #include <vector>
 
 namespace beyond_the_stars::ffi_detail {
@@ -103,11 +120,13 @@ convertGroundSettings(const BtsGroundNavigationSettings* settings) noexcept {
                 return std::nullopt;
         }
     }
-    if (hasField(settings, offsetof(BtsGroundNavigationSettings, maximum_inspection_cells),
+    if (hasField(settings,
+                 offsetof(BtsGroundNavigationSettings, maximum_inspection_cells),
                  sizeof(settings->maximum_inspection_cells))) {
         if (settings->maximum_inspection_cells > std::numeric_limits<std::size_t>::max())
             return std::nullopt;
-        converted.maximumInspectionCells = static_cast<std::size_t>(settings->maximum_inspection_cells);
+        converted.maximumInspectionCells =
+            static_cast<std::size_t>(settings->maximum_inspection_cells);
     }
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }

@@ -7,7 +7,7 @@ Le contrat public reste [`native_api.h`](../../include/beyond_the_stars/native_a
 
 | Souspackage | Responsabilité |
 | --- | --- |
-| `abi` | Entrées communes, dispatch versionné, définitions internes des handles |
+| `abi` | Version, dispatch, tailles des structures C et handle de budget |
 | `framework/ownership` | Emprunt et rétention des handles/callbacks ; headers privés |
 | `framework/transport` | Copie bornée des tableaux C ; headers privés |
 | `framework/execution` | Adaptation des contrôles d'exécution et budgets |
@@ -30,8 +30,10 @@ préfixes de structures. Les helpers d'ownership et de copie l'utilisent sans
 inclure les handles métier. Le test `ffi-transport` vérifie cette fondation sans
 lier Engine ou la bibliothèque native agrégée ; CMake garde cette frontière.
 
-Cette migration classe les responsabilités physiques sans prétendre supprimer
-tous les couplages : `abi/native_api_internal.h` regroupe encore plusieurs
-définitions de handles et des helpers. Leur découpage reste suivi sous ARCH-001.
+Les handles opaques sont définis dans leurs familles (`volume_handles.h`,
+`engine_handles.h`, `motion_handles.h`, etc.) ; les conversions ont des contrats
+distincts. Inclure directement la famille dont on accède aux membres. Le header
+global `native_api_internal.h` est retiré et CMake refuse sa réintroduction.
+Le transport de version/dispatch ne peut pas importer les détails des fonctionnalités.
 Le framework FFI n'est pas une fondation utilisable par le moteur : les couches
 natives ne doivent pas dépendre de leur adaptateur C.

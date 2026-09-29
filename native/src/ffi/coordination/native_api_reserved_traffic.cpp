@@ -1,13 +1,18 @@
-#include <beyond_the_stars/ffi/motion/actions/native_action_prediction.h>
+#include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/ffi/coordination/native_api_coordination_internal.h> // IWYU pragma: keep -- complete BtsReservations handle.
 #include <beyond_the_stars/ffi/coordination/native_api_reservation_shared.h>
 #include <beyond_the_stars/ffi/coordination/native_api_traffic_shared.h>
+#include <beyond_the_stars/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/motion/actions/native_action_prediction.h>
+#include <beyond_the_stars/native_api.h>
 
 #include <cstddef>
 #include <cstdint>
-
-#include "beyond_the_stars/ffi/abi/native_api_internal.h"
-#include "beyond_the_stars/native_api.h"
+#include <memory>
+#include <optional>
+#include <string_view>
 
 using namespace beyond_the_stars::ffi_detail;
 

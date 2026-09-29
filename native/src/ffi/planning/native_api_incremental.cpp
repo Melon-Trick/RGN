@@ -1,19 +1,24 @@
+#include <beyond_the_stars/ffi/framework/ownership/owned_operation.h>
 #include <beyond_the_stars/ffi/framework/transport/copy_range.h>
-#include <beyond_the_stars/ffi/world/topology/native_api_topology_internal.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
 #include <beyond_the_stars/ffi/planning/native_incremental.h>
+#include <beyond_the_stars/ffi/queries/path_conversion.h>
+#include <beyond_the_stars/ffi/world/topology/native_api_topology_internal.h>
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
+#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
+#include <string_view>
 #include <utility>
-
-#include "beyond_the_stars/ffi/abi/native_api_internal.h"
-#include "beyond_the_stars/ffi/framework/ownership/owned_operation.h"
-#include "beyond_the_stars/native_api.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
 
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;

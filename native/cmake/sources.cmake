@@ -8,6 +8,11 @@ file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_PUBLIC_HEADERS CONFIGURE_DEPENDS
 file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/internal/*.h")
 set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/world/vector_conversion.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/queries/path_conversion.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/engine/query_conversion.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/world/native_api_volume.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/queries/native_api_paths.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/framework/transport/error_boundary.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/coordination/native_api_coordination.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/coordination/native_api_cbs.cpp"
@@ -72,7 +77,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/formation/wedge.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/formation/circle.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/queries/native_api_path_batch.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/abi/native_api_core.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/abi/native_api_version.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/agents/native_api_movement_policy.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/abi/native_api_dispatch.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/engine/native_api_engine.cpp"

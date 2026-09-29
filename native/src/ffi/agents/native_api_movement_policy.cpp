@@ -1,17 +1,22 @@
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/abi/structure_sizes.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/motion/motion_conversion.h>
+#include <beyond_the_stars/ffi/queries/policy_handles.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
+#include <beyond_the_stars/motion/trajectory/smoothing_settings.h>
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 
 #include <cstddef>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <utility>
-
-#include "beyond_the_stars/motion/trajectory/smoothing_mode.h"
-#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
 
 namespace beyond_the_stars::ffi_detail {
 

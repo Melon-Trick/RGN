@@ -1,4 +1,3 @@
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
 #include <beyond_the_stars/ffi/coordination/native_api_prepared_shared.h>
 #include <beyond_the_stars/motion/control/navigation_cbs_reservations.h>
 #include <beyond_the_stars/native_api.h>

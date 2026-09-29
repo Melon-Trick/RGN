@@ -1,6 +1,10 @@
 #pragma once
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/world/volume/volume_build_settings.h>
+
+#include <cmath>
+#include <cstddef>
 namespace beyond_the_stars::ffi_detail {
 /// Caller validates the legacy prefix before invoking this prefix-safe value decoder.
 [[nodiscard]] inline VolumeBuildSettings

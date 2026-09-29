@@ -1500,17 +1500,17 @@ Projection du tracker bornée avant conversion, quota de un sans division par z�
 Le framework FFI de transport est extrait et validé sans dépendance de ses
 headers vers Engine ou les handles métier : erreurs/exceptions, contrôle de
 préfixe, copie et ownership. Le traducteur d'exceptions backend est isolé dans
-l'implémentation. Le header central n'est pas encore supprimé ; répartir ensuite
-ses handles et convertisseurs selon leurs familles propriétaires.
-[Preuves](test/benchmarks/reports/ffi-transport-20260929/README.md).
+l'implémentation. Le header central est supprimé ; ses 24 handles et conversions
+ont des headers propriétaires. Version/dispatch et transport générique sont
+protégés contre les dépendances métier par CMake.
+[Preuves](test/benchmarks/reports/ffi-handles-20260929/README.md).
 
 Organisation du 29 septembre : les 101 fichiers FFI sont classés par responsabilité,
 avec mécanismes partagés sous `ffi/framework` et garde CMake anti-retour à plat.
 Le [guide des frameworks](docs/frameworks.md) référence aussi les services natifs,
 Java et Studio. Les corps de code déplacés sont identiques après adaptation des
 includes ; ce rangement ne prouve pas un découplage des dépendances.
-Restent le header central `ffi/abi/native_api_internal.h`, 70 fichiers à plat
-dans Java `internal`, 67 à la racine des sources Studio et les primitives
+Restent 70 fichiers à plat dans Java `internal`, 67 à la racine des sources Studio et les primitives
 techniques natives encore dispersées. Aucun pourcentage global de conformité
 n'est établi : il manque un inventaire exhaustif des contrats et de leurs preuves.
 [Validation de la migration](test/benchmarks/reports/ffi-packages-20260929/README.md).
@@ -1527,7 +1527,8 @@ La demande du 23 septembre étend aussi l'audit aux catalogues d'algorithmes.
 Steering, courbes, optimiseurs et sélection de recherche ont des unités séparées
 avec dispatch immuable commun ; Java conserve les IDs et appelle le natif.
 Restent les extractions identifiées des partitions
-Ground, générateurs d'objets/programmes Studio et unités des modèles physiques.
+Ground et unités des modèles physiques. Les générateurs d'objets et de programmes
+Studio sont extraits ; preuves A5/A6 dans la revue d'architecture.
 Voir [contrats, extension et inventaire](docs/algorithm_strategies.md). Ne pas
 clore cet axe sur la seule suppression de `switch` : budgets, validation et
 algorithmes réellement partagés doivent rester communs.

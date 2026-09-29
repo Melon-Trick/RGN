@@ -1,15 +1,27 @@
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/engine/world/volume_registry.h>
+#include <beyond_the_stars/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/world/volume_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h>
 #include <beyond_the_stars/motion/trajectory/trajectory_tracking_setup.h>
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_planner.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <stdexcept>
+#include <utility>
 using namespace beyond_the_stars;
 namespace {
 void check(bool value, const char* message) {

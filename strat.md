@@ -12,7 +12,9 @@ Ces règles ne remplacent pas les critères fonctionnels des quatre lots PLAN-00
 Les frameworks et helpers ont un [index commun](docs/frameworks.md). Le transport
 C suit des souspackages métier ; seuls ses mécanismes partagés de cycle de vie,
 copie bornée et exécution appartiennent à `ffi/framework`. Cette couche adapte
-le moteur et ne peut pas servir de fondation aux algorithmes natifs. Le futur
+le moteur et ne peut pas servir de fondation aux algorithmes natifs. Le transport
+ABI de version/dispatch n'inclut aucun handle métier ; chaque adaptateur importe
+ses handles et conversions propres, sans header central de réexportation. Le futur
 kernel technique doit être extrait depuis ses responsabilités réelles avec
 compatibilité des headers publics ; aucun package universel `helpers`.
 

@@ -1,14 +1,27 @@
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#endif
+#include <beyond_the_stars/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/models/navigation_support_state.h>
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/navigation.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
 #include <memory>
 #include <optional>
+#include <string_view>
 #include <utility>
 #include <vector>
 

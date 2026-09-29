@@ -1,11 +1,17 @@
+#include <beyond_the_stars/ffi/abi/budget_handle.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/ffi/framework/execution/native_api_execution_control.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/planning/core/query_options.h>
 
 #include <atomic>
 #include <chrono>
 #include <cmath>
-
-#include "beyond_the_stars/planning/core/query_options.h"
+#include <cstddef>
+#include <memory>
+#include <optional>
+#include <string_view>
 using namespace beyond_the_stars;
 namespace beyond_the_stars::ffi_detail {
 std::optional<QueryControl> executionControl(const BtsExecutionControl* source) {

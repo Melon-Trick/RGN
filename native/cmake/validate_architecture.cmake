@@ -37,6 +37,9 @@ function(bts_assert_declared_module_dependencies)
         file(GLOB_RECURSE package_files CONFIGURE_DEPENDS "${root}/*.h" "${root}/*.cpp")
         foreach(source IN LISTS package_files)
             file(RELATIVE_PATH relative "${root}" "${source}")
+            if(relative STREQUAL "ffi/abi/native_api_internal.h")
+                message(FATAL_ERROR "Retired central FFI header; include the owning handles and conversion contracts directly")
+            endif()
             if(relative MATCHES "^ffi/[^/]+[.](h|cpp)$")
                 message(FATAL_ERROR "Flat FFI package ${relative}; use its transport framework or feature subpackage")
             endif()
@@ -128,6 +131,11 @@ function(bts_assert_declared_module_dependencies)
                     spelling "${include_directive}")
                 bts_native_include_namespace(namespace access "${CMAKE_CURRENT_SOURCE_DIR}"
                     "${source}" "${spelling}" ${include_roots})
+                if(normalized_source MATCHES "/src/ffi/abi/"
+                        AND NOT namespace STREQUAL ""
+                        AND NOT namespace MATCHES "^ffi/(abi|framework)(/|$)")
+                    message(FATAL_ERROR "ABI transport depends on feature details: ${source} includes ${spelling}")
+                endif()
                 if(normalized_source MATCHES "/internal/beyond_the_stars/ffi/framework/(ownership|transport)/"
                         AND NOT namespace STREQUAL ""
                         AND NOT namespace MATCHES "^ffi/framework/(ownership|transport)(/|$)")

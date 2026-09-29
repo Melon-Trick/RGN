@@ -1,14 +1,28 @@
+
 #include <beyond_the_stars/engine/agents/navigation_navigator.h>
 #include <beyond_the_stars/engine/configuration/navigation_move_setup.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/engine/scheduling/navigation_query_scheduler.h>
+#include <beyond_the_stars/engine/world/navigation_modifier_system.h>
+#include <beyond_the_stars/engine/world/volume_registry.h>
+#include <beyond_the_stars/ffi/engine/query_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/engine/world_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/core/navigation_planner.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <array>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <thread>
 using namespace beyond_the_stars;

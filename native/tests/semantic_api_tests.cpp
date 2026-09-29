@@ -1,5 +1,17 @@
+
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
+#include <beyond_the_stars/planning/core/navigation_planner.h>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#endif
 #include <beyond_the_stars/engine/plugins/plugin_geometry_conversion.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/engine/world/volume_registry.h>
+#include <beyond_the_stars/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/queries/policy_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/queries/provider_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
@@ -9,12 +21,19 @@
 #include <beyond_the_stars/planning/semantic/navigation_semantic.h>
 #include <beyond_the_stars/planning/semantic/semantic_setup.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
-#include <exception>
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#endif
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <utility>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+#endif
 #include <iostream>
 #include <stdexcept>
 
@@ -47,7 +66,8 @@ void domain(const std::shared_ptr<const INavigationProvider>& native,
         const auto unweighted = native->findPath(start, goal, baseline);
         std::cout << "domain=" << native->domain().value() << " direction=" << direction
                   << " default=" << native->findPath(start, goal, {}).path.cost
-                  << " empty-policy=" << unweighted.path.cost << " weighted=" << expected.path.cost << '\n';
+                  << " empty-policy=" << unweighted.path.cost << " weighted=" << expected.path.cost
+                  << '\n';
         check(expected && unweighted
                   && std::abs(expected.path.cost - 3.F * unweighted.path.cost) < .01F,
               "semantic cost affects native search in every domain");

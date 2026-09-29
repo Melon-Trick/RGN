@@ -1,13 +1,23 @@
 #include <beyond_the_stars/ffi/coordination/native_api_coordination_internal.h> // IWYU pragma: keep
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
 #include <beyond_the_stars/ffi/coordination/native_api_prepared_shared.h>
 #include <beyond_the_stars/ffi/coordination/native_api_reservation_shared.h>
 #include <beyond_the_stars/ffi/coordination/native_api_traffic_shared.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/queries/policy_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/motion/control/navigation_reserved_traffic.h>
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string_view>
 #include <utility>
 #include <vector>
 using namespace beyond_the_stars;

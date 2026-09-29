@@ -1,16 +1,25 @@
 #include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
 #include <beyond_the_stars/engine/registry/navigation_motion_model_registry.h>
-#include <beyond_the_stars/ffi/framework/transport/copy_range.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
-#include <beyond_the_stars/ffi/motion/native_motion_model_handle.h>
 #include <beyond_the_stars/ffi/engine/native_registry_helpers.h>
 #include <beyond_the_stars/ffi/framework/ownership/retained_host_callback.h>
+#include <beyond_the_stars/ffi/framework/transport/copy_range.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/motion/native_motion_model_handle.h>
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
 #include <beyond_the_stars/motion/models/motion_model_validation.h>
 #include <beyond_the_stars/motion/models/navigation_motion_driver.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/plugin_api.h>
 
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 struct BtsMotionModelRegistry {

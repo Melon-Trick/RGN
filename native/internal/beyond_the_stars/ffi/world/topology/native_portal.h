@@ -1,6 +1,10 @@
 #pragma once
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+
+#include <beyond_the_stars/ffi/queries/path_conversion.h>
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
+
+#include <cstddef>
 
 namespace beyond_the_stars::ffi_detail {
 /// Common portal prefix used by standalone topology and path traversal descriptors.

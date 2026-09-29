@@ -15,8 +15,10 @@ private headers under `native/internal/beyond_the_stars/ffi`. Its shared ownersh
 bounded-copy and execution-control helpers live under `ffi/framework`. See the
 [FFI guide](../native/src/ffi/readme.md) and [framework map](frameworks.md).
 The exported C header, symbols and module ownership are unchanged. Configuration
-rejects flat FFI implementation/header files; the central private ABI handle header
-still needs a separate responsibility split.
+rejects flat FFI implementation/header files and reintroduction of the retired
+central handle header. Handles belong to feature-owned headers; converters declare
+their own contracts. Version/dispatch cannot import feature details, and the generic
+transport/ownership headers cannot depend on Engine or feature handles.
 
 Geometry ingestion and spatial primitives now live in `world/geometry` and `world/spatial`, across
 public headers, private headers and implementation files. These packages remain compiled by

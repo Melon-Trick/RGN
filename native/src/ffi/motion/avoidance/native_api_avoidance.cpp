@@ -1,19 +1,28 @@
+#include <beyond_the_stars/ffi/abi/structure_sizes.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
 #include <beyond_the_stars/ffi/motion/avoidance/native_api_avoidance_access.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/motion/motion_conversion.h>
+#include <beyond_the_stars/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/queries/path_conversion.h>
 #include <beyond_the_stars/ffi/world/native_shape.h>
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/ffi/world/volume_handles.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
+#include <beyond_the_stars/motion/avoidance/avoidance_motion_algorithm.h>
+#include <beyond_the_stars/motion/avoidance/avoidance_settings.h>
+#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
 #include <beyond_the_stars/motion/avoidance/physical_avoidance.h>
 #include <beyond_the_stars/native_api.h>
 
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <stdint.h>
-
-#include "beyond_the_stars/motion/avoidance/avoidance_motion_algorithm.h"
-#include "beyond_the_stars/motion/avoidance/avoidance_settings.h"
-#include "beyond_the_stars/motion/avoidance/local_avoidance.h"
+#include <string_view>
 
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
     #include <beyond_the_stars/motion/avoidance/context_steering.h>

@@ -1,6 +1,16 @@
 #pragma once
-#include <beyond_the_stars/ffi/engine/native_api_engine_shared.h>
+#include <beyond_the_stars/ffi/abi/structure_sizes.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/motion/motion_conversion.h>
+#include <beyond_the_stars/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/motion/actions/navigation_action_prediction.h>
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/native_api.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
 namespace beyond_the_stars::ffi_detail {
 inline NavigationActionPredictor actionPredictor(BtsActionPredictionCallback predict,
                                                  void* userData) {

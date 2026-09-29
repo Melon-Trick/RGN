@@ -1,20 +1,33 @@
-#include <beyond_the_stars/ffi/framework/execution/native_api_execution_control.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
-#include <beyond_the_stars/ffi/coordination/native_api_traffic_shared.h>
-#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
+#include <beyond_the_stars/ffi/abi/structure_sizes.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
 #include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#endif
+#include <beyond_the_stars/ffi/coordination/native_api_traffic_shared.h>
+#include <beyond_the_stars/ffi/framework/execution/native_api_execution_control.h>
+#include <beyond_the_stars/ffi/motion/motion_conversion.h>
+#include <beyond_the_stars/ffi/queries/policy_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_interruption.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <array>
+#include <cstddef>
 #include <limits>
+#include <memory>
 #include <optional>
+#include <string_view>
 #include <vector>
-
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
 BtsNavigationStatus BTS_NATIVE_CALL

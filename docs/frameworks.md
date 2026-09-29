@@ -52,7 +52,11 @@ Il faut auparavant distinguer les primitives génériques des types de navigatio
 encore mêlés à `navigation/foundation`, et traiter la compatibilité des headers publics.
 Cette extraction n'est pas livrée par le rangement FFI.
 
-ARCH-001 reste ouvert pour le header interne FFI central, le package Java
-`internal`, les fichiers Studio encore à plat, l'extraction du kernel technique
+Le header interne FFI central est supprimé : 24 handles répartis par famille,
+conversions déclarées dans leurs contrats propres, version et dispatch isolés
+des détails métier. Aucun header de remplacement ne réexporte toutes ces familles.
+
+ARCH-001 reste ouvert pour le package Java `internal`, les fichiers Studio encore
+à plat, l'extraction du kernel technique
 et l'audit des dépendances/complexités. Un fichier déplacé ne compte pas comme une
 responsabilité découplée ni comme une interface testée.

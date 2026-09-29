@@ -1,12 +1,20 @@
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+
+#include <beyond_the_stars/native_api.h>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#endif
+#include <beyond_the_stars/ffi/queries/path_handle.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/motion/trajectory/ground_trajectory_constraint.h>
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 
+#include <cstddef>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
+#include <memory>
 
 namespace {
 using namespace beyond_the_stars;

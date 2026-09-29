@@ -1,26 +1,46 @@
-#include <beyond_the_stars/ffi/framework/transport/copy_range.h>
-#include <beyond_the_stars/ffi/coordination/native_api_coordination_internal.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/framework/execution/native_api_execution_control.h>
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/ffi/abi/structure_sizes.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#endif
+#include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/ffi/coordination/formations/native_api_formation_shared.h>
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/coordination/native_api_coordination_internal.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/engine/native_api_engine_shared.h>
+#include <beyond_the_stars/ffi/framework/execution/native_api_execution_control.h>
+#include <beyond_the_stars/ffi/framework/transport/copy_range.h>
+#include <beyond_the_stars/ffi/motion/motion_conversion.h>
 #include <beyond_the_stars/ffi/motion/native_api_schedule_shared.h>
+#include <beyond_the_stars/ffi/queries/path_conversion.h>
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_moving_formation.h>
+#include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_interruption.h>
 
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <limits>
 #include <memory>
 #include <optional>
+#include <string_view>
+#include <utility>
 #include <vector>
-
-#include "beyond_the_stars/engine/navigation_engine_types.h"
-#include "beyond_the_stars/engine/session/navigation_service.h"
-#include "beyond_the_stars/ffi/engine/native_api_engine_shared.h"
-#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;

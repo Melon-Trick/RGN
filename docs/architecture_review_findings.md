@@ -7,6 +7,14 @@ Le coordinateur conserve l'intégration Git et les validations partagées.
 
 ## Constats confirmés et corrections
 
+Le transport FFI est désormais réparti par responsabilité. Le header central de
+handles est supprimé, les conversions sont déclarées par famille et la version
+ABI ne dépend plus des détails métier. Les helpers de transport ont un test lié
+sans Engine ; les frontières sont gardées par CMake avec fixtures négatives.
+Le [lot FFI](../test/benchmarks/reports/ffi-handles-20260929/README.md) conserve
+les validations et l'équivalence des corps. Les mesures AST historiques ci-dessous
+gardent leurs chemins d'origine ; les déplacer ne réécrit pas leur observation.
+
 | Référence | Source / symbole | Risque et preuve | Correction / contrat cible | Validation et état |
 | --- | --- | --- | --- | --- |
 | A1 | `native/src/planning/incremental/batch_field.cpp`, `BatchField::solve` | Le chemin CPU lisait `scores[edge.to]` sans admission des indices/coûts, tandis que Vulkan refusait ces mêmes entrées. La façade contenait aussi l'algorithme CPU et le choix du concret Vulkan. | Admission unique avant scratch/publication ; `compute/IBatchBackend`, valeurs partagées, CPU/Vulkan séparés, composition immuable. Un appel virtuel par solve, aucun dans la relaxation. | Intégré. Contrats CPU/GPU, quatre corpus externes, voisins Ground et avoidance : checkpoint `build/plan-team/kernel-backends/20260929-093006-4e088204`, 10/10. Minimal sans Ground/avoidance/Vulkan : `build/plan-team/minimal-architecture/20260929-103148-a69b61cd`, 20/20. Comparaison temporelle de cette extraction encore à retenir. |

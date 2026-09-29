@@ -1,33 +1,41 @@
-#include <beyond_the_stars/ffi/motion/avoidance/native_api_avoidance_access.h> // IWYU pragma: keep (opaque handle definition)
+
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#endif
+#include <beyond_the_stars/ffi/abi/budget_handle.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/ffi/framework/execution/native_api_execution_control.h> // IWYU pragma: keep (opaque handle definitions)
-#include <beyond_the_stars/ffi/abi/native_api_internal.h> // IWYU pragma: keep (opaque controller definition)
+#include <beyond_the_stars/ffi/motion/avoidance/native_api_avoidance_access.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
+#include <beyond_the_stars/motion/avoidance/avoidance_settings.h>
 #include <beyond_the_stars/motion/avoidance/context_steering.h>
 #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint_execution.h>
 
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <future>
 #include <iostream>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <thread>
-
-#include "beyond_the_stars/motion/agent/agent_profile.h"
-#include "beyond_the_stars/motion/avoidance/avoidance_settings.h"
-#include "beyond_the_stars/motion/control/movement_controller.h"
-#include "beyond_the_stars/native_api.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
 using namespace beyond_the_stars;
 namespace {
 void require(bool value, const char* message) {

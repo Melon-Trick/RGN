@@ -1,7 +1,12 @@
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
 #include <beyond_the_stars/ffi/motion/native_api_schedule_shared.h>
+#include <beyond_the_stars/ffi/world/vector_conversion.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/native_api.h>
 
+#include <cstddef>
 #include <limits>
+#include <optional>
 namespace beyond_the_stars::ffi_detail {
 std::optional<NavigationMotionScheduleSettings>
 motionScheduleSettings(const BtsMotionScheduleSettings* settings) {

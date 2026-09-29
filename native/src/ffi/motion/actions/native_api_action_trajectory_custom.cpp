@@ -1,13 +1,17 @@
-#include <beyond_the_stars/ffi/motion/actions/native_action_trajectory_handle.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
 #include <beyond_the_stars/ffi/framework/ownership/retained_host_callback.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/ffi/motion/actions/native_action_trajectory_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/motion/motion_conversion.h>
 #include <beyond_the_stars/motion/actions/navigation_action_trajectory.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/native_api.h>
 
 #include <cmath>
+#include <cstddef>
 #include <memory>
 #include <optional>
+#include <string_view>
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
 namespace {

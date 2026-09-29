@@ -1,7 +1,14 @@
 #pragma once
-#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/abi/budget_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
+#include <beyond_the_stars/planning/incremental/navigation_compute_backend.h>
 #include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
 
+#include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <optional>
 struct BtsNavigationFlowField {
     beyond_the_stars::NavigationFlowField value;
