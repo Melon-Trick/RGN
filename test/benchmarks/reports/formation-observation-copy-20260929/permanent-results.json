@@ -1,0 +1,12 @@
+[
+  {
+    "case": "prepare",
+    "exit": 0,
+    "output": "Unsupported formation observation rejected before host copy\n"
+  },
+  {
+    "case": "update",
+    "exit": 0,
+    "output": "Unsupported formation observation rejected before host copy\n"
+  }
+]

@@ -95,6 +95,14 @@ beyond_the_stars_native_test(beyond-the-stars.moving-formation moving_formation_
 beyond_the_stars_native_test(beyond-the-stars.moving-formation-extent moving_formation_extent_tests.cpp)
 target_include_directories(beyond-the-stars.moving-formation-extent PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.engine-moving-formation engine_moving_formation_tests.cpp)
+add_executable(beyond-the-stars.engine-formation-observation engine_formation_observation_tests.cpp)
+target_link_libraries(beyond-the-stars.engine-formation-observation PRIVATE BeyondTheStars::Native)
+foreach(case IN ITEMS prepare update)
+    add_test(NAME beyond-the-stars.engine-formation-observation.${case}
+        COMMAND beyond-the-stars.engine-formation-observation ${case})
+    set_tests_properties(beyond-the-stars.engine-formation-observation.${case}
+        PROPERTIES LABELS "engine;coordination;regression" TIMEOUT 10)
+endforeach()
 beyond_the_stars_native_test(beyond-the-stars.cbs-catalog cbs_catalog_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.cbs-catalog-engine cbs_catalog_engine_tests.cpp)
 set_tests_properties(beyond-the-stars.cbs-catalog PROPERTIES LABELS "coordination;motion;regression" TIMEOUT 120)

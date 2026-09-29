@@ -29,6 +29,10 @@ std::optional<SharedBudgetVector<Observation>> observationsFor(
         SharedBudgetAllocator<Observation>{execution.memoryBudget.get()}};
     group.reserve(observations.size());
     for (const auto& observation : observations) {
+        // These capabilities are refused by the Service. Reject before copying a host
+        // callable under operationMutex, including its user-defined copy/destruction.
+        if (observation.dynamics || observation.actionPrediction)
+            return std::nullopt;
         const auto binding = state.agents.resolve(observation.agent);
         if (!binding || !binding->runtime || binding->runtime->pendingRepath
             || binding->runtime->asyncRequest.load() || binding->runtime->destinations.size() != 1)

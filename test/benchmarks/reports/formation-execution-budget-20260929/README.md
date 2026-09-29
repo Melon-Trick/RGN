@@ -15,5 +15,8 @@ Preuves isolées conservées :
 - `engine-after.log` : deux replays Engine passent après correction, chaque résultat
   imputé à B ; observations décalées refusées et arrivée commune conservées.
 
-Le checkpoint C/Java commun est confié à l'orchestrateur ; ces preuves isolées
-ne couvrent pas encore son résultat.
+Le checkpoint commun `formation-budget/20260929-122453-8d2dca83` passe
+**12/12 contrats et Java complet en 23,55 s**. Clang-tidy passe sur les cinq
+unités après correction du type entier de la fixture ; ce dernier ajustement
+est rejoué séparément, **1/1 en 1,76 s** (`122613-f6212f12`).
+[Commandes, sorties et portée](../integrated-planning-20260929/README.md).

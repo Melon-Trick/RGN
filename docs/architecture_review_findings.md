@@ -132,6 +132,15 @@ dans leurs schedulers respectifs ; aucune file universelle avec callbacks caché
   est prêté par l'état de rétention encore vivant. Détruire le propriétaire d'une
   requête active ou l'état de rétention appelé reste hors contrat.
 
+## Observation des formations et copies hôtes
+
+`NavigationEngine::observationsFor` refusait les prédicteurs d'action trop tard :
+leur copie sous `operationMutex` pouvait réentrer un accès Engine et bloquer avant
+le refus du Service. Les capacités non supportées sont maintenant refusées avant
+copie. Deux blocages anciens bornés, deux régressions permanentes, tidy des deux
+unités et checkpoint commun 9/9 valident ce périmètre ; aucune réentrance générale
+Engine n'est revendiquée. [Preuves](../test/benchmarks/reports/formation-observation-copy-20260929/README.md).
+
 ## Lots actifs revus avant intégration
 
 - **CBS** : revue du découpage proposé `IReservationCbsDomain` et contexte de recherche.
@@ -181,7 +190,7 @@ dans leurs schedulers respectifs ; aucune file universelle avec callbacks caché
 | Engine | session/routing/transactions | Réutilisation des forecasts/publications existants observée | Inventaire des responsabilités de `NavigationService` et de son état ; ordre des verrous |
 | C ABI | transports, dispatch, préfixes et layouts | Parité ABI117 existante ; A4 consommateurs | Revue systématique conversions/admission/ownership, sans migration aveugle de structs imbriqués |
 | Java | FFM, configs, propriétaires natifs | Aucun algorithme CBS/GPU ajouté en Java | Ports substituables, durée de vie callbacks, contrats de fermeture et exceptions |
-| Studio | GUI/headless, génération, runner, rapports | A5/A6 et consommation avoidance | Séparer générateurs, audit persistance/rendering et orchestration Runner |
+| Studio | GUI/headless, génération, runner, rapports | A5/A6 ; phases Runner et préparation des commandes extraites avec caractérisation | Audit persistance/rendering, autres responsabilités Runner et prévisions asynchrones restent ouverts |
 | Tests/outils | development, régression, architecture | A2 et runners existants réutilisés | Mesures AST, garde imports Java et audit anti-duplication sémantique |
 
 ## Fondations internes à consolider
@@ -209,7 +218,8 @@ et logs : `build/plan-team/architecture-review/complexity/`.
 
 | Fonction | Score cognitif | Conséquence de revue |
 | --- | ---: | --- |
-| `Runner::stepFrame` | 196→27 | Phases privées extraites ; préparation reste à 100, certification 30, publication 41 ; [preuve](../test/benchmarks/reports/runner-phases-20260929/README.md) |
+| `Runner::stepFrame` | 196→27 | Phases privées extraites ; certification 30, publication 41 ; [preuve](../test/benchmarks/reports/runner-phases-20260929/README.md) |
+| `Runner::prepareActorCommands` | 100→27 | Sélection native 6, action 14, acceptation 32 ; 107 rapports exacts hors chronométrage et checkpoint commun 9/9 ; [preuve](../test/benchmarks/reports/runner-command-responsibilities-20260929/README.md) |
 | `NavigationService::updateImpl` | 113 | Distinguer les transitions d'exécution et les prévisions, état partagé explicite |
 | CBS `preview` avant extraction des domaines | 105 | Extraction des domaines relue ; mesure finale à actualiser |
 | `Runner::reset` / `rebuildPrepared` | 51 / 32 | Extraire composition et admission des ressources |
