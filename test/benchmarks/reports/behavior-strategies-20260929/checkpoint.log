@@ -1,0 +1,49 @@
+Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev
+      Start 288: beyond-the-stars.editor-crowd-routes
+      Start 266: beyond-the-stars.editor-formations
+      Start 272: beyond-the-stars.editor-contracts
+      Start  43: beyond-the-stars.physical-avoidance
+      Start  44: beyond-the-stars.avoidance-capability
+      Start  45: beyond-the-stars.volume-registry-reentrance
+      Start  46: beyond-the-stars.volume-registry-reentrance.clear
+      Start  47: beyond-the-stars.volume-registry-reentrance.publish
+ 1/11 Test  #43: beyond-the-stars.physical-avoidance ....................   Passed    0.10 sec
+ 2/11 Test  #44: beyond-the-stars.avoidance-capability ..................   Passed    0.07 sec
+ 3/11 Test  #45: beyond-the-stars.volume-registry-reentrance ............   Passed    0.04 sec
+      Start  48: beyond-the-stars.volume-registry-reentrance.retained
+      Start  49: beyond-the-stars.volume-registry-reentrance.refused
+      Start 265: beyond-the-stars.editor-behavior
+ 4/11 Test  #46: beyond-the-stars.volume-registry-reentrance.clear ......   Passed    0.05 sec
+ 5/11 Test  #47: beyond-the-stars.volume-registry-reentrance.publish ....   Passed    0.04 sec
+ 6/11 Test  #48: beyond-the-stars.volume-registry-reentrance.retained ...   Passed    0.04 sec
+ 7/11 Test  #49: beyond-the-stars.volume-registry-reentrance.refused ....   Passed    0.03 sec
+ 8/11 Test #265: beyond-the-stars.editor-behavior .......................   Passed    0.03 sec
+ 9/11 Test #272: beyond-the-stars.editor-contracts ......................***Failed    0.28 sec
+multi-agent native step
+
+10/11 Test #288: beyond-the-stars.editor-crowd-routes ...................***Failed   20.81 sec
+32-ground-0 arrived=32 seconds=9.36667 separation=0.557153 centre=1.15715 maxSpeed=2.96983 maxAcceleration=7.99709 maxJerk=63.9383
+64-ground-0 arrived=64 seconds=6.96667 separation=0.369201 centre=0.969201 maxSpeed=2.52571 maxAcceleration=7.99709 maxJerk=63.9127
+32-volume-0 arrived=32 seconds=9.36667 separation=0.557051 centre=1.15705 maxSpeed=2.96973 maxAcceleration=7.99691 maxJerk=63.9127
+every physical actor must arrive without collision or oscillation
+
+11/11 Test #266: beyond-the-stars.editor-formations .....................   Passed   47.15 sec
+
+82% tests passed, 2 tests failed out of 11
+
+Label Time Summary:
+architecture    =   0.30 sec*proc (7 tests)
+corpus          =   0.28 sec*proc (1 test)
+crowd           =  20.81 sec*proc (1 test)
+editor          =  68.26 sec*proc (4 tests)
+motion          =   0.07 sec*proc (1 test)
+navigation      =  47.43 sec*proc (2 tests)
+registry        =   0.21 sec*proc (5 tests)
+regression      =  68.26 sec*proc (9 tests)
+
+Total Test time (real) =  47.19 sec
+
+The following tests FAILED:
+	272 - beyond-the-stars.editor-contracts (Failed)        corpus editor navigation
+	288 - beyond-the-stars.editor-crowd-routes (Failed)     crowd editor regression
+Errors while running CTest

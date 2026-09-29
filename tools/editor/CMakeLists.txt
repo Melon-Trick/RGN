@@ -11,6 +11,10 @@ target_include_directories(bts_editor_model PUBLIC include
 target_include_directories(bts_editor_model SYSTEM PUBLIC
     "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
 target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native PRIVATE Jolt)
+target_sources(bts_editor_model PRIVATE
+    src/behavior/registry.cpp src/behavior/once.cpp src/behavior/ping_pong.cpp
+    src/behavior/patrol.cpp src/behavior/loop.cpp src/behavior/circle.cpp src/behavior/idle.cpp)
+target_include_directories(bts_editor_model PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_sources(bts_editor_model PRIVATE src/scene_job.cpp src/ground_motion.cpp src/actor_dynamics.cpp src/runner_dynamics.cpp src/runner_traffic.cpp src/runner_reserved_traffic.cpp)
 target_sources(bts_editor_model PRIVATE src/runner_reservations.cpp src/runner_continuation.cpp)
 target_sources(bts_editor_model PRIVATE src/runner_formation.cpp)
@@ -60,6 +64,11 @@ target_link_libraries(beyond-the-stars.editor PRIVATE bts_editor_interaction)
 bts_enable_clang_tidy(beyond-the-stars.editor)
 endif()
 add_executable(beyond-the-stars.editor-tests tests/editor_tests.cpp)
+add_executable(beyond-the-stars.editor-behavior-tests tests/behavior_targets_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-behavior-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-behavior-tests)
+add_test(NAME beyond-the-stars.editor-behavior COMMAND beyond-the-stars.editor-behavior-tests)
+set_tests_properties(beyond-the-stars.editor-behavior PROPERTIES LABELS "editor;architecture;regression" TIMEOUT 30)
 add_executable(beyond-the-stars.editor-formation-tests tests/formation_tests.cpp)
 target_link_libraries(beyond-the-stars.editor-formation-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-formation-tests)
