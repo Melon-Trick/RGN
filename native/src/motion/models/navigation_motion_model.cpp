@@ -133,13 +133,29 @@ NavigationMotionStep GroundVehicleMotionModel::step(const NavigationMotionState&
         settings_.aerodynamicDrag * longitudinalSpeed * std::abs(longitudinalSpeed);
     if (std::abs(longitudinalSpeed) > 0.01F)
         longitudinalForce -= std::copysign(settings_.rollingResistance, longitudinalSpeed);
-    const float appliedForce = std::clamp(longitudinalForce, -tractionLimit, tractionLimit);
+    float appliedForce = std::clamp(longitudinalForce, -tractionLimit, tractionLimit);
+    // Brakes and passive resistance may remove momentum, never create reverse thrust.
+    const float nextLongitudinal = longitudinalSpeed + appliedForce / settings_.mass * deltaTime;
+    if ((longitudinalSpeed >= 0 && nextLongitudinal < 0)
+        || (longitudinalSpeed < 0 && nextLongitudinal > 0 && requestedDrive == 0))
+        appliedForce = -longitudinalSpeed * settings_.mass / deltaTime;
     const float steeringAngle = control.steering * settings_.maximumSteeringRadians;
     const float yawRate = std::abs(steeringAngle) > 1.0e-6F
                               ? longitudinalSpeed * std::tan(steeringAngle) / settings_.wheelBase
                               : 0.0F;
-    const Vec3 lateralAcceleration = cross(up, forward) * (longitudinalSpeed * yawRate);
-    const Vec3 acceleration = forward * (appliedForce / settings_.mass) + lateralAcceleration;
+    // Integrate the no-slip wheel velocity in the turned frame, then bound the whole
+    // contact impulse by the friction circle. The convex velocity update dissipates
+    // slip without the Euler centripetal energy gain or an unbounded state projection.
+    const auto turnedForward = state.transform.integrated({}, up * yawRate, deltaTime).forward;
+    const float drivenSpeed = longitudinalSpeed + appliedForce / settings_.mass * deltaTime;
+    const auto targetVelocity = turnedForward * drivenSpeed + up * dot(state.linearVelocity, up);
+    const auto requestedAcceleration = (targetVelocity - state.linearVelocity) / deltaTime;
+    const float accelerationLimit = tractionLimit / settings_.mass;
+    const float requestedMagnitude = requestedAcceleration.length();
+    const auto acceleration = requestedMagnitude > accelerationLimit && requestedMagnitude > 0
+                                  ? requestedAcceleration * (accelerationLimit / requestedMagnitude)
+                                  : requestedAcceleration;
+    const auto lateralAcceleration = acceleration - forward * dot(acceleration, forward);
     const Vec3 targetAngular = up * yawRate;
     const Vec3 angularAcceleration = (targetAngular - state.angularVelocity) / deltaTime;
     state.gear = std::clamp(
@@ -155,8 +171,7 @@ NavigationMotionStep GroundVehicleMotionModel::step(const NavigationMotionState&
     result.state = state;
     result.linearAcceleration = acceleration;
     result.angularAcceleration = angularAcceleration;
-    result.tractionUsage =
-        tractionLimit > 0.0F ? std::abs(longitudinalForce) / tractionLimit : 0.0F;
+    result.tractionUsage = tractionLimit > 0.0F ? requestedMagnitude / accelerationLimit : 0.0F;
     const float gravityMagnitude = environment.gravity.length();
     result.rolloverRisk = gravityMagnitude > 1.0e-5F
                               ? lateralAcceleration.length() * settings_.centerOfMassHeight

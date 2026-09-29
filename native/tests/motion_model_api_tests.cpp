@@ -72,6 +72,69 @@ int32_t BTS_NATIVE_CALL step(void* value,
         throw std::runtime_error("host failure");
     return BTS_NAVIGATION_SUCCESS;
 }
+void vehicleContactForces() {
+    GroundVehicleMotionModel native;
+    BtsMotionModel* encodedModel{};
+    check(bts_motion_model_ground_vehicle(nullptr, &encodedModel) == BTS_NAVIGATION_SUCCESS,
+          "contact model");
+    NavigationMotionEnvironment environment;
+    const auto advance = [&](NavigationMotionState state,
+                             NavigationMotionControl control,
+                             float dt) {
+        const auto expected = native.step(state, control, environment, dt);
+        const auto s = plugin_detail::convert(state);
+        const auto c = plugin_detail::convert(control);
+        const auto e = plugin_detail::convert(environment);
+        auto actual = plugin_detail::convert(NavigationMotionStep{});
+        check(bts_motion_model_step(encodedModel, &s, &c, &e, dt, &actual) == BTS_NAVIGATION_SUCCESS
+                  && equal(actual, plugin_detail::convert(expected)),
+              "contact forces C/native parity");
+        const auto bound = environment.gravity.length() * environment.surfaceFriction;
+        check(expected.linearAcceleration.length() <= bound + 1.e-5F,
+              "combined tire force respects friction circle");
+        return expected;
+    };
+    NavigationMotionControl brake;
+    brake.brake = 1;
+    for (float speed : {0.F, .005F, -.005F}) {
+        NavigationMotionState state;
+        state.linearVelocity = {speed, 0, 0};
+        const auto stopped = advance(state, brake, .5F);
+        check(stopped.state.linearVelocity.length() < 1.e-7F,
+              "passive brake stops without creating reverse propulsion");
+    }
+    NavigationMotionState sliding;
+    sliding.linearVelocity = {0, 1, 0};
+    const auto grip = advance(sliding, {}, 1.F / 60.F);
+    check(grip.state.linearVelocity.y < sliding.linearVelocity.y
+              && grip.state.linearVelocity.y >= 0,
+          "tire force dissipates lateral slip");
+    NavigationMotionControl accelerating;
+    accelerating.throttle = 1;
+    check(advance(sliding, accelerating, 1.F / 60.F).state.linearVelocity.y < 1,
+          "lateral force uses remaining longitudinal traction");
+    environment.surfaceFriction = 0;
+    const auto ice = advance(sliding, brake, 1.F / 60.F);
+    check(ice.state.linearVelocity == sliding.linearVelocity && ice.linearAcceleration == Vec3{},
+          "no adhesion cannot erase lateral momentum");
+    GroundVehicleMotionSettings passiveSettings;
+    passiveSettings.aerodynamicDrag = 0;
+    passiveSettings.rollingResistance = 0;
+    GroundVehicleMotionModel passive(passiveSettings);
+    NavigationMotionState turning;
+    turning.linearVelocity = {3, 0, 0};
+    NavigationMotionControl steering;
+    steering.steering = 1;
+    environment = {};
+    for (int tick = 0; tick < 120; ++tick) {
+        const auto next = passive.step(turning, steering, environment, .01F);
+        check(next.state.linearVelocity.lengthSquared()
+                  <= turning.linearVelocity.lengthSquared() + 1.e-5F,
+              "unpowered steering does not inject kinetic energy");
+        turning = next.state;
+    }
+    bts_motion_model_destroy(encodedModel);
+}
 void driverParity() {
     GroundVehicleMotionModel native;
     BtsMotionModel* model{};
@@ -334,6 +397,7 @@ int main(int argc, char** argv) {
         check(csv.good(), "open CSV");
         csv << "model,seconds,x,y,z,speed\n";
         ownershipAndFailures();
+        vehicleContactForces();
         driverParity();
         builtinParity(csv);
         settingsOwnership();
