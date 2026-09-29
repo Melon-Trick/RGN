@@ -32,6 +32,10 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 - Communicate briefly in French. Continue authorized work without repeatedly asking to proceed.
 - Work with a single agent. Do not restart delegation or parallel agents unless the user
   explicitly asks again. Prefer small, validated commits and bounded validation scopes.
+- Deliver each remaining PLAN-001 feature end to end with its interface, modular
+  implementations, shared foundations and repository coding style. Architecture work
+  accompanies delivery; it must not become an unbounded prerequisite that postpones
+  integration into C++, C, Java and Studio.
 - When the user authorizes a multi-agent team, follow [docs/team_workflow.md](docs/team_workflow.md).
   Assign file ownership and centralize shared ABI changes, build scheduling and Git integration.
 - Keep native C++ generic across host worlds. Maintain the host-neutral Java bindings,
