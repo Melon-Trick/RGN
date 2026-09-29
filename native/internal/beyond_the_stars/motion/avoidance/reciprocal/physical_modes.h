@@ -2,12 +2,17 @@
 
 #include <beyond_the_stars/motion/avoidance/avoidance_motion_algorithm.h>
 #include <beyond_the_stars/motion/avoidance/reciprocal/plane.h>
+#include <beyond_the_stars/motion/avoidance/reciprocal/vector3.h>
 
 namespace beyond_the_stars::avoidance_detail {
 /// Pure pair constraint shared by reciprocal avoidance strategies. The owning
 /// solver validates inputs and certifies the chosen physical step afterwards.
+/// The vectors are borrowed for one synchronous strategy call. Strategies must
+/// not retain the input or its references; their returned plane owns its values.
 struct ReciprocalPair {
-    Vector3 relativePosition, relativeVelocity, velocity;
+    const Vector3& relativePosition;
+    const Vector3& relativeVelocity;
+    const Vector3& velocity;
     float combinedRadius{}, timeHorizon{}, timeStep{};
 };
 using ReciprocalPlaneFunction = Plane (*)(const ReciprocalPair&);

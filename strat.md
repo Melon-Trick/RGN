@@ -18,6 +18,12 @@ ses handles et conversions propres, sans header central de réexportation. Le fu
 kernel technique doit être extrait depuis ses responsabilités réelles avec
 compatibilité des headers publics ; aucun package universel `helpers`.
 
+Les contrats privés synchrones des stratégies doivent emprunter leurs entrées
+immuables quand leur durée de vie couvre l'appel. L'extraction ORCA avait ajouté
+cinq copies de vecteurs par paire ; les références constantes suppriment ce coût
+sans fusionner les implémentations ni changer les équations. La non-régression
+historique passe de nouveau, avec mesures et contrôles conservés.
+
 
 ## Règle permanente d'architecture — 29 septembre 2026
 

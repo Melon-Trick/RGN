@@ -9,7 +9,8 @@
 #include <vector3.h>
 namespace beyond_the_stars::avoidance_detail {
 Plane orcaMotionPlane(const ReciprocalPair& pair){
-    const auto relativePosition=pair.relativePosition,relativeVelocity=pair.relativeVelocity;
+    const auto& relativePosition=pair.relativePosition;
+    const auto& relativeVelocity=pair.relativeVelocity;
     const float invTimeHorizon=1.F/pair.timeHorizon,distSq=absSq(relativePosition);
     const float combinedRadius=pair.combinedRadius,combinedRadiusSq=combinedRadius*combinedRadius;
     Plane plane;

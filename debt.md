@@ -16,11 +16,11 @@ les ralentissements de réorganisation et les grandes foules restent ouverts.
 
 ABI 1.119 : capture propriétaire, exécution différée et admission sont livrées
 en C++/C/Java avec préparation initiale Studio. Les prévisions suivantes restent
-synchrones. Le parcours quadratique des paires sans physique est supprimé :
-77,996 → 71,104 ms, contrôles fonctionnels identiques. Le comparatif historique
-reste refusé (71,230 contre 61,463 ms, plafond 67,609 ms), avec contrôle référence
-valide et seuil inchangé ; identifier le coût résiduel.
-[Preuves](test/benchmarks/reports/avoidance-empty-physical-20260929/README.md).
+synchrones. La régression avoidance historique est corrigée sur Windows ARM64 :
+après la suppression du parcours quadratique vide, les entrées de stratégies
+empruntent les vecteurs sans cinq copies par paire. Gain supplémentaire 11,37 % ;
+62,571 contre 60,758 ms historiques, contrôle référence valide et seuil inchangé.
+[Preuves](test/benchmarks/reports/avoidance-pair-borrow-20260929/README.md).
 
 <a id="lint-002"></a>
 
