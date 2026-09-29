@@ -1,0 +1,50 @@
+[
+  {
+    "version": "before",
+    "case": "move",
+    "exit": 1,
+    "output": "registrations after move assignment=6 action=1\n"
+  },
+  {
+    "version": "before",
+    "case": "sweep",
+    "exit": 1,
+    "output": "ordinal=8 orphaned=1 action=0\nordinal=13 orphaned=1 action=0\nordinal=18 orphaned=1 action=0\nordinal=23 orphaned=1 action=0\nordinal=28 orphaned=1 action=0\nordinal=33 orphaned=0 action=1\nordinal=37 orphaned=1 action=0\nordinal=38 orphaned=6 action=1\nordinal=39 orphaned=6 action=1\nordinal=40 orphaned=6 action=1\nordinal=41 orphaned=6 action=1\nordinal=42 orphaned=6 action=1\nordinal=43 orphaned=6 action=1\nordinal=44 orphaned=6 action=1\nordinal=45 orphaned=6 action=1\nordinal=46 orphaned=6 action=1\nordinal=47 orphaned=6 action=1\ninjected=48 orphaned=17\n"
+  },
+  {
+    "version": "before",
+    "case": "persistent",
+    "exit": 1,
+    "output": "persistent injected=1 registrations=5 action=0\n"
+  },
+  {
+    "version": "before",
+    "case": "legacy",
+    "exit": 1,
+    "output": "ordinal=9 orphaned=1 action=0\nordinal=17 orphaned=1 action=0\nordinal=18 orphaned=2 action=0\nordinal=19 orphaned=2 action=0\nordinal=20 orphaned=2 action=0\nordinal=21 orphaned=2 action=0\nordinal=22 orphaned=2 action=0\ninjected=23 orphaned=7\n"
+  },
+  {
+    "version": "after",
+    "case": "move",
+    "exit": 0,
+    "output": "registrations after move assignment=0 action=0\n"
+  },
+  {
+    "version": "after",
+    "case": "sweep",
+    "exit": 0,
+    "output": "injected=48 orphaned=0\n"
+  },
+  {
+    "version": "after",
+    "case": "persistent",
+    "exit": 0,
+    "output": "persistent injected=1 registrations=0 action=0\n"
+  },
+  {
+    "version": "after",
+    "case": "legacy",
+    "exit": 0,
+    "output": "injected=23 orphaned=0\n"
+  }
+]

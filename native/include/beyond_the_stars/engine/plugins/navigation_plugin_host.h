@@ -99,7 +99,10 @@ enum class NavigationPluginUnloadStatus {
 
 /// RAII dynamic-plugin loader with registry rollback and safe deferred unload.
 ///
-/// Loading is transactional: failed registration removes all extensions already added. A library
+/// Loading rolls back registrations on failure, including allocation exceptions. The registries
+/// may expose registrations during the load callback; this is rollback, not isolation from readers.
+/// Consumers must not start plugin actions before successful load, and must stop them before
+/// host destruction or replacement. Move assignment retires the replaced host before returning. A library
 /// remains mapped while compiled pipelines or other shared plugin lifetimes still reference it.
 class NavigationPluginHost final {
 public:

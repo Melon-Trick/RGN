@@ -367,6 +367,20 @@ add_test(NAME beyond-the-stars.plugin-host
         $<TARGET_FILE:beyond-the-stars.failing-plugin>
         $<TARGET_FILE:beyond-the-stars.legacy-plugin>)
 
+add_executable(beyond-the-stars.plugin-lifecycle plugin_lifecycle_tests.cpp src/allocation_failure.cpp)
+target_link_libraries(beyond-the-stars.plugin-lifecycle PRIVATE BeyondTheStars::Native)
+target_include_directories(beyond-the-stars.plugin-lifecycle PRIVATE include)
+target_compile_features(beyond-the-stars.plugin-lifecycle PRIVATE cxx_std_20)
+add_dependencies(beyond-the-stars.plugin-lifecycle beyond-the-stars.reference-plugin beyond-the-stars.legacy-plugin)
+foreach(plugin_lifecycle_case IN ITEMS move sweep persistent)
+    add_test(NAME beyond-the-stars.plugin-lifecycle-${plugin_lifecycle_case}
+        COMMAND beyond-the-stars.plugin-lifecycle $<TARGET_FILE:beyond-the-stars.reference-plugin> ${plugin_lifecycle_case})
+    set_tests_properties(beyond-the-stars.plugin-lifecycle-${plugin_lifecycle_case} PROPERTIES TIMEOUT 30)
+endforeach()
+add_test(NAME beyond-the-stars.plugin-lifecycle-legacy
+    COMMAND beyond-the-stars.plugin-lifecycle $<TARGET_FILE:beyond-the-stars.legacy-plugin> sweep test.fixture-legacy)
+set_tests_properties(beyond-the-stars.plugin-lifecycle-legacy PROPERTIES TIMEOUT 30)
+
 add_executable(beyond-the-stars.plugin-query-contract plugin_query_contract_tests.cpp)
 target_link_libraries(beyond-the-stars.plugin-query-contract PRIVATE BeyondTheStars::Native)
 target_include_directories(beyond-the-stars.plugin-query-contract PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")

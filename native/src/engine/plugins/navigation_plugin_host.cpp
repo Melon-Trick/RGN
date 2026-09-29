@@ -12,6 +12,7 @@
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -318,8 +319,9 @@ PathResult runPluginPlanner(const BtsPluginPlannerDescriptor& descriptor,
             PathStatus::invalidRequest, {}, "plugin does not declare the requested query services"};
     if (!volume
         && (requestedServices
-            & (static_cast<std::uint64_t>(BTS_QUERY_FEATURE_HEURISTIC_CALLBACK) | BTS_QUERY_FEATURE_TRAVERSAL_COST_CALLBACK
-               | BTS_QUERY_FEATURE_FILTER_CALLBACK | BTS_QUERY_FEATURE_OBSERVATION))
+            & (static_cast<std::uint64_t>(BTS_QUERY_FEATURE_HEURISTIC_CALLBACK)
+               | BTS_QUERY_FEATURE_TRAVERSAL_COST_CALLBACK | BTS_QUERY_FEATURE_FILTER_CALLBACK
+               | BTS_QUERY_FEATURE_OBSERVATION))
                != 0)
         return {PathStatus::invalidRequest, {}, "voxel services require a Volume planner"};
     plugin_detail::QueryServices services(options, volume);
@@ -727,6 +729,8 @@ registerPlanner(void* raw, const BtsPluginPlannerDescriptor* descriptor, std::ui
     auto registration = plugin_detail::makePlanner(*descriptor, context->plugin->lifetime);
     if (!registration)
         return failRegistration(context, "invalid planner descriptor");
+    foundation_detail::reserveGeometrically(context->plugin->extensions.planners,
+                                            context->plugin->extensions.planners.size() + 1);
     const auto handle = context->services.planners->registerPlanner(std::move(*registration));
     if (!handle)
         return failRegistration(context, "planner registration failed");
@@ -745,6 +749,8 @@ BtsPluginStatus registerTraversalCost(void* raw,
         || !copyString(descriptor->name))
         return failRegistration(context, "invalid traversal-cost descriptor");
     auto adapter = std::make_shared<PluginTraversalCost>(*descriptor, context->plugin->lifetime);
+    foundation_detail::reserveGeometrically(context->plugin->extensions.costs,
+                                            context->plugin->extensions.costs.size() + 1);
     const auto handle = context->services.costs->registerCost(adapter);
     if (!handle)
         return failRegistration(context, "traversal-cost registration failed");
@@ -763,6 +769,8 @@ BtsPluginStatus registerConstraint(void* raw,
         || !copyString(descriptor->name))
         return failRegistration(context, "invalid constraint descriptor");
     auto adapter = std::make_shared<PluginConstraint>(*descriptor, context->plugin->lifetime);
+    foundation_detail::reserveGeometrically(context->plugin->extensions.constraints,
+                                            context->plugin->extensions.constraints.size() + 1);
     const auto handle = context->services.constraints->registerConstraint(adapter);
     if (!handle)
         return failRegistration(context, "constraint registration failed");
@@ -781,6 +789,8 @@ BtsPluginStatus registerHeuristic(void* raw,
         || !copyString(descriptor->name))
         return failRegistration(context, "invalid heuristic descriptor");
     auto adapter = std::make_shared<PluginHeuristic>(*descriptor, context->plugin->lifetime);
+    foundation_detail::reserveGeometrically(context->plugin->extensions.heuristics,
+                                            context->plugin->extensions.heuristics.size() + 1);
     const auto handle = context->services.heuristics->registerHeuristic(adapter);
     if (!handle)
         return failRegistration(context, "heuristic registration failed");
@@ -802,6 +812,8 @@ BtsPluginStatus registerProvider(void* raw,
     auto adapter = plugin_detail::makeProvider(*descriptor, context->plugin->lifetime);
     if (!adapter)
         return failRegistration(context, "invalid provider query capabilities");
+    foundation_detail::reserveGeometrically(context->plugin->extensions.providers,
+                                            context->plugin->extensions.providers.size() + 1);
     const auto handle = context->services.providers->registerProvider(adapter);
     if (!handle)
         return failRegistration(context, "provider registration failed");
@@ -844,6 +856,8 @@ registerAction(void* raw, const BtsPluginActionDescriptor* descriptor, std::uint
     registration.factory = [copied, lifetime] {
         return std::make_unique<PluginActionHandler>(copied, lifetime);
     };
+    foundation_detail::reserveGeometrically(context->plugin->extensions.actions,
+                                            context->plugin->extensions.actions.size() + 1);
     if (!context->services.actions->registerHandler(action, std::move(registration)))
         return failRegistration(context, "action registration failed");
     context->plugin->extensions.actions.push_back(action);
@@ -865,6 +879,8 @@ BtsPluginStatus registerMotionModel(void* raw,
         return failRegistration(context, "invalid motion-model descriptor");
     const NavigationMotionModelId id = NavigationMotionModelId::fromValue(descriptor->model);
     auto adapter = plugin_detail::makeMotionModel(*descriptor, *name, context->plugin->lifetime);
+    foundation_detail::reserveGeometrically(context->plugin->extensions.motionModels,
+                                            context->plugin->extensions.motionModels.size() + 1);
     if (!context->services.motionModels->registerModel(id, std::move(adapter)))
         return failRegistration(context, "motion-model registration failed");
     context->plugin->extensions.motionModels.push_back(id);
@@ -947,7 +963,13 @@ NavigationPluginHost::~NavigationPluginHost() {
 }
 
 NavigationPluginHost::NavigationPluginHost(NavigationPluginHost&&) noexcept = default;
-NavigationPluginHost& NavigationPluginHost::operator=(NavigationPluginHost&&) noexcept = default;
+NavigationPluginHost& NavigationPluginHost::operator=(NavigationPluginHost&& other) noexcept {
+    if (this != &other) {
+        NavigationPluginHost retired(std::move(*this));
+        impl_ = std::move(other.impl_);
+    }
+    return *this;
+}
 
 bool NavigationPluginHost::valid() const noexcept {
     return impl_ && impl_->services.valid();
@@ -1000,11 +1022,11 @@ NavigationPluginLoadResult NavigationPluginHost::load(const std::filesystem::pat
 
     struct LoadingReservation final {
         Impl* impl{};
-        std::string id;
+        std::string_view id;
         bool active{true};
 
-        LoadingReservation(Impl* implementation, std::string identifier)
-            : impl(implementation), id(std::move(identifier)) {}
+        LoadingReservation(Impl* implementation, std::string_view identifier) noexcept
+            : impl(implementation), id(identifier) {}
         LoadingReservation(const LoadingReservation&) = delete;
         LoadingReservation& operator=(const LoadingReservation&) = delete;
         LoadingReservation(LoadingReservation&&) = delete;
@@ -1014,7 +1036,9 @@ NavigationPluginLoadResult NavigationPluginHost::load(const std::filesystem::pat
             if (!active)
                 return;
             std::lock_guard lock(impl->mutex);
-            impl->loading.erase(id);
+            const auto found = impl->loading.find(id);
+            if (found != impl->loading.end())
+                impl->loading.erase(found);
             active = false;
         }
 
@@ -1023,7 +1047,12 @@ NavigationPluginLoadResult NavigationPluginHost::load(const std::filesystem::pat
         }
     } reservation{impl_.get(), *id};
 
-    auto state = std::make_unique<PluginState>();
+    // Prepare map ownership before invoking plugin callbacks. Node transfer at commit cannot
+    // allocate, and failed preparation cannot strand any registered extension.
+    decltype(impl_->loaded) pending;
+    pending.emplace(*id, std::make_unique<PluginState>());
+    auto publication = pending.extract(pending.begin());
+    auto& state = publication.mapped();
     state->id = *id;
     state->name = *name;
     state->path = std::filesystem::absolute(path);
@@ -1033,6 +1062,28 @@ NavigationPluginLoadResult NavigationPluginHost::load(const std::filesystem::pat
     state->lifetime->library = std::move(library);
     state->lifetime->descriptor = descriptor;
     state->lifetime->initializationStarted = true;
+    struct ContributionRollback final {
+        NavigationPluginServices services;
+        PluginState* state;
+        ContributionRollback(NavigationPluginServices selectedServices, PluginState* selectedState)
+            : services(selectedServices), state(selectedState) {}
+        ContributionRollback(const ContributionRollback&) = delete;
+        ContributionRollback& operator=(const ContributionRollback&) = delete;
+        ContributionRollback(ContributionRollback&&) = delete;
+        ContributionRollback& operator=(ContributionRollback&&) = delete;
+        void release() noexcept {
+            state = nullptr;
+        }
+        void rollback() {
+            if (state) {
+                static_cast<void>(unregisterContributions(services, *state, false));
+                release();
+            }
+        }
+        ~ContributionRollback() {
+            rollback();
+        }
+    } rollback{impl_->services, state.get()};
     LoadingContext loading{impl_->services, &impl_->nextExtension, state.get(), {}};
     const BtsPluginHostApi hostApi = makeHostApi(loading);
     BtsPluginStatus loadStatus = BTS_PLUGIN_INTERNAL_ERROR;
@@ -1042,7 +1093,7 @@ NavigationPluginLoadResult NavigationPluginHost::load(const std::filesystem::pat
         loading.failure = "plugin load callback threw an exception";
     }
     if (loadStatus != BTS_PLUGIN_SUCCESS || !loading.failure.empty()) {
-        static_cast<void>(unregisterContributions(impl_->services, *state, false));
+        rollback.rollback();
         NavigationPluginLoadResult failure{{},
                                            NavigationPluginLoadError::initializationFailed,
                                            loading.failure.empty() ? "plugin initialization failed"
@@ -1052,7 +1103,7 @@ NavigationPluginLoadResult NavigationPluginHost::load(const std::filesystem::pat
         return failure;
     }
     if (state->registeredCapabilities != state->capabilities) {
-        static_cast<void>(unregisterContributions(impl_->services, *state, false));
+        rollback.rollback();
         NavigationPluginLoadResult failure{
             {},
             NavigationPluginLoadError::registrationFailed,
@@ -1064,7 +1115,8 @@ NavigationPluginLoadResult NavigationPluginHost::load(const std::filesystem::pat
     NavigationPluginInfo info = makeInfo(*state);
     {
         std::lock_guard lock(impl_->mutex);
-        impl_->loaded.emplace(state->id, std::move(state));
+        static_cast<void>(impl_->loaded.insert(std::move(publication)));
+        rollback.release();
     }
     reservation.release();
     return {std::move(info), NavigationPluginLoadError::none, {}};
