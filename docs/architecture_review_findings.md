@@ -9,7 +9,7 @@ Le coordinateur conserve l'intégration Git et les validations partagées.
 
 | Référence | Source / symbole | Risque et preuve | Correction / contrat cible | Validation et état |
 | --- | --- | --- | --- | --- |
-| A1 | `native/src/planning/incremental/batch_field.cpp`, `BatchField::solve` | Le chemin CPU lisait `scores[edge.to]` sans admission des indices/coûts, tandis que Vulkan refusait ces mêmes entrées. La façade contenait aussi l'algorithme CPU et le choix du concret Vulkan. | Admission unique avant scratch/publication ; `compute/IBatchBackend`, valeurs partagées, CPU/Vulkan séparés, composition immuable. Un appel virtuel par solve, aucun dans la relaxation. | Intégré. Contrats CPU/GPU, quatre corpus externes, voisins Ground et avoidance : checkpoint `build/plan-team/kernel-backends/20260929-093006-4e088204`, 10/10. Le minimal sans Vulkan et la comparaison temporelle restent à retenir. |
+| A1 | `native/src/planning/incremental/batch_field.cpp`, `BatchField::solve` | Le chemin CPU lisait `scores[edge.to]` sans admission des indices/coûts, tandis que Vulkan refusait ces mêmes entrées. La façade contenait aussi l'algorithme CPU et le choix du concret Vulkan. | Admission unique avant scratch/publication ; `compute/IBatchBackend`, valeurs partagées, CPU/Vulkan séparés, composition immuable. Un appel virtuel par solve, aucun dans la relaxation. | Intégré. Contrats CPU/GPU, quatre corpus externes, voisins Ground et avoidance : checkpoint `build/plan-team/kernel-backends/20260929-093006-4e088204`, 10/10. Minimal sans Ground/avoidance/Vulkan : `build/plan-team/minimal-architecture/20260929-103148-a69b61cd`, 20/20. Comparaison temporelle de cette extraction encore à retenir. |
 | A2 | `native/cmake/validate_architecture.cmake`, extraction des includes | Le contrôle ne lisait que les includes qualifiés `beyond_the_stars/…`. Un chemin relatif ou un basename privé contournait les dépendances ; un header public pouvait inclure un privé par chemin relatif. | Résolution canonique dans `include_resolution.cmake`, puis même propriétaire et même graphe déclarés. Racines réelles du target ; système/vendor séparés ; include owned introuvable refusé. | Intégré. `tools/test/test_native_include_architecture.py` : six tests, dix fixtures CMake, tous passent. Configurations réelles complète et minimale validées par le coordinateur. |
 | A3 | `motion/avoidance/reciprocal/physical_modes.cpp`, `motionPlaneFunction` | Tableau manuel et recherche linéaire sans détection à compilation des clés dupliquées/manquantes. | `StaticAlgorithmTable` existant ; même contrat de fonction pure `ReciprocalPlaneFunction`, implémentations ORCA/freinage séparées. | Intégré, checkpoint A1. Aucun enum/ABI supplémentaire. |
 | A4 | `motion/avoidance/local_avoidance.h`, méthodes physiques ; `ffi/native_api_avoidance.cpp` | Observation/état/certification physiques accessibles uniquement via le concret `LocalAvoidanceSystem`. Le transport utilise `specific<LocalAvoidanceSystem>` et `get_if<LocalAvoidanceSystem>`. Une nouvelle implémentation physique exigerait de modifier les consommateurs. | Petit port de capacité `IPhysicalAvoidance`, acquisition optionnelle depuis le contrat commun, refus explicite pour steering seul. Conserver les appels source, la table C et tous ses layouts. | Intégré : port indépendant acquis par interface, consommateurs C et Studio migrés. Test de substitution isolé positif (absence, hôte inconnu, état complet). C++ recompilation nécessaire ; aucune structure C modifiée. Contrats de substitution et physiques natifs communs validés ; C/Java restent à rejouer après migration du consommateur. |
@@ -44,7 +44,7 @@ Le coordinateur conserve l'intégration Git et les validations partagées.
   pour les temporaires refusés ; mutable reentrance n'est garantie qu'après sa fin.
   Une transaction optimiste serait nécessaire pour une garantie plus forte.
 
-- **VolumeRegistry (corrigé, validation commune à retenir)** : `unregisterVolumes`,
+- **VolumeRegistry (corrigé, cinq contrats communs validés)** : `unregisterVolumes`,
   `clear` et `publishWorld` libéraient l'ancien snapshot avant le writer lock.
   Le dernier propriétaire d'un Volume pouvait appeler un deleter hôte sous verrou.
   Le snapshot retiré survit maintenant au verrou ; publication et générations inchangées.
@@ -56,6 +56,33 @@ La destruction du registre lui-même clôt sa durée de vie : les callbacks ne p
 pas réentrer un objet en cours de destruction. Cette limite ne justifie aucun verrou
 pendant les opérations publiques ordinaires. Les événements de registre passent par
 `registry_event_emitter` après les mutations ; leurs callbacks restent hors verrous.
+
+## Retrait des travaux du runtime — priorité haute
+
+- **QueryScheduler (corrigé, commit 113d1d40)** : le drainage ne retenait que les
+  contrôles de requête ; les snapshots hôtes étaient détruits sous le mutex du scheduler.
+  Le retrait transfère désormais les travaux entiers, publie tous les états terminaux,
+  puis libère les captures hors verrou, avant la jointure des workers. La préparation
+  d'une soumission conserve aussi son propriétaire hors verrou en cas d'échec mémoire.
+  Quatre régressions ciblent arrêt réentrant, allocation indisponible, admission et
+  capacité ; les six contrats communs passent.
+  [Preuves](../test/benchmarks/reports/query-scheduler-reentrance-20260929/README.md).
+- **EngineScheduler (corrigé, douze contrats communs validés)** : annulation sélective
+  et destruction d'une soumission refusée libéraient également les captures sous verrou.
+  La file commune transfère les propriétaires sélectionnés dans un buffer admis avant
+  publication de chaque travail. Annuler ne nécessite aucune allocation ; les états et
+  compteurs sont visibles avant les deleters, qui peuvent soumettre et annuler à nouveau.
+  Les cinq cas anciens bloquent chacun trois secondes, les cinq cas corrigés passent.
+  Le checkpoint cohérent `build/plan-team/scheduler-integrated/20260929-103906-6cc3aa3e`
+  valide aussi les anciens contrats de mémoire et les consommateurs Engine : 12/12.
+  [Preuves](../test/benchmarks/reports/engine-scheduler-reentrance-20260929/README.md).
+
+Le contrat partagé appartient à `engine/scheduling/PriorityWorkQueue` : `push` emprunte
+le travail jusqu'à admission, `takeAll` transfère toute la file sans allocation et
+`extractIf` conserve l'ordre des survivants, sans mutation si le stockage de retrait
+est insuffisant. L'ancien `eraseIf` a été retiré après migration de ses deux usages.
+L'état métier, la publication des résultats et les politiques d'annulation restent
+dans leurs schedulers respectifs ; aucune file universelle avec callbacks cachés.
 
 ## Lots actifs revus avant intégration
 
@@ -84,7 +111,7 @@ pendant les opérations publiques ordinaires. Les événements de registre passe
 | Couche | Contrats observés / propriétaire | Revue actuelle | Prochaine preuve requise |
 | --- | --- | --- | --- |
 | Fondation | `navigation/foundation`, budgets retenus, `StaticAlgorithmTable`, types/précision | Primitives utilisées par les corrections ; pas de service locator ajouté | Audit complet ownership/allocation et variantes de validation |
-| Runtime | `engine/scheduling`, `engine/events`, contrôle d'exécution partagé | Frontières CMake lues ; inventaire incomplet | Annulation/échéances ; étendre les preuves de réentrance des registres au runtime |
+| Runtime | `engine/scheduling`, `engine/events`, contrôle d'exécution partagé | Retrait/admission et callbacks de QueryScheduler/EngineScheduler corrigés ; contrats de mémoire et réentrance validés | Échéances et couverture concurrente restent à étendre ; inventaire global incomplet |
 | Monde / fournisseurs | `world/*`, Ground/Surface/Volume, providers | Graphe de modules et interdiction Ground→multi_domain examinés | Audit des contrats de projection/support/identités et duplication de certification |
 | Planning | incremental/compute, CBS/coordon­nation | A1 ; domaines CBS revus sur proposition et oracles | Extraction CBS finale relue ; autres familles de recherche/lissage à inventorier |
 | Mouvement | formations, avoidance, contraintes, modèles/actions | A3/A4 ; revue statique des familles actives | Ports physiques communs et contrôle des callbacks ; conservation des limites physiques |
@@ -102,6 +129,7 @@ pendant les opérations publiques ordinaires. Les événements de registre passe
 | Admission batch | `planning/incremental/compute/IBatchBackend` et façade `BatchField` | Incremental batch CPU/Vulkan | Fondation et contrat de planning ; mêmes cas exacts/coûts/quotas/refus sur chaque backend |
 | Résolution des includes | CMake `include_resolution` + propriétaire existant | Toutes frontières et headers publics | Filesystem/configuration CMake ; fixtures positives/négatives autonomes |
 | Capacité physique locale | `IPhysicalAvoidance`, aucune logique de résolution dans le port | Runner, transport C, extensions hôtes | Contrats de mouvement/état ; absence explicite et substitution réelle |
+| Retrait des travaux | `engine/scheduling/PriorityWorkQueue`, transfert des propriétaires admis | QueryScheduler et EngineScheduler | Runtime/mémoire uniquement ; ordre priorité/FIFO, refus de capacité atomique, annulation sans allocation et deleters réentrants |
 
 Les frameworks de contrôle d'exécution, mémoire, validation et publication ont déjà
 plusieurs consommateurs. Leur inventaire détaillé précède toute centralisation :
