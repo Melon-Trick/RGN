@@ -1,5 +1,10 @@
 # Dette technique suivie
 
+PLAN-001 : le diagnostic à 128 agents vers une destination commune refuse le
+pas à 2,5 s. Augmenter les itérations de 512 à 4 096 ne change pas ce refus ;
+la projection resserre un domaine admissible jusqu'à le rendre vide. Correctif
+et certification float à établir ; [capture](test/benchmarks/reports/crowd-projection-20260929/README.md).
+
 Le pas suspendu est désormais exposé en ABI **1.120**, avec C++/C/Java et refus
 atomiques après mutation. Les frames Studio sont raccordées : commandes,
 événements terminaux et horloge avancent une seule fois ; huit replays vérifient

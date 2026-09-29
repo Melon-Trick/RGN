@@ -1,4 +1,6 @@
 #pragma once
+#include <array>
+#include <cstddef>
 #include <stdexcept>
 #include <string>
 
@@ -35,6 +37,12 @@ inline void readAvoidanceIntents(const nlohmann::json& value, AvoidanceIntentPol
                                                : AvoidanceIntentMode::reactiveOnly;
 }
 inline nlohmann::json avoidanceIntentAuditJson(const AvoidanceIntentAudit& audit) {
+    constexpr std::array physicalStatuses{"success",
+                                          "invalid_input",
+                                          "unsupported_capability",
+                                          "budget_exhausted",
+                                          "terrain_rejected",
+                                          "collision_rejected"};
     constexpr std::array names{"not_requested",
                                "success",
                                "invalid_input",
@@ -51,18 +59,24 @@ inline nlohmann::json avoidanceIntentAuditJson(const AvoidanceIntentAudit& audit
         results[names[i]] = audit.outcomes[i];
     for (std::size_t i = 0; i < admissions.size(); ++i)
         counts[admissions[i]] = audit.admissions[i];
-    return {{"admissions", counts},
-            {"outcomes", results},
-            {"forecast_steps", audit.forecastSteps},
-            {"pair_checks", audit.pairChecks},
-            {"peak_retained_bytes", audit.peakRetainedBytes},
-            {"paced_refusals", audit.pacedRefusals},
-            {"last",
-             {{"admission", admissions[static_cast<std::size_t>(audit.last.admission)]},
-              {"status", names[static_cast<std::size_t>(audit.last.status)]},
-              {"agent", audit.last.agent},
-              {"other_agent", audit.last.otherAgent},
-              {"reused_refusal", audit.last.reusedRefusal},
-              {"conflict_seconds", audit.last.conflictSeconds}}}};
+    return {
+        {"admissions", counts},
+        {"outcomes", results},
+        {"forecast_steps", audit.forecastSteps},
+        {"pair_checks", audit.pairChecks},
+        {"peak_retained_bytes", audit.peakRetainedBytes},
+        {"paced_refusals", audit.pacedRefusals},
+        {"last",
+         {{"admission", admissions[static_cast<std::size_t>(audit.last.admission)]},
+          {"status", names[static_cast<std::size_t>(audit.last.status)]},
+          {"forecast_status", static_cast<unsigned>(audit.last.forecastStatus)},
+          {"reactive",
+           {{"status", physicalStatuses.at(static_cast<std::size_t>(audit.last.reactive.status))},
+            {"agent", audit.last.reactive.agent},
+            {"iterations", audit.last.reactive.iterations}}},
+          {"agent", audit.last.agent},
+          {"other_agent", audit.last.otherAgent},
+          {"reused_refusal", audit.last.reusedRefusal},
+          {"conflict_seconds", audit.last.conflictSeconds}}}};
 }
 } // namespace bts_editor

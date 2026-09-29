@@ -59,6 +59,11 @@ def main():
         (work / "bounded/warehouse-chicanes.json").read_text(encoding="utf-8")
     )
     assert bounded["steps"] == 2 and bounded["navigation"] == "incomplete"
+    intent = bounded["avoidance_intent_runtime"]["last"]
+    assert isinstance(intent["forecast_status"], int)
+    assert intent["reactive"]["status"] == "success"
+    assert isinstance(intent["reactive"]["agent"], int)
+    assert isinstance(intent["reactive"]["iterations"], int)
     policy_path = ROOT / "tools/editor/campaign/quality-policy.json"
     policy = json.loads(policy_path.read_text(encoding="utf-8"))
     policy["maximum_simulation_s"][source.stem] = 1
