@@ -93,6 +93,8 @@ target_sources(beyond-the-stars.cbs-reservations PRIVATE src/allocation_failure.
 target_include_directories(beyond-the-stars.cbs-reservations PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.moving-formation moving_formation_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.volume-capture volume_capture_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.velocity-envelope velocity_envelope_tests.cpp)
+target_include_directories(beyond-the-stars.velocity-envelope PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 add_test(NAME beyond-the-stars.volume-capture-large COMMAND beyond-the-stars.volume-capture --large)
 set_tests_properties(beyond-the-stars.volume-capture-large PROPERTIES LABELS "regression;volume;scale" TIMEOUT 120)
 beyond_the_stars_native_test(beyond-the-stars.moving-formation-api moving_formation_api_tests.cpp)
