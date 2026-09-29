@@ -14,7 +14,9 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <limits>
+#include <list>
 #include <memory>
 #include <mutex>
 #include <new>
@@ -63,19 +65,24 @@ makeNavigationRetentionState(std::size_t maximumCacheBytes, std::size_t maximumR
 bool NavigationRetentionState::reclaim(std::size_t bytes) {
     if (bytes > retainedBudget->maximum())
         return false;
-    std::scoped_lock lock(mutex);
+    std::unique_lock lock(mutex);
     const auto availableCeiling = retainedBudget->maximum() - bytes;
-    while (retainedBudget->used() > availableCeiling && !recentProviders.empty())
-        recentProviders.back()->evictOldest();
+    auto remaining = retainedEntries;
+    while (retainedBudget->used() > availableCeiling && !recentProviders.empty() && remaining) {
+        --remaining;
+        recentProviders.back()->evictOldest(lock);
+    }
     return retainedBudget->used() <= availableCeiling;
 }
 
 std::optional<RetainedMemoryBudget::Reservation>
 NavigationRetentionState::reserve(std::size_t bytes) {
-    std::scoped_lock lock(mutex);
+    std::unique_lock lock(mutex);
     auto reservation = retainedBudget->tryReserve(bytes);
-    while (!reservation && !recentProviders.empty()) {
-        recentProviders.back()->evictOldest();
+    auto remaining = retainedEntries;
+    while (!reservation && !recentProviders.empty() && remaining) {
+        --remaining;
+        recentProviders.back()->evictOldest(lock);
         reservation = retainedBudget->tryReserve(bytes);
     }
     return reservation;
@@ -83,18 +90,21 @@ NavigationRetentionState::reserve(std::size_t bytes) {
 
 bool NavigationRetentionState::resize(RetainedMemoryBudget::Reservation& reservation,
                                       std::size_t bytes) {
-    std::scoped_lock lock(mutex);
+    std::unique_lock lock(mutex);
+    auto remaining = retainedEntries;
     while (!reservation.resize(bytes)) {
-        if (recentProviders.empty())
+        if (recentProviders.empty() || !remaining)
             return false;
-        recentProviders.back()->evictOldest();
+        --remaining;
+        recentProviders.back()->evictOldest(lock);
     }
     return true;
 }
 
 ManagedNavigationProvider::~ManagedNavigationProvider() {
-    std::scoped_lock lock(budget_->mutex);
-    clearCache();
+    std::unique_lock lock(budget_->mutex);
+    retiring_ = true;
+    clearCache(lock);
 }
 
 ManagedNavigationProvider::ManagedNavigationProvider(
@@ -122,24 +132,32 @@ void ManagedNavigationProvider::touchCache() const noexcept {
         budget_->recentProviders.begin(), budget_->recentProviders, budgetPosition_);
 }
 
-void ManagedNavigationProvider::evictOldest() const noexcept {
+void ManagedNavigationProvider::evictOldest(std::unique_lock<std::mutex>& lock) const noexcept {
+    std::list<CacheEntry> retired;
     --budget_->retainedEntries;
     budget_->retainedBytes -= cache_.back().bytes;
     retainedBytes_ -= cache_.back().bytes;
-    cache_.pop_back();
+    retired.splice(retired.begin(), cache_, std::prev(cache_.end()));
     evictions_.fetch_add(1, std::memory_order_relaxed);
     if (cache_.empty())
         budget_->recentProviders.erase(budgetPosition_);
+    lock.unlock();
+    retired.clear();
+    lock.lock();
 }
 
-void ManagedNavigationProvider::clearCache() const noexcept {
+void ManagedNavigationProvider::clearCache(std::unique_lock<std::mutex>& lock) const noexcept {
     if (cache_.empty())
         return;
     budget_->retainedBytes -= retainedBytes_;
     budget_->retainedEntries -= cache_.size();
     budget_->recentProviders.erase(budgetPosition_);
-    cache_.clear();
+    std::list<CacheEntry> retired;
+    retired.splice(retired.begin(), cache_);
     retainedBytes_ = 0;
+    lock.unlock();
+    retired.clear();
+    lock.lock();
 }
 
 NavDomain ManagedNavigationProvider::domain() const noexcept {
@@ -154,14 +172,15 @@ std::optional<std::uint64_t> ManagedNavigationProvider::queryRevision() const no
     return provider_ ? provider_->queryRevision() : std::nullopt;
 }
 
-void ManagedNavigationProvider::observeRevision(std::uint64_t revision) const noexcept {
+void ManagedNavigationProvider::observeRevision(std::uint64_t revision,
+                                                std::unique_lock<std::mutex>& lock) const noexcept {
     if (revision <= observedRevision_)
         return;
     observedRevision_ = revision;
     ++epoch_;
     const auto previous = cache_.size();
-    clearCache();
     invalidations_.fetch_add(previous, std::memory_order_relaxed);
+    clearCache(lock);
 }
 
 bool ManagedNavigationProvider::valid() const noexcept {
@@ -225,8 +244,10 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
     const CacheKey requested = key(start, goal, options, *requestedRevision);
     std::uint64_t queryEpoch{};
     {
-        std::scoped_lock lock(budget_->mutex);
-        observeRevision(requested.revision);
+        std::unique_lock lock(budget_->mutex);
+        if (retiring_)
+            return {PathStatus::cancelled, {}, {}};
+        observeRevision(requested.revision, lock);
         queryEpoch = epoch_;
         const auto found = std::find_if(cache_.begin(), cache_.end(), [&](const CacheEntry& entry) {
             return entry.key == requested;
@@ -256,34 +277,56 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
         const auto completedRevision = queryRevision();
         if (!completedRevision)
             return {PathStatus::invalidRequest, {}, "provider revision is unavailable"};
-        std::scoped_lock lock(budget_->mutex);
-        observeRevision(*completedRevision);
+        std::unique_lock lock(budget_->mutex);
+        if (retiring_)
+            return result;
+        observeRevision(*completedRevision, lock);
         if (queryEpoch != epoch_ || requested.revision != completedRevision
             || requested.revision != observedRevision_)
             return result;
-        // Concurrent misses for the same key share one retained entry; the first wins.
-        if (std::any_of(cache_.begin(), cache_.end(), [&](const CacheEntry& entry) {
-                return entry.key == requested;
-            }))
+        const auto superseded = [&] {
+            return retiring_ || queryEpoch != epoch_ || requested.revision != observedRevision_
+                   || std::any_of(cache_.begin(), cache_.end(), [&](const CacheEntry& entry) {
+                          return entry.key == requested;
+                      });
+        };
+        // Concurrent/reentrant misses for the same key share one retained entry; first wins.
+        if (superseded())
             return result;
         CacheEntry candidate{{}, requested, result, 0};
         candidate.bytes = entryBytes(candidate.result, fixedBytes);
         if (candidate.bytes > budget_->maximumBytes)
             return result;
-        while (cache_.size() >= cacheCapacity_)
-            evictOldest();
-        while (budget_->retainedBytes > budget_->maximumBytes - candidate.bytes)
-            budget_->recentProviders.back()->evictOldest();
-        // The cache ceiling is conservative per entry; the global ledger shares corridor owners.
         const auto ownedBytes = entryBytes(candidate.result, fixedBytes, false);
-        auto reservation = budget_->retainedBudget->tryReserve(ownedBytes);
-        while (!reservation && !budget_->recentProviders.empty()) {
-            budget_->recentProviders.back()->evictOldest();
+        std::optional<RetainedMemoryBudget::Reservation> reservation;
+        // Reentrant callbacks may refill caches. Retire at most the initially observed
+        // entry count; optional admission must not become an unbounded eviction loop.
+        auto remaining = budget_->retainedEntries;
+        for (;;) {
+            if (superseded())
+                return result;
+            if (cache_.size() >= cacheCapacity_) {
+                if (!remaining)
+                    return result;
+                --remaining;
+                evictOldest(lock);
+                continue;
+            }
+            if (budget_->retainedBytes > budget_->maximumBytes - candidate.bytes) {
+                if (!remaining)
+                    return result;
+                --remaining;
+                budget_->recentProviders.back()->evictOldest(lock);
+                continue;
+            }
             reservation = budget_->retainedBudget->tryReserve(ownedBytes);
+            if (reservation)
+                break;
+            if (budget_->recentProviders.empty() || !remaining)
+                return result; // Caller-owned payload is pinned; caching remains optional.
+            --remaining;
+            budget_->recentProviders.back()->evictOldest(lock);
         }
-        if (!reservation)
-            return result; // Other retained owners are pinned; optional caching cannot displace
-                           // them.
         candidate.reservation = std::move(*reservation);
         const bool wasEmpty = cache_.empty();
         cache_.push_front(std::move(candidate));
@@ -325,15 +368,15 @@ ManagedNavigationProvider::estimatePath(Vec3 start, Vec3 goal, const QueryOption
 void ManagedNavigationProvider::invalidate(Aabb changedBounds) const {
     if (!changedBounds.valid() || !bounds().intersects(changedBounds))
         return;
-    std::scoped_lock lock(budget_->mutex);
+    std::unique_lock lock(budget_->mutex);
     const auto previous = cache_.size();
     ++epoch_;
-    clearCache();
     invalidations_.fetch_add(previous, std::memory_order_relaxed);
+    clearCache(lock);
 }
 
 NavigationEngineCacheStats ManagedNavigationProvider::cacheStats() const noexcept {
-    std::scoped_lock lock(budget_->mutex);
+    std::unique_lock lock(budget_->mutex);
     return {cache_.size(),
             hits_.load(std::memory_order_relaxed),
             misses_.load(std::memory_order_relaxed),

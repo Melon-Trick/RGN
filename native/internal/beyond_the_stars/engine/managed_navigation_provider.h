@@ -120,11 +120,12 @@ private:
     struct RoutingGraph;
     [[nodiscard]] static PathResult
     finalizePath(PathResult result, float scale, const RetainedMemoryBudget& budget);
-    // These helpers require budget_->mutex. A nonempty cache owns one recentProviders node.
+    // A nonempty cache owns one recentProviders node. Retirement publishes accounting while
+    // locked, then temporarily unlocks to destroy payloads; callers revalidate after callbacks.
     void touchCache() const noexcept;
-    void evictOldest() const noexcept;
-    void clearCache() const noexcept;
-    void observeRevision(std::uint64_t revision) const noexcept;
+    void evictOldest(std::unique_lock<std::mutex>& lock) const noexcept;
+    void clearCache(std::unique_lock<std::mutex>& lock) const noexcept;
+    void observeRevision(std::uint64_t revision, std::unique_lock<std::mutex>& lock) const noexcept;
 
     std::shared_ptr<const INavigationProvider> provider_;
     NavigationRegionPolicy policy_;
@@ -134,6 +135,7 @@ private:
     mutable std::list<CacheEntry> cache_;
     mutable std::size_t retainedBytes_{};
     mutable std::uint64_t epoch_{};
+    mutable bool retiring_{};
     mutable std::uint64_t observedRevision_{};
     mutable std::atomic_uint64_t hits_;
     mutable std::atomic_uint64_t misses_;
