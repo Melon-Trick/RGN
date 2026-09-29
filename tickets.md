@@ -1,5 +1,10 @@
 # État des tickets
 
+ABI **1.118** : diagnostic secondaire de restauration de formation exposé en
+C++/C/Java et JSON Studio, préfixe C historique conservé. 16/16 contrats ciblés,
+Java et cinq unités clang-tidy passent ; le lot de déformation physique reste
+en cours. [Preuves](test/benchmarks/reports/formation-restoration-transport-20260929/README.md).
+
 Point de reprise du **29 septembre** : les corrections indépendantes de durée de
 vie sont livrées sur `main`, dont les chargements de plugins (`f2211dfc`) et le
 cache réentrant (`92649a53`). La [revue d'architecture](docs/architecture_review_findings.md)

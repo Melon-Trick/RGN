@@ -224,7 +224,12 @@ public final class NativeMovingFormation {
                 info.get(JAVA_LONG, NativeAbi.MovingFormationInfo.FAILED_FRAME),
                 NativeReservation.readConflict(info.asSlice(NativeAbi.MovingFormationInfo.ADMISSION)),
                 frames,
-                tracks);
+                tracks,
+                new MovingFormationResult.Restoration(
+                        info.get(JAVA_INT, NativeAbi.MovingFormationInfo.RESTORATION_ATTEMPTED) != 0,
+                        PathResultStatus.values()[info.get(JAVA_INT, NativeAbi.MovingFormationInfo.RESTORATION_STATUS)],
+                        MovingFormationFailure.values()[
+                                info.get(JAVA_INT, NativeAbi.MovingFormationInfo.RESTORATION_FAILURE)]));
     }
 
     public record StepBuffers(

@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 117,
+    BTS_NATIVE_ABI_VERSION_MINOR = 118,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -5269,9 +5269,12 @@ typedef struct BtsMovingFormationInfo {
     uint32_t struct_size, struct_version, status, failure;
     uint64_t checks, steps, legs, failed_agent, failed_frame, frame_count, track_count;
     BtsReservationConflict admission;
+    /** ABI 1.118: optional terminal restoration, independent of primary success.
+     * Legacy 104-byte outputs remain accepted; partial 105..119-byte tails are refused. */
+    uint32_t restoration_attempted, restoration_status, restoration_failure, reserved;
 } BtsMovingFormationInfo;
 #define BTS_MOVING_FORMATION_INFO_INIT \
-    {sizeof(BtsMovingFormationInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, BTS_RESERVATION_CONFLICT_INIT}
+    {sizeof(BtsMovingFormationInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, BTS_RESERVATION_CONFLICT_INIT, 0, 0, 0, 0}
 typedef struct BtsMovingFormationFrame {
     BtsPluginTransform frame;
     float measured_width, selected_width;

@@ -42,7 +42,7 @@
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsMotionPlanSegmentInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsMotionScheduleSettings), BTS_NATIVE_STRUCT_VERSION_1, 0.0, \\",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsMovementProgress), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, BTS_NAVIGATION_PROGRESSING}",
-  "native/include/beyond_the_stars/native_api.h: {sizeof(BtsMovingFormationInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, BTS_RESERVATION_CONFLICT_INIT}",
+  "native/include/beyond_the_stars/native_api.h: {sizeof(BtsMovingFormationInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, BTS_RESERVATION_CONFLICT_INIT, 0, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsMovingFormationSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_MOTION_MOVING_FORMATION_MODE, 0, NULL, NULL, BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_PROBE_DISTANCE, BTS_CONFIG_MOTION_MOVING_FORMATION_PROBE_RESOLUTION, BTS_CONFIG_MOTION_MOVING_FORMATION_LOOK_AHEAD_DISTANCE, 0, BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_FRAMES, BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_CHECKS, BTS_CONFIG_MOTION_MOVING_FORMATION_EXECUTION_MODE, 0, NULL, NULL, BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_RETIMING_PASSES, BTS_CONFIG_MOTION_MOVING_FORMATION_RETIMING_SCALE, 0, NULL, NULL}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNativeVersionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0}",
   "native/include/beyond_the_stars/native_api.h: {sizeof(BtsNavigationActionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0}",

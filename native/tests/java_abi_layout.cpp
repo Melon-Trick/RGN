@@ -136,6 +136,10 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsMovingFormationInfo, frame_count);
         BTS_EMIT_OFFSET(BtsMovingFormationInfo, track_count);
         BTS_EMIT_OFFSET(BtsMovingFormationInfo, admission);
+        BTS_EMIT_OFFSET(BtsMovingFormationInfo, restoration_attempted);
+        BTS_EMIT_OFFSET(BtsMovingFormationInfo, restoration_status);
+        BTS_EMIT_OFFSET(BtsMovingFormationInfo, restoration_failure);
+        BTS_EMIT_OFFSET(BtsMovingFormationInfo, reserved);
         BTS_EMIT_SIZE(BtsMovingFormationFrame);
         BTS_EMIT_OFFSET(BtsMovingFormationFrame, frame);
         BTS_EMIT_OFFSET(BtsMovingFormationFrame, measured_width);

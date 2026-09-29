@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.117. */
+/** Canonical 64-bit memory contract for native ABI 1.118. */
 public final class NativeAbi {
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
@@ -2211,7 +2211,7 @@ public final class NativeAbi {
     }
 
     public static final class MovingFormationInfo {
-        public static final int SIZE = 104;
+        public static final int SIZE = 120;
         public static final long STATUS = 8,
                 FAILURE = 12,
                 CHECKS = 16,
@@ -2221,7 +2221,11 @@ public final class NativeAbi {
                 FAILED_FRAME = 48,
                 FRAME_COUNT = 56,
                 TRACK_COUNT = 64,
-                ADMISSION = 72;
+                ADMISSION = 72,
+                RESTORATION_ATTEMPTED = 104,
+                RESTORATION_STATUS = 108,
+                RESTORATION_FAILURE = 112,
+                RESERVED = 116;
 
         private MovingFormationInfo() {}
     }
@@ -3662,6 +3666,10 @@ public final class NativeAbi {
                 entry("BtsMovingFormationInfo.frame_count", MovingFormationInfo.FRAME_COUNT),
                 entry("BtsMovingFormationInfo.track_count", MovingFormationInfo.TRACK_COUNT),
                 entry("BtsMovingFormationInfo.admission", MovingFormationInfo.ADMISSION),
+                entry("BtsMovingFormationInfo.restoration_attempted", MovingFormationInfo.RESTORATION_ATTEMPTED),
+                entry("BtsMovingFormationInfo.restoration_status", MovingFormationInfo.RESTORATION_STATUS),
+                entry("BtsMovingFormationInfo.restoration_failure", MovingFormationInfo.RESTORATION_FAILURE),
+                entry("BtsMovingFormationInfo.reserved", MovingFormationInfo.RESERVED),
                 entry("BtsMovingFormationFrame.size", MovingFormationFrame.SIZE),
                 entry("BtsMovingFormationFrame.frame", MovingFormationFrame.FRAME),
                 entry("BtsMovingFormationFrame.measured_width", MovingFormationFrame.MEASURED_WIDTH),

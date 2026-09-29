@@ -560,3 +560,19 @@ Les contrats de capacité, de durée de vie et de refus sont détaillés dans
 [formations mobiles](moving_formations.md) et [avoidance physique](physical_avoidance.md).
 Les contrôles natifs de layout et les tests Java FFM vérifient les mêmes tailles,
 offsets, identités et chemins d’erreur.
+
+## ABI 1.118 — Diagnostic de restauration des formations
+
+`BtsMovingFormationInfo` ajoute à son préfixe historique de 104 octets trois
+champs de diagnostic et un champ réservé ; sa taille complète est de 120 octets.
+`restoration_attempted`, `restoration_status` et `restoration_failure` décrivent
+la tentative optionnelle de rétablissement de la forme finale, indépendamment
+du résultat principal. Sans tentative, les valeurs sont `false / success / none`.
+Les sorties de 104 octets restent acceptées, sans écriture dans leur suffixe ;
+les tailles partielles de 105 à 119 octets sont refusées avant toute écriture.
+
+Le SDK Java requiert désormais ABI 1.118 et expose le même diagnostic immuable
+dans `MovingFormationResult.Restoration`. L'ancien constructeur Java reste
+disponible. Les 543 entrées de fonctions, 51 familles de configuration et 4 376
+octets de la table de dispatch sont inchangés. Cette extension transporte le
+diagnostic ; les preuves de déformation et de restauration physique sont distinctes.

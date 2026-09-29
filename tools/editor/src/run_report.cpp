@@ -162,6 +162,10 @@ void saveRunReport(const Document& document,
         {"checks", moving.checks},
         {"steps", moving.steps},
         {"legs", moving.legs},
+        {"restoration",
+         {{"attempted", moving.restoration.attempted},
+          {"status", static_cast<unsigned>(moving.restoration.status)},
+          {"failure", static_cast<unsigned>(moving.restoration.failure)}}},
         {"frames", nlohmann::json::array()}};
     for (const auto& frame : moving.frames)
         data["moving_formation"]["frames"].push_back(

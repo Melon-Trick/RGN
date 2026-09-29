@@ -201,8 +201,10 @@ struct QueryControl {
     std::chrono::steady_clock::time_point deadline{std::chrono::steady_clock::time_point::max()};
     /// Optional observer receiving bounded query diagnostics; may be called on worker threads.
     std::shared_ptr<NavigationQueryObserver> observer;
-    /// Optional shared admission ledger for query scratch. Engine/planner ownership overrides an
-    /// incoming ledger and propagates it to nested providers. This is execution context, not a
+    /// Optional shared admission ledger for query scratch. Search entry points with Engine/planner
+    /// ownership override an incoming ledger and propagate it to nested providers. Moving-formation
+    /// execution preserves an explicit ledger and uses its retained owner only when absent.
+    /// This is execution context, not a
     /// cache-key policy or a private quota per provider. Null preserves standalone operation.
     /// Participating backends must admit storage before allocation and release it on every exit.
     /// Covers multi-domain/Surface scratch, SVO endpoint/portal projection, fine/coarse search,

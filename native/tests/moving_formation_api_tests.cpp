@@ -86,8 +86,28 @@ void contracts() {
     require(bts_navigation_moving_formation_info(result, &info) == BTS_NAVIGATION_SUCCESS
                 && info.status == BTS_PATH_SUCCESS
                 && info.failure == BTS_MOVING_FORMATION_FAILURE_NONE && info.legs == 1
-                && info.track_count == 2 && info.frame_count == 3,
+                && info.track_count == 2 && info.frame_count == 3 && !info.restoration_attempted
+                && info.restoration_status == BTS_PATH_SUCCESS
+                && info.restoration_failure == BTS_MOVING_FORMATION_FAILURE_NONE && !info.reserved,
             "C physical diagnostics preserve collinear continuity");
+    auto legacy = info;
+    legacy.struct_size = 104;
+    legacy.restoration_attempted = legacy.restoration_status = legacy.restoration_failure =
+        legacy.reserved = 0x12345678;
+    require(bts_navigation_moving_formation_info(result, &legacy) == BTS_NAVIGATION_SUCCESS
+                && legacy.struct_size == 104 && legacy.track_count == 2
+                && legacy.restoration_attempted == 0x12345678
+                && legacy.restoration_status == 0x12345678
+                && legacy.restoration_failure == 0x12345678 && legacy.reserved == 0x12345678,
+            "legacy formation info preserves its entire unavailable tail");
+    for (std::uint32_t size = 105; size < sizeof(BtsMovingFormationInfo); ++size) {
+        legacy.struct_size = size;
+        legacy.status = 777;
+        require(bts_navigation_moving_formation_info(result, &legacy)
+                        == BTS_NAVIGATION_INVALID_ARGUMENT
+                    && legacy.status == 777 && legacy.reserved == 0x12345678,
+                "partial restoration tails are refused before any write");
+    }
     std::array<BtsMovingFormationTrack, 2> tracks{};
     require(bts_navigation_moving_formation_copy_tracks(result, 0, tracks.size(), tracks.data())
                     == BTS_NAVIGATION_SUCCESS

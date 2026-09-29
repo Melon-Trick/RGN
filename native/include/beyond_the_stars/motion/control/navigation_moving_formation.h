@@ -129,6 +129,13 @@ struct NavigationMovingFormationTrack {
     TrajectoryConstraintStamp support;
     Vec3 reservationOffset{};
 };
+/// Optional terminal restoration is separate from admission of the primary movement.
+/// A feasible contracted arrival may survive a refused restoration in adaptive mode.
+struct NavigationMovingFormationRestoration {
+    bool attempted{};
+    PathStatus status{PathStatus::success};
+    NavigationMovingFormationFailure failure{NavigationMovingFormationFailure::none};
+};
 struct NavigationMovingFormationResult {
     PathStatus status{PathStatus::invalidRequest};
     NavigationMovingFormationFailure failure{NavigationMovingFormationFailure::invalidInput};
@@ -137,6 +144,7 @@ struct NavigationMovingFormationResult {
     std::uint64_t failedAgent{};
     std::size_t failedFrame{};
     NavigationReservationConflict admission;
+    NavigationMovingFormationRestoration restoration;
     foundation_detail::SharedBudgetVector<NavigationMovingFormationFrame> frames;
     foundation_detail::SharedBudgetVector<NavigationMovingFormationTrack> tracks;
 
@@ -165,6 +173,7 @@ struct NavigationMovingFormationResult {
             failedAgent = other.failedAgent;
             failedFrame = other.failedFrame;
             admission = other.admission;
+            restoration = other.restoration;
             // Storage and its ledger move together, even when replacing a default result.
             frames.swap(other.frames);
             tracks.swap(other.tracks);

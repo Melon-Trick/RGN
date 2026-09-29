@@ -12,6 +12,7 @@ import fr.vriege.beyondthestar.navigation.movement.MovingFormationAgent;
 import fr.vriege.beyondthestar.navigation.movement.MovingFormationConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovingFormationFailure;
 import fr.vriege.beyondthestar.navigation.movement.MovingFormationMode;
+import fr.vriege.beyondthestar.navigation.movement.MovingFormationResult;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
@@ -129,8 +130,23 @@ final class JavaMovingFormationTest {
                     built.status() == PathResultStatus.SUCCESS
                             && built.legs() == 1
                             && built.tracks().size() == 2
-                            && built.frames().size() == 3,
+                            && built.frames().size() == 3
+                            && !built.restoration().attempted()
+                            && built.restoration().status() == PathResultStatus.SUCCESS
+                            && built.restoration().failure() == MovingFormationFailure.NONE,
                     "Java shares native synchronized physical formation");
+            var legacy = new MovingFormationResult(
+                    built.status(),
+                    built.failure(),
+                    built.checks(),
+                    built.steps(),
+                    built.legs(),
+                    built.failedAgent(),
+                    built.failedFrame(),
+                    built.admission(),
+                    built.frames(),
+                    built.tracks());
+            require(legacy.equals(built), "legacy constructor preserves a result without restoration");
             var first = built.tracks().getFirst().points();
             var second = built.tracks().get(1).points();
             require(

@@ -116,6 +116,14 @@ finales et ne remplace pas ce programme de groupe.
 
 ## Limites et preuves
 
+Le résultat contient un diagnostic secondaire `restoration` : `attempted`,
+`status` et `failure`. Il est partagé par C++, C, Java et le rapport JSON Studio.
+Il permet à une implémentation adaptative de distinguer une arrivée contractée
+certifiée d'une tentative optionnelle de rétablissement de la disposition finale.
+L'absence de tentative vaut `false / success / none` ; il faut lire `attempted`
+avant d'interpréter ces statuts. Le résultat principal conserve son propre statut.
+La présence de ce transport ne certifie pas à elle seule une restauration physique.
+
 Les actions discontinues, modeles pilotes et profils imposant leur direction de
 face ne sont pas executes par cette famille. Les places ne sont pas projetees
 arbitrairement sur une surface courbe. Une route occupee est refusee ; ce service

@@ -22,7 +22,7 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.117. */
+/** Strongly typed downcalls for ABI 1.118. */
 public final class NativeFunctions {
     private final MethodHandle avoidanceStepIntents;
 
@@ -1834,7 +1834,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 115;
+    private static final int REQUIRED_ABI_MINOR = 118;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,

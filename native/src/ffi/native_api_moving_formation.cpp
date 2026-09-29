@@ -8,6 +8,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/planning/core/query_interruption.h>
 
+#include <cstring>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -230,26 +231,34 @@ void BTS_NATIVE_CALL bts_navigation_moving_formation_destroy(BtsMovingFormation*
 }
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_moving_formation_info(
     const BtsMovingFormation* value, BtsMovingFormationInfo* output) {
-    if (!value || !validStructure(output, sizeof(*output)))
+    constexpr std::uint32_t legacySize = 104;
+    if (!value || !validStructure(output, legacySize)
+        || (output->struct_size > legacySize && !validStructure(output, sizeof(*output))))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid moving formation info");
     const auto& result = value->timeline();
-    *output = {sizeof(*output),
-               BTS_NATIVE_STRUCT_VERSION_1,
-               static_cast<uint32_t>(result.status),
-               static_cast<uint32_t>(result.failure),
-               result.checks,
-               result.steps,
-               result.legs,
-               result.failedAgent,
-               result.failedFrame,
-               result.frames.size(),
-               result.tracks.size(),
-               {sizeof(BtsReservationConflict),
-                BTS_NATIVE_STRUCT_VERSION_1,
-                static_cast<uint32_t>(result.admission.status),
-                0,
-                result.admission.otherAgent,
-                result.admission.seconds}};
+    const auto outputSize = output->struct_size == legacySize ? legacySize : sizeof(*output);
+    const BtsMovingFormationInfo info = {static_cast<std::uint32_t>(outputSize),
+                                         BTS_NATIVE_STRUCT_VERSION_1,
+                                         static_cast<uint32_t>(result.status),
+                                         static_cast<uint32_t>(result.failure),
+                                         result.checks,
+                                         result.steps,
+                                         result.legs,
+                                         result.failedAgent,
+                                         result.failedFrame,
+                                         result.frames.size(),
+                                         result.tracks.size(),
+                                         {sizeof(BtsReservationConflict),
+                                          BTS_NATIVE_STRUCT_VERSION_1,
+                                          static_cast<uint32_t>(result.admission.status),
+                                          0,
+                                          result.admission.otherAgent,
+                                          result.admission.seconds},
+                                         result.restoration.attempted ? 1U : 0U,
+                                         static_cast<std::uint32_t>(result.restoration.status),
+                                         static_cast<std::uint32_t>(result.restoration.failure),
+                                         0};
+    std::memcpy(output, &info, outputSize);
     return BTS_NAVIGATION_SUCCESS;
 }
 BtsNavigationStatus BTS_NATIVE_CALL

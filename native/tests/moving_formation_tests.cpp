@@ -313,13 +313,22 @@ void sharedMemoryAndCancellation() {
         const auto retained = control.memoryBudget->used();
         require(retained > 0, "result retains shared memory admission after scratch is released");
         {
+            result.restoration = {
+                true, PathStatus::budgetExceeded, NavigationMovingFormationFailure::interrupted};
             auto copy = result;
+            require(
+                copy.restoration.attempted && copy.restoration.status == PathStatus::budgetExceeded
+                    && copy.restoration.failure == NavigationMovingFormationFailure::interrupted,
+                "independent copies preserve the optional restoration refusal");
             require(control.memoryBudget->used() > retained,
                     "independent result copies admit their own storage");
             NavigationMovingFormationResult moved;
             moved = std::move(copy);
-            require(moved.status == PathStatus::success && !moved.tracks.empty()
-                        && control.memoryBudget->used() > retained,
+            require(moved.status == PathStatus::success && moved.restoration.attempted
+                        && moved.restoration.status == PathStatus::budgetExceeded
+                        && moved.restoration.failure
+                               == NavigationMovingFormationFailure::interrupted
+                        && !moved.tracks.empty() && control.memoryBudget->used() > retained,
                     "move assignment preserves the payload ledger");
         }
         require(control.memoryBudget->used() == retained,
