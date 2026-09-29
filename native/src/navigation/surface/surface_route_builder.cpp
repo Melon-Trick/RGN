@@ -1,6 +1,7 @@
 #include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/foundation/vector_precision.h>
 #include <beyond_the_stars/navigation/surface/surface_geometry.h>
 #include <beyond_the_stars/navigation/surface/surface_graph.h>
 #include <beyond_the_stars/navigation/surface/surface_route_builder.h>
@@ -44,11 +45,7 @@ double dot2(Point a, Point b) {
 double side(Point a, Point b, Point c) {
     return cross2(b - a, c - a);
 }
-double dot3(Vec3 a, Vec3 b) {
-    return static_cast<double>(a.x) * static_cast<double>(b.x)
-           + static_cast<double>(a.y) * static_cast<double>(b.y)
-           + static_cast<double>(a.z) * static_cast<double>(b.z);
-}
+using geometry_detail::dotWide;
 
 struct Chart {
     std::array<Vec3, 3> vertices;
@@ -62,10 +59,10 @@ struct Chart {
     Point project(Vec3 position) const {
         const auto u = vertices[1] - vertices[0], v = vertices[2] - vertices[0];
         const auto offset = position - vertices[0];
-        const double uu = dot3(u, u), uv = dot3(u, v), vv = dot3(v, v);
+        const double uu = dotWide(u, u), uv = dotWide(u, v), vv = dotWide(v, v);
         const double denominator = uu * vv - uv * uv;
-        const double a = (dot3(offset, u) * vv - dot3(offset, v) * uv) / denominator;
-        const double b = (dot3(offset, v) * uu - dot3(offset, u) * uv) / denominator;
+        const double a = (dotWide(offset, u) * vv - dotWide(offset, v) * uv) / denominator;
+        const double b = (dotWide(offset, v) * uu - dotWide(offset, u) * uv) / denominator;
         return points[0] + (points[1] - points[0]) * a + (points[2] - points[0]) * b;
     }
 };
@@ -81,11 +78,11 @@ struct Corner {
 
 std::optional<Chart> firstChart(const Triangle& triangle) {
     const Vec3 u = triangle.b - triangle.a, v = triangle.c - triangle.a;
-    const double length = std::sqrt(dot3(u, u));
+    const double length = std::sqrt(dotWide(u, u));
     if (!(length > 0))
         return std::nullopt;
-    const double x = dot3(u, v) / length;
-    const double heightSquared = dot3(v, v) - x * x;
+    const double x = dotWide(u, v) / length;
+    const double heightSquared = dotWide(v, v) - x * x;
     if (!(heightSquared > 0))
         return std::nullopt;
     return Chart{{triangle.a, triangle.b, triangle.c},
@@ -117,8 +114,8 @@ unfold(const Chart& previous, const Triangle& next, Vec3 first, Vec3 second, Por
             result.points[i] = *b;
         else {
             const Vec3 offset = vertex - first;
-            const double x = dot3(offset, edge3) / length;
-            const double heightSquared = dot3(offset, offset) - x * x;
+            const double x = dotWide(offset, edge3) / length;
+            const double heightSquared = dotWide(offset, offset) - x * x;
             if (!(heightSquared > 0))
                 return std::nullopt;
             const double height = std::sqrt(heightSquared) * (orientation > 0 ? -1 : 1);

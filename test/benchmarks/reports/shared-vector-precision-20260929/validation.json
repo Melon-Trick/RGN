@@ -1,0 +1,42 @@
+{
+  "platform": "Windows ARM64 Release",
+  "campaign": "functional-abi117/20260929-090742-7f0239d2",
+  "campaign_passed": false,
+  "scope": "Five Surface contracts only; nine unrelated Studio failures remain open.",
+  "tests": [
+    {
+      "name": "beyond-the-stars.surface-navigation",
+      "passed": true,
+      "seconds": 0.0571595,
+      "output": ""
+    },
+    {
+      "name": "beyond-the-stars.surface-incremental",
+      "passed": true,
+      "seconds": 0.0405397,
+      "output": ""
+    },
+    {
+      "name": "beyond-the-stars.surface-incremental.dungeon",
+      "passed": true,
+      "seconds": 4.37254,
+      "output": "checked=128 successful=64 repairs=32\n"
+    },
+    {
+      "name": "beyond-the-stars.surface-incremental.undulating",
+      "passed": true,
+      "seconds": 2.53237,
+      "output": "checked=128 successful=128 repairs=64\n"
+    },
+    {
+      "name": "beyond-the-stars.surface-streaming-api",
+      "passed": true,
+      "seconds": 0.119835,
+      "output": "Surface streaming ABI contracts passed\n"
+    }
+  ],
+  "sha256": {
+    "native/internal/beyond_the_stars/navigation/foundation/vector_precision.h": "d7a21637a04e4b4d4b8ff58a7a21dc090843da16344e2fd8b3012c285140d29c",
+    "native/src/navigation/surface/surface_route_builder.cpp": "cfa4b16fa2a3ab3cc71c69a96411d8c0e69725378093670ebd203b863261d802"
+  }
+}
