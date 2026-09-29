@@ -41,6 +41,16 @@ validés. Un préfixe rattache le commit au ticket, sans annoncer sa clôture.
 
 Cette convention s'applique aux nouveaux commits, sans réécrire l'historique.
 
+### Fréquence et taille
+
+Créer un petit commit dès qu'une unité cohérente est validée, sans attendre la
+fin d'un chantier entier. Chaque commit doit rester compilable et comprendre
+les tests/preuves nécessaires à son périmètre. Séparer les corrections
+indépendantes, extractions architecturales et nouvelles fonctionnalités ; garder
+ensemble les changements de contrat et leurs consommateurs indispensables.
+Ne pas découper artificiellement un ABI en états intermédiaires incompatibles.
+En équipe sur le même checkout, seul le coordinateur indexe, commit et pousse.
+
 ## Tickets : identité et type
 
 Un identifiant suit `DOMAINE-NNN`, avec un compteur par domaine. Il est stable,

@@ -23,6 +23,10 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
   unrelated edits. Commit completed, validated changes; push when requested.
   Integrate completed work into `main` before pushing; detached validation references are not
   feature branches to merge.
+- Commit each coherent, validated unit promptly instead of waiting for a whole large
+  workstream. Keep commits small and independently buildable; include the relevant test
+  and evidence, and separate unrelated fixes, feature work and architectural extractions.
+  The coordinator alone stages, commits and pushes when agents share the checkout.
 - Read `tickets.md`, then the relevant sections of `remaining.md`, `debt.md` and `strat.md`
   before continuing tracked work. Keep the next concrete action and remaining limitations current.
 - Communicate briefly in French. Continue authorized work without repeatedly asking to proceed.
