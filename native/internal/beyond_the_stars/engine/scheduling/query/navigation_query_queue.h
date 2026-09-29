@@ -15,9 +15,9 @@ public:
     [[nodiscard]] bool empty() const noexcept;
     [[nodiscard]] std::size_t pendingCount() const noexcept;
 
-    void push(ScheduledNavigationQuery query);
+    void push(ScheduledNavigationQuery&& query);
     [[nodiscard]] ScheduledNavigationQuery pop();
-    [[nodiscard]] std::vector<std::shared_ptr<NavigationQueryControlBlock>> drainPending();
+    [[nodiscard]] std::vector<ScheduledNavigationQuery> drainPending() noexcept;
     void requestCancellationForAll() noexcept;
     void erase(NavigationQueryId id) noexcept;
 

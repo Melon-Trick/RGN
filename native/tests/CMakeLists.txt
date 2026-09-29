@@ -207,6 +207,14 @@ target_include_directories(beyond-the-stars.navigation-service PRIVATE "${PROJEC
 beyond_the_stars_kernel_test(beyond-the-stars.action-lifecycle action_lifecycle_tests.cpp
     bts_foundation bts_world bts_planning bts_motion)
 set_tests_properties(beyond-the-stars.action-lifecycle PROPERTIES TIMEOUT 15)
+beyond_the_stars_native_test(beyond-the-stars.query-scheduler-reentrance query_scheduler_reentrance_tests.cpp shutdown)
+target_sources(beyond-the-stars.query-scheduler-reentrance PRIVATE src/allocation_failure.cpp)
+set_tests_properties(beyond-the-stars.query-scheduler-reentrance PROPERTIES TIMEOUT 15 LABELS "architecture;runtime;regression")
+foreach(case IN ITEMS allocation-free admission capacity)
+    add_test(NAME beyond-the-stars.query-scheduler-reentrance.${case}
+        COMMAND beyond-the-stars.query-scheduler-reentrance ${case})
+    set_tests_properties(beyond-the-stars.query-scheduler-reentrance.${case} PROPERTIES TIMEOUT 15 LABELS "architecture;runtime;regression")
+endforeach()
 beyond_the_stars_native_test(beyond-the-stars.volume-registry-reentrance volume_registry_reentrance_tests.cpp remove)
 set_tests_properties(beyond-the-stars.volume-registry-reentrance PROPERTIES TIMEOUT 10 LABELS "architecture;registry;regression")
 foreach(case IN ITEMS clear publish retained refused)

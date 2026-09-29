@@ -49,9 +49,22 @@ public:
         return size() >= capacity;
     }
 
-    void push(Work work) {
+    // Borrow until vector admission succeeds. On allocation failure the caller retains
+    // the payload, so its owner can release host captures after leaving its lock.
+    void push(Work&& work) {
         pending_.push_back(std::move(work));
         std::push_heap(pending_.begin(), pending_.end(), StablePriorityOrder<Work>{});
+    }
+
+    /// Detach every payload in dequeue order without allocating or destroying it. The
+    /// caller releases the returned storage outside its lock; the allocator is preserved.
+    [[nodiscard]] std::vector<Work, Allocator> takeAll() noexcept {
+        static_assert(std::is_nothrow_copy_constructible_v<Allocator>);
+        std::vector<Work, Allocator> retired(pending_.get_allocator());
+        retired.swap(pending_);
+        std::sort_heap(retired.begin(), retired.end(), StablePriorityOrder<Work>{});
+        std::reverse(retired.begin(), retired.end());
+        return retired;
     }
 
     [[nodiscard]] Work pop() noexcept {

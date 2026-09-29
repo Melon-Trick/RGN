@@ -1,0 +1,22 @@
+Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev
+    Start 129: beyond-the-stars.engine-scheduler-memory
+    Start 102: beyond-the-stars.query-scheduler
+    Start 103: beyond-the-stars.query-scheduler-reentrance
+    Start 104: beyond-the-stars.query-scheduler-reentrance.allocation-free
+    Start 105: beyond-the-stars.query-scheduler-reentrance.admission
+    Start 106: beyond-the-stars.query-scheduler-reentrance.capacity
+1/6 Test #102: beyond-the-stars.query-scheduler ..............................   Passed    0.07 sec
+2/6 Test #129: beyond-the-stars.engine-scheduler-memory ......................   Passed    0.10 sec
+3/6 Test #103: beyond-the-stars.query-scheduler-reentrance ...................   Passed    0.04 sec
+4/6 Test #104: beyond-the-stars.query-scheduler-reentrance.allocation-free ...   Passed    0.02 sec
+5/6 Test #105: beyond-the-stars.query-scheduler-reentrance.admission .........   Passed    0.01 sec
+6/6 Test #106: beyond-the-stars.query-scheduler-reentrance.capacity ..........   Passed    0.01 sec
+
+100% tests passed out of 6
+
+Label Time Summary:
+architecture    =   0.08 sec*proc (4 tests)
+regression      =   0.08 sec*proc (4 tests)
+runtime         =   0.08 sec*proc (4 tests)
+
+Total Test time (real) =   0.11 sec

@@ -21,21 +21,22 @@ std::size_t NavigationQueryQueue::pendingCount() const noexcept {
     return pending_.size();
 }
 
-void NavigationQueryQueue::push(ScheduledNavigationQuery query) {
+void NavigationQueryQueue::push(ScheduledNavigationQuery&& query) {
     active_.emplace(query.control->id(), query.control);
-    pending_.push(std::move(query));
+    try {
+        pending_.push(std::move(query));
+    } catch (...) {
+        active_.erase(query.control->id());
+        throw;
+    }
 }
 
 ScheduledNavigationQuery NavigationQueryQueue::pop() {
     return pending_.pop();
 }
 
-std::vector<std::shared_ptr<NavigationQueryControlBlock>> NavigationQueryQueue::drainPending() {
-    std::vector<std::shared_ptr<NavigationQueryControlBlock>> drained;
-    drained.reserve(pending_.size());
-    while (!pending_.empty())
-        drained.push_back(pending_.pop().control);
-    return drained;
+std::vector<ScheduledNavigationQuery> NavigationQueryQueue::drainPending() noexcept {
+    return pending_.takeAll();
 }
 
 void NavigationQueryQueue::requestCancellationForAll() noexcept {

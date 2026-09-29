@@ -49,6 +49,8 @@ struct NavigationQueryScheduler::Implementation {
         }
 
         std::shared_ptr<runtime_detail::NavigationQueryControlBlock> control;
+        runtime_detail::ScheduledNavigationQuery scheduled{
+            query.priority, 0, std::move(query), {}, std::chrono::steady_clock::now()};
         bool rejected{};
         {
             std::lock_guard lock(mutex);
@@ -57,12 +59,12 @@ struct NavigationQueryScheduler::Implementation {
                 rejected = true;
             } else {
                 control = std::make_shared<runtime_detail::NavigationQueryControlBlock>(
-                    nextId++, NavigationQueryState::queued);
-                queue.push({query.priority,
-                            nextSequence++,
-                            std::move(query),
-                            control,
-                            std::chrono::steady_clock::now()});
+                    nextId, NavigationQueryState::queued);
+                scheduled.sequence = nextSequence;
+                scheduled.control = control;
+                queue.push(std::move(scheduled));
+                ++nextId;
+                ++nextSequence;
                 metrics.recordSubmission(queue.pendingCount());
             }
         }
@@ -128,7 +130,7 @@ struct NavigationQueryScheduler::Implementation {
     }
 
     void stop() noexcept {
-        std::vector<std::shared_ptr<runtime_detail::NavigationQueryControlBlock>> abandoned;
+        std::vector<runtime_detail::ScheduledNavigationQuery> abandoned;
         {
             std::lock_guard lock(mutex);
             if (stopping)
@@ -137,15 +139,21 @@ struct NavigationQueryScheduler::Implementation {
             queue.requestCancellationForAll();
             abandoned = queue.drainPending();
             metrics.recordAbandoned(abandoned.size());
-            for (const auto& control : abandoned)
-                queue.erase(control->id());
+            for (const auto& scheduled : abandoned)
+                queue.erase(scheduled.control->id());
         }
 
-        for (const auto& control : abandoned) {
-            control->complete(NavigationQueryState::cancelled,
-                              {PathStatus::cancelled, {}, "scheduler shut down"});
-            emitQuery(control->id(), NavigationQueryEventPhase::finished, PathStatus::cancelled);
-        }
+        // Publish every terminal state before calling event sinks or payload deleters.
+        // Empty diagnostics keep shutdown available when allocation is already failing.
+        for (const auto& scheduled : abandoned)
+            scheduled.control->complete(NavigationQueryState::cancelled,
+                                        {PathStatus::cancelled, {}, {}});
+        for (const auto& scheduled : abandoned)
+            emitQuery(scheduled.control->id(),
+                      NavigationQueryEventPhase::finished,
+                      PathStatus::cancelled);
+        // A host release may unblock a running query; it must precede the worker join.
+        abandoned.clear();
 
         for (auto& worker : workers)
             worker.request_stop();

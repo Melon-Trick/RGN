@@ -92,6 +92,11 @@ private:
 ///
 /// Destruction performs shutdown. Cancellation is cooperative: already-running planners observe
 /// query budgets/cancellation at their normal checkpoints rather than being forcefully interrupted.
+/// Pending work is retired atomically; terminal states are published before its host owners
+/// are released outside the scheduler lock. Ordinary read/submit calls may reenter from
+/// release callbacks (submissions during shutdown are rejected). Shutdown does not allocate
+/// its own retirement storage; event sinks remain responsible for their noexcept contract.
+/// Do not destroy the scheduler, or join it from one of its own worker callbacks.
 class NavigationQueryScheduler final {
 public:
     /// Starts worker threads using @p settings and an optional event sink.

@@ -1,0 +1,48 @@
+[
+  {
+    "variant": "before",
+    "case": "shutdown",
+    "timeout_seconds": 4
+  },
+  {
+    "variant": "before",
+    "case": "allocation-free",
+    "exit": 3221226505,
+    "output": "libc++abi: terminating due to uncaught exception of type std::bad_alloc: std::bad_alloc\n"
+  },
+  {
+    "variant": "before",
+    "case": "admission",
+    "timeout_seconds": 4
+  },
+  {
+    "variant": "before",
+    "case": "capacity",
+    "exit": 0,
+    "output": "capacity scheduler ownership passed\n"
+  },
+  {
+    "variant": "after",
+    "case": "shutdown",
+    "exit": 0,
+    "output": "shutdown scheduler ownership passed\n"
+  },
+  {
+    "variant": "after",
+    "case": "allocation-free",
+    "exit": 0,
+    "output": "allocation-free scheduler ownership passed\n"
+  },
+  {
+    "variant": "after",
+    "case": "admission",
+    "exit": 0,
+    "output": "admission scheduler ownership passed\n"
+  },
+  {
+    "variant": "after",
+    "case": "capacity",
+    "exit": 0,
+    "output": "capacity scheduler ownership passed\n"
+  }
+]
