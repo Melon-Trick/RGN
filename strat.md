@@ -24,6 +24,12 @@ cinq copies de vecteurs par paire ; les références constantes suppriment ce co
 sans fusionner les implémentations ni changer les équations. La non-régression
 historique passe de nouveau, avec mesures et contrôles conservés.
 
+L'admission d'intentions est une transaction locale au port `IntentRuntime` :
+caches, décision de prévision, préparation et publication restent séparés.
+Le futur pas différé devra conserver le candidat réactif déjà certifié, vérifier
+les mutations du solveur à l'admission et reprendre une unique frame Studio.
+Ne pas relancer le solveur pour recréer après coup un repli différent.
+
 
 ## Règle permanente d'architecture — 29 septembre 2026
 

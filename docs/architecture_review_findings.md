@@ -7,6 +7,14 @@ Le coordinateur conserve l'intégration Git et les validations partagées.
 
 ## Constats confirmés et corrections
 
+L'admission des intentions physiques sépare maintenant validation/orchestration,
+réutilisation des caches, préparation et publication. `IntentStep` est une
+transaction locale empruntant le port `IntentRuntime` existant ; aucun nouveau
+backend ou état global. Complexité cognitive maximale 92 → 21, huit rapports
+natifs équivalents, contrats d'exception et Java validés.
+[Preuves](../test/benchmarks/reports/intent-phases-20260929/README.md).
+Cette extraction ne rend pas encore les prévisions froides non bloquantes.
+
 Le transport FFI est désormais réparti par responsabilité. Le header central de
 handles est supprimé, les conversions sont déclarées par famille et la version
 ABI ne dépend plus des détails métier. Les helpers de transport ont un test lié

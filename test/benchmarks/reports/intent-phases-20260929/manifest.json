@@ -1,0 +1,166 @@
+{
+  "base": "f8767207",
+  "archive_sha256": "a512b326ae89e45d37a584526ce6cbe74918d7c1d40cdcf64761d824c2ba04fd",
+  "entries": {
+    "intent-phases-tests/20260929-151322-f795e257/build.log": {
+      "sha256": "f5ee4470231ab57c539af91868220e2f33c59b8304f4a02cc82ca8c5537b1c6b",
+      "bytes": 2653
+    },
+    "intent-phases-tests/20260929-151322-f795e257/catalog.log": {
+      "sha256": "0c5e67dbcc079439ce818cfe2ff459d378c23e8aff2e4597562c1c8df33202da",
+      "bytes": 320521
+    },
+    "intent-phases-tests/20260929-151322-f795e257/diff.log": {
+      "sha256": "35ddb80e93a139e7dc1e388582f39d2c9595aa1c743c3f6d243df885d8a65ab2",
+      "bytes": 275
+    },
+    "intent-phases-tests/20260929-151322-f795e257/java.log": {
+      "sha256": "9443637ee92e649c67c593d11248a3267ffcf654062e8bb4d08c435313b9be11",
+      "bytes": 31235
+    },
+    "intent-phases-tests/20260929-151322-f795e257/regression.json": {
+      "sha256": "0a56f1bb27f991de9c913bbd833940613a98331f69e988acf0d6f89c8c06662a",
+      "bytes": 18169
+    },
+    "intent-phases-tests/20260929-151322-f795e257/revision.log": {
+      "sha256": "8d7e503097c985e756c93efc6a4a2e682236ee4b3863ea788d4f614781277877",
+      "bytes": 41
+    },
+    "intent-phases-tests/20260929-151322-f795e257/tests.log": {
+      "sha256": "9af9fc25cd1577b72e6a2881ca8773fe9b7b4d63e1b56e7cd32ecbba8b5b5b94",
+      "bytes": 1502
+    },
+    "intent-phases-tests/20260929-151322-f795e257/tests.xml": {
+      "sha256": "a24e2f6990bcef82fbaa737d87bdf46cf35b94c629ee7fd2c3e074fe763c6ecc",
+      "bytes": 3709
+    },
+    "intent-phases-final/20260929-151536-bf475c14/build.log": {
+      "sha256": "4aadcf9e271790c7bf6d2c89eabdcd382d18fad692664788968696ada9b46496",
+      "bytes": 1138
+    },
+    "intent-phases-final/20260929-151536-bf475c14/catalog.log": {
+      "sha256": "0c5e67dbcc079439ce818cfe2ff459d378c23e8aff2e4597562c1c8df33202da",
+      "bytes": 320521
+    },
+    "intent-phases-final/20260929-151536-bf475c14/diff.log": {
+      "sha256": "35ddb80e93a139e7dc1e388582f39d2c9595aa1c743c3f6d243df885d8a65ab2",
+      "bytes": 275
+    },
+    "intent-phases-final/20260929-151536-bf475c14/regression.json": {
+      "sha256": "922235fa7f09a6f6d37737aeba2f40f7e36552a1695762f541eb127229fcac7a",
+      "bytes": 17883
+    },
+    "intent-phases-final/20260929-151536-bf475c14/revision.log": {
+      "sha256": "8d7e503097c985e756c93efc6a4a2e682236ee4b3863ea788d4f614781277877",
+      "bytes": 41
+    },
+    "intent-phases-final/20260929-151536-bf475c14/tests.log": {
+      "sha256": "e47abfb8edc17793bcfea5362a02ef3971807c3e512511fdb3a57c6c9abdcb85",
+      "bytes": 2104
+    },
+    "intent-phases-final/20260929-151536-bf475c14/tests.xml": {
+      "sha256": "78684d86abea65c2574435b1ee9e6e6f1461846a26d7f3b9fa09369d2f118aa1",
+      "bytes": 4579
+    },
+    "intent-phases-lint/intent_step.h-fix.log": {
+      "sha256": "aa268256d363bb5a4d4481863c2a705844625192f64526329e38863393da22fa",
+      "bytes": 5550
+    },
+    "intent-phases-lint/intent_step.h.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231
+    },
+    "intent-phases-lint/motion_intent_admission.cpp-fix.log": {
+      "sha256": "834a815fc40f5c8e107aead629e1b2623e8e88b2d344885dde05a26d61fe5ae5",
+      "bytes": 2512
+    },
+    "intent-phases-lint/motion_intent_admission.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231
+    },
+    "intent-phases-lint/motion_intent_recovery.cpp-fix.log": {
+      "sha256": "4a5404e2a559ab201c0f0541148349fdd57271fbacdf1195c17ffa3c6b0f5b49",
+      "bytes": 1546
+    },
+    "intent-phases-lint/motion_intent_recovery.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231
+    },
+    "intent-phases-lint/motion_intent_step.cpp-fix.log": {
+      "sha256": "bf371a4e847e0141ceb53cb731679f261e5a692c4c82cf02faa0cee98d692b3a",
+      "bytes": 2713
+    },
+    "intent-phases-lint/motion_intent_step.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231
+    },
+    "intent-phases-lint/summary.json": {
+      "sha256": "3f66687f601abf5a2fc7cc27a794bae408d2bcee0d4ef3b62b184f5bbf4a53a4",
+      "bytes": 429
+    },
+    "intent-phases-complexity/intent-admission-before.cpp.log": {
+      "sha256": "8c3cf55086dc9dee116af04d158537bccd9a5f0e352ece3417fc9e13748c1577",
+      "bytes": 14551
+    },
+    "intent-phases-complexity/motion_intent_admission.cpp.log": {
+      "sha256": "9620cfa184008f3d710dd002dda1db35898473bea10090514f639bc67208a728",
+      "bytes": 5190
+    },
+    "intent-phases-complexity/motion_intent_recovery.cpp.log": {
+      "sha256": "7995cdf878ff682eb2002ed77ceff85bd465d760e46d4cf7a63229bfa296c690",
+      "bytes": 6624
+    },
+    "intent-phases-complexity/motion_intent_step.cpp.log": {
+      "sha256": "f8794bbab62dc2d5c5a78dbcbe81551da1dd0fbbed766ebad7bca5b2b301e04d",
+      "bytes": 6259
+    },
+    "intent-phases-complexity/summary.json": {
+      "sha256": "32d282bea971b39006d6e59d11c34e504455189f2064f083f6f6e546923439ec",
+      "bytes": 981
+    },
+    "intent-phases-before/avoidance-patrols-0-0.json": {
+      "sha256": "87adf7e9f9e9905458bc7fdaab4d916efe572b7bd8e9846d8c8acbcd0429f647",
+      "bytes": 307538
+    },
+    "intent-phases-before/avoidance-patrols-0-1.json": {
+      "sha256": "5c4ba309bcf9ae5f5c9ac5da4eb939b616cea9230149757488dc7f2f16dea791",
+      "bytes": 307335
+    },
+    "intent-phases-before/avoidance-patrols-1-0.json": {
+      "sha256": "c5cd9d3b5ba7cba98a386e7c55eb5a1ed9b8eda66b80c19ae4358f56b044af33",
+      "bytes": 311698
+    },
+    "intent-phases-before/avoidance-patrols-1-1.json": {
+      "sha256": "dcca35f2638939d534a4ab3a04d246d69a7016af90d91ece53e7c65b88a31557",
+      "bytes": 314789
+    },
+    "intent-phases-before/flight-swarm-0-0.json": {
+      "sha256": "535e5392ce0fbcd5e8c61825a70a35ff937dea6b21d8c62d7182011acec9a64e",
+      "bytes": 1561070
+    },
+    "intent-phases-before/flight-swarm-0-1.json": {
+      "sha256": "3e10c91c0569d5f9f811c9f9313162c88ab9679cfcec655c133f94c85d8e21f4",
+      "bytes": 1576702
+    },
+    "intent-phases-before/flight-swarm-1-0.json": {
+      "sha256": "f8bc2719e4b77929dfdcca2fda8b1f7793787ab678cc486afa06b0c0e4bb6508",
+      "bytes": 1561268
+    },
+    "intent-phases-before/flight-swarm-1-1.json": {
+      "sha256": "9bc88a3bc022e607ce20ef48868386cf1bd8301f714cee6bb9d0e6be00827675",
+      "bytes": 1577744
+    },
+    "intent-phases-policy.json": {
+      "sha256": "0fe5bb3fd91b7fea92663fe4f8cf27d9f3eb951ea8711ea87ed398d389744346",
+      "bytes": 5606
+    },
+    "measure_intent_complexity.py": {
+      "sha256": "26fd1af33e0187eaf88b1d944c4990714448ea0cd21602a58ec73450c5c5befe",
+      "bytes": 1364
+    },
+    "intent-admission-before.cpp": {
+      "sha256": "8a9b5df8a214959dc859be3bc0a9cc68e4207ee76d51b2403448f660ea5e5229",
+      "bytes": 10587
+    }
+  }
+}

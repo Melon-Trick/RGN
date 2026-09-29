@@ -1,5 +1,10 @@
 # État des tickets
 
+Admission physique : orchestration, caches, prévision et publication séparés,
+complexité cognitive maximale 92 → 21 ; huit rapports de patrouille/vol
+équivalents, contrats natifs et Java passent. Le pas différé pendant la simulation
+reste à raccorder. [Preuves](test/benchmarks/reports/intent-phases-20260929/README.md).
+
 Formations du 29 septembre : déformations à 8/16 membres dans un passage réel
 de 1,60 m, Ground/Volume, aller/retour et restauration finale intégrées. Contrats
 de stratégies et timing séparés, 32/32 natifs/Studio et Java, 10/10 minimal,
