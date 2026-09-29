@@ -160,7 +160,7 @@ bts_add_native_module(bts_observability PRODUCT
     DEPENDS foundation world planning
     SOURCES ${BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES})
 bts_add_native_module(bts_motion PRODUCT
-    OWNS motion/trajectory motion/following motion/control motion/agent motion/actions motion/models motion/intent
+    OWNS motion/trajectory motion/following motion/control motion/agent motion/actions motion/models motion/intent motion/constraints
     DEPENDS foundation world planning
     SOURCES ${BEYONDTHESTARS_NATIVE_MOTION_SOURCES})
 bts_add_native_module(bts_runtime PRODUCT
