@@ -107,7 +107,6 @@ bool validateSources(IntentRuntime& runtime,
     result.agent = 0;
     return true;
 }
-namespace {
 bool sameLimits(const MotionIntentCache& cache,
                 const IntentRuntime& runtime,
                 std::size_t count,
@@ -120,7 +119,6 @@ bool sameLimits(const MotionIntentCache& cache,
            && cache.retrySteps == settings.retrySteps
            && cache.outer.budget() == settings.execution.memoryBudget;
 }
-} // namespace
 
 bool paced(const MotionIntentCache& cache,
            IntentRuntime& runtime,
@@ -147,7 +145,8 @@ bool publishReactive(IntentRuntime& runtime,
                      std::span<const AvoidanceMotionIntent> sources,
                      const AvoidanceIntentSettings& settings,
                      AvoidanceIntentResult& result,
-                     const QueryControl* additional) {
+                     const QueryControl* additional,
+                     const bool* currentTransaction) {
     for (const auto& source : sources) {
         if (interruption(settings, result) || (additional && interruption(*additional, result)))
             return false;
@@ -159,6 +158,10 @@ bool publishReactive(IntentRuntime& runtime,
     }
     if (interruption(settings, result) || (additional && interruption(*additional, result)))
         return false;
+    if (currentTransaction && !*currentTransaction) {
+        result.status = AvoidanceIntentStatus::stale;
+        return false;
+    }
     runtime.commitReactive();
     result.admission = AvoidanceAdmission::reactive;
     return true;
@@ -181,6 +184,20 @@ void retainRefusal(MotionIntentCache& cache, const AvoidanceIntentResult& result
 // smaller one), with a zero requested velocity. The actual release of acceleration
 // is still certified collectively by prepareForecast on this tick.
 namespace {
+bool sameController(const IntentForecast& actor, const AvoidanceMotionIntent& source) {
+    if (!source.controller)
+        return !actor.snapshot;
+    return actor.snapshot && source.controller->motionPlan()->sharedPath() == actor.plan
+           && source.controller->agent().domains.values()
+                  == actor.snapshot->agent().domains.values()
+           && source.controller->agent().domains.allowsAll()
+                  == actor.snapshot->agent().domains.allowsAll()
+           && source.controller->agent().actions.values()
+                  == actor.snapshot->agent().actions.values()
+           && source.controller->agent().actions.allowsAll()
+                  == actor.snapshot->agent().actions.allowsAll()
+           && source.controller->isBraking() == actor.braking;
+}
 bool sameTerminalOccupation(const IntentForecast& actor,
                             const IntentObservation& current,
                             const AvoidanceMotionIntent& source,
@@ -229,19 +246,7 @@ bool reusable(MotionIntentCache& cache,
             || current.state.forward != actor.observation.state.forward
             || current.state.up != actor.observation.state.up || current.preferred != next.velocity)
             return false;
-        if (source.controller) {
-            if (!actor.snapshot || source.controller->motionPlan()->sharedPath() != actor.plan
-                || source.controller->agent().domains.values()
-                       != actor.snapshot->agent().domains.values()
-                || source.controller->agent().domains.allowsAll()
-                       != actor.snapshot->agent().domains.allowsAll()
-                || source.controller->agent().actions.values()
-                       != actor.snapshot->agent().actions.values()
-                || source.controller->agent().actions.allowsAll()
-                       != actor.snapshot->agent().actions.allowsAll()
-                || source.controller->isBraking() != actor.snapshot->isBraking())
-                return false;
-        } else if (actor.snapshot)
+        if (!sameController(actor, source))
             return false;
         cache.commands[current.index] = next.velocity;
     }
@@ -257,6 +262,20 @@ bool unchanged(IntentRuntime& runtime, const MotionIntentCache& cache, bool comp
             || current.state.up != actor.observation.state.up
             || (comparePreferred && current.preferred != actor.observation.preferred)
             || !currentSupport(current))
+            return false;
+    }
+    return true;
+}
+
+bool matchingSources(const MotionIntentCache& cache,
+                     std::span<const AvoidanceMotionIntent> sources) {
+    if (cache.actors.size() != sources.size())
+        return false;
+    for (std::size_t i = 0; i < sources.size(); ++i) {
+        const auto& source = sources[i];
+        const auto& actor = cache.actors[i];
+        if (source.agent != actor.id || source.revision != actor.revision
+            || !sameController(actor, source))
             return false;
     }
     return true;

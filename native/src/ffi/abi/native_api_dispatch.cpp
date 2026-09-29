@@ -585,6 +585,8 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.prepared_avoidance_intents_destroy = &bts_prepared_avoidance_intents_destroy;
     api.avoidance_retain_prepared_intents = &bts_avoidance_retain_prepared_intents;
     api.avoidance_admit_prepared_intents = &bts_avoidance_admit_prepared_intents;
+    api.avoidance_begin_intent_step = &bts_avoidance_begin_intent_step;
+    api.avoidance_finish_intent_step = &bts_avoidance_finish_intent_step;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

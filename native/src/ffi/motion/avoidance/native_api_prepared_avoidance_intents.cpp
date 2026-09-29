@@ -7,6 +7,7 @@
 #endif
 #include <beyond_the_stars/ffi/motion/avoidance/native_api_avoidance_access.h>
 #include <beyond_the_stars/ffi/motion/avoidance/native_api_avoidance_intent_shared.h>
+#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
 #include <beyond_the_stars/motion/avoidance/prepared_avoidance_intents.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
@@ -37,6 +38,27 @@ bool owns(const BtsPreparedAvoidanceIntents* work) {
     return work && work->owner == std::this_thread::get_id();
 }
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+template <class Capture>
+AvoidanceIntentResult captureWork(const AvoidanceIntentSettings& policy,
+                                  BtsPreparedAvoidanceIntents** output,
+                                  Capture&& capture) {
+    auto captured = capture();
+    if (!captured.work)
+        return captured.result;
+    RetainedMemoryBudget::Reservation lease;
+    if (policy.execution.memoryBudget) {
+        auto reserved =
+            policy.execution.memoryBudget->tryReserve(sizeof(BtsPreparedAvoidanceIntents));
+        if (!reserved)
+            throw foundation_detail::MemoryBudgetExceeded{};
+        lease = std::move(*reserved);
+    }
+    auto handle = std::make_unique<BtsPreparedAvoidanceIntents>();
+    handle->bookkeeping = std::move(lease);
+    handle->value = std::move(captured.work);
+    *output = handle.release();
+    return captured.result;
+}
 class ExecutionBorrow {
     BtsPreparedAvoidanceIntents& work_;
 
@@ -77,26 +99,13 @@ bts_avoidance_capture_intents(BtsAvoidanceSystem* system,
             info,
             capability != nullptr,
             [&](auto input, const auto& policy) {
-                RetainedMemoryBudget::Reservation lease;
-                if (policy.execution.memoryBudget) {
-                    auto reserved = policy.execution.memoryBudget->tryReserve(
-                        sizeof(BtsPreparedAvoidanceIntents));
-                    if (!reserved)
-                        throw foundation_detail::MemoryBudgetExceeded{};
-                    lease = std::move(*reserved);
-                }
-                auto handle = std::make_unique<BtsPreparedAvoidanceIntents>();
-                handle->bookkeeping = std::move(lease);
-                auto captured = capability->captureIntents(
-                    input,
-                    policy,
-                    static_cast<AvoidanceIntentCaptureStart>(captureStart),
-                    static_cast<AvoidanceIntentExecutionThread>(executionThread));
-                if (captured.work) {
-                    handle->value = std::move(captured.work);
-                    *output = handle.release();
-                }
-                return captured.result;
+                return captureWork(policy, output, [&] {
+                    return capability->captureIntents(
+                        input,
+                        policy,
+                        static_cast<AvoidanceIntentCaptureStart>(captureStart),
+                        static_cast<AvoidanceIntentExecutionThread>(executionThread));
+                });
             });
     });
 #else
@@ -205,6 +214,72 @@ bts_avoidance_admit_prepared_intents(BtsAvoidanceSystem* system,
                 return capability->admitPreparedIntents(
                     *work->value, input, policy, static_cast<std::size_t>(elapsed));
             });
+    });
+#else
+    (void)sources;
+    (void)count;
+    (void)settings;
+    (void)info;
+    return avoidanceAccess(system, [] {});
+#endif
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_avoidance_begin_intent_step(BtsAvoidanceSystem* system,
+                                const BtsAvoidanceMotionIntent* sources,
+                                uint64_t count,
+                                const BtsAvoidanceIntentSettings* settings,
+                                uint32_t executionThread,
+                                BtsPreparedAvoidanceIntents** output,
+                                BtsAvoidanceIntentInfo* info) {
+    if (!output || !validStructure(info, sizeof(*info)) || executionThread > 1)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid deferred intent output or mode");
+    *output = nullptr;
+#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+    return avoidanceAccess(system, [&](auto& solver) {
+        auto* capability = queryPhysicalAvoidanceStep(solver);
+        return withAvoidanceIntentInput(
+            sources,
+            count,
+            settings,
+            info,
+            capability != nullptr,
+            [&](auto input, const auto& policy) {
+                return captureWork(policy, output, [&] {
+                    return capability->beginIntentStep(
+                        input,
+                        policy,
+                        static_cast<AvoidanceIntentExecutionThread>(executionThread));
+                });
+            });
+    });
+#else
+    (void)sources;
+    (void)count;
+    (void)settings;
+    return avoidanceAccess(system, [] {});
+#endif
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_avoidance_finish_intent_step(BtsAvoidanceSystem* system,
+                                 BtsPreparedAvoidanceIntents* work,
+                                 const BtsAvoidanceMotionIntent* sources,
+                                 uint64_t count,
+                                 const BtsAvoidanceIntentSettings* settings,
+                                 BtsAvoidanceIntentInfo* info) {
+    if (!owns(work) || !work->value)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid deferred intent owner");
+#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+    return avoidanceAccess(system, [&](auto& solver) {
+        auto* capability = queryPhysicalAvoidanceStep(solver);
+        return withAvoidanceIntentInput(sources,
+                                        count,
+                                        settings,
+                                        info,
+                                        capability != nullptr,
+                                        [&](auto input, const auto& policy) {
+                                            return capability->finishIntentStep(
+                                                *work->value, input, policy);
+                                        });
     });
 #else
     (void)sources;

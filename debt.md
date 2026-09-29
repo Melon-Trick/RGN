@@ -1,5 +1,10 @@
 # Dette technique suivie
 
+Le pas suspendu est désormais exposé en ABI **1.120**, avec C++/C/Java et refus
+atomiques après mutation. Le raccordement des frames Studio reste ouvert :
+commandes, événements terminaux et horloge ne doivent avancer qu'une fois.
+[Contrats et preuves](test/benchmarks/reports/intent-step-20260929/README.md).
+
 Reprise **29 septembre — ARCH-001 / PLAN-001** : les registres, les files de
 travail, le chargement des plugins et le cache managé libèrent désormais leurs
 propriétaires hôtes hors verrou, avec régressions de réentrance. La revue continue

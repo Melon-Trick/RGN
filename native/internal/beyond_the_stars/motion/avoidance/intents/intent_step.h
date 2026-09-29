@@ -21,7 +21,9 @@ public:
                std::shared_ptr<MotionIntentCache>& prepared)
         : runtime(backend), sources(inputs), settings(policy), cache_(active), prepared_(prepared) {
     }
-    [[nodiscard]] AvoidanceIntentResult run();
+    [[nodiscard]] AvoidanceIntentResult run(IntentCapture* deferred = nullptr,
+                                            bool forWorker = false);
+    [[nodiscard]] AvoidanceIntentResult complete(IntentPreparation&);
 
 private:
     [[nodiscard]] AvoidanceIntentResult reuseActive();
@@ -29,6 +31,7 @@ private:
     [[nodiscard]] std::optional<bool> needsRecovery();
     [[nodiscard]] AvoidanceIntentResult publishOrdinary(bool preparedCurrent);
     [[nodiscard]] std::shared_ptr<MotionIntentCache> prepareRecovery(bool reusedPreparation);
+    [[nodiscard]] AvoidanceIntentResult captureRecovery(IntentCapture&, bool forWorker);
     [[nodiscard]] AvoidanceIntentResult publishRecovery(std::shared_ptr<MotionIntentCache> scratch,
                                                         bool reusedPreparation);
     IntentRuntime& runtime;
@@ -39,5 +42,7 @@ private:
     AvoidanceIntentResult result;
     AvoidanceStepResult reactive;
     bool reactivePrepared{};
+    const QueryControl* additionalControl{};
+    const bool* currentTransaction{};
 };
 } // namespace beyond_the_stars::avoidance_detail

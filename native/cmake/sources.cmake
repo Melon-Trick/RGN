@@ -390,6 +390,7 @@ set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/intents/motion_intent_recovery.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/intents/motion_intent_validation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/intents/motion_intent_preparation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/intents/motion_intent_deferred.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/prepared_avoidance_intents.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/steering/steering_neighbourhood_builder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/steering/steering_recovery_integrator.cpp"

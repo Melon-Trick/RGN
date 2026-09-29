@@ -105,6 +105,10 @@ LocalAvoidanceSystem::captureIntents(std::span<const AvoidanceMotionIntent> sour
         start == AvoidanceIntentCaptureStart::controllerObservation
             ? avoidance_detail::IntentCaptureStart::controllerObservation
             : avoidance_detail::IntentCaptureStart::preparedCommand);
+    return wrapCapture(std::move(captured));
+}
+AvoidanceIntentCapture LocalAvoidanceSystem::wrapCapture(avoidance_detail::IntentCapture captured) {
+    AvoidanceIntentCapture result;
     result.result = captured.result;
     try {
         if (captured.work)
@@ -117,6 +121,8 @@ LocalAvoidanceSystem::captureIntents(std::span<const AvoidanceMotionIntent> sour
     return result;
 }
 bool LocalAvoidanceSystem::retainPreparedIntents(PreparedAvoidanceIntents& work) {
+    if (implementation_)
+        implementation_->intents.invalidatePending();
     return implementation_ && work.work_ && implementation_->intents.retainPrepared(*work.work_);
 }
 AvoidanceIntentResult
@@ -130,7 +136,35 @@ LocalAvoidanceSystem::admitPreparedIntents(PreparedAvoidanceIntents& work,
         return result;
     }
     LocalIntentRuntime runtime(*implementation_);
+    implementation_->intents.invalidatePending();
     return implementation_->intents.adoptPrepared(
         *work.work_, runtime, sources, settings, elapsedSteps);
+}
+AvoidanceIntentCapture
+LocalAvoidanceSystem::beginIntentStep(std::span<const AvoidanceMotionIntent> sources,
+                                      const AvoidanceIntentSettings& settings,
+                                      AvoidanceIntentExecutionThread thread) {
+    AvoidanceIntentCapture result;
+    result.result.status = AvoidanceIntentStatus::invalidInput;
+    if (!implementation_
+        || (thread != AvoidanceIntentExecutionThread::owner
+            && thread != AvoidanceIntentExecutionThread::worker))
+        return result;
+    LocalIntentRuntime runtime(*implementation_);
+    auto captured = implementation_->intents.begin(
+        runtime, sources, settings, thread == AvoidanceIntentExecutionThread::worker);
+    return wrapCapture(std::move(captured));
+}
+AvoidanceIntentResult
+LocalAvoidanceSystem::finishIntentStep(PreparedAvoidanceIntents& work,
+                                       std::span<const AvoidanceMotionIntent> sources,
+                                       const AvoidanceIntentSettings& settings) {
+    if (!implementation_ || !work.work_) {
+        AvoidanceIntentResult result;
+        result.status = AvoidanceIntentStatus::invalidInput;
+        return result;
+    }
+    LocalIntentRuntime runtime(*implementation_);
+    return implementation_->intents.finish(*work.work_, runtime, sources, settings);
 }
 } // namespace beyond_the_stars

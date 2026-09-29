@@ -43,6 +43,7 @@ public:
 /// publication remain behind IntentRuntime. Calls are serialized by the owning solver.
 struct MotionIntentCache;
 class IntentPreparation;
+struct IntentCapture;
 class MotionIntentAdmission final {
 public:
     MotionIntentAdmission();
@@ -54,6 +55,17 @@ public:
     [[nodiscard]] AvoidanceIntentResult step(IntentRuntime& runtime,
                                              std::span<const AvoidanceMotionIntent> sources,
                                              const AvoidanceIntentSettings& settings);
+    [[nodiscard]] IntentCapture begin(IntentRuntime&,
+                                      std::span<const AvoidanceMotionIntent>,
+                                      const AvoidanceIntentSettings&,
+                                      bool forWorker);
+    [[nodiscard]] AvoidanceIntentResult finish(IntentPreparation&,
+                                               IntentRuntime&,
+                                               std::span<const AvoidanceMotionIntent>,
+                                               const AvoidanceIntentSettings&);
+    /// Owner-thread mutations invalidate a suspended step, including restored values.
+    /// An admission object accepts only its own latest ticket, without a global ID.
+    void invalidatePending() noexcept;
 
     [[nodiscard]] bool retainPrepared(IntentPreparation&);
     [[nodiscard]] AvoidanceIntentResult adoptPrepared(IntentPreparation&,
@@ -65,5 +77,6 @@ public:
 private:
     std::shared_ptr<MotionIntentCache> cache_;
     std::shared_ptr<MotionIntentCache> prepared_;
+    std::weak_ptr<IntentPreparation> pending_;
 };
 } // namespace beyond_the_stars::avoidance_detail

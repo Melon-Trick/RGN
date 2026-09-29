@@ -31,4 +31,7 @@ void PreparedAvoidanceIntents::execute() {
 IPhysicalAvoidancePreparation* queryPhysicalAvoidancePreparation(ISteeringAgents& agents) noexcept {
     return dynamic_cast<IPhysicalAvoidancePreparation*>(&agents);
 }
+IPhysicalAvoidanceStep* queryPhysicalAvoidanceStep(ISteeringAgents& agents) noexcept {
+    return dynamic_cast<IPhysicalAvoidanceStep*>(&agents);
+}
 } // namespace beyond_the_stars

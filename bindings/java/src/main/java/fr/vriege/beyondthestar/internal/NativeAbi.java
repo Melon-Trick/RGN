@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.119. */
+/** Canonical 64-bit memory contract for native ABI 1.120. */
 public final class NativeAbi {
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
@@ -1764,7 +1764,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4424;
+        public static final int NATIVE_API = 4440;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -2316,6 +2316,8 @@ public final class NativeAbi {
         public static final long PREPARED_AVOIDANCE_INTENTS_DESTROY = 4400;
         public static final long AVOIDANCE_RETAIN_PREPARED_INTENTS = 4408;
         public static final long AVOIDANCE_ADMIT_PREPARED_INTENTS = 4416;
+        public static final long AVOIDANCE_BEGIN_INTENT_STEP = 4424;
+        public static final long AVOIDANCE_FINISH_INTENT_STEP = 4432;
 
         public static final long RESERVATIONS_PREVIEW_CBS = 4208;
         public static final long COMPUTE_CAPABILITIES = 4216;
@@ -3615,6 +3617,8 @@ public final class NativeAbi {
                 entry("BtsNativeApi.prepared_avoidance_intents_destroy", Api.PREPARED_AVOIDANCE_INTENTS_DESTROY),
                 entry("BtsNativeApi.avoidance_retain_prepared_intents", Api.AVOIDANCE_RETAIN_PREPARED_INTENTS),
                 entry("BtsNativeApi.avoidance_admit_prepared_intents", Api.AVOIDANCE_ADMIT_PREPARED_INTENTS),
+                entry("BtsNativeApi.avoidance_begin_intent_step", Api.AVOIDANCE_BEGIN_INTENT_STEP),
+                entry("BtsNativeApi.avoidance_finish_intent_step", Api.AVOIDANCE_FINISH_INTENT_STEP),
                 entry("BtsAvoidanceMotionSettings.size", AvoidanceMotionSettings.SIZE),
                 entry("BtsAvoidanceMotionSettings.algorithm", AvoidanceMotionSettings.ALGORITHM),
                 entry("BtsAvoidanceMotionSettings.reserved", AvoidanceMotionSettings.RESERVED),

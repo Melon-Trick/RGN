@@ -54,7 +54,8 @@ std::shared_ptr<MotionIntentCache> IntentStep::prepareRecovery(bool reusedPrepar
 AvoidanceIntentResult IntentStep::publishRecovery(std::shared_ptr<MotionIntentCache> scratch,
                                                   bool reusedPreparation) {
     result.reactive = reactive;
-    if (interruption(settings, result))
+    if (interruption(settings, result)
+        || (additionalControl && interruption(*additionalControl, result)))
         return result;
     if (!reusedPreparation && !unchanged(runtime, *scratch)) {
         result.status = AvoidanceIntentStatus::stale;
@@ -71,7 +72,8 @@ AvoidanceIntentResult IntentStep::publishRecovery(std::shared_ptr<MotionIntentCa
         }
         if (interruption(settings, result))
             return result;
-        if (!publishReactive(runtime, sources, settings, result))
+        if (!publishReactive(
+                runtime, sources, settings, result, additionalControl, currentTransaction))
             return result;
         if (scratch->cursor < scratch->maximumSteps)
             ++scratch->cursor;
@@ -80,10 +82,7 @@ AvoidanceIntentResult IntentStep::publishRecovery(std::shared_ptr<MotionIntentCa
         result.admission =
             reusedPreparation ? AvoidanceAdmission::retainedForecast : AvoidanceAdmission::forecast;
     } else if (reactive.status == AvoidanceStepStatus::success
-               && (result.status == AvoidanceIntentStatus::forecastRejected
-                   || result.status == AvoidanceIntentStatus::conflict
-                   || result.status == AvoidanceIntentStatus::budgetExhausted
-                   || result.status == AvoidanceIntentStatus::unsupportedCapability)) {
+               && allowsReactiveFallback(result.status)) {
         // Explicit composition: the independently certified reactive candidate remains
         // staged, and its publication does not relabel the failed forecast as success.
         if (settings.retrySteps) {
@@ -91,7 +90,8 @@ AvoidanceIntentResult IntentStep::publishRecovery(std::shared_ptr<MotionIntentCa
             result.retainedBytes = scratch->local.used();
             cache_ = std::move(scratch);
         }
-        if (!publishReactive(runtime, sources, settings, result))
+        if (!publishReactive(
+                runtime, sources, settings, result, additionalControl, currentTransaction))
             cache_.reset();
     }
     return result;

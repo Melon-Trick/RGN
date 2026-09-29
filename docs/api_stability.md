@@ -591,3 +591,19 @@ L'hôte doit retirer ou joindre tout emprunt mis en file avant destruction. Java
 applique la même règle avec `PreparedAvoidanceIntents`, ses emprunts et son
 propriétaire plateforme ; les oracles non concurrents sont refusés pour un worker.
 Voir le [contrat de préparation](physical_avoidance.md#préparation-différée).
+
+## ABI 1.120 — Suspension d'un pas physique
+
+`avoidance_begin_intent_step` et `avoidance_finish_intent_step` sont ajoutés aux
+offsets 4 424 et 4 432. La table comporte **551 fonctions / 4 440 octets** ; les
+préfixes historiques et les 51 familles de configuration restent inchangés.
+Le SDK Java requiert cette version pour appeler les deux nouvelles opérations.
+
+La capacité C++ optionnelle `IPhysicalAvoidanceStep` distingue une préparation
+spéculative d'un pas effectivement suspendu. Elle réutilise le même handle,
+calcul, budgets et contrôle de publication. Un retour sans travail est final et
+peut avoir déjà déplacé le groupe. Un travail retourné ne publie aucun corps ;
+l'hôte l'exécute puis termine une seule fois sur son thread propriétaire.
+Une mutation du solveur ou un nouveau pas invalide le travail suspendu, même si
+les valeurs sont restaurées. Les changements d'intention doivent modifier la
+révision fournie ; les contrôleurs ne doivent pas avancer pendant l'attente.

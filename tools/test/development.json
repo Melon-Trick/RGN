@@ -92,7 +92,10 @@
         "beyond-the-stars.moving-deformation",
         "beyond-the-stars.moving-metric",
         "beyond-the-stars.moving-restoration",
-        "beyond-the-stars.moving-formation-extent"
+        "beyond-the-stars.moving-formation-extent",
+        "beyond-the-stars.physical-intents",
+        "beyond-the-stars.intent-preparation",
+        "beyond-the-stars.prepared-avoidance-api"
       ],
       "tests": [
         "cbs-reservations",
@@ -121,7 +124,10 @@
         "moving-deformation",
         "moving-metric",
         "moving-restoration",
-        "moving-formation-extent"
+        "moving-formation-extent",
+        "physical-intents",
+        "intent-preparation",
+        "prepared-avoidance-api"
       ],
       "java": true,
       "python": false

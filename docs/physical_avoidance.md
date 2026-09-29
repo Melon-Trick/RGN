@@ -209,6 +209,37 @@ native dans ses contrats. Cette première intégration ne rend pas encore les
 prévisions froides ultérieures asynchrones ; import et reconstruction conservent
 également leur contrat actuel de terminaison.
 
+### Pas suspendu (ABI 1.120)
+
+`IPhysicalAvoidanceStep::beginIntentStep()` conserve la priorité du cache et de
+l'avoidance réactive. Sans nouveau calcul nécessaire, le pas est appliqué dans
+l'appel et `work` est vide. Sinon, il capture la prévision et le mouvement réactif
+déjà certifié, sans déplacer le groupe. `execute()` utilise le même noyau que la
+préparation ; `finishIntentStep()` vérifie l'instant capturé puis publie un seul
+pas. Un refus optionnel peut conserver le mouvement réactif original après une
+nouvelle certification physique. Un résultat périmé ou annulé ne le peut pas.
+
+Java expose `system.beginIntentStep(intents, configure, WORKER)` puis
+`work.finishStepIn(system, intents, configure)`. C expose
+`bts_avoidance_begin_intent_step` et `bts_avoidance_finish_intent_step` avec les
+structures existantes. La configuration chaînée conserve les mêmes budgets,
+annulation et délai. `ContextSteering` refuse explicitement cette capacité.
+
+Pendant l'attente, consulter `ready()` sans rappeler `begin`, ni avancer les
+contrôleurs. Conserver le ticket sur son propriétaire, exécuter son emprunt dans
+l'ordonnanceur hôte, puis terminer sur le propriétaire après achèvement. Une
+mutation du solveur, un nouveau début ou un pas ordinaire invalide le ticket ;
+remettre les anciennes valeurs ne le réactive pas. Une révision d'intention doit
+changer avec l'intention. Un ticket spéculatif ne peut pas terminer un pas et un
+ticket de pas ne peut pas être retenu comme candidat spéculatif.
+
+Le solveur ne retient qu'une référence faible au ticket courant : elle ne
+prolonge pas les plans, supports ou buffers. Après abandon du ticket, son bloc
+de contrôle reste imputé au budget partagé jusqu'à la prochaine mutation ou à
+la destruction du solveur. Il ne s'accumule pas au fil des préparations.
+Le raccordement de cette suspension à la frame Studio reste un travail distinct ;
+l'API seule ne retire pas encore le blocage des prévisions froides de l'interface.
+
 Studio configure la stratégie et son quota, les persiste sous `avoidance_motion`
 et publie les observations réellement appliquées. Le terrain est retenu par alias
 du plan existant, sans allocation d'un nouveau propriétaire à chaque frame.

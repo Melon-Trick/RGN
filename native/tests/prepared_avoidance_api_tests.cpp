@@ -18,11 +18,13 @@
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint_execution.h>
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -283,9 +285,88 @@ void retainedAndInterrupted() {
     require(bts_prepared_avoidance_intents_destroy(work) == BTS_NAVIGATION_SUCCESS,
             "cancelled cleanup");
 }
+void deferredStepTransport() {
+    {
+        Fixture f;
+        BtsPreparedAvoidanceIntents* work{};
+        require(bts_avoidance_begin_intent_step(&f.system,
+                                                &f.source,
+                                                1,
+                                                &f.settings,
+                                                BTS_AVOIDANCE_INTENT_EXECUTION_OWNER,
+                                                &work,
+                                                &f.info)
+                        == BTS_NAVIGATION_SUCCESS
+                    && !work && f.info.admission == BTS_AVOIDANCE_ADMISSION_REACTIVE
+                    && f.state().position != Vec3{},
+                "unopposed step completes without a job");
+    }
+    for (int mutation = 0; mutation < 7; ++mutation) {
+        Fixture f;
+        AvoidanceAgentSettings obstacle;
+        obstacle.radius = .2F;
+        obstacle.maximumSpeed = 0;
+        const auto occupied = f.solver().addAgent({}, obstacle);
+        require(bool(occupied), "overlapping stationary occupation forces cold recovery");
+        BtsAvoidanceMotionIntent stationary = BTS_AVOIDANCE_MOTION_INTENT_INIT;
+        stationary.agent = *occupied;
+        const std::array sources{f.source, stationary};
+        const auto before = f.state();
+        BtsPreparedAvoidanceIntents* work{};
+        require(bts_avoidance_begin_intent_step(&f.system,
+                                                sources.data(),
+                                                sources.size(),
+                                                &f.settings,
+                                                BTS_AVOIDANCE_INTENT_EXECUTION_WORKER,
+                                                &work,
+                                                &f.info)
+                        == BTS_NAVIGATION_SUCCESS
+                    && work && f.info.admission == BTS_AVOIDANCE_ADMISSION_NONE
+                    && same(before, f.state()),
+                "cold step owns work without publishing a body");
+        require(bts_prepared_avoidance_intents_execute(work) == BTS_NAVIGATION_SUCCESS,
+                "required work shares preparation execution");
+        switch (mutation) {
+            case 1:
+                require(f.solver().setPreferredVelocity(
+                            f.source.agent, *f.solver().preferredVelocity(f.source.agent)),
+                        "same preference mutation");
+                break;
+            case 2:
+                require(f.solver().setPosition(f.source.agent, before.position),
+                        "same position mutation");
+                break;
+            case 3:
+                require(f.solver().setShape(f.source.agent, NavigationShape::sphere(.2F)),
+                        "same shape mutation");
+                break;
+            case 4:
+                require(f.solver().observeMotion(f.source.agent, before), "observation mutation");
+                break;
+            case 5:
+                require(f.solver().clearMotion(f.source.agent), "physical mode removal");
+                break;
+            case 6:
+                require(f.solver().removeAgent(*occupied), "membership mutation");
+                break;
+            default:
+                break;
+        }
+        require(bts_avoidance_finish_intent_step(
+                    &f.system, work, sources.data(), sources.size(), &f.settings, &f.info)
+                        == BTS_NAVIGATION_SUCCESS
+                    && f.info.admission == BTS_AVOIDANCE_ADMISSION_NONE,
+                "infeasible or invalidated required work never publishes");
+        require(mutation == 0 || f.info.status == BTS_AVOIDANCE_INTENT_STALE,
+                "every successful public mutation invalidates the exact ticket");
+        require(bts_prepared_avoidance_intents_destroy(work) == BTS_NAVIGATION_SUCCESS,
+                "required handle retains the existing owner destruction contract");
+    }
+}
 } // namespace
 int main() {
     try {
+        deferredStepTransport();
         lifecycle();
         quotasAndValidation();
         retainedAndInterrupted();

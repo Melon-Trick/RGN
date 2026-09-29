@@ -21,9 +21,10 @@ MotionIntentAdmission::~MotionIntentAdmission() = default;
 AvoidanceIntentResult MotionIntentAdmission::step(IntentRuntime& runtime,
                                                   std::span<const AvoidanceMotionIntent> sources,
                                                   const AvoidanceIntentSettings& settings) {
+    invalidatePending();
     return IntentStep(runtime, sources, settings, cache_, prepared_).run();
 }
-AvoidanceIntentResult IntentStep::run() {
+AvoidanceIntentResult IntentStep::run(IntentCapture* deferred, bool forWorker) {
     result.status = AvoidanceIntentStatus::invalidInput;
     try {
         if (interruption(settings, result)) {
@@ -54,6 +55,8 @@ AvoidanceIntentResult IntentStep::run() {
             return result;
         if (!*recovery)
             return publishOrdinary(preparedCurrent);
+        if (deferred && !preparedCurrent)
+            return captureRecovery(*deferred, forWorker);
         const bool reusedPreparation = preparedCurrent;
         auto scratch = prepareRecovery(reusedPreparation);
         if (!scratch)

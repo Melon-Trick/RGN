@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.geometry.NavigationShape;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
@@ -92,8 +93,44 @@ final class JavaIntentPreparationTest {
         callbackAffinityAndBorrow(sdk);
         cancellationAndRetention(sdk);
         staleAndAdmitted(sdk);
+        requiredSteps(sdk);
         System.out.println(
                 "Java intent preparation: owning worker, affinity, borrow, cancellation, retain and exact admission passed");
+    }
+
+    private static void requiredSteps(BeyondTheStars sdk) {
+        try (var fixture = new Fixture(sdk)) {
+            fixture.prepareCurrentCommand();
+            var started =
+                    fixture.system.beginIntentStep(fixture.intents, c -> {}, AvoidanceIntentExecutionThread.WORKER);
+            require(
+                    started.work() == null && started.result().applied(),
+                    "fast physical step completes without a forecast job through FFM");
+        }
+        for (boolean stale : new boolean[] {false, true}) {
+            try (var fixture = new Fixture(sdk)) {
+                fixture.prepareCurrentCommand();
+                long obstacle =
+                        fixture.system.addAgent(START, c -> c.maximumSpeed(0).shape(NavigationShape.sphere(.2f)));
+                var sources = List.of(fixture.intents.getFirst(), new AvoidanceMotionIntent(obstacle, null, 1));
+                var started = fixture.system.beginIntentStep(sources, c -> {}, AvoidanceIntentExecutionThread.WORKER);
+                require(
+                        started.work() != null && !started.result().applied(),
+                        "blocked required step returns owned pending work");
+                try (var work = started.work()) {
+                    onWorker(work::execute);
+                    if (stale) fixture.system.setPosition(fixture.agent, START);
+                    var finished = work.finishStepIn(fixture.system, sources, c -> {});
+                    require(!finished.applied(), "conflicting or invalidated step cannot move bodies");
+                    require(
+                            !stale || finished.status() == AvoidanceIntentStatus.STALE,
+                            "even restoring the same position invalidates a suspended step");
+                    require(
+                            fixture.system.motionState(fixture.agent).position().equals(START),
+                            "required work never publishes partial movement through FFM");
+                }
+            }
+        }
     }
 
     private static void owningWorker(BeyondTheStars sdk) {

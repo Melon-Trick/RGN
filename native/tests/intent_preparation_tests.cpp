@@ -88,14 +88,17 @@ void runOnExistingHostWorker(const std::shared_ptr<IntentPreparation>& work) {
     auto future = std::async(std::launch::async, [&work] { executeIntentPreparation(*work); });
     future.get();
 }
-void heartbeatAndEquivalence() {
+void heartbeatAndEquivalence(bool required) {
     Fixture reference, candidate;
     auto support = std::make_shared<WorkerSupport>();
     supportFixture(candidate, support);
     auto control = std::make_shared<RetainedMemoryBudget>(2U * 1024U * 1024U);
     AvoidanceIntentSettings settings;
     settings.execution.memoryBudget = control;
-    auto captured = captureIntentPreparation(candidate.runtime, candidate.sources, settings, true);
+    MotionIntentAdmission original, prepared;
+    auto captured =
+        required ? prepared.begin(candidate.runtime, candidate.sources, settings, true)
+                 : captureIntentPreparation(candidate.runtime, candidate.sources, settings, true);
     require(captured.work && captured.result.status == AvoidanceIntentStatus::success,
             "owner capture accepted");
     require(candidate.runtime.commits == 0, "capture publishes no step");
@@ -112,6 +115,7 @@ void heartbeatAndEquivalence() {
     for (std::size_t i = 0; i < 60; ++i) {
         require(future.wait_for(std::chrono::seconds(0)) == std::future_status::timeout,
                 "owner polls without blocking while forecast runs");
+        require(candidate.runtime.commits == 0, "pending forecast cannot publish physical state");
         ++uiHeartbeats;
     }
     {
@@ -124,10 +128,11 @@ void heartbeatAndEquivalence() {
             "UI owner remained responsive while native work was pending");
     require(captured.work->diagnostic()->status == AvoidanceIntentStatus::success,
             "worker complete forecast succeeds");
-    MotionIntentAdmission original, prepared;
     const auto direct = original.step(reference.runtime, reference.sources, {});
     const auto adopted =
-        prepared.adoptPrepared(*captured.work, candidate.runtime, candidate.sources, settings, 0);
+        required ? prepared.finish(*captured.work, candidate.runtime, candidate.sources, settings)
+                 : prepared.adoptPrepared(
+                       *captured.work, candidate.runtime, candidate.sources, settings, 0);
     require(direct.admission == AvoidanceAdmission::forecast
                 && adopted.admission == AvoidanceAdmission::forecast
                 && direct.forecastSteps == adopted.forecastSteps
@@ -461,11 +466,111 @@ void affinityCancellationAndOwnership() {
                 == AvoidanceIntentStatus::budgetExhausted,
             "capture budget admitted before owning arrays");
 }
+void requiredStepEquivalence() {
+    for (bool limited : {false, true}) {
+        Fixture direct, deferred;
+        MotionIntentAdmission original, pending;
+        AvoidanceIntentSettings settings;
+        if (limited)
+            settings.maximumForecastSteps = 1;
+        const auto expected = original.step(direct.runtime, direct.sources, settings);
+        auto capture = pending.begin(deferred.runtime, deferred.sources, settings, false);
+        require(capture.work && !capture.result.applied() && deferred.runtime.commits == 0,
+                "required step suspends before publication");
+        require(
+            !pending.finish(*capture.work, deferred.runtime, deferred.sources, settings).applied(),
+            "polling pending step cannot publish");
+        executeIntentPreparation(*capture.work);
+        require(!pending.retainPrepared(*capture.work), "required step cannot become speculative");
+        require(
+            !pending.adoptPrepared(*capture.work, deferred.runtime, deferred.sources, settings, 0)
+                 .applied(),
+            "required step cannot bypass its final transaction check");
+        const auto actual =
+            pending.finish(*capture.work, deferred.runtime, deferred.sources, settings);
+        require(actual.applied() && actual.status == expected.status
+                    && actual.admission == expected.admission
+                    && actual.forecastSteps == expected.forecastSteps
+                    && actual.pairChecks == expected.pairChecks,
+                "required step preserves successful forecast and optional refusal fallback");
+        sameState(direct.runtime.agents[0].state, deferred.runtime.agents[0].state);
+        require(
+            !pending.finish(*capture.work, deferred.runtime, deferred.sources, settings).applied()
+                && deferred.runtime.commits == 1,
+            "required completion cannot publish twice");
+    }
+}
+void requiredStepInvalidation() {
+    for (int mutation = 0; mutation < 5; ++mutation) {
+        Fixture f;
+        MotionIntentAdmission pending, other;
+        auto capture = pending.begin(f.runtime, f.sources, {}, false);
+        require(bool(capture.work), "required mutation fixture captures");
+        executeIntentPreparation(*capture.work);
+        if (mutation == 0)
+            pending.invalidatePending();
+        if (mutation == 1)
+            ++f.sources[0].revision;
+        if (mutation == 2)
+            f.runtime.agents[0].state.position.x += .01F;
+        if (mutation == 3) {
+            auto replacement = pending.begin(f.runtime, f.sources, {}, false);
+            require(bool(replacement.work), "replacement has independent transaction identity");
+        }
+        auto& target = mutation == 4 ? other : pending;
+        const auto result = target.finish(*capture.work, f.runtime, f.sources, {});
+        require(result.status == AvoidanceIntentStatus::stale && !result.applied()
+                    && f.runtime.commits == 0,
+                "stale or foreign required step never publishes");
+    }
+}
+void requiredStepCancellationAndExceptions() {
+    for (int phase = 0; phase < 3; ++phase) {
+        Fixture f;
+        MotionIntentAdmission pending;
+        auto flag = std::make_shared<std::atomic_bool>();
+        AvoidanceIntentSettings settings;
+        settings.execution.cancellationFlag = flag;
+        auto capture = pending.begin(f.runtime, f.sources, settings, false);
+        require(bool(capture.work), "required cancellation fixture");
+        if (phase == 0)
+            flag->store(true);
+        executeIntentPreparation(*capture.work);
+        if (phase == 1)
+            flag->store(true);
+        if (phase == 2)
+            f.runtime.cancelDuringCertificate = flag;
+        const auto result = pending.finish(*capture.work, f.runtime, f.sources, {});
+        require(!result.applied() && result.status == AvoidanceIntentStatus::interrupted
+                    && f.runtime.commits == 0,
+                "preparation cancellation remains live through the final physical certificate");
+    }
+    for (bool fallback : {false, true})
+        for (int failure = 1; failure <= 3; ++failure) {
+            Fixture f;
+            MotionIntentAdmission pending;
+            AvoidanceIntentSettings settings;
+            if (fallback)
+                settings.maximumForecastSteps = 1;
+            auto capture = pending.begin(f.runtime, f.sources, settings, false);
+            require(bool(capture.work), "required certificate exception fixture");
+            executeIntentPreparation(*capture.work);
+            f.runtime.publicationException = failure;
+            const auto result = pending.finish(*capture.work, f.runtime, f.sources, settings);
+            require(
+                !result.applied() && f.runtime.commits == 0,
+                "a throwing final forecast or reactive certificate never publishes its candidate");
+        }
+}
 } // namespace
 int main() {
     try {
+        requiredStepEquivalence();
+        requiredStepInvalidation();
+        requiredStepCancellationAndExceptions();
         initialObservationDoesNotAdvanceHost();
-        heartbeatAndEquivalence();
+        heartbeatAndEquivalence(false);
+        heartbeatAndEquivalence(true);
         pendingCancellationAndLifetime();
         finalReleaseRemainsOnOwner();
         retainedCandidateCancellation();

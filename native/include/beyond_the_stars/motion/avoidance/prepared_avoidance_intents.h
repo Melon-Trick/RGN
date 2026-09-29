@@ -6,7 +6,8 @@
 namespace beyond_the_stars {
 namespace avoidance_detail {
 class IntentPreparation;
-}
+struct IntentCapture;
+} // namespace avoidance_detail
 /// Capture phase, not an avoidance algorithm. Initial observation updates a private
 /// native controller snapshot exactly once; the host controller remains unchanged.
 enum class AvoidanceIntentCaptureStart {
@@ -84,4 +85,31 @@ public:
 };
 [[nodiscard]] IPhysicalAvoidancePreparation*
 queryPhysicalAvoidancePreparation(ISteeringAgents&) noexcept;
+
+/// Optional suspension of a complete physical step. The ordinary fast path applies
+/// immediately and returns no work. A cold forecast returns work without moving any
+/// body; execute it with the existing host scheduler, then finish on the owner.
+/// One ticket per solver is current. Any successful mutation, ordinary step or new
+/// begin invalidates it, even when values are restored. Poll ready() before finish;
+/// finish consumes a ready ticket once, including a refused final certificate.
+/// Source controllers must not be advanced while pending; replace their revision
+/// whenever their intent changes. Owner lifetime/worker rules are those of preparation.
+class IPhysicalAvoidanceStep {
+public:
+    IPhysicalAvoidanceStep() = default;
+    virtual ~IPhysicalAvoidanceStep() = default;
+    IPhysicalAvoidanceStep(const IPhysicalAvoidanceStep&) = default;
+    IPhysicalAvoidanceStep& operator=(const IPhysicalAvoidanceStep&) = default;
+    IPhysicalAvoidanceStep(IPhysicalAvoidanceStep&&) = default;
+    IPhysicalAvoidanceStep& operator=(IPhysicalAvoidanceStep&&) = default;
+    [[nodiscard]] virtual AvoidanceIntentCapture
+    beginIntentStep(std::span<const AvoidanceMotionIntent>,
+                    const AvoidanceIntentSettings&,
+                    AvoidanceIntentExecutionThread) = 0;
+    [[nodiscard]] virtual AvoidanceIntentResult
+    finishIntentStep(PreparedAvoidanceIntents&,
+                     std::span<const AvoidanceMotionIntent>,
+                     const AvoidanceIntentSettings&) = 0;
+};
+[[nodiscard]] IPhysicalAvoidanceStep* queryPhysicalAvoidanceStep(ISteeringAgents&) noexcept;
 } // namespace beyond_the_stars

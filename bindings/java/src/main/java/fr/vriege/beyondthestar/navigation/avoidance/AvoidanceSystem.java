@@ -68,6 +68,32 @@ public abstract sealed class AvoidanceSystem extends NativeResource permits Orca
         return captureIntents(intents, AvoidanceIntentConfig.configured(configure), start, thread);
     }
 
+    /** Begins a physical step, suspending only a required cold forecast.
+     * A result without work is final and may already have applied movement. Otherwise
+     * execute the work, keep inputs unchanged and call finishStepIn on the owner.
+     * Mutations, ordinary steps and another begin invalidate the pending transaction.
+     * @param intents complete current participant intentions
+     * @param config shared forecast and execution bounds
+     * @param thread permitted execution thread
+     * @return immediate result or owned required work without body publication */
+    public final AvoidanceIntentCapture beginIntentStep(
+            List<AvoidanceMotionIntent> intents, AvoidanceIntentConfig config, AvoidanceIntentExecutionThread thread) {
+        return NativePreparedAvoidanceIntents.begin(
+                nativeFunctions(), this, Objects.requireNonNull(intents), Objects.requireNonNull(config), thread);
+    }
+
+    /** Begins a step with fluent forecast bounds.
+     * @param intents complete current intentions
+     * @param configure shared bounds and controls
+     * @param thread permitted execution thread
+     * @return immediate result or required preparation */
+    public final AvoidanceIntentCapture beginIntentStep(
+            List<AvoidanceMotionIntent> intents,
+            Consumer<AvoidanceIntentSetup> configure,
+            AvoidanceIntentExecutionThread thread) {
+        return beginIntentStep(intents, AvoidanceIntentConfig.configured(configure), thread);
+    }
+
     /** Atomically composes physical reactive avoidance and retained continuous intentions.
      * Every participant appears once. Unsupported capabilities, stale observations and
      * exhausted budgets are explicit diagnostics; no partial group is published.

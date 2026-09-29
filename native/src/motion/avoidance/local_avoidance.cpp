@@ -56,6 +56,7 @@ bool LocalAvoidanceSystem::valid() const noexcept {
 std::optional<AgentId> LocalAvoidanceSystem::addAgent(Vec3 positionValue) {
     if (!valid() || !positionValue.finite())
         return std::nullopt;
+    implementation_->intents.invalidatePending();
     const auto index = implementation_->simulator.addAgent(convert(positionValue));
     if (index == avoidance_detail::invalidAgentIndex || index != implementation_->idByIndex.size())
         return std::nullopt;
@@ -67,6 +68,7 @@ std::optional<AgentId> LocalAvoidanceSystem::addAgent(Vec3 positionValue,
                                                       const AvoidanceAgentSettings& settings) {
     if (!valid() || !positionValue.finite() || !settings.valid())
         return std::nullopt;
+    implementation_->intents.invalidatePending();
     const auto index =
         implementation_->simulator.addAgent(convert(positionValue),
                                             settings.neighbourDistance,
@@ -97,6 +99,7 @@ bool LocalAvoidanceSystem::removeAgent(AgentId agent) {
     const auto index = implementation_->index(agent);
     if (!index)
         return false;
+    implementation_->intents.invalidatePending();
     const std::size_t last = implementation_->idByIndex.size() - 1;
     const AgentId movedId = implementation_->idByIndex[last];
     implementation_->simulator.removeAgent(*index);
@@ -120,6 +123,7 @@ bool LocalAvoidanceSystem::setPreferredVelocity(AgentId agent, Vec3 velocity) {
     const auto index = implementation_->index(agent);
     if (!index)
         return false;
+    implementation_->intents.invalidatePending();
     implementation_->simulator.setAgentPrefVelocity(*index, convert(velocity));
     return true;
 }
@@ -130,6 +134,7 @@ bool LocalAvoidanceSystem::setPosition(AgentId agent, Vec3 position) {
     const auto index = implementation_->index(agent);
     if (!index)
         return false;
+    implementation_->intents.invalidatePending();
     implementation_->simulator.setAgentPosition(*index, convert(position));
     return true;
 }
@@ -140,6 +145,7 @@ bool LocalAvoidanceSystem::setShape(AgentId agent, NavigationShape shape) {
     const auto index = implementation_->index(agent);
     if (!index)
         return false;
+    implementation_->intents.invalidatePending();
     implementation_->simulator.setAgentRadius(*index, shape.boundingRadius());
     implementation_->simulator.setAgentShape(*index,
                                              static_cast<int>(shape.type),
@@ -179,6 +185,7 @@ std::optional<Vec3> LocalAvoidanceSystem::preferredVelocity(AgentId agent) const
 bool LocalAvoidanceSystem::step() {
     if (!valid())
         return false;
+    implementation_->intents.invalidatePending();
     if (!implementation_->prepare())
         return false;
     implementation_->commit();
@@ -188,6 +195,7 @@ bool LocalAvoidanceSystem::step() {
 bool LocalAvoidanceSystem::step(const Volume& navigationVolume, float boundaryPadding) {
     if (!valid() || !std::isfinite(boundaryPadding) || boundaryPadding < 0.0F)
         return false;
+    implementation_->intents.invalidatePending();
     if (!implementation_->motion.empty()) {
         if (!implementation_->prepare())
             return false;
@@ -316,6 +324,7 @@ bool LocalAvoidanceSystem::observeMotion(AgentId agent,
                                      profile.maximumDeceleration,
                                      profile.maximumJerk,
                                      profile.maximumTurnRateRadians}};
+    implementation_->intents.invalidatePending();
     implementation_->motion.insert_or_assign(agent, std::move(binding));
     implementation_->simulator.setAgentPosition(*index,
                                                 convert(observed.position + settings.centerOffset));
@@ -333,6 +342,7 @@ bool LocalAvoidanceSystem::observeMotion(AgentId agent, const MovementState& obs
         implementation_->last = {AvoidanceStepStatus::invalidInput, agent};
         return false;
     }
+    implementation_->intents.invalidatePending();
     auto& binding = found->second;
     binding.observed = observed;
     binding.limits.acceleration = convert(observed.acceleration);
@@ -350,6 +360,7 @@ bool LocalAvoidanceSystem::clearMotion(AgentId agent) {
     const auto index = implementation_->index(agent);
     if (!index)
         return false;
+    implementation_->intents.invalidatePending();
     implementation_->motion.erase(agent);
     implementation_->simulator.setAgentMotion(*index, std::nullopt);
     return true;

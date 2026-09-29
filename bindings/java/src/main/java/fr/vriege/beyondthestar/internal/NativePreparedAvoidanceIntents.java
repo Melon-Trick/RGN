@@ -31,20 +31,53 @@ public final class NativePreparedAvoidanceIntents {
             AvoidanceIntentExecutionThread thread) {
         Objects.requireNonNull(start);
         Objects.requireNonNull(thread);
+        return captureOwned(
+                functions,
+                system,
+                intents,
+                config,
+                (solver, members, policy, output, info) -> functions.avoidanceCaptureIntents(
+                        solver, members, intents.size(), policy, start.ordinal(), thread.ordinal(), output, info));
+    }
+
+    public static AvoidanceIntentCapture begin(
+            NativeFunctions functions,
+            AvoidanceSystem system,
+            List<AvoidanceMotionIntent> intents,
+            AvoidanceIntentConfig config,
+            AvoidanceIntentExecutionThread thread) {
+        Objects.requireNonNull(thread);
+        return captureOwned(
+                functions,
+                system,
+                intents,
+                config,
+                (solver, members, policy, output, info) -> functions.avoidanceBeginIntentStep(
+                        solver, members, intents.size(), policy, thread.ordinal(), output, info));
+    }
+
+    @FunctionalInterface
+    private interface CaptureCall {
+        void apply(
+                MemorySegment solver,
+                MemorySegment members,
+                MemorySegment policy,
+                MemorySegment output,
+                MemorySegment info);
+    }
+
+    private static AvoidanceIntentCapture captureOwned(
+            NativeFunctions functions,
+            AvoidanceSystem system,
+            List<AvoidanceMotionIntent> intents,
+            AvoidanceIntentConfig config,
+            CaptureCall capture) {
         if (Thread.currentThread().isVirtual())
             throw new IllegalStateException("capture requires a platform thread for native owner affinity");
         return NativeAvoidanceIntents.withInputs(
                 functions, system, intents, config, List.of(), (handles, members, policy, info, arena) -> {
                     var output = arena.allocate(ADDRESS);
-                    functions.avoidanceCaptureIntents(
-                            handles.getFirst(),
-                            members,
-                            intents.size(),
-                            policy,
-                            start.ordinal(),
-                            thread.ordinal(),
-                            output,
-                            info);
+                    capture.apply(handles.getFirst(), members, policy, output, info);
                     var handle = output.get(ADDRESS, 0);
                     try {
                         var result = NativeAvoidanceIntents.readResult(info);
@@ -92,6 +125,20 @@ public final class NativePreparedAvoidanceIntents {
                 functions, system, intents, config, List.of(work), (handles, members, policy, info, arena) -> {
                     functions.avoidanceAdmitPreparedIntents(
                             handles.getFirst(), handles.getLast(), members, intents.size(), policy, elapsedSteps, info);
+                    return NativeAvoidanceIntents.readResult(info);
+                });
+    }
+
+    public static AvoidanceIntentResult finish(
+            NativeFunctions functions,
+            AvoidanceSystem system,
+            PreparedAvoidanceIntents work,
+            List<AvoidanceMotionIntent> intents,
+            AvoidanceIntentConfig config) {
+        return NativeAvoidanceIntents.withInputs(
+                functions, system, intents, config, List.of(work), (handles, members, policy, info, arena) -> {
+                    functions.avoidanceFinishIntentStep(
+                            handles.getFirst(), handles.getLast(), members, intents.size(), policy, info);
                     return NativeAvoidanceIntents.readResult(info);
                 });
     }

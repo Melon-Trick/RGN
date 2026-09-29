@@ -1,5 +1,14 @@
 # État des tickets
 
+ABI **1.120** : pas d'avoidance suspendu C++/C/Java, même noyau et certificat que
+le pas synchrone. Résultats périmés, doubles applications et mutations refusés ;
+repli réactif original conservé après refus optionnel. 10 contrats/replays et Java,
+7 contrôles minimal et Java, puis les exceptions finales passent ; 13 unités
+clang-tidy, zéro clone détecté dans les sept unités d'intentions et deux comparatifs
+`avoidance` conformes. Prochaine action : suspension/reprise de la frame Studio,
+avec horloge et événements publiés une seule fois.
+[Preuves](test/benchmarks/reports/intent-step-20260929/README.md).
+
 Admission physique : orchestration, caches, prévision et publication séparés,
 complexité cognitive maximale 92 → 21 ; huit rapports de patrouille/vol
 équivalents, contrats natifs et Java passent. Le pas différé pendant la simulation

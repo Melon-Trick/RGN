@@ -51,7 +51,8 @@ public:
 class LocalAvoidanceSystem final : public ILocalAvoidance,
                                    public IPhysicalAvoidance,
                                    public IPhysicalAvoidanceIntents,
-                                   public IPhysicalAvoidancePreparation {
+                                   public IPhysicalAvoidancePreparation,
+                                   public IPhysicalAvoidanceStep {
 public:
     /// Constructs an empty simulation with @p settings.
     explicit LocalAvoidanceSystem(const AvoidanceSettings& settings = {});
@@ -115,8 +116,16 @@ public:
                                                              const AvoidanceIntentSettings&,
                                                              std::size_t) override;
 
+    [[nodiscard]] AvoidanceIntentCapture beginIntentStep(std::span<const AvoidanceMotionIntent>,
+                                                         const AvoidanceIntentSettings&,
+                                                         AvoidanceIntentExecutionThread) override;
+    [[nodiscard]] AvoidanceIntentResult finishIntentStep(PreparedAvoidanceIntents&,
+                                                         std::span<const AvoidanceMotionIntent>,
+                                                         const AvoidanceIntentSettings&) override;
+
 private:
     class LocalIntentRuntime;
+    static AvoidanceIntentCapture wrapCapture(avoidance_detail::IntentCapture);
     struct Implementation;
     std::unique_ptr<Implementation> implementation_;
 };

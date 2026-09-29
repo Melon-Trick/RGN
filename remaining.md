@@ -4,7 +4,9 @@ Reprise **29 septembre** : [tickets.md](tickets.md) décrit les checkpoints du l
 courant et [la revue d'architecture](docs/architecture_review_findings.md) les
 extractions et corrections transversales. Les patrouilles, vols et foules passent
 maintenant les replays ciblés. Les déformations étroites à 8/16 membres sont
-intégrées. Restent la latence des prévisions et la couverture des grandes foules
+intégrées. L'ABI 1.120 expose les pas physiques différés en C++/C/Java ; leur
+raccordement aux frames Studio reste à faire. Restent la latence des prévisions
+dans l'éditeur et la couverture des grandes foules
 avant clôture PLAN-001.
 Les huit grands catalogues CBS et le checkpoint final 51/51 passent ;
 [portées et refus conservés](test/benchmarks/reports/integrated-planning-20260929/README.md).
@@ -96,7 +98,7 @@ sont verts (`build/motion-loop-{final-targeted,visual-failures,tidy-final-clean}
 
 ## 4. Engine, C et Java — contrats complets et responsabilités
 
-- [ ] Compléter l'inventaire sémantique des fonctions publiques C++ → C → Java à partir de la [matrice existante](docs/extensibility_audit.md) : configuration, régions, agents, requêtes, MotionPlan, actions, corridors, diagnostics et budgets. Les 470 entrées et 46 configurations du garde déclaratif ne prouvent pas toute la couverture comportementale.
+- [ ] Compléter l'inventaire sémantique des fonctions publiques C++ → C → Java à partir de la [matrice existante](docs/extensibility_audit.md) : configuration, régions, agents, requêtes, MotionPlan, actions, corridors, diagnostics et budgets. Les 551 entrées et 51 configurations du garde déclaratif ne prouvent pas toute la couverture comportementale.
 - [ ] Fermer les écarts réels de cette matrice et leurs tests de layout, ownership, fermeture, exceptions, annulation et durée de vie des snapshots.
 - [ ] Décider explicitement de l'exposition du générateur balistique avec son oracle complet ; ne pas exposer un helper partiellement sûr comme une garantie d'exécution.
 - [ ] Vérifier que les bindings transportent les contrats sans refaire recherche, fitting, progression, déviation ou replanification générique.

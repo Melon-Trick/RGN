@@ -22,8 +22,32 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.119. */
+/** Strongly typed downcalls for ABI 1.120. */
 public final class NativeFunctions {
+    private final MethodHandle avoidanceBeginIntentStep;
+    private final MethodHandle avoidanceFinishIntentStep;
+
+    public void avoidanceBeginIntentStep(
+            MemorySegment system,
+            MemorySegment sources,
+            long count,
+            MemorySegment settings,
+            int thread,
+            MemorySegment work,
+            MemorySegment info) {
+        check(intCall(avoidanceBeginIntentStep, system, sources, count, settings, thread, work, info));
+    }
+
+    public void avoidanceFinishIntentStep(
+            MemorySegment system,
+            MemorySegment work,
+            MemorySegment sources,
+            long count,
+            MemorySegment settings,
+            MemorySegment info) {
+        check(intCall(avoidanceFinishIntentStep, system, work, sources, count, settings, info));
+    }
+
     private final MethodHandle avoidanceCaptureIntents;
 
     public void avoidanceCaptureIntents(
@@ -1885,7 +1909,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 119;
+    private static final int REQUIRED_ABI_MINOR = 120;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -3114,6 +3138,16 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.ENGINE_UPDATE_ACTION,
                 ofInt(ADDRESS, ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
+        avoidanceBeginIntentStep = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.AVOIDANCE_BEGIN_INTENT_STEP,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_INT, ADDRESS, ADDRESS));
+        avoidanceFinishIntentStep = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.AVOIDANCE_FINISH_INTENT_STEP,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
         avoidanceCaptureIntents = bind(
                 linker,
                 dispatch,

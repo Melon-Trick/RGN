@@ -82,6 +82,8 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, prepared_avoidance_intents_destroy);
         BTS_EMIT_OFFSET(BtsNativeApi, avoidance_retain_prepared_intents);
         BTS_EMIT_OFFSET(BtsNativeApi, avoidance_admit_prepared_intents);
+        BTS_EMIT_OFFSET(BtsNativeApi, avoidance_begin_intent_step);
+        BTS_EMIT_OFFSET(BtsNativeApi, avoidance_finish_intent_step);
         BTS_EMIT_SIZE(BtsAvoidanceMotionSettings);
         BTS_EMIT_OFFSET(BtsAvoidanceMotionSettings, algorithm);
         BTS_EMIT_OFFSET(BtsAvoidanceMotionSettings, reserved);

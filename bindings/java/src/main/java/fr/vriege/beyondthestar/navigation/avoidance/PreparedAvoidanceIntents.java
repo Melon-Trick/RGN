@@ -7,6 +7,7 @@ import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /** Isolated native forecast owned by its capture platform thread. The host schedules execute;
  * no pool or thread is created. Join or withdraw every queued execution before close.
@@ -68,6 +69,29 @@ public final class PreparedAvoidanceIntents extends NativeResource {
             AvoidanceIntentConfig config,
             long elapsedSteps) {
         return NativePreparedAvoidanceIntents.admit(nativeFunctions(), system, this, intents, config, elapsedSteps);
+    }
+
+    /** Finishes a required step once on its owner after ready(). Native code rechecks
+     * every source and the solver transaction before publishing. Failed optional
+     * forecasts may use the original certified reactive candidate; stale/cancelled
+     * transactions never publish. Speculative captures cannot be finished as steps.
+     * @param system original solver
+     * @param intents unchanged source intentions
+     * @param config current execution bounds
+     * @return applied step or explicit refusal */
+    public AvoidanceIntentResult finishStepIn(
+            AvoidanceSystem system, List<AvoidanceMotionIntent> intents, AvoidanceIntentConfig config) {
+        return NativePreparedAvoidanceIntents.finish(nativeFunctions(), system, this, intents, config);
+    }
+
+    /** Finishes with fluent execution bounds.
+     * @param system original solver
+     * @param intents unchanged source intentions
+     * @param configure shared bounds and controls
+     * @return applied step or explicit refusal */
+    public AvoidanceIntentResult finishStepIn(
+            AvoidanceSystem system, List<AvoidanceMotionIntent> intents, Consumer<AvoidanceIntentSetup> configure) {
+        return finishStepIn(system, intents, AvoidanceIntentConfig.configured(configure));
     }
 
     @Override

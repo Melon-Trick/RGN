@@ -23,7 +23,7 @@ class IntentPreparation final {
 public:
     explicit IntentPreparation(std::shared_ptr<MotionIntentCache> value)
         : cache_(std::move(value)), sources_(&cache_->resource),
-          owner_(std::this_thread::get_id()) {}
+          reactiveCommands_(&cache_->resource), owner_(std::this_thread::get_id()) {}
     ~IntentPreparation() = default;
     IntentPreparation(IntentPreparation&&) = delete;
     IntentPreparation& operator=(IntentPreparation&&) = delete;
@@ -42,6 +42,7 @@ public:
 
 private:
     friend class MotionIntentAdmission;
+    friend class IntentStep;
     friend IntentCapture captureIntentPreparation(IntentRuntime&,
                                                   std::span<const AvoidanceMotionIntent>,
                                                   const AvoidanceIntentSettings&,
@@ -51,11 +52,14 @@ private:
     void account(const AvoidanceIntentSettings&);
     std::shared_ptr<MotionIntentCache> cache_;
     std::pmr::vector<AvoidanceMotionIntent> sources_;
+    std::pmr::vector<Vec3> reactiveCommands_;
     RetainedMemoryBudget::Reservation localCapture_, sharedCapture_;
     AvoidanceIntentSettings settings_;
     AvoidanceIntentResult result_;
+    AvoidanceStepResult reactive_;
     std::thread::id owner_;
     bool workerAllowed_{}, adopted_{};
+    bool requiredStep_{}, current_{true}; // owner-only; the worker never reads these fields
     std::atomic_bool started_, completed_;
 };
 struct IntentCapture {

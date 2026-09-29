@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 119,
+    BTS_NATIVE_ABI_VERSION_MINOR = 120,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -5416,6 +5416,12 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_prepared_avoidance_intent
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_prepared_avoidance_intents_destroy(BtsPreparedAvoidanceIntents* work);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_retain_prepared_intents(BtsAvoidanceSystem* system, BtsPreparedAvoidanceIntents* work, uint32_t* retained);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_admit_prepared_intents(BtsAvoidanceSystem* system, BtsPreparedAvoidanceIntents* work, const BtsAvoidanceMotionIntent* sources, uint64_t count, const BtsAvoidanceIntentSettings* settings, uint64_t elapsed, BtsAvoidanceIntentInfo* info);
+/* ABI 1.120: fast steps apply immediately; cold forecasts return owned pending work.
+ * Execute then finish once on the same owner. Mutation/new steps invalidate pending work.
+ * Both preparation and live controls apply; source revisions must track intent changes. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_begin_intent_step(BtsAvoidanceSystem* system, const BtsAvoidanceMotionIntent* sources, uint64_t count, const BtsAvoidanceIntentSettings* settings, uint32_t execution_thread, BtsPreparedAvoidanceIntents** work, BtsAvoidanceIntentInfo* info);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_finish_intent_step(BtsAvoidanceSystem* system, BtsPreparedAvoidanceIntents* work, const BtsAvoidanceMotionIntent* sources, uint64_t count, const BtsAvoidanceIntentSettings* settings, BtsAvoidanceIntentInfo* info);
+
 
 typedef struct BtsNativeApi {
     uint32_t struct_size;
@@ -6783,6 +6789,8 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
     BtsNavigationStatus(BTS_NATIVE_CALL* prepared_avoidance_intents_destroy)(BtsPreparedAvoidanceIntents* work);
     BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_retain_prepared_intents)(BtsAvoidanceSystem* system, BtsPreparedAvoidanceIntents* work, uint32_t* retained);
     BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_admit_prepared_intents)(BtsAvoidanceSystem* system, BtsPreparedAvoidanceIntents* work, const BtsAvoidanceMotionIntent* sources, uint64_t count, const BtsAvoidanceIntentSettings* settings, uint64_t elapsed, BtsAvoidanceIntentInfo* info);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_begin_intent_step)(BtsAvoidanceSystem* system, const BtsAvoidanceMotionIntent* sources, uint64_t count, const BtsAvoidanceIntentSettings* settings, uint32_t execution_thread, BtsPreparedAvoidanceIntents** work, BtsAvoidanceIntentInfo* info);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_finish_intent_step)(BtsAvoidanceSystem* system, BtsPreparedAvoidanceIntents* work, const BtsAvoidanceMotionIntent* sources, uint64_t count, const BtsAvoidanceIntentSettings* settings, BtsAvoidanceIntentInfo* info);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

@@ -212,8 +212,8 @@ void executeIntentPreparation(IntentPreparation& work) {
 bool MotionIntentAdmission::retainPrepared(IntentPreparation& work) {
     // Transfer only private prepared data on the capture owner. The first real step
     // revalidates every live source, actual state, preference and support before use.
-    if (work.owner_ != std::this_thread::get_id() || !work.ready() || work.adopted_
-        || work.result_.status != AvoidanceIntentStatus::success || !work.cache_)
+    if (work.requiredStep_ || work.owner_ != std::this_thread::get_id() || !work.ready()
+        || work.adopted_ || work.result_.status != AvoidanceIntentStatus::success || !work.cache_)
         return false;
     AvoidanceIntentResult result;
     if (interruption(work.settings_, result))
@@ -237,7 +237,7 @@ MotionIntentAdmission::adoptPrepared(IntentPreparation& work,
     result = work.result_;
     result.admission = AvoidanceAdmission::none;
     try {
-        if (work.adopted_ || !work.cache_) {
+        if (work.requiredStep_ || work.adopted_ || !work.cache_) {
             result.status = AvoidanceIntentStatus::invalidInput;
             return result;
         }
