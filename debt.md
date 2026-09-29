@@ -8,8 +8,10 @@ Les patrouilles, vols, foules et huit grands catalogues CBS passent. Le dernier
 checkpoint intégré passe 51/51 avec Java ; les 21 contrats de benchmark passent,
 ainsi que quatre comparaisons. Le cinquième comparatif refuse le checksum du
 contact véhicule corrigé, confirmé par substitution du seul objet modèle.
-Les échecs initiaux restent conservés. La latence froide des prévisions et les
-déformations de formations restent des défauts mesurés à traiter.
+Les échecs initiaux restent conservés. La latence froide des prévisions reste
+à traiter. Les déformations étroites à 8/16 membres sont intégrées et validées ;
+les ralentissements de réorganisation et les grandes foules restent ouverts.
+[Déformations : preuves et limites](test/benchmarks/reports/moving-deformation-20260929/README.md).
 [Validation et limites](test/benchmarks/reports/integrated-planning-20260929/README.md).
 
 ABI 1.119 : capture propriétaire, exécution différée et admission sont livrées

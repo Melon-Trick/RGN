@@ -1,4 +1,4 @@
-#include <beyond_the_stars/motion/control/moving_formation_extent.h>
+#include <beyond_the_stars/motion/control/moving_layout_envelope.h>
 
 #include <array>
 #include <cmath>
@@ -48,15 +48,21 @@ void generatedBounds() {
                     frame,
                     NavigationFormationSettings{}.layout(shape).gridColumns(3).separation(.5F));
                 require(layout.status == PathStatus::success, "actual generated layout");
-                const double maximumOffset = double(count - 1) * .5;
-                require(moving_formation_detail::leadingExtent(shape, frame, {}, maximumOffset)
-                            == 0,
+                moving_formation_detail::LayoutEnvelope envelope;
+                const auto local = generateFormationLayout(
+                    count,
+                    .2F,
+                    {},
+                    NavigationFormationSettings{}.layout(shape).gridColumns(3).separation(.5F));
+                require(local.status == PathStatus::success, "local generated layout");
+                for (const auto& slot : local.slots)
+                    envelope.extend(slot.position);
+                require(envelope.extent(frame, {}) == 0,
                         "stationary guide has no leading projection");
                 for (const auto direction : directions) {
                     const double length =
                         std::hypot(double(direction.x), double(direction.y), double(direction.z));
-                    const double bound = moving_formation_detail::leadingExtent(
-                        shape, frame, direction, maximumOffset);
+                    const double bound = envelope.extent(frame, direction);
                     require(std::isfinite(bound) && bound >= 0,
                             "finite nonnegative extent for extreme finite directions");
                     for (const auto& slot : layout.slots) {
@@ -71,14 +77,11 @@ void generatedBounds() {
                     }
                 }
             }
-    require(moving_formation_detail::leadingExtent(
-                NavigationFormationShape::column, {}, Vec3{-1, 0, 0}, 3)
-                == 3,
+    moving_formation_detail::LayoutEnvelope column;
+    column.extend({-3, 0, 0});
+    require(column.extent({}, Vec3{-1, 0, 0}) == 3,
             "backward travel turns nominal tail into leading footprint");
-    require(moving_formation_detail::leadingExtent(
-                NavigationFormationShape::column, {}, Vec3{1, 0, 0}, 3)
-                == 0,
-            "forward column retains existing anticipation");
+    require(column.extent({}, Vec3{1, 0, 0}) == 0, "forward column retains existing anticipation");
     std::cout << "generated footprint projections=" << checks << '\n';
 }
 } // namespace

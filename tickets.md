@@ -1,5 +1,12 @@
 # État des tickets
 
+Formations du 29 septembre : déformations à 8/16 membres dans un passage réel
+de 1,60 m, Ground/Volume, aller/retour et restauration finale intégrées. Contrats
+de stratégies et timing séparés, 32/32 natifs/Studio et Java, 10/10 minimal,
+26 unités clang-tidy et quatre comparatifs voisins passent. Restent notamment
+les grandes foules et les ralentissements de réorganisation.
+[Preuves](test/benchmarks/reports/moving-deformation-20260929/README.md).
+
 FFI du 29 septembre : souspackages par responsabilité, framework de transport
 testé sans Engine, header central supprimé et 24 handles répartis par famille.
 Version/dispatch, conversions, volumes et chemins ont leurs unités propres ;
@@ -15,13 +22,13 @@ préparation initiale Studio et affinité de destruction. 27 tests fonctionnels,
 checkpoint 12/12 avec Java, minimal 7/7 et 18 unités clang-tidy validés.
 Deux comparatifs passent ; la boucle quadratique inutile d'`avoidance` est corrigée
 (77,996 → 71,104 ms, −8,84 %). L'écart historique reste refusé : 71,230 contre
-61,463 ms, plafond 67,609 ms. Prévisions froides ultérieures et déformations
-restent ouvertes. [Preuves](test/benchmarks/reports/avoidance-preparation-20260929/README.md).
+61,463 ms, plafond 67,609 ms. Les prévisions froides ultérieures restent ouvertes.
+[Preuves](test/benchmarks/reports/avoidance-preparation-20260929/README.md).
 
 ABI **1.118** : diagnostic secondaire de restauration de formation exposé en
 C++/C/Java et JSON Studio, préfixe C historique conservé. 16/16 contrats ciblés,
-Java et cinq unités clang-tidy passent ; le lot de déformation physique reste
-en cours. [Preuves](test/benchmarks/reports/formation-restoration-transport-20260929/README.md).
+Java et cinq unités clang-tidy passent ; la restauration physique est maintenant
+intégrée dans le lot ci-dessus. [Preuves du transport](test/benchmarks/reports/formation-restoration-transport-20260929/README.md).
 
 Point de reprise du **29 septembre** : les corrections indépendantes de durée de
 vie sont livrées sur `main`, dont les chargements de plugins (`f2211dfc`) et le
@@ -35,8 +42,8 @@ benchmark et le checkpoint final 51/51 avec Java passent. La campagne élargie
 ensuite. Quatre comparatifs temporels passent ; `advanced-runtime` conserve son
 refus de checksum, attribué au contact véhicule corrigé par une sonde isolée.
 [Preuves et portées](test/benchmarks/reports/integrated-planning-20260929/README.md).
-Restent notamment la latence froide des prévisions, les déformations de formations
-et la couverture des grandes foules. Le GPU optionnel est exécuté sur matériel,
+Restent notamment la latence froide des prévisions et la couverture des grandes
+foules. Le GPU optionnel est exécuté sur matériel,
 sans gain annoncé ni certification multiplateforme. Aucun des quatre chantiers
 n'est déclaré clos.
 
@@ -121,7 +128,7 @@ ne résout pas rétroactivement ses écarts ni la dette d'horloge REG-002.
 | [LINT-002](debt.md#lint-002) | qualité | Ouvert | 254/270 unités passent ; 21 diagnostics sur 16 unités restent | Traiter les diagnostics, conserver les contrats des fixtures et refaire le scan global | [Dernier état](test/benchmarks/reports/morton-lut/README.md) |
 | [REG-002](debt.md#reg-002) | validation | Partiel | Isolation des 21 benchmarks CTest, Windows 173/173 et 48 tests du framework ; publication atomique Windows corrigée ; anciens pics et divergence Windows/WSL conservés | Établir une horloge de référence fiable ; ne pas déduire les attentes par CPU moins temps écoulé ni appliquer une correction empirique ; origine des pics non établie | [Mesures et expériences indépendantes](test/benchmarks/reports/stream-diagnostic-20260914/README.md), [catalogues](test/benchmarks/reports/catalog-controls-20260914/README.md) |
 | [SEM-001](debt.md#sem-001) | architecture | Ouvert | Contrat fermé et critères de remplacement identifiés | Identités extensibles, composition déterministe, migration C++/C/Java, coût sans allocation par expansion | [Diagnostic et critères](debt.md#sem-001) |
-| [PLAN-001](debt.md#plan-001) | fonctionnalité | Partiel | Congestion/réservations avec modèles et actions ; LPA*/D* Lite/champs fins Engine/Studio ; formations continues et CBS physique avec catalogues ; backend Vulkan optionnel ; C++/C/Java ABI 1.117 | Prévisions froides non bloquantes, observations et grandes foules, déformations de formations étroites, couverture des capacités ; GPU terrain/incrémental et autres matériels non livrés ; leases/cache Ground et carving distincts | [Validation intégrée](test/benchmarks/reports/integrated-planning-20260929/README.md), [périmètre](remaining.md#planification-avancee) |
+| [PLAN-001](debt.md#plan-001) | fonctionnalité | Partiel | Congestion/réservations avec modèles et actions ; LPA*/D* Lite/champs fins Engine/Studio ; formations continues et CBS physique avec catalogues ; backend Vulkan optionnel ; C++/C/Java ABI 1.119 | Prévisions froides non bloquantes, observations et grandes foules, déformations de formations étroites, couverture des capacités ; GPU terrain/incrémental et autres matériels non livrés ; leases/cache Ground et carving distincts | [Validation intégrée](test/benchmarks/reports/integrated-planning-20260929/README.md), [périmètre](remaining.md#planification-avancee) |
 | [KIN-001](debt.md#kin-001) | validation | Partiel | 12 compositions de lissage C++/C/Java/éditeur ; subdivisions et courbure corrigées ; approche des sauts accélérée ; 216 replays et corpus Recast comparé | Conservation de l’élan aux transitions, réception/contact physique, gabarits non sphériques, mutations après publication et fluidité des routes externes incomplètes | [Lissage](test/benchmarks/reports/smoothing-algorithms-20260922/README.md), [contrats et lacunes](debt.md#kin-001) |
 | [PUB-001](debt.md#pub-001) | bug | Partiel | Rollback Ground, diagnostic Engine/C/Java, transactions Volume et remplacements streaming Volume/Surface vérifiés | Admission mémoire transversale, scratch et chevauchement des générations encore à couvrir | [Lots de publication](debt.md#pub-001), [actions mémoire](remaining.md#6-budget-mémoire-transversal-et-low-memory) |
 | [SURF-001](debt.md#surf-001) | fonctionnalité | Ouvert | Chemin intrinsèque et admission du scratch disponibles | Définir le contrat corporel, accepter les rayons positifs, fournir une contrainte retenue et valider plis/bords/trous | [Critères](debt.md#surf-001) |

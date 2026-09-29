@@ -1,0 +1,1126 @@
+{
+  "base": "4521036a",
+  "fixture": {
+    "path": "test/fixtures/recast-v1.6.0/dungeon.obj",
+    "sha256": "6b157db01f8eaa4b0290d18bd8d6515e969f674213de6f3a3e014f82ae1facc4",
+    "conversion": "OBJ (x,y,z) to native (x,z,y), reversed winding, float32"
+  },
+  "archive_sha256": "c3ba78b8a56eafd136fbdea8a6f98dfe2d58563403e15af4c9d1e940bd9046ed",
+  "entries": {
+    "moving_deformation_corpus/16-ground-edited-out-report.json": {
+      "sha256": "32b36a302b2b2466db7653ce022b6044713be8aefba4b0cdce6c7de8afa79faf",
+      "bytes": 6258348,
+      "original_sha256": "32b36a302b2b2466db7653ce022b6044713be8aefba4b0cdce6c7de8afa79faf"
+    },
+    "moving_deformation_corpus/16-ground-edited-out.csv": {
+      "sha256": "576e2b71237b59fdbb5be0b4db9aebd153ff6123ec9879f1e7457f09b8d23bfa",
+      "bytes": 3313826,
+      "original_sha256": "576e2b71237b59fdbb5be0b4db9aebd153ff6123ec9879f1e7457f09b8d23bfa"
+    },
+    "moving_deformation_corpus/16-ground-edited-out.json": {
+      "sha256": "a03de16e7401854ce765c469b213f8b31a735e5f89cf7161cfc621ac26eb56ad",
+      "bytes": 72414,
+      "original_sha256": "0f448dd511d0f758b29a4d0a44f4ed39df329b216cd55bd496c50bf5084443d1"
+    },
+    "moving_deformation_corpus/16-ground-edited-return-report.json": {
+      "sha256": "b44df776b870b4187ae9c2867bdc8d3585b7b1e25b3bbae5f801b1cb9c7f8756",
+      "bytes": 6546084,
+      "original_sha256": "b44df776b870b4187ae9c2867bdc8d3585b7b1e25b3bbae5f801b1cb9c7f8756"
+    },
+    "moving_deformation_corpus/16-ground-edited-return.csv": {
+      "sha256": "8c54694e411ed6d5c44fbf78774e90b0286ff8a7352fdc756ae3d2a83e79e688",
+      "bytes": 3530853,
+      "original_sha256": "8c54694e411ed6d5c44fbf78774e90b0286ff8a7352fdc756ae3d2a83e79e688"
+    },
+    "moving_deformation_corpus/16-ground-edited-return.json": {
+      "sha256": "c6db8186c6aee2e5e8f4d3d792155a13fab6d1193c5d55c1603f626ce2e2215d",
+      "bytes": 72423,
+      "original_sha256": "bebd6be7885c304ff0842849f1cedf33fea7b869f07e8dc42064edb4350175e4"
+    },
+    "moving_deformation_corpus/16-volume-coarse-refused-report.json": {
+      "sha256": "0ccc2e2e55580e171723274aafcd521766de54be8ac8263ee3290f3fe50674c2",
+      "bytes": 1939680,
+      "original_sha256": "0ccc2e2e55580e171723274aafcd521766de54be8ac8263ee3290f3fe50674c2"
+    },
+    "moving_deformation_corpus/16-volume-coarse-refused.json": {
+      "sha256": "b08ed2ca8c4a3b80017afd393b509f646d2dc76ed31fe74f9a6eca271a385728",
+      "bytes": 72554,
+      "original_sha256": "13245ca733544dc6e2fe9060409747a951f968e4b0317482335a72dfb172ee7a"
+    },
+    "moving_deformation_corpus/16-volume-edited-out-report.json": {
+      "sha256": "8d311815bbe12126a12f4a2da3601fc2df38582902f2539decdad6face3cdafe",
+      "bytes": 7915322,
+      "original_sha256": "8d311815bbe12126a12f4a2da3601fc2df38582902f2539decdad6face3cdafe"
+    },
+    "moving_deformation_corpus/16-volume-edited-out.csv": {
+      "sha256": "400cac2c107720abc8b7cc34a3ca834e2b095c06e7a438fe299bf30dc7289dd8",
+      "bytes": 4667275,
+      "original_sha256": "400cac2c107720abc8b7cc34a3ca834e2b095c06e7a438fe299bf30dc7289dd8"
+    },
+    "moving_deformation_corpus/16-volume-edited-out.json": {
+      "sha256": "5bce0802028671c897abccbb610240750f1f72a9d74be41dd323bd61bc8c3821",
+      "bytes": 72554,
+      "original_sha256": "3debe902a760352d379dc5a13a80fc4073d24deebf29fdb9bbd245e7d19c44c7"
+    },
+    "moving_deformation_corpus/16-volume-edited-return-report.json": {
+      "sha256": "c28ff5101fdce00352ff88920cbb7f66aaf39141eee0948014ccc2bdb867afd8",
+      "bytes": 7402062,
+      "original_sha256": "c28ff5101fdce00352ff88920cbb7f66aaf39141eee0948014ccc2bdb867afd8"
+    },
+    "moving_deformation_corpus/16-volume-edited-return.csv": {
+      "sha256": "0a74cb5c283e6db7e0624cb0a1195a8c4d1f84611ff1001e5d811f943f29ed9a",
+      "bytes": 4292967,
+      "original_sha256": "0a74cb5c283e6db7e0624cb0a1195a8c4d1f84611ff1001e5d811f943f29ed9a"
+    },
+    "moving_deformation_corpus/16-volume-edited-return.json": {
+      "sha256": "730619a59815e20fb494660bb96224bc0494875f9e55a37453b65fe1c3bd523f",
+      "bytes": 72563,
+      "original_sha256": "cd732cef8b1eb03d3c39cda60a7d9e1c03a8e58d2c7d00e26b9041bd6e3de6e9"
+    },
+    "moving_deformation_corpus/8-ground-edited-out-report.json": {
+      "sha256": "498bacd62aa7119267c9b206d5c88d8905503c9d3cd0fd31f5445cc77a447b7b",
+      "bytes": 3549536,
+      "original_sha256": "498bacd62aa7119267c9b206d5c88d8905503c9d3cd0fd31f5445cc77a447b7b"
+    },
+    "moving_deformation_corpus/8-ground-edited-out.csv": {
+      "sha256": "93413bc70e40b01a8b79f5afc678c2e53a53f11a542594e4af74f42406dcc0ce",
+      "bytes": 1260708,
+      "original_sha256": "93413bc70e40b01a8b79f5afc678c2e53a53f11a542594e4af74f42406dcc0ce"
+    },
+    "moving_deformation_corpus/8-ground-edited-out.json": {
+      "sha256": "bbb21d0131b52f55f1f7ae962bfc7fc3c0c266d7d5285adac7962091d86bfd4b",
+      "bytes": 38990,
+      "original_sha256": "175b2127d6e695a28890d5ae7c6abc75e9e57d7e359a5509a6dda7c4a7e15e28"
+    },
+    "moving_deformation_corpus/8-ground-edited-return-report.json": {
+      "sha256": "707dd1e35a387b0dbc7de2cc2e0f3e9fd3a970aed13505a02a68eae378630ba3",
+      "bytes": 3433975,
+      "original_sha256": "707dd1e35a387b0dbc7de2cc2e0f3e9fd3a970aed13505a02a68eae378630ba3"
+    },
+    "moving_deformation_corpus/8-ground-edited-return.csv": {
+      "sha256": "19e60a4653287511d736b02be6659ce6314cb4f26b516fd9952b0c4262f2c8f0",
+      "bytes": 1170013,
+      "original_sha256": "19e60a4653287511d736b02be6659ce6314cb4f26b516fd9952b0c4262f2c8f0"
+    },
+    "moving_deformation_corpus/8-ground-edited-return.json": {
+      "sha256": "94b4c856166cdb0072906a4d90711902ad93b3cc34ef493b83c885a075c4a0d4",
+      "bytes": 38999,
+      "original_sha256": "36ee8d34cfd96653ed8f7a4181812938ecb199a91062d9591ea74daac413bb27"
+    },
+    "moving_deformation_corpus/8-volume-edited-out-report.json": {
+      "sha256": "4dcbd221f92a9c29811efa2eddfb9fe10483d8d6f930d4335ed0ce2793d2071b",
+      "bytes": 3391494,
+      "original_sha256": "4dcbd221f92a9c29811efa2eddfb9fe10483d8d6f930d4335ed0ce2793d2071b"
+    },
+    "moving_deformation_corpus/8-volume-edited-out.csv": {
+      "sha256": "7c6a4d7b92478cab92eaf84cb7ba3a4315ebc1d2cfa3698d4ac62d0770dacb3e",
+      "bytes": 1178139,
+      "original_sha256": "7c6a4d7b92478cab92eaf84cb7ba3a4315ebc1d2cfa3698d4ac62d0770dacb3e"
+    },
+    "moving_deformation_corpus/8-volume-edited-out.json": {
+      "sha256": "b4ab73f62692688f00297924e6128fc0df6ffb0fc68139b41696c52387879ac6",
+      "bytes": 39118,
+      "original_sha256": "667d0587e891c564ada63b50a58c6cd8c71904a9e5e8d19bdbbc5cd28aaa4376"
+    },
+    "moving_deformation_corpus/8-volume-edited-return-report.json": {
+      "sha256": "f7e6747e80c027afbb5c6d72ca6301656d5d79ebd36b23905f35504354701420",
+      "bytes": 3504093,
+      "original_sha256": "f7e6747e80c027afbb5c6d72ca6301656d5d79ebd36b23905f35504354701420"
+    },
+    "moving_deformation_corpus/8-volume-edited-return.csv": {
+      "sha256": "3f75dbcaee04be6d829ea3fed9063dfb9090aa3f509ef411927ae9f987916b44",
+      "bytes": 1233099,
+      "original_sha256": "3f75dbcaee04be6d829ea3fed9063dfb9090aa3f509ef411927ae9f987916b44"
+    },
+    "moving_deformation_corpus/8-volume-edited-return.json": {
+      "sha256": "6e5ea979e7389020ca70f30a881dd42e15b3eb15c5a951121ddbefcb161653ca",
+      "bytes": 39127,
+      "original_sha256": "d2b212aa6ca1c95e6fa2c53c26e93398569ab0042860a2a730b162ef9c5eaf5a"
+    },
+    "before/16-volume-coarse-refused-report.json": {
+      "sha256": "96cd0432e9b2d8424c85d9d915126eca1152f0487e42cbe7976805c6886f7e28",
+      "bytes": 57561685,
+      "original_sha256": "96cd0432e9b2d8424c85d9d915126eca1152f0487e42cbe7976805c6886f7e28"
+    },
+    "before/16-volume-coarse-refused.json": {
+      "sha256": "b08ed2ca8c4a3b80017afd393b509f646d2dc76ed31fe74f9a6eca271a385728",
+      "bytes": 72554,
+      "original_sha256": "13245ca733544dc6e2fe9060409747a951f968e4b0317482335a72dfb172ee7a"
+    },
+    "before/8-ground-edited-out-failed-admission.json": {
+      "sha256": "1ba8d36ce17d0cfe2c7d4346baab85064eec981a7f058773c7168fcb284f3c08",
+      "bytes": 1912678,
+      "original_sha256": "1ba8d36ce17d0cfe2c7d4346baab85064eec981a7f058773c7168fcb284f3c08"
+    },
+    "before/build.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "before/link.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "before/run.log": {
+      "sha256": "0da032cc17eca761c1e78af9197a8d1c1e4145e41060f180d21fac349cf985ee",
+      "bytes": 34,
+      "original_sha256": "0da032cc17eca761c1e78af9197a8d1c1e4145e41060f180d21fac349cf985ee"
+    },
+    "before/sources.json": {
+      "sha256": "35425e24647da1c166afc594fcf57f33a41dd740ad38267d9c015ab60bb3ada5",
+      "bytes": 4405,
+      "original_sha256": "35425e24647da1c166afc594fcf57f33a41dd740ad38267d9c015ab60bb3ada5"
+    },
+    "morph-integration/20260929-144728-2d9f1212/build.log": {
+      "sha256": "a6aeeaf42aab2099b2e42046cfd2598ba978a2c8095ecde7b16cbe63e4ed3dfd",
+      "bytes": 11713,
+      "original_sha256": "a6aeeaf42aab2099b2e42046cfd2598ba978a2c8095ecde7b16cbe63e4ed3dfd"
+    },
+    "morph-integration/20260929-144728-2d9f1212/catalog.log": {
+      "sha256": "816359bb3709c07fe9561b7baacc974ae71582b3a3b74e1afcbacd9101bece06",
+      "bytes": 320146,
+      "original_sha256": "816359bb3709c07fe9561b7baacc974ae71582b3a3b74e1afcbacd9101bece06"
+    },
+    "morph-integration/20260929-144728-2d9f1212/diff.log": {
+      "sha256": "d3489d3a867fb4b8f95380d49503329944682b3afdb43209045ed6352d3fc857",
+      "bytes": 1088,
+      "original_sha256": "d3489d3a867fb4b8f95380d49503329944682b3afdb43209045ed6352d3fc857"
+    },
+    "morph-integration/20260929-144728-2d9f1212/java.log": {
+      "sha256": "1ea2981cff6e034aa917dbe563ec5cb5bf3b9b9714f42cee7a2724daf5a0e4c6",
+      "bytes": 31235,
+      "original_sha256": "1ea2981cff6e034aa917dbe563ec5cb5bf3b9b9714f42cee7a2724daf5a0e4c6"
+    },
+    "morph-integration/20260929-144728-2d9f1212/regression.json": {
+      "sha256": "5be271c9027b19943ce7adafdf86e4d69486fe9dc85ffe0c9ced501694b954e6",
+      "bytes": 23519,
+      "original_sha256": "5be271c9027b19943ce7adafdf86e4d69486fe9dc85ffe0c9ced501694b954e6"
+    },
+    "morph-integration/20260929-144728-2d9f1212/revision.log": {
+      "sha256": "41fa7c79092eb3326d1e2297315a422c5c2847cbe30d0793ec2329c8422635e8",
+      "bytes": 41,
+      "original_sha256": "41fa7c79092eb3326d1e2297315a422c5c2847cbe30d0793ec2329c8422635e8"
+    },
+    "morph-integration/20260929-144728-2d9f1212/tests.log": {
+      "sha256": "88fa69d97628cfaaaa0dd6b58a7f682794d64b7081bfb00f8d273d1410fee555",
+      "bytes": 4153,
+      "original_sha256": "88fa69d97628cfaaaa0dd6b58a7f682794d64b7081bfb00f8d273d1410fee555"
+    },
+    "morph-integration/20260929-144728-2d9f1212/tests.xml": {
+      "sha256": "1f26412c0cade5a32ca6e4feff77fbca57cdb726290fe163ef5faa90c6b67910",
+      "bytes": 11186,
+      "original_sha256": "1f26412c0cade5a32ca6e4feff77fbca57cdb726290fe163ef5faa90c6b67910"
+    },
+    "morph-clean/20260929-145122-e502fcfc/build.log": {
+      "sha256": "a8ca448401379fbc1aa57a674151dc7f86166a6435bd8b1c3213084df39d6110",
+      "bytes": 8312,
+      "original_sha256": "a8ca448401379fbc1aa57a674151dc7f86166a6435bd8b1c3213084df39d6110"
+    },
+    "morph-clean/20260929-145122-e502fcfc/diff.log": {
+      "sha256": "d3489d3a867fb4b8f95380d49503329944682b3afdb43209045ed6352d3fc857",
+      "bytes": 1088,
+      "original_sha256": "d3489d3a867fb4b8f95380d49503329944682b3afdb43209045ed6352d3fc857"
+    },
+    "morph-clean/20260929-145122-e502fcfc/regression.json": {
+      "sha256": "cef2962897b218e1c727e03ff2d7b19521e91eb898da58d5027dad514f19660f",
+      "bytes": 19436,
+      "original_sha256": "cef2962897b218e1c727e03ff2d7b19521e91eb898da58d5027dad514f19660f"
+    },
+    "morph-clean/20260929-145122-e502fcfc/revision.log": {
+      "sha256": "41fa7c79092eb3326d1e2297315a422c5c2847cbe30d0793ec2329c8422635e8",
+      "bytes": 41,
+      "original_sha256": "41fa7c79092eb3326d1e2297315a422c5c2847cbe30d0793ec2329c8422635e8"
+    },
+    "morph-final-integrated/20260929-145259-1aa6d1f2/build.log": {
+      "sha256": "90abb1348c96641dd4786164748311dbc0ca38f8aab4026a204b7bf61e40af54",
+      "bytes": 3919,
+      "original_sha256": "90abb1348c96641dd4786164748311dbc0ca38f8aab4026a204b7bf61e40af54"
+    },
+    "morph-final-integrated/20260929-145259-1aa6d1f2/catalog.log": {
+      "sha256": "0c5e67dbcc079439ce818cfe2ff459d378c23e8aff2e4597562c1c8df33202da",
+      "bytes": 320521,
+      "original_sha256": "0c5e67dbcc079439ce818cfe2ff459d378c23e8aff2e4597562c1c8df33202da"
+    },
+    "morph-final-integrated/20260929-145259-1aa6d1f2/diff.log": {
+      "sha256": "d3489d3a867fb4b8f95380d49503329944682b3afdb43209045ed6352d3fc857",
+      "bytes": 1088,
+      "original_sha256": "d3489d3a867fb4b8f95380d49503329944682b3afdb43209045ed6352d3fc857"
+    },
+    "morph-final-integrated/20260929-145259-1aa6d1f2/java.log": {
+      "sha256": "62f71b751589dcd6e5842d90a229c38c8c414881aadd4fce40a0ce93e7038684",
+      "bytes": 31235,
+      "original_sha256": "62f71b751589dcd6e5842d90a229c38c8c414881aadd4fce40a0ce93e7038684"
+    },
+    "morph-final-integrated/20260929-145259-1aa6d1f2/regression.json": {
+      "sha256": "0c61e03a278c7d03edf526cd7b22fd39f4d406251f83ff4081963880675036b0",
+      "bytes": 25420,
+      "original_sha256": "0c61e03a278c7d03edf526cd7b22fd39f4d406251f83ff4081963880675036b0"
+    },
+    "morph-final-integrated/20260929-145259-1aa6d1f2/revision.log": {
+      "sha256": "41fa7c79092eb3326d1e2297315a422c5c2847cbe30d0793ec2329c8422635e8",
+      "bytes": 41,
+      "original_sha256": "41fa7c79092eb3326d1e2297315a422c5c2847cbe30d0793ec2329c8422635e8"
+    },
+    "morph-final-integrated/20260929-145259-1aa6d1f2/tests.log": {
+      "sha256": "0338328c1832678234bedb35b440995e951a4359dd1985a32e0cd4514ee2aeaa",
+      "bytes": 5159,
+      "original_sha256": "0338328c1832678234bedb35b440995e951a4359dd1985a32e0cd4514ee2aeaa"
+    },
+    "morph-final-integrated/20260929-145259-1aa6d1f2/tests.xml": {
+      "sha256": "834ae4268856d5f1a24e3c4740c78d324b5541a1fb9b29930922b2d163b94fa4",
+      "bytes": 16247,
+      "original_sha256": "834ae4268856d5f1a24e3c4740c78d324b5541a1fb9b29930922b2d163b94fa4"
+    },
+    "morph-integrated-minimal/20260929-145536-b0e7e936/build.log": {
+      "sha256": "7306d975b07db4dcd900a4537d9f294f834044e553b40929ea4480b250b7d4f5",
+      "bytes": 11229,
+      "original_sha256": "7306d975b07db4dcd900a4537d9f294f834044e553b40929ea4480b250b7d4f5"
+    },
+    "morph-integrated-minimal/20260929-145536-b0e7e936/catalog.log": {
+      "sha256": "f54cf5b4161631e665b57dc61a01c7fc2d7e494a3e0de4a9a764f43dbee29dcd",
+      "bytes": 183315,
+      "original_sha256": "f54cf5b4161631e665b57dc61a01c7fc2d7e494a3e0de4a9a764f43dbee29dcd"
+    },
+    "morph-integrated-minimal/20260929-145536-b0e7e936/diff.log": {
+      "sha256": "4b3314e5c1a1c75752a193ccec1af3415abff8ce3e2e71dfe460d591e351091f",
+      "bytes": 1193,
+      "original_sha256": "4b3314e5c1a1c75752a193ccec1af3415abff8ce3e2e71dfe460d591e351091f"
+    },
+    "morph-integrated-minimal/20260929-145536-b0e7e936/regression.json": {
+      "sha256": "28211c685fb9742e6e30c9f44db72c46b84118ab8000ed49a7ccee6644612072",
+      "bytes": 18128,
+      "original_sha256": "28211c685fb9742e6e30c9f44db72c46b84118ab8000ed49a7ccee6644612072"
+    },
+    "morph-integrated-minimal/20260929-145536-b0e7e936/revision.log": {
+      "sha256": "41fa7c79092eb3326d1e2297315a422c5c2847cbe30d0793ec2329c8422635e8",
+      "bytes": 41,
+      "original_sha256": "41fa7c79092eb3326d1e2297315a422c5c2847cbe30d0793ec2329c8422635e8"
+    },
+    "morph-integrated-minimal-final/20260929-145648-848990f8/build.log": {
+      "sha256": "7716162f3cd3b99cf3b8a8dd6decf324e08c7e941aae7e730baba5e4fc8c075b",
+      "bytes": 65,
+      "original_sha256": "7716162f3cd3b99cf3b8a8dd6decf324e08c7e941aae7e730baba5e4fc8c075b"
+    },
+    "morph-integrated-minimal-final/20260929-145648-848990f8/catalog.log": {
+      "sha256": "f54cf5b4161631e665b57dc61a01c7fc2d7e494a3e0de4a9a764f43dbee29dcd",
+      "bytes": 183315,
+      "original_sha256": "f54cf5b4161631e665b57dc61a01c7fc2d7e494a3e0de4a9a764f43dbee29dcd"
+    },
+    "morph-integrated-minimal-final/20260929-145648-848990f8/diff.log": {
+      "sha256": "4b3314e5c1a1c75752a193ccec1af3415abff8ce3e2e71dfe460d591e351091f",
+      "bytes": 1193,
+      "original_sha256": "4b3314e5c1a1c75752a193ccec1af3415abff8ce3e2e71dfe460d591e351091f"
+    },
+    "morph-integrated-minimal-final/20260929-145648-848990f8/regression.json": {
+      "sha256": "5a349aaec96d346dc5b724f88273279656e3e327fcf1d65ac5fa4fedf72e0b79",
+      "bytes": 19653,
+      "original_sha256": "5a349aaec96d346dc5b724f88273279656e3e327fcf1d65ac5fa4fedf72e0b79"
+    },
+    "morph-integrated-minimal-final/20260929-145648-848990f8/revision.log": {
+      "sha256": "41fa7c79092eb3326d1e2297315a422c5c2847cbe30d0793ec2329c8422635e8",
+      "bytes": 41,
+      "original_sha256": "41fa7c79092eb3326d1e2297315a422c5c2847cbe30d0793ec2329c8422635e8"
+    },
+    "morph-integrated-minimal-final/20260929-145648-848990f8/tests.log": {
+      "sha256": "18ce95d0d453b0810d24edaabd9ecbc6a6c386bbef5cb61196b9b937f5cbac2b",
+      "bytes": 1642,
+      "original_sha256": "18ce95d0d453b0810d24edaabd9ecbc6a6c386bbef5cb61196b9b937f5cbac2b"
+    },
+    "morph-integrated-minimal-final/20260929-145648-848990f8/tests.xml": {
+      "sha256": "001d8f35403a7a2928195d34cc3a53345b81adea284915cf2a75b5bd318d7b76",
+      "bytes": 3515,
+      "original_sha256": "001d8f35403a7a2928195d34cc3a53345b81adea284915cf2a75b5bd318d7b76"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-1-candidate.log": {
+      "sha256": "24efcdaaa5d5c7352ea7f1c9ef1b25f136c7291e67c5417b79703b245b0d7143",
+      "bytes": 331,
+      "original_sha256": "24efcdaaa5d5c7352ea7f1c9ef1b25f136c7291e67c5417b79703b245b0d7143"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-1-reference.log": {
+      "sha256": "b60d7649c3217a1f2a1722a729a08272160b54ef61621459ff2f4f86a5edb7e9",
+      "bytes": 331,
+      "original_sha256": "b60d7649c3217a1f2a1722a729a08272160b54ef61621459ff2f4f86a5edb7e9"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-1-reference_control.log": {
+      "sha256": "d287d31954fcc70ecd69234a56e2d971e2d27647a049146004bf61c8ba87e521",
+      "bytes": 329,
+      "original_sha256": "d287d31954fcc70ecd69234a56e2d971e2d27647a049146004bf61c8ba87e521"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-2-candidate.log": {
+      "sha256": "b877b3febcd4a30a931b8c517e20345cab0b777ebb5595410b1cc6664d0d840d",
+      "bytes": 331,
+      "original_sha256": "b877b3febcd4a30a931b8c517e20345cab0b777ebb5595410b1cc6664d0d840d"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-2-reference.log": {
+      "sha256": "cac302173e854c2de2afb78935224c4b07be657a192251a1f6a0f3213a553edf",
+      "bytes": 332,
+      "original_sha256": "cac302173e854c2de2afb78935224c4b07be657a192251a1f6a0f3213a553edf"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-2-reference_control.log": {
+      "sha256": "fcf88727f7baf9457e3debd32aa6d714ad65df94d6eb758f7fd1edf99cb747fd",
+      "bytes": 331,
+      "original_sha256": "fcf88727f7baf9457e3debd32aa6d714ad65df94d6eb758f7fd1edf99cb747fd"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-3-candidate.log": {
+      "sha256": "699e29e41bcc2ff2952ecbf17d6e3a4c8478ed2a817083d7792b7d9ff17de25e",
+      "bytes": 331,
+      "original_sha256": "699e29e41bcc2ff2952ecbf17d6e3a4c8478ed2a817083d7792b7d9ff17de25e"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-3-reference.log": {
+      "sha256": "a7e3718c7fe46075095d45c9c8558db2959abd738ce2c6b038d6fd6625813173",
+      "bytes": 331,
+      "original_sha256": "a7e3718c7fe46075095d45c9c8558db2959abd738ce2c6b038d6fd6625813173"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-3-reference_control.log": {
+      "sha256": "9c60112efcadaaa49dfa009a14366e112d4ec8eea2c5e069e94881be376e3d38",
+      "bytes": 327,
+      "original_sha256": "9c60112efcadaaa49dfa009a14366e112d4ec8eea2c5e069e94881be376e3d38"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-4-candidate.log": {
+      "sha256": "3abce6558f2d8db8a50ad33e7748a33c363c176b10b1aadfec3a620c2af1274c",
+      "bytes": 329,
+      "original_sha256": "3abce6558f2d8db8a50ad33e7748a33c363c176b10b1aadfec3a620c2af1274c"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-4-reference.log": {
+      "sha256": "030fad5c4903d633653ec18767cd19f4c0cbf82f8505e640c11287abf7e2f8da",
+      "bytes": 331,
+      "original_sha256": "030fad5c4903d633653ec18767cd19f4c0cbf82f8505e640c11287abf7e2f8da"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-4-reference_control.log": {
+      "sha256": "760a579cbcbf71b847e4f3abdd0721d3dcb20d674243e6b322ac32a312d0f777",
+      "bytes": 331,
+      "original_sha256": "760a579cbcbf71b847e4f3abdd0721d3dcb20d674243e6b322ac32a312d0f777"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-5-candidate.log": {
+      "sha256": "07953e38fe87ac1dbad3ecfdc088342b93cc66a5c96664b7934eb158efd5feb7",
+      "bytes": 332,
+      "original_sha256": "07953e38fe87ac1dbad3ecfdc088342b93cc66a5c96664b7934eb158efd5feb7"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-5-reference.log": {
+      "sha256": "3d589ddf7a1942b20ca1285d5914b1b2977492f6b74357d46d0eb9c299832c78",
+      "bytes": 331,
+      "original_sha256": "3d589ddf7a1942b20ca1285d5914b1b2977492f6b74357d46d0eb9c299832c78"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-5-reference_control.log": {
+      "sha256": "1a58dac33e31315df3bc0db74a903ee3d6197b629ab99228abb50664cbde2a2b",
+      "bytes": 329,
+      "original_sha256": "1a58dac33e31315df3bc0db74a903ee3d6197b629ab99228abb50664cbde2a2b"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-6-candidate.log": {
+      "sha256": "69ae6691ade0f1ce8e04de0366eff3d39aae82d351e3a1c0725145e3a99ca9e0",
+      "bytes": 331,
+      "original_sha256": "69ae6691ade0f1ce8e04de0366eff3d39aae82d351e3a1c0725145e3a99ca9e0"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-6-reference.log": {
+      "sha256": "d07ce37dfe3a210ce29ffc4d3108bf1b92ca4f98e62af0405fd37d20bd0f63bc",
+      "bytes": 333,
+      "original_sha256": "d07ce37dfe3a210ce29ffc4d3108bf1b92ca4f98e62af0405fd37d20bd0f63bc"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-6-reference_control.log": {
+      "sha256": "467f9e14f6730b838a0476f340b4a22fdb3e38580f04f36f2e0f8a82bc1255e4",
+      "bytes": 331,
+      "original_sha256": "467f9e14f6730b838a0476f340b4a22fdb3e38580f04f36f2e0f8a82bc1255e4"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-7-candidate.log": {
+      "sha256": "4c7ac01035e7b5a7fc9e648f88fb8bf85ca2aa8108c7cae5ff5a5bcde4f2752a",
+      "bytes": 329,
+      "original_sha256": "4c7ac01035e7b5a7fc9e648f88fb8bf85ca2aa8108c7cae5ff5a5bcde4f2752a"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-7-reference.log": {
+      "sha256": "999b98525f755b4b6359eab30a3b9c1379d8dc46acb9f3ceec30d3b67a833407",
+      "bytes": 331,
+      "original_sha256": "999b98525f755b4b6359eab30a3b9c1379d8dc46acb9f3ceec30d3b67a833407"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-7-reference_control.log": {
+      "sha256": "14ecb0f550754fa04efbe9ced5407b756406ff727ec3c60f937a0bee512ab283",
+      "bytes": 327,
+      "original_sha256": "14ecb0f550754fa04efbe9ced5407b756406ff727ec3c60f937a0bee512ab283"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-8-candidate.log": {
+      "sha256": "e2aca33275fce015cc82b9e269479bbd7ca79261ff5e56741ebd77969b0ac873",
+      "bytes": 331,
+      "original_sha256": "e2aca33275fce015cc82b9e269479bbd7ca79261ff5e56741ebd77969b0ac873"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-8-reference.log": {
+      "sha256": "2a5a3871a272f042c17008f65ad5fcb18aa6b60932e7edea8f75b1e1ec2bd215",
+      "bytes": 331,
+      "original_sha256": "2a5a3871a272f042c17008f65ad5fcb18aa6b60932e7edea8f75b1e1ec2bd215"
+    },
+    "morph-integrated-benchmarks/metrics-navigation-engine-8-reference_control.log": {
+      "sha256": "c962af2eeca78cc63493856e3b7f8933f3102b1f36abefcb67dfef15a1b258dc",
+      "bytes": 327,
+      "original_sha256": "c962af2eeca78cc63493856e3b7f8933f3102b1f36abefcb67dfef15a1b258dc"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-1-candidate.log": {
+      "sha256": "37ba4a76ae982a1633be62b8d43c52ef7dd2f720fc55fc58a609d5156c905e93",
+      "bytes": 217,
+      "original_sha256": "37ba4a76ae982a1633be62b8d43c52ef7dd2f720fc55fc58a609d5156c905e93"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-1-reference.log": {
+      "sha256": "c66a22b941b718f2ccccc300e6ffe0eb068176f0f8e8de595fd1158797c0e4f4",
+      "bytes": 216,
+      "original_sha256": "c66a22b941b718f2ccccc300e6ffe0eb068176f0f8e8de595fd1158797c0e4f4"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-1-reference_control.log": {
+      "sha256": "5a5dba5a44a79c924caf9f89583df076135c23b4699018a64f60d527e7dd1cbd",
+      "bytes": 217,
+      "original_sha256": "5a5dba5a44a79c924caf9f89583df076135c23b4699018a64f60d527e7dd1cbd"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-2-candidate.log": {
+      "sha256": "569f75431bb348cbaee7069e5db9e307f8a06fcc89451d99a09c5720209f48c5",
+      "bytes": 217,
+      "original_sha256": "569f75431bb348cbaee7069e5db9e307f8a06fcc89451d99a09c5720209f48c5"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-2-reference.log": {
+      "sha256": "d526fef111a6d8bf633813fbd7db54b4cdc4e528d94aff7b2be45805dc4a6a11",
+      "bytes": 216,
+      "original_sha256": "d526fef111a6d8bf633813fbd7db54b4cdc4e528d94aff7b2be45805dc4a6a11"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-2-reference_control.log": {
+      "sha256": "7e52fdd2ec7f79856cf392a30c704376f391374500a418c5c2365963c8d22885",
+      "bytes": 217,
+      "original_sha256": "7e52fdd2ec7f79856cf392a30c704376f391374500a418c5c2365963c8d22885"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-3-candidate.log": {
+      "sha256": "4b5998b73a7a3a02c695bf791aa38549865fb21e498a72e9a2010e4306842717",
+      "bytes": 217,
+      "original_sha256": "4b5998b73a7a3a02c695bf791aa38549865fb21e498a72e9a2010e4306842717"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-3-reference.log": {
+      "sha256": "d8d7ffb1bd429577811d92bf40f50c68d0e5a4d54c3a8a97d08c37d813ed4a10",
+      "bytes": 216,
+      "original_sha256": "d8d7ffb1bd429577811d92bf40f50c68d0e5a4d54c3a8a97d08c37d813ed4a10"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-3-reference_control.log": {
+      "sha256": "dfef6d8f70ea278863660764882b8181fb8ed2b08228d776ae64a6939790ce02",
+      "bytes": 215,
+      "original_sha256": "dfef6d8f70ea278863660764882b8181fb8ed2b08228d776ae64a6939790ce02"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-4-candidate.log": {
+      "sha256": "a911af57e6c20f712b3f754bd4b0097c491b65080171d9956b3321fb81769c7d",
+      "bytes": 216,
+      "original_sha256": "a911af57e6c20f712b3f754bd4b0097c491b65080171d9956b3321fb81769c7d"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-4-reference.log": {
+      "sha256": "524ad8e0d15fdd1af75e4a2e7ec8a54db569a9620481442a9773f0386f9ca132",
+      "bytes": 217,
+      "original_sha256": "524ad8e0d15fdd1af75e4a2e7ec8a54db569a9620481442a9773f0386f9ca132"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-4-reference_control.log": {
+      "sha256": "55d6e2d782ffca68ca48e9f5d7334c50be307f663469176f7c1f7f8e11357811",
+      "bytes": 217,
+      "original_sha256": "55d6e2d782ffca68ca48e9f5d7334c50be307f663469176f7c1f7f8e11357811"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-5-candidate.log": {
+      "sha256": "2d5f8248ebde8245970698186134d1ee1a24e851a187134d7f67d8bebd625950",
+      "bytes": 217,
+      "original_sha256": "2d5f8248ebde8245970698186134d1ee1a24e851a187134d7f67d8bebd625950"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-5-reference.log": {
+      "sha256": "b0b59ab3eebd4db6aa4947486aca2b98b938c8e5799857a44da27f2b743b3006",
+      "bytes": 216,
+      "original_sha256": "b0b59ab3eebd4db6aa4947486aca2b98b938c8e5799857a44da27f2b743b3006"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-5-reference_control.log": {
+      "sha256": "b7a18065144214d064bc4431d64e829b4b312d0bb8eaabe5fb512e6bdea17c87",
+      "bytes": 217,
+      "original_sha256": "b7a18065144214d064bc4431d64e829b4b312d0bb8eaabe5fb512e6bdea17c87"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-6-candidate.log": {
+      "sha256": "c39b7038f6de390cd099154c81627f02ca1b66fa70243519622e347b8ffbe0a4",
+      "bytes": 217,
+      "original_sha256": "c39b7038f6de390cd099154c81627f02ca1b66fa70243519622e347b8ffbe0a4"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-6-reference.log": {
+      "sha256": "1cf9ebef92681890908b2411fbcc2d6b30faa0cb7ca62435733a535c9bbe9af8",
+      "bytes": 217,
+      "original_sha256": "1cf9ebef92681890908b2411fbcc2d6b30faa0cb7ca62435733a535c9bbe9af8"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-6-reference_control.log": {
+      "sha256": "f1a7113973d948cc9278d79828d19ad5874272bb7d5eca61843b9c76a66bda04",
+      "bytes": 217,
+      "original_sha256": "f1a7113973d948cc9278d79828d19ad5874272bb7d5eca61843b9c76a66bda04"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-7-candidate.log": {
+      "sha256": "e0f7e3b3a4664dd10c30f91acc0a3b9f103d71f4be40c15a2ff31cbb45efff92",
+      "bytes": 217,
+      "original_sha256": "e0f7e3b3a4664dd10c30f91acc0a3b9f103d71f4be40c15a2ff31cbb45efff92"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-7-reference.log": {
+      "sha256": "5904b4880205f54eb38cbc0cd8e75a246e6704ede79689810c7ec49f81c85915",
+      "bytes": 217,
+      "original_sha256": "5904b4880205f54eb38cbc0cd8e75a246e6704ede79689810c7ec49f81c85915"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-7-reference_control.log": {
+      "sha256": "1414d9cdd7753a7847a1999473e9f34122db5bb186d2790094f16974bd9a93cb",
+      "bytes": 216,
+      "original_sha256": "1414d9cdd7753a7847a1999473e9f34122db5bb186d2790094f16974bd9a93cb"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-8-candidate.log": {
+      "sha256": "0272723bfca81a9f420f0361e55d852e5f1dc2927419c55c0f50cf952099131f",
+      "bytes": 217,
+      "original_sha256": "0272723bfca81a9f420f0361e55d852e5f1dc2927419c55c0f50cf952099131f"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-8-reference.log": {
+      "sha256": "a45cfa66f1a596623d7a3b13733a446340ce16cac8f7282dbd01e11644746823",
+      "bytes": 216,
+      "original_sha256": "a45cfa66f1a596623d7a3b13733a446340ce16cac8f7282dbd01e11644746823"
+    },
+    "morph-integrated-benchmarks/metrics-path-following-8-reference_control.log": {
+      "sha256": "536365848c3bb4a5441e5ee09493f394d138e0a560723ad4c8fda1f2856d1037",
+      "bytes": 217,
+      "original_sha256": "536365848c3bb4a5441e5ee09493f394d138e0a560723ad4c8fda1f2856d1037"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-1-candidate.log": {
+      "sha256": "61350f4408b7a3ab4634760a17cb4165301465c9b1fb11baa74fbdd447a60572",
+      "bytes": 197,
+      "original_sha256": "61350f4408b7a3ab4634760a17cb4165301465c9b1fb11baa74fbdd447a60572"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-1-reference.log": {
+      "sha256": "79b55ee85c8db42d5fd1b92b2243c78af273742905ebbe0fd95df88c86212198",
+      "bytes": 197,
+      "original_sha256": "79b55ee85c8db42d5fd1b92b2243c78af273742905ebbe0fd95df88c86212198"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-1-reference_control.log": {
+      "sha256": "196c9452a0d53d7a9af5c960f8cb3b4ebb62263b7759d56c0c91e777553c9106",
+      "bytes": 196,
+      "original_sha256": "196c9452a0d53d7a9af5c960f8cb3b4ebb62263b7759d56c0c91e777553c9106"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-2-candidate.log": {
+      "sha256": "7a591c45961aa521e5942b75e14d8681ca3611de78a6214d2bedcaaf1cbe779e",
+      "bytes": 196,
+      "original_sha256": "7a591c45961aa521e5942b75e14d8681ca3611de78a6214d2bedcaaf1cbe779e"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-2-reference.log": {
+      "sha256": "56d6fa1db7eff09a20c61e700c3b2ea7a736250f55ab0bd44f76d4736f4abc17",
+      "bytes": 197,
+      "original_sha256": "56d6fa1db7eff09a20c61e700c3b2ea7a736250f55ab0bd44f76d4736f4abc17"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-2-reference_control.log": {
+      "sha256": "b3beef297078643b61552a7232c1437ac059e233ae0b499543bb6deecc33acf2",
+      "bytes": 197,
+      "original_sha256": "b3beef297078643b61552a7232c1437ac059e233ae0b499543bb6deecc33acf2"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-3-candidate.log": {
+      "sha256": "314038995fc483032bc818ff68e922d0e628aa2676cee1e2d35d4d12a9bfd020",
+      "bytes": 197,
+      "original_sha256": "314038995fc483032bc818ff68e922d0e628aa2676cee1e2d35d4d12a9bfd020"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-3-reference.log": {
+      "sha256": "4cef8addd9e62932e236b9185beb9592473bf8bf04779f78ae62b7905e680a95",
+      "bytes": 197,
+      "original_sha256": "4cef8addd9e62932e236b9185beb9592473bf8bf04779f78ae62b7905e680a95"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-3-reference_control.log": {
+      "sha256": "edbdab25950d70c722068aef36998b474fd07650f7607308e9138a8afe5dabd7",
+      "bytes": 197,
+      "original_sha256": "edbdab25950d70c722068aef36998b474fd07650f7607308e9138a8afe5dabd7"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-4-candidate.log": {
+      "sha256": "ecd3a583390d14428be05a649a847900f50e5c9a14ee6f7edf207d4482be0455",
+      "bytes": 196,
+      "original_sha256": "ecd3a583390d14428be05a649a847900f50e5c9a14ee6f7edf207d4482be0455"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-4-reference.log": {
+      "sha256": "371bafb6064f31ebcf9947cb609789499cf23c2cb97b377273a590e58400079d",
+      "bytes": 197,
+      "original_sha256": "371bafb6064f31ebcf9947cb609789499cf23c2cb97b377273a590e58400079d"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-4-reference_control.log": {
+      "sha256": "40b79da6c014fd03aa630d601f671018a4d1d49dc9d5beb547e332003cb485da",
+      "bytes": 197,
+      "original_sha256": "40b79da6c014fd03aa630d601f671018a4d1d49dc9d5beb547e332003cb485da"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-5-candidate.log": {
+      "sha256": "99268b0a2514701c7be13078c42990a212b0a46c1fe3e5a2083fcad8ab7d01a1",
+      "bytes": 196,
+      "original_sha256": "99268b0a2514701c7be13078c42990a212b0a46c1fe3e5a2083fcad8ab7d01a1"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-5-reference.log": {
+      "sha256": "628de250efba38e22160304f76478918f6b9f0844495fad91f447721ccbf2d7e",
+      "bytes": 197,
+      "original_sha256": "628de250efba38e22160304f76478918f6b9f0844495fad91f447721ccbf2d7e"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-5-reference_control.log": {
+      "sha256": "e8465d116fee30aef97c05e41252f3d27cb0ab236bbb1778571bb064535e48c7",
+      "bytes": 197,
+      "original_sha256": "e8465d116fee30aef97c05e41252f3d27cb0ab236bbb1778571bb064535e48c7"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-6-candidate.log": {
+      "sha256": "aa37f34b544a774ff2eca948c6e31acd17a73bbfd0aafb0ad4a3834dcbd0ff87",
+      "bytes": 197,
+      "original_sha256": "aa37f34b544a774ff2eca948c6e31acd17a73bbfd0aafb0ad4a3834dcbd0ff87"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-6-reference.log": {
+      "sha256": "ebc37483a6ae4beba3dc6f88163605d9ee578d13d13bf09451b5a356be3ca27d",
+      "bytes": 197,
+      "original_sha256": "ebc37483a6ae4beba3dc6f88163605d9ee578d13d13bf09451b5a356be3ca27d"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-6-reference_control.log": {
+      "sha256": "584dda8943fe7c7f66e2a5cf688a2ef34878a16bdc99090a7ea5bc3f44d4e398",
+      "bytes": 196,
+      "original_sha256": "584dda8943fe7c7f66e2a5cf688a2ef34878a16bdc99090a7ea5bc3f44d4e398"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-7-candidate.log": {
+      "sha256": "074e714c324542b0db270355f5d9edc48c9d03b9dd7a8050b8b9b4f09c7611f7",
+      "bytes": 197,
+      "original_sha256": "074e714c324542b0db270355f5d9edc48c9d03b9dd7a8050b8b9b4f09c7611f7"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-7-reference.log": {
+      "sha256": "566a3cebbd86dc2b9239c1abb26643a1d9bd2a4d791f9bc6f69ea1c4e3a5351c",
+      "bytes": 197,
+      "original_sha256": "566a3cebbd86dc2b9239c1abb26643a1d9bd2a4d791f9bc6f69ea1c4e3a5351c"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-7-reference_control.log": {
+      "sha256": "0d125ab5b4368530c9926d7e6e4125a871d5b46d7aa980ed05ddc745c840600f",
+      "bytes": 197,
+      "original_sha256": "0d125ab5b4368530c9926d7e6e4125a871d5b46d7aa980ed05ddc745c840600f"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-8-candidate.log": {
+      "sha256": "ce8919ad7b3bd0b7611f8573a754083b67e1c8e67225379e2dc41b030daa1745",
+      "bytes": 197,
+      "original_sha256": "ce8919ad7b3bd0b7611f8573a754083b67e1c8e67225379e2dc41b030daa1745"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-8-reference.log": {
+      "sha256": "9445ba18133cd86ffc89ecd6f0c11f18617d037a9d959dbb0d439fc787f7f816",
+      "bytes": 197,
+      "original_sha256": "9445ba18133cd86ffc89ecd6f0c11f18617d037a9d959dbb0d439fc787f7f816"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-8-reference_control.log": {
+      "sha256": "f783554e68b579161ec19b2b89c7052fc146abd3b3b833972da6ce80524cc4bb",
+      "bytes": 197,
+      "original_sha256": "f783554e68b579161ec19b2b89c7052fc146abd3b3b833972da6ce80524cc4bb"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-1-candidate.log": {
+      "sha256": "6d99bd544fb402c8147aafccb8960654feac3161ae1d86e8ffc6ddffbe0d3212",
+      "bytes": 112,
+      "original_sha256": "6d99bd544fb402c8147aafccb8960654feac3161ae1d86e8ffc6ddffbe0d3212"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-1-reference.log": {
+      "sha256": "e91d15a7aadb99d27ab219cb60678f93ba14aea71155ce1897a813297127ff52",
+      "bytes": 113,
+      "original_sha256": "e91d15a7aadb99d27ab219cb60678f93ba14aea71155ce1897a813297127ff52"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-1-reference_control.log": {
+      "sha256": "8c48a2907a8d2ce835cef15b80c2c67e5e3352e077302aa461e272a17b174e5a",
+      "bytes": 113,
+      "original_sha256": "8c48a2907a8d2ce835cef15b80c2c67e5e3352e077302aa461e272a17b174e5a"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-2-candidate.log": {
+      "sha256": "90799008d210a5e053ee3577bdc1a9291668024426238200e6a257c31a3c0aea",
+      "bytes": 113,
+      "original_sha256": "90799008d210a5e053ee3577bdc1a9291668024426238200e6a257c31a3c0aea"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-2-reference.log": {
+      "sha256": "ff37867ee8c7fbe9243cc385ba234e004e960d908892412d243758f6f5061f02",
+      "bytes": 113,
+      "original_sha256": "ff37867ee8c7fbe9243cc385ba234e004e960d908892412d243758f6f5061f02"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-2-reference_control.log": {
+      "sha256": "733041def60ed487fa66d7df61a71de4b5681ca78fd1f09f395368c66d8ae4fb",
+      "bytes": 113,
+      "original_sha256": "733041def60ed487fa66d7df61a71de4b5681ca78fd1f09f395368c66d8ae4fb"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-3-candidate.log": {
+      "sha256": "9e6bb7cc28de0dd92ee914d306f564b94accdd2075b53cdf33864de6b697f444",
+      "bytes": 113,
+      "original_sha256": "9e6bb7cc28de0dd92ee914d306f564b94accdd2075b53cdf33864de6b697f444"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-3-reference.log": {
+      "sha256": "91d483f51fc48501df39e16fb3a1366bc0d24f592fa656609ce63e02c1efb2bc",
+      "bytes": 113,
+      "original_sha256": "91d483f51fc48501df39e16fb3a1366bc0d24f592fa656609ce63e02c1efb2bc"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-3-reference_control.log": {
+      "sha256": "9c70a4ad758ac30ce1a265087f82deb1d34f27acf50a8c0512c75da7ad06f0c7",
+      "bytes": 113,
+      "original_sha256": "9c70a4ad758ac30ce1a265087f82deb1d34f27acf50a8c0512c75da7ad06f0c7"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-4-candidate.log": {
+      "sha256": "b62f93d762d91be93322b279695722d70752935f277db619365a6110ab0a7660",
+      "bytes": 113,
+      "original_sha256": "b62f93d762d91be93322b279695722d70752935f277db619365a6110ab0a7660"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-4-reference.log": {
+      "sha256": "6ea976d1ef3169128693c9dbebc31ccfa4a4a22e6e7c4a00f90c0cc8901dfb2c",
+      "bytes": 113,
+      "original_sha256": "6ea976d1ef3169128693c9dbebc31ccfa4a4a22e6e7c4a00f90c0cc8901dfb2c"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-4-reference_control.log": {
+      "sha256": "37f761aa1e412ce6ce4b01e0390afb0c10d496c448e6abf0ebb6c6b7af4952f7",
+      "bytes": 113,
+      "original_sha256": "37f761aa1e412ce6ce4b01e0390afb0c10d496c448e6abf0ebb6c6b7af4952f7"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-5-candidate.log": {
+      "sha256": "f731851a5b6c53875a0300747940f4e368b3a9ebdb603e483ff160a9ffed3b28",
+      "bytes": 113,
+      "original_sha256": "f731851a5b6c53875a0300747940f4e368b3a9ebdb603e483ff160a9ffed3b28"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-5-reference.log": {
+      "sha256": "2b1779c52a5c35646ac2a6c8a8ca88ac7018f47365beb74bb6968b0b290a5d5d",
+      "bytes": 112,
+      "original_sha256": "2b1779c52a5c35646ac2a6c8a8ca88ac7018f47365beb74bb6968b0b290a5d5d"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-5-reference_control.log": {
+      "sha256": "009d39371b2f702cc0dede8794fa0e33c9c89efecfc7f0f312107a80c8fbdcf3",
+      "bytes": 113,
+      "original_sha256": "009d39371b2f702cc0dede8794fa0e33c9c89efecfc7f0f312107a80c8fbdcf3"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-6-candidate.log": {
+      "sha256": "9e1f69b9de0cd909bebc5e58ce1e8755b1a72abb776e8369344ed0575625501b",
+      "bytes": 113,
+      "original_sha256": "9e1f69b9de0cd909bebc5e58ce1e8755b1a72abb776e8369344ed0575625501b"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-6-reference.log": {
+      "sha256": "2347ac90446c0a2ad87d904f4222707b80b7c84f0fd173b7e30e23f386d7de86",
+      "bytes": 113,
+      "original_sha256": "2347ac90446c0a2ad87d904f4222707b80b7c84f0fd173b7e30e23f386d7de86"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-6-reference_control.log": {
+      "sha256": "35509240e0fae40f986d927908ad931bfb525c442b33d9cad2453ca6f75e37da",
+      "bytes": 113,
+      "original_sha256": "35509240e0fae40f986d927908ad931bfb525c442b33d9cad2453ca6f75e37da"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-7-candidate.log": {
+      "sha256": "a6ad46d01f86c8d642be610f088e02980abc968625f67b59305bea0194fe8348",
+      "bytes": 113,
+      "original_sha256": "a6ad46d01f86c8d642be610f088e02980abc968625f67b59305bea0194fe8348"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-7-reference.log": {
+      "sha256": "b30ab2720847238e79d86fd609f7414f74548efa43418acb8fb1809dc1adafa8",
+      "bytes": 113,
+      "original_sha256": "b30ab2720847238e79d86fd609f7414f74548efa43418acb8fb1809dc1adafa8"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-7-reference_control.log": {
+      "sha256": "ccffdd90c889e7e4a71c7e754b038bbf1a09edc018aa7ca3eedabf2bbff097a5",
+      "bytes": 113,
+      "original_sha256": "ccffdd90c889e7e4a71c7e754b038bbf1a09edc018aa7ca3eedabf2bbff097a5"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-8-candidate.log": {
+      "sha256": "c92f85371ce2b1e35d184bc60e0277bd9b30f432d2fb811e1b3ebce2618636d8",
+      "bytes": 113,
+      "original_sha256": "c92f85371ce2b1e35d184bc60e0277bd9b30f432d2fb811e1b3ebce2618636d8"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-8-reference.log": {
+      "sha256": "656c33048a10931349a5d6d5df52247c6ce5b6c02ac3aa9373226491bb79332d",
+      "bytes": 113,
+      "original_sha256": "656c33048a10931349a5d6d5df52247c6ce5b6c02ac3aa9373226491bb79332d"
+    },
+    "morph-integrated-benchmarks/metrics-trajectory-retarget-8-reference_control.log": {
+      "sha256": "8ddc90b5c93652d7ed37c986ebe6b724f8266e25818732d68e3ada475820423c",
+      "bytes": 113,
+      "original_sha256": "8ddc90b5c93652d7ed37c986ebe6b724f8266e25818732d68e3ada475820423c"
+    },
+    "morph-integrated-benchmarks/regression.json": {
+      "sha256": "6fbffe33d3234bf6d46399b30e5a34e9cf692143a53403cf816db29c21fcb389",
+      "bytes": 102039,
+      "original_sha256": "6fbffe33d3234bf6d46399b30e5a34e9cf692143a53403cf816db29c21fcb389"
+    },
+    "morph-integrated-benchmarks/warmup-navigation-engine-1-candidate.log": {
+      "sha256": "d95fc610584c1d7f2a4a35b9d168c4341aed22970368efc43ab234fed2a1fb9b",
+      "bytes": 330,
+      "original_sha256": "d95fc610584c1d7f2a4a35b9d168c4341aed22970368efc43ab234fed2a1fb9b"
+    },
+    "morph-integrated-benchmarks/warmup-navigation-engine-1-reference.log": {
+      "sha256": "51f566c9393374257e22b6dd5b63238692e2b0ce8783aa34c59405268311bec9",
+      "bytes": 332,
+      "original_sha256": "51f566c9393374257e22b6dd5b63238692e2b0ce8783aa34c59405268311bec9"
+    },
+    "morph-integrated-benchmarks/warmup-path-following-1-candidate.log": {
+      "sha256": "373b24e44c5154daebb4f92922ab8106e94beb70f1105dd710fd6121d9c6c2a9",
+      "bytes": 217,
+      "original_sha256": "373b24e44c5154daebb4f92922ab8106e94beb70f1105dd710fd6121d9c6c2a9"
+    },
+    "morph-integrated-benchmarks/warmup-path-following-1-reference.log": {
+      "sha256": "c4a8043121976a3ad83696740de3bff702c80472f70e295245e7e01ec72ba476",
+      "bytes": 217,
+      "original_sha256": "c4a8043121976a3ad83696740de3bff702c80472f70e295245e7e01ec72ba476"
+    },
+    "morph-integrated-benchmarks/warmup-trajectory-1-candidate.log": {
+      "sha256": "7e69b477e8efe95b64531c9e6b289a290a8a46d6cdb08ddc80045d85a4e6d77f",
+      "bytes": 197,
+      "original_sha256": "7e69b477e8efe95b64531c9e6b289a290a8a46d6cdb08ddc80045d85a4e6d77f"
+    },
+    "morph-integrated-benchmarks/warmup-trajectory-1-reference.log": {
+      "sha256": "2394d4bbb40a62ef663f6baa4d934ec895dbae6222b2cd4935daa5613ef10d67",
+      "bytes": 197,
+      "original_sha256": "2394d4bbb40a62ef663f6baa4d934ec895dbae6222b2cd4935daa5613ef10d67"
+    },
+    "morph-integrated-benchmarks/warmup-trajectory-retarget-1-candidate.log": {
+      "sha256": "80b712549d5ac3ae7201662a568231188ea38637812d73a65edbf3f7b1c2327c",
+      "bytes": 113,
+      "original_sha256": "80b712549d5ac3ae7201662a568231188ea38637812d73a65edbf3f7b1c2327c"
+    },
+    "morph-integrated-benchmarks/warmup-trajectory-retarget-1-reference.log": {
+      "sha256": "fef50a819f5cce361d6187829808e46f541817ffe388fb56e10f2f7ea7952f05",
+      "bytes": 113,
+      "original_sha256": "fef50a819f5cce361d6187829808e46f541817ffe388fb56e10f2f7ea7952f05"
+    },
+    "morph-lint/formation_transition.h.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "morph-lint/moving_assembly.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_continuous.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_continuous_geometry.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_deformation.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_deformation_batches.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_deformation_candidates.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_deformation_candidates.h.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_deformation_certification.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_deformation_corpus_tests.cpp.log": {
+      "sha256": "3505a5c394e22046137d037c4053eeaf3fd88d0a10ba110cabe9c21b11707428",
+      "bytes": 231,
+      "original_sha256": "3505a5c394e22046137d037c4053eeaf3fd88d0a10ba110cabe9c21b11707428"
+    },
+    "morph-lint/moving_deformation_direct.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_deformation_excursion.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_deformation_lanes.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_deformation_parameter.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_deformation_tests.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_formation_continuous.h.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_formation_deformation.h.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_formation_extent_tests.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_formation_metric.h.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_layout_envelope.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_layout_envelope.h.log": {
+      "sha256": "d6b338c384f9c2991e2d43114bebc3819edbae6dddbf32c5d8ef921550c42aec",
+      "bytes": 231,
+      "original_sha256": "d6b338c384f9c2991e2d43114bebc3819edbae6dddbf32c5d8ef921550c42aec"
+    },
+    "morph-lint/moving_metric_tests.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_progress_execution.h.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_restoration_tests.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/moving_terminal_restoration.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/navigation_moving_formation.cpp.log": {
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c",
+      "bytes": 231,
+      "original_sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    "morph-lint/summary.json": {
+      "sha256": "5fe18bf8bf531b72a1bb97fdc9a9a3d74ff38183d51b7f5b69152af95ace2b4d",
+      "bytes": 4792,
+      "original_sha256": "5fe18bf8bf531b72a1bb97fdc9a9a3d74ff38183d51b7f5b69152af95ace2b4d"
+    },
+    "morph-lint-fixes/moving_assembly.cpp.log": {
+      "sha256": "204c383f5213aaa86edfcf5484bb0926788c0734292b1aec223aeda17e1c386d",
+      "bytes": 11738,
+      "original_sha256": "204c383f5213aaa86edfcf5484bb0926788c0734292b1aec223aeda17e1c386d"
+    },
+    "morph-lint-fixes/moving_continuous.cpp.log": {
+      "sha256": "75919d456e98ef194b8b5cd3205bf74a611941c2d428da3a78cf8382b2e7d859",
+      "bytes": 3695,
+      "original_sha256": "75919d456e98ef194b8b5cd3205bf74a611941c2d428da3a78cf8382b2e7d859"
+    },
+    "morph-lint-fixes/moving_continuous_geometry.cpp.log": {
+      "sha256": "8586fa765634a893f6d412e1fd96229429e8dbaf61783647250c985bbe1c9cf3",
+      "bytes": 6732,
+      "original_sha256": "8586fa765634a893f6d412e1fd96229429e8dbaf61783647250c985bbe1c9cf3"
+    },
+    "morph-lint-fixes/moving_deformation.cpp.log": {
+      "sha256": "ddf68d7c05611489812b589d898cf6d75f3e19db3d4cb2c03c693d1250c99678",
+      "bytes": 11245,
+      "original_sha256": "ddf68d7c05611489812b589d898cf6d75f3e19db3d4cb2c03c693d1250c99678"
+    },
+    "morph-lint-fixes/moving_deformation_batches.cpp.log": {
+      "sha256": "e7fbd8047edc1eb89ac779648ce147bccdbe0fd11e86686ac11f9de650805f2b",
+      "bytes": 7053,
+      "original_sha256": "e7fbd8047edc1eb89ac779648ce147bccdbe0fd11e86686ac11f9de650805f2b"
+    },
+    "morph-lint-fixes/moving_deformation_candidates.cpp.log": {
+      "sha256": "b6443ab6e349d5b0b77276752fef2ad41fbcd3081dac1ca424d10f947a1efd71",
+      "bytes": 3154,
+      "original_sha256": "b6443ab6e349d5b0b77276752fef2ad41fbcd3081dac1ca424d10f947a1efd71"
+    },
+    "morph-lint-fixes/moving_deformation_candidates.h.log": {
+      "sha256": "5df18ffc7e69b3d9e91014bf84acd3607d0b7470f49eab177651e72ac95cef16",
+      "bytes": 8286,
+      "original_sha256": "5df18ffc7e69b3d9e91014bf84acd3607d0b7470f49eab177651e72ac95cef16"
+    },
+    "morph-lint-fixes/moving_deformation_certification.cpp.log": {
+      "sha256": "82a1a1ee8faad233949e920f1fea97dbecc59973a4cf532bd8ca6a263bbdef73",
+      "bytes": 10908,
+      "original_sha256": "82a1a1ee8faad233949e920f1fea97dbecc59973a4cf532bd8ca6a263bbdef73"
+    },
+    "morph-lint-fixes/moving_deformation_corpus_tests.cpp.log": {
+      "sha256": "a81719d01ebaaec0f0b2514a16e38926f152463f1bcde3052e9102c9082bfc92",
+      "bytes": 10478,
+      "original_sha256": "a81719d01ebaaec0f0b2514a16e38926f152463f1bcde3052e9102c9082bfc92"
+    },
+    "morph-lint-fixes/moving_deformation_direct.cpp.log": {
+      "sha256": "48cb545cca114ec9fdcd5b62066632aa1b6cd7d7017b5a50f3422a5fc8a56718",
+      "bytes": 3883,
+      "original_sha256": "48cb545cca114ec9fdcd5b62066632aa1b6cd7d7017b5a50f3422a5fc8a56718"
+    },
+    "morph-lint-fixes/moving_deformation_excursion.cpp.log": {
+      "sha256": "851130f5003c99f2ea30a1c2276027060f66f918cbf8f53219b5409183ea9751",
+      "bytes": 3907,
+      "original_sha256": "851130f5003c99f2ea30a1c2276027060f66f918cbf8f53219b5409183ea9751"
+    },
+    "morph-lint-fixes/moving_deformation_lanes.cpp.log": {
+      "sha256": "7612377b85c5b9ef2d6fe30c88b0b77e36a805e63c2faa97f5020495deebcd91",
+      "bytes": 4618,
+      "original_sha256": "7612377b85c5b9ef2d6fe30c88b0b77e36a805e63c2faa97f5020495deebcd91"
+    },
+    "morph-lint-fixes/moving_deformation_parameter.cpp.log": {
+      "sha256": "a7ebc129e4515ebe2dbaae55daa0024bf20b78634e8354c10c4f469877481d5e",
+      "bytes": 11001,
+      "original_sha256": "a7ebc129e4515ebe2dbaae55daa0024bf20b78634e8354c10c4f469877481d5e"
+    },
+    "morph-lint-fixes/moving_deformation_tests.cpp.log": {
+      "sha256": "cec7a5a57ab71964387af1e07b0d94fa3e2f9e124f97c362b9179bc9d8809b8a",
+      "bytes": 21107,
+      "original_sha256": "cec7a5a57ab71964387af1e07b0d94fa3e2f9e124f97c362b9179bc9d8809b8a"
+    },
+    "morph-lint-fixes/moving_formation_continuous.h.log": {
+      "sha256": "309bd8fd10b9f859a72db0012862be3c3d9fd1628a30dfc908cf64eb4fb71978",
+      "bytes": 6136,
+      "original_sha256": "309bd8fd10b9f859a72db0012862be3c3d9fd1628a30dfc908cf64eb4fb71978"
+    },
+    "morph-lint-fixes/moving_formation_deformation.h.log": {
+      "sha256": "99da77c8c5c97bae31e2c548c075501931ca2f16d1e0c658376a271db0b6a21b",
+      "bytes": 5751,
+      "original_sha256": "99da77c8c5c97bae31e2c548c075501931ca2f16d1e0c658376a271db0b6a21b"
+    },
+    "morph-lint-fixes/moving_formation_metric.h.log": {
+      "sha256": "2741f2a564b1777b947769643084cb3dafc5324783e322fb1e95b734edb5cf13",
+      "bytes": 4302,
+      "original_sha256": "2741f2a564b1777b947769643084cb3dafc5324783e322fb1e95b734edb5cf13"
+    },
+    "morph-lint-fixes/moving_layout_envelope.cpp.log": {
+      "sha256": "506096e1e3c4637095e7243bef607d52a25ff1702776ceb37f795db6dea42b49",
+      "bytes": 3305,
+      "original_sha256": "506096e1e3c4637095e7243bef607d52a25ff1702776ceb37f795db6dea42b49"
+    },
+    "morph-lint-fixes/moving_layout_envelope.h.log": {
+      "sha256": "b1bf45bedab6618221f67bc7ece27e40f8c587ffa8bbeeeac564b9b9e4d02a6c",
+      "bytes": 1024,
+      "original_sha256": "b1bf45bedab6618221f67bc7ece27e40f8c587ffa8bbeeeac564b9b9e4d02a6c"
+    },
+    "morph-lint-fixes/moving_metric_tests.cpp.log": {
+      "sha256": "9bd471a6796b3905673b6c7d32814b17d58499a4425beda69e3e7d14c4757f8d",
+      "bytes": 10042,
+      "original_sha256": "9bd471a6796b3905673b6c7d32814b17d58499a4425beda69e3e7d14c4757f8d"
+    },
+    "morph-lint-fixes/moving_progress_execution.h.log": {
+      "sha256": "ce7cfdc7004226bae2fc8da765040fbad2d432c04a06828f4a2953313eb50ea7",
+      "bytes": 9042,
+      "original_sha256": "ce7cfdc7004226bae2fc8da765040fbad2d432c04a06828f4a2953313eb50ea7"
+    },
+    "morph-lint-fixes/moving_restoration_tests.cpp.log": {
+      "sha256": "c20c9398c62344bc818eb5334032f299e40c64bbb774c674d5cdef03129e328e",
+      "bytes": 23637,
+      "original_sha256": "c20c9398c62344bc818eb5334032f299e40c64bbb774c674d5cdef03129e328e"
+    },
+    "morph-lint-fixes/moving_terminal_restoration.cpp.log": {
+      "sha256": "b3a3b1ec91b5cb44a4bade4de9ac003a14266f5c089cd2fe86356bedd6b46502",
+      "bytes": 12373,
+      "original_sha256": "b3a3b1ec91b5cb44a4bade4de9ac003a14266f5c089cd2fe86356bedd6b46502"
+    },
+    "morph-lint-fixes/navigation_moving_formation.cpp.log": {
+      "sha256": "4e62068f9c5e3b03939278e8612acf60ef6ecef7a73719a6d9f7b5b0902ccefc",
+      "bytes": 679,
+      "original_sha256": "4e62068f9c5e3b03939278e8612acf60ef6ecef7a73719a6d9f7b5b0902ccefc"
+    },
+    "morph-policy.json": {
+      "sha256": "949db364cbc9eb7db7a3f2a1cb148810ebb860abfe9552ae7c057338fa1ed48c",
+      "bytes": 7336,
+      "original_sha256": "949db364cbc9eb7db7a3f2a1cb148810ebb860abfe9552ae7c057338fa1ed48c"
+    },
+    "morph-development-tests.log": {
+      "sha256": "006bfb11fb4021914f2637bdfaaa6f20fb7571843781b30e390da95dc778689e",
+      "bytes": 101,
+      "original_sha256": "006bfb11fb4021914f2637bdfaaa6f20fb7571843781b30e390da95dc778689e"
+    }
+  }
+}

@@ -21,6 +21,13 @@ compatibilité des headers publics ; aucun package universel `helpers`.
 
 ## Règle permanente d'architecture — 29 septembre 2026
 
+Les déformations de formation séparent propositions géométriques (`DeformationBuilder`),
+certification commune, paramétrage et politiques de temps (`ProgressTiming`).
+La table de candidats est immuable ; aucun candidat ne publie de mouvement.
+La restauration optionnelle est une transaction sur un résultat encore privé ;
+son rollback conserve les quotas consommés. Les endpoints, identités et corps
+ne sont jamais ajustés pour transformer un refus en succès.
+
 Le [mandat de revue](CODE_REVIEW.md) s'applique à tout développement et prime
 sur les conseils historiques contradictoires : contrats d'interface obligatoires
 pour les implémentations, composition explicite, SRP, souspackages cohérents,

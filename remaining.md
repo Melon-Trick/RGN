@@ -3,14 +3,13 @@
 Reprise **29 septembre** : [tickets.md](tickets.md) décrit les checkpoints du lot
 courant et [la revue d'architecture](docs/architecture_review_findings.md) les
 extractions et corrections transversales. Les patrouilles, vols et foules passent
-maintenant les replays ciblés. Restent la latence des prévisions, les déformations
-de formations et la couverture des grandes foules avant clôture PLAN-001.
+maintenant les replays ciblés. Les déformations étroites à 8/16 membres sont
+intégrées. Restent la latence des prévisions et la couverture des grandes foules
+avant clôture PLAN-001.
 Les huit grands catalogues CBS et le checkpoint final 51/51 passent ;
 [portées et refus conservés](test/benchmarks/reports/integrated-planning-20260929/README.md).
-Les paragraphes historiques ci-dessous conservent la date et le périmètre de leurs
-preuves ; ils ne constituent pas le résultat de la version en cours de validation.
 
-État au **25 septembre 2026**. L’unification recensée est livrée ; le lot lissage
+État au **29 septembre 2026**. L’unification recensée est livrée ; le lot lissage
 et ses validations sont détaillés dans les [preuves](test/benchmarks/reports/smoothing-algorithms-20260922/README.md).
 Ce fichier ne conserve que les actions ouvertes ; les critères récurrents de
 validation ne constituent pas des fonctionnalités absentes. Les **11 tickets actifs**
@@ -28,7 +27,9 @@ les LOD, le scheduler, les actions et plusieurs admissions mémoire existent dé
 Cela ne clôt pas leur intégration ni leur validation complète. Le lot de reprise
 temporelle passe 203/203 contrats Windows, 131/131 minimal et Java. Prévision,
 exécution, recalage, freinage et départs différés cinématiques sont raccordés à
-Engine/Studio ; replan géométrique atomique Engine livré en ABI 1.84 et reprise Studio depuis les observations. Modèles réservés Engine/Studio raccordés en ABI 1.94 ; prévision et exécution des actions restent ouvertes.
+Engine/Studio ; replan géométrique atomique Engine livré en ABI 1.84 et reprise Studio depuis les observations.
+Modèles et actions réservés Engine/Studio sont raccordés ; leurs limites actuelles
+figurent dans PLAN-001 et [le lot physique](test/benchmarks/reports/physical-actions-20260929/README.md).
 Les refus temporels antérieurs restent sous REG-002 ; ce lot ne les efface pas.
 [Périmètre et preuves](test/benchmarks/reports/temporal-recovery-20260924/README.md).
 
@@ -214,23 +215,6 @@ validité. Comparer avant/après sur la même machine et la même configuration 
 publier les gains seulement s'ils sont mesurés, sans masquer une régression ni
 assouplir une baseline pour faire passer le nouveau code.
 
-### Tests visuels supplémentaires — 9 septembre 2026
-
-Pour les prochains lots géométriques, compléter les régressions par des captures
-visuelles lorsque le scénario s'y prête, avec légendes brèves et métriques natives.
-Validation : 76/76 tests natifs hors corpus, clang-tidy et rendu des archives gzip
-verts (`build/obstacle-visual-{native,tidy-final}.log`).
-
-### Automatisation des preuves visuelles — 9 septembre 2026
-
-Contrôles d'échec : processus natif refusé, dépendances de rendu absentes, route
-incohérente sous Python optimisé et configurations sans dépendances/Ground.
-Les cinq contrôles passent, sans sorties périmées ni suppression de fichier tiers
-(`build/visual-automation-failures.log`). Rendu gzip relancé ; format de 503 fichiers,
-scan de 790 sources de production et syntaxe YAML vérifiés.
-Suite complète : 80/80 tests natifs en 418,40 s, dont les trois essais du corpus
-Recast externe et la génération CTest en 7,75 s (`build/visual-automation-native.log`).
-
 ## Éditeur de bureau — EDIT-001
 
 Preuves et commandes : [Navigation Studio](tools/editor/README.md),
@@ -255,7 +239,7 @@ validation natives, C ABI, Java (configuration chaînée), éditeur/headless et 
 - [ ] Étendre les actions réservées aux combinaisons de capacités et échecs hôtes encore non couvertes ; conserver la physique de contact selon le modèle fourni. Interruption personnalisée, reprise, approches obliques du véhicule et arbitrage avec actions sont livrés C++/C/Java et Studio ; supprimer ces anciennes absences ne clôt pas la couverture universelle. [Preuves](test/benchmarks/reports/physical-actions-20260929/README.md).
 - [ ] Compléter les mesures physiques de foule et les volumes dépassant la capture fine 64³ validée. La capture 8³/32³/64³ est mesurée avant/après édition avec topologie inchangée, budgets et libération contrôlés (gain médian 19–26 %) ; [preuves](test/benchmarks/reports/fine-volume-capture-20260929/README.md). Les lots de 1 à 256 requêtes sont comparés sur les deux corpus Recast (10 784 demandes, mêmes succès/refus que la recherche ordinaire) ; les topologies sont désormais partagées, avec une copie O(V) : 0,341 Mo au lieu de 17,20 Mo sur Dungeon Volume. Le budget partagé des publications et états de solveur est raccordé C++/C/Java et Studio (ABI 1.113, [preuves](test/benchmarks/reports/retained-routing-budget-20260928/README.md)). [Mesures](test/benchmarks/reports/retained-load-20260928/README.md). La réparation entre reconstructions Studio est raccordée par copies indépendantes (ABI 1.112). Volume/Ground sont raccordés à LPA*/D* Lite, Engine et Studio ; Surface est raccordé à Engine selon son contrat de point avec captures immuables, corps/politiques et chaînes C++/C/Java (ABI 1.111). La première capture reste une énumération bornée de tous les voxels adressables ; les grands volumes fins et les postes mémoire hors buffers retenus restent ouverts (PUB-001). [Preuves](test/benchmarks/reports/fine-volume-routing-20260928/README.md).
 - [ ] Étendre les mesures physiques des flow fields aux grandes foules et différer les prévisions froides pendant la simulation. Capture/calcul/admission C++/C/Java et préparation initiale Studio sont livrés en ABI 1.119 ; les calculs ultérieurs restent synchrones. Garder la priorité réactive, l’admission exacte et une seule publication du temps simulé. Le parcours quadratique sans participants physiques est corrigé (gain 8,84 %) ; diagnostiquer le coût résiduel face à la référence historique (71,230 / 61,463 ms). [Contrat](docs/physical_avoidance.md), [preuves](test/benchmarks/reports/avoidance-preparation-20260929/README.md).
-- [ ] Terminer les déformations de formation pendant le mouvement, en conservant les identités, corps et limites physiques ; couvrir les passages Volume étroits et les tiers sans agrandir silencieusement le passage. Les virages continus et groupes de 8/16 sur couloirs compatibles passent dans Engine/Studio ; un tiers réel est certifié avec départ réservé explicite. [Preuves](test/benchmarks/reports/moving-formation-capacity-20260929/README.md).
+- [ ] Étendre les déformations aux groupes dépassant 16 membres, aux combinaisons avec tiers mobiles et aux capacités physiques mixtes ; mesurer et réduire les ralentissements de réorganisation. Les huit passages étroits Ground/Volume aller-retour, identités et corps inchangés, avec restauration physique de la grille, passent dans Studio ; stratégies, certification et calage temporel sont séparés. [Preuves](test/benchmarks/reports/moving-deformation-20260929/README.md). Les passages compatibles et tiers réservés historiques passent aussi, sans prouver toutes leurs combinaisons.
 - [ ] Étendre CBS physique aux grands groupes et capacités mixtes au-delà du corpus validé, avec mesure de mémoire et coût. Les alternatives géométriques, domaines relatifs et quotas communs sont livrés ; les huit catalogues Recast à 2/4/8/16 membres passent, y compris les anciennes limites Undulating, dans les deux sens avant/après édition. Les oracles exhaustifs portent sur les catalogues finis fournis, pas sur tous les chemins possibles. [Preuves](test/benchmarks/reports/physical-cbs-relative-domains-20260929/README.md).
 - [ ] Définir puis livrer la découpe géométrique dynamique des arêtes/polygones : topologie, rayons, générations et réversibilité ; distinguer carving, raccourcis et marge de confort.
 - [ ] Étendre et valider le backend GPU sur des charges justifiant les transferts et sur les plateformes visées. Le backend Vulkan de calcul de champs en lots est livré avec parité CPU, limites et refus explicites C++/C/Java/Studio ; Adreno ARM64 testé, sans gain actuel. Construction de terrain et réparation incrémentale restent CPU ; ne pas présenter ce backend comme leur accélération. [Mesures](test/benchmarks/reports/gpu-compute-20260928/README.md).
@@ -269,48 +253,3 @@ implémentation vérifiée ne satisfait aucune de ces cases.
 
 - [ ] Si ce mode est exposé dans Studio, raccorder contrôle, persistance, rapport
   et headless au même contrat ; aucune case GUI n’est livrée par le lot SDK.
-
-
-Routage retenu Engine (ABI 1.103) : contextes LPA*/D* Lite/champ complet
-raccordés aux segments fins des providers, aux capacités et aux replans des agents,
-avec chaînes C++/Java et ABI C. Le partage conserve les actions et les révisions.
-Restent le corps Surface et les mesures multi-agents,
-puis formations/CBS physiques et GPU. Aucun point clos.
-[Contrat](docs/incremental_routes.md), [preuves](test/benchmarks/reports/domain-routing-20260925/README.md).
-
-Prévision composée (ABI 1.104) : le natif déroule maintenant la route complète
-sur une lecture isolée, avec modèle pur des actions C++/C/Java et configuration
-chaînée. Rejeu réservé exact, captures en action et après acquittement validés ;
-la reprise/reconstruction automatique des groupes Engine, le freinage des actions,
-les graphes fins incrémentaux, Studio, formations/CBS physiques et GPU restent
-ouverts. [Preuves](test/benchmarks/reports/playback-schedule-20260925/README.md).
-
-
-Reprise collective avec actions (ABI 1.105) : les observations Engine portent
-un prédicteur pur par agent, exposé C++/C/Java. Le groupe mixte est prédit puis
-publié atomiquement ; une action en cours garde son horloge et ne peut pas être
-retardée artificiellement. Refus du second agent, exception et quotas conservent
-les routes et réservations du groupe. Six contrats natifs, le corpus Recast,
-le profil minimal et les bindings/publication passent. Replan géométrique,
-freinage en action, reprise d'un exécuteur déjà échoué et composition avec un
-modèle dynamique restent ouverts ; puis adaptateurs fins incrémentaux,
-formations/CBS physiques et GPU. [Preuves](test/benchmarks/reports/action-group-recovery-20260925/README.md).
-
-
-Recalcul composé Engine (ABI 1.106) : `replanReservations` et
-`navigateReservations` utilisent les prédicteurs des observations pour préparer
-les routes complètes avant publication atomique. Buts/requêtes/réservations restent
-intacts si un membre refuse. Les actions engagées ne sont jamais remplacées en
-vol. Campagne Windows complète : 228/228, Python, Java et publication réussis en
-8 min 03 s (83 s de compilation) ; deux contrats du profil minimal réussis.
-Reconstruction Studio avec actions, freinage en action, modèles composés,
-arbitrage composite et les autres intégrations PLAN-001 restent ouverts.
-[Preuves](test/benchmarks/reports/action-group-replan-20260925/README.md).
-
-Ground : captures fines validées sur le corpus Recast, chemins/actions matérialisés
-par le noyau commun, champs partagés Engine/Studio et bindings existants.
-[Preuves et limites](test/benchmarks/reports/fine-ground-routing-20260928/README.md). Aucune case globale fermée.
-
-Surface : graphe fin et champ Engine C++/C/Java disponibles ; les rayons positifs
-et la locomotion Studio Surface restent distincts et ouverts (SURF-001).
-[Preuves](test/benchmarks/reports/fine-surface-routing-20260928/README.md).

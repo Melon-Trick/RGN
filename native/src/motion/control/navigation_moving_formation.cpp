@@ -2,15 +2,16 @@
 #include <beyond_the_stars/motion/control/formation_motion_validation.h>
 #include <beyond_the_stars/motion/control/motion_schedule_rollout.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/moving_formation_extent.h>
 #include <beyond_the_stars/motion/control/moving_formation_failure.h>
 #include <beyond_the_stars/motion/control/moving_formation_modes.h>
 #include <beyond_the_stars/motion/control/moving_formation_work.h>
+#include <beyond_the_stars/motion/control/moving_layout_envelope.h>
 #include <beyond_the_stars/motion/control/navigation_moving_formation.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
+#include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -158,6 +159,8 @@ NavigationMotionSchedule Work::progress(float length,
     path.points.push_back({{length, 0, 0}});
     auto plan = MotionPlan::buildConstrained(
         std::move(path), std::make_shared<ProgressSupport>(length), 0, tracking.motionPlan);
+    const auto controllerDomains = scratch(driver.domains.values().size(), sizeof(NavDomain));
+    const auto controllerActions = scratch(driver.actions.values().size(), sizeof(NavAction));
     MovementController controller(driver, tracking);
     if (!controller.setMotionPlan(std::move(plan)))
         fail(PathStatus::noPath, Reason::dynamics);
@@ -199,8 +202,8 @@ void Work::leg(std::span<const Vec3> targets) {
         return;
     ++result.legs;
 
-    NavigationAgentProfile driver;
-    driver.domains = {navigation_domains::volume};
+    const auto driverDomains = scratch(1, sizeof(NavDomain));
+    NavigationAgentProfile driver{.domains = {navigation_domains::volume}, .actions = {}};
     driver.radius = 0;
     driver.maximumSpeed = driver.maximumAcceleration = driver.maximumDeceleration =
         driver.maximumJerk = std::numeric_limits<float>::max();
@@ -311,10 +314,7 @@ buildMovingFormation(std::span<const NavigationMovingFormationAgent> agents,
             const auto measured = work.width(guide[frame], radius);
             result.frames.push_back({guide[frame], measured, measured});
         }
-        const double spacing =
-            std::max(double(settings.formation.spacing),
-                     2 * double(radius) + double(settings.formation.clearanceMargin));
-        const double tail = spacing * double(agents.size() - 1);
+        const auto envelope = moving_formation_detail::layoutEnvelope(work, radius);
         auto targets = work.storage<SharedBudgetVector<Vec3>>();
         targets.reserve(guide.size());
         for (std::size_t frame = 0; frame < guide.size(); ++frame)
@@ -329,20 +329,23 @@ buildMovingFormation(std::span<const NavigationMovingFormationAgent> agents,
             const double incoming = frame ? distances[frame] - distances[frame - 1] : 0;
             // The slot frame can face against travel; its nominal tail then leads the guide.
             const auto projectedLead = [&](Vec3 travel) {
-                return moving_formation_detail::leadingExtent(
-                    settings.formation.shape, guide[frame], travel, tail);
+                return envelope.extent(guide[frame], travel);
             };
-            double leading{};
-            if (frame)
-                leading = projectedLead(guide[frame].translation - guide[frame - 1].translation);
-            if (frame + 1 < guide.size())
-                leading = std::max(
-                    leading,
-                    projectedLead(guide[frame + 1].translation - guide[frame].translation));
+            double leading{}, trailing{};
+            if (frame) {
+                const auto travel = guide[frame].translation - guide[frame - 1].translation;
+                leading = projectedLead(travel);
+                trailing = projectedLead(travel * -1.F);
+            }
+            if (frame + 1 < guide.size()) {
+                const auto travel = guide[frame + 1].translation - guide[frame].translation;
+                leading = std::max(leading, projectedLead(travel));
+                trailing = std::max(trailing, projectedLead(travel * -1.F));
+            }
             for (std::size_t other = 0; other < guide.size(); ++other) {
                 work.check();
                 const double delta = distances[other] - distances[frame];
-                if (delta >= -tail - incoming
+                if (delta >= -trailing - incoming
                     && delta <= double(settings.lookAheadDistance) + leading)
                     width = std::min(width, result.frames[other].measuredWidth);
             }

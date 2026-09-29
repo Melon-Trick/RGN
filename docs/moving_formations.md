@@ -31,6 +31,23 @@ un maximum global. `rigid` garde la disposition configuree et refuse un passage
 insuffisant. `adaptive` reutilise le generateur de dispositions, contracte avant
 une restriction et attend que la queue de la colonne soit degagee pour elargir.
 Les transitions et les rayons de chaque membre restent soumis aux balayages.
+L'anticipation utilise l'enveloppe des dispositions effectivement générées, dans
+les deux sens de déplacement, au lieu d'estimer toute formation par une colonne.
+
+À orientation constante, les transitions proposent des déplacements directs,
+par axes, par lots ou par voies longitudinales. Une table immuable sélectionne
+ces stratégies derrière `DeformationBuilder`. La certification commune vérifie
+les identités, les extrémités exactes, la séparation et le support ; les candidats
+ne publient rien. Les changements d'orientation conservent l'interpolation rigide
+et la certification physique finale. Un refus n'élargit ni le passage ni le corps.
+
+Les sousphases utilisent une interpolation C2 et une longueur cumulée fondée sur
+le déplacement maximal des membres. `ProgressTiming` sépare la géométrie de son
+calage temporel. Le contrôle commun retarde localement la progression après un
+refus dynamique, sous les quotas existants. L'assemblage initial et la restauration
+finale peuvent demander des mouvements successifs ; cela n'implique pas une vitesse
+constante ni un temps optimal. Ces mécanismes sont privés : les modes et chaînes
+de configuration publics C++/C/Java restent identiques.
 
 `continuous`, mode par defaut, construit le centre avec `NavigationTrajectory` et
 ses algorithmes de lissage existants. Le repere suit une rotation rigide ; les
@@ -122,7 +139,11 @@ Il permet à une implémentation adaptative de distinguer une arrivée contract�
 certifiée d'une tentative optionnelle de rétablissement de la disposition finale.
 L'absence de tentative vaut `false / success / none` ; il faut lire `attempted`
 avant d'interpréter ces statuts. Le résultat principal conserve son propre statut.
-La présence de ce transport ne certifie pas à elle seule une restauration physique.
+La restauration physique utilise le même assemblage certifié que le départ. Un
+refus ordinaire de terrain, séparation ou dynamique conserve l'arrivée contractée
+et son diagnostic secondaire. Annulation, terrain périmé ou quota dépassé refusent
+le programme entier. Le rollback ne restitue jamais les vérifications ou pas déjà
+consommés et ne publie aucune réservation partielle.
 
 Les actions discontinues, modeles pilotes et profils imposant leur direction de
 face ne sont pas executes par cette famille. Les places ne sont pas projetees
@@ -151,5 +172,10 @@ groupes et tiers ont depuis une couverture supplémentaire : huit replays de
 8/16 membres sur un passage compatible et deux croisements avec un tiers mobile
 réservé passent. Les [mesures et traces](../test/benchmarks/reports/moving-formation-capacity-20260929/README.md)
 conservent les corps, les limites individuelles et les échecs de déformation.
-La déformation de plusieurs colonnes pendant le mouvement, les passages Volume
-plus étroits et les coûts de préparation restent à traiter avant clôture.
+Le test `editor-moving-deformation-corpus` couvre désormais huit passages réels
+de 1,60 m à 8/16 membres, Ground/Volume, aller/retour, avec la grille finale
+restaurée. La capture Volume fine est de 0,15 m ; le refus à 0,30 m reste explicite.
+Les [preuves de déformation](../test/benchmarks/reports/moving-deformation-20260929/README.md)
+conservent les refus antérieurs, les traces natives et les limites. Les grandes
+foules, les combinaisons simultanées avec tiers et les coûts de préparation restent
+à élargir avant clôture de PLAN-001.

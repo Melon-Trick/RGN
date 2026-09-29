@@ -1,100 +1,96 @@
+#include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/moving_formation_continuous.h>
+#include <beyond_the_stars/motion/control/moving_formation_deformation.h>
+#include <beyond_the_stars/motion/control/moving_formation_metric.h>
 #include <beyond_the_stars/motion/control/moving_formation_work.h>
+#include <beyond_the_stars/motion/control/moving_progress_execution.h>
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <limits>
 #include <optional>
 #include <span>
 #include <utility>
 
-#include "beyond_the_stars/motion/agent/agent_profile.h"
-#include "beyond_the_stars/motion/trajectory/navigation_trajectory.h"
-#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
-#include "beyond_the_stars/navigation/foundation/navigation_transform.h"
-#include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
-
 namespace beyond_the_stars::moving_formation_detail {
 namespace {
-// C2 endpoint blend for frame/shape transitions. This is a state interpolation, not a curve
-// fitting alternative: all centre geometry is evaluated by NavigationTrajectory.
-float transition(float phase) noexcept {
-    return phase * phase * phase * (10.F + phase * (-15.F + 6.F * phase));
-}
-NavigationTransform
-orientation(const NavigationTransform& from, const NavigationTransform& to, float phase) noexcept {
-    if (phase == 0)
-        return from;
-    if (phase == 1)
-        return to;
-    const auto a = from.forward.normalized(), b = to.forward.normalized();
-    const auto c = from.right(), d = to.right();
-    const auto e = from.up.normalized(), f = to.up.normalized();
-    auto axis = cross(a, b) + cross(c, d) + cross(e, f);
-    const float sine = .5F * axis.length();
-    const float cosine = std::clamp(.5F * (dot(a, b) + dot(c, d) + dot(e, f) - 1.F), -1.F, 1.F);
-    const float angle = std::atan2(sine, cosine);
-    if (sine == 0 && cosine < 0) {
-        // A half-turn has a zero skew part. At least one basis sum projects onto its axis.
-        axis = a + b;
-        if ((c + d).lengthSquared() > axis.lengthSquared())
-            axis = c + d;
-        if ((e + f).lengthSquared() > axis.lengthSquared())
-            axis = e + f;
+class ContinuousTiming {
+    Work& work_;
+    const ContinuousGeometry& geometry_;
+    SharedBudgetVector<double> densities_;
+    std::optional<LocalMetric> metric_;
+    float cached_ = -1, geometricPhase_{};
+
+public:
+    ContinuousTiming(Work& work,
+                     const ContinuousGeometry& geometry,
+                     SharedBudgetVector<double> densities)
+        : work_(work), geometry_(geometry), densities_(std::move(densities)) {}
+    float begin(const NavigationAgentProfile&) {
+        metric_.emplace(work_, densities_);
+        cached_ = -1;
+        geometricPhase_ = 0;
+        return metric_->length(geometry_.length());
     }
-    return from.integrated({}, axis.normalized(0) * angle, phase);
-}
-std::pair<std::size_t, float> spanAt(std::size_t count, float phase) noexcept {
-    const float parameter = phase * static_cast<float>(count);
-    const auto span = std::min(static_cast<std::size_t>(parameter), count - 1);
-    return {span, parameter - static_cast<float>(span)};
+    std::optional<Vec3> position(std::size_t member, float phase) {
+        if (phase != cached_) {
+            cached_ = phase;
+            geometricPhase_ = metric_->phase(phase);
+        }
+        return geometry_.position(member, geometricPhase_);
+    }
+    void refine(NavigationAgentProfile&) {
+        metric_.reset(); // End immutable borrowing before changing density.
+        const auto span = std::min(
+            static_cast<std::size_t>(geometricPhase_ * static_cast<float>(densities_.size() - 1)),
+            densities_.size() - 2);
+        densities_[span] /= double(work_.settings.retimingScale);
+        densities_[span + 1] /= double(work_.settings.retimingScale);
+    }
+    const LocalMetric& metric() const {
+        return *metric_;
+    }
+};
+void publishFrameTimes(Work& work,
+                       const ContinuousGeometry& geometry,
+                       const LocalMetric& metric,
+                       std::span<const NavigationTimedPoint> forecast) {
+    const float end = forecast.back().position.x;
+    std::size_t point = 1;
+    for (std::size_t frame = 1; frame < work.result.frames.size(); ++frame) {
+        work.check();
+        const float phase = metric.frameParameter(frame);
+        auto& output = work.result.frames[frame];
+        output.frame = *geometry.frame(static_cast<float>(frame)
+                                       / static_cast<float>(work.result.frames.size() - 1));
+        output.seconds = forecast.back().seconds;
+        for (; point < forecast.size(); ++point) {
+            work.check();
+            const float a = forecast[point - 1].position.x / end,
+                        b = forecast[point].position.x / end;
+            if (b >= phase && b > a) {
+                output.seconds = std::lerp(forecast[point - 1].seconds,
+                                           forecast[point].seconds,
+                                           static_cast<double>((phase - a) / (b - a)));
+                break;
+            }
+        }
+    }
 }
 } // namespace
-ContinuousGeometry::ContinuousGeometry(std::span<const NavigationTransform> guide,
-                                       std::span<const Targets> targets,
-                                       NavigationTrajectory centre) noexcept
-    : guide_(guide), targets_(targets), centre_(std::move(centre)) {}
-bool ContinuousGeometry::valid() const noexcept {
-    return guide_.size() >= 2 && targets_.size() == guide_.size() && centre_.valid()
-           && centre_.segmentCount() + 1 == guide_.size();
-}
-float ContinuousGeometry::length() const noexcept {
-    return centre_.length();
-}
-std::optional<NavigationTransform> ContinuousGeometry::frame(float phase) const noexcept {
-    if (!valid() || !std::isfinite(phase) || phase < 0 || phase > 1)
-        return std::nullopt;
-    const auto [span, local] = spanAt(guide_.size() - 1, phase);
-    const auto centre = centre_.sampleSpan(span, local);
-    if (!centre)
-        return std::nullopt;
-    auto result = orientation(guide_[span], guide_[span + 1], transition(local));
-    result.translation = centre->position;
-    return result.valid() ? std::optional{result} : std::nullopt;
-}
-std::optional<Vec3> ContinuousGeometry::position(std::size_t member, float phase) const noexcept {
-    const auto transform = frame(phase);
-    if (!transform)
-        return std::nullopt;
-    const auto [span, local] = spanAt(guide_.size() - 1, phase);
-    if (member >= targets_[span].size() || member >= targets_[span + 1].size())
-        return std::nullopt;
-    const auto from = guide_[span].inverseTransformPoint(targets_[span][member]);
-    const auto to = guide_[span + 1].inverseTransformPoint(targets_[span + 1][member]);
-    const auto result = transform->transformPoint(from + (to - from) * transition(local));
-    return result.finite() ? std::optional{result} : std::nullopt;
-}
 void executeContinuous(Work& work,
                        std::span<const NavigationTransform> guide,
                        std::span<const SharedBudgetVector<Vec3>> targets) {
     auto& result = work.result;
     const auto& settings = work.settings;
-    const auto agents = work.agents;
 
-    work.leg(targets.front());
+    executeAssembly(work, guide.front(), targets.front());
     result.frames.front().seconds = result.tracks.front().points.back().seconds;
     if (guide.size() < 2)
         return;
@@ -130,58 +126,29 @@ void executeContinuous(Work& work,
                       ? PathStatus::budgetExceeded
                       : PathStatus::noPath,
                   Reason::terrain);
+    auto deformations = prepareDeformations(work, guide, targets, &*built.trajectory);
     moving_formation_detail::ContinuousGeometry geometry(
-        guide, targets, std::move(*built.trajectory));
+        guide, targets, std::move(*built.trajectory), deformations);
     if (!geometry.valid())
         work.fail(PathStatus::invalidRequest, Reason::unsupportedCapability);
-    NavigationAgentProfile driver;
-    driver.domains = {navigation_domains::volume};
-    driver.radius = 0;
-    driver.maximumSpeed = driver.maximumAcceleration = driver.maximumDeceleration =
-        driver.maximumJerk = std::numeric_limits<float>::max();
-    for (const auto& agent : agents) {
-        driver.maximumSpeed = std::min(driver.maximumSpeed, .9F * agent.profile.maximumSpeed);
-        driver.maximumAcceleration =
-            std::min(driver.maximumAcceleration, .9F * agent.profile.maximumAcceleration);
-        driver.maximumDeceleration =
-            std::min(driver.maximumDeceleration, .9F * agent.profile.maximumDeceleration);
-        driver.maximumJerk = std::min(driver.maximumJerk, .9F * agent.profile.maximumJerk);
-    }
-    for (std::size_t attempt = 0; attempt < settings.maximumRetimingPasses; ++attempt) {
+    auto densities = work.storage<double>(guide.size());
+    std::fill(densities.begin(), densities.end(), 1.);
+    const double unit = double(geometry.length()) / double(guide.size() - 1);
+    if (!std::isfinite(unit) || unit <= 0)
+        work.fail(PathStatus::noPath, Reason::dynamics);
+    for (std::size_t span = 0; span < deformations.size(); ++span) {
         work.check();
-        auto forecast = work.storage<NavigationTimedPoint>();
-        const auto prediction = work.progress(geometry.length(), driver, forecast);
-        const float end = prediction.terminal.position.x;
-        if (end <= 0 || forecast.size() < 2)
+        if (deformations[span].progress.empty())
+            continue;
+        const double density = 1 + 1.875 * deformations[span].progress.back() / unit;
+        if (!std::isfinite(density))
             work.fail(PathStatus::noPath, Reason::dynamics);
-        if (work.append(forecast, end, [&](std::size_t member, float phase) {
-                return geometry.position(member, phase);
-            })) {
-            ++result.legs;
-            for (std::size_t frame = 1; frame < guide.size(); ++frame) {
-                const float phase =
-                    static_cast<float>(frame) / static_cast<float>(guide.size() - 1);
-                auto& output = result.frames[frame];
-                output.frame = *geometry.frame(phase);
-                output.seconds = forecast.back().seconds;
-                for (std::size_t point = 1; point < forecast.size(); ++point) {
-                    const float a = forecast[point - 1].position.x / end;
-                    const float b = forecast[point].position.x / end;
-                    if (b >= phase && b > a) {
-                        output.seconds = std::lerp(forecast[point - 1].seconds,
-                                                   forecast[point].seconds,
-                                                   static_cast<double>((phase - a) / (b - a)));
-                        break;
-                    }
-                }
-            }
-            return;
-        }
-        driver.maximumSpeed *= settings.retimingScale;
-        driver.maximumAcceleration *= settings.retimingScale;
-        driver.maximumDeceleration *= settings.retimingScale;
-        driver.maximumJerk *= settings.retimingScale;
+        densities[span] = std::max(densities[span], density);
+        densities[span + 1] = std::max(densities[span + 1], density);
     }
-    work.fail(PathStatus::noPath, Reason::dynamics);
+    ContinuousTiming timing(work, geometry, std::move(densities));
+    const auto forecast = executeRetimed(work, timing);
+    publishFrameTimes(work, geometry, timing.metric(), forecast);
+    restoreTerminal(work, guide.back());
 }
 } // namespace beyond_the_stars::moving_formation_detail

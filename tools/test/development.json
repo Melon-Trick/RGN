@@ -88,7 +88,11 @@
         "beyond-the-stars.java-abi-layout",
         "beyond-the-stars.c-api-prepared-reservations",
         "beyond-the-stars.engine-driven-interruption",
-        "beyond-the-stars.engine-composite-traffic"
+        "beyond-the-stars.engine-composite-traffic",
+        "beyond-the-stars.moving-deformation",
+        "beyond-the-stars.moving-metric",
+        "beyond-the-stars.moving-restoration",
+        "beyond-the-stars.moving-formation-extent"
       ],
       "tests": [
         "cbs-reservations",
@@ -113,7 +117,11 @@
         "numeric-default-baseline",
         "c-api-exports",
         "engine-driven-interruption",
-        "engine-composite-traffic"
+        "engine-composite-traffic",
+        "moving-deformation",
+        "moving-metric",
+        "moving-restoration",
+        "moving-formation-extent"
       ],
       "java": true,
       "python": false
