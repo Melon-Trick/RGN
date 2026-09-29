@@ -83,12 +83,16 @@ public:
     [[nodiscard]] EngineSchedulerStats stats() const noexcept;
 
 private:
+    using RequestTask = std::function<void(const std::shared_ptr<AsyncRequestState>&)>;
+    using DetachedTask = std::function<void()>;
     struct Job {
         int priority{};
         std::uint64_t sequence{};
         std::shared_ptr<AsyncRequestState> request;
-        std::function<void(const std::shared_ptr<AsyncRequestState>&)> task;
-        std::function<void()> detachedTask;
+        // std::function's noexcept move can copy a small host callable. Only stable
+        // owners move through the heap; callable construction happens before locking.
+        std::shared_ptr<RequestTask> task;
+        std::shared_ptr<DetachedTask> detachedTask;
     };
     void worker(std::stop_token stopToken);
     void retireRequest(std::uint64_t id) noexcept;

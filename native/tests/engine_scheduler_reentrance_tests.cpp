@@ -2,6 +2,8 @@
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <exception>
 #include <functional>
@@ -109,12 +111,68 @@ void admission(bool detached) {
     }
     require(failures >= (detached ? 2U : 5U), "sweep covers retirement and heap admission");
 }
+struct CopyObservation {
+    NavigationEngineScheduler* owner{};
+    std::atomic_size_t copies, calls;
+};
+struct SmallCallable {
+    CopyObservation* observation;
+    explicit SmallCallable(CopyObservation& value) : observation(&value) {}
+    SmallCallable(const SmallCallable& other) noexcept : observation(other.observation) {
+        static_cast<void>(observation->owner->stats());
+        ++observation->copies;
+    }
+    ~SmallCallable() = default;
+    SmallCallable& operator=(const SmallCallable&) = default;
+    SmallCallable(SmallCallable&&) noexcept = default;
+    SmallCallable& operator=(SmallCallable&&) noexcept = default;
+    void operator()() const {
+        ++observation->calls;
+    }
+    void operator()(const std::shared_ptr<AsyncRequestState>& request) const {
+        ++observation->calls;
+        request->complete({});
+    }
+};
+void smallCallable(bool detached, bool worker) {
+    RetainedMemoryBudget budget(65'536);
+    CopyObservation observation;
+    {
+        NavigationEngineScheduler scheduler(worker ? 1U : 0U, 16, &budget);
+        observation.owner = &scheduler;
+        if (detached) {
+            std::function<void()> task{SmallCallable{observation}};
+            require(scheduler.submitDetached(1, std::move(task)), "small maintenance accepted");
+        } else {
+            std::function<void(const std::shared_ptr<AsyncRequestState>&)> task{
+                SmallCallable{observation}};
+            const auto request = scheduler.submit(1, std::move(task));
+            require(bool(request), "small request accepted");
+            if (worker)
+                require(request->waitFor(std::chrono::seconds(2)),
+                        "small callable worker completed");
+        }
+        // Force heap ordering and extraction, not only initial insertion.
+        require(scheduler.submitDetached(3, [] {}), "heap ordering fixture");
+        scheduler.cancelRequests();
+        scheduler.cancelAll();
+        require(observation.copies > 0, "host copy constructor actually exercised");
+        require(observation.calls == (worker ? 1U : 0U), "correct retained callable executed");
+    }
+    require(budget.used() == 0, "stable callable and queue storage release ledger charges");
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
         require(argc == 2, "one case per process");
         const std::string_view mode{argv[1]};
-        if (mode == "all")
+        if (mode == "copy-request")
+            smallCallable(false, false);
+        else if (mode == "copy-detached")
+            smallCallable(true, false);
+        else if (mode == "copy-worker")
+            smallCallable(false, true);
+        else if (mode == "all")
             cancellation(true, false);
         else if (mode == "requests")
             cancellation(false, false);

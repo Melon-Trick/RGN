@@ -33,8 +33,9 @@ struct StablePriorityOrder {
 template <PrioritizedWork Work, typename Allocator = std::allocator<Work>>
 class PriorityWorkQueue final {
 public:
-    // Removal is used during cancellation and shutdown: it must never copy task captures or
-    // allocate. Nothrow moves also preserve the heap when vector growth is refused.
+    // Work moves and destruction of moved-from Work must not invoke host code. Nothrow
+    // alone cannot prove that contract (a small std::function may copy its callable).
+    // Removal never allocates; nothrow moves preserve the heap on admission refusal.
     static_assert(std::is_nothrow_move_constructible_v<Work>
                   && std::is_nothrow_move_assignable_v<Work>);
     explicit PriorityWorkQueue(const Allocator& allocator = {}) : pending_(allocator) {}

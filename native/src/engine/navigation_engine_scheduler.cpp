@@ -141,7 +141,8 @@ std::shared_ptr<AsyncRequestState> NavigationEngineScheduler::submit(
     int priority, std::function<void(const std::shared_ptr<AsyncRequestState>&)> task) {
     if (!task)
         return {};
-    Job prepared{priority, 0, {}, std::move(task), {}};
+    Job prepared{
+        priority, 0, {}, std::allocate_shared<RequestTask>(requestAllocator_, std::move(task)), {}};
     std::scoped_lock lock(mutex_);
     if (jobs_.atCapacity(maximumQueuedJobs_) || nextId_ == std::numeric_limits<std::uint64_t>::max()
         || nextSequence_ == std::numeric_limits<std::uint64_t>::max())
@@ -170,7 +171,11 @@ std::shared_ptr<AsyncRequestState> NavigationEngineScheduler::submit(
 bool NavigationEngineScheduler::submitDetached(int priority, std::function<void()> task) {
     if (!task)
         return false;
-    Job prepared{priority, 0, {}, {}, std::move(task)};
+    Job prepared{priority,
+                 0,
+                 {},
+                 {},
+                 std::allocate_shared<DetachedTask>(requestAllocator_, std::move(task))};
     std::scoped_lock lock(mutex_);
     if (jobs_.atCapacity(maximumQueuedJobs_)
         || nextSequence_ == std::numeric_limits<std::uint64_t>::max())
@@ -249,9 +254,9 @@ void NavigationEngineScheduler::worker(std::stop_token stopToken) {
         running_.fetch_add(1, std::memory_order_relaxed);
         try {
             if (job.request)
-                job.task(job.request);
+                (*job.task)(job.request);
             else
-                job.detachedTask();
+                (*job.detachedTask)();
         } catch (const std::bad_alloc&) {
             // Error reporting must remain possible when admission or the upstream heap fails.
             if (job.request)
