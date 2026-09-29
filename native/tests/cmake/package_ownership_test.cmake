@@ -41,6 +41,9 @@ foreach(case IN ITEMS allowed unknown unknown_package wrong_owner reverse quoted
     file(MAKE_DIRECTORY "${root}/src/world/geometry"
         "${root}/include/beyond_the_stars/world/geometry"
         "${root}/include/beyond_the_stars/engine/session"
+        "${root}/include/beyond_the_stars/motion/control"
+        "${root}/include/beyond_the_stars/planning/core"
+        "${root}/include/beyond_the_stars/planning/multi_domain"
         "${root}/internal/beyond_the_stars/world/geometry")
     set(content "// Isolated architecture fixture.\n")
     set(header "// Public fixture.\n")
@@ -141,7 +144,7 @@ set_property(TARGET world PROPERTY BTS_NATIVE_MODULE_OWNS world/geometry engine/
         set(expected "Native package world/unknown has no owner")
     elseif(case STREQUAL "unknown")
         set(content "#include <beyond_the_stars/world/unknown/value.h>\n")
-        set(expected "has no module owner")
+        set(expected "Unresolved owned/relative include beyond_the_stars/world/unknown/value.h")
     elseif(case STREQUAL "wrong_owner")
         set(compiling_owner engine)
         set(expected "belongs to world")
@@ -163,6 +166,9 @@ set_property(TARGET world PROPERTY BTS_NATIVE_MODULE_OWNS world/geometry engine/
     file(WRITE "${root}/src/world/geometry/value.cpp" "${content}")
     file(WRITE "${root}/include/beyond_the_stars/world/geometry/value.h" "${header}")
     file(WRITE "${root}/include/beyond_the_stars/engine/session/value.h" "// Engine fixture.\n")
+    file(WRITE "${root}/include/beyond_the_stars/motion/control/value.h" "// Motion fixture.\n")
+    file(WRITE "${root}/include/beyond_the_stars/planning/core/value.h" "// Planning contract fixture.\n")
+    file(WRITE "${root}/include/beyond_the_stars/planning/multi_domain/multi_domain_planner.h" "// Planning implementation fixture.\n")
     file(WRITE "${root}/internal/beyond_the_stars/world/geometry/private_value.h" "// Private fixture.\n")
     set(project [=[
 cmake_minimum_required(VERSION 3.26)
@@ -181,6 +187,7 @@ set_property(GLOBAL PROPERTY BTS_NATIVE_NAMESPACE_world/geometry world)
 set_property(GLOBAL PROPERTY BTS_NATIVE_NAMESPACE_engine/session engine)
 set_property(GLOBAL PROPERTY BTS_NATIVE_NAMESPACE_motion/control motion)
 set_property(GLOBAL PROPERTY BTS_NATIVE_NAMESPACE_planning/core planning)
+set_property(GLOBAL PROPERTY BTS_NATIVE_NAMESPACE_planning/multi_domain planning)
 set_property(TARGET world PROPERTY BTS_NATIVE_MODULE_OWNS world/geometry)
 set_property(TARGET engine PROPERTY BTS_NATIVE_MODULE_OWNS engine/session)
 set_property(TARGET motion PROPERTY BTS_NATIVE_MODULE_OWNS motion/control)
