@@ -39,6 +39,7 @@ public final class JavaBindingContractTest {
     }
 
     public static void run() {
+        JavaResourceLifecycleTest.run();
         MotionPlanConfig motion = MotionPlanConfig.defaults();
         expectThrows(IllegalArgumentException.class, () -> motion.withMaximumCorridorTriangles(0));
         expectThrows(IllegalArgumentException.class, () -> motion.withMaximumSteeringRefinements(-1));

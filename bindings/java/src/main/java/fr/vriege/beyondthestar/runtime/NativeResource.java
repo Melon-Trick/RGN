@@ -64,11 +64,16 @@ public abstract class NativeResource implements AutoCloseable {
      * @throws IllegalStateException if a synchronous host-callback operation still borrows this resource
      */
     @Override
-    public final synchronized void close() {
-        if (borrowedCalls != 0) {
-            throw new IllegalStateException("cannot close a resource during a host callback operation");
+    public final void close() {
+        MemorySegment current;
+        synchronized (this) {
+            if (borrowedCalls != 0) {
+                throw new IllegalStateException("cannot close a resource during a host callback operation");
+            }
+            current = handle.getAndSet(MemorySegment.NULL);
         }
-        MemorySegment current = handle.getAndSet(MemorySegment.NULL);
+        // Publish closure before cleanup. Destruction may join a callback thread that
+        // needs this monitor to observe the closed handle and refuse a new borrow.
         if (current.address() != 0L) {
             try {
                 destroy(current);
