@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "scopes": {
+    "docs": {
+      "targets": [],
+      "tests": [],
+      "java": false,
+      "python": false
+    },
+    "tools": {
+      "targets": [],
+      "tests": [],
+      "java": false,
+      "python": true
+    },
+    "bindings": {
+      "targets": [
+        "beyond_the_stars_c",
+        "beyond-the-stars.java-abi-layout"
+      ],
+      "tests": [
+        "java-abi-layout",
+        "c-api-v1-7-layout",
+        "java-api-parity",
+        "java-parity-guard",
+        "configuration-contract"
+      ],
+      "java": true,
+      "python": false
+    },
+    "actions": {
+      "targets": [
+        "beyond-the-stars.action-trajectory",
+        "beyond-the-stars.action-lifecycle",
+        "beyond-the-stars.motion-route",
+        "beyond-the-stars.semantic-api",
+        "beyond-the-stars.java-abi-layout"
+      ],
+      "tests": [
+        "action-trajectory",
+        "action-lifecycle",
+        "motion-route",
+        "semantic-api",
+        "java-abi-layout",
+        "c-api-v1-7-layout",
+        "java-api-parity",
+        "java-parity-guard",
+        "configuration-contract"
+      ],
+      "java": true,
+      "python": false
+    },
+    "formations": {
+      "targets": [
+        "beyond-the-stars.formation",
+        "beyond-the-stars.formation-api",
+        "beyond-the-stars.formation-navigation",
+        "beyond-the-stars.java-abi-layout"
+      ],
+      "tests": [
+        "formation",
+        "formation-api",
+        "formation-alternatives-navigation",
+        "java-abi-layout",
+        "c-api-v1-7-layout",
+        "java-api-parity",
+        "java-parity-guard",
+        "configuration-contract"
+      ],
+      "java": true,
+      "python": false
+    },
+    "coordination": {
+      "targets": [
+        "beyond-the-stars.cbs-reservations",
+        "beyond-the-stars.moving-formation",
+        "beyond-the-stars.moving-formation-api",
+        "beyond-the-stars.engine-driven",
+        "beyond-the-stars.driven-motion-api",
+        "beyond-the-stars.playback-schedule",
+        "beyond-the-stars.reservation-batch",
+        "beyond-the-stars.reservation-recovery",
+        "beyond-the-stars.reservation-execution",
+        "beyond-the-stars.reservation-replan",
+        "beyond-the-stars.reserved-traffic",
+        "beyond-the-stars.mapf",
+        "beyond-the-stars.mapf-api",
+        "beyond-the-stars.java-abi-layout",
+        "beyond-the-stars.c-api-prepared-reservations",
+        "beyond-the-stars.engine-driven-interruption",
+        "beyond-the-stars.engine-composite-traffic"
+      ],
+      "tests": [
+        "cbs-reservations",
+        "moving-formation",
+        "moving-formation-api",
+        "engine-driven",
+        "driven-motion-api",
+        "playback-schedule",
+        "reservation-batch",
+        "reservation-recovery",
+        "reservation-execution",
+        "reservation-replan",
+        "reserved-traffic",
+        "mapf",
+        "mapf-api",
+        "java-abi-layout",
+        "c-api-v1-7-layout",
+        "java-api-parity",
+        "java-parity-guard",
+        "configuration-contract",
+        "c-api-prepared-reservations",
+        "numeric-default-baseline",
+        "c-api-exports",
+        "engine-driven-interruption",
+        "engine-composite-traffic"
+      ],
+      "java": true,
+      "python": false
+    },
+    "full": {
+      "targets": null,
+      "tests": null,
+      "java": true,
+      "python": true
+    },
+    "runner-commands": {
+      "targets": [
+        "beyond-the-stars.editor-report-tests",
+        "beyond-the-stars.editor-action-reservation-tests",
+        "beyond-the-stars.editor-composed-dynamics-tests",
+        "beyond-the-stars.editor-tests",
+        "beyond-the-stars.engine-formation-observation",
+        "beyond-the-stars.engine-moving-formation"
+      ],
+      "tests": [
+        "editor-reports",
+        "editor-action-reservations",
+        "editor-composed-dynamics",
+        "editor-contracts",
+        "package-ownership",
+        "numeric-default-baseline",
+        "engine-formation-observation.prepare",
+        "engine-formation-observation.update",
+        "engine-moving-formation"
+      ],
+      "java": false,
+      "python": false
+    }
+  }
+}

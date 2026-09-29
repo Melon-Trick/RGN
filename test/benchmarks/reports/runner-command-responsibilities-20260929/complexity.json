@@ -1,0 +1,30 @@
+{
+  "before_commands": [
+    {
+      "function": "prepareActorCommands",
+      "cognitive_complexity": 100
+    }
+  ],
+  "runner_commands": [
+    {
+      "function": "prepareMovementCommand",
+      "cognitive_complexity": 6
+    },
+    {
+      "function": "prepareActorCommands",
+      "cognitive_complexity": 27
+    }
+  ],
+  "runner_action_commands": [
+    {
+      "function": "prepareActionCommand",
+      "cognitive_complexity": 14
+    }
+  ],
+  "runner_command_admission": [
+    {
+      "function": "acceptActorCommand",
+      "cognitive_complexity": 32
+    }
+  ]
+}

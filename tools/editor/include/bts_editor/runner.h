@@ -237,6 +237,13 @@ private:
                           const beyond_the_stars::GroundBuildSettings& worldSettings);
     bool stepFrame(const Document& document);
     bool prepareActorCommands(const Document& document);
+    bool prepareActionCommand(std::size_t index,
+                              const ActorDefinition& definition,
+                              const beyond_the_stars::MovementState& observation,
+                              beyond_the_stars::MovementCommand& command);
+    bool acceptActorCommand(std::size_t index,
+                            const ActorDefinition& definition,
+                            const beyond_the_stars::MovementCommand& command);
     bool certifyActorFrame(const Document& document,
                            const beyond_the_stars::IPhysicalAvoidance& physicalAvoidance,
                            std::chrono::steady_clock::time_point started);

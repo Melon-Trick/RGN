@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="9"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="asus-dyb-02"
+	time="8"
+	timestamp="2026-09-29T14:35:15"
+	>
+	<testcase name="beyond-the-stars.package-ownership" classname="beyond-the-stars.package-ownership" time="3.51365" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.numeric-default-baseline" classname="beyond-the-stars.numeric-default-baseline" time="0.188838" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;configuration"/>
+		</properties>
+		<system-out>Numeric default baseline unchanged (91 candidates)
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.engine-moving-formation" classname="beyond-the-stars.engine-moving-formation" time="0.0679896" status="run">
+		<properties/>
+		<system-out>Engine moving formation replay passed
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.engine-formation-observation.prepare" classname="beyond-the-stars.engine-formation-observation.prepare" time="0.0672139" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;engine;regression"/>
+		</properties>
+		<system-out>Unsupported formation observation rejected before host copy
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.engine-formation-observation.update" classname="beyond-the-stars.engine-formation-observation.update" time="0.0426419" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;engine;regression"/>
+		</properties>
+		<system-out>Unsupported formation observation rejected before host copy
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.editor-action-reservations" classname="beyond-the-stars.editor-action-reservations" time="5.41819" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>formation=0 ladder-loading-dock reverse=0 group=0
+formation=0 ladder-loading-dock reverse=1 group=0
+formation=0 parkour-islands reverse=0 group=0
+formation=0 parkour-islands reverse=0 group=1
+formation=0 parkour-islands reverse=1 group=0
+formation=0 parkour-islands reverse=1 group=1
+Reserved action playback contracts passed
+formation=1 ladder-loading-dock reverse=0 group=0
+formation=1 ladder-loading-dock reverse=1 group=0
+formation=1 parkour-islands reverse=0 group=0
+formation=1 parkour-islands reverse=0 group=1
+formation=1 parkour-islands reverse=1 group=0
+formation=1 parkour-islands reverse=1 group=1
+Reserved action playback contracts passed
+formation=0 ladder-loading-dock reverse=0 group=0
+formation=0 ladder-loading-dock reverse=1 group=0
+formation=0 parkour-islands reverse=0 group=0
+formation=0 parkour-islands reverse=0 group=1
+formation=0 parkour-islands reverse=1 group=0
+formation=0 parkour-islands reverse=1 group=1
+Reserved action playback contracts passed
+formation=1 ladder-loading-dock reverse=0 grou...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.editor-contracts" classname="beyond-the-stars.editor-contracts" time="1.59443" status="run">
+		<properties>
+			<property name="cmake_labels" value="corpus;editor;navigation"/>
+		</properties>
+		<system-out>Crowd separation=0.00155634 blocked=0
+11.7529,0.979038,0.2 Arrive velocity=0 preferred=0 no_progress=0 goal=12,1
+-11.7636,0.980627,0.2 Arrive velocity=0 preferred=0 no_progress=0 goal=-12,1
+Hill direction=0 rendered=76 coarse=14 peak=3.2
+Hill direction=1 rendered=76 coarse=14 peak=3.2
+Editor contracts passed
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.editor-reports" classname="beyond-the-stars.editor-reports" time="3.43073" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;corpus;editor"/>
+		</properties>
+		<system-out>guided kind=2 body=0 steps=408
+guided kind=2 body=1 steps=408
+guided kind=1 body=0 steps=472
+guided kind=1 body=1 steps=472
+Hill navigation=succeeded failure=0
+recast-0-0-0 navigation=succeeded failed=0
+recast-0-0-1 navigation=succeeded failed=0
+recast-0-1-0 navigation=succeeded failed=0
+recast-0-1-1 navigation=succeeded failed=0
+recast-1-0-0 navigation=succeeded failed=0
+recast-1-0-1 navigation=succeeded failed=0
+recast-1-1-0 navigation=succeeded failed=0
+recast-1-1-1 navigation=succeeded failed=0
+recast-2-0-0 navigation=incomplete failed=0
+recast-2-0-1 navigation=failed failed=1
+recast-2-1-0 navigation=incomplete failed=0
+recast-2-1-1 navigation=failed failed=1
+recast-3-0-0 navigation=succeeded failed=0
+recast-3-0-1 navigation=incomplete failed=0
+recast-3-1-0 navigation=succeeded failed=0
+recast-3-1-1 navigation=incomplete failed=0
+recast-4-0-0 navigation=failed failed=1
+recast-4-0-1 navigation=failed failed=1
+recast-4-1-0 navigation=failed failed=1
+recast-4-1-1 navigation=failed failed=1
+recast-5-0-0 navig...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.editor-composed-dynamics" classname="beyond-the-stars.editor-composed-dynamics" time="8.38037" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;motion;regression"/>
+		</properties>
+		<system-out>ladder-loading-dock-forward-reserved seconds=9.56667 actions=1 model_steps=376 peak_v=2.99987 peak_a=6.29996 peak_j=63.9996
+ladder-loading-dock-reverse-reserved seconds=9.58333 actions=1 model_steps=377 peak_v=2.99987 peak_a=6.29996 peak_j=63.9996
+parkour-islands-forward-reserved seconds=19.3167 actions=3 model_steps=927 peak_v=3 peak_a=6.32055 peak_j=64
+parkour-islands-reverse-reserved seconds=18.5 actions=3 model_steps=868 peak_v=2.99988 peak_a=6.32057 peak_j=63.9999
+ladder-loading-dock-forward-traffic seconds=9.56667 actions=1 model_steps=376 peak_v=2.99987 peak_a=6.29996 peak_j=63.9996
+ladder-loading-dock-reverse-traffic seconds=9.58333 actions=1 model_steps=377 peak_v=2.99987 peak_a=6.29996 peak_j=63.9996
+parkour-islands-forward-traffic seconds=19.3167 actions=3 model_steps=927 peak_v=3 peak_a=6.32055 peak_j=64
+parkour-islands-reverse-traffic seconds=18.5 actions=3 model_steps=868 peak_v=2.99988 peak_a=6.32057 peak_j=63.9999
+</system-out>
+	</testcase>
+</testsuite>
