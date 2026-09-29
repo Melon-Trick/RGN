@@ -1,0 +1,1055 @@
+{
+  "abi": 119,
+  "functions": 549,
+  "runs": [
+    {
+      "run": "intent-preparation/20260929-131838-3d13ef9d",
+      "passed": false,
+      "elapsed_seconds": 227.56152909999946,
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--"
+          ],
+          "passed": true,
+          "elapsed_ms": 120.32889999682084,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 65.98709999525454,
+          "exit_code": 0
+        },
+        {
+          "name": "build",
+          "command": [
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\toolchains\\editor-build-tools\\cmake\\data\\bin\\cmake.exe",
+            "--build",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev",
+            "--config",
+            "Release",
+            "--parallel",
+            "8",
+            "--target",
+            "all"
+          ],
+          "passed": true,
+          "elapsed_ms": 162907.6822999923,
+          "exit_code": 0
+        },
+        {
+          "name": "catalog",
+          "command": [
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\toolchains\\editor-build-tools\\cmake\\data\\bin\\ctest.exe",
+            "--test-dir",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev",
+            "-C",
+            "Release",
+            "--show-only=json-v1"
+          ],
+          "passed": true,
+          "elapsed_ms": 2674.085999999079,
+          "exit_code": 0
+        },
+        {
+          "name": "tests",
+          "command": [
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\toolchains\\editor-build-tools\\cmake\\data\\bin\\ctest.exe",
+            "--test-dir",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev",
+            "-C",
+            "Release",
+            "--parallel",
+            "8",
+            "--output-on-failure",
+            "--no-tests=error",
+            "--output-junit",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\plan-team\\intent-preparation\\20260929-131838-3d13ef9d\\tests.xml",
+            "-R",
+            "^(beyond\\-the\\-stars\\.avoidance\\-capability|beyond\\-the\\-stars\\.c\\-api\\-avoidance|beyond\\-the\\-stars\\.c\\-api\\-exports|beyond\\-the\\-stars\\.c\\-api\\-signatures|beyond\\-the\\-stars\\.c\\-api\\-v1\\-7\\-layout|beyond\\-the\\-stars\\.configuration\\-contract|beyond\\-the\\-stars\\.editor\\-comfort\\-avoidance\\-patrols|beyond\\-the\\-stars\\.editor\\-comfort\\-flight\\-swarm|beyond\\-the\\-stars\\.editor\\-contracts|beyond\\-the\\-stars\\.editor\\-crowd\\-routes|beyond\\-the\\-stars\\.editor\\-fluidity|beyond\\-the\\-stars\\.editor\\-incremental|beyond\\-the\\-stars\\.editor\\-intent\\-job|beyond\\-the\\-stars\\.editor\\-jobs|beyond\\-the\\-stars\\.editor\\-moving\\-formations|beyond\\-the\\-stars\\.editor\\-reports|beyond\\-the\\-stars\\.engine\\-moving\\-formation|beyond\\-the\\-stars\\.intent\\-preparation|beyond\\-the\\-stars\\.java\\-abi\\-layout|beyond\\-the\\-stars\\.java\\-api\\-parity|beyond\\-the\\-stars\\.java\\-parity\\-guard|beyond\\-the\\-stars\\.moving\\-formation|beyond\\-the\\-stars\\.numeric\\-default\\-baseline|beyond\\-the\\-stars\\.orca\\-intent|beyond\\-the\\-stars\\.package\\-ownership|beyond\\-the\\-stars\\.physical\\-avoidance|beyond\\-the\\-stars\\.physical\\-intents|beyond\\-the\\-stars\\.prepared\\-avoidance\\-api)$"
+          ],
+          "passed": false,
+          "elapsed_ms": 61507.0631000126,
+          "exit_code": 8
+        }
+      ],
+      "benchmark_verdicts": {}
+    },
+    {
+      "run": "intent-preparation-final/20260929-132606-f3a3360e",
+      "passed": false,
+      "elapsed_seconds": 5.274113799998304,
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--"
+          ],
+          "passed": true,
+          "elapsed_ms": 129.77799998770934,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 69.10140000400133,
+          "exit_code": 0
+        },
+        {
+          "name": "build",
+          "command": [
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\toolchains\\editor-build-tools\\cmake\\data\\bin\\cmake.exe",
+            "--build",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev",
+            "--config",
+            "Release",
+            "--parallel",
+            "8",
+            "--target",
+            "all"
+          ],
+          "passed": false,
+          "elapsed_ms": 4787.726900001871,
+          "exit_code": 1
+        }
+      ],
+      "benchmark_verdicts": {}
+    },
+    {
+      "run": "intent-preparation-final/20260929-132728-d453e98a",
+      "passed": true,
+      "elapsed_seconds": 38.3301638999983,
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--"
+          ],
+          "passed": true,
+          "elapsed_ms": 119.27809999906458,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 73.16400000127032,
+          "exit_code": 0
+        },
+        {
+          "name": "build",
+          "command": [
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\toolchains\\editor-build-tools\\cmake\\data\\bin\\cmake.exe",
+            "--build",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev",
+            "--config",
+            "Release",
+            "--parallel",
+            "8",
+            "--target",
+            "all"
+          ],
+          "passed": true,
+          "elapsed_ms": 6517.753899999661,
+          "exit_code": 0
+        },
+        {
+          "name": "catalog",
+          "command": [
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\toolchains\\editor-build-tools\\cmake\\data\\bin\\ctest.exe",
+            "--test-dir",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev",
+            "-C",
+            "Release",
+            "--show-only=json-v1"
+          ],
+          "passed": true,
+          "elapsed_ms": 2069.0163999970537,
+          "exit_code": 0
+        },
+        {
+          "name": "tests",
+          "command": [
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\toolchains\\editor-build-tools\\cmake\\data\\bin\\ctest.exe",
+            "--test-dir",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev",
+            "-C",
+            "Release",
+            "--parallel",
+            "8",
+            "--output-on-failure",
+            "--no-tests=error",
+            "--output-junit",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\plan-team\\intent-preparation-final\\20260929-132728-d453e98a\\tests.xml",
+            "-R",
+            "^(beyond\\-the\\-stars\\.c\\-api\\-exports|beyond\\-the\\-stars\\.c\\-api\\-signatures|beyond\\-the\\-stars\\.configuration\\-contract|beyond\\-the\\-stars\\.editor\\-intent\\-job|beyond\\-the\\-stars\\.intent\\-preparation|beyond\\-the\\-stars\\.java\\-abi\\-layout|beyond\\-the\\-stars\\.java\\-api\\-parity|beyond\\-the\\-stars\\.java\\-parity\\-guard|beyond\\-the\\-stars\\.numeric\\-default\\-baseline|beyond\\-the\\-stars\\.package\\-ownership|beyond\\-the\\-stars\\.physical\\-intents|beyond\\-the\\-stars\\.prepared\\-avoidance\\-api)$"
+          ],
+          "passed": true,
+          "elapsed_ms": 5948.970800003735,
+          "exit_code": 0
+        },
+        {
+          "name": "java",
+          "command": [
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\bindings\\java\\gradlew.bat",
+            "-p",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\bindings\\java",
+            "--console=plain",
+            "check",
+            "nativeTest",
+            "-Dbeyondthestars.native.library=C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev\\native\\libbeyond_the_stars_c.dll",
+            "-Dbeyondthestars.native.abi.layout.tool=C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev\\native\\tests\\beyond-the-stars.java-abi-layout.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 23258.1860999926,
+          "exit_code": 0
+        }
+      ],
+      "benchmark_verdicts": {}
+    },
+    {
+      "run": "intent-minimal119/20260929-132810-f344d17b",
+      "passed": true,
+      "elapsed_seconds": 61.76207510000677,
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--"
+          ],
+          "passed": true,
+          "elapsed_ms": 118.13079999410547,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 63.4390000050189,
+          "exit_code": 0
+        },
+        {
+          "name": "build",
+          "command": [
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\toolchains\\editor-build-tools\\cmake\\data\\bin\\cmake.exe",
+            "--build",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-minimal",
+            "--config",
+            "Release",
+            "--parallel",
+            "8",
+            "--target",
+            "beyond_the_stars_c",
+            "beyond-the-stars.java-abi-layout",
+            "beyond-the-stars.c-api-signatures"
+          ],
+          "passed": true,
+          "elapsed_ms": 58622.32690000383,
+          "exit_code": 0
+        },
+        {
+          "name": "catalog",
+          "command": [
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\toolchains\\editor-build-tools\\cmake\\data\\bin\\ctest.exe",
+            "--test-dir",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-minimal",
+            "-C",
+            "Release",
+            "--show-only=json-v1"
+          ],
+          "passed": true,
+          "elapsed_ms": 1951.90279999224,
+          "exit_code": 0
+        },
+        {
+          "name": "tests",
+          "command": [
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\toolchains\\editor-build-tools\\cmake\\data\\bin\\ctest.exe",
+            "--test-dir",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-minimal",
+            "-C",
+            "Release",
+            "--parallel",
+            "8",
+            "--output-on-failure",
+            "--no-tests=error",
+            "--output-junit",
+            "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\plan-team\\intent-minimal119\\20260929-132810-f344d17b\\tests.xml",
+            "-R",
+            "^(beyond\\-the\\-stars\\.c\\-api\\-exports|beyond\\-the\\-stars\\.c\\-api\\-signatures|beyond\\-the\\-stars\\.c\\-api\\-v1\\-7\\-layout|beyond\\-the\\-stars\\.configuration\\-contract|beyond\\-the\\-stars\\.java\\-abi\\-layout|beyond\\-the\\-stars\\.java\\-api\\-parity|beyond\\-the\\-stars\\.numeric\\-default\\-baseline)$"
+          ],
+          "passed": true,
+          "elapsed_ms": 702.7481999975862,
+          "exit_code": 0
+        }
+      ],
+      "benchmark_verdicts": {}
+    },
+    {
+      "run": "benchmarks-intent-preparation",
+      "passed": false,
+      "elapsed_seconds": null,
+      "stages": [
+        {
+          "name": "warmup-avoidance-1-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 92.02100000402424,
+          "exit_code": 0
+        },
+        {
+          "name": "warmup-avoidance-1-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 270.35190000606235,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-1-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 99.3843000032939,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-1-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 81.58690000709612,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-1-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 64.11380000645295,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-2-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 64.07989999570418,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-2-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 88.20140000898391,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-2-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 63.18119999195915,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-3-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 66.99089999892749,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-3-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 81.10300000407733,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-3-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 61.93739999434911,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-4-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 61.45209999522194,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-4-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 79.44070000667125,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-4-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 61.31450000975747,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-5-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 64.07000000763219,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-5-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 79.42339999135584,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-5-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 61.197599992738105,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-6-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 67.8065000101924,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-6-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 80.7245000032708,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-6-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 62.21359998744447,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-7-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 62.05740000586957,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-7-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 78.45250000536907,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-7-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 62.596900010248646,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-8-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 61.50860000343528,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-8-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 79.8722000035923,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-avoidance-8-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.avoidance-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 61.41330000536982,
+          "exit_code": 0
+        },
+        {
+          "name": "warmup-path-following-1-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 120.49149999802466,
+          "exit_code": 0
+        },
+        {
+          "name": "warmup-path-following-1-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 113.91899999580346,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-1-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 90.46810001018457,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-1-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 91.69560000009369,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-1-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 91.01920000102837,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-2-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 90.58610000647604,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-2-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 90.94599999662023,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-2-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 90.05150001030415,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-3-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 92.14990001055412,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-3-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 95.07909999229014,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-3-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 90.38549999240786,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-4-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 91.07650000078138,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-4-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 90.86779999779537,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-4-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 90.86550000938587,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-5-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 89.58350001194049,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-5-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 90.10229998966679,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-5-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 90.82359999592882,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-6-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 90.49709999817424,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-6-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 95.68969999963883,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-6-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 89.80630000587553,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-7-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 90.15430000727065,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-7-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 90.0755000038771,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-7-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 89.80139999766834,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-8-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 90.0093999953242,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-8-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 91.55090000422206,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-path-following-8-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.path-following-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 91.11839999968652,
+          "exit_code": 0
+        },
+        {
+          "name": "warmup-trajectory-1-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 96.63650000584312,
+          "exit_code": 0
+        },
+        {
+          "name": "warmup-trajectory-1-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 111.02779999782797,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-1-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 83.1395999994129,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-1-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 81.85729999968316,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-1-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 82.0194999978412,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-2-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 81.17889999994077,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-2-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 81.33290000841953,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-2-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 86.89439999579918,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-3-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 85.24259999103379,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-3-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 82.24239999253768,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-3-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 87.01109999674372,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-4-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 82.244899997022,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-4-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 80.96279999881517,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-4-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 84.12369999859948,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-5-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 82.73590001044795,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-5-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 82.23670000734273,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-5-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 82.02210000308696,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-6-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 81.67470000626054,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-6-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 82.2926999971969,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-6-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 86.5137000073446,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-7-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 82.00909999141004,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-7-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 81.12100001017097,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-7-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 83.17990000068676,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-8-reference_control",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 83.09439998993184,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-8-candidate",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 81.34619999327697,
+          "exit_code": 0
+        },
+        {
+          "name": "metrics-trajectory-8-reference",
+          "command": [
+            "C:/Users/vriegert/v/BeyondTheStars/build/Windows/reserved-traffic-reference/native/benchmarks/beyond-the-stars.trajectory-benchmark.exe"
+          ],
+          "passed": true,
+          "elapsed_ms": 81.63950000016484,
+          "exit_code": 0
+        }
+      ],
+      "benchmark_verdicts": {
+        "avoidance": "limit_exceeded",
+        "path-following": "passed",
+        "trajectory": "passed"
+      }
+    }
+  ]
+}

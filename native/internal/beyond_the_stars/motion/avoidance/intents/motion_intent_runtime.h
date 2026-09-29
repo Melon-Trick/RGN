@@ -42,6 +42,7 @@ public:
 /// Owns only immutable intent data and budgeted forecast state. Backend algorithms and
 /// publication remain behind IntentRuntime. Calls are serialized by the owning solver.
 struct MotionIntentCache;
+class IntentPreparation;
 class MotionIntentAdmission final {
 public:
     MotionIntentAdmission();
@@ -54,7 +55,15 @@ public:
                                              std::span<const AvoidanceMotionIntent> sources,
                                              const AvoidanceIntentSettings& settings);
 
+    [[nodiscard]] bool retainPrepared(IntentPreparation&);
+    [[nodiscard]] AvoidanceIntentResult adoptPrepared(IntentPreparation&,
+                                                      IntentRuntime&,
+                                                      std::span<const AvoidanceMotionIntent>,
+                                                      const AvoidanceIntentSettings&,
+                                                      std::size_t elapsedSteps);
+
 private:
     std::shared_ptr<MotionIntentCache> cache_;
+    std::shared_ptr<MotionIntentCache> prepared_;
 };
 } // namespace beyond_the_stars::avoidance_detail

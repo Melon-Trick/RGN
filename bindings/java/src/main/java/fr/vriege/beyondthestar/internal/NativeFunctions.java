@@ -22,8 +22,59 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.118. */
+/** Strongly typed downcalls for ABI 1.119. */
 public final class NativeFunctions {
+    private final MethodHandle avoidanceCaptureIntents;
+
+    public void avoidanceCaptureIntents(
+            MemorySegment system,
+            MemorySegment sources,
+            long count,
+            MemorySegment settings,
+            int start,
+            int thread,
+            MemorySegment work,
+            MemorySegment info) {
+        check(intCall(avoidanceCaptureIntents, system, sources, count, settings, start, thread, work, info));
+    }
+
+    private final MethodHandle preparedAvoidanceIntentsExecute;
+
+    public void preparedAvoidanceIntentsExecute(MemorySegment work) {
+        check(intCall(preparedAvoidanceIntentsExecute, work));
+    }
+
+    private final MethodHandle preparedAvoidanceIntentsInfo;
+
+    public void preparedAvoidanceIntentsInfo(MemorySegment work, MemorySegment ready, MemorySegment info) {
+        check(intCall(preparedAvoidanceIntentsInfo, work, ready, info));
+    }
+
+    private final MethodHandle preparedAvoidanceIntentsDestroy;
+
+    public void preparedAvoidanceIntentsDestroy(MemorySegment work) {
+        check(intCall(preparedAvoidanceIntentsDestroy, work));
+    }
+
+    private final MethodHandle avoidanceRetainPreparedIntents;
+
+    public void avoidanceRetainPreparedIntents(MemorySegment system, MemorySegment work, MemorySegment retained) {
+        check(intCall(avoidanceRetainPreparedIntents, system, work, retained));
+    }
+
+    private final MethodHandle avoidanceAdmitPreparedIntents;
+
+    public void avoidanceAdmitPreparedIntents(
+            MemorySegment system,
+            MemorySegment work,
+            MemorySegment sources,
+            long count,
+            MemorySegment settings,
+            long elapsed,
+            MemorySegment info) {
+        check(intCall(avoidanceAdmitPreparedIntents, system, work, sources, count, settings, elapsed, info));
+    }
+
     private final MethodHandle avoidanceStepIntents;
 
     public void avoidanceStepIntents(
@@ -1834,7 +1885,7 @@ public final class NativeFunctions {
             coarseRouteCopyNodes,
             coarseRouteCopyPortals;
     private final MethodHandle pathCreateData, pathCaptureData, pathDataDestroy;
-    private static final int REQUIRED_ABI_MINOR = 118;
+    private static final int REQUIRED_ABI_MINOR = 119;
 
     private final MethodHandle plannerBuiltin,
             plannerCreate,
@@ -3063,6 +3114,24 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.ENGINE_UPDATE_ACTION,
                 ofInt(ADDRESS, ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
+        avoidanceCaptureIntents = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.AVOIDANCE_CAPTURE_INTENTS,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_INT, JAVA_INT, ADDRESS, ADDRESS));
+        preparedAvoidanceIntentsExecute =
+                bind(linker, dispatch, NativeAbi.Api.PREPARED_AVOIDANCE_INTENTS_EXECUTE, ofInt(ADDRESS));
+        preparedAvoidanceIntentsInfo =
+                bind(linker, dispatch, NativeAbi.Api.PREPARED_AVOIDANCE_INTENTS_INFO, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        preparedAvoidanceIntentsDestroy =
+                bind(linker, dispatch, NativeAbi.Api.PREPARED_AVOIDANCE_INTENTS_DESTROY, ofInt(ADDRESS));
+        avoidanceRetainPreparedIntents = bind(
+                linker, dispatch, NativeAbi.Api.AVOIDANCE_RETAIN_PREPARED_INTENTS, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        avoidanceAdmitPreparedIntents = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.AVOIDANCE_ADMIT_PREPARED_INTENTS,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS));
         avoidanceStepIntents = bind(
                 linker,
                 dispatch,

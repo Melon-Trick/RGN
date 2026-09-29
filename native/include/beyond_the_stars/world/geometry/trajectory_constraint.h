@@ -1,7 +1,7 @@
 #pragma once
-
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint_execution.h>
 
 #include <cstdint>
 #include <memory>
@@ -49,8 +49,12 @@ public:
 /// Memory is O(1) per segment plus the retained COW snapshot/clearance cache. This certifies the
 /// voxel model, not unvoxelized host geometry, and does not certify acceleration/action execution.
 /// Regression: volume-motion; end-to-end measurement: navigation-engine benchmark.
-class VolumeTrajectoryConstraint final : public TrajectoryConstraint {
+class VolumeTrajectoryConstraint final : public TrajectoryConstraint,
+                                         public ConcurrentTrajectoryQueries {
 public:
+    [[nodiscard]] bool concurrentTrajectoryQueries() const noexcept override {
+        return static_cast<bool>(snapshot_);
+    }
     explicit VolumeTrajectoryConstraint(const Volume& volume) noexcept : borrowed_(&volume) {}
     explicit VolumeTrajectoryConstraint(std::shared_ptr<const Volume> snapshot) noexcept
         : snapshot_(std::move(snapshot)) {}

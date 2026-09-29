@@ -29,6 +29,11 @@ public:
                                                            const ActorDefinition& second,
                                                            Vec3 secondFrom,
                                                            Vec3 secondTo);
+    // Immutable Jolt query mesh, local collectors and shapes; shared ownership can be
+    // read from workers while its owner pins remain alive. Finish jobs before global teardown.
+    [[nodiscard]] bool concurrentQueries() const noexcept {
+        return true;
+    }
     // Explicit contact tolerance, unrelated to Recast's cell size/height.
     static constexpr float penetrationTolerance = .001F;
 

@@ -116,6 +116,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_steering.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_avoidance.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_avoidance_intents.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_prepared_avoidance_intents.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_motion_plan.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_actions.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_playback.cpp"
@@ -367,6 +368,9 @@ set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/local_avoidance_intents.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/intents/motion_intent_forecast.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/intents/motion_intent_admission.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/intents/motion_intent_validation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/intents/motion_intent_preparation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/prepared_avoidance_intents.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/steering/steering_neighbourhood_builder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/steering/steering_recovery_integrator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/steering/steering_velocity_solver.cpp")

@@ -2,6 +2,7 @@
 #include <beyond_the_stars/motion/avoidance/avoidance_setup.h> // IWYU pragma: export
 #include <beyond_the_stars/motion/avoidance/physical_avoidance.h>
 #include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
+#include <beyond_the_stars/motion/avoidance/prepared_avoidance_intents.h>
 #include <beyond_the_stars/motion/intent/steering_agents.h>
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
@@ -49,7 +50,8 @@ public:
 /// and must be measured with dense-crowd correctness and memory benchmarks.
 class LocalAvoidanceSystem final : public ILocalAvoidance,
                                    public IPhysicalAvoidance,
-                                   public IPhysicalAvoidanceIntents {
+                                   public IPhysicalAvoidanceIntents,
+                                   public IPhysicalAvoidancePreparation {
 public:
     /// Constructs an empty simulation with @p settings.
     explicit LocalAvoidanceSystem(const AvoidanceSettings& settings = {});
@@ -103,7 +105,18 @@ public:
     /// Applies reciprocal avoidance, then constrains displacement to navigable volume space.
     bool step(const Volume& navigationVolume, float boundaryPadding = 0.0F);
 
+    [[nodiscard]] AvoidanceIntentCapture captureIntents(std::span<const AvoidanceMotionIntent>,
+                                                        const AvoidanceIntentSettings&,
+                                                        AvoidanceIntentCaptureStart,
+                                                        AvoidanceIntentExecutionThread) override;
+    [[nodiscard]] bool retainPreparedIntents(PreparedAvoidanceIntents&) override;
+    [[nodiscard]] AvoidanceIntentResult admitPreparedIntents(PreparedAvoidanceIntents&,
+                                                             std::span<const AvoidanceMotionIntent>,
+                                                             const AvoidanceIntentSettings&,
+                                                             std::size_t) override;
+
 private:
+    class LocalIntentRuntime;
     struct Implementation;
     std::unique_ptr<Implementation> implementation_;
 };

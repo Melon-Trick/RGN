@@ -26,6 +26,54 @@ bool needsPhysicalController(const ActorState& actor) {
     return actor.runnable && (!actor.parked || releasesAtRest(actor));
 }
 } // namespace
+bool Runner::observeAvoidanceActors(const Document& document) {
+    auto* physical = queryPhysicalAvoidance(*avoidance_);
+    if (!physical)
+        return false;
+    for (auto& actor : actors_)
+        if (needsPhysicalController(actor) && !actor.model && !actor.actions
+            && !actor.reservation) {
+            auto settings = document.avoidanceMotion;
+            settings.offset(actor.avoidanceOffset);
+            if (const auto* source = actor.controller.motionPlan()) {
+                settings.support(std::shared_ptr<const TrajectoryConstraint>(source->sharedPath(),
+                                                                             source->constraint()),
+                                 source->clearanceRadius());
+            }
+            if (!physical->observeMotion(actor.avoidanceId,
+                                         actor.controller.agent(),
+                                         actor.observedMovement(),
+                                         settings))
+                return false;
+        }
+    return true;
+}
+bool Runner::collectAvoidanceIntents(const Document& document) {
+    bool supported = true;
+    avoidanceIntents_.clear();
+    for (const auto& actor : actors_) {
+        if (!actor.avoidanceId)
+            continue;
+        const bool moving = needsPhysicalController(actor);
+        const auto* plan = moving ? actor.controller.motionPlan() : nullptr;
+        if (moving
+            && (actor.model || actor.actions || actor.reservation || !plan
+                || plan->segmentCount() != 1 || plan->departure(0)))
+            supported = false;
+        if (!moving && (actor.velocity != Vec3{} || actor.acceleration != Vec3{}))
+            supported = false;
+    }
+    if (supported && avoidance_->agentCount() <= document.avoidanceIntents.settings.maximumAgents) {
+        avoidanceIntents_.reserve(avoidance_->agentCount());
+        for (const auto& actor : actors_)
+            if (actor.avoidanceId)
+                avoidanceIntents_.push_back(
+                    {actor.avoidanceId,
+                     needsPhysicalController(actor) ? &actor.controller : nullptr,
+                     actor.completedLegs});
+    }
+    return supported;
+}
 bool Runner::stepAvoidance(const Document& document) {
     auto* physical = queryPhysicalAvoidance(*avoidance_);
     if (!physical) {
@@ -47,51 +95,17 @@ bool Runner::stepAvoidance(const Document& document) {
         }
         return false;
     };
-    for (auto& actor : actors_)
-        if (needsPhysicalController(actor) && !actor.model && !actor.actions
-            && !actor.reservation) {
-            auto settings = document.avoidanceMotion;
-            settings.offset(actor.avoidanceOffset);
-            if (const auto* source = actor.controller.motionPlan()) {
-                settings.support(std::shared_ptr<const TrajectoryConstraint>(source->sharedPath(),
-                                                                             source->constraint()),
-                                 source->clearanceRadius());
-            }
-            if (!physical->observeMotion(actor.avoidanceId,
-                                         actor.controller.agent(),
-                                         actor.observedMovement(),
-                                         settings))
-                return reject();
-        }
+    if (!observeAvoidanceActors(document))
+        return reject();
     AvoidanceIntentResult admission;
     if (document.avoidanceIntents.mode == AvoidanceIntentMode::certifiedRecovery) {
         auto* intents = queryPhysicalAvoidanceIntents(*avoidance_);
-        bool supported = intents != nullptr;
-        avoidanceIntents_.clear();
-        for (const auto& actor : actors_) {
-            if (!actor.avoidanceId)
-                continue;
-            const bool moving = needsPhysicalController(actor);
-            const auto* plan = moving ? actor.controller.motionPlan() : nullptr;
-            if (moving
-                && (actor.model || actor.actions || actor.reservation || !plan
-                    || plan->segmentCount() != 1 || plan->departure(0)))
-                supported = false;
-            if (!moving && (actor.velocity != Vec3{} || actor.acceleration != Vec3{}))
-                supported = false;
-        }
+        bool supported = intents && collectAvoidanceIntents(document);
         if (supported) {
             if (avoidance_->agentCount() > document.avoidanceIntents.settings.maximumAgents) {
                 admission.status = AvoidanceIntentStatus::budgetExhausted;
                 admission.forecastStatus = PathStatus::budgetExceeded;
             } else {
-                avoidanceIntents_.reserve(avoidance_->agentCount());
-                for (const auto& actor : actors_)
-                    if (actor.avoidanceId)
-                        avoidanceIntents_.push_back(
-                            {actor.avoidanceId,
-                             needsPhysicalController(actor) ? &actor.controller : nullptr,
-                             actor.completedLegs});
                 auto settings = document.avoidanceIntents.settings;
                 if (!settings.execution.memoryBudget)
                     settings.execution.memoryBudget = routingBudget_;

@@ -1,5 +1,12 @@
 # État des tickets
 
+ABI **1.119** : capture/calcul/admission différés de l'avoidance C++/C/Java,
+préparation initiale Studio et affinité de destruction. 27 tests fonctionnels,
+checkpoint 12/12 avec Java, minimal 7/7 et 18 unités clang-tidy validés.
+Deux comparatifs passent ; le benchmark `avoidance` révèle une boucle quadratique
+inutile déjà présente à corriger. Prévisions froides ultérieures et déformations
+restent ouvertes. [Preuves](test/benchmarks/reports/avoidance-preparation-20260929/README.md).
+
 ABI **1.118** : diagnostic secondaire de restauration de formation exposé en
 C++/C/Java et JSON Studio, préfixe C historique conservé. 16/16 contrats ciblés,
 Java et cinq unités clang-tidy passent ; le lot de déformation physique reste

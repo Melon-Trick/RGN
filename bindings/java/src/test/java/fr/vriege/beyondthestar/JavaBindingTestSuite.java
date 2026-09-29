@@ -29,6 +29,7 @@ public final class JavaBindingTestSuite {
         JavaSetupTest.run();
         JavaSteeringTest.run();
         JavaAvoidanceTest.run();
+        JavaIntentPreparationTest.run();
         JavaEngineMemoryTest.run();
         JavaMotionPlanTest.run();
         JavaSurfaceCorridorTest.run();

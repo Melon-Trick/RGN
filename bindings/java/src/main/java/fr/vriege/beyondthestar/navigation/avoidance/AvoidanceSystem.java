@@ -10,6 +10,7 @@ import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativePreparedAvoidanceIntents;
 import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.steering.SteeringConfig;
 import fr.vriege.beyondthestar.navigation.steering.SteeringSetup;
@@ -29,6 +30,44 @@ import java.util.function.Consumer;
  */
 @SuppressWarnings("exports")
 public abstract sealed class AvoidanceSystem extends NativeResource permits OrcaAvoidance, ContextSteering {
+    /** Captures an immutable native forecast job without running it or publishing motion.
+     * Capture and admission run on the owning platform thread. Virtual threads cannot
+     * own captures because their native carrier may change. The host schedules execution and
+     * must join or withdraw queued work before closing the returned handle on its owner.
+     * Worker execution requires explicit concurrent-read support from every native oracle.
+     * @param intents complete participant intentions
+     * @param config shared forecast and execution bounds
+     * @param start controller capture phase
+     * @param thread permitted execution thread
+     * @return owned preparation or an explicit capture refusal */
+    public final AvoidanceIntentCapture captureIntents(
+            List<AvoidanceMotionIntent> intents,
+            AvoidanceIntentConfig config,
+            AvoidanceIntentCaptureStart start,
+            AvoidanceIntentExecutionThread thread) {
+        return NativePreparedAvoidanceIntents.capture(
+                nativeFunctions(),
+                this,
+                Objects.requireNonNull(intents),
+                Objects.requireNonNull(config),
+                start,
+                thread);
+    }
+
+    /** Captures a forecast with fluent shared bounds.
+     * @param intents complete participant intentions
+     * @param configure forecast bounds and controls
+     * @param start controller capture phase
+     * @param thread permitted execution thread
+     * @return owned preparation or explicit refusal */
+    public final AvoidanceIntentCapture captureIntents(
+            List<AvoidanceMotionIntent> intents,
+            Consumer<AvoidanceIntentSetup> configure,
+            AvoidanceIntentCaptureStart start,
+            AvoidanceIntentExecutionThread thread) {
+        return captureIntents(intents, AvoidanceIntentConfig.configured(configure), start, thread);
+    }
+
     /** Atomically composes physical reactive avoidance and retained continuous intentions.
      * Every participant appears once. Unsupported capabilities, stale observations and
      * exhausted budgets are explicit diagnostics; no partial group is published.

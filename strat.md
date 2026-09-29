@@ -28,8 +28,9 @@ pas physique réel avant publication atomique. Un refus de prévision optionnell
 reste distinct de l'admission d'un mouvement réactif valide. Les budgets sont
 partagés, la cadence évite de répéter immédiatement un calcul refusé et aucun
 résultat périmé n'est appliqué. Les gardes ABI, Java et build minimal passent ;
-la latence froide reste à traiter avec travail réutilisable et borné. Une capture
-propriétaire peut être calculée par un worker uniquement si les contrats du monde
+la capture propriétaire ABI 1.119 est livrée C++/C/Java, avec préparation initiale
+dans le job Studio. Les prévisions froides ultérieures restent synchrones. Cette
+capture peut être calculée par un worker uniquement si les contrats du monde
 autorisent ces lectures ; l’admission doit retrouver le suffixe exact observé,
 sans translater approximativement une ancienne prévision. La scène partage le
 runner GUI/headless et ses jobs existants ; aucun pool concurrent ad hoc.

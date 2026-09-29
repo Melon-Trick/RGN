@@ -2,6 +2,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint_execution.h>
 
 #include <algorithm>
 #include <bit>
@@ -19,7 +20,7 @@
 namespace bts_editor {
 using namespace beyond_the_stars;
 namespace {
-class BodySupport final : public TrajectoryConstraint {
+class BodySupport final : public TrajectoryConstraint, public ConcurrentTrajectoryQueries {
 public:
     BodySupport(MotionPlan support,
                 const ActorDefinition& actor,
@@ -27,6 +28,12 @@ public:
         : support_(std::move(support)), terrain_(std::move(terrain)) {
         actor_.body = actor.body;
         actor_.profile = actor.profile;
+    }
+    bool concurrentTrajectoryQueries() const noexcept override {
+        const auto* capability =
+            dynamic_cast<const ConcurrentTrajectoryQueries*>(support_.constraint());
+        return capability && capability->concurrentTrajectoryQueries() && terrain_
+               && terrain_->concurrentQueries();
     }
     TrajectoryConstraintStamp stamp() const override {
         auto value = support_.constraint()->stamp();

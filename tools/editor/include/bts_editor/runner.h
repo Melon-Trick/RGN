@@ -187,6 +187,9 @@ public:
     std::string message;
 
 private:
+    friend struct RunnerIntentPreparation;
+    bool observeAvoidanceActors(const Document&);
+    bool collectAvoidanceIntents(const Document&);
     std::size_t movingFormationPoint_{};
     std::optional<beyond_the_stars::RetainedMemoryBudget::Reservation> movingFormationStorage_;
     std::vector<beyond_the_stars::NavigationMovingFormationAgent> movingFormationMembers_;

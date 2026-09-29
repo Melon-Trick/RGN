@@ -1,7 +1,7 @@
 #pragma once
-
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint_execution.h>
 
 #include <cstddef>
 #include <memory>
@@ -25,7 +25,8 @@ namespace beyond_the_stars {
 /// route on failure. Construction is O(T log T), storage O(T), each chord O(T), capped by
 /// maximumTriangles. The immutable snapshot is retained; rebuilding/destroying the provider cannot
 /// change a certificate.
-class GroundTrajectoryConstraint final : public TrajectoryConstraint {
+class GroundTrajectoryConstraint final : public TrajectoryConstraint,
+                                         public ConcurrentTrajectoryQueries {
 public:
     /// Fits only the selected cells while retaining shared storage for the complete snapshot.
     GroundTrajectoryConstraint(const NavigationCorridorView& view,
@@ -54,6 +55,9 @@ public:
     GroundTrajectoryConstraint(const GroundTrajectoryConstraint&) = delete;
     GroundTrajectoryConstraint& operator=(const GroundTrajectoryConstraint&) = delete;
 
+    [[nodiscard]] bool concurrentTrajectoryQueries() const noexcept override {
+        return true;
+    }
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] TrajectoryConstraintStamp stamp() const override;
     [[nodiscard]] bool contains(Vec3 point) const override;

@@ -157,6 +157,58 @@ if (result.applied()) {
 
 ## Consommateurs et limites
 
+### Préparation différée
+
+`IPhysicalAvoidancePreparation` sépare capture, calcul et publication. La capture
+retient un instantané privé des contrôleurs, plans, supports et contrôles ; le
+travail ne garde aucun pointeur vers le solver vivant. `execute()` crée aucun
+thread : l'hôte choisit son ordonnanceur. L'option `worker` exige que chaque
+oracle capturé déclare des lectures concurrentes ; les callbacks sans cette
+capacité sont refusés explicitement. Tous les propriétaires restent retenus
+jusqu'à la destruction sur le thread de capture, y compris après annulation.
+
+`retainPreparedIntents()` publie seulement un candidat. Il conserve la priorité
+de l'avoidance réactive et le déclencheur existant de récupération. Une réussite
+termine le contrôle de préparation : annuler ensuite ce travail ne révoque pas
+le candidat publié. Chaque consommation vérifie ses contrôles courants, les
+observations exactes et la génération du terrain. `admitPreparedIntents()` publie
+explicitement un pas physique et conserve les contrôles du travail et du pas
+jusqu'à cette publication. Un suffixe divergent n'est jamais appliqué.
+
+Les six fonctions C ABI 1.119 et Java exposent ces mêmes opérations. Les tableaux
+de transport ont le même coût dans `step`, `capture` et `admit`, pour conserver
+l'identité des politiques. Les métadonnées de l'opaque C sont imputées au budget
+partagé lorsqu'il existe ; elles sont exclues du quota local du forecast, comme
+les métadonnées d'allocateur. Le travail natif et son payload restent bornés.
+
+```java
+var capture = system.captureIntents(intents,
+    s -> s.agents(64).steps(8192).checks(100000).memory(2097152)
+        .control(ExecutionControl.defaults().cancellation(token)),
+    AvoidanceIntentCaptureStart.PREPARED_COMMAND,
+    AvoidanceIntentExecutionThread.WORKER);
+if (capture.work() != null) {
+    try (var work = capture.work()) {
+        var pending = executor.submit(work::execute);
+        // Le thread propriétaire peut continuer son UI et consulter work.ready().
+        pending.get(); // Toujours joindre/retirer la tâche avant de fermer work.
+        boolean retained = work.retainIn(system);
+    }
+}
+```
+
+Le propriétaire Java doit être un thread plateforme : un thread virtuel peut
+changer de porteur natif et ne garantit donc pas l'affinité de destruction.
+Un worker virtuel reste possible avec la politique `WORKER`. La fermeture pendant
+un emprunt et la fermeture depuis un autre propriétaire sont refusées sans perdre
+le handle. Le contrôle d'annulation ne borne pas un callback hôte bloquant.
+
+Studio prépare le candidat initial dans son `SceneJob` puis publie le Runner
+par son contrôle de révision existant. Le headless utilise la même préparation
+native dans ses contrats. Cette première intégration ne rend pas encore les
+prévisions froides ultérieures asynchrones ; import et reconstruction conservent
+également leur contrat actuel de terminaison.
+
 Studio configure la stratégie et son quota, les persiste sous `avoidance_motion`
 et publie les observations réellement appliquées. Le terrain est retenu par alias
 du plan existant, sans allocation d'un nouveau propriétaire à chaque frame.

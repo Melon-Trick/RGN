@@ -12,6 +12,12 @@ Les échecs initiaux restent conservés. La latence froide des prévisions et le
 déformations de formations restent des défauts mesurés à traiter.
 [Validation et limites](test/benchmarks/reports/integrated-planning-20260929/README.md).
 
+ABI 1.119 : capture propriétaire, exécution différée et admission sont livrées
+en C++/C/Java avec préparation initiale Studio. Les prévisions suivantes restent
+synchrones. Le comparatif `avoidance` révèle un parcours quadratique des paires
+sans aucune physique attachée (80,30 contre 62,70 ms) ; il reste refusé, avec
+contrôle référence valide et seuil inchangé. [Preuves](test/benchmarks/reports/avoidance-preparation-20260929/README.md).
+
 <a id="lint-002"></a>
 
 ## LINT-002 — Résultat global Clang-tidy 23 à traiter

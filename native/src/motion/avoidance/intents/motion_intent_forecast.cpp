@@ -1,5 +1,5 @@
 
-#include <beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h>
+#include <beyond_the_stars/motion/avoidance/intents/intent_preparation.h>
 #include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
 #include <beyond_the_stars/motion/constraints/kinematic_velocity_bounds.h>
 #include <beyond_the_stars/motion/control/kinematic_position.h>
@@ -21,6 +21,8 @@
 #include <memory_resource>
 #include <span>
 #include <utility>
+
+#include "beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h"
 
 namespace beyond_the_stars::avoidance_detail {
 namespace {
@@ -69,6 +71,13 @@ MotionIntentCache::MotionIntentCache(const AvoidanceIntentSettings& settings, fl
     if (!reservation)
         throw foundation_detail::MemoryBudgetExceeded{};
     fixed = std::move(*reservation);
+}
+bool captureIntentController(IntentForecast& actor,
+                             MotionIntentCache& cache,
+                             const MovementController& source) {
+    admitCapture(actor, cache, source);
+    actor.snapshot = snapshotMotionController(source);
+    return actor.snapshot.has_value();
 }
 std::array<float, 7> intentKinematicProfile(const NavigationAgentProfile& p) {
     return {p.radius,
@@ -129,9 +138,7 @@ AvoidanceIntentResult forecastIntents(MotionIntentCache& cache,
             result.forecastStatus = PathStatus::budgetExceeded;
             return result;
         }
-        admitCapture(actor, cache, *source);
-        actor.snapshot = snapshotMotionController(*source);
-        if (!actor.snapshot) {
+        if (!actor.snapshot && !captureIntentController(actor, cache, *source)) {
             result.status = AvoidanceIntentStatus::unsupportedCapability;
             return result;
         }

@@ -28,12 +28,36 @@ public final class NativeAvoidanceIntents {
             NativeResource system,
             List<AvoidanceMotionIntent> sources,
             AvoidanceIntentConfig config) {
+        return withInputs(functions, system, sources, config, List.of(), (handles, members, policy, out, arena) -> {
+            functions.avoidanceStepIntents(handles.getFirst(), members, sources.size(), policy, out);
+            return readResult(out);
+        });
+    }
+
+    @FunctionalInterface
+    interface InputOperation<T> {
+        T apply(
+                List<MemorySegment> handles,
+                MemorySegment members,
+                MemorySegment policy,
+                MemorySegment output,
+                Arena arena);
+    }
+
+    static <T> T withInputs(
+            NativeFunctions functions,
+            NativeResource system,
+            List<AvoidanceMotionIntent> sources,
+            AvoidanceIntentConfig config,
+            List<? extends NativeResource> extraOwners,
+            InputOperation<T> operation) {
         if (sources.isEmpty() || sources.size() > config.maximumAgents())
             throw new IllegalArgumentException("invalid intent participant count");
         var input = List.copyOf(sources);
         var owners = new ArrayList<NativeResource>();
         owners.add(system);
         for (var source : input) if (source.controller() != null) owners.add(source.controller());
+        owners.addAll(extraOwners);
         return NativeExecutionControl.withControl(
                 functions,
                 config.execution(),
@@ -69,29 +93,28 @@ public final class NativeAvoidanceIntents {
                         policy.set(JAVA_LONG, NativeAbi.AvoidanceIntentSettings.RETRY_STEPS, config.retrySteps());
                         policy.set(ADDRESS, NativeAbi.AvoidanceIntentSettings.EXECUTION, execution);
                         var out = NativeMemory.structure(arena, NativeAbi.AvoidanceIntentInfo.SIZE);
-                        return NativeTrajectoryConstraint.checked(() -> {
-                            functions.avoidanceStepIntents(handles.getFirst(), members, input.size(), policy, out);
-                            return new AvoidanceIntentResult(
-                                    AvoidanceAdmission.fromNative(
-                                            out.get(JAVA_INT, NativeAbi.AvoidanceIntentInfo.ADMISSION)),
-                                    AvoidanceIntentStatus.fromNative(
-                                            out.get(JAVA_INT, NativeAbi.AvoidanceIntentInfo.STATUS)),
-                                    PathResultStatus.values()[
-                                            out.get(JAVA_INT, NativeAbi.AvoidanceIntentInfo.FORECAST_STATUS)],
-                                    new AvoidanceStepResult(
-                                            AvoidanceStepStatus.fromNative(
-                                                    out.get(JAVA_INT, NativeAbi.AvoidanceIntentInfo.REACTIVE_STATUS)),
-                                            out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.REACTIVE_AGENT),
-                                            out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.REACTIVE_ITERATIONS)),
-                                    out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.AGENT),
-                                    out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.OTHER_AGENT),
-                                    out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.FORECAST_STEPS),
-                                    out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.PAIR_CHECKS),
-                                    out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.RETAINED_BYTES),
-                                    out.get(JAVA_DOUBLE, NativeAbi.AvoidanceIntentInfo.CONFLICT_SECONDS),
-                                    out.get(JAVA_INT, NativeAbi.AvoidanceIntentInfo.REUSED_REFUSAL) != 0);
-                        });
+                        return NativeTrajectoryConstraint.checked(
+                                () -> operation.apply(handles, members, policy, out, arena));
                     }
                 }));
+    }
+
+    static AvoidanceIntentResult readResult(MemorySegment out) {
+        return new AvoidanceIntentResult(
+                AvoidanceAdmission.fromNative(out.get(JAVA_INT, NativeAbi.AvoidanceIntentInfo.ADMISSION)),
+                AvoidanceIntentStatus.fromNative(out.get(JAVA_INT, NativeAbi.AvoidanceIntentInfo.STATUS)),
+                PathResultStatus.values()[out.get(JAVA_INT, NativeAbi.AvoidanceIntentInfo.FORECAST_STATUS)],
+                new AvoidanceStepResult(
+                        AvoidanceStepStatus.fromNative(
+                                out.get(JAVA_INT, NativeAbi.AvoidanceIntentInfo.REACTIVE_STATUS)),
+                        out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.REACTIVE_AGENT),
+                        out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.REACTIVE_ITERATIONS)),
+                out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.AGENT),
+                out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.OTHER_AGENT),
+                out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.FORECAST_STEPS),
+                out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.PAIR_CHECKS),
+                out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.RETAINED_BYTES),
+                out.get(JAVA_DOUBLE, NativeAbi.AvoidanceIntentInfo.CONFLICT_SECONDS),
+                out.get(JAVA_INT, NativeAbi.AvoidanceIntentInfo.REUSED_REFUSAL) != 0);
     }
 }

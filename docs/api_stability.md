@@ -576,3 +576,18 @@ dans `MovingFormationResult.Restoration`. L'ancien constructeur Java reste
 disponible. Les 543 entrées de fonctions, 51 familles de configuration et 4 376
 octets de la table de dispatch sont inchangés. Cette extension transporte le
 diagnostic ; les preuves de déformation et de restauration physique sont distinctes.
+
+## ABI 1.119 — Préparation différée de l'avoidance
+
+Six entrées sont ajoutées après `avoidance_step_intents` : capture, exécution,
+diagnostic, destruction, rétention du candidat et admission d'un pas préparé.
+La table comporte **549 fonctions / 4 424 octets**, sans déplacement des entrées
+antérieures. Les structures existantes transportent paramètres et diagnostic ;
+aucun nouveau layout de configuration n'est nécessaire.
+
+`BtsPreparedAvoidanceIntents` appartient au thread de capture. Sa destruction
+retourne un statut : une mauvaise affinité ou un calcul actif conserve le handle.
+L'hôte doit retirer ou joindre tout emprunt mis en file avant destruction. Java
+applique la même règle avec `PreparedAvoidanceIntents`, ses emprunts et son
+propriétaire plateforme ; les oracles non concurrents sont refusés pour un worker.
+Voir le [contrat de préparation](physical_avoidance.md#préparation-différée).
