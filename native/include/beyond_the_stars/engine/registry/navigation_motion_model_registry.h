@@ -8,6 +8,10 @@
 namespace beyond_the_stars {
 
 /// Thread-safe mapping from host-defined identifiers to immutable motion-model plugins.
+/// Host validation and reference-release callbacks run outside the registry lock.
+/// Unregister/clear publish removal before releasing ownership; a reentrant release
+/// callback observes that state and may register new entries. As with other object
+/// destruction, the owner must not reenter a registry whose own lifetime is ending.
 class NavigationMotionModelRegistry final {
 public:
     /// Constructs an empty registry.

@@ -27,13 +27,19 @@ bool NavigationMotionModelRegistry::registerModel(
     if (!implementation_ || !id.valid() || !model || !model->valid())
         return false;
     std::unique_lock lock(implementation_->mutex);
-    return implementation_->models.emplace(id.value(), std::move(model)).second;
+    return implementation_->models.try_emplace(id.value(), model).second;
 }
 bool NavigationMotionModelRegistry::unregisterModel(NavigationMotionModelId id) {
     if (!implementation_)
         return false;
-    std::unique_lock lock(implementation_->mutex);
-    return implementation_->models.erase(id.value()) != 0;
+    // The final host reference may run a reentrant deleter. Publish removal under
+    // the lock, then release ownership only after readers/writers can enter again.
+    decltype(implementation_->models)::node_type retired;
+    {
+        std::unique_lock lock(implementation_->mutex);
+        retired = implementation_->models.extract(id.value());
+    }
+    return !retired.empty();
 }
 std::shared_ptr<const INavigationMotionModel>
 NavigationMotionModelRegistry::resolve(NavigationMotionModelId id) const {
@@ -59,7 +65,10 @@ std::vector<NavigationMotionModelId> NavigationMotionModelRegistry::ids() const 
 void NavigationMotionModelRegistry::clear() {
     if (!implementation_)
         return;
-    std::unique_lock lock(implementation_->mutex);
-    implementation_->models.clear();
+    decltype(implementation_->models) retired;
+    {
+        std::unique_lock lock(implementation_->mutex);
+        retired.swap(implementation_->models);
+    }
 }
 } // namespace beyond_the_stars

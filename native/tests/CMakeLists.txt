@@ -263,6 +263,13 @@ beyond_the_stars_native_test(
     beyond-the-stars.trajectory-shape trajectory_shape_tests.cpp)
 set_tests_properties(beyond-the-stars.trajectory-shape PROPERTIES TIMEOUT 30)
 beyond_the_stars_native_test(beyond-the-stars.smoothing smoothing_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.motion-model-registry-reentrance motion_model_registry_reentrance_tests.cpp duplicate)
+set_tests_properties(beyond-the-stars.motion-model-registry-reentrance PROPERTIES TIMEOUT 10 LABELS "architecture;registry;regression")
+foreach(case IN ITEMS unregister clear)
+    add_test(NAME beyond-the-stars.motion-model-registry-reentrance.${case}
+        COMMAND beyond-the-stars.motion-model-registry-reentrance ${case})
+    set_tests_properties(beyond-the-stars.motion-model-registry-reentrance.${case} PROPERTIES TIMEOUT 10 LABELS "architecture;registry;regression")
+endforeach()
 beyond_the_stars_native_test(beyond-the-stars.motion-model-api motion_model_api_tests.cpp
     "${PROJECT_BINARY_DIR}/motion-model.csv")
 target_link_libraries(beyond-the-stars.motion-model-api PRIVATE BeyondTheStars::CAPI)
