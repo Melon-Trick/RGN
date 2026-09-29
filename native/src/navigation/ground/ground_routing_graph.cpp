@@ -22,6 +22,7 @@
 #include <ground_query_mesh.h>
 #include <ground_query_status.h>
 #include <memory>
+#include <new>
 #include <optional>
 #include <span>
 #include <utility>
@@ -410,9 +411,10 @@ struct GraphAccess {
 } // namespace beyond_the_stars::ground::routing_detail
 
 namespace beyond_the_stars {
-NavigationProviderGraphCapture
-GroundNavigationProvider::captureRoutingGraph(const QueryOptions& options,
-                                              const NavigationIncrementalSettings& limits) const {
+NavigationProviderGraphCapture GroundNavigationProvider::captureRoutingGraph(
+    const QueryOptions& options, const NavigationIncrementalSettings& limits) const try {
     return ground::routing_detail::GraphAccess::capture(*this, options, limits);
+} catch (const std::bad_alloc&) {
+    return {PathStatus::budgetExceeded, {}, "fine ground graph allocation refused"};
 }
 } // namespace beyond_the_stars

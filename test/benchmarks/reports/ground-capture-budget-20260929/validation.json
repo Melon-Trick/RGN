@@ -1,0 +1,25 @@
+{
+  "scope": "Direct Ground fine graph memory refusal, retained routing and external corpus regressions",
+  "platform": "Windows ARM64 Release",
+  "campaign": "kernel-backends/20260929-093006-4e088204",
+  "tests": [
+    {
+      "name": "beyond-the-stars.ground-incremental",
+      "passed": true,
+      "seconds": 0.0355222,
+      "output": "checked=64 successful=64 action_occurrences=0 repairs=0\nchecked=64 successful=64 action_occurrences=64 repairs=32\n"
+    },
+    {
+      "name": "beyond-the-stars.ground-incremental.dungeon",
+      "passed": true,
+      "seconds": 0.219726,
+      "output": "checked=192 successful=120 action_occurrences=0 repairs=84\n"
+    },
+    {
+      "name": "beyond-the-stars.ground-incremental.undulating",
+      "passed": true,
+      "seconds": 0.908817,
+      "output": "checked=192 successful=144 action_occurrences=0 repairs=92\n"
+    }
+  ]
+}

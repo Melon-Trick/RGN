@@ -92,6 +92,10 @@ void policyContracts() {
     query.policies.generic.reset();
     query.execution.memoryBudget = std::make_shared<RetainedMemoryBudget>(1);
     retained.clear();
+    const auto refusedCapture = provider->captureRoutingGraph(query, {});
+    require(refusedCapture.status == PathStatus::budgetExceeded && !refusedCapture.graph
+                && query.execution.memoryBudget->used() == 0,
+            "direct fine Ground capture refuses atomically without throwing");
     require(retained.find(start, goal, query).status == PathStatus::budgetExceeded
                 && query.execution.memoryBudget->used() == 0,
             "fine Ground capture refuses and releases its memory budget");
