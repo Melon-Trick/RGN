@@ -207,6 +207,13 @@ target_include_directories(beyond-the-stars.navigation-service PRIVATE "${PROJEC
 beyond_the_stars_kernel_test(beyond-the-stars.action-lifecycle action_lifecycle_tests.cpp
     bts_foundation bts_world bts_planning bts_motion)
 set_tests_properties(beyond-the-stars.action-lifecycle PROPERTIES TIMEOUT 15)
+beyond_the_stars_native_test(beyond-the-stars.action-registry-reentrance action_registry_reentrance_tests.cpp action_duplicate)
+set_tests_properties(beyond-the-stars.action-registry-reentrance PROPERTIES TIMEOUT 10 LABELS "architecture;registry;regression")
+foreach(case IN ITEMS transition_duplicate provider_duplicate action_remove transition_remove provider_remove batch copy release)
+    add_test(NAME beyond-the-stars.action-registry-reentrance.${case}
+        COMMAND beyond-the-stars.action-registry-reentrance ${case})
+    set_tests_properties(beyond-the-stars.action-registry-reentrance.${case} PROPERTIES TIMEOUT 10 LABELS "architecture;registry;regression")
+endforeach()
 beyond_the_stars_kernel_test(beyond-the-stars.motion-route motion_route_tests.cpp
     bts_foundation bts_world bts_planning bts_motion)
 beyond_the_stars_native_test(beyond-the-stars.provider-link-motion provider_link_motion_tests.cpp)

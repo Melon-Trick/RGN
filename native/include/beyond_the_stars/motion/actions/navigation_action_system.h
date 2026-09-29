@@ -136,6 +136,10 @@ struct NavigationPendingAction {
 /// failure is cancelled outside the registry lock. Factory/allocation exceptions propagate after
 /// rollback. Handler methods are noexcept by contract. Callbacks borrow immutable traversal data;
 /// their registry-side update/cancellation performs no allocation, regardless of rail length.
+/// Registration/capture construction and final host-reference release occur outside mutex_.
+/// Removal is visible before a release callback reenters read/write operations. A begun
+/// execution pins its registration while its factory is copied/invoked outside the lock.
+/// Callers must not reenter an ActionSystem whose own lifetime is ending.
 class NavigationActionSystem final {
 public:
     /// Optionally shares Engine's retained-payload ledger. Admission covers execution state and

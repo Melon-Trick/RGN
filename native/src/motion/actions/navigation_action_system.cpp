@@ -17,6 +17,40 @@
 #include <utility>
 
 namespace beyond_the_stars {
+namespace {
+// Construct callable ownership outside the lock. Node transfer neither allocates
+// nor copies a host callable, including duplicate registration and failure paths.
+template <class Map>
+bool publishRegistration(Map& handlers,
+                         std::mutex& mutex,
+                         const typename Map::key_type& key,
+                         typename Map::mapped_type value) {
+    Map staged;
+    staged.emplace(key, std::move(value));
+    auto candidate = staged.extract(staged.begin());
+    bool inserted{};
+    {
+        std::lock_guard lock(mutex);
+        auto result = handlers.insert(std::move(candidate));
+        inserted = result.inserted;
+        candidate = std::move(result.node);
+    }
+    return inserted;
+}
+template <class Map>
+bool retireRegistration(Map& handlers, std::mutex& mutex, const typename Map::key_type& key) {
+    typename Map::node_type retired;
+    {
+        std::lock_guard lock(mutex);
+        const auto found = handlers.find(key);
+        if (found == handlers.end() || found->second.active != 0)
+            return false;
+        retired = handlers.extract(found);
+    }
+    return true;
+}
+} // namespace
+
 
 NavigationActionSystem::NavigationActionSystem(std::shared_ptr<RetainedMemoryBudget> budget)
     : retainedBudget_(std::move(budget)) {}
@@ -25,17 +59,16 @@ bool NavigationActionSystem::registerHandler(NavAction action,
                                              NavigationActionRegistration registration) {
     if (!action.valid() || !registration.valid())
         return false;
-    std::lock_guard lock(mutex_);
-    return actionHandlers_.emplace(action, RegisteredHandler{std::move(registration), 0}).second;
+    return publishRegistration(
+        actionHandlers_, mutex_, action, RegisteredHandler{std::move(registration), 0});
 }
 
 bool NavigationActionSystem::registerTransitionHandler(NavTransitionId transition,
                                                        NavigationActionRegistration registration) {
     if (transition == 0 || !registration.valid())
         return false;
-    std::lock_guard lock(mutex_);
-    return transitionHandlers_.emplace(transition, RegisteredHandler{std::move(registration), 0})
-        .second;
+    return publishRegistration(
+        transitionHandlers_, mutex_, transition, RegisteredHandler{std::move(registration), 0});
 }
 
 bool NavigationActionSystem::unregisterHandler(NavAction action) {
@@ -46,44 +79,37 @@ bool NavigationActionSystem::registerProviderLinkHandler(
     NavDomain domain, NavigationActionRegistration registration) {
     if (!domain.valid() || !registration.valid())
         return false;
-    std::lock_guard lock(mutex_);
-    return providerLinkHandlers_.emplace(domain, RegisteredHandler{std::move(registration), 0})
-        .second;
+    return publishRegistration(
+        providerLinkHandlers_, mutex_, domain, RegisteredHandler{std::move(registration), 0});
 }
 
 bool NavigationActionSystem::unregisterProviderLinkHandler(NavDomain domain) {
-    std::lock_guard lock(mutex_);
-    const auto found = providerLinkHandlers_.find(domain);
-    if (found == providerLinkHandlers_.end() || found->second.active != 0)
-        return false;
-    providerLinkHandlers_.erase(found);
-    return true;
+    return retireRegistration(providerLinkHandlers_, mutex_, domain);
 }
 
 bool NavigationActionSystem::unregisterHandlers(std::span<const NavAction> actions) {
-    std::lock_guard lock(mutex_);
-    for (std::size_t index = 0; index < actions.size(); ++index) {
-        const auto found = actionHandlers_.find(actions[index]);
-        if (found == actionHandlers_.end() || found->second.active != 0)
-            return false;
-        if (std::find(actions.begin(),
-                      actions.begin() + static_cast<std::ptrdiff_t>(index),
-                      actions[index])
-            != actions.begin() + static_cast<std::ptrdiff_t>(index))
-            return false;
+    decltype(actionHandlers_) retired;
+    {
+
+        std::lock_guard lock(mutex_);
+        for (std::size_t index = 0; index < actions.size(); ++index) {
+            const auto found = actionHandlers_.find(actions[index]);
+            if (found == actionHandlers_.end() || found->second.active != 0)
+                return false;
+            if (std::find(actions.begin(),
+                          actions.begin() + static_cast<std::ptrdiff_t>(index),
+                          actions[index])
+                != actions.begin() + static_cast<std::ptrdiff_t>(index))
+                return false;
+        }
+        for (const NavAction action : actions)
+            retired.insert(actionHandlers_.extract(action));
     }
-    for (const NavAction action : actions)
-        actionHandlers_.erase(action);
     return true;
 }
 
 bool NavigationActionSystem::unregisterTransitionHandler(NavTransitionId transition) {
-    std::lock_guard lock(mutex_);
-    const auto found = transitionHandlers_.find(transition);
-    if (found == transitionHandlers_.end() || found->second.active != 0)
-        return false;
-    transitionHandlers_.erase(found);
-    return true;
+    return retireRegistration(transitionHandlers_, mutex_, transition);
 }
 
 bool NavigationActionSystem::acceptsExternalProposal(NavigationActionExecutionId execution,
@@ -128,7 +154,6 @@ NavigationActionSystem::begin(NavigationMoveRequestId request,
         if (!selected || selected->active >= selected->registration.capacity
             || nextExecutionId_ == std::numeric_limits<NavigationActionExecutionId>::max())
             return std::nullopt;
-        factory = selected->registration.factory;
         mode = selected->registration.mode;
         executionTimeout = timeoutSeconds.value_or(selected->registration.timeoutSeconds);
         ++selected->active;
@@ -144,6 +169,9 @@ NavigationActionSystem::begin(NavigationMoveRequestId request,
     std::shared_ptr<ActiveExecution> active;
     bool begun = false;
     try {
+        // Capacity pins the immutable registration while a host callable is copied.
+        // Its copy constructor may itself reenter the action system.
+        factory = selected->registration.factory;
         const auto payloadBytes = [](std::size_t count) {
             if (count > (std::numeric_limits<std::size_t>::max() - sizeof(ActiveExecution))
                             / sizeof(Vec3))
@@ -310,12 +338,17 @@ bool NavigationActionSystem::cancel(NavigationActionExecutionId execution) {
 }
 
 bool NavigationActionSystem::release(NavigationActionExecutionId execution) {
-    std::lock_guard lock(mutex_);
-    const auto found = active_.find(execution);
-    if (found == active_.end() || found->second->state.status == NavigationActionStatus::running
-        || found->second->callbackInProgress)
-        return false;
-    active_.erase(found);
+    std::shared_ptr<ActiveExecution> retired;
+    {
+
+        std::lock_guard lock(mutex_);
+        const auto found = active_.find(execution);
+        if (found == active_.end() || found->second->state.status == NavigationActionStatus::running
+            || found->second->callbackInProgress)
+            return false;
+        retired = std::move(found->second);
+        active_.erase(found);
+    }
     return true;
 }
 
