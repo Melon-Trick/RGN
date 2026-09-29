@@ -139,9 +139,9 @@ precisent les configurations et les mesures. Le cas edite utilise une ligne guid
 centree explicite ; un ancien guide courbe refuse reste conserve comme
 contre-exemple. Les retimings de 31.95 et 49.08 secondes dans le passage edite
 restent conservateurs et ne prouvent aucune performance optimale. Les grands
-groupes et tiers ont depuis une couverture supplÃ©mentaire : huit replays de
+groupes et tiers ont depuis une couverture supplémentaire : huit replays de
 8/16 membres sur un passage compatible et deux croisements avec un tiers mobile
-rÃ©servÃ© passent. Les [mesures et traces](../test/benchmarks/reports/moving-formation-capacity-20260929/README.md)
-conservent les corps, les limites individuelles et les Ã©checs de dÃ©formation.
-La dÃ©formation de plusieurs colonnes pendant le mouvement, les passages Volume
-plus Ã©troits et les coÃ»ts de prÃ©paration restent Ã  traiter avant clÃ´ture.
+réservé passent. Les [mesures et traces](../test/benchmarks/reports/moving-formation-capacity-20260929/README.md)
+conservent les corps, les limites individuelles et les échecs de déformation.
+La déformation de plusieurs colonnes pendant le mouvement, les passages Volume
+plus étroits et les coûts de préparation restent à traiter avant clôture.
