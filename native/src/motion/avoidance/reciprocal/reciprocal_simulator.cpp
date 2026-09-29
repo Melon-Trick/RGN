@@ -167,6 +167,9 @@ bool ReciprocalSimulator::certifyProposedStep() {
   failedAgent_=invalidAgentIndex;projectionIterations_=0;collisionRejected_=false;
   for(std::size_t i=0;i<agents_.size();++i){projectionIterations_+=agents_[i]->projectionIterations_;if(!agents_[i]->velocityCertified_ && failedAgent_==invalidAgentIndex)failedAgent_=i;}
   if(failedAgent_!=invalidAgentIndex)return false;
+  // Without physical participants every pair below is excluded. Avoid enumerating
+  // that quadratic empty set while keeping all individual certifications above.
+  if(std::none_of(agents_.begin(),agents_.end(),[](const Agent* agent){return agent->motion_.has_value();}))return true;
   for(std::size_t i=0;i<agents_.size();++i)for(std::size_t j=0;j<i;++j){
     const auto& first=*agents_[i];const auto& second=*agents_[j];if(!first.motion_&&!second.motion_)continue;
     const auto from=first.position_-second.position_;

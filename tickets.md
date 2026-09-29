@@ -3,8 +3,9 @@
 ABI **1.119** : capture/calcul/admission différés de l'avoidance C++/C/Java,
 préparation initiale Studio et affinité de destruction. 27 tests fonctionnels,
 checkpoint 12/12 avec Java, minimal 7/7 et 18 unités clang-tidy validés.
-Deux comparatifs passent ; le benchmark `avoidance` révèle une boucle quadratique
-inutile déjà présente à corriger. Prévisions froides ultérieures et déformations
+Deux comparatifs passent ; la boucle quadratique inutile d'`avoidance` est corrigée
+(77,996 → 71,104 ms, −8,84 %). L'écart historique reste refusé : 71,230 contre
+61,463 ms, plafond 67,609 ms. Prévisions froides ultérieures et déformations
 restent ouvertes. [Preuves](test/benchmarks/reports/avoidance-preparation-20260929/README.md).
 
 ABI **1.118** : diagnostic secondaire de restauration de formation exposé en

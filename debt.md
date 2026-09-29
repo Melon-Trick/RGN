@@ -14,9 +14,11 @@ déformations de formations restent des défauts mesurés à traiter.
 
 ABI 1.119 : capture propriétaire, exécution différée et admission sont livrées
 en C++/C/Java avec préparation initiale Studio. Les prévisions suivantes restent
-synchrones. Le comparatif `avoidance` révèle un parcours quadratique des paires
-sans aucune physique attachée (80,30 contre 62,70 ms) ; il reste refusé, avec
-contrôle référence valide et seuil inchangé. [Preuves](test/benchmarks/reports/avoidance-preparation-20260929/README.md).
+synchrones. Le parcours quadratique des paires sans physique est supprimé :
+77,996 → 71,104 ms, contrôles fonctionnels identiques. Le comparatif historique
+reste refusé (71,230 contre 61,463 ms, plafond 67,609 ms), avec contrôle référence
+valide et seuil inchangé ; identifier le coût résiduel.
+[Preuves](test/benchmarks/reports/avoidance-empty-physical-20260929/README.md).
 
 <a id="lint-002"></a>
 
