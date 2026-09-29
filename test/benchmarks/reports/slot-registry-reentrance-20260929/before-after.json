@@ -1,0 +1,57 @@
+[
+  {
+    "variant": "before",
+    "case": "erase",
+    "timeout_seconds": 2
+  },
+  {
+    "variant": "before",
+    "case": "replace",
+    "timeout_seconds": 2
+  },
+  {
+    "variant": "before",
+    "case": "clear",
+    "timeout_seconds": 2
+  },
+  {
+    "variant": "before",
+    "case": "rollback",
+    "timeout_seconds": 2
+  },
+  {
+    "variant": "before",
+    "case": "allocation",
+    "timeout_seconds": 2
+  },
+  {
+    "variant": "after",
+    "case": "erase",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "variant": "after",
+    "case": "replace",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "variant": "after",
+    "case": "clear",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "variant": "after",
+    "case": "rollback",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "variant": "after",
+    "case": "allocation",
+    "exit": 0,
+    "output": ""
+  }
+]
