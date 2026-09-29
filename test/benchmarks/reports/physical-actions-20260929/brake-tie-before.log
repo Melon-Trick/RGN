@@ -1,0 +1,3 @@
+Isolated C++ replay matching Java callback (throttle=0, brake=1 at interruption), before tie-break:
+1 replan status=4 reverse=0 catalog=0
+replan after interruption

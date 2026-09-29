@@ -8,6 +8,7 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
+#include <beyond_the_stars/motion/control/navigation_moving_formation.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/foundation/generational_handle.h>
@@ -80,6 +81,21 @@ struct NavigationServiceOutput {
     bool replanRequired{};
     /// Actual integrated proposal, present only for a model-driven update.
     std::optional<NavigationDrivenMovement> driven = std::nullopt;
+};
+
+/// Retained synchronized group. Copies refer to the same execution cursor.
+/// A host applies every returned next state together; rejected proposals move no cursor.
+class NavigationServiceMovingFormation final {
+public:
+    NavigationServiceMovingFormation() = default;
+    [[nodiscard]] const NavigationMovingFormationResult& timeline() const noexcept;
+    [[nodiscard]] std::size_t point() const noexcept;
+
+private:
+    friend class NavigationService;
+    struct Implementation;
+    std::shared_ptr<Implementation> implementation_;
+    NavigationMovingFormationResult failure_;
 };
 
 /// Owning composition root for providers, multi-domain routes, agents, actions and diagnostics.
@@ -157,6 +173,21 @@ public:
         std::span<const NavigationReservationObservation<NavigationAgentHandle>> observations,
         const NavigationReservationRecoverySettings& settings = {});
 
+    /// Replaces schedules atomically for already bound, action-free provider routes. The guide
+    /// is certified against every retained support. Individual update/drive are then gated.
+    [[nodiscard]] NavigationServiceMovingFormation prepareMovingFormation(
+        NavigationReservations& table,
+        std::span<const NavigationReservationObservation<NavigationAgentHandle>> observations,
+        std::span<const NavigationTransform> guide,
+        const NavigationMovingFormationSettings& settings = {},
+        const QueryControl& execution = {});
+    /// Advances the common cursor only after every member, world publication, physical limit and
+    /// reservation has accepted the exact next state. Apply all next states atomically in the host.
+    [[nodiscard]] NavigationMovingFormationStep updateMovingFormation(
+        NavigationServiceMovingFormation& formation,
+        std::span<const NavigationReservationObservation<NavigationAgentHandle>> observations,
+        const QueryControl& execution = {});
+
     bool registerActionHandler(NavAction action, NavigationActionRegistration registration);
     bool registerTransitionHandler(NavTransitionId transition,
                                    NavigationActionRegistration registration);
@@ -192,6 +223,12 @@ public:
                                 const NavigationDrivenForecast& observed,
                                 const NavigationMotionScheduleSettings& settings = {},
                                 std::vector<TrajectoryConstraintStamp>* stamps = nullptr) const;
+    [[nodiscard]] NavigationDrivenSchedule
+    drivenReservationTrajectory(NavigationAgentHandle handle,
+                                const NavigationDrivenForecast& observed,
+                                const NavigationMotionScheduleSettings& settings,
+                                std::vector<TrajectoryConstraintStamp>* stamps,
+                                const QueryControl& execution) const;
     [[nodiscard]] NavigationServiceOutput status(NavigationAgentHandle agent) const;
     /// Execute one pure host proposal for the current external action. Identity, occupancy and
     /// clock admission precede lifecycle advancement; rejected proposals preserve the action.

@@ -1,0 +1,244 @@
+#include <beyond_the_stars/engine/session/reservation_replacement.h>
+#include <beyond_the_stars/motion/control/reservation_catalog_publication.h>
+#include <beyond_the_stars/motion/control/reservation_recovery_forecast.h>
+#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
+#include <beyond_the_stars/planning/core/navigation_path.h>
+#include <beyond_the_stars/planning/core/query_interruption.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cstddef>
+#include <limits>
+#include <memory_resource>
+#include <new>
+#include <optional>
+#include <span>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
+#include "beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h"
+#include "beyond_the_stars/engine/session/navigation_service.h"
+#include "beyond_the_stars/engine/session/service_planning.h"
+#include "beyond_the_stars/motion/actions/navigation_action_system.h"
+#include "beyond_the_stars/motion/control/navigation_reservation_catalog.h"
+#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
+#include "beyond_the_stars/planning/coordination/navigation_reservations.h"
+#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+
+namespace beyond_the_stars::engine_detail {
+NavigationReservationRouteCatalogResult ServicePlanning::replanReservationCatalog(
+    NavigationService& service,
+    NavigationReservations& table,
+    std::span<const ReservationReplan> requests,
+    const NavigationReservationRecoverySettings& settings,
+    const NavigationReservationRouteCatalogSettings& catalogSettings) {
+    NavigationReservationRouteCatalogResult result;
+    auto& recovery = result.catalog.recovery;
+    const auto fail = [&](PathStatus status,
+                          std::size_t agent = std::numeric_limits<std::size_t>::max()) {
+        recovery.status = status;
+        recovery.failedAgent = agent;
+        recovery.conflict.status =
+            status == PathStatus::budgetExceeded ? ReservationStatus::budgetExceeded
+            : status == PathStatus::staleVolume  ? ReservationStatus::stale
+                                                 : ReservationStatus::invalidRequest;
+    };
+    auto* implementation = service.implementation_.get();
+    if (!implementation || !catalogSettings.valid() || !settings.valid() || settings.braking
+        || requests.empty())
+        return result;
+    if (requests.size() > settings.maximumAgents
+        || requests.size()
+               > std::numeric_limits<std::size_t>::max() / catalogSettings.maximumRoutes) {
+        fail(PathStatus::budgetExceeded);
+        return result;
+    }
+    const auto interrupted = query_detail::interruptionStatus(settings.cbsSettings.execution);
+    if (interrupted != PathStatus::success) {
+        fail(interrupted);
+        return result;
+    }
+    try {
+        RetainedMemoryBudget preparationBudget(catalogSettings.maximumBytes);
+        std::optional<foundation_detail::BudgetMemoryResource> sharedMemory;
+        if (settings.cbsSettings.sharedMemory())
+            sharedMemory.emplace(*settings.cbsSettings.sharedMemory());
+        foundation_detail::BudgetMemoryResource memory(
+            preparationBudget,
+            foundation_detail::BudgetMemoryResource::Reclamation::forbidden,
+            sharedMemory ? &*sharedMemory : std::pmr::get_default_resource());
+        std::pmr::vector<ReservationReplacement> replacements(&memory);
+        std::pmr::vector<NavigationPreparedReservation> prepared(&memory);
+        std::pmr::vector<NavigationPreparedReservationCatalog> catalogs(&memory);
+        std::pmr::vector<std::size_t> offsets(&memory);
+        std::pmr::vector<RetainedMemoryBudget::Reservation> retained(&memory);
+        const auto capacity = requests.size() * catalogSettings.maximumRoutes;
+        if (capacity > std::numeric_limits<std::size_t>::max() / 4)
+            throw foundation_detail::MemoryBudgetExceeded{};
+        replacements.reserve(capacity);
+        prepared.reserve(capacity);
+        retained.reserve(capacity * 4);
+        catalogs.reserve(requests.size());
+        offsets.reserve(requests.size());
+        const auto observe = [&] {
+            result.peakRetainedPreparationBytes =
+                std::max(result.peakRetainedPreparationBytes, preparationBudget.used());
+        };
+        const auto retain = [&](std::size_t bytes) {
+            auto lease = preparationBudget.tryReserve(bytes);
+            if (!lease)
+                throw foundation_detail::MemoryBudgetExceeded{};
+            retained.push_back(std::move(*lease));
+            if (settings.cbsSettings.sharedMemory()) {
+                auto shared = settings.cbsSettings.sharedMemory()->tryReserve(bytes);
+                if (!shared)
+                    throw foundation_detail::MemoryBudgetExceeded{};
+                retained.push_back(std::move(*shared));
+            }
+            observe();
+        };
+        auto nextRequest = implementation->nextRequest;
+        const auto stamp = table.info();
+        std::size_t points{};
+        for (std::size_t agent = 0; agent < requests.size(); ++agent) {
+            recovery.failedAgent = agent;
+            const auto& request = requests[agent];
+            if (request.newRequest
+                && (!nextRequest
+                    || nextRequest == std::numeric_limits<NavigationMoveRequestId>::max()))
+                return result;
+            const auto begin = prepared.size();
+            offsets.push_back(begin);
+            for (std::size_t option = 0; option < catalogSettings.maximumRoutes; ++option) {
+                auto candidate = request;
+                if (option) {
+                    if (!request.destination || !replacements[begin].work.plan)
+                        break;
+                    const auto query =
+                        makeReservationRouteCandidateQuery(*replacements[begin].work.plan,
+                                                           request.settings.pathfinding,
+                                                           option,
+                                                           catalogSettings);
+                    if (!query)
+                        continue;
+                    candidate.settings.pathfinding = *query;
+                }
+                ReservationReplacement replacement;
+                result.fineQueries += static_cast<std::size_t>(request.destination.has_value());
+                const auto status = prepareReservationReplacement(
+                    service, candidate, settings, nextRequest, replacement);
+                if (option && status == PathStatus::noPath)
+                    continue;
+                if (status != PathStatus::success) {
+                    fail(status, agent);
+                    return result;
+                }
+                if (option
+                    && replacement.work.plan->path().points.back().position
+                           != replacements[begin].work.plan->path().points.back().position) {
+                    fail(PathStatus::invalidRequest, agent);
+                    return result;
+                }
+                if (option
+                    && std::ranges::equal(replacement.work.route.query.path.points,
+                                          replacements[begin].work.route.query.path.points,
+                                          {},
+                                          &PathPoint::position,
+                                          &PathPoint::position))
+                    continue;
+                retain(pathDynamicStorageBytes(replacement.work.route.query.path));
+                replacements.push_back(std::move(replacement));
+                auto& owned = replacements.back();
+                const auto forecast = forecastReservationReplacement(owned, candidate);
+                NavigationReservationRecoveryAgent body{owned.controller ? &*owned.controller
+                                                                         : nullptr,
+                                                        *owned.agent->reservationExecution,
+                                                        request.observation.state(),
+                                                        request.observation.dynamics};
+                auto schedule =
+                    motion_detail::forecastRecoveryMotion(body,
+                                                          stamp,
+                                                          settings,
+                                                          settings.maximumPoints - points,
+                                                          forecast.predict ? &forecast : nullptr);
+                if (option && schedule.status == PathStatus::noPath) {
+                    replacements.pop_back();
+                    retained.pop_back();
+                    if (settings.cbsSettings.sharedMemory())
+                        retained.pop_back();
+                    continue;
+                }
+                if (schedule.status != PathStatus::success) {
+                    fail(schedule.status, agent);
+                    return result;
+                }
+                if (schedule.points.capacity()
+                    > std::numeric_limits<std::size_t>::max() / sizeof(NavigationTimedPoint))
+                    throw foundation_detail::MemoryBudgetExceeded{};
+                retain(schedule.points.capacity() * sizeof(NavigationTimedPoint));
+                points += schedule.points.size();
+                prepared.push_back({body.execution,
+                                    body.observation(),
+                                    std::move(schedule),
+                                    body.canHold() && (!forecast.predict || forecast.canWait)});
+                ++result.preparedRoutes;
+            }
+            if (prepared.size() == begin) {
+                fail(PathStatus::noPath, agent);
+                return result;
+            }
+            const auto& first = replacements[begin];
+            catalogs.push_back(
+                {std::span<const NavigationPreparedReservation>{prepared}.subspan(begin),
+                 NavigationReservationDestination{
+                     first.work.plan ? first.work.plan->path().points.back().position
+                                     : request.observation.state().position,
+                     first.work.plan ? first.agent->controllerSettings.effectiveArrivalTolerance()
+                                     : 0.F}});
+            if (request.newRequest)
+                ++nextRequest;
+        }
+        const auto interrupt = [&] {
+            for (const auto& replacement : replacements) {
+                const auto& execution = replacement.work.query.pathfinding.execution;
+                if (execution.cancellationRequested())
+                    return PathStatus::cancelled;
+                if (std::chrono::steady_clock::now() >= execution.deadline)
+                    return PathStatus::timedOut;
+            }
+            return PathStatus::success;
+        };
+        const auto validate = [&] {
+            const auto status = interrupt();
+            if (status != PathStatus::success)
+                return status;
+            for (const auto& replacement : replacements)
+                if (replacement.controller && !implementation->routeCurrent(replacement.work.route))
+                    return PathStatus::staleVolume;
+            return PathStatus::success;
+        };
+        observe();
+        auto searchSettings = settings.cbsSettings;
+        searchSettings.maximumBytes = std::min(
+            searchSettings.maximumBytes, catalogSettings.maximumBytes - preparationBudget.used());
+        if (searchSettings.maximumBytes == 0)
+            throw foundation_detail::MemoryBudgetExceeded{};
+        result.catalog = motion_detail::publishCbsCatalogChecked(
+            table, catalogs, settings, searchSettings, {}, validate, interrupt);
+        if (recovery.status != PathStatus::success)
+            return result;
+        for (std::size_t agent = 0; agent < requests.size(); ++agent)
+            installReservationReplacement(
+                replacements[offsets[agent] + result.catalog.selectedRoutes[agent]],
+                settings,
+                recovery.conflict);
+        implementation->nextRequest = nextRequest;
+    } catch (const std::bad_alloc&) {
+        fail(PathStatus::budgetExceeded);
+    } catch (const std::length_error&) {
+        fail(PathStatus::budgetExceeded);
+    }
+    return result;
+}
+} // namespace beyond_the_stars::engine_detail

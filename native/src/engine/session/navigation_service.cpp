@@ -260,7 +260,8 @@ NavigationService::pendingAction(NavigationAgentHandle agent) const {
     return NavigationPendingAction{std::move(*execution),
                                    points[source->lastPathPoint].position,
                                    points[destination->firstPathPoint].position,
-                                   selected->segmentIndex};
+                                   selected->segmentIndex,
+                                   selected->controller.isBraking()};
 }
 
 bool NavigationService::completeAction(NavigationAgentHandle agent,
@@ -268,7 +269,8 @@ bool NavigationService::completeAction(NavigationAgentHandle agent,
                                        NavigationMoveRequestId request,
                                        NavigationActionStatus outcome) {
     const auto* selected = implementation_ ? implementation_->resolve(agent) : nullptr;
-    return selected && selected->state == NavigationServiceState::executingTransition
+    return outcome != NavigationActionStatus::interrupted && selected
+           && selected->state == NavigationServiceState::executingTransition
            && selected->actionExecution == execution && selected->request == request
            && implementation_->actions.completeExternal(execution, request, outcome);
 }

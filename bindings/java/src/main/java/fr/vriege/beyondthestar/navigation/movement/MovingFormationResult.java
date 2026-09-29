@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar.navigation.movement;
 
 import fr.vriege.beyondthestar.geometry.NavigationTransform;
+import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.coordination.FormationShape;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationConflict;
 import fr.vriege.beyondthestar.navigation.coordination.TimedPoint;
@@ -66,8 +67,16 @@ public record MovingFormationResult(
     /** Contains the synchronized physical samples for one member.
      * @param agent stable identity
      * @param radius reservation sphere
-     * @param points physical samples */
-    public record Track(long agent, float radius, List<TimedPoint> points) {
+     * @param points physical anchor samples
+     * @param reservationOffset sphere centre displacement */
+    public record Track(long agent, float radius, List<TimedPoint> points, Vec3 reservationOffset) {
+        /** Preserves zero-offset track construction.
+         * @param agent identity
+         * @param radius sphere radius
+         * @param points anchor samples */
+        public Track(long agent, float radius, List<TimedPoint> points) {
+            this(agent, radius, points, Vec3.ZERO);
+        }
         /** Copies samples. */
         public Track {
             points = List.copyOf(points);

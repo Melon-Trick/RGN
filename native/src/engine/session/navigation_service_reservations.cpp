@@ -38,6 +38,14 @@ NavigationDrivenSchedule NavigationService::drivenReservationTrajectory(
     const NavigationDrivenForecast& observed,
     const NavigationMotionScheduleSettings& settings,
     std::vector<TrajectoryConstraintStamp>* stamps) const {
+    return drivenReservationTrajectory(handle, observed, settings, stamps, {});
+}
+NavigationDrivenSchedule
+NavigationService::drivenReservationTrajectory(NavigationAgentHandle handle,
+                                               const NavigationDrivenForecast& observed,
+                                               const NavigationMotionScheduleSettings& settings,
+                                               std::vector<TrajectoryConstraintStamp>* stamps,
+                                               const QueryControl& execution) const {
     if (stamps)
         stamps->clear();
     const auto* agent = implementation_ ? implementation_->resolve(handle) : nullptr;
@@ -52,9 +60,14 @@ NavigationDrivenSchedule NavigationService::drivenReservationTrajectory(
         return result;
     }
     if (agent->actionExecution || agent->plan->segmentCount() != 1 || agent->plan->departure(0))
-        return Implementation::forecastDrivenPlayback(*this, handle, observed, settings, stamps);
-    auto result = buildDrivenSchedule(
-        agent->controller, *observed.model, observed.settings, observed.observed, settings);
+        return Implementation::forecastDrivenPlayback(
+            *this, handle, observed, settings, stamps, execution);
+    auto result = buildDrivenSchedule(agent->controller,
+                                      *observed.model,
+                                      observed.settings,
+                                      observed.observed,
+                                      settings,
+                                      execution);
     if (stamps && result.schedule.status == PathStatus::success) {
         const auto stamp = agent->controller.motionPlan()->constraintStamp();
         if (!stamp)
@@ -92,7 +105,8 @@ NavigationReservationRecovery NavigationService::recoverReservations(
                             || agent->reservationRecoverable;
         if (!moving && agent->state != NavigationServiceState::idle
             && agent->state != NavigationServiceState::succeeded
-            && agent->state != NavigationServiceState::cancelled)
+            && agent->state != NavigationServiceState::cancelled
+            && agent->state != NavigationServiceState::failed)
             return result;
         if (moving && !agent->plan)
             return result;
@@ -106,15 +120,22 @@ NavigationReservationRecovery NavigationService::recoverReservations(
             const auto observed = observations[i].observed;
             const auto predict = observations[i].actionPrediction;
             const auto dynamics = observations[i].dynamics;
-            forecasts[i] = {[this, handle, observed, predict, dynamics](
-                                const NavigationMotionScheduleSettings& preview) {
-                                return dynamics
-                                           ? Implementation::forecastDrivenPlayback(
-                                                 *this, handle, *dynamics, preview)
-                                                 .schedule
-                                           : playbackSchedule(handle, observed, preview, predict);
-                            },
-                            !agent->actionExecution};
+            forecasts[i] = {
+                [this,
+                 handle,
+                 observed,
+                 predict,
+                 dynamics,
+                 execution = settings.cbsSettings.execution](
+                    const NavigationMotionScheduleSettings& preview) {
+                    return dynamics
+                               ? Implementation::forecastDrivenPlayback(
+                                     *this, handle, *dynamics, preview, nullptr, execution)
+                                     .schedule
+                               : Implementation::forecastPlayback(
+                                     *this, handle, observed, preview, predict, nullptr, execution);
+                },
+                !agent->actionExecution};
         }
         requests.emplace_back(agent->request, moving);
         if (moving && !implementation_->remainingRouteCurrent(*agent, agent->segmentIndex)) {
@@ -152,7 +173,10 @@ NavigationReservationRecovery NavigationService::recoverReservations(
         agent->reservationRecoverable = false;
         agent->controller.braking(settings.braking);
         agent->reservationResult = result.conflict;
-        agent->message.clear();
+        // A newly admitted stationary hold does not erase the cause of a terminal request.
+        if (agent->state != NavigationServiceState::failed
+            && agent->state != NavigationServiceState::cancelled)
+            agent->message.clear();
     }
     return result;
 }

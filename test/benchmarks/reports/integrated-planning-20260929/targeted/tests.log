@@ -1,0 +1,81 @@
+Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev
+      Start   6: beyond-the-stars.configuration-contract
+      Start   7: beyond-the-stars.numeric-default-baseline
+      Start 261: beyond-the-stars.editor-crowd-routes
+      Start  47: beyond-the-stars.engine-composite-traffic
+ 1/30 Test   #6: beyond-the-stars.configuration-contract ...........   Passed    0.10 sec
+      Start 275: beyond-the-stars.editor-composed-dynamics
+ 2/30 Test   #7: beyond-the-stars.numeric-default-baseline .........   Passed    0.13 sec
+      Start   3: beyond-the-stars.java-parity-guard
+ 3/30 Test  #47: beyond-the-stars.engine-composite-traffic .........   Passed    2.72 sec
+      Start 144: beyond-the-stars.cbs-physical-corpus.undulating
+ 4/30 Test #144: beyond-the-stars.cbs-physical-corpus.undulating ...   Passed    1.09 sec
+      Start 262: beyond-the-stars.editor-moving-formations
+ 5/30 Test #262: beyond-the-stars.editor-moving-formations .........   Passed    0.58 sec
+      Start  41: beyond-the-stars.volume-capture-large
+ 6/30 Test  #41: beyond-the-stars.volume-capture-large .............   Passed    0.54 sec
+      Start 155: beyond-the-stars.compute-corpus.undulating
+ 7/30 Test   #3: beyond-the-stars.java-parity-guard ................   Passed    4.90 sec
+      Start 153: beyond-the-stars.compute-corpus.dungeon
+ 8/30 Test #155: beyond-the-stars.compute-corpus.undulating ........   Passed    0.51 sec
+      Start 276: beyond-the-stars.editor-cbs-reservations
+ 9/30 Test #153: beyond-the-stars.compute-corpus.dungeon ...........   Passed    0.48 sec
+      Start 250: beyond-the-stars.editor-reports
+10/30 Test #275: beyond-the-stars.editor-composed-dynamics .........   Passed    7.74 sec
+      Start  44: beyond-the-stars.driven-motion
+11/30 Test #276: beyond-the-stars.editor-cbs-reservations ..........   Passed    2.59 sec
+      Start  46: beyond-the-stars.engine-driven-interruption
+12/30 Test  #44: beyond-the-stars.driven-motion ....................   Passed    0.31 sec
+      Start 143: beyond-the-stars.cbs-physical-corpus.dungeon
+13/30 Test  #46: beyond-the-stars.engine-driven-interruption .......   Passed    0.29 sec
+      Start  21: beyond-the-stars.provider-incremental
+14/30 Test #143: beyond-the-stars.cbs-physical-corpus.dungeon ......   Passed    0.25 sec
+      Start   5: beyond-the-stars.java-api-parity
+15/30 Test #250: beyond-the-stars.editor-reports ...................   Passed    3.13 sec
+      Start  36: beyond-the-stars.cbs-catalog-engine
+16/30 Test   #5: beyond-the-stars.java-api-parity ..................   Passed    0.28 sec
+      Start  49: beyond-the-stars.driven-motion-api
+17/30 Test  #21: beyond-the-stars.provider-incremental .............   Passed    0.35 sec
+      Start  43: beyond-the-stars.moving-formation-api
+18/30 Test  #43: beyond-the-stars.moving-formation-api .............   Passed    0.03 sec
+      Start  38: beyond-the-stars.volume-capture
+19/30 Test  #36: beyond-the-stars.cbs-catalog-engine ...............   Passed    0.12 sec
+      Start  34: beyond-the-stars.engine-moving-formation
+20/30 Test  #49: beyond-the-stars.driven-motion-api ................   Passed    0.11 sec
+      Start  40: beyond-the-stars.physical-avoidance
+21/30 Test  #38: beyond-the-stars.volume-capture ...................   Passed    0.08 sec
+      Start  39: beyond-the-stars.velocity-envelope
+22/30 Test  #34: beyond-the-stars.engine-moving-formation ..........   Passed    0.07 sec
+      Start 141: beyond-the-stars.c-api-exports
+23/30 Test  #39: beyond-the-stars.velocity-envelope ................   Passed    0.03 sec
+      Start 139: beyond-the-stars.c-api-v1-7-layout
+24/30 Test  #40: beyond-the-stars.physical-avoidance ...............   Passed    0.06 sec
+      Start  80: beyond-the-stars.movement-controller
+25/30 Test #139: beyond-the-stars.c-api-v1-7-layout ................   Passed    0.07 sec
+      Start 138: beyond-the-stars.java-abi-layout
+26/30 Test #141: beyond-the-stars.c-api-exports ....................   Passed    0.09 sec
+      Start 126: beyond-the-stars.c-api-motion-policy
+27/30 Test #138: beyond-the-stars.java-abi-layout ..................   Passed    0.03 sec
+28/30 Test #126: beyond-the-stars.c-api-motion-policy ..............   Passed    0.02 sec
+29/30 Test  #80: beyond-the-stars.movement-controller ..............   Passed    0.14 sec
+30/30 Test #261: beyond-the-stars.editor-crowd-routes ..............   Passed   47.14 sec
+
+100% tests passed out of 30
+
+Label Time Summary:
+architecture     =   0.51 sec*proc (3 tests)
+bindings         =   5.18 sec*proc (2 tests)
+collision        =   3.13 sec*proc (1 test)
+compute          =   0.99 sec*proc (2 tests)
+configuration    =   0.23 sec*proc (2 tests)
+coordination     =   1.92 sec*proc (3 tests)
+corpus           =   5.47 sec*proc (5 tests)
+crowd            =  47.14 sec*proc (1 test)
+editor           =  61.18 sec*proc (5 tests)
+motion           =   7.74 sec*proc (1 test)
+navigation       =   2.59 sec*proc (1 test)
+regression       =  65.82 sec*proc (10 tests)
+scale            =   0.54 sec*proc (1 test)
+volume           =   0.54 sec*proc (1 test)
+
+Total Test time (real) =  47.17 sec

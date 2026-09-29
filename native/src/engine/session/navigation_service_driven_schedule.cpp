@@ -16,7 +16,8 @@ NavigationDrivenSchedule NavigationService::Implementation::forecastDrivenPlayba
     NavigationAgentHandle handle,
     const NavigationDrivenForecast& initial,
     const NavigationMotionScheduleSettings& settings,
-    std::vector<TrajectoryConstraintStamp>* stamps) {
+    std::vector<TrajectoryConstraintStamp>* stamps,
+    const QueryControl& execution) {
     if (stamps)
         stamps->clear();
     if (!initial.valid() || !settings.valid() || !initial.settings.parkingEnabled)
@@ -30,27 +31,47 @@ NavigationDrivenSchedule NavigationService::Implementation::forecastDrivenPlayba
     copy->implementation_->resolve(handle)->controller.braking(settings.braking);
     auto forecast = initial;
     std::vector<TrajectoryConstraintStamp> provenance;
-    auto result = motion_detail::rolloutDriven(initial.observed, settings, [&](const auto& state) {
-        const auto leaf = stamps ? plan->segment(copy->status(handle).segmentIndex) : std::nullopt;
-        const auto stamp = leaf ? leaf->constraintStamp() : std::nullopt;
-        if (stamps && !stamp)
-            return motion_detail::DrivenScheduleFrame{};
-        forecast.observed = state;
-        const auto frame = copy->drive(handle, forecast, settings.timeStep);
-        if (!frame.driven || !frame.movement.valid || frame.state == NavigationServiceState::failed
-            || frame.state == NavigationServiceState::cancelled)
-            return motion_detail::DrivenScheduleFrame{
-                {},
-                false,
-                frame.pathStatus == PathStatus::success ? PathStatus::noPath : frame.pathStatus};
-        if (stamps)
-            provenance.push_back(*stamp);
-        const bool complete =
-            frame.state == NavigationServiceState::succeeded
-            || (settings.braking && frame.state == NavigationServiceState::followingPath
-                && frame.driven->status == NavigationDrivenStatus::parked);
-        return motion_detail::DrivenScheduleFrame{*frame.driven, complete};
-    });
+    auto result = motion_detail::rolloutDriven(
+        initial.observed,
+        settings,
+        [&](const auto& state) {
+            const bool inAction = copy->pendingAction(handle).has_value();
+            const auto initialSegment = copy->status(handle).segmentIndex;
+            const auto leaf =
+                stamps ? plan->segment(copy->status(handle).segmentIndex) : std::nullopt;
+            auto stamp = leaf ? leaf->constraintStamp() : std::nullopt;
+            if (stamps && !stamp)
+                return motion_detail::DrivenScheduleFrame{};
+            forecast.observed = state;
+            const auto frame = copy->drive(handle, forecast, settings.timeStep);
+            const bool interrupted =
+                settings.braking && frame.state == NavigationServiceState::cancelled && frame.driven
+                && frame.driven->status == NavigationDrivenStatus::parked;
+            if (!frame.driven || !frame.movement.valid
+                || frame.state == NavigationServiceState::failed
+                || (frame.state == NavigationServiceState::cancelled && !interrupted))
+                return motion_detail::DrivenScheduleFrame{{},
+                                                          false,
+                                                          frame.pathStatus == PathStatus::success
+                                                              ? PathStatus::noPath
+                                                              : frame.pathStatus};
+            if (stamps) {
+                if (inAction && frame.driven->modelSteps > 0
+                    && frame.segmentIndex != initialSegment) {
+                    const auto resumed = plan->segment(frame.segmentIndex);
+                    stamp = resumed ? resumed->constraintStamp() : std::nullopt;
+                    if (!stamp)
+                        return motion_detail::DrivenScheduleFrame{};
+                }
+                provenance.push_back(*stamp);
+            }
+            const bool complete =
+                interrupted || frame.state == NavigationServiceState::succeeded
+                || (settings.braking && frame.state == NavigationServiceState::followingPath
+                    && frame.driven->status == NavigationDrivenStatus::parked);
+            return motion_detail::DrivenScheduleFrame{*frame.driven, complete};
+        },
+        execution);
     if (stamps && result.schedule.status == PathStatus::success) {
         if (settings.goalHoldSeconds > 0)
             provenance.push_back(provenance.back());

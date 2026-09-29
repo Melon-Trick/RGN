@@ -130,6 +130,10 @@ bts_navigation_action_get_info(const BtsNavigationAction* action,
                  offsetof(BtsNavigationActionInfo, require_landing_support),
                  sizeof(info->require_landing_support)))
         info->require_landing_support = value.execution.requireLandingSupport ? 1U : 0U;
+    if (hasField(info,
+                 offsetof(BtsNavigationActionInfo, braking_requested),
+                 sizeof(info->braking_requested)))
+        info->braking_requested = value.braking ? 1U : 0U;
     writeActionInfo(*traversal, value.execution.traversal, value.takeoff, value.landing);
     return BTS_NAVIGATION_SUCCESS;
 }

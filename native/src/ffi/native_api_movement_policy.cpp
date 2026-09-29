@@ -153,6 +153,11 @@ convertMovementSettings(const BtsMovementControllerSettings* settings) noexcept 
         converted.maximumPredictionSteps =
             static_cast<std::size_t>(settings->maximum_prediction_steps);
     }
+    if (settings->struct_size > offsetof(BtsMovementControllerSettings, arrival_tolerance)) {
+        if (settings->struct_size < sizeof(BtsMovementControllerSettings))
+            return std::nullopt;
+        converted.arrivalTolerance = settings->arrival_tolerance;
+    }
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }
 

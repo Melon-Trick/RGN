@@ -2,6 +2,7 @@
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
+#include <beyond_the_stars/motion/control/reservation_recovery_forecast.h>
 #include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -69,40 +70,9 @@ NavigationReservationRecovery motion_detail::recoverMotionReservationsChecked(
         result.failedAgent = i;
         const auto& agent = agents[i];
         const auto* forecast = !forecasts.empty() && forecasts[i].predict ? &forecasts[i] : nullptr;
-        NavigationMotionSchedule schedule;
         const auto remaining = settings.maximumPoints - pointCount;
-        if (remaining < ((agent.controller || forecast) ? 3U : 2U)) {
-            result.status = PathStatus::budgetExceeded;
-            result.conflict.status = ReservationStatus::budgetExceeded;
-            return result;
-        }
-        if (agent.controller || forecast) {
-            const auto preview = NavigationMotionScheduleSettings{}
-                                     .start(stamp.seconds)
-                                     .step(settings.timeStep)
-                                     .steps(std::min(settings.maximumSteps, remaining - 2))
-                                     .hold(settings.goalHoldSeconds)
-                                     .brake(settings.braking)
-                                     .offset(agent.execution.centerOffset);
-            schedule = forecast ? forecast->predict(preview)
-                       : agent.dynamics
-                           ? buildDrivenSchedule(*agent.controller,
-                                                 *agent.dynamics->model,
-                                                 agent.dynamics->settings,
-                                                 agent.dynamics->observed,
-                                                 preview)
-                                 .schedule
-                           : buildMotionSchedule(*agent.controller, agent.observed, preview);
-        } else {
-            const auto position = agent.observation().position + agent.execution.centerOffset;
-            const double end = stamp.seconds + settings.goalHoldSeconds;
-            if (!agent.canHold() || !position.finite() || !std::isfinite(end)
-                || end <= stamp.seconds)
-                return result;
-            schedule.status = PathStatus::success;
-            schedule.terminal = agent.observation();
-            schedule.points = {{position, stamp.seconds}, {position, end}};
-        }
+        auto schedule =
+            motion_detail::forecastRecoveryMotion(agent, stamp, settings, remaining, forecast);
         if (schedule.status != PathStatus::success) {
             result.status = schedule.status;
             result.conflict.status = schedule.status == PathStatus::budgetExceeded

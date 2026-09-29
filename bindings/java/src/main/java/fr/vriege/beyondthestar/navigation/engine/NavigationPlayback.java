@@ -72,8 +72,8 @@ public final class NavigationPlayback extends NativeResource {
                     nativeFunctions(),
                     nativeFunctions().playbackCaptureAction(handle(), arena),
                     arena,
-                    (execution, request, segment, elapsed, timeout, traversal, support) -> new PlaybackAction(
-                            this, execution, request, segment, elapsed, timeout, traversal, support));
+                    (execution, request, segment, elapsed, timeout, traversal, support, braking) -> new PlaybackAction(
+                            this, execution, request, segment, elapsed, timeout, traversal, support, braking));
         }
     }
     /** Queues a result; the next observation validates the landing.

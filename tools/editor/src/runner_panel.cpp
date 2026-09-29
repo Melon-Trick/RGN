@@ -68,6 +68,7 @@ void drawRunnerControls(Application& app) {
         }
     }
     ImGui::EndDisabled();
+    drawAvoidanceMotionControls(app);
     drawFormationControls(app);
     if (ImGui::TreeNodeEx("Memoire des champs",
                           app.document.retainedRoutingBudgetBytes ? ImGuiTreeNodeFlags_DefaultOpen
@@ -132,15 +133,28 @@ void drawRunnerControls(Application& app) {
         changed |= ImGui::Checkbox("Recalage en freinage", &document.reservationRecovery.braking);
         changed |= ImGui::Checkbox("Decaler les departs apres arret",
                                    &document.reservationRecovery.delayDeparture);
-        int algorithm = document.reservationRecovery.algorithm
+        int algorithm = document.reservationRouteCatalogEnabled ? 2
+                        : document.reservationRecovery.algorithm
                                 == beyond_the_stars::NavigationReservationAlgorithm::cbs
                             ? 1
                             : 0;
-        if (ImGui::Combo("Coordination", &algorithm, "Priorites\0CBS - departs physiques\0")) {
+        if (ImGui::Combo("Coordination",
+                         &algorithm,
+                         "Priorites\0CBS - departs physiques\0CBS - catalogue de routes\0")) {
             document.reservationRecovery.strategy(
-                algorithm == 1 ? beyond_the_stars::NavigationReservationAlgorithm::cbs
-                               : beyond_the_stars::NavigationReservationAlgorithm::priority);
+                algorithm > 0 ? beyond_the_stars::NavigationReservationAlgorithm::cbs
+                              : beyond_the_stars::NavigationReservationAlgorithm::priority);
+            document.reservationRouteCatalogEnabled = algorithm == 2;
             changed = true;
+        }
+        if (document.reservationRouteCatalogEnabled) {
+            changed |= ImGui::InputFloat("Rayon de detour (m)",
+                                         &document.reservationRouteCatalog.exclusionRadius);
+            const auto& catalog = app.runner.reservationCatalog;
+            ImGui::Text("Routes : %zu / %zu | cout %.2f s",
+                        catalog.preparedRoutes,
+                        catalog.fineQueries,
+                        catalog.catalog.metrics.totalArrivalSeconds);
         }
         if (ImGui::Button("Reprendre / recaler"))
             app.runner.requestReservationRecovery();
@@ -162,6 +176,8 @@ void drawRunnerControls(Application& app) {
             const char* label;
             std::size_t* value;
         } limits[]{
+            {"Routes par agent max", &document.reservationRouteCatalog.maximumRoutes},
+            {"Memoire catalogue max (octets)", &document.reservationRouteCatalog.maximumBytes},
             {"Pas de prevision max", &document.reservationRecovery.maximumSteps},
             {"Attente max (pas)", &document.reservationDelaySteps},
             {"Ordres de priorite max", &document.reservationRecovery.maximumPriorityOrders},

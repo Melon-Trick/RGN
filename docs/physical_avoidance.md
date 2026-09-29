@@ -1,0 +1,216 @@
+# Évitement réciproque et observation physique
+
+`LocalAvoidanceSystem` conserve le comportement ORCA historique tant qu'aucune
+observation physique n'est attachée à un participant. `observeMotion` associe son
+profil, son état réellement appliqué et une `AvoidanceMotionSettings`. La sélection
+de vitesse doit alors satisfaire les limites individuelles avant publication.
+Le SDK Java transporte ce même calcul natif avec `OrcaAvoidance.observeMotion` ;
+il ne réimplémente pas le solveur.
+
+Deux stratégies publiques sont disponibles :
+
+| Mode | Contraintes de séparation |
+| --- | --- |
+| `orca` / `ORCA` | Demi-espaces ORCA historiques, intersectés avec l'enveloppe physique. Une intersection non certifiée est refusée. |
+| `reciprocalBraking` / `RECIPROCAL_BRAKING` | Borne radiale réciproque de rapprochement, complétée par les contraintes de la continuation freinante. |
+
+Le second mode est une stratégie distincte. Il n'est ni une nouvelle appellation
+d'ORCA ni une implémentation complète d'AVO. Les références de départ sont
+[ORCA](https://gamma-web.iacs.umd.edu/ORCA/) et les
+[obstacles de vitesse avec accélération](https://gamma-web.iacs.umd.edu/AVO/AVO.pdf).
+Les constructeurs de demi-espaces sont séparés ; le registre immuable sélectionne
+la stratégie et les certificats physiques restent communs.
+
+## Pas observé et publication
+
+L'état possède une ancre, une vitesse et une accélération. `centerOffset` situe le
+centre corporel relativement à cette ancre. `motionState` restitue l'ancre exacte
+appliquée, tandis que `position` conserve sa convention historique de centre.
+Une soustraction du décalage à un centre arrondi n'est pas un substitut à
+`motionState`.
+
+Pour un pas de duree `dt`, `v` est la vitesse physique appliquee par
+l'integrateur, puis `a = (v - vitessePrecedente) / dt` et
+`j = (a - accelerationPrecedente) / dt`. Leurs normes sont certifiees contre les
+bornes d'origine, sans tolerance physique supplementaire. La position mondiale
+est calculee par l'integrateur commun `position + v * dt`. Le certificat exige ce
+resultat exact et borne son erreur face au calcul elargi par les deux arrondis
+float (multiplication puis addition). Il n'accepte pas un endpoint arbitraire dans
+une tolerance geometrique. Les balayages de terrain et de corps portent sur les
+positions float effectivement publiees. La boule d'accélération utilise prudemment le minimum des limites
+d'accélération et de décélération. Les acteurs limités à leur direction de face
+sont explicitement non pris en charge par ce contrat cinématique.
+
+Les participants réciproques réservent une continuation où l'accélération décroît
+géométriquement vers zéro. Un participant sans voisins peut utiliser le certificat
+discret de freinage partagé avec le contrôleur. L'oracle de terrain reçoit les
+segments de l'ancre et le rayon de dégagement fourni par l'hôte ; sa génération
+retenue est vérifiée. Les balayages relatifs des corps sont contrôlés avant le
+commit du groupe. Un refus conserve les positions et les états du pas précédent.
+Les observations déjà fournies par l'hôte restent des entrées, pas une transaction
+à annuler.
+
+Le solveur travaille avec des boules et des demi-espaces communs au contrôleur.
+Une marge arithmétique est appliquée une seule fois à leur intérieur. Une grille
+bornée de positions flottantes voisines peut réparer la quantification ; chaque
+candidat repasse toutes les contraintes originales. Un candidat approximatif
+issu d'une projection épuisée n'est jamais publié sans cette recertification.
+`budgetExhausted` signifie qu'aucun certificat n'a été trouvé dans le quota ; il
+ne prouve pas mathématiquement l'infaisabilité.
+
+## Intentions physiques retenues
+
+`IPhysicalAvoidanceIntents` est une capacité optionnelle, indépendante du solveur
+réactif. `LocalAvoidanceSystem::stepWithIntents` couvre tous les participants du
+solveur. Chaque mobile fournit un contrôleur avec un plan continu retenu ; une
+source nulle promet explicitement une occupation stationnaire avec vitesse,
+accélération et préférence nulles. Les modèles pilotés, actions et profils
+imposant la direction de face ne sont pas simulés par ce port.
+
+L'appel essaie le candidat réactif et peut préparer une récupération lorsque ce
+candidat est refusé ou s'oppose au changement de vitesse demandé. La prévision
+réutilise le contrôleur et l'intégrateur communs, depuis le prochain pas demandé
+jusqu'au repos exact. Tous les participants occupent le même horizon, y compris
+les stationnaires et ceux qui s'arrêtent plus tôt. L'oracle continu des horaires
+vérifie les balayages relatifs. Avant de publier, le noyau réactif recertifie le
+pas réel, le support et toutes les paires ; une dernière vérification de terrain,
+d'annulation et de deadline précède le commit collectif sans allocation.
+
+Le cache positif possède ses snapshots et ses états. Il ne garde aucun pointeur
+vers le contrôleur hôte après retour. Identité/révision de l'intention, plan,
+profil, vitesse maximale effective, corps, support, génération, pas temporel et
+observation linéaire doivent correspondre ; la prochaine préférence doit être
+exactement celle de la prévision. L'hôte incrémente `revision` s'il réinitialise
+ou reconfigure l'intention sans remplacer le plan. Ce contrat possède le mouvement
+linéaire, pas l'actuation de l'orientation de l'hôte.
+
+Les bornes par défaut sont 64 participants, 8192 pas prévus partagés, 100000
+comparaisons temporelles et 2 Mio de stockage privé. `QueryControl` /
+`ExecutionControl` ajoutent le ledger partagé, l'annulation et la deadline.
+L'admission couvre les copies privées du contrôleur, les points, les états, les
+métadonnées et le cache ; les plans/supports immuables déjà fournis et la
+comptabilité interne de l'allocateur sont exclus. Le transport C admet ses copies
+avant de lire les tableaux volumineux. Les allocations Java de transport ne sont
+pas comptées dans le ledger natif. La sélection réactive conserve ses propres
+quotas, distincts de ceux de la prévision.
+
+Un refus de prévision optionnelle peut conserver un candidat réactif déjà
+certifié : `status` reste par exemple `budgetExhausted` ou `conflict`, alors que
+`admission` vaut `reactive`. Cela ne constitue jamais une prévision réussie.
+Annulation, terrain périmé et entrée invalide ne sont pas masqués par ce repli.
+Après un refus optionnel, `retrySteps` espace les tentatives de reconstruction
+(par défaut 60 pas réactifs certifiés, zéro désactive la cadence). Un changement
+d'intention, de plan, de terrain, de capacités ou de groupe, ou un refus réactif,
+provoque une nouvelle tentative immédiate. `reusedRefusal=true` désigne seulement
+le refus précédent réaffiché pendant cette cadence ; ce n'est pas une preuve
+qu'une collision est encore prédite. Aucun nouveau travail de prévision n'est
+compté pendant ces pas.
+
+Le port `stepWithIntents` reste synchrone. Les plafonds de pas, de paires et de
+mémoire bornent le travail admis, mais ne constituent pas une garantie de temps
+mur : chaque pas peut inclure la prédiction bornée du contrôleur et les requêtes
+du support hôte. `QueryControl.deadline` et l’annulation sont vérifiés pendant
+le déroulement et avant publication ; leur refus n’est pas converti en succès
+réactif. La sonde swarm de septembre mesure encore environ 0,6–1 s pour une
+prévision froide de neuf agents. Il ne faut pas placer ce coût sans préparation
+dans une boucle UI. Le travail hors thread UI et le préchargement générique sont
+encore à intégrer ; un snapshot stable ne prouve pas l’affinité multi-thread
+d’un callback hôte. [Mesures et limites](../test/benchmarks/reports/physical-avoidance-20260929/intent-cache/README.md).
+
+Les occupations terminales exactes peuvent conserver le cache quand le backend
+renumérote ses indices ou remplace un acteur arrivé par un obstacle stationnaire.
+Le centre de la sphère doit rester exactement identique, son rayon ne peut pas
+augmenter, et l’intention doit rester nulle. Le pas réel reste certifié, notamment
+le dernier relâchement d’accélération. Une modification en cours de construction
+reste un refus stale, même si elle concerne seulement les indices du backend.
+
+```cpp
+AvoidanceMotionIntent intent{id, &controller, revision};
+AvoidanceIntentSettings policy;
+policy.agents(64).steps(8192).checks(100000).memory(2097152).retry(60).control(control);
+auto result = solver.stepWithIntents(std::span{&intent, 1}, policy);
+// Appliquer ensemble les états uniquement lorsque result.applied() est vrai.
+```
+
+```c
+BtsAvoidanceMotionIntent intent = BTS_AVOIDANCE_MOTION_INTENT_INIT;
+intent.agent = agent;
+intent.controller = controller;
+intent.revision = revision;
+BtsAvoidanceIntentSettings policy = BTS_AVOIDANCE_INTENT_SETTINGS_INIT;
+policy.execution = &control;
+BtsAvoidanceIntentInfo result = BTS_AVOIDANCE_INTENT_INFO_INIT;
+BtsNavigationStatus status = bts_avoidance_step_intents(system, &intent, 1, &policy, &result);
+/* Vérifier status puis result.admission ; conserver result.status pour le diagnostic. */
+```
+
+```java
+var result = system.stepWithIntents(
+    List.of(new AvoidanceMotionIntent(agent, controller, revision)),
+    s -> s.agents(64).steps(8192).checks(100000).memory(2097152).retry(60)
+        .control(ExecutionControl.defaults().memory(budget).cancellation(token).timeout(1)));
+if (result.applied()) {
+    var applied = system.motionState(agent);
+    // Fournir cette observation physique au prochain update du contrôleur.
+}
+```
+
+## Consommateurs et limites
+
+Studio configure la stratégie et son quota, les persiste sous `avoidance_motion`
+et publie les observations réellement appliquées. Le terrain est retenu par alias
+du plan existant, sans allocation d'un nouveau propriétaire à chaque frame.
+Une scène sans cette option conserve le défaut ORCA du SDK ; le mode radial
+`reciprocalBraking` doit être sélectionné explicitement, comme dans les contrats
+de foule de 32 et 64 participants.
+Le bloc `avoidance_intents` choisit explicitement `reactive_only` ou
+`certified_recovery` et conserve les budgets et `retrySteps`. Une scène sans ce
+bloc utilise `certified_recovery`, pour toute stratégie réactive sélectionnée.
+Les rapports publient les admissions, causes, tentatives différées, pas prévus,
+comparaisons et pic de stockage retenu. Un participant hôte sans prévision complète
+fait choisir à Studio la composition réactive avec `unsupported_capability`
+rapporté séparément. Le dernier relâchement d'accélération d'un acteur au repos
+reste un pas physique certifié avant son passage à l'occupation stationnaire.
+L'arrivée cinématique exige un état au repos avant de transformer l'acteur en
+obstacle stationnaire. Les actions, les modèles pilotés et les réservations
+gardent leurs propres contrats d'exécution.
+
+Le quota de sélection borne les projections et les certifications de grille par
+participant. La recherche de voisins reste limitée par la politique existante.
+L'audit final des paires est quadratique et n'a pas encore de quota partagé ; les
+allocations des grands ensembles de contraintes ne constituent pas une admission
+mémoire globale. Le certificat est celui d'un pas : il ne remplace pas une recherche
+de chemins alternatifs, une preuve d'absence de blocage collectif, ni une simulation
+de contacts rigides. Des refus physiques et des arrivées tardives restent à résoudre
+dans le corpus externe.
+
+Les régressions `physical_avoidance_tests.cpp` et `crowd_routes_tests.cpp` vérifient
+les observations retenues, les refus atomiques, un croisement à 95 degrés et les
+foules de 32/64 corps. Les replays de foule exportent la vitesse, l'accélération et
+le jerk de chaque agent à chaque frame, vérifient les distances balayées et le
+repos final. Les fixtures Ground et Volume restent des compléments au corpus Recast
+externe, pas un remplacement de celui-ci.
+
+## Quantification et compatibilite physique
+
+Differencier les positions mondiales arrondies introduisait un faux jerk. A
+position x `4992.f`, pas `1.f/60` et repos initial, un seul ULP de position vaut
+`0.00048828125` : sa troisieme difference donnerait environ `105.47`, au-dessus
+d'une limite de jerk de 64, meme pour une acceleration physique correctement
+integree. Le contrat historique permet ce mouvement ; il ne doit pas dependre
+de l'origine du monde.
+
+Un second contre-exemple conserve est p=v=`0.1f`, a=0, dt=`1.f/60`, A/D/J=`1.e-8f`.
+L'endpoint ideal double `0.1016666682685415` est encadre par les floats
+`0.10166666656732559` et `0.10166667401790619`. Les jerks deduits artificiellement
+des positions seraient `-0.0003755092038773` et `0.0012338160304352641`. La vitesse
+physique peut pourtant rester inchangee, avec acceleration et jerk nuls. Ces
+contre-exemples expliquent pourquoi les tests separent maintenant les limites
+strictes de l'etat physique et l'erreur bornee de position.
+
+Les anciens contrats `tinyResidualStop` et `translatedMotion` restent positifs.
+Les observations standalone couvrent aussi les origines +5000 et -5000. Les
+oracles de foule gardent les balayages des vraies positions et les limites strictes
+de vitesse/acceleration/jerk ; la quantification n'est ni un relachement physique
+ni une permission de penetrer un obstacle. La borne est locale a chaque pas,
+pas une promesse de precision globale independante du nombre de pas.

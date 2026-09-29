@@ -1,6 +1,17 @@
+#include <beyond_the_stars/ffi/native_api_avoidance_access.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/ffi/native_shape.h>
+#include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
+#include <beyond_the_stars/motion/avoidance/physical_avoidance.h>
+#include <beyond_the_stars/native_api.h>
 
+#include <cmath>
+#include <cstddef>
+#include <limits>
+#include <optional>
+#include <stdint.h>
+
+#include "beyond_the_stars/motion/avoidance/avoidance_motion_algorithm.h"
 #include "beyond_the_stars/motion/avoidance/avoidance_settings.h"
 #include "beyond_the_stars/motion/avoidance/local_avoidance.h"
 
@@ -14,28 +25,7 @@
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
 
-struct BtsAvoidanceSystem {
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
-    std::variant<LocalAvoidanceSystem, ContextSteeringSystem> value;
-    template <class T>
-    explicit BtsAvoidanceSystem(T settings) : value(std::move(settings)) {}
-#endif
-};
-
 namespace {
-// Validation and exception translation are shared by every solver operation.
-template <class F>
-BtsNavigationStatus access(BtsAvoidanceSystem* system, F&& operation) {
-    if (!system)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "missing avoidance system");
-#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
-    return protect([&] { return std::visit(std::forward<F>(operation), system->value); });
-#else
-    (void)operation;
-    return fail(BTS_NAVIGATION_NOT_SUPPORTED, "avoidance module disabled");
-#endif
-}
-
 BtsNavigationStatus accepted(bool result) {
     return result ? BTS_NAVIGATION_SUCCESS
                   : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid avoidance agent or operation");
@@ -44,12 +34,30 @@ BtsNavigationStatus accepted(bool result) {
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
 template <class T, class F>
 BtsNavigationStatus specific(BtsAvoidanceSystem* system, F&& operation) {
-    return access(system, [&](auto& solver) -> BtsNavigationStatus {
+    return avoidanceAccess(system, [&](auto& solver) -> BtsNavigationStatus {
         if constexpr (std::is_same_v<std::decay_t<decltype(solver)>, T>)
             return operation(solver);
         else
             return fail(BTS_NAVIGATION_NOT_SUPPORTED,
                         "operation unavailable for this avoidance solver");
+    });
+}
+
+// Dispatch on a capability contract, independently of the concrete solver variant.
+template <class System, class F>
+BtsNavigationStatus physical(System* system, F&& operation) {
+    if (!system)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "missing avoidance system");
+    return protect([&] {
+        return std::visit(
+            [&](auto& solver) -> BtsNavigationStatus {
+                auto* capability = queryPhysicalAvoidance(solver);
+                if (!capability)
+                    return fail(BTS_NAVIGATION_NOT_SUPPORTED,
+                                "physical observation unavailable for this avoidance solver");
+                return operation(*capability);
+            },
+            system->value);
     });
 }
 
@@ -178,7 +186,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_orca_add_agent(BtsAvoidanceSystem* syste
     });
 #else
     (void)settings;
-    return access(system, [] {});
+    return avoidanceAccess(system, [] {});
 #endif
 }
 
@@ -212,7 +220,7 @@ bts_context_steering_add_agent(BtsAvoidanceSystem* system,
     });
 #else
     (void)settings;
-    return access(system, [] {});
+    return avoidanceAccess(system, [] {});
 #endif
 }
 
@@ -237,20 +245,21 @@ bts_context_steering_add_obstacle(BtsAvoidanceSystem* system,
     });
 #else
     (void)shape;
-    return access(system, [] {});
+    return avoidanceAccess(system, [] {});
 #endif
 }
 
 BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_remove_agent(BtsAvoidanceSystem* system,
                                                                uint64_t agent) {
-    return access(system, [&](auto& solver) { return accepted(solver.removeAgent(agent)); });
+    return avoidanceAccess(system,
+                           [&](auto& solver) { return accepted(solver.removeAgent(agent)); });
 }
 BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_get_agent_count(BtsAvoidanceSystem* system,
                                                                   uint64_t* output) {
     if (!output)
         return accepted(false);
     *output = 0;
-    return access(system, [&](auto& solver) -> BtsNavigationStatus {
+    return avoidanceAccess(system, [&](auto& solver) -> BtsNavigationStatus {
         *output = static_cast<uint64_t>(solver.agentCount());
         return BTS_NAVIGATION_SUCCESS;
     });
@@ -260,7 +269,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_set_position(BtsAvoidanceSyste
                                                                const BtsVec3* position) {
     if (!position)
         return accepted(false);
-    return access(system, [&](auto& solver) {
+    return avoidanceAccess(system, [&](auto& solver) {
         return accepted(solver.setPosition(agent, convert(*position)));
     });
 }
@@ -269,7 +278,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_set_preferred_velocity(BtsAvoi
                                                                          const BtsVec3* velocity) {
     if (!velocity)
         return accepted(false);
-    return access(system, [&](auto& solver) {
+    return avoidanceAccess(system, [&](auto& solver) {
         return accepted(solver.setPreferredVelocity(agent, convert(*velocity)));
     });
 }
@@ -284,7 +293,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_context_steering_set_velocity(BtsAvoidan
     });
 #else
     (void)agent;
-    return access(system, [] {});
+    return avoidanceAccess(system, [] {});
 #endif
 }
 BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_set_shape(BtsAvoidanceSystem* system,
@@ -294,12 +303,12 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_set_shape(BtsAvoidanceSystem* 
     const auto geometry = shapeOf(shape);
     if (!geometry)
         return accepted(false);
-    return access(system,
-                  [&](auto& solver) { return accepted(solver.setShape(agent, *geometry)); });
+    return avoidanceAccess(
+        system, [&](auto& solver) { return accepted(solver.setShape(agent, *geometry)); });
 #else
     (void)agent;
     (void)shape;
-    return access(system, [] {});
+    return avoidanceAccess(system, [] {});
 #endif
 }
 BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_get_agent_state(BtsAvoidanceSystem* system,
@@ -313,7 +322,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_get_agent_state(BtsAvoidanceSy
     output->stuck_time = 0;
     output->recovering = 0;
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
-    return access(system, [&](auto& solver) -> BtsNavigationStatus {
+    return avoidanceAccess(system, [&](auto& solver) -> BtsNavigationStatus {
         if constexpr (std::is_same_v<std::decay_t<decltype(solver)>, ContextSteeringSystem>) {
             const auto state = solver.state(agent);
             if (!state)
@@ -335,7 +344,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_get_agent_state(BtsAvoidanceSy
     });
 #else
     (void)agent;
-    return access(system, [] {});
+    return avoidanceAccess(system, [] {});
 #endif
 }
 BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_step(BtsAvoidanceSystem* system,
@@ -344,14 +353,14 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_step(BtsAvoidanceSystem* syste
     if (!std::isfinite(boundary_padding) || boundary_padding < 0 || (volume && !volume->value))
         return accepted(false);
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
-    return access(system, [&](auto& solver) {
+    return avoidanceAccess(system, [&](auto& solver) {
         if constexpr (std::is_same_v<std::decay_t<decltype(solver)>, ContextSteeringSystem>) {
             return accepted(volume && boundary_padding == 0 && solver.step(*volume->value));
         } else
             return accepted(volume ? solver.step(*volume->value, boundary_padding) : solver.step());
     });
 #else
-    return access(system, [] {});
+    return avoidanceAccess(system, [] {});
 #endif
 }
 BtsNavigationStatus BTS_NATIVE_CALL
@@ -370,7 +379,7 @@ bts_context_steering_set_pair(BtsAvoidanceSystem* system,
     (void)observer;
     (void)neighbour;
     (void)parameters;
-    return access(system, [] {});
+    return avoidanceAccess(system, [] {});
 #endif
 }
 BtsNavigationStatus BTS_NATIVE_CALL bts_context_steering_clear_pair(BtsAvoidanceSystem* system,
@@ -383,7 +392,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_context_steering_clear_pair(BtsAvoidance
 #else
     (void)observer;
     (void)neighbour;
-    return access(system, [] {});
+    return avoidanceAccess(system, [] {});
 #endif
 }
 BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_set_intent(BtsAvoidanceSystem* system,
@@ -393,7 +402,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_set_intent(BtsAvoidanceSystem*
     if (!forward)
         return accepted(false);
     // Use the same ABI evaluator as standalone Java/C callers; no second steering implementation.
-    return access(system, [&](auto& solver) -> BtsNavigationStatus {
+    return avoidanceAccess(system, [&](auto& solver) -> BtsNavigationStatus {
         const auto position = solver.position(agent);
         const auto velocity = solver.velocity(agent);
         if (!position || !velocity)
@@ -409,5 +418,105 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_set_intent(BtsAvoidanceSystem*
                    ? accepted(solver.setPreferredVelocity(agent, convert(preferred)))
                    : status;
     });
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_avoidance_observe_motion(BtsAvoidanceSystem* system,
+                             uint64_t agent,
+                             const BtsNavigationAgentProfile* source,
+                             const BtsMovementState* observed,
+                             const BtsAvoidanceMotionSettings* settings) {
+#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+    if (!validStructure(observed, movementStateSize) || !validStructure(settings, sizeof(*settings))
+        || settings->reserved
+        || settings->maximum_iterations > std::numeric_limits<std::size_t>::max())
+        return accepted(false);
+    return physical(system, [&](auto& solver) {
+        const auto profile = convertAgentProfile(source);
+        if (!profile)
+            return accepted(false);
+        AvoidanceMotionSettings policy;
+        policy.algorithm = static_cast<AvoidanceMotionAlgorithm>(settings->algorithm);
+        policy.maximumIterations = static_cast<std::size_t>(settings->maximum_iterations);
+        if (settings->terrain) {
+            if (!settings->terrain->value)
+                return accepted(false);
+            policy.terrain = settings->terrain->value;
+        }
+        policy.clearanceRadius = settings->clearance_radius;
+        policy.centerOffset = convert(settings->center_offset);
+        const bool result =
+            solver.observeMotion(agent, *profile, convertMovementState(*observed), policy);
+        if (!result && solver.lastStep().status == AvoidanceStepStatus::unsupportedCapability)
+            return fail(BTS_NAVIGATION_NOT_SUPPORTED,
+                        "avoidance cannot certify this locomotion capability");
+        return accepted(result);
+    });
+#else
+    (void)agent;
+    (void)source;
+    (void)observed;
+    (void)settings;
+    return avoidanceAccess(system, [] {});
+#endif
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_update_motion(BtsAvoidanceSystem* system,
+                                                                uint64_t agent,
+                                                                const BtsMovementState* observed) {
+#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+    if (!validStructure(observed, movementStateSize))
+        return accepted(false);
+    return physical(system, [&](auto& solver) {
+        return accepted(solver.observeMotion(agent, convertMovementState(*observed)));
+    });
+#else
+    (void)agent;
+    (void)observed;
+    return avoidanceAccess(system, [] {});
+#endif
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_clear_motion(BtsAvoidanceSystem* system,
+                                                               uint64_t agent) {
+#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+    return physical(system, [&](auto& solver) { return accepted(solver.clearMotion(agent)); });
+#else
+    (void)agent;
+    return avoidanceAccess(system, [] {});
+#endif
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_last_step(const BtsAvoidanceSystem* system,
+                                                            BtsAvoidanceStepInfo* output) {
+    if (!system || !validStructure(output, sizeof(*output)))
+        return accepted(false);
+#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+    return physical(system, [&](const IPhysicalAvoidance& solver) -> BtsNavigationStatus {
+        const auto report = solver.lastStep();
+        output->status = static_cast<uint32_t>(report.status);
+        output->reserved = 0;
+        output->agent = report.agent;
+        output->iterations = report.iterations;
+        return BTS_NAVIGATION_SUCCESS;
+    });
+#else
+    return fail(BTS_NAVIGATION_NOT_SUPPORTED, "avoidance module disabled");
+#endif
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_motion_state(const BtsAvoidanceSystem* system,
+                                                               uint64_t agent,
+                                                               BtsMovementState* output) {
+    if (!system || !validStructure(output, movementStateSize))
+        return accepted(false);
+#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+    return physical(system, [&](const IPhysicalAvoidance& solver) -> BtsNavigationStatus {
+        const auto state = solver.motionState(agent);
+        if (!state)
+            return accepted(false);
+        copyMovementState(*state, *output);
+        return BTS_NAVIGATION_SUCCESS;
+    });
+#else
+    (void)agent;
+    return fail(BTS_NAVIGATION_NOT_SUPPORTED, "avoidance module disabled");
+#endif
 }
 } // extern "C"

@@ -37,7 +37,7 @@ struct NavigationService::Implementation {
             : profile(std::move(selectedProfile)), controller(profile, movementSettings),
               controllerSettings(movementSettings), observation(selectedObservation),
               observedProgress(movementSettings.progress),
-              arrivalTolerance(movementSettings.waypointTolerance) {}
+              arrivalTolerance(movementSettings.effectiveArrivalTolerance()) {}
 
         NavigationAgentProfile profile;
         /// Serializes request publication against the one operation explicitly allowed from a
@@ -49,6 +49,7 @@ struct NavigationService::Implementation {
         std::optional<NavigationReservationExecution> reservationExecution;
         std::optional<NavigationReservationConflict> reservationResult;
         bool reservationRecoverable{};
+        std::shared_ptr<const void> formationExecution;
         MovementControllerSettings controllerSettings;
         NavigationObservationSettings observation;
         NavigationProgressMonitor observedProgress;
@@ -117,6 +118,7 @@ struct NavigationService::Implementation {
 
     void resetRequest(Agent& agent) {
         stopAction(agent);
+        agent.formationExecution.reset();
         agent.controller.clear();
         agent.reservationResult.reset();
         agent.reservationRecoverable = false;
@@ -153,7 +155,9 @@ struct NavigationService::Implementation {
     bool activateSegment(Agent& agent, std::size_t index) {
         const bool braking = agent.controller.isBraking();
         auto segment = agent.plan ? agent.plan->segment(index) : std::nullopt;
-        if (!segment || !agent.controller.setMotionPlan(std::move(*segment)))
+        if (!segment
+            || !agent.controller.setMotionPlan(std::move(*segment),
+                                               index + 1 == agent.plan->segmentCount()))
             return false;
         agent.controller.braking(braking);
         agent.segmentIndex = index;
@@ -169,7 +173,8 @@ struct NavigationService::Implementation {
                            NavigationAgentHandle handle,
                            const NavigationDrivenForecast& initial,
                            const NavigationMotionScheduleSettings& settings,
-                           std::vector<TrajectoryConstraintStamp>* stamps = nullptr);
+                           std::vector<TrajectoryConstraintStamp>* stamps = nullptr,
+                           const QueryControl& execution = {});
 
     [[nodiscard]] static NavigationMotionSchedule
     forecastPlayback(const NavigationService& source,
@@ -177,7 +182,8 @@ struct NavigationService::Implementation {
                      const MovementState& initial,
                      const NavigationMotionScheduleSettings& settings,
                      const NavigationActionPredictor& actions,
-                     std::vector<TrajectoryConstraintStamp>* stamps = nullptr);
+                     std::vector<TrajectoryConstraintStamp>* stamps = nullptr,
+                     const QueryControl& execution = {});
 
     [[nodiscard]] std::unique_ptr<NavigationService>
     snapshotPlayback(NavigationAgentHandle handle,
@@ -234,6 +240,7 @@ struct NavigationService::Implementation {
     void fail(Agent& agent, PathStatus pathStatus, std::string_view message) {
         agent.reservationRecoverable = false;
         stopAction(agent);
+        agent.formationExecution.reset();
         agent.controller.clear();
         agent.state = NavigationServiceState::failed;
         agent.pathStatus = pathStatus;

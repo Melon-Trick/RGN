@@ -6,6 +6,16 @@ import fr.vriege.beyondthestar.runtime.RetainedMemoryBudget;
 public final class IncrementalSetup {
     private long maximumNodes, maximumPortals, maximumExpansions;
     private IncrementalAlgorithm algorithm;
+    private ComputeBackend computeBackend;
+
+    /** Selects native execution; unsupported combinations fail at creation.
+     * @param value CPU or hardware Vulkan
+     * @return this */
+    public IncrementalSetup computeBackend(ComputeBackend value) {
+        computeBackend = value;
+        return this;
+    }
+
     private boolean fineGraph;
     private RetainedMemoryBudget memoryBudget;
 
@@ -26,6 +36,7 @@ public final class IncrementalSetup {
         maximumPortals = defaults.maximumPortals();
         maximumExpansions = defaults.maximumExpansions();
         algorithm = defaults.algorithm();
+        computeBackend = defaults.computeBackend();
         fineGraph = defaults.fineGraph();
     }
     /** Requires internal terrain graph repair when attached to Engine.
@@ -79,6 +90,6 @@ public final class IncrementalSetup {
      */
     public IncrementalConfig settings() {
         return new IncrementalConfig(
-                maximumNodes, maximumPortals, maximumExpansions, algorithm, fineGraph, memoryBudget);
+                maximumNodes, maximumPortals, maximumExpansions, algorithm, fineGraph, memoryBudget, computeBackend);
     }
 }

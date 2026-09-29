@@ -1,14 +1,17 @@
 #pragma once
 #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
+#include <beyond_the_stars/motion/avoidance/physical_avoidance.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
+#include <chrono>
 #include <future>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -67,11 +70,12 @@ struct ActorState {
     std::string status;
     double queryMs{};
     std::uint64_t routeRevision{};
-    [[nodiscard]] beyond_the_stars::NavigationMotionSchedule reservationSchedule(
-        const ActorDefinition& definition,
-        const beyond_the_stars::NavigationMotionScheduleSettings& settings,
-        std::string* diagnostic = nullptr,
-        std::vector<beyond_the_stars::TrajectoryConstraintStamp>* stamps = nullptr) const;
+    [[nodiscard]] beyond_the_stars::NavigationMotionSchedule
+    reservationSchedule(const ActorDefinition& definition,
+                        const beyond_the_stars::NavigationMotionScheduleSettings& settings,
+                        std::string* diagnostic = nullptr,
+                        std::vector<beyond_the_stars::TrajectoryConstraintStamp>* stamps = nullptr,
+                        const beyond_the_stars::QueryControl& execution = {}) const;
     [[nodiscard]] bool reservationCanWait(const ActorDefinition& definition) const;
     [[nodiscard]] beyond_the_stars::MovementState observedMovement() const {
         beyond_the_stars::MovementState state{position, velocity, acceleration};
@@ -154,8 +158,10 @@ public:
     [[nodiscard]] const beyond_the_stars::NavigationInspection& inspection(int actor = 0) const;
     [[nodiscard]] std::vector<const beyond_the_stars::NavigationInspection*> inspections() const;
     [[nodiscard]] beyond_the_stars::QueryCapabilities queryCapabilities(std::size_t actor) const;
+    beyond_the_stars::NavigationReservationRouteCatalogResult reservationCatalog;
     double buildMs{}, stepMs{}, seconds{};
     double formationMs{};
+    beyond_the_stars::NavigationMovingFormationResult movingFormationResult;
     beyond_the_stars::NavigationFormationResult formationResult;
     std::vector<beyond_the_stars::NavigationFormationSlot> formationTargets;
     std::vector<double> formationCosts;
@@ -181,6 +187,13 @@ public:
     std::string message;
 
 private:
+    std::size_t movingFormationPoint_{};
+    std::optional<beyond_the_stars::RetainedMemoryBudget::Reservation> movingFormationStorage_;
+    std::vector<beyond_the_stars::NavigationMovingFormationAgent> movingFormationMembers_;
+    bool prepareMovingFormation(const Document& document);
+    bool stepMovingFormation(const Document& document);
+    bool stepAvoidance(const Document& document);
+    std::vector<beyond_the_stars::AvoidanceMotionIntent> avoidanceIntents_;
     std::unique_ptr<beyond_the_stars::NavigationFormation> formationMatching_;
     std::size_t formationEvaluationOffset_{};
     bool nextFormation(const Document& document);
@@ -201,6 +214,7 @@ private:
     bool reservationRecoveryRequested_{};
     bool reservationBrakeRequested_{};
     bool reservationResumePending_{};
+    bool prepareReservationCatalog(const Document& document);
     bool prepareReservations(const Document& document, bool continuation = false);
     bool reserveLeg(std::size_t index, const Document& document);
     bool maintainReservations(const Document& document);
@@ -222,7 +236,13 @@ private:
     bool buildAgentGround(const Document& document,
                           const beyond_the_stars::GroundBuildSettings& worldSettings);
     bool stepFrame(const Document& document);
+    bool prepareActorCommands(const Document& document);
+    bool certifyActorFrame(const Document& document,
+                           const beyond_the_stars::IPhysicalAvoidance& physicalAvoidance,
+                           std::chrono::steady_clock::time_point started);
+    bool commitActorFrame(const beyond_the_stars::IPhysicalAvoidance& physicalAvoidance);
     bool proposeDynamics(const Document& document);
+    bool validateDrivenBodies(const Document& document);
     std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models_;
     void resetReport(const Document& document);
     void auditFrame(const Document& document, bool initial);

@@ -1,10 +1,17 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <span>
 // SPDX-FileCopyrightText: 2008 University of North Carolina at Chapel Hill
 // SPDX-License-Identifier: Apache-2.0
 // Substantially modified by BeyondTheStars contributors in 2026.
 
 #include "reciprocal_simulator.h"
+#include <beyond_the_stars/motion/avoidance/reciprocal/separation_rounding.h>
 
+#include <algorithm>
 #include <cstddef>
+#include <optional>
+#include <reachable_velocity.h>
+#include <utility>
 
 #ifdef _OPENMP
 #include <omp.h>
@@ -122,7 +129,9 @@ std::size_t ReciprocalSimulator::addAgent(const Vector3 &position, float neighbo
   return agents_.size() - 1U;
 }
 
-void ReciprocalSimulator::doStep() {
+bool ReciprocalSimulator::prepareStep() {
+  observedMaximumSpeed_=0;observedMaximumRadius_=0;
+  for(const auto* agent:agents_){observedMaximumSpeed_=std::max(observedMaximumSpeed_,agent->maxSpeed_);observedMaximumRadius_=std::max(observedMaximumRadius_,agent->radius_);}
   kdTree_->buildAgentTree();
 
 #ifdef _OPENMP
@@ -134,6 +143,43 @@ void ReciprocalSimulator::doStep() {
     agents_[i]->computeNewVelocity();
   }
 
+  return certifyProposedStep();
+}
+bool ReciprocalSimulator::prepareVelocities(std::span<const Vec3> velocities) {
+  if(velocities.size()!=agents_.size())return false;
+  for(std::size_t i=0;i<agents_.size();++i){
+    auto& agent=*agents_[i];
+    const auto& requested=velocities[i];
+    const Vector3 velocity(requested.x,requested.y,requested.z);
+    agent.projectionIterations_=0;
+    if(agent.motion_){
+      agent.velocityCertified_=reachableVelocity({}, {}, agent.position_, agent.velocity_,
+          velocity, agent.velocityPlaneNormal_,agent.maxSpeed_,*agent.motion_,timeStep_,
+          agent.newVelocity_,agent.projectionIterations_) && agent.newVelocity_==velocity;
+    }else{
+      agent.newVelocity_=velocity;
+      agent.velocityCertified_=requested==Vec3{} && agent.velocity_==Vector3{};
+    }
+  }
+  return certifyProposedStep();
+}
+bool ReciprocalSimulator::certifyProposedStep() {
+  failedAgent_=invalidAgentIndex;projectionIterations_=0;collisionRejected_=false;
+  for(std::size_t i=0;i<agents_.size();++i){projectionIterations_+=agents_[i]->projectionIterations_;if(!agents_[i]->velocityCertified_ && failedAgent_==invalidAgentIndex)failedAgent_=i;}
+  if(failedAgent_!=invalidAgentIndex)return false;
+  for(std::size_t i=0;i<agents_.size();++i)for(std::size_t j=0;j<i;++j){
+    const auto& first=*agents_[i];const auto& second=*agents_[j];if(!first.motion_&&!second.motion_)continue;
+    const auto from=first.position_-second.position_;
+    const auto delta=(first.proposedPosition()-first.position_)-(second.proposedPosition()-second.position_);
+    const auto squared=absSq(delta);const float phase=squared>0?std::clamp(-(from*delta)/squared,0.F,1.F):0.F;
+    const auto closest=from+phase*delta;const auto length=abs(closest);
+    const auto radius=first.supportRadius(closest)+second.supportRadius(-closest);
+    const auto margin=separationRoundingMargin(first.position_,second.position_);
+    if(!(length>=radius+margin)){failedAgent_=i;collisionRejected_=true;return false;}
+  }
+  return true;
+}
+void ReciprocalSimulator::commitStep() {
 #ifdef _OPENMP
 #pragma omp parallel for
 #endif /* _OPENMP */
@@ -145,6 +191,14 @@ void ReciprocalSimulator::doStep() {
   globalTime_ += timeStep_;
 }
 
+bool ReciprocalSimulator::doStep() {
+  if(!prepareStep())return false;
+  commitStep();return true;
+}
+const Vector3& ReciprocalSimulator::proposedVelocity(std::size_t index) const {return agents_[index]->newVelocity_;}
+void ReciprocalSimulator::setAgentMotion(std::size_t index,std::optional<ReciprocalMotion> motion) {
+  agents_[index]->motion_=std::move(motion);
+}
 std::size_t ReciprocalSimulator::getAgentMaxNeighbors(std::size_t agentNo) const {
   return agents_[agentNo]->maxNeighbors_;
 }

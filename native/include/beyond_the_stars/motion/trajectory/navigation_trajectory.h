@@ -14,6 +14,7 @@
 namespace beyond_the_stars {
 
 class Volume;
+class RetainedMemoryBudget;
 struct NavigationTrajectoryBuildResult;
 
 /// Curve fitting, clearance and adaptive-sampling policy.
@@ -101,6 +102,16 @@ public:
           NavigationTrajectorySettings settings = {},
           SmoothingSettings smoothing = {});
 
+    /// Same fitter with admission before retained curve/source storage and bounded fitting
+    /// scratch allocations. Shared corridors and memory owned by host callbacks are excluded.
+    /// Budget refusal throws std::bad_alloc before publication; ordinary calls are unbudgeted.
+    [[nodiscard]] static NavigationTrajectoryBuildResult
+    build(const Path& path,
+          const TrajectoryConstraint& constraint,
+          NavigationTrajectorySettings settings,
+          SmoothingSettings smoothing,
+          const std::shared_ptr<RetainedMemoryBudget>& memoryBudget);
+
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] bool validFor(const Volume& volume) const noexcept;
     [[nodiscard]] bool validFor(const TrajectoryConstraint& constraint) const;
@@ -117,6 +128,13 @@ public:
     [[nodiscard]] std::optional<NavigationTrajectorySample>
     sampleNormalized(float normalizedDistance) const noexcept;
 
+    /// Sample a fitted span by its local polynomial parameter, preserving the fitting topology.
+    /// This is not normalized arc length. It permits synchronizing an attached frame/shape with
+    /// the same fitted span without duplicating spline evaluation. Invalid indices/parameters
+    /// return no sample; collision-repaired knots describe the actual fitted geometry.
+    [[nodiscard]] std::optional<NavigationTrajectorySample>
+    sampleSpan(std::size_t segmentIndex, float parameter) const noexcept;
+
     /// Rebuilds only the continuous curve over retained topology toward @p destination.
     /// It never performs a new graph search and commits atomically on success.
     [[nodiscard]] NavigationTrajectoryBuildStatus retarget(const Volume& volume, Vec3 destination);
@@ -124,6 +142,8 @@ public:
                                                            Vec3 destination);
 
 private:
+    [[nodiscard]] std::optional<NavigationTrajectorySample> sampleSpanAtDistance(
+        std::size_t segmentIndex, float parameter, float selectedDistance) const noexcept;
     struct Implementation;
     explicit NavigationTrajectory(std::unique_ptr<Implementation> implementation);
     std::unique_ptr<Implementation> implementation_;

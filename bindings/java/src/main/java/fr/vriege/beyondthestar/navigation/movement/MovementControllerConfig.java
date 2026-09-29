@@ -16,6 +16,7 @@ import java.util.Objects;
  *     establish a fresh baseline
  * @param maximumPredictionSteps bounded physical forecast steps; zero disables anticipation
  * @param motionPlan policy used by the Engine when building and following its active Ground plan
+ * @param arrivalTolerance explicit final destination radius; zero uses waypointTolerance
  */
 public record MovementControllerConfig(
         float waypointTolerance,
@@ -25,7 +26,8 @@ public record MovementControllerConfig(
         float stallTimeoutSeconds,
         float maximumProgressSampleSeconds,
         MotionPlanConfig motionPlan,
-        long maximumPredictionSteps) {
+        long maximumPredictionSteps,
+        float arrivalTolerance) {
     /**
      * Validates follower distances and progress timing policy.
      *
@@ -33,6 +35,9 @@ public record MovementControllerConfig(
      */
     public MovementControllerConfig {
         Objects.requireNonNull(motionPlan, "motionPlan");
+        if (!Float.isFinite(arrivalTolerance) || arrivalTolerance < 0) {
+            throw new IllegalArgumentException("arrivalTolerance must be finite and nonnegative");
+        }
         if (maximumPredictionSteps < 0) {
             throw new IllegalArgumentException("maximumPredictionSteps must not be negative");
         }
@@ -54,6 +59,56 @@ public record MovementControllerConfig(
         if (!Float.isFinite(maximumProgressSampleSeconds) || !(maximumProgressSampleSeconds > 0.0F)) {
             throw new IllegalArgumentException("maximumProgressSampleSeconds must be positive");
         }
+    }
+
+    /**
+     * Preserves the legacy arrival policy.
+     * @param waypointTolerance intermediate and final waypoint tolerance
+     * @param lookAheadDistance steering distance
+     * @param slowdownDistance braking distance
+     * @param minimumProgressDistance progress threshold
+     * @param stallTimeoutSeconds stall observation time
+     * @param maximumProgressSampleSeconds observation gap limit
+     * @param motionPlan motion planning policy
+     * @param maximumPredictionSteps forecast budget
+     */
+    public MovementControllerConfig(
+            float waypointTolerance,
+            float lookAheadDistance,
+            float slowdownDistance,
+            float minimumProgressDistance,
+            float stallTimeoutSeconds,
+            float maximumProgressSampleSeconds,
+            MotionPlanConfig motionPlan,
+            long maximumPredictionSteps) {
+        this(
+                waypointTolerance,
+                lookAheadDistance,
+                slowdownDistance,
+                minimumProgressDistance,
+                stallTimeoutSeconds,
+                maximumProgressSampleSeconds,
+                motionPlan,
+                maximumPredictionSteps,
+                NavigationDefaults.Runtime.Controller.ARRIVAL_TOLERANCE);
+    }
+
+    /**
+     * Sets the final arrival region without changing intermediate tracking or action endpoints.
+     * @param value radius; zero restores the waypoint tolerance
+     * @return configured immutable policy
+     */
+    public MovementControllerConfig arrivalRadius(float value) {
+        return new MovementControllerConfig(
+                waypointTolerance,
+                lookAheadDistance,
+                slowdownDistance,
+                minimumProgressDistance,
+                stallTimeoutSeconds,
+                maximumProgressSampleSeconds,
+                motionPlan,
+                maximumPredictionSteps,
+                value);
     }
 
     /**
@@ -99,7 +154,8 @@ public record MovementControllerConfig(
                 stallTimeoutSeconds,
                 maximumProgressSampleSeconds,
                 motionPlan,
-                value);
+                value,
+                arrivalTolerance);
     }
 
     /**
@@ -142,7 +198,8 @@ public record MovementControllerConfig(
                 stallTimeoutSeconds,
                 maximumProgressSampleSeconds,
                 value,
-                maximumPredictionSteps);
+                maximumPredictionSteps,
+                arrivalTolerance);
     }
 
     /**

@@ -18,7 +18,7 @@ public final class NativeDrivenActions implements AutoCloseable {
                     context, NativeDrivenMotion.readState(observed.reinterpret(NativeAbi.DrivenState.SIZE)), dt);
             if (result == null) return -1;
             NativeDrivenMotion.writeState(proposed.reinterpret(NativeAbi.DrivenState.SIZE), result.state());
-            return result.complete() ? 1 : 0;
+            return result.interrupted() ? 2 : result.complete() ? 1 : 0;
         }
     }
 

@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar.navigation.coordination;
 
 import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.runtime.ExecutionControl;
 import fr.vriege.beyondthestar.runtime.RetainedMemoryBudget;
 
 /** Fluent native CBS admission limits. */
@@ -9,6 +10,14 @@ public final class ReservationCbsSetup {
     private long maximumExpansions = NavigationDefaults.Runtime.ReservationCbs.MAXIMUM_EXPANSIONS;
     private long maximumBytes = NavigationDefaults.Runtime.ReservationCbs.MAXIMUM_BYTES;
     private RetainedMemoryBudget memoryBudget;
+    private ExecutionControl execution = ExecutionControl.defaults();
+    /** Controls native cancellation and deadlines throughout CBS preparation and admission.
+     * @param value shared execution control
+     * @return this setup */
+    public ReservationCbsSetup control(ExecutionControl value) {
+        execution = value;
+        return this;
+    }
     /** Creates the native default limits. */
     public ReservationCbsSetup() {}
     /** Bounds high-level nodes.
@@ -42,6 +51,6 @@ public final class ReservationCbsSetup {
     /** Returns validated settings.
      * @return immutable configuration */
     public ReservationCbsConfig settings() {
-        return new ReservationCbsConfig(maximumNodes, maximumExpansions, maximumBytes, memoryBudget);
+        return new ReservationCbsConfig(maximumNodes, maximumExpansions, maximumBytes, memoryBudget, execution);
     }
 }

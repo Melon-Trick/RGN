@@ -2,6 +2,7 @@
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/incremental/navigation_compute_backend.h>
 #include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
 
 #include <memory>
@@ -9,7 +10,9 @@
 namespace beyond_the_stars {
 enum class IncrementalAlgorithm : std::uint32_t {
     reverseLpa,
-    dStarLite
+    dStarLite,
+    /// Complete parallel relaxation field; edits restart costs rather than LPA*/D* repair.
+    batchBellmanFord
 };
 struct NavigationIncrementalSettings {
     std::size_t maximumNodes{configuration::defaults::pathfinding::incremental::maximumNodes};
@@ -22,6 +25,12 @@ struct NavigationIncrementalSettings {
     /// Optional ledger for retained graph/search storage. A query may supply the same ledger;
     /// distinct service and query ledgers are rejected rather than bypassing either limit.
     std::shared_ptr<RetainedMemoryBudget> memoryBudget;
+    NavigationComputeBackend computeBackend{static_cast<NavigationComputeBackend>(
+        configuration::defaults::pathfinding::incremental::computeBackend)};
+    NavigationIncrementalSettings& compute(NavigationComputeBackend value) noexcept {
+        computeBackend = value;
+        return *this;
+    }
     NavigationIncrementalSettings& memory(std::shared_ptr<RetainedMemoryBudget> value) noexcept {
         memoryBudget = std::move(value);
         return *this;
@@ -48,6 +57,8 @@ struct NavigationIncrementalSettings {
     }
     bool operator==(const NavigationIncrementalSettings&) const noexcept = default;
     [[nodiscard]] bool valid() const noexcept;
+    /// Throws NavigationComputeNotSupported for unsupported algorithm/backend combinations.
+    void requireSupportedCompute() const;
 };
 struct NavigationIncrementalInfo {
     PathStatus status{PathStatus::invalidRequest};
@@ -72,7 +83,7 @@ struct NavigationIncrementalResult {
     NavigationIncrementalInfo info;
     NavigationRoute route;
 };
-/// Reverse LPA* or D* Lite, sharing retained cost-to-go state with flow fields.
+/// LPA*, D* Lite or complete batch Bellman-Ford cost-to-go fields.
 /// Coarse connectivity only: routes/directions require fine pathfinding and body validation.
 /// Calls are serialized. Refresh admits one bounded snapshot before changing retained state.
 class NavigationIncrementalRoutes final {
@@ -84,7 +95,7 @@ public:
     NavigationIncrementalRoutes& operator=(const NavigationIncrementalRoutes&) = delete;
     NavigationIncrementalRoutes(NavigationIncrementalRoutes&&) = delete;
     NavigationIncrementalRoutes& operator=(NavigationIncrementalRoutes&&) = delete;
-    /// Reuses cost-to-go values by stable node ID when the goal is unchanged. Scans O(V+E).
+    /// Incremental modes reuse stable IDs; batch fields restart after edits. Scans O(V+E).
     [[nodiscard]] PathStatus refresh(NavigationTopologyNodeId goal);
     /// Repairs until this source is consistent. D* Lite moves its heuristic root to this source.
     /// Budget refusal retains work for the next call, including lazy queue-key repairs.

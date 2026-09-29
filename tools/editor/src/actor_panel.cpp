@@ -17,6 +17,7 @@
 #include <bts_editor/scene_edit.h>
 
 #include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
+#include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"
 #include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
 
 namespace bts_editor {
@@ -159,11 +160,26 @@ void drawActorInspector(Application& app) {
         }
         if (actor->incremental.useFineGraph) {
             int repair = static_cast<int>(actor->incremental.algorithm);
-            if (ImGui::Combo("Reparation", &repair, "LPA* inverse\0D* Lite\0")) {
+            if (ImGui::Combo("Algorithme retenu",
+                             &repair,
+                             "LPA* inverse (CPU)\0D* Lite (CPU)\0Bellman-Ford par lots\0")) {
                 actor->incremental.algorithm =
                     static_cast<beyond_the_stars::IncrementalAlgorithm>(repair);
+                if (actor->incremental.algorithm
+                    != beyond_the_stars::IncrementalAlgorithm::batchBellmanFord)
+                    actor->incremental.computeBackend =
+                        beyond_the_stars::NavigationComputeBackend::cpu;
                 app.changed();
             }
+            ImGui::BeginDisabled(actor->incremental.algorithm
+                                 != beyond_the_stars::IncrementalAlgorithm::batchBellmanFord);
+            int backend = static_cast<int>(actor->incremental.computeBackend);
+            if (ImGui::Combo("Calcul", &backend, "CPU\0Vulkan\0")) {
+                actor->incremental.computeBackend =
+                    static_cast<beyond_the_stars::NavigationComputeBackend>(backend);
+                app.changed();
+            }
+            ImGui::EndDisabled();
             if (ImGui::Checkbox("Champ partage", &actor->incrementalFlow))
                 app.changed();
             const auto quota = [&](const char* label, std::size_t& value) {
@@ -231,6 +247,9 @@ void drawActorInspector(Application& app) {
             app.changed();
         if (ImGui::SliderFloat(
                 "Distance de freinage", &actor->controller.slowdownDistance, .25F, 8.F, "%.2f m"))
+            app.changed();
+        if (ImGui::DragFloat(
+                "Rayon d'arrivee", &actor->controller.arrivalTolerance, .05F, 0.F, 100.F, "%.2f m"))
             app.changed();
     }
     if (ImGui::CollapsingHeader("Choix du trajet")) {

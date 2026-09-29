@@ -533,3 +533,30 @@ and capability values. JavaScript bindings should use the same C contract
 through Node-API for native Node.js packages or through a WebAssembly adapter
 for browsers. Neither binding exposes raw native pointers, C++ standard-library
 types or ownership implicit in garbage collection.
+## ABI 1.117 — Coordination physique et calcul partagé
+
+Le contrat 64 bits expose **543 fonctions C**, avec une table de dispatch de
+**4 376 octets**. Le garde de parité contrôle **51 familles de configuration**.
+Les nouvelles entrées sont ajoutées à la fin de la table ; les offsets antérieurs
+restent inchangés. Le SDK Java appelle ces noyaux natifs, sans recopier les solveurs.
+
+Les ajouts couvrent le backend de calcul CPU/Vulkan, les catalogues physiques CBS,
+l’exécution des formations retenues, l’observation physique de l’avoidance et la
+comparaison de prévisions de trafic. `avoidance_step_intents`, ajouté à
+l’offset 4 368, compose les prévisions retenues et l’avoidance réactive ; ses
+réglages (56 octets) et son résultat (96 octets) exposent quotas, cadence de
+reprise et causes de refus. Les actions exposent aussi l’interruption
+physique et conservent l’état du modèle pendant la reprise.
+
+`BtsExecutionControl` (32 octets) transporte annulation, budget et délai.
+`BtsReservationCbsSettings` accepte son préfixe historique de 40 octets et le
+nouveau layout de 48 octets ; un préfixe coupant le nouveau pointeur est refusé.
+Les configurations incrémentales, de formation et du contrôleur gardent également
+leurs préfixes historiques. Les nouveaux champs absents reçoivent leurs valeurs
+de compatibilité ; ils ne sont pas lus au-delà de `struct_size`.
+
+Les contrats de capacité, de durée de vie et de refus sont détaillés dans
+[GPU](gpu_routing.md), [CBS physique](physical_cbs.md),
+[formations mobiles](moving_formations.md) et [avoidance physique](physical_avoidance.md).
+Les contrôles natifs de layout et les tests Java FFM vérifient les mêmes tailles,
+offsets, identités et chemins d’erreur.

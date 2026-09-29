@@ -1,0 +1,16 @@
+external fixed reference count=2 status=0
+external catalog count=2 status=0 queries=8 prepared=8 admissions=33 expansions=192739 conflicts=1136 preparation_bytes=734332 search_bytes=1061264 predicted_cost=52.0625
+phase=0 direction=0 catalog=1 arrivals=2 cost=52.0625 separation=0.508576
+external fixed reference count=2 status=0
+external catalog count=2 status=0 queries=8 prepared=8 admissions=31 expansions=136136 conflicts=975 preparation_bytes=607096 search_bytes=814112 predicted_cost=51.75
+phase=0 direction=1 catalog=1 arrivals=2 cost=51.75 separation=0.492477
+external fixed reference count=2 status=0
+external catalog count=2 status=0 queries=8 prepared=8 admissions=33 expansions=192739 conflicts=1136 preparation_bytes=734332 search_bytes=1061264 predicted_cost=52.0625
+phase=1 direction=0 catalog=1 arrivals=2 cost=52.0625 separation=0.508576
+external fixed reference count=2 status=0
+external catalog count=2 status=0 queries=8 prepared=8 admissions=31 expansions=136136 conflicts=975 preparation_bytes=607096 search_bytes=814112 predicted_cost=51.75
+phase=1 direction=1 catalog=1 arrivals=2 cost=51.75 separation=0.492477
+FORECAST agent=0 option=0 status=4 steps=1 remaining=131072 goal 5025.10645 5020.75928 0.392502904
+FORECAST agent=0 option=0 status=4 steps=1 remaining=131072 goal 5010.86035 5060.61377 -0.76377821
+FORECAST agent=0 option=0 status=4 steps=1 remaining=131072 goal 5025.10645 5020.75928 0.392502904
+FORECAST agent=0 option=0 status=4 steps=1 remaining=131072 goal 5010.86035 5060.61377 -0.76377821

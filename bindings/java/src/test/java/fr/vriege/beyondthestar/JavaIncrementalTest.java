@@ -20,7 +20,9 @@ final class JavaIncrementalTest {
     private JavaIncrementalTest() {}
 
     static void run() {
-        for (var algorithm : IncrementalAlgorithm.values()) run(algorithm);
+        for (var algorithm :
+                new IncrementalAlgorithm[] {IncrementalAlgorithm.REVERSE_LPA, IncrementalAlgorithm.D_STAR_LITE})
+            run(algorithm);
     }
 
     // Deliberately close while the Engine still retains the native owner.

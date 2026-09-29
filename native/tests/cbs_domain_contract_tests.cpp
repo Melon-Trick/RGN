@@ -1,0 +1,231 @@
+#include <beyond_the_stars/motion/control/reservation_cbs_option_domain.h>
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <iostream>
+#include <limits>
+#include <memory_resource>
+#include <optional>
+#include <span>
+#include <stdexcept>
+#include <vector>
+
+#include "beyond_the_stars/motion/control/navigation_reservation_catalog.h"
+#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
+#include "beyond_the_stars/motion/control/reservation_candidate_view.h"
+#include "beyond_the_stars/motion/control/reservation_cbs_search.h"
+#include "beyond_the_stars/motion/control/reservation_delay_bands.h"
+#include "beyond_the_stars/motion/control/reservation_forecast_identity.h"
+#include "beyond_the_stars/motion/control/reservation_pair_cost_bounds.h"
+#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "beyond_the_stars/planning/core/query_failure.h"
+using namespace beyond_the_stars;
+using namespace beyond_the_stars::coordination_detail;
+namespace {
+void require(bool value, const char* message) {
+    if (!value)
+        throw std::runtime_error(message);
+}
+void boundsAndPartition() {
+    auto* memory = std::pmr::get_default_resource();
+    ReservationDelayBands domain(3, 8, memory);
+    std::pmr::vector<ReservationDelayBands::Bound> bounds(memory);
+    domain.initialize(bounds);
+    std::size_t work{};
+    const auto expand = [&] { ++work; };
+    const auto collision = [](std::size_t, std::size_t, std::int64_t relative) {
+        return relative >= -1 && relative <= 2;
+    };
+    const auto band = domain.certify(0, 1, 0, collision, expand);
+    require(band && band->lower == -1 && band->upper == 2,
+            "oracle certifies exact contiguous band");
+    for (std::int64_t a = 0; a <= 8; ++a)
+        for (std::int64_t b = 0; b <= 8; ++b) {
+            const unsigned accepted = static_cast<unsigned>(b - a >= 1 - band->lower)
+                                      + static_cast<unsigned>(a - b >= band->upper + 1);
+            require(accepted == (collision(0, 1, a - b) ? 0U : 1U),
+                    "partition retains each feasible pair exactly once");
+        }
+    domain.constrain(bounds, {0, 1, -1, 2}, true); // tick1 >= tick0+2
+    domain.constrain(bounds, {1, 2, -1, 2}, true); // tick2 >= tick1+2
+    std::array<std::size_t, 3> ticks{};
+    const auto tick = [&](std::size_t a) { return ticks[a]; };
+    const auto raise = [&](std::size_t a, std::size_t minimum) {
+        ticks[a] = minimum % 2 ? minimum : minimum + 1;
+        return ticks[a] <= 8;
+    };
+    require(domain.propagate(bounds, tick, raise, expand)
+                && ticks == std::array<std::size_t, 3>{0, 3, 5},
+            "unary departure holes retain componentwise minimum");
+    domain.constrain(bounds, {2, 0, -1, 2}, true);
+    require(!domain.propagate(bounds, tick, raise, expand),
+            "positive cycle is an explicit dead end");
+    require(work > 0, "constraint work is charged");
+    ReservationDelayBands oversized(std::numeric_limits<std::size_t>::max(), 8, memory);
+    bool rejected = false;
+    try {
+        oversized.initialize(bounds);
+    } catch (const query_detail::QueryFailure& e) {
+        rejected = e.status == PathStatus::budgetExceeded;
+    }
+    require(rejected, "matrix dimension overflow is rejected before allocation");
+}
+void finiteObjective() {
+    auto* memory = std::pmr::get_default_resource();
+    std::size_t admissions{};
+    const auto earliest = [](std::size_t,
+                             std::optional<CbsOption>,
+                             std::span<const CbsFixedOccupancy>,
+                             std::optional<CbsOption>) { return std::optional<CbsOption>{{0, 0}}; };
+    const auto conflict = [](std::size_t, CbsOption, std::size_t, CbsOption) {
+        return std::optional<double>{};
+    };
+    const auto cost = [](std::size_t, CbsOption) {
+        return std::numeric_limits<double>::max() * .75;
+    };
+    CbsSearchContext context{std::size_t{2},
+                             std::size_t{16},
+                             admissions,
+                             memory,
+                             earliest,
+                             conflict,
+                             cost,
+                             [] {},
+                             [](std::span<const CbsOption>) {}};
+    ReservationCbsOptionDomain domain;
+    bool rejected = false;
+    try {
+        static_cast<void>(searchReservationCbs(context, domain));
+    } catch (const query_detail::QueryFailure& e) {
+        rejected = e.status == PathStatus::budgetExceeded;
+    }
+    require(rejected && admissions == 0,
+            "overflowing sum of finite costs is rejected before node admission");
+}
+void forecastIdentity() {
+    NavigationPreparedReservation first;
+    first.schedule.status = PathStatus::success;
+    first.schedule.points = {{{0, 0, 0}, 0}, {{1, 0, 0}, 1}, {{1, 0, 0}, 2}};
+    first.schedule.terminal.position = {1, 0, 0};
+    std::size_t work{};
+    const auto expand = [&] { ++work; };
+    auto second = first;
+    require(identicalReservationForecast(first, second, expand),
+            "identical forecast retained once");
+    second.canWait = true;
+    require(!identicalReservationForecast(first, second, expand),
+            "wait capability is part of identity");
+    second = first;
+    second.execution.revision = 1;
+    require(!identicalReservationForecast(first, second, expand),
+            "captured revision is part of identity");
+    second = first;
+    second.schedule.terminal.forward = {0, 1, 0};
+    require(!identicalReservationForecast(first, second, expand),
+            "terminal facing is part of identity");
+    second = first;
+    second.observed.acceleration = {1, 0, 0};
+    require(!identicalReservationForecast(first, second, expand),
+            "physical observation is part of identity");
+    second = first;
+    second.schedule.points.front().seconds = -0.;
+    require(!identicalReservationForecast(first, second, expand), "timestamp identity is bitwise");
+    second = first;
+    second.schedule.points.front().position.x = -0.F;
+    require(!identicalReservationForecast(first, second, expand), "position identity is bitwise");
+    require(work > 0, "identity comparisons consume query work");
+}
+void pairBound() {
+    auto* memory = std::pmr::get_default_resource();
+    std::size_t work{}, admitted{};
+    const auto earliest = [](std::size_t,
+                             std::optional<CbsOption>,
+                             std::span<const CbsFixedOccupancy>,
+                             std::optional<CbsOption>,
+                             std::optional<std::size_t> route = std::nullopt) {
+        return std::optional<CbsOption>{{route.value_or(0), 0}};
+    };
+    const auto conflict = [](std::size_t, CbsOption a, std::size_t, CbsOption b) {
+        const auto difference = static_cast<int>(a.tick) - static_cast<int>(b.tick);
+        return a.route == 0 && difference >= -2 && difference <= 2 ? std::optional<double>{0}
+                                                                   : std::nullopt;
+    };
+    const auto cost = [](std::size_t, CbsOption option) {
+        return 2. + double(option.tick) + 10. * double(option.route);
+    };
+    CbsSearchContext context{std::size_t{2},
+                             std::size_t{1},
+                             admitted,
+                             memory,
+                             earliest,
+                             conflict,
+                             cost,
+                             [&] { ++work; },
+                             [](std::span<const CbsOption>) {}};
+    ReservationPairCostBounds bounds(5, memory);
+    require(bounds.estimate(context, 0, 1, 0, 0) == 7.,
+            "nearest exclusion exit is an admissible pair cost");
+    require(bounds.estimate(context, 0, 1, 1, 0) == 14.,
+            "cache collision preserves route identity");
+    require(bounds.estimate(context, 0, 1, 0, 0) == 7.,
+            "evicted bound is recomputed without semantic change");
+    require(work > 0, "pair bounds consume common query work");
+}
+void catalogEligibility() {
+    NavigationPreparedReservation route;
+    route.schedule.points = {{{0, 0, 0}, 0}, {{1, 0, 0}, 1}, {{1, 0, 0}, 2}};
+    std::vector<NavigationPreparedReservation> routes(64, route);
+    std::array<NavigationPreparedReservationCatalog, 1> catalogs{{{routes}}};
+    require(ReservationDelayBands::supported(
+                motion_detail::ReservationCandidateView(catalogs), 8, .5, 6, 0, [] {}),
+            "64 route identities fit the full mask without an overflowing shift");
+    routes.push_back(route);
+    catalogs[0].routes = routes;
+    require(!ReservationDelayBands::supported(
+                motion_detail::ReservationCandidateView(catalogs), 8, .5, 6, 0, [] {}),
+            "larger route catalogs retain the general search domain");
+    const double origin = std::ldexp(1., 49);
+    std::array<NavigationPreparedReservation, 2> translated{route, route};
+    for (auto& agent : translated)
+        for (auto& point : agent.schedule.points)
+            point.seconds += origin;
+    require(
+        !ReservationDelayBands::supported(
+            motion_detail::ReservationCandidateView(translated), 8, 1, origin + 10, origin, [] {}),
+        "objective sum exactness is guarded as well as pairwise timestamp exactness");
+}
+void eligibility() {
+    std::array<NavigationPreparedReservation, 1> agents;
+    auto& points = agents[0].schedule.points;
+    points = {{{0, 0, 0}, 0}, {{1, 0, 0}, 1}, {{1, 0, 0}, 2}};
+    const motion_detail::ReservationCandidateView view(agents);
+    require(ReservationDelayBands::supported(view, 8, .5, 6, 0, [] {}),
+            "dyadic fixed-route domain selected");
+    require(!ReservationDelayBands::supported(view, 8, .1, 6, 0, [] {}),
+            "unsafe departure quantum keeps the complete general domain");
+    points[1].seconds = .1;
+    require(!ReservationDelayBands::supported(view, 8, .5, 6, 0, [] {}),
+            "unsafe shifted timestamp lattice keeps general domain");
+    points[1].seconds = 1;
+    points.back().position = {2, 0, 0};
+    require(!ReservationDelayBands::supported(view, 8, .5, 6, 0, [] {}),
+            "moving final segment cannot be treated as held tail");
+}
+} // namespace
+int main() {
+    try {
+        boundsAndPartition();
+        finiteObjective();
+        eligibility();
+        catalogEligibility();
+        forecastIdentity();
+        pairBound();
+        std::cout << "CBS domain guards and exact partition passed\n";
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << '\n';
+        return 1;
+    }
+}

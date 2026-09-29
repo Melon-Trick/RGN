@@ -15,9 +15,11 @@
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 
+#include "avoidance_intents_json.h"
 #include "dynamics_json.h"
 #include "formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
 #include "reservation_cbs_json.h"
+#include "reservation_route_catalog_json.h"
 #include "settings_json.h" // IWYU pragma: keep -- ADL query policy codec.
 
 namespace bts_editor {
@@ -82,6 +84,8 @@ void saveRunReport(const Document& document,
     const bool integrated = std::ranges::any_of(
         runner.actors(), [](const auto& actor) { return static_cast<bool>(actor.model); });
     nlohmann::json data{
+        {"avoidance_intent_policy", avoidanceIntentsJson(document.avoidanceIntents)},
+        {"avoidance_intent_runtime", avoidanceIntentAuditJson(report.avoidanceIntents)},
         {"report_schema", 1},
         {"retained_routing_memory",
          {{"maximum_bytes", routingBudget ? routingBudget->maximum() : 0},
@@ -150,6 +154,23 @@ void saveRunReport(const Document& document,
                                                     {"slot", assignment.slot},
                                                     {"position", pointJson(assignment.position)},
                                                     {"cost_seconds", assignment.cost}});
+    const auto& moving = runner.movingFormationResult;
+    data["moving_formation"] = {
+        {"enabled", document.formation.enabled && document.formation.moving},
+        {"status", static_cast<unsigned>(moving.status)},
+        {"failure", static_cast<unsigned>(moving.failure)},
+        {"checks", moving.checks},
+        {"steps", moving.steps},
+        {"legs", moving.legs},
+        {"frames", nlohmann::json::array()}};
+    for (const auto& frame : moving.frames)
+        data["moving_formation"]["frames"].push_back(
+            {{"origin", pointJson(frame.frame.translation)},
+             {"seconds", frame.seconds},
+             {"measured_width", frame.measuredWidth},
+             {"selected_width", frame.selectedWidth},
+             {"columns", frame.columns},
+             {"narrowed", frame.narrowed}});
     data["reservations"] = {
         {"enabled", document.reservationsEnabled},
         {"tracking_margin", document.reservationRecovery.trackingMargin},
@@ -170,6 +191,20 @@ void saveRunReport(const Document& document,
         {"recovery_braking", runner.reservationRecoveryBraking},
         {"agents", nlohmann::json::array()}};
     data["reservations"].update(reservationCbsJson(document.reservationRecovery));
+    data["reservations"]["route_catalog"] = reservationRouteCatalogJson(
+        document.reservationRouteCatalogEnabled, document.reservationRouteCatalog);
+    const auto& catalog = runner.reservationCatalog;
+    data["reservations"]["catalog_result"] = {
+        {"status", static_cast<unsigned>(catalog.catalog.recovery.status)},
+        {"selected_routes", catalog.catalog.selectedRoutes},
+        {"fine_queries", catalog.fineQueries},
+        {"prepared_routes", catalog.preparedRoutes},
+        {"preparation_bytes", catalog.peakRetainedPreparationBytes},
+        {"admitted_nodes", catalog.catalog.metrics.highLevelAdmissions},
+        {"expansions", catalog.catalog.metrics.expansions},
+        {"conflicts", catalog.catalog.metrics.conflictWitnesses},
+        {"search_bytes", catalog.catalog.metrics.peakAdmittedBytes},
+        {"arrival_seconds", catalog.catalog.metrics.totalArrivalSeconds}};
     for (std::size_t i = 0; i < runner.actors().size(); ++i) {
         const auto& actor = runner.actors()[i];
         if (!actor.reservation)

@@ -20,9 +20,12 @@
 #include <bts_editor/scene_object.h>
 #include <nlohmann/json_fwd.hpp>
 
+#include "avoidance_intents_json.h"
+#include "avoidance_motion_json.h"
 #include "dynamics_json.h"  // IWYU pragma: keep -- ADL actor dynamics codec.
 #include "formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
 #include "reservation_cbs_json.h"
+#include "reservation_route_catalog_json.h"
 #include "settings_json.h" // IWYU pragma: keep -- ADL serializers for native policy values.
 #ifdef _WIN32
     // Windows umbrella types must precede the declaration header.
@@ -146,11 +149,19 @@ Document loadDocument(const std::filesystem::path& path) {
         || routingBudget.get<std::uint64_t>() > std::numeric_limits<std::size_t>::max())
         throw std::runtime_error("Budget des champs invalide");
     result.retainedRoutingBudgetBytes = routingBudget.get<std::size_t>();
+    if (data.contains("avoidance_motion"))
+        readAvoidanceMotion(data.at("avoidance_motion"), result.avoidanceMotion);
+    if (data.contains("avoidance_intents"))
+        readAvoidanceIntents(data.at("avoidance_intents"), result.avoidanceIntents);
     if (data.contains("formation"))
         data.at("formation").get_to(result.formation);
     if (data.contains("reservations")) {
         const auto& reservations = data.at("reservations");
         readReservationCbsJson(reservations, result.reservationRecovery);
+        if (reservations.contains("route_catalog"))
+            readReservationRouteCatalogJson(reservations.at("route_catalog"),
+                                            result.reservationRouteCatalogEnabled,
+                                            result.reservationRouteCatalog);
         result.reservationsEnabled = reservations.value("enabled", false);
         result.reservationAutomaticRecovery = reservations.value("automatic_recovery", true);
         result.reservationBrakeOnConflict = reservations.value("brake_on_conflict", true);
@@ -362,6 +373,8 @@ Json documentJson(const Document& document) {
                  {"maximum_links", document.ground.maximumGeneratedLinks}};
     data["ground"] = document.ground;
     data["formation"] = document.formation;
+    data["avoidance_motion"] = avoidanceMotionJson(document.avoidanceMotion);
+    data["avoidance_intents"] = avoidanceIntentsJson(document.avoidanceIntents);
     data["traffic"] = {{"enabled", document.trafficEnabled},
                        {"group_routing", document.groupTraffic},
                        {"padding", document.trafficPadding},
@@ -382,6 +395,8 @@ Json documentJson(const Document& document) {
         {"maximum_steps", document.reservationRecovery.maximumSteps},
         {"goal_hold_seconds", document.reservationRecovery.goalHoldSeconds}};
     data["reservations"].update(reservationCbsJson(document.reservationRecovery));
+    data["reservations"]["route_catalog"] = reservationRouteCatalogJson(
+        document.reservationRouteCatalogEnabled, document.reservationRouteCatalog);
     data["inspection"] = {{"maximum_primitives", document.inspection.maximumPrimitives},
                           {"maximum_work_items", document.inspection.maximumWorkItems},
                           {"maximum_scratch_bytes", document.inspection.maximumScratchBytes}};

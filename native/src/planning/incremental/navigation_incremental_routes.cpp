@@ -1,4 +1,7 @@
 #include <beyond_the_stars/navigation/foundation/distance.h>
+#include <beyond_the_stars/planning/incremental/batch_field.h>
+#include <beyond_the_stars/planning/incremental/compute/batch_types.h>
+#include <beyond_the_stars/planning/incremental/compute_modes.h>
 #include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
 #include <beyond_the_stars/world/topology/connectivity_snapshot.h>
 
@@ -17,6 +20,7 @@
 #include "beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h"
 #include "beyond_the_stars/navigation/foundation/navigation_topology.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"
 #include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
 
 namespace beyond_the_stars {
@@ -24,15 +28,8 @@ namespace {
 using foundation_detail::SharedBudgetAllocator;
 using foundation_detail::SharedBudgetVector;
 constexpr auto absent = std::numeric_limits<std::size_t>::max();
-struct Score {
-    double cost{std::numeric_limits<double>::infinity()};
-    std::size_t hops{absent};
-    auto operator<=>(const Score&) const = default;
-};
-struct Edge {
-    std::size_t from{}, to{};
-    double cost{};
-};
+using compute_detail::Edge;
+using compute_detail::Score;
 struct Key {
     double estimate{};
     Score value;
@@ -67,6 +64,7 @@ struct State {
     SharedBudgetVector<Key> keys;
     SharedBudgetVector<std::size_t> best, heap, positions;
     std::size_t goal{}, reused{};
+    bool batchReady{};
     std::size_t focus{absent};
     double keyOffset{};
 
@@ -202,7 +200,8 @@ struct State {
 std::shared_ptr<State> prepare(connectivity_detail::Snapshot snapshot,
                                NavigationTopologyNodeId goal,
                                const State* previous,
-                               const RetainedMemoryBudget* budget) {
+                               const RetainedMemoryBudget* budget,
+                               bool batch) {
     auto state = std::allocate_shared<State>(SharedBudgetAllocator<State>(budget), budget);
     auto topology = std::allocate_shared<Topology>(SharedBudgetAllocator<Topology>(budget), budget);
     state->topology = topology;
@@ -218,7 +217,8 @@ std::shared_ptr<State> prepare(connectivity_detail::Snapshot snapshot,
     state->positions.resize(count, absent);
     state->heap.reserve(count);
     state->goal = topology->indices().at(goal);
-    const bool reuse = previous && previous->topology->snapshot.nodes[previous->goal].id == goal;
+    const bool reuse =
+        !batch && previous && previous->topology->snapshot.nodes[previous->goal].id == goal;
     for (std::size_t i = 0; reuse && i < count; ++i) {
         const auto old = previous->topology->indices().find(topology->snapshot.nodes[i].id);
         if (old != previous->topology->indices().end()) {
@@ -252,8 +252,13 @@ std::shared_ptr<State> prepare(connectivity_detail::Snapshot snapshot,
     // conservative scale from EVERY directed edge, including free/teleport-like links.
     topology->distanceScale =
         scale * (1.0 - 8.0 * static_cast<double>(std::numeric_limits<float>::epsilon()));
-    for (std::size_t i = 0; i < count; ++i)
-        state->update(i);
+    if (batch) {
+        state->g[state->goal] = {0.0, 0};
+        state->rhs[state->goal] = {0.0, 0};
+    } else {
+        for (std::size_t i = 0; i < count; ++i)
+            state->update(i);
+    }
     return state;
 }
 } // namespace
@@ -264,6 +269,7 @@ struct NavigationIncrementalRoutes::Impl {
     mutable std::mutex mutex;
     std::shared_ptr<State> state;
     NavigationIncrementalInfo report;
+    std::unique_ptr<compute_detail::BatchField> batch;
 
     void describe(PathStatus status, std::size_t expanded = 0) {
         report = {};
@@ -274,7 +280,8 @@ struct NavigationIncrementalRoutes::Impl {
             report.nodeCount = state->g.size();
             report.portalCount = state->topology->edges.size();
             report.reusedNodes = state->reused;
-            report.queuedNodes = state->heap.size();
+            report.queuedNodes =
+                batch ? (state->batchReady ? 0 : state->g.size()) : state->heap.size();
         }
         report.expandedNodes = expanded;
     }
@@ -286,6 +293,30 @@ struct NavigationIncrementalRoutes::Impl {
         if (state->topology->snapshot.generation != graph->generation()) {
             describe(PathStatus::staleVolume);
             return report.status;
+        }
+        if (batch) {
+            compute_detail::BatchResult result{state->batchReady, 0};
+            if (!state->batchReady) {
+                try {
+                    result = batch->solve(state->topology->edges,
+                                          state->goal,
+                                          state->g,
+                                          state->best,
+                                          settings.maximumExpansions);
+                } catch (const std::bad_alloc&) {
+                    describe(PathStatus::budgetExceeded);
+                    return report.status;
+                } catch (const std::length_error&) {
+                    describe(PathStatus::budgetExceeded);
+                    return report.status;
+                }
+                state->batchReady = result.converged;
+            }
+            auto status = result.converged ? PathStatus::success : PathStatus::budgetExceeded;
+            if (graph->generation() != state->topology->snapshot.generation)
+                status = PathStatus::staleVolume;
+            describe(status, result.expanded);
+            return status;
         }
         state->moveFocus(settings.algorithm == IncrementalAlgorithm::dStarLite ? start : absent);
         const auto expanded = state->repair(start, settings.maximumExpansions);
@@ -304,7 +335,15 @@ struct NavigationIncrementalRoutes::Impl {
 bool NavigationIncrementalSettings::valid() const noexcept {
     return maximumNodes > 0 && maximumPortals > 0 && maximumExpansions > 0
            && (algorithm == IncrementalAlgorithm::reverseLpa
-               || algorithm == IncrementalAlgorithm::dStarLite);
+               || algorithm == IncrementalAlgorithm::dStarLite
+               || algorithm == IncrementalAlgorithm::batchBellmanFord)
+           && (computeBackend == NavigationComputeBackend::cpu
+               || computeBackend == NavigationComputeBackend::vulkan);
+}
+void NavigationIncrementalSettings::requireSupportedCompute() const {
+    if (!compute_detail::supports(algorithm, computeBackend))
+        throw NavigationComputeNotSupported(
+            "Vulkan supports batch Bellman-Ford fields, not incremental LPA*/D* repair");
 }
 NavigationIncrementalRoutes::NavigationIncrementalRoutes(
     std::shared_ptr<const NavigationConnectivityGraph> graph,
@@ -313,7 +352,11 @@ NavigationIncrementalRoutes::NavigationIncrementalRoutes(
     if (!graph || !settings.valid())
         throw std::invalid_argument("invalid incremental configuration");
     impl_->graph = std::move(graph);
+    settings.requireSupportedCompute();
     impl_->settings = settings;
+    if (settings.algorithm == IncrementalAlgorithm::batchBellmanFord)
+        impl_->batch = std::make_unique<compute_detail::BatchField>(settings.computeBackend,
+                                                                    settings.memoryBudget);
 }
 NavigationIncrementalRoutes::~NavigationIncrementalRoutes() = default;
 NavigationIncrementalRoutes::NavigationIncrementalRoutes(
@@ -323,6 +366,9 @@ NavigationIncrementalRoutes::NavigationIncrementalRoutes(
     std::lock_guard lock(other.impl_->mutex);
     impl_->graph = std::move(graph);
     impl_->settings = other.impl_->settings;
+    if (impl_->settings.algorithm == IncrementalAlgorithm::batchBellmanFord)
+        impl_->batch = std::make_unique<compute_detail::BatchField>(impl_->settings.computeBackend,
+                                                                    impl_->settings.memoryBudget);
     if (other.impl_->state) {
         impl_->state = std::allocate_shared<State>(
             SharedBudgetAllocator<State>(impl_->settings.memoryBudget.get()), *other.impl_->state);
@@ -358,8 +404,12 @@ PathStatus NavigationIncrementalRoutes::refresh(NavigationTopologyNodeId goal) {
     if (!impl_->state || impl_->state->topology->snapshot.generation != snapshot.generation
         || impl_->state->topology->snapshot.nodes[impl_->state->goal].id != goal) {
         try {
-            auto replacement = prepare(
-                std::move(snapshot), goal, impl_->state.get(), impl_->settings.memoryBudget.get());
+            auto replacement =
+                prepare(std::move(snapshot),
+                        goal,
+                        impl_->state.get(),
+                        impl_->settings.memoryBudget.get(),
+                        impl_->settings.algorithm == IncrementalAlgorithm::batchBellmanFord);
             impl_->state = std::move(replacement);
         } catch (const std::bad_alloc&) {
             impl_->describe(PathStatus::budgetExceeded);

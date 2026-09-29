@@ -16,6 +16,7 @@ import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeMovingFormation;
 import fr.vriege.beyondthestar.internal.NativePreparedReservations;
 import fr.vriege.beyondthestar.internal.NativePreparedTraffic;
+import fr.vriege.beyondthestar.internal.NativeReservationCatalog;
 import fr.vriege.beyondthestar.internal.NativeTimedPoints;
 import fr.vriege.beyondthestar.navigation.engine.TrafficConfig;
 import fr.vriege.beyondthestar.navigation.engine.TrafficSetup;
@@ -166,6 +167,26 @@ public final class Reservations extends NativeResource {
                 },
                 handle -> new Reservations(functions, handle, config.maximumPoints(), config.maximumAgents()),
                 functions::reservationsDestroy);
+    }
+
+    /** Previews finite physical route alternatives without publishing or moving any body.
+     * Every inner list belongs to one unchanged agent and destination.
+     * @param catalogs complete native or host-certified route forecasts per agent
+     * @param config physical and CBS limits
+     * @return selected alternatives and measured native search */
+    public ReservationCatalogResult previewCatalog(
+            List<PreparedReservationCatalog> catalogs, ReservationRecoveryConfig config) {
+        return NativeReservationCatalog.prepared(
+                nativeFunctions(), this, catalogs, Objects.requireNonNull(config), true);
+    }
+    /** Atomically publishes the best conflict-free physical choices from a finite catalog.
+     * @param catalogs complete forecasts per agent, with matching bodies and endpoints
+     * @param config physical and CBS limits
+     * @return publication result and selected alternatives */
+    public ReservationCatalogResult publishCatalog(
+            List<PreparedReservationCatalog> catalogs, ReservationRecoveryConfig config) {
+        return NativeReservationCatalog.prepared(
+                nativeFunctions(), this, catalogs, Objects.requireNonNull(config), false);
     }
 
     @Override

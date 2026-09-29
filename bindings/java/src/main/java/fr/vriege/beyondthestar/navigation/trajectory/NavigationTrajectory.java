@@ -94,4 +94,17 @@ public final class NavigationTrajectory extends NativeResource {
         retainedPath = null;
         retainedVolume = null;
     }
+    /** Samples one native fitted span at its local curve parameter.
+     * @param span zero-based fitted span index
+     * @param parameter finite local parameter in [0,1]
+     * @return native position, derivatives and arc-distance metadata */
+    public TrajectorySample sampleSpan(long span, float parameter) {
+        if (span < 0 || !Float.isFinite(parameter) || parameter < 0 || parameter > 1)
+            throw new IllegalArgumentException("invalid span sample");
+        try (var arena = Arena.ofConfined()) {
+            var sample = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_SAMPLE_SIZE);
+            nativeFunctions().trajectorySampleSpan(handle(), span, parameter, sample);
+            return TrajectoryCodec.readSample(sample);
+        }
+    }
 }

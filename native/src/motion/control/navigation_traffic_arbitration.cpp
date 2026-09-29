@@ -9,6 +9,7 @@
 #include <optional>
 
 #include "beyond_the_stars/motion/control/movement_controller.h"
+#include "beyond_the_stars/motion/control/navigation_motion_schedule.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "beyond_the_stars/planning/core/navigation_query_policy.h"
 #include "beyond_the_stars/planning/core/query_options.h"
@@ -109,13 +110,15 @@ NavigationTrafficResult compareTrafficRoutes(const MovementController& current,
         result.status = query_detail::interruptionStatus(control);
         if (result.status != PathStatus::success)
             return false;
-        const auto schedule = dynamics ? buildDrivenSchedule(controller,
-                                                             *dynamics->model,
-                                                             dynamics->settings,
-                                                             dynamics->observed,
-                                                             prediction)
-                                             .schedule
-                                       : buildMotionSchedule(controller, observed, prediction);
+        const auto schedule = dynamics
+                                  ? buildDrivenSchedule(controller,
+                                                        *dynamics->model,
+                                                        dynamics->settings,
+                                                        dynamics->observed,
+                                                        prediction,
+                                                        control)
+                                        .schedule
+                                  : buildMotionSchedule(controller, observed, prediction, control);
         result.forecastSteps += schedule.steps;
         result.status = schedule.status;
         if (result.status != PathStatus::success || schedule.points.empty())
@@ -130,6 +133,80 @@ NavigationTrafficResult compareTrafficRoutes(const MovementController& current,
     if (!score(current, result.currentSeconds) || !score(candidate, result.candidateSeconds))
         return result;
     motion_detail::decideTrafficGain(result, settings);
+    return result;
+}
+NavigationTrafficResult compareTrafficForecasts(const NavigationTrafficForecast& current,
+                                                const NavigationTrafficForecast& candidate,
+                                                const NavigationQueryPolicy& traffic,
+                                                const NavigationTrafficSettings& settings,
+                                                const QueryControl& control) {
+    NavigationTrafficResult result;
+    result.decision = NavigationTrafficDecision::failed;
+    result.status = PathStatus::invalidRequest;
+    if (!settings.valid())
+        return result;
+    const auto validate = [&](const NavigationTrafficForecast& forecast) {
+        const auto& schedule = forecast.schedule;
+        result.status = query_detail::interruptionStatus(control);
+        if (result.status != PathStatus::success)
+            return false;
+        if (schedule.steps > settings.maximumForecastSteps
+            || schedule.points.size() > settings.maximumForecastSteps + 2
+            || schedule.steps > std::numeric_limits<std::size_t>::max() - result.forecastSteps) {
+            result.status = PathStatus::budgetExceeded;
+            return false;
+        }
+        result.forecastSteps += schedule.steps;
+        result.status = schedule.status;
+        if (result.status != PathStatus::success)
+            return false;
+        result.status = PathStatus::invalidRequest;
+        if (schedule.points.size() < 2 || forecast.stamps.size() != schedule.points.size() - 1
+            || !std::isfinite(forecast.maximumSpeed) || forecast.maximumSpeed <= 0
+            || !forecast.destination.finite() || !schedule.terminal.valid()
+            || schedule.terminal.velocity != Vec3{} || schedule.terminal.acceleration != Vec3{}
+            || schedule.points.back().position != schedule.terminal.position
+            || schedule.points.back().position
+                   != schedule.points[schedule.points.size() - 2].position)
+            return false;
+        for (std::size_t i = 0; i < schedule.points.size(); ++i) {
+            const auto interrupted = query_detail::interruptionStatus(control);
+            if (interrupted != PathStatus::success) {
+                result.status = interrupted;
+                return false;
+            }
+            const auto& point = schedule.points[i];
+            if (!point.position.finite() || !std::isfinite(point.seconds) || point.seconds < 0
+                || (i
+                    && (point.seconds <= schedule.points[i - 1].seconds
+                        || !forecast.stamps[i - 1].domain.valid())))
+                return false;
+        }
+        return true;
+    };
+    if (!validate(current) || !validate(candidate))
+        return result;
+    if (current.schedule.points.front().position != candidate.schedule.points.front().position
+        || current.schedule.points.front().seconds != candidate.schedule.points.front().seconds
+        || current.destination != candidate.destination
+        || current.maximumSpeed != candidate.maximumSpeed)
+        return result;
+    result.status = motion_detail::scoreTrafficSchedule(
+        {current.schedule.points, {}, current.maximumSpeed, {}, current.stamps},
+        traffic,
+        control,
+        result.currentSeconds);
+    if (result.status != PathStatus::success)
+        return result;
+    result.status = motion_detail::scoreTrafficSchedule(
+        {candidate.schedule.points, {}, candidate.maximumSpeed, {}, candidate.stamps},
+        traffic,
+        control,
+        result.candidateSeconds);
+    if (result.status == PathStatus::success)
+        result.status = query_detail::interruptionStatus(control);
+    if (result.status == PathStatus::success)
+        motion_detail::decideTrafficGain(result, settings);
     return result;
 }
 } // namespace beyond_the_stars

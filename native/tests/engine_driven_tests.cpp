@@ -322,6 +322,7 @@ void composedReplay(bool reverse, bool flight) {
         }
         const auto previous = engine.pendingAction(*agent);
         const auto beforeCount = predictions;
+        const auto beforePose = observed.observed.motion.state.transform.translation;
         auto executionInput = observed;
         if (queuedAcknowledgement)
             executionInput.settings.actions({});
@@ -340,9 +341,9 @@ void composedReplay(bool reverse, bool flight) {
         if (previous && !engine.pendingAction(*agent)) {
             ++completed;
             sawAcknowledgement |= predictions == beforeCount;
-            require(observed.observed.motion.state.gear == 3
-                        && observed.observed.motion.state.engineSpeedRadians == 123.F,
-                    "acknowledgement preserves body state");
+            require(frame.driven->modelSteps > 0
+                        && observed.observed.motion.state.transform.translation != beforePose,
+                    "moving acknowledgement resumes the real model in the same tick");
         }
     }
     require(engine.status(*agent).state == NavigationEngineAgentState::succeeded && completed == 2

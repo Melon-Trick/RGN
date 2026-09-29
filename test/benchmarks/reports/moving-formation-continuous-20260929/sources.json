@@ -1,0 +1,11 @@
+{
+  "git_head": "f44c5797cca60aeda74e6ac8a7dc715861e92468",
+  "validation": "Isolated permanent test linked against coherent shared native and Studio archives; shared CTest pending.",
+  "sha256": {
+    "tools/editor/tests/moving_formation_corpus_tests.cpp": "94b206991ca5f6aa7cf29583edc89eb35fad1dd1920adc406afa9d1a3bc16299",
+    "tools/visualization/render_moving_formations.py": "8fc4a0c9ca53e72c5285284c2745edba078f5774cce31be6fc8a6e752198cff5",
+    "test/fixtures/recast-v1.6.0/dungeon.obj": "6b157db01f8eaa4b0290d18bd8d6515e969f674213de6f3a3e014f82ae1facc4",
+    "build/Windows/native-dev/tools/editor/libbts_editor_model.a": "fea216be7f1bf02ba84501a7814f3220cd384613565b9246e56fdff8cb8bcc73",
+    "build/Windows/native-dev/native/libbeyond_the_stars_native.a": "575ac9d0bc1bbd8bef56481bdda5690605a2bb2f8f5476ecb2cb89b6621f3864"
+  }
+}

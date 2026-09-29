@@ -12,6 +12,7 @@ import java.util.Objects;
  * @param elapsedSeconds elapsed action time
  * @param timeoutSeconds configured action timeout
  * @param traversal action envelope
+ * @param brakingRequested immutable braking intent for this execution or isolated forecast
  * @param requireLandingSupport whether landing requires support
  */
 public record PlaybackAction(
@@ -22,7 +23,39 @@ public record PlaybackAction(
         float elapsedSeconds,
         float timeoutSeconds,
         MotionPlanAction traversal,
-        boolean requireLandingSupport) {
+        boolean requireLandingSupport,
+        boolean brakingRequested) {
+    /** Compatibility constructor without a braking intent.
+     * @param playback originating playback
+     * @param executionId execution identity
+     * @param requestId route request identity
+     * @param segmentIndex current segment
+     * @param elapsedSeconds elapsed action time
+     * @param timeoutSeconds configured action timeout
+     * @param traversal action envelope
+     * @param requireLandingSupport whether landing requires support
+     */
+    public PlaybackAction(
+            NavigationPlayback playback,
+            long executionId,
+            long requestId,
+            long segmentIndex,
+            float elapsedSeconds,
+            float timeoutSeconds,
+            MotionPlanAction traversal,
+            boolean requireLandingSupport) {
+        this(
+                playback,
+                executionId,
+                requestId,
+                segmentIndex,
+                elapsedSeconds,
+                timeoutSeconds,
+                traversal,
+                requireLandingSupport,
+                false);
+    }
+
     /** Validates ownership and payload. */
     public PlaybackAction {
         Objects.requireNonNull(playback, "playback");

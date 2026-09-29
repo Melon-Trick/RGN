@@ -146,6 +146,36 @@ void quotasAndConstraints() {
     require(previewCbsMotionReservations(*reservations, agents, settings, {}, deadline).status
                 == PathStatus::timedOut,
             "deadline bounded");
+    require(
+        previewCbsMotionReservations(
+            *reservations, agents, settings, NavigationReservationCbsSettings{}.control(cancelled))
+                .status
+            == PathStatus::cancelled,
+        "configured cancellation reaches standalone CBS preview");
+    require(
+        previewCbsMotionReservations(
+            *reservations, agents, settings, NavigationReservationCbsSettings{}.control(deadline))
+                .status
+            == PathStatus::timedOut,
+        "configured deadline reaches standalone CBS preview");
+    auto token = std::make_shared<std::atomic_bool>(false);
+    QueryControl execution;
+    execution.cancellationFlag = token;
+    const auto late = motion_detail::publishCbsMotionReservationsChecked(
+        *reservations,
+        agents,
+        settings,
+        NavigationReservationCbsSettings{}.control(execution),
+        {},
+        [&] {
+            token->store(true);
+            return PathStatus::success;
+        },
+        {});
+    require(late.status == PathStatus::cancelled && late.schedules.empty()
+                && late.conflict.status != ReservationStatus::success
+                && reservations->info().agents == 0,
+            "configured cancellation after validation prevents publication");
     const std::array obstacle{NavigationTimedPoint{{0, 0, 0}, 0},
                               NavigationTimedPoint{{0, 0, 0}, 20}};
     require(reservations->reserve(1, 99, .25F, obstacle).status == ReservationStatus::success,

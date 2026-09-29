@@ -1,0 +1,17 @@
+[
+  {
+    "source": "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev\\tools\\editor\\libbts_editor_model.a",
+    "size": 3664704,
+    "sha256": "fde77c7c4c0c1ba29bdee2b695f37643c0e8cd7db27443f14c252f6abedc1e67"
+  },
+  {
+    "source": "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev\\native\\libbeyond_the_stars_native.a",
+    "size": 11885602,
+    "sha256": "905f5d588a626c28eb0ae91a0743b0bedc480f987c066310406ba301551014d8"
+  },
+  {
+    "source": "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev\\dependencies\\jolt\\libJolt.a",
+    "size": 4214794,
+    "sha256": "c0c1e07f0651c9a14982a9a88332fb1afa56477037000f470d833e16e996635e"
+  }
+]

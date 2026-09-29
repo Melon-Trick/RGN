@@ -15,6 +15,9 @@ import fr.vriege.beyondthestar.navigation.movement.MovingFormationMode;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
+import fr.vriege.beyondthestar.runtime.ExecutionControl;
+import fr.vriege.beyondthestar.runtime.NativeException;
+import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -27,6 +30,7 @@ final class JavaMovingFormationTest {
 
     static void run() {
         var sdk = BeyondTheStars.loadDefault();
+        JavaEngineMovingFormationTest.run(sdk);
         var fail = new AtomicBoolean();
         var oracle = new TrajectoryConstraint() {
             public TrajectoryConstraintStamp stamp() {
@@ -67,6 +71,59 @@ final class JavaMovingFormationTest {
                             1, profile, MovementState.stationaryAt(new Vec3(0, -1, 0)), terrain, .2f, .2f),
                     new MovingFormationAgent(
                             2, profile, MovementState.stationaryAt(new Vec3(0, 1, 0)), terrain, .2f, .2f));
+            try (var programBudget = sdk.retainedMemoryBudget(64 * 1024 * 1024);
+                    var program = sdk.prepareMovingFormation(
+                            agents, guide, config, ExecutionControl.defaults().memory(programBudget))) {
+                var timeline = program.snapshot();
+                require(timeline.status() == PathResultStatus.SUCCESS, "retained native program");
+                var states = agents.stream().map(MovingFormationAgent::observed).toList();
+                long point = 0;
+                try (var stepBudget = sdk.retainedMemoryBudget(1)) {
+                    try {
+                        program.stepAt(
+                                point,
+                                states,
+                                null,
+                                0,
+                                ExecutionControl.defaults().memory(stepBudget));
+                        throw new AssertionError("explicit step budget B must not be replaced by program budget A");
+                    } catch (NativeException expected) {
+                        require(expected.status() == NativeStatus.BUDGET_EXCEEDED, "step quota refusal is typed");
+                    }
+                    require(stepBudget.info().usedBytes() == 0, "refused step releases its own ledger");
+                }
+
+                try (var cancellation = sdk.cancellationToken()) {
+                    cancellation.cancel();
+                    var refused = program.stepAt(
+                            point, states, null, 0, ExecutionControl.defaults().cancellation(cancellation));
+                    require(
+                            refused.status() == PathResultStatus.CANCELLED
+                                    && refused.states().isEmpty(),
+                            "cancelled group has no partial states");
+                }
+                for (int tick = 0; tick < timeline.tracks().getFirst().points().size(); ++tick) {
+                    var next = program.stepAt(point, states);
+                    require(
+                            next.status() == PathResultStatus.SUCCESS
+                                    && next.states().size() == agents.size(),
+                            "native common group step");
+                    point = next.nextPoint();
+                    states = next.states();
+                    for (int member = 0; member < states.size(); ++member)
+                        require(
+                                states.get(member)
+                                        .position()
+                                        .equals(timeline.tracks()
+                                                .get(member)
+                                                .points()
+                                                .get(Math.toIntExact(point))
+                                                .position()),
+                                "exact retained forecast/live position");
+                    if (next.completed()) break;
+                }
+                require(states.getFirst().position().x() == 6, "retained program reaches physical endpoint");
+            }
             var built = sdk.movingFormation(agents, guide, config);
             require(
                     built.status() == PathResultStatus.SUCCESS

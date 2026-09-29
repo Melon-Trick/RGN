@@ -1,5 +1,7 @@
 #pragma once
 #include <beyond_the_stars/motion/avoidance/avoidance_setup.h> // IWYU pragma: export
+#include <beyond_the_stars/motion/avoidance/physical_avoidance.h>
+#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
 #include <beyond_the_stars/motion/intent/steering_agents.h>
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
@@ -45,7 +47,9 @@ public:
 /// NeighbourDistance and maximumNeighbours bound per-agent constraint generation; spatial lookup
 /// avoids all-pairs work. Agent shape, horizon and maximum speed are part of the simulation policy
 /// and must be measured with dense-crowd correctness and memory benchmarks.
-class LocalAvoidanceSystem final : public ILocalAvoidance {
+class LocalAvoidanceSystem final : public ILocalAvoidance,
+                                   public IPhysicalAvoidance,
+                                   public IPhysicalAvoidanceIntents {
 public:
     /// Constructs an empty simulation with @p settings.
     explicit LocalAvoidanceSystem(const AvoidanceSettings& settings = {});
@@ -82,6 +86,19 @@ public:
     [[nodiscard]] std::optional<Vec3> velocity(AgentId agent) const override;
     [[nodiscard]] std::optional<Vec3> preferredVelocity(AgentId agent) const;
     bool step() override;
+    /// Replaces the observed physical state and activates constrained selection for this agent.
+    /// The optional support uses anchor coordinates; centerOffset maps the anchor to ORCA's body.
+    bool observeMotion(AgentId agent,
+                       const NavigationAgentProfile& profile,
+                       const MovementState& observed,
+                       const AvoidanceMotionSettings& settings = {}) override;
+    bool observeMotion(AgentId agent, const MovementState& observed) override;
+    bool clearMotion(AgentId agent) override;
+    [[nodiscard]] std::optional<MovementState> motionState(AgentId agent) const noexcept override;
+    [[nodiscard]] AvoidanceStepResult lastStep() const noexcept override;
+    [[nodiscard]] AvoidanceIntentResult
+    stepWithIntents(std::span<const AvoidanceMotionIntent> sources,
+                    const AvoidanceIntentSettings& settings = {}) override;
 
     /// Applies reciprocal avoidance, then constrains displacement to navigable volume space.
     bool step(const Volume& navigationVolume, float boundaryPadding = 0.0F);

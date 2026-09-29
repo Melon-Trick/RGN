@@ -3,7 +3,7 @@ if(NOT BEYONDTHESTARS_NATIVE_ENABLE_GROUND OR NOT BEYONDTHESTARS_NATIVE_ENABLE_A
 endif()
 
 include("${PROJECT_SOURCE_DIR}/cmake/jolt.cmake")
-add_library(bts_editor_model STATIC src/action_session.cpp src/action_session_preview.cpp src/action_session_driven.cpp src/action_trajectory.cpp src/agent_capabilities.cpp src/runner_capabilities.cpp src/body_audit.cpp src/run_report.cpp src/run_timeline.cpp src/runner_audit.cpp src/document.cpp src/runner.cpp src/runner_behavior.cpp src/runner_routing.cpp src/motion_preview.cpp src/behavior.cpp src/actor_body.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
+add_library(bts_editor_model STATIC src/action_session.cpp src/action_session_preview.cpp src/action_session_driven.cpp src/action_trajectory.cpp src/agent_capabilities.cpp src/runner_capabilities.cpp src/body_audit.cpp src/run_report.cpp src/run_timeline.cpp src/runner_audit.cpp src/document.cpp src/runner.cpp src/runner_commands.cpp src/runner_frame.cpp src/runner_behavior.cpp src/runner_routing.cpp src/motion_preview.cpp src/behavior.cpp src/actor_body.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
     "${PROJECT_SOURCE_DIR}/test/lab/src/terrain.cpp"
     "${PROJECT_SOURCE_DIR}/test/lab/src/scenario.cpp")
 target_include_directories(bts_editor_model PUBLIC include
@@ -22,6 +22,9 @@ target_include_directories(bts_editor_model PRIVATE "${PROJECT_SOURCE_DIR}/nativ
 target_sources(bts_editor_model PRIVATE src/scene_job.cpp src/ground_motion.cpp src/actor_dynamics.cpp src/runner_dynamics.cpp src/runner_traffic.cpp src/runner_reserved_traffic.cpp)
 target_sources(bts_editor_model PRIVATE src/runner_reservations.cpp src/runner_continuation.cpp)
 target_sources(bts_editor_model PRIVATE src/runner_formation.cpp)
+target_sources(bts_editor_model PRIVATE src/runner_avoidance.cpp)
+target_sources(bts_editor_model PRIVATE src/runner_moving_formation.cpp)
+target_sources(bts_editor_model PRIVATE src/runner_reservation_catalog.cpp)
 target_include_directories(bts_editor_model SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
 bts_enable_clang_tidy(bts_editor_model)
 
@@ -51,6 +54,7 @@ endif()
 
 add_library(bts_editor_interaction STATIC src/application_state.cpp src/application_jobs.cpp src/scene_input.cpp src/file_dialog.cpp src/agent_capability_panel.cpp src/dynamics_panel.cpp src/runner_panel.cpp src/timeline_panel.cpp)
 target_sources(bts_editor_interaction PRIVATE src/formation_panel.cpp)
+target_sources(bts_editor_interaction PRIVATE src/avoidance_panel.cpp)
 target_link_libraries(bts_editor_interaction PUBLIC bts_editor_model bts_editor_graphics)
 target_include_directories(bts_editor_interaction SYSTEM PRIVATE vendor/portable-file-dialogs)
 if(WIN32)
@@ -213,10 +217,49 @@ add_test(NAME beyond-the-stars.editor-smoothing COMMAND beyond-the-stars.editor-
 set_tests_properties(beyond-the-stars.editor-smoothing PROPERTIES
     LABELS "editor;navigation;smoothing;collision;regression" TIMEOUT 240)
 add_executable(beyond-the-stars.editor-incremental-tests tests/incremental_tests.cpp)
+add_executable(beyond-the-stars.editor-crowd-routes-tests tests/crowd_routes_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-crowd-routes-tests PRIVATE bts_editor_model)
+target_include_directories(beyond-the-stars.editor-crowd-routes-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+bts_enable_clang_tidy(beyond-the-stars.editor-crowd-routes-tests)
+add_test(NAME beyond-the-stars.editor-crowd-routes COMMAND beyond-the-stars.editor-crowd-routes-tests
+    "${CMAKE_CURRENT_BINARY_DIR}/crowd-routes-tests")
+set_tests_properties(beyond-the-stars.editor-crowd-routes PROPERTIES TIMEOUT 240 LABELS "editor;crowd;regression")
+add_executable(beyond-the-stars.editor-moving-formation-tests tests/moving_formation_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-moving-formation-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-moving-formation-tests)
+add_test(NAME beyond-the-stars.editor-moving-formations COMMAND beyond-the-stars.editor-moving-formation-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json"
+    "${CMAKE_CURRENT_BINARY_DIR}/moving-formation-tests")
+set_tests_properties(beyond-the-stars.editor-moving-formations PROPERTIES TIMEOUT 240 LABELS "editor;coordination;regression")
+add_executable(beyond-the-stars.editor-moving-formation-corpus-tests tests/moving_formation_corpus_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-moving-formation-corpus-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-moving-formation-corpus-tests)
+add_test(NAME beyond-the-stars.editor-moving-formation-corpus COMMAND beyond-the-stars.editor-moving-formation-corpus-tests
+    "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
+    "${CMAKE_CURRENT_BINARY_DIR}/moving-formation-corpus")
+set_tests_properties(beyond-the-stars.editor-moving-formation-corpus PROPERTIES TIMEOUT 240 LABELS "editor;coordination;corpus;regression")
+add_executable(beyond-the-stars.editor-moving-formation-groups-tests tests/moving_formation_groups_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-moving-formation-groups-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-moving-formation-groups-tests)
+add_test(NAME beyond-the-stars.editor-moving-formation-groups COMMAND beyond-the-stars.editor-moving-formation-groups-tests
+    "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj" "${CMAKE_CURRENT_BINARY_DIR}/moving-formation-groups")
+set_tests_properties(beyond-the-stars.editor-moving-formation-groups PROPERTIES TIMEOUT 240 LABELS "editor;coordination;regression")
+add_executable(beyond-the-stars.editor-moving-formation-third-tests tests/moving_formation_third_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-moving-formation-third-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-moving-formation-third-tests)
+add_test(NAME beyond-the-stars.editor-moving-formation-third COMMAND beyond-the-stars.editor-moving-formation-third-tests
+    "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj" "${CMAKE_CURRENT_BINARY_DIR}/moving-formation-third")
+set_tests_properties(beyond-the-stars.editor-moving-formation-third PROPERTIES TIMEOUT 240 LABELS "editor;coordination;regression")
+
 target_link_libraries(beyond-the-stars.editor-incremental-tests PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-incremental-tests)
 add_test(NAME beyond-the-stars.editor-incremental COMMAND beyond-the-stars.editor-incremental-tests
     "${CMAKE_CURRENT_BINARY_DIR}/incremental-contracts")
+if(BEYONDTHESTARS_NATIVE_ENABLE_VULKAN)
+    add_test(NAME beyond-the-stars.editor-incremental-gpu COMMAND beyond-the-stars.editor-incremental-tests
+        "${CMAKE_CURRENT_BINARY_DIR}/incremental-gpu-contracts" --gpu)
+    set_tests_properties(beyond-the-stars.editor-incremental-gpu PROPERTIES LABELS "gpu;editor;regression" TIMEOUT 240)
+endif()
 set_tests_properties(beyond-the-stars.editor-incremental PROPERTIES
     LABELS "editor;navigation;collision;regression" TIMEOUT 180)
 add_executable(beyond-the-stars.editor-domain-tests tests/domain_tests.cpp)

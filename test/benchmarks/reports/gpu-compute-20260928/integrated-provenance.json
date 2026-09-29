@@ -1,0 +1,27 @@
+{
+  "scope": "production native CPU/Vulkan compute tests and four external corpus replays; not an isolated timing campaign",
+  "log": "build/plan-team/next-integrated/20260928-152224-cf1ad8c9/tests.log",
+  "field_csv_bit_identical_to_cpu": {
+    "compute-field-dungeon-gpu.csv": true,
+    "compute-field-dungeon-gpu.csv.ground.csv": true,
+    "compute-field-undulating-gpu.csv": true,
+    "compute-field-undulating-gpu.csv.ground.csv": true
+  },
+  "images_inspected": true,
+  "renderer": "tools/visualization/render_flow_field.py",
+  "evidence_sha256": {
+    "compute-dungeon-cpu.csv": "b8cf934636c2051136ea91468c7137c150ca5445469fbad45416a91e3477c5d2",
+    "compute-dungeon-gpu.csv": "7c7a96db340caebe08dea22d78c3fe56d3e537f32907709bb7ac4a71302667c0",
+    "compute-field-dungeon-gpu.csv": "1a8237ed7955be55091640ba67a204ffe6289ed460fbbd0f00343bd7ee7d2598",
+    "compute-field-dungeon-gpu.csv.ground.csv": "27ae6a550ea34fee1ef7bbf20bb21dbd6badcb0a3fceaf7887e896e032e1d6ac",
+    "compute-field-undulating-gpu.csv": "7e09bc50e827b43c868b09e98b60bfa5a0f8aa23596119de4acbaa1b56bd72a9",
+    "compute-field-undulating-gpu.csv.ground.csv": "2a26814ac4df0d74ae926eadbc6d44a21093812c700a6b4f030e25552c4d355a",
+    "compute-undulating-cpu.csv": "ced44860a2f44177b5fae4ed224a119d77721eb7e54ec1942b5799c9e724c10a",
+    "compute-undulating-gpu.csv": "28f85d7fd186e9dbf29abaa5e7974a76e038b5862317af003289608e4362e4a1",
+    "dungeon-volume.png": "48d381e7e97ecabac7a5df02c094c1a226dc1727d4ed5822ecbc4805af95cb20",
+    "undulating-ground.png": "4cb825c2405d1976679141ec475321c32b02c6c03a9744d1d1b8451aa8a9d6d5",
+    "integrated-tests.log": "4a194f24439f752b69831a6ed10bc6a4a872c1d49f56f7960a9d915c09533284"
+  },
+  "gpu_requests": 512,
+  "cpu_requests": 512
+}

@@ -71,6 +71,22 @@ int main(void) {
     settings = defaults;
     settings.struct_size = sizeof(BtsMovementControllerSettings) - 1;
     bts_test_accumulate(&ok, accepts(&settings, 0));
+    settings = defaults;
+    settings.struct_size = (uint32_t)offsetof(BtsMovementControllerSettings, arrival_tolerance);
+    previous = bts_test_copy_prefix(&settings, sizeof(settings), settings.struct_size);
+    if (!previous)
+        return EXIT_FAILURE;
+    bts_test_accumulate(&ok, accepts(previous, 1));
+    free(previous);
+    for (++settings.struct_size; settings.struct_size < sizeof(settings); ++settings.struct_size)
+        bts_test_accumulate(&ok, accepts(&settings, 0));
+    settings = defaults;
+    settings.arrival_tolerance = 2;
+    bts_test_accumulate(&ok, accepts(&settings, 1));
+    settings.arrival_tolerance = -1;
+    bts_test_accumulate(&ok, accepts(&settings, 0));
+    settings.arrival_tolerance = NAN;
+    bts_test_accumulate(&ok, accepts(&settings, 0));
 
     // A genuinely shorter allocation catches accidental reads of the omitted tail under Memcheck.
     const size_t prefix_size = offsetof(BtsMovementControllerSettings, motion_plan);

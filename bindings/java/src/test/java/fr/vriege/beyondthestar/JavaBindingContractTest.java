@@ -1,5 +1,6 @@
 package fr.vriege.beyondthestar;
 
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
@@ -51,6 +52,16 @@ public final class JavaBindingContractTest {
                 NullPointerException.class,
                 () -> MovementControllerConfig.defaults().withMotionPlan(null));
         MovementControllerConfig follower = new MovementControllerConfig(0.1F, 4, 3, 0.2F, 5, 0.5F);
+        expectThrows(IllegalArgumentException.class, () -> follower.arrivalRadius(Float.NaN));
+        expectThrows(IllegalArgumentException.class, () -> follower.arrivalRadius(-1));
+        require(
+                follower.arrivalRadius(6)
+                                        .predictionSteps(8)
+                                        .withMotionPlan(motion)
+                                        .arrivalTolerance()
+                                == 6
+                        && follower.arrivalRadius(6).waypointTolerance() == .1F,
+                "final arrival radius survives chained policies without changing waypoint tracking");
         expectThrows(IllegalArgumentException.class, () -> follower.predictionSteps(-1));
         require(
                 follower.predictionSteps(0).withMotionPlan(motion).maximumPredictionSteps() == 0,
@@ -61,6 +72,10 @@ public final class JavaBindingContractTest {
             require(
                     nativePolicy.get(JAVA_LONG, NativeAbi.ControllerConfig.MAXIMUM_PREDICTION_STEPS) == 17,
                     "physical prediction budget must reach the native layout");
+            NativeMemory.writeControllerConfig(nativePolicy, follower.arrivalRadius(6));
+            require(
+                    nativePolicy.get(JAVA_FLOAT, NativeAbi.ControllerConfig.ARRIVAL_TOLERANCE) == 6,
+                    "final arrival radius must reach the native layout");
         }
         MovementControllerConfig changed = follower.withMotionPlan(motion.withMaximumCorridorTriangles(1));
         require(

@@ -13,6 +13,7 @@ import fr.vriege.beyondthestar.navigation.coordination.FormationSlot;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRequest;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationRouteCatalogConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationStatus;
 import fr.vriege.beyondthestar.navigation.coordination.TimedPoint;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
@@ -290,6 +291,7 @@ final class JavaCoordinationTest {
         coordinatedRecovery(sdk, bounds, true);
         coordinatedReplan(sdk, false);
         coordinatedReplan(sdk, true);
+        coordinatedReplan(sdk, false, true);
         reorderedDeparture(sdk);
         try (var controller =
                 sdk.createMovementController(AgentProfile.defaults(), MovementControllerConfig.defaults())) {
@@ -546,6 +548,10 @@ final class JavaCoordinationTest {
     }
 
     private static void coordinatedReplan(BeyondTheStars sdk, boolean formation) {
+        coordinatedReplan(sdk, formation, false);
+    }
+
+    private static void coordinatedReplan(BeyondTheStars sdk, boolean formation, boolean catalog) {
         float dt = .03125F;
         var bounds = new Bounds3(new Vec3(-16, -16, -16), new Vec3(16, 16, 16));
         var config = ReservationRecoveryConfig.configure(
@@ -590,6 +596,20 @@ final class JavaCoordinationTest {
             } catch (IllegalArgumentException expected) {
                 check(first.status().state() == NavigationEngineAgentState.IDLE, "invalid input did not publish");
             }
+            var routes = ReservationRouteCatalogConfig.configure(s -> s.routes(2));
+            if (catalog) {
+                var refused = engine.navigateReservationCatalog(
+                        table,
+                        observations,
+                        goals,
+                        s -> s.routes(2).bytes(1),
+                        s -> s.step(dt).steps(2048).points(8192));
+                check(
+                        refused.recovery().status() == PathResultStatus.BUDGET_EXCEEDED
+                                && first.status().state() == NavigationEngineAgentState.IDLE
+                                && second.status().state() == NavigationEngineAgentState.IDLE,
+                        "FFM catalog preparation quota preserves idle agents");
+            }
             var slots = List.of(
                     FormationSlot.configure(s -> s.id(11).position(goals.get(0)).clearance(1)),
                     FormationSlot.configure(s -> s.id(22).position(goals.get(1)).clearance(1)));
@@ -619,6 +639,15 @@ final class JavaCoordinationTest {
                                 && admitted.placement().assignments().getFirst().agent() == 1
                                 && admitted.placement().assignments().getFirst().slot() == 11,
                         "FFM fine formation targets and schedules");
+            } else if (catalog) {
+                var admitted = engine.navigateReservationCatalog(table, observations, goals, routes, config);
+                check(
+                        admitted.recovery().status() == PathResultStatus.SUCCESS
+                                && admitted.selectedRoutes().size() == 2
+                                && admitted.fineQueries() == 4
+                                && admitted.preparedRoutes() >= 2
+                                && admitted.metrics().highLevelAdmissions() > 0,
+                        "FFM native fine catalog selection and work metrics");
             } else {
                 check(
                         engine.navigateReservations(table, observations, goals, config)
@@ -658,6 +687,13 @@ final class JavaCoordinationTest {
                         rebuilt.placement().info().status() == PathResultStatus.SUCCESS
                                 && rebuilt.admission().status() == PathResultStatus.SUCCESS,
                         "FFM formation recomputed on edited terrain");
+            } else if (catalog) {
+                var rebuilt = engine.replanReservationCatalog(table, observations, routes, config);
+                check(
+                        rebuilt.recovery().status() == PathResultStatus.SUCCESS
+                                && rebuilt.selectedRoutes().size() == 2
+                                && rebuilt.fineQueries() == 4,
+                        "FFM native catalog recomputed on edited terrain");
             } else {
                 check(
                         engine.replanReservations(table, observations, config).status() == PathResultStatus.SUCCESS,

@@ -146,9 +146,22 @@ final class JavaEngineDrivenTest {
                     "failed callback does not poison next full-body call");
             for (int tick = 0; tick < forecast.steps(); ++tick) {
                 table.advance(1, (double) tick * schedule.timeStep());
+                var previous = state;
+                var pending = agent.pendingAction();
+                int beforeCalls = calls.get();
                 var frame = agent.drive(model, state, schedule.timeStep(), config);
                 check(frame.movement().movement().valid(), "Java composed frame");
                 state = frame.movement().next();
+                if (pending.isPresent() && agent.pendingAction().isEmpty()) {
+                    check(calls.get() == beforeCalls, "Java acknowledgement does not call predictor");
+                    check(
+                            frame.movement().modelSteps() > 0
+                                    && !state.motion()
+                                            .state()
+                                            .position()
+                                            .equals(previous.motion().state().position()),
+                            "Java acknowledgement integrates the moving body in the same tick");
+                }
                 check(
                         state.motion()
                                 .state()
@@ -161,10 +174,182 @@ final class JavaEngineDrivenTest {
         }
     }
 
+    private static void interrupted(BeyondTheStars sdk, boolean reverse) {
+        interrupted(sdk, reverse, false);
+    }
+
+    private static void interrupted(BeyondTheStars sdk, boolean reverse, boolean catalog) {
+        float direction = reverse ? -1 : 1;
+        float dt = .03125f;
+        var start = new Vec3(reverse ? 9 : 1, 2, 2);
+        var goal = new Vec3(reverse ? 1 : 9, 2, 2);
+        long identity = NavigationActions.identifier("test.java-driven-interruption");
+        var brakingCalls = new AtomicInteger();
+        DrivenActionPredictor predictor = (context, previous, step) -> {
+            var old = previous.motion().state();
+            float speed = old.linearVelocity().x() * direction;
+            boolean braking = context.brakingRequested();
+            if (braking) brakingCalls.incrementAndGet();
+            float velocity = braking ? Math.max(0, speed - 4 * step) : Math.min(2, speed + 4 * step);
+            float x = old.position().x() + direction * (speed + velocity) * .5f * step;
+            boolean complete =
+                    !braking && direction * (x - context.traversal().landing().x()) >= 0;
+            var acceleration = velocity == speed ? Vec3.ZERO : new Vec3(direction * (velocity - speed) / step, 0, 0);
+            var next = new MotionState(
+                    new Vec3(complete ? context.traversal().landing().x() : x, 2, 2),
+                    old.forward(),
+                    old.up(),
+                    new Vec3(direction * velocity, 0, 0),
+                    Vec3.ZERO,
+                    123,
+                    3);
+            var state = new DrivenState(
+                    new MotionStep(next, acceleration, Vec3.ZERO, 0, 0, false),
+                    new MotionControl(0, braking ? 1 : 0, 0, 0, 0, 0, 0),
+                    acceleration,
+                    (reverse ? x <= 3.75f : x >= 6.25f) ? MovementSupport.SUPPORTED : MovementSupport.UNSUPPORTED);
+            return new DrivenActionPrediction(
+                    state, complete, braking && velocity == 0 && acceleration.equals(Vec3.ZERO));
+        };
+        var config = DrivenConfig.configure(c -> c.parking().actions(predictor));
+        var recovery = ReservationRecoveryConfig.configure(c -> {
+            c.step(dt).steps(4096).points(10000).hold(2);
+            if (catalog) c.cbs();
+        });
+        var routes = fr.vriege.beyondthestar.navigation.coordination.ReservationRouteCatalogConfig.configure(
+                c -> c.routes(2));
+        var stopping = ReservationRecoveryConfig.configure(
+                c -> c.step(dt).steps(4096).points(10000).hold(2).brake(true));
+        var state = new DrivenState(
+                new MotionStep(
+                        new MotionState(start, new Vec3(direction, 0, 0), Vec3.UP, Vec3.ZERO, Vec3.ZERO, 0, 0),
+                        Vec3.ZERO,
+                        Vec3.ZERO,
+                        0,
+                        0,
+                        false),
+                MotionControl.defaults(),
+                Vec3.ZERO,
+                MovementSupport.SUPPORTED);
+        try (var engine = sdk.createNavigationEngine();
+                var agent = engine.agent(c -> c.flight()
+                        .actions(List.of(identity))
+                        .radius(.25f)
+                        .height(.5f)
+                        .speed(2));
+                var model = sdk.motionModels().groundVehicle();
+                var table = sdk.reservations(c -> c.maximumPoints(10000))) {
+            var left = engine.geometry()
+                    .volume(
+                            new TriangleMesh(new float[0]),
+                            new Bounds3(Vec3.ZERO, new Vec3(4, 4, 4)),
+                            v -> v.voxelSize(.5f));
+            var right = engine.geometry()
+                    .volume(
+                            new TriangleMesh(new float[0]),
+                            new Bounds3(new Vec3(6, 0, 0), new Vec3(10, 4, 4)),
+                            v -> v.voxelSize(.5f));
+            engine.connect(
+                    left,
+                    right,
+                    link -> link.at(new Vec3(3, 2, 2), new Vec3(7, 2, 2))
+                            .action(identity)
+                            .bidirectional(true));
+            engine.actions()
+                    .register(
+                            NavigationActionTarget.ACTION,
+                            identity,
+                            new NavigationActionPolicy(1, 10).withLandingSupport(true));
+            if (!catalog) agent.navigate(start, goal);
+            table.advance(1, 0);
+            agent.reservations(ReservationExecution.of(table, 1, 7).body(.25f, Vec3.ZERO));
+            var observation = List.of(new NavigationReservationObservation(agent, model, state, config));
+            var admission = catalog
+                    ? engine.navigateReservationCatalog(table, observation, List.of(goal), routes, recovery)
+                            .recovery()
+                    : engine.recoverReservations(table, observation, recovery);
+            check(admission.status() == PathResultStatus.SUCCESS, "Java interruption initial full-state admission");
+            int tick = 0;
+            for (; tick < 4096; ++tick) {
+                if (agent.pendingAction().isPresent()
+                        && (reverse
+                                ? state.motion().state().position().x() <= 4
+                                : state.motion().state().position().x() >= 6)) break;
+                var frame = agent.drive(model, state, dt, config);
+                check(frame.movement().movement().valid(), "Java interruption approach");
+                state = frame.movement().next();
+                table.advance(1, (double) (tick + 1) * dt);
+            }
+            var pending = agent.pendingAction().orElseThrow();
+            check(!pending.brakingRequested(), "Java initial action intent");
+            check(
+                    engine.recoverReservations(
+                                            table,
+                                            List.of(new NavigationReservationObservation(agent, model, state, config)),
+                                            stopping)
+                                    .status()
+                            == PathResultStatus.SUCCESS,
+                    "Java interruption reservation");
+            check(agent.pendingAction().orElseThrow().brakingRequested(), "Java pending braking intent");
+            var forecast = agent.drivenSchedule(
+                    model,
+                    state,
+                    config,
+                    MotionScheduleConfig.configure(
+                            c -> c.step(dt).steps(4096).hold(2).brake(true)));
+            check(forecast.status() == PathResultStatus.SUCCESS && brakingCalls.get() > 0, "Java interrupted forecast");
+            for (int i = 0; i < forecast.steps(); ++i) {
+                var frame = agent.drive(model, state, dt, config);
+                check(frame.movement().movement().valid(), "Java interrupted frame");
+                state = frame.movement().next();
+                check(
+                        state.motion()
+                                .state()
+                                .position()
+                                .equals(forecast.points().get(i + 1).position()),
+                        "Java interrupted exact replay");
+                table.advance(1, (double) ++tick * dt);
+            }
+            check(
+                    agent.status().state() == NavigationEngineAgentState.CANCELLED
+                            && agent.pendingAction().isEmpty(),
+                    "Java interruption is not arrival");
+            check(
+                    state.equals(forecast.terminal()) && state.motion().state().gear() == 3,
+                    "Java interruption retains full body");
+            check(
+                    reverse
+                            ? state.motion().state().position().x() > 3
+                            : state.motion().state().position().x() < 7,
+                    "Java interruption before landing");
+            observation = List.of(new NavigationReservationObservation(agent, model, state, config));
+            var replanned = catalog
+                    ? engine.replanReservationCatalog(table, observation, routes, recovery)
+                            .recovery()
+                    : engine.replanReservations(table, observation, recovery);
+            check(
+                    replanned.status() == PathResultStatus.SUCCESS,
+                    "Java replan after full-state interruption reverse=" + reverse + " catalog=" + catalog + " result="
+                            + replanned + " body=" + state);
+            for (int i = 0; i < 4096 && agent.status().state() != NavigationEngineAgentState.SUCCEEDED; ++i) {
+                var frame = agent.drive(model, state, dt, config);
+                check(frame.movement().movement().valid(), "Java resumed frame");
+                state = frame.movement().next();
+                table.advance(1, (double) ++tick * dt);
+            }
+            check(agent.status().state() == NavigationEngineAgentState.SUCCEEDED, "Java arrival after interruption");
+        }
+    }
+
     static void run() {
         var sdk = BeyondTheStars.loadDefault();
         composed(sdk, false);
         composed(sdk, true);
+        interrupted(sdk, false);
+        interrupted(sdk, true);
+        interrupted(sdk, false, true);
+        interrupted(sdk, true, true);
+        JavaCompositeTrafficTest.run(sdk);
         var bounds = new Bounds3(new Vec3(-12, -12, -4), new Vec3(12, 12, 4));
         var origin = new Vec3(-4, 0, 0);
         var goal = new Vec3(4, 0, 0);

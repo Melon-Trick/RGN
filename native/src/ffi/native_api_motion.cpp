@@ -310,3 +310,19 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_movement_controller_set_motion_plan(
                    : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "controller motion plan rejected");
     });
 }
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_trajectory_sample_span(const BtsNavigationTrajectory* trajectory,
+                                      uint64_t span,
+                                      float parameter,
+                                      BtsNavigationTrajectorySample* output) {
+    using namespace beyond_the_stars::ffi_detail;
+    if (!trajectory || !trajectory->value.valid() || !validStructure(output, trajectorySampleSize)
+        || span > std::numeric_limits<std::size_t>::max())
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid trajectory span sample");
+    const auto sample = trajectory->value.sampleSpan(static_cast<std::size_t>(span), parameter);
+    if (!sample)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "trajectory span/parameter outside range");
+    writeTrajectorySample(*output, *sample);
+    return BTS_NAVIGATION_SUCCESS;
+}

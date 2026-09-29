@@ -17,7 +17,7 @@ final class NativeActionPrediction {
     interface Callback {
         NativeFunctions functions();
 
-        /** Returns -1 for refusal, 0 for an ongoing action, or 1 for completion. */
+        /** Returns -1 for refusal, 0 for an ongoing action, 1 for completion, or 2 for a full-body interruption. */
         int predict(ActionPredictionContext context, MemorySegment observed, float dt, MemorySegment proposed);
     }
 

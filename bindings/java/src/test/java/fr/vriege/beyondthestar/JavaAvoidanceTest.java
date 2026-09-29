@@ -3,17 +3,28 @@ package fr.vriege.beyondthestar;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.NavigationShape;
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.NavigationDomains;
+import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceAdmission;
+import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceIntentConfig;
+import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceIntentStatus;
+import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceMotionAlgorithm;
+import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceMotionIntent;
+import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceStepStatus;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceSystem;
 import fr.vriege.beyondthestar.navigation.avoidance.ContextSteering;
 import fr.vriege.beyondthestar.navigation.avoidance.OrcaAvoidance;
 import fr.vriege.beyondthestar.navigation.avoidance.PairParameters;
+import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.steering.SteeringMode;
 import fr.vriege.beyondthestar.navigation.steering.SteeringSetup;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
+import fr.vriege.beyondthestar.runtime.ExecutionControl;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import fr.vriege.beyondthestar.runtime.NativeVersion;
+import java.util.List;
 
 /** Real FFM simulation, collision separation, optional-module and ownership contracts. */
 final class JavaAvoidanceTest {
@@ -26,6 +37,8 @@ final class JavaAvoidanceTest {
             rejected(() -> sdk.createContextSteering(), NativeStatus.NOT_SUPPORTED);
             return;
         }
+        physicalMotion(sdk);
+        retainedIntents(sdk);
         velocityPlane(sdk);
         var bounds = new Bounds3(new Vec3(-16, -16, -16), new Vec3(16, 16, 16));
         try (var volume = sdk.createVolume(new VolumeConfig(bounds, 1, 32768, 32768, 16))) {
@@ -213,6 +226,84 @@ final class JavaAvoidanceTest {
             throw new AssertionError("invalid operation accepted");
         } catch (NativeException error) {
             check(error.status() == expected, "unexpected native rejection: " + error);
+        }
+    }
+
+    private static Vec3 difference(Vec3 a, Vec3 b, float dt) {
+        return new Vec3((a.x() - b.x()) / dt, (a.y() - b.y()) / dt, (a.z() - b.z()) / dt);
+    }
+
+    private static double magnitude(Vec3 v) {
+        return Math.sqrt((double) v.x() * v.x() + (double) v.y() * v.y() + (double) v.z() * v.z());
+    }
+
+    private static void physicalMotion(BeyondTheStars sdk) {
+        final float dt = 1f / 60f;
+        var profile = new AgentProfile(List.of(NavigationDomains.VOLUME), List.of(), .3f, .6f, 3, 8, 12, 64, 3, false);
+        try (var system = sdk.createOrcaAvoidance(c -> c.timeStep(dt))) {
+            var observed = MovementState.stationaryAt(new Vec3(100, .12345f, .103725f));
+            long agent = system.addAgent(observed.position(), c -> c.maximumSpeed(3));
+            system.observeMotion(
+                    agent,
+                    profile,
+                    observed,
+                    c -> c.strategy(AvoidanceMotionAlgorithm.RECIPROCAL_BRAKING)
+                            .iterations(512)
+                            .offset(new Vec3(.1137f, 0, .5177f)));
+            system.setPreferredVelocity(agent, new Vec3(3, 0, 0));
+            for (int step = 0; step < 120; ++step) {
+                system.step();
+                var next = system.motionState(agent);
+                var acceleration = difference(next.velocity(), observed.velocity(), dt);
+                var jerk = difference(next.acceleration(), observed.acceleration(), dt);
+                check(
+                        next.position().x()
+                                        == observed.position().x()
+                                                + next.velocity().x() * dt
+                                && next.position().y()
+                                        == observed.position().y()
+                                                + next.velocity().y() * dt
+                                && next.position().z()
+                                        == observed.position().z()
+                                                + next.velocity().z() * dt,
+                        "authoritative native integration of physical velocity");
+                check(
+                        magnitude(next.velocity()) <= 3 && magnitude(acceleration) <= 8 && magnitude(jerk) <= 64,
+                        "native physical limits through FFM");
+                check(system.lastStep().status() == AvoidanceStepStatus.SUCCESS, "native physical tick diagnostic");
+                observed = next;
+            }
+            system.clearMotion(agent);
+            rejected(() -> system.motionState(agent), NativeStatus.INVALID_ARGUMENT);
+        }
+    }
+
+    private static void retainedIntents(BeyondTheStars sdk) {
+        try (var system = sdk.createOrcaAvoidance();
+                var context = sdk.createContextSteering();
+                var cancellation = sdk.cancellationToken()) {
+            long agent = system.addAgent(Vec3.ZERO);
+            var intents = List.of(new AvoidanceMotionIntent(agent, null, 1));
+            var result = system.stepWithIntents(
+                    intents,
+                    c -> c.agents(4).steps(128).checks(128).memory(65536).retry(3));
+            check(
+                    result.applied()
+                            && result.admission() == AvoidanceAdmission.REACTIVE
+                            && result.status() == AvoidanceIntentStatus.NOT_REQUESTED
+                            && !result.reusedRefusal(),
+                    "native stationary intention admission and exact diagnostic layout");
+            var unsupported = context.stepWithIntents(intents, AvoidanceIntentConfig.defaults());
+            check(
+                    !unsupported.applied() && unsupported.status() == AvoidanceIntentStatus.UNSUPPORTED_CAPABILITY,
+                    "optional intent port refuses unsupported backend explicitly");
+            cancellation.cancel();
+            var interrupted = system.stepWithIntents(
+                    intents, c -> c.control(ExecutionControl.defaults().cancellation(cancellation)));
+            check(
+                    !interrupted.applied() && interrupted.status() == AvoidanceIntentStatus.INTERRUPTED,
+                    "shared execution cancellation crosses native intent transport");
+            check(system.state(agent).position().equals(Vec3.ZERO), "refused transport leaves observation unchanged");
         }
     }
 }

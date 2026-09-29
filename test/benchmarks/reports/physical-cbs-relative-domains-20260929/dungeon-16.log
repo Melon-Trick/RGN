@@ -1,0 +1,12 @@
+external fixed reference count=16 status=0
+external catalog count=16 status=0 queries=64 prepared=16 admissions=22 expansions=1821464 conflicts=21603 preparation_bytes=422644 search_bytes=803680 predicted_cost=159.25
+phase=0 direction=0 catalog=1 arrivals=16 cost=159.25 separation=0.429472
+external fixed reference count=16 status=0
+external catalog count=16 status=0 queries=64 prepared=16 admissions=20 expansions=1411011 conflicts=19551 preparation_bytes=423036 search_bytes=804448 predicted_cost=157.875
+phase=0 direction=1 catalog=1 arrivals=16 cost=157.875 separation=0.466906
+external fixed reference count=16 status=0
+external catalog count=16 status=0 queries=64 prepared=16 admissions=27 expansions=2270154 conflicts=26735 preparation_bytes=424716 search_bytes=803968 predicted_cost=164.5
+phase=1 direction=0 catalog=1 arrivals=16 cost=164.5 separation=0.421118
+external fixed reference count=16 status=0
+external catalog count=16 status=0 queries=64 prepared=16 admissions=20 expansions=1418157 conflicts=19552 preparation_bytes=424948 search_bytes=804352 predicted_cost=157.844
+phase=1 direction=1 catalog=1 arrivals=16 cost=157.844 separation=0.466906

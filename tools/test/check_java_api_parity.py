@@ -92,6 +92,12 @@ def _audit(source) -> dict:
                 failures.append(f"Agent setup missing observation setter: {method}")
 
     families = (
+        ("motion/avoidance/physical_avoidance_intents.h", "avoidance", {
+            "AvoidanceIntentSettings": ("AvoidanceIntentConfig", "AvoidanceIntentSetup", "AvoidanceIntentSettings"),
+        }, {}),
+        ("motion/avoidance/avoidance_motion.h", "avoidance", {
+            "AvoidanceMotionSettings": ("AvoidanceMotionConfig", "AvoidanceMotionSetup", "AvoidanceMotionSettings"),
+        }, {}),
         ("motion/control/navigation_moving_formation.h", "movement", {
             "NavigationMovingFormationSettings": ("MovingFormationConfig", "MovingFormationSetup", "MovingFormationSettings"),
         }, {}),
@@ -118,6 +124,9 @@ def _audit(source) -> dict:
         }, {}),
         ("motion/control/navigation_motion_schedule.h", "coordination", {
             "NavigationMotionScheduleSettings": ("MotionScheduleConfig", "MotionScheduleSetup", "MotionScheduleSettings"),
+        }, {}),
+        ("engine/routing/navigation_reservation_route_catalog.h", "coordination", {
+            "NavigationReservationRouteCatalogSettings": ("ReservationRouteCatalogConfig", "ReservationRouteCatalogSetup", "ReservationRouteCatalogSettings"),
         }, {}),
         ("motion/control/navigation_reservation_cbs_settings.h", "coordination", {
             "NavigationReservationCbsSettings": ("ReservationCbsConfig", "ReservationCbsSetup", "ReservationCbsSettings"),
@@ -227,7 +236,7 @@ def _audit(source) -> dict:
     if java_semantics != [x.upper() for x in native_semantics] or c_semantics != [(x.upper(),str(i)) for i,x in enumerate(native_semantics)]:
         failures.append("Semantic identities differ across C++/C/Java")
 
-    area_fields = {"id", "bounds"} | set(re.findall(r"^\s*[\w:<>]+(?:\s*\*)?\s+(\w+)\s*(?:\{|;)",
+    area_fields = {"id", "bounds"} | set(re.findall(r"^\s*[\w:]+(?:<[^;{}()\n]+>)?(?:\s*\*)?\s+(\w+)\s*(?:\{|;)",
         block(semantic_header, "struct NavAreaMetadata {", "[[nodiscard]]"), re.MULTILINE))
     area_java = source(JAVA / "navigation/world/SemanticArea.java")
     components = block(area_java, "public record SemanticArea(", ")")
@@ -245,6 +254,8 @@ def _audit(source) -> dict:
             failures.append(f"SemanticArea.{field}: missing C field")
     configurations["NavAreaMetadata"] = {"java": "SemanticArea", "fields": sorted(area_fields)}
     for native_file, native_enum, java_enum, c_prefix, package in (
+        ("motion/avoidance/physical_avoidance_intents.h", "AvoidanceIntentStatus", "AvoidanceIntentStatus", "BTS_AVOIDANCE_INTENT_", "avoidance"),
+        ("motion/avoidance/physical_avoidance_intents.h", "AvoidanceAdmission", "AvoidanceAdmission", "BTS_AVOIDANCE_ADMISSION_", "avoidance"),
         ("motion/control/navigation_traffic_arbitration.h", "NavigationTrafficDecision", "TrafficDecision", "BTS_TRAFFIC_", "engine"),
         ("engine/agents/navigation_navigator.h", "NavigationMoveState", "NavigationMoveState", "BTS_MOVE_", "navigator"),
         ("engine/agents/navigation_navigator.h", "NavigationMoveEventType", "NavigationMoveEventType", "BTS_MOVE_EVENT_", "navigator"),
@@ -261,11 +272,14 @@ def _audit(source) -> dict:
             continue
         native_statuses = re.findall(r"^\s+(\w+)\s*,?\s*$", declaration[1], re.MULTILINE)
         expected_statuses = [re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper() for name in native_statuses]
-        java_statuses = re.findall(r"^\s+([A-Z_]+)\s*[,;]?\s*$",
+        java_entries = re.findall(r"^\s+([A-Z_]+)(?:\((\d+)\))?\s*[,;]?\s*$",
             source(JAVA / f"navigation/{package}/{java_enum}.java"), re.MULTILINE)
+        java_statuses = [name for name, _ in java_entries]
+        java_values_match = all(not value or int(value) == index
+                                for index, (_, value) in enumerate(java_entries))
         c_statuses = re.findall(c_prefix + r"(\w+)\s*=\s*(\d+)", block(
             header, f"typedef enum Bts{java_enum} {{", f"}} Bts{java_enum};"))
-        if java_statuses != expected_statuses or c_statuses != [(name, str(i)) for i, name in enumerate(expected_statuses)]:
+        if not java_values_match or java_statuses != expected_statuses or c_statuses != [(name, str(i)) for i, name in enumerate(expected_statuses)]:
             failures.append(f"{native_enum} identities differ across C++/C/Java")
     for native, filename, abi in (("NavigationShape", "navigation_shape.h", "AvoidanceShape"),
                                   ("NavigationTransform", "navigation_transform.h", "PluginTransform")):
@@ -331,7 +345,7 @@ def _audit(source) -> dict:
         for native, (record, setup, abi) in definitions.items():
             # Policy fields precede the validation methods; initializer wrapping is immaterial.
             declarations = block(settings, f"struct {native} {{", "\n};").split("[[nodiscard]]", 1)[0]
-            fields = set(re.findall(r"^\s*[\w:<>]+(?:\s*\*)?\s+(\w+)\s*(?:\{|;)", declarations, re.MULTILINE))
+            fields = set(re.findall(r"^\s*[\w:]+(?:<[^;{}()\n]+>)?(?:\s*\*)?\s+(\w+)\s*(?:\{|;)", declarations, re.MULTILINE))
             record_source = source(JAVA / f"navigation/{package}/{record}.java")
             components = block(record_source, f"public record {record}(", ")")
             java_fields = set(re.findall(r"\b[\w<>]+\s+(\w+)\s*(?:,|$)", components))
@@ -341,6 +355,20 @@ def _audit(source) -> dict:
                 failures.append(f"{native}/{record} fields differ: {sorted(expected ^ java_fields)}")
             setup_source = executable_java(source(JAVA / f"navigation/{package}/{setup}.java"))
             setters = set(re.findall(r"public\s+" + setup + r"\s+(\w+)\s*\(", setup_source))
+            if setup == "AvoidanceIntentSetup":
+                native_setters = set(re.findall(native + r"\s*&\s*(\w+)\s*\(", settings))
+                if native_setters != setters:
+                    failures.append(f"{setup} C++/Java setters differ")
+                covered = {"agents": "maximumAgents", "steps": "maximumForecastSteps",
+                           "checks": "maximumPairChecks", "memory": "maximumBytes", "control": "execution", "retry": "retrySteps"}
+                setters = {covered.get(name, name) for name in setters}
+            if setup == "AvoidanceMotionSetup":
+                native_setters = set(re.findall(native + r"\s*&\s*(\w+)\s*\(", settings))
+                if native_setters != setters:
+                    failures.append(f"{setup} C++/Java setters differ")
+                covered = {"strategy": {"algorithm"}, "iterations": {"maximumIterations"},
+                           "support": {"terrain", "clearanceRadius"}, "offset": {"centerOffset"}}
+                setters = set().union(*(covered.get(name, {name}) for name in setters))
             if setup == "MovingFormationSetup":
                 native_setters = set(re.findall(native + r"\s*&\s*(\w+)\s*\(", settings))
                 if native_setters != setters:
@@ -348,14 +376,16 @@ def _audit(source) -> dict:
                 covered = {"behavior": {"mode"}, "layout": {"formation"}, "timing": {"schedule"},
                            "probe": {"maximumProbeDistance", "probeResolution"},
                            "anticipation": {"lookAheadDistance"}, "frames": {"maximumFrames"},
-                           "checks": {"maximumChecks"}}
+                           "checks": {"maximumChecks"}, "execution": {"executionMode"},
+                           "curve": {"fitting", "smoothing"},
+                           "retiming": {"maximumRetimingPasses", "retimingScale"}, "control": {"execution"}}
                 setters = set().union(*(covered.get(name, {name}) for name in setters))
-            if setup in {"MotionScheduleSetup", "ReservationRecoverySetup", "ReservationCbsSetup"}:
-                short_names = {"start": "startSeconds", "step": "timeStep", "steps": "maximumSteps",
+            if setup in {"MotionScheduleSetup", "ReservationRecoverySetup", "ReservationCbsSetup", "ReservationRouteCatalogSetup"}:
+                short_names = {"routes": "maximumRoutes", "radius": "exclusionRadius", "start": "startSeconds", "step": "timeStep", "steps": "maximumSteps",
                                "hold": "goalHoldSeconds", "offset": "centerOffset", "margin": "trackingMargin",
                                "agents": "maximumAgents", "points": "maximumPoints", "brake": "braking", "delay": "delayDeparture",
                                "orders": "maximumPriorityOrders", "strategy": "algorithm", "priority": "algorithm", "cbs": "cbsSettings",
-                               "nodes": "maximumNodes", "expansions": "maximumExpansions", "bytes": "maximumBytes", "memory": "memoryBudget"}
+                               "nodes": "maximumNodes", "expansions": "maximumExpansions", "bytes": "maximumBytes", "memory": "memoryBudget", "control": "execution"}
                 native_setters = set(re.findall(native + r"\s*&\s*(\w+)\s*\(", settings))
                 if native_setters != setters:
                     failures.append(f"{setup} C++/Java setters differ")

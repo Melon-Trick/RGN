@@ -12,6 +12,7 @@
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <exception>
 #include <iostream>
@@ -60,6 +61,41 @@ public:
         return out;
     }
 };
+class UncontrollableAccelerationModel final : public INavigationMotionModel {
+public:
+    std::string_view name() const noexcept override {
+        return "uncontrollable-acceleration-test-model";
+    }
+    bool valid() const noexcept override {
+        return true;
+    }
+    NavigationMotionStep step(const NavigationMotionState& state,
+                              const NavigationMotionControl&,
+                              const NavigationMotionEnvironment&,
+                              float deltaTime) const override {
+        NavigationMotionStep result;
+        result.state = state;
+        result.state.linearVelocity.x += deltaTime * 100;
+        result.state.transform.translation += result.state.linearVelocity * deltaTime;
+        return result;
+    }
+};
+void bounded(const NavigationAgentProfile& profile,
+             const NavigationDrivenState& before,
+             const NavigationDrivenState& after) {
+    const auto velocity = after.motion.state.linearVelocity;
+    const auto acceleration = (velocity - before.motion.state.linearVelocity) / dt;
+    const auto jerk = (acceleration - before.observedAcceleration) / dt;
+    const auto magnitude = [](Vec3 v) { return std::hypot(double(v.x), double(v.y), double(v.z)); };
+    const auto accelerationLimit =
+        dot(velocity - before.motion.state.linearVelocity, before.motion.state.linearVelocity) < 0
+            ? profile.maximumDeceleration
+            : profile.maximumAcceleration;
+    require(magnitude(velocity) <= double(profile.maximumSpeed), "actual model speed bound");
+    require(magnitude(acceleration) <= double(accelerationLimit),
+            "actual model acceleration bound");
+    require(magnitude(jerk) <= double(profile.maximumJerk), "actual model jerk bound");
+}
 void unchanged(const MovementController& a, const MovementController& b) {
     const auto x = a.progress(), y = b.progress();
     require(x.status == y.status && x.pathPointIndex == y.pathPointIndex
@@ -149,11 +185,39 @@ void replay(NavigationEngine& engine, bool flight, bool reverse) {
                     == prediction.schedule.points[i + 1].position,
                 "forecast and physical execution must match exactly");
         calls += next.driven.modelSteps;
+        bounded(controller.agent(), state, next.driven.next);
         state = next.driven.next;
     }
     require(calls == prediction.modelSteps && state.motion.state.linearVelocity == Vec3{}
                 && state.motion.state.angularVelocity == Vec3{},
             "exact actuator rollout and parked goal");
+}
+void parkingIsHostCapture(NavigationEngine& engine) {
+    auto controller = route(engine, {-4, 0, 0}, {4, 0, 0});
+    controller.braking(true);
+    NavigationDrivenState state;
+    state.motion.state.transform.translation = {-4, 0, 0};
+    state.motion.state.angularVelocity = {0, 0, .0005F};
+    SixDofMotionSettings body;
+    body.maximumControlTorque = {};
+    body.maximumThrust = 0;
+    body.maximumLift = 0;
+    body.gravityScale = 0;
+    SixDofMotionModel model(body);
+    NavigationDrivenSettings settings;
+    settings.environment.gravity = {};
+    settings.environment.fluidDensity = 0;
+    const auto rotating = driveMovement(controller, model, settings, state, dt);
+    require(rotating.status == NavigationDrivenStatus::advanced
+                && rotating.next.motion.state.angularVelocity == state.motion.state.angularVelocity,
+            "zero-torque model cannot remove angular momentum without host parking");
+    settings.parking(true).parkingThresholds(.001F, .001F);
+    const auto captured = driveMovement(controller, model, settings, state, dt);
+    require(captured.status == NavigationDrivenStatus::parked && captured.modelSteps == 0
+                && captured.next.motion.state.angularVelocity == Vec3{}
+                && captured.next.motion.angularAcceleration
+                       == -state.motion.state.angularVelocity / dt,
+            "explicit host parking captures residual rotation and reports its angular impulse");
 }
 void rejectionAndWait(NavigationEngine& engine) {
     const Vec3 start{-4, 0, 0};
@@ -163,6 +227,12 @@ void rejectionAndWait(NavigationEngine& engine) {
     state.motion.state.transform.translation = start;
     const auto dynamics = drivenSettings(
         [](auto& c) { c.parking().driver([](auto& d) { d.horizon(.25F).sweeps(2); }); });
+    UncontrollableAccelerationModel uncontrollable;
+    const auto impossible = driveMovement(controller, uncontrollable, dynamics, state, dt);
+    require(impossible.status == NavigationDrivenStatus::commandRejected
+                && impossible.modelSteps > 0,
+            "unsupported actuator step preserves physical limits and reports attempted model work");
+    unchanged(controller, *baseline);
     EscapingModel escaping;
     require(driveMovement(controller, escaping, dynamics, state, dt).status
                 == NavigationDrivenStatus::supportRejected,
@@ -207,6 +277,7 @@ int main() {
             static_cast<bool>(engine.buildVolume(TriangleSoup{}, {{-12, -12, -12}, {12, 12, 12}})),
             "world");
         rejectionAndWait(engine);
+        parkingIsHostCapture(engine);
         for (bool flight : {false, true})
             for (bool reverse : {false, true})
                 replay(engine, flight, reverse);

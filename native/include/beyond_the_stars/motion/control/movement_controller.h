@@ -12,6 +12,9 @@
 #include <optional>
 
 namespace beyond_the_stars {
+namespace motion_detail {
+class ControllerIntentAccess;
+}
 
 struct NavigationMotionSchedule;
 struct NavigationMotionScheduleSettings;
@@ -26,6 +29,16 @@ struct MovementControllerSettings {
     /// Maximum fixed steps in the short physical forecast; zero disables anticipation.
     std::size_t maximumPredictionSteps{
         configuration::defaults::runtime::controller::maximumPredictionSteps};
+    /// Explicit final destination radius; zero preserves the waypoint tolerance.
+    /// Does not alter intermediate waypoints, body clearance or action endpoints.
+    float arrivalTolerance{configuration::defaults::runtime::controller::arrivalTolerance};
+    MovementControllerSettings& arrivalRadius(float value) noexcept {
+        arrivalTolerance = value;
+        return *this;
+    }
+    [[nodiscard]] float effectiveArrivalTolerance() const noexcept {
+        return arrivalTolerance > 0 ? arrivalTolerance : waypointTolerance;
+    }
     /// Set the short forecast budget; zero keeps ordinary reactive tracking.
     MovementControllerSettings& predictionSteps(std::size_t value) noexcept {
         maximumPredictionSteps = value;
@@ -35,7 +48,9 @@ struct MovementControllerSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
-/// Host-observed agent state for one controller update.
+/// Host-observed agent state for one controller update. Velocity and acceleration
+/// are physical integrator observations, not derivatives of quantized world positions.
+/// The built-in kinematic integrator separately certifies float position roundoff.
 struct MovementState {
     Vec3 position{};
     Vec3 velocity{};
@@ -79,7 +94,8 @@ public:
     /// Each emitted command certifies position + velocity * dt against retained support,
     /// including acceleration/jerk filtering. Host avoidance/contact can change that step
     /// and must independently validate the displacement it actually applies.
-    [[nodiscard]] bool setMotionPlan(MotionPlan plan);
+    /// Route leaves before an action/provider boundary use finalDestination=false.
+    [[nodiscard]] bool setMotionPlan(MotionPlan plan, bool finalDestination = true);
     [[nodiscard]] const MotionPlan* motionPlan() const noexcept {
         return motionPlan_ ? &*motionPlan_ : nullptr;
     }
@@ -112,6 +128,9 @@ public:
     /// A support-risk trigger may forecast up to maximumPredictionSteps at this deltaTime,
     /// using the same controller without advancing live progress. A predicted refusal enables
     /// curvature anticipation; each actual command still passes the original dynamics/oracle.
+    /// Near the final endpoint, a certified forecast may start braking before arrival tolerance
+    /// is entered, but only if exact rest also satisfies ordered arc progress. Support risk takes
+    /// priority; both forecasts share the maximumPredictionSteps bound by being mutually exclusive.
     /// The bounded forecast does not simulate host avoidance, contacts or traversal actions.
     [[nodiscard]] MovementCommand update(const MovementState& state, float deltaTime);
     /// Brake to rest under the ordinary acceleration/jerk and retained terrain constraints.
@@ -131,8 +150,17 @@ public:
     }
 
 private:
+    friend class motion_detail::ControllerIntentAccess;
+    [[nodiscard]] MovementCommand
+    followIntent(const MovementState&, float deltaTime, bool anticipate);
+    void recordIntent(const MovementState&, const MovementCommand&, float deltaTime);
+    [[nodiscard]] bool anticipationRequired(const MovementState&, float deltaTime) const;
     [[nodiscard]] bool needsAnticipation(const MovementState& state, float deltaTime);
-    MovementCommand updateStep(const MovementState& state, float deltaTime, bool anticipate);
+    [[nodiscard]] bool canStopAtEnd(const MovementState& state, float deltaTime);
+    MovementCommand updateStep(const MovementState& state,
+                               float deltaTime,
+                               bool anticipate,
+                               bool terminalBraking = false);
     friend class motion_detail::ControllerStepTransaction;
     friend std::optional<MovementController> snapshotMotionController(const MovementController&);
     friend NavigationMotionSchedule buildMotionSchedule(const MovementController&,
@@ -146,6 +174,7 @@ private:
     std::optional<MotionPlan> motionPlan_;
     float trajectoryCursor_{};
     bool braking_{};
+    bool finalDestination_{true};
     NavigationTrajectoryTracker trajectoryTracker_;
 };
 

@@ -60,8 +60,9 @@ public final class NativeActionCodec {
                 functions,
                 action,
                 arena,
-                (execution, request, segment, elapsed, timeout, traversal, support) -> new PendingNavigationAction(
-                        owner, execution, request, segment, elapsed, timeout, traversal, support));
+                (execution, request, segment, elapsed, timeout, traversal, support, braking) ->
+                        new PendingNavigationAction(
+                                owner, execution, request, segment, elapsed, timeout, traversal, support, braking));
     }
 
     @FunctionalInterface
@@ -73,7 +74,8 @@ public final class NativeActionCodec {
                 float elapsed,
                 float timeout,
                 MotionPlanAction traversal,
-                boolean support);
+                boolean support,
+                boolean braking);
     }
 
     public static <T> Optional<T> readCapture(
@@ -105,7 +107,8 @@ public final class NativeActionCodec {
                 info.get(JAVA_FLOAT, NativeAbi.ActionInfo.ELAPSED_SECONDS),
                 info.get(JAVA_FLOAT, NativeAbi.ActionInfo.TIMEOUT_SECONDS),
                 readAction(traversal, guide),
-                info.get(JAVA_INT, NativeAbi.ActionInfo.REQUIRE_LANDING_SUPPORT) != 0));
+                info.get(JAVA_INT, NativeAbi.ActionInfo.REQUIRE_LANDING_SUPPORT) != 0,
+                info.get(JAVA_INT, NativeAbi.ActionInfo.BRAKING_REQUESTED) != 0));
     }
 
     public static MotionPlanAction readAction(MemorySegment info, List<Vec3> guide) {

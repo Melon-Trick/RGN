@@ -83,9 +83,10 @@ ActionFrame ActionSession::drive(const NavigationDrivenForecast& observed, float
 NavigationDrivenSchedule
 ActionSession::drivenSchedule(const NavigationDrivenForecast& observed,
                               const NavigationMotionScheduleSettings& settings,
-                              std::vector<TrajectoryConstraintStamp>* stamps) const {
+                              std::vector<TrajectoryConstraintStamp>* stamps,
+                              const QueryControl& execution) const {
     auto physical = observed;
     physical.settings.actions(drivenPredictor());
-    return service_.drivenReservationTrajectory(agent_, physical, settings, stamps);
+    return service_.drivenReservationTrajectory(agent_, physical, settings, stamps, execution);
 }
 } // namespace bts_editor

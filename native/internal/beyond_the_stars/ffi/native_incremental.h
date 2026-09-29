@@ -26,6 +26,7 @@ incrementalSettings(const BtsIncrementalSettings* settings) {
         || (settings->struct_size != offsetof(BtsIncrementalSettings, algorithm)
             && settings->struct_size != offsetof(BtsIncrementalSettings, fine_graph)
             && settings->struct_size != offsetof(BtsIncrementalSettings, memory_budget)
+            && settings->struct_size != offsetof(BtsIncrementalSettings, compute_backend)
             && settings->struct_size < sizeof(*settings)))
         return std::nullopt;
     NavigationIncrementalSettings config{
@@ -37,14 +38,18 @@ incrementalSettings(const BtsIncrementalSettings* settings) {
             : IncrementalAlgorithm::reverseLpa,
         settings->struct_size >= offsetof(BtsIncrementalSettings, memory_budget)
             && settings->fine_graph != 0,
-        {}};
+        {},
+        settings->struct_size >= sizeof(*settings)
+            ? static_cast<NavigationComputeBackend>(settings->compute_backend)
+            : NavigationComputeBackend::cpu};
     if ((settings->struct_size >= offsetof(BtsIncrementalSettings, memory_budget)
          && settings->fine_graph > 1)
         || !config.valid() || config.maximumNodes != settings->maximum_nodes
         || config.maximumPortals != settings->maximum_portals
         || config.maximumExpansions != settings->maximum_expansions)
         return std::nullopt;
-    if (settings->struct_size >= sizeof(*settings) && settings->memory_budget)
+    if (settings->struct_size >= offsetof(BtsIncrementalSettings, compute_backend)
+        && settings->memory_budget)
         config.memory(settings->memory_budget->value);
     return config;
 }

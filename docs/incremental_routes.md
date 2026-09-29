@@ -386,3 +386,25 @@ d'export. Le renderer accepte ces rapports JSON ou les CSV natifs :
 ```sh
 python tools/visualization/render_flow_field.py rapport.json champ.png --field 0
 ```
+
+## Arrivée partagée et limites physiques
+
+Un objectif ponctuel ne peut pas contenir plusieurs corps simultanément. Le
+contrôleur accepte une région finale explicite avec
+`MovementControllerSettings{}.arrivalRadius(radius)` en C++,
+`MovementControllerConfig.defaults().arrivalRadius(radius)` en Java, et
+`BtsMovementControllerSettings.arrival_tolerance` en C. La valeur zéro conserve
+la tolérance historique. Studio sauvegarde ce rayon par agent ; il ne modifie
+ni le champ partagé ni les limites de collision.
+
+Cette région concerne uniquement la dernière destination. Les passages
+intermédiaires, entrées d'actions et boucles gardent leur progression ordonnée.
+Entrer dans la région déclenche le freinage borné ; cela n'autorise pas à
+téléporter l'agent ou à annuler instantanément sa vitesse. L'hôte doit encore
+appliquer les commandes jusqu'au repos physique.
+
+Le contrôleur certifie aussi une continuation possible sous limite de jerk :
+la vitesse choisie, son accélération et une continuation de freinage doivent
+rester dans les limites individuelles. Une observation devenue irréalisable
+est refusée explicitement. Ce contrôle cinématique complète la certification
+géométrique du provider ; il ne remplace pas les équations d'un modèle physique.

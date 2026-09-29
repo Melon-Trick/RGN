@@ -1,0 +1,100 @@
+Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev
+      Start  36: beyond-the-stars.compute
+      Start  38: beyond-the-stars.compute-gpu
+      Start 247: beyond-the-stars.editor-incremental
+      Start   3: beyond-the-stars.java-parity-guard
+ 1/28 Test  #36: beyond-the-stars.compute ..........................   Passed    0.06 sec
+      Start  41: beyond-the-stars.engine-driven
+ 2/28 Test  #41: beyond-the-stars.engine-driven ....................   Passed    0.47 sec
+      Start  30: beyond-the-stars.reserved-traffic
+ 3/28 Test  #30: beyond-the-stars.reserved-traffic .................   Passed    0.34 sec
+      Start   5: beyond-the-stars.java-api-parity
+ 4/28 Test #247: beyond-the-stars.editor-incremental ...............***Failed    0.92 sec
+Studio retained route must physically arrive without collision
+
+      Start  21: beyond-the-stars.provider-incremental
+ 5/28 Test  #38: beyond-the-stars.compute-gpu ......................   Passed    0.97 sec
+      Start  46: beyond-the-stars.reservation-replan
+ 6/28 Test   #5: beyond-the-stars.java-api-parity ..................   Passed    0.28 sec
+      Start  45: beyond-the-stars.reservation-recovery
+ 7/28 Test  #21: beyond-the-stars.provider-incremental .............   Passed    0.35 sec
+      Start   2: beyond-the-stars.compute-shader
+ 8/28 Test  #46: beyond-the-stars.reservation-replan ...............   Passed    0.41 sec
+      Start  39: beyond-the-stars.moving-formation-api
+ 9/28 Test   #2: beyond-the-stars.compute-shader ...................   Passed    0.12 sec
+      Start  32: beyond-the-stars.cbs-reservations
+10/28 Test  #39: beyond-the-stars.moving-formation-api .............   Passed    0.05 sec
+      Start  33: beyond-the-stars.moving-formation
+11/28 Test  #32: beyond-the-stars.cbs-reservations .................   Passed    0.05 sec
+      Start  34: beyond-the-stars.cbs-catalog
+12/28 Test  #33: beyond-the-stars.moving-formation .................   Passed    0.05 sec
+      Start  37: beyond-the-stars.volume-capture
+13/28 Test  #34: beyond-the-stars.cbs-catalog ......................   Passed    0.08 sec
+      Start 132: beyond-the-stars.java-abi-layout
+14/28 Test  #37: beyond-the-stars.volume-capture ...................   Passed    0.08 sec
+15/28 Test  #45: beyond-the-stars.reservation-recovery .............   Passed    0.42 sec
+      Start   6: beyond-the-stars.configuration-contract
+      Start   7: beyond-the-stars.numeric-default-baseline
+16/28 Test #132: beyond-the-stars.java-abi-layout ..................   Passed    0.04 sec
+      Start 119: beyond-the-stars.c-api
+17/28 Test #119: beyond-the-stars.c-api ............................   Passed    0.04 sec
+      Start  35: beyond-the-stars.cbs-catalog-engine
+18/28 Test   #6: beyond-the-stars.configuration-contract ...........   Passed    0.10 sec
+      Start 137: beyond-the-stars.cbs-physical-corpus.dungeon
+19/28 Test  #35: beyond-the-stars.cbs-catalog-engine ...............***Failed    0.06 sec
+catalog status=3 failed=0 fine=8 prepared=8
+fine native catalog publication
+
+      Start 138: beyond-the-stars.cbs-physical-corpus.undulating
+20/28 Test   #7: beyond-the-stars.numeric-default-baseline .........***Failed    0.12 sec
+Public numeric default baseline changed; classify or migrate each difference.
+  added: native/include/beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h: float exclusionRadius{1.F};
+  added: native/include/beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h: std::size_t maximumBytes{64U * 1024U * 1024U};
+  added: native/include/beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h: std::size_t maximumRoutes{4};
+
+      Start 139: beyond-the-stars.compute-corpus.dungeon
+21/28 Test #137: beyond-the-stars.cbs-physical-corpus.dungeon ......***Failed    0.06 sec
+external ground build
+
+22/28 Test #138: beyond-the-stars.cbs-physical-corpus.undulating ...***Failed    0.03 sec
+external ground build
+
+      Start 140: beyond-the-stars.compute-corpus-gpu.dungeon
+      Start 141: beyond-the-stars.compute-corpus.undulating
+23/28 Test #139: beyond-the-stars.compute-corpus.dungeon ...........   Passed    0.51 sec
+      Start 142: beyond-the-stars.compute-corpus-gpu.undulating
+24/28 Test #141: beyond-the-stars.compute-corpus.undulating ........   Passed    0.49 sec
+      Start 248: beyond-the-stars.editor-incremental-gpu
+25/28 Test #248: beyond-the-stars.editor-incremental-gpu ...........***Failed    0.30 sec
+Studio retained route must physically arrive without collision
+
+26/28 Test #140: beyond-the-stars.compute-corpus-gpu.dungeon .......   Passed    1.16 sec
+27/28 Test #142: beyond-the-stars.compute-corpus-gpu.undulating ....   Passed    1.17 sec
+28/28 Test   #3: beyond-the-stars.java-parity-guard ................   Passed    4.83 sec
+
+79% tests passed, 6 tests failed out of 28
+
+Label Time Summary:
+architecture     =   0.50 sec*proc (3 tests)
+bindings         =   5.11 sec*proc (2 tests)
+collision        =   0.92 sec*proc (1 test)
+compute          =   4.41 sec*proc (6 tests)
+configuration    =   0.22 sec*proc (2 tests)
+coordination     =   0.17 sec*proc (3 tests)
+corpus           =   3.41 sec*proc (6 tests)
+editor           =   1.22 sec*proc (2 tests)
+gpu              =   3.59 sec*proc (4 tests)
+motion           =   0.08 sec*proc (1 test)
+navigation       =   0.92 sec*proc (1 test)
+regression       =   9.66 sec*proc (11 tests)
+
+Total Test time (real) =   4.90 sec
+
+The following tests FAILED:
+	  7 - beyond-the-stars.numeric-default-baseline (Failed) architecture configuration
+	 35 - beyond-the-stars.cbs-catalog-engine (Failed)
+	137 - beyond-the-stars.cbs-physical-corpus.dungeon (Failed) coordination corpus regression
+	138 - beyond-the-stars.cbs-physical-corpus.undulating (Failed) coordination corpus regression
+	247 - beyond-the-stars.editor-incremental (Failed)      collision editor navigation regression
+	248 - beyond-the-stars.editor-incremental-gpu (Failed)  editor gpu regression
+Errors while running CTest

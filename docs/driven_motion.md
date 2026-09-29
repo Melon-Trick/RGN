@@ -59,6 +59,23 @@ angulaire et une accélération observée exactement nulles. Un corps mobile doi
 d’abord suivre un horaire de freinage admis. Le parking n’est pas déduit d’un
 contact, du type de modèle ou d’une proximité avec le sol.
 
+La capture de parking est une intervention explicite de l'hôte, distincte des
+actuateurs du modèle. Elle peut retirer la rotation résiduelle sous le seuil
+`parkingAngularSpeed`, même si le modèle ne possède aucun couple de freinage.
+La télémétrie restitue alors l'accélération angulaire de cette capture ; elle ne
+prétend pas qu'un couple disponible dans le modèle l'a produite. Sans parking,
+une telle rotation reste dans l'observation intégrée. Les limites de vitesse,
+accélération et jerk linéaires restent vérifiées, capture comprise.
+
+Le suivi géométrique et la progression sont communs aux exécutions cinématique
+et physique. Le pas physique est certifié à partir des vitesses réellement
+produites par le modèle, puis vérifié sur le terrain retenu. Son anticipation
+réexécute ce même modèle. Le fitter anticipe aussi le plafond de vitesse dans
+son objectif ; une prédiction à commandes constantes n'est pas utilisée comme
+preuve d'incapacité du modèle. Les bornes linéaires ne constituent pas une
+certification générale des couples ni des contacts du corps applicatif.
+
+
 Le garde réservé vérifie le segment entre les centres réels avant/après
 intégration, avec la sphère enveloppante définie par l’application. Il ne vérifie
 pas le segment obtenu en intégrant la vitesse souhaitée. N’appliquer une
@@ -137,7 +154,11 @@ refuse. Orientation, vitesse angulaire, rapport, commandes et contact doivent
 
 Prévision et rejeu appellent le même exécuteur. La proposition terminale est
 admise avant son acquittement ; le tick suivant consomme l'observation sans
-rappeler le prédicteur. Un refus garde l'horloge et l'occupation. Reprise temporelle,
+rappeler le prédicteur, puis exécute le vrai pas du modèle sur le segment suivant.
+L'élan reçu ne produit donc pas un tick immobile. La réservation et la provenance
+portent sur ce pas réel. Un refus de proposition garde l'horloge et l'occupation ;
+un refus du modèle après acquittement conserve l'occupation et demande une reprise.
+Reprise temporelle,
 replan avant engagement, formation et comparaison collective partagent ce
 fonctionnement. Une action engagée ne peut pas être remplacée géométriquement.
 Le callback peut transmettre un élan à la réception : le natif ne l'annule pas
@@ -165,9 +186,48 @@ physique et GPU ne sont pas clos par ce raccordement.
 Studio refuse l'admission d'un trajet dont la prévision physique échoue. Le repli
 sur freinage en cas de conflit s'applique seulement après la réussite des prévisions
 complètes ; un horaire d'arrêt ne peut pas transformer un trajet non exécutable en
-trajet admis. La régression `parkour-islands` conserve actuellement un refus dans les
-deux sens avec le véhicule natif : ses approches obliques des liens exposent une
-limite de suivi du pilote. Les approches rectilignes de l'échelle rejouent le mouvement
-physique réservé, l'action et la récupération durant l'action dans les deux sens.
-Le suivi oblique reste à résoudre ; ce refus ne constitue ni une arrivée ni une
-correction du braquage.
+trajet admis. Le pilote de trajet transmet désormais la cible géométrique au fitter physique,
+indépendamment de la vitesse limitée pour le prochain tick. Le score angulaire
+suit la rotation nécessaire pour rejoindre cette cible au lieu de pénaliser toute
+rotation. Le fitter autonome de vitesse conserve son objectif précédent. Pour le suivi
+contraint, deux commandes admissibles de coût exactement égal sont départagées
+par leur effort : cela permet de quitter un frein maintenu au repos avant de
+sonder la propulsion, sans modifier les limites physiques.
+
+Le modèle de roues borne l'impulsion de contact complète par le cercle d'adhérence.
+La correction du glissement latéral et l'intégration du virage ne créent pas
+d'énergie cinétique sans propulsion ; le freinage ne peut pas propulser le corps
+en sens inverse. Sans adhérence, le moment linéaire est conservé. Les scènes
+`parkour-islands` et `ladder-loading-dock` servent de régressions des accès obliques,
+des actions successives et de la récupération réservée, avec les paramètres du
+pilote et les tolérances de destination par défaut.
+
+## Interruption physique et arbitrage individuel
+
+Le contexte d'action expose `braking` / `brakingRequested`. Un callback complet
+peut proposer `interrupted` lorsque le freinage est demandé et que le corps
+observé est exactement au repos linéaire et angulaire, sans accélération
+observée, avec parking explicite. Le service admet d'abord l'occupation balayée,
+puis acquitte l'interruption au tick suivant sur une observation fraîche. La
+requête devient annulée, conserve son but et peut être replanifiée depuis cette
+observation. Elle n'est jamais déclarée arrivée à la destination de l'action.
+Un callback incapable de s'arrêter peut poursuivre jusqu'à la réception prévue.
+
+Une observation perturbée à l'acquittement garde son mouvement ; le service ne
+la fige pas. Un état arrêté après interruption ou échec peut renouveler son
+occupation stationnaire sans effacer le diagnostic terminal. La complétion
+manuelle ne permet pas de contourner ces contrôles. L'ABI du callback physique
+accepte les issues0/1/2 ; le callback cinématique conserve ses issues0/1.
+
+L'arbitrage individuel Engine compare désormais aussi les plans composés munis
+d'un prédicteur physique complet. Les deux prévisions utilisent la même
+observation et leurs provenances par arête, puis le score et les seuils de gain
+communs. Une action engagée diffère l'arbitrage. Annulation et générations sont
+recontrôlées avant d'installer le candidat, sans changer l'identité de requête.
+Studio utilise `compareTrafficForecasts` sur deux horaires capturés avec leurs
+provenances par arête, puis conserve ou échange la session d'actions complète.
+La C ABI expose `bts_traffic_compare_forecasts` et Java
+`RetainedQueryPolicy.compareTrafficForecasts`, avec contrôle d'exécution partagé.
+Ce comparateur ne crée aucune réservation ; le consommateur certifie la physique
+de ses actions et revalide les générations avant de changer de trajet.
+Les contrôles réservés de groupe restent distincts.

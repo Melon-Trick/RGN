@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
+#include <beyond_the_stars/engine/session/reservation_replacement.h>
 #include <beyond_the_stars/engine/session/service_planning.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
@@ -45,13 +46,7 @@ ServicePlanning::replanReservations(NavigationService& service,
         result.conflict.status = ReservationStatus::budgetExceeded;
         return result;
     }
-    struct Replacement {
-        NavigationService::Implementation::Agent* agent{};
-        Work work;
-        std::optional<MovementController> controller;
-        std::unique_ptr<NavigationService> playback, currentPlayback;
-        bool newRequest{};
-    };
+    using Replacement = ReservationReplacement;
     std::vector<Replacement> replacements;
     replacements.reserve(requests.size());
     std::vector<NavigationReservationRecoveryAgent> group;
@@ -95,91 +90,23 @@ ServicePlanning::replanReservations(NavigationService& service,
     for (std::size_t i = 0; i < requests.size(); ++i) {
         result.failedAgent = i;
         const auto& request = requests[i];
-        auto* agent = implementation->resolve(request.observation.agent);
-        if (!agent || !agent->reservationExecution || agent->observation.noLocomotion
-            || agent->actionExecution || agent->planningCancellation || !request.settings.valid()
-            || (request.observation.dynamics && request.observation.actionPrediction)
-            || !request.observation.valid()
-            || (request.destination && !request.destination->finite()))
-            return result;
         Replacement replacement;
-        replacement.agent = agent;
-        replacement.newRequest = request.newRequest;
         if (request.newRequest
-            && (!request.destination || !nextRequest
-                || nextRequest == std::numeric_limits<NavigationMoveRequestId>::max()))
+            && (!nextRequest || nextRequest == std::numeric_limits<NavigationMoveRequestId>::max()))
             return result;
-        if (request.destination) {
-            auto& work = replacement.work;
-            work = prepareGoal(service,
-                               request.observation.agent,
-                               request.observation.state().position,
-                               *request.destination,
-                               request.settings);
-            work.request = request.newRequest ? nextRequest++ : agent->request;
-            const auto refused = [&](PathStatus status) {
-                result.status = status;
-                result.conflict.status =
-                    status == PathStatus::budgetExceeded ? ReservationStatus::budgetExceeded
-                    : status == PathStatus::staleVolume  ? ReservationStatus::stale
-                                                         : ReservationStatus::invalidRequest;
-            };
-            if (work.route.query.status != PathStatus::success) {
-                refused(work.route.query.status);
-                return result;
-            }
-            if (work.query.pathfinding.execution.cancellationRequested()) {
-                refused(PathStatus::cancelled);
-                return result;
-            }
-            if (std::chrono::steady_clock::now() >= work.query.pathfinding.execution.deadline) {
-                refused(PathStatus::timedOut);
-                return result;
-            }
-            if (!implementation->routeCurrent(work.route)) {
-                refused(PathStatus::staleVolume);
-                return result;
-            }
-            if (work.plan && work.plan->status() == MotionPlanStatus::budgetExceeded) {
-                refused(PathStatus::budgetExceeded);
-                return result;
-            }
-            if (!work.plan)
-                return result;
-            const bool composite = work.plan->segmentCount() != 1 || work.plan->departure(0);
-            if (composite) {
-                if (settings.braking)
-                    return result;
-                replacement.playback = implementation->snapshotPlayback(
-                    request.observation.agent, &work.route, &*work.plan, work.request);
-                if (!replacement.playback)
-                    return result;
-                replacement.controller = snapshotMotionController(
-                    replacement.playback->implementation_->resolve(request.observation.agent)
-                        ->controller);
-                if (!replacement.controller)
-                    return result;
-                forecasts[i] = {
-                    [&,
-                     i,
-                     handle = request.observation.agent,
-                     observed = request.observation.observed,
-                     predict = request.observation.actionPrediction,
-                     dynamics = request.observation.dynamics](
-                        const NavigationMotionScheduleSettings& preview) {
-                        return dynamics ? NavigationService::Implementation::forecastDrivenPlayback(
-                                              *replacements[i].playback, handle, *dynamics, preview)
-                                              .schedule
-                                        : replacements[i].playback->playbackSchedule(
-                                              handle, observed, preview, predict);
-                    },
-                    true};
-            } else {
-                replacement.controller.emplace(agent->profile, agent->controllerSettings);
-                if (!replacement.controller->setMotionPlan(*work.plan))
-                    return result;
-            }
+        const auto status =
+            prepareReservationReplacement(service, request, settings, nextRequest, replacement);
+        if (status != PathStatus::success) {
+            result.status = status;
+            result.conflict.status =
+                status == PathStatus::budgetExceeded ? ReservationStatus::budgetExceeded
+                : status == PathStatus::staleVolume  ? ReservationStatus::stale
+                                                     : ReservationStatus::invalidRequest;
+            return result;
         }
+        if (request.newRequest)
+            ++nextRequest;
+        auto* agent = replacement.agent;
         if (admission) {
             if (replacement.playback)
                 candidateTraffic[i] = forecastTraffic(*replacement.playback, request, *agent);
@@ -192,7 +119,8 @@ ServicePlanning::replanReservations(NavigationService& service,
             }
         }
         replacements.push_back(std::move(replacement));
-        const auto& prepared = replacements.back();
+        auto& prepared = replacements.back();
+        forecasts[i] = forecastReservationReplacement(prepared, request);
         group.push_back({prepared.controller ? &*prepared.controller : nullptr,
                          *agent->reservationExecution,
                          request.observation.state(),
@@ -258,23 +186,8 @@ ServicePlanning::replanReservations(NavigationService& service,
         result.failedAgent = invalidAgent;
     if (result.status != PathStatus::success)
         return result;
-    for (auto& prepared : replacements) {
-        auto& agent = *prepared.agent;
-        if (prepared.controller) {
-            if (prepared.newRequest)
-                agent.request = prepared.work.request;
-            beyond_the_stars::NavigationService::Implementation::installPreparedRoute(
-                agent,
-                std::move(*prepared.controller),
-                std::move(prepared.work.route),
-                std::move(prepared.work.plan));
-            agent.destination = prepared.work.query.goal;
-        }
-        agent.reservationRecoverable = false;
-        agent.reservationResult = result.conflict;
-        agent.controller.braking(settings.braking);
-        agent.message.clear();
-    }
+    for (auto& prepared : replacements)
+        installReservationReplacement(prepared, settings, result.conflict);
     implementation->nextRequest = nextRequest;
     return result;
 }

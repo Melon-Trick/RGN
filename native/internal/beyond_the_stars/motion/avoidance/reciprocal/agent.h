@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "plane.h"
+#include "reachable_velocity.h"
 #include "vector3.h"
 
 namespace beyond_the_stars::avoidance_detail {
@@ -60,6 +61,7 @@ class Agent {
    *        velocity of this agent.
    */
   void update();
+  Vector3 proposedPosition() const;
 
   float supportRadius(const Vector3 &direction) const;
 
@@ -68,6 +70,9 @@ class Agent {
   Agent &operator=(const Agent &other) = delete;
   Agent &operator=(Agent &&other) = delete;
 
+  bool velocityCertified_{true};
+  std::size_t projectionIterations_{};
+  std::optional<ReciprocalMotion> motion_;
   Vector3 newVelocity_;
   Vector3 position_;
   Vector3 prefVelocity_;

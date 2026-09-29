@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/motion/control/navigation_reserved_traffic.h>
 #include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
@@ -76,6 +77,27 @@ struct ServicePlanning {
                        const NavigationReservationRecoverySettings& settings,
                        const std::function<PathStatus()>& generationCheck,
                        const ReservationAdmissionStrategy& admission = {});
+
+    [[nodiscard]] static NavigationReservationRouteCatalogResult
+    replanReservationCatalog(NavigationService& service,
+                             NavigationReservations& table,
+                             std::span<const ReservationReplan> requests,
+                             const NavigationReservationRecoverySettings& settings,
+                             const NavigationReservationRouteCatalogSettings& catalog);
+
+    struct ReservationReplacement;
+    [[nodiscard]] static PathStatus
+    prepareReservationReplacement(NavigationService& service,
+                                  const ReservationReplan& request,
+                                  const NavigationReservationRecoverySettings& settings,
+                                  NavigationMoveRequestId requestId,
+                                  ReservationReplacement& replacement);
+    [[nodiscard]] static motion_detail::RecoveryForecast
+    forecastReservationReplacement(ReservationReplacement& replacement,
+                                   const ReservationReplan& request);
+    static void installReservationReplacement(ReservationReplacement& replacement,
+                                              const NavigationReservationRecoverySettings& settings,
+                                              NavigationReservationConflict conflict);
 
     struct FormationWork {
         NavigationFormationResult placement;

@@ -1,0 +1,6 @@
+ground initial admission=2 other=99
+ delayed admission=0
+ground-third arrived ticks=773 group=533 third=444
+volume initial admission=2 other=99
+ delayed admission=0
+volume-third arrived ticks=773 group=533 third=444

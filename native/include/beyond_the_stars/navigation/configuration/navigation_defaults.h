@@ -11,6 +11,26 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace avoidance::intent {
+inline constexpr std::uint64_t retrySteps = BTS_CONFIG_AVOIDANCE_INTENT_RETRY_STEPS;
+inline constexpr std::uint64_t maximumAgents = BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_AGENTS;
+inline constexpr std::uint64_t maximumForecastSteps = BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_FORECAST_STEPS;
+inline constexpr std::uint64_t maximumPairChecks = BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_PAIR_CHECKS;
+inline constexpr std::uint64_t maximumBytes = BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_BYTES;
+} // namespace avoidance::intent
+
+namespace avoidance::motion {
+inline constexpr int algorithm = BTS_CONFIG_AVOIDANCE_MOTION_ALGORITHM;
+inline constexpr std::uint64_t maximumIterations = BTS_CONFIG_AVOIDANCE_MOTION_MAXIMUM_ITERATIONS;
+} // namespace avoidance::motion
+
+namespace runtime::reservationRouteCatalog {
+inline constexpr int algorithm = BTS_CONFIG_RUNTIME_RESERVATION_ROUTE_CATALOG_ALGORITHM;
+inline constexpr std::uint64_t maximumRoutes = BTS_CONFIG_RUNTIME_RESERVATION_ROUTE_CATALOG_MAXIMUM_ROUTES;
+inline constexpr float exclusionRadius = BTS_CONFIG_RUNTIME_RESERVATION_ROUTE_CATALOG_EXCLUSION_RADIUS;
+inline constexpr std::uint64_t maximumBytes = BTS_CONFIG_RUNTIME_RESERVATION_ROUTE_CATALOG_MAXIMUM_BYTES;
+} // namespace runtime::reservationRouteCatalog
+
 namespace runtime::reservationCbs {
 inline constexpr std::uint64_t maximumNodes = BTS_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_NODES;
 inline constexpr std::uint64_t maximumExpansions = BTS_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_EXPANSIONS;
@@ -27,6 +47,9 @@ inline constexpr std::uint64_t maximumPoints = BTS_CONFIG_RUNTIME_RESERVATION_RE
 } // namespace runtime::reservationRecovery
 
 namespace motion::movingFormation {
+inline constexpr int executionMode = BTS_CONFIG_MOTION_MOVING_FORMATION_EXECUTION_MODE;
+inline constexpr std::uint64_t maximumRetimingPasses = BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_RETIMING_PASSES;
+inline constexpr float retimingScale = BTS_CONFIG_MOTION_MOVING_FORMATION_RETIMING_SCALE;
 inline constexpr int mode = BTS_CONFIG_MOTION_MOVING_FORMATION_MODE;
 inline constexpr float maximumProbeDistance = BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_PROBE_DISTANCE;
 inline constexpr float probeResolution = BTS_CONFIG_MOTION_MOVING_FORMATION_PROBE_RESOLUTION;
@@ -443,6 +466,7 @@ inline constexpr float maximumTurnRateRadians = BTS_CONFIG_RUNTIME_AGENT_MAXIMUM
 namespace runtime::controller {
 inline constexpr std::uint64_t maximumPredictionSteps = BTS_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PREDICTION_STEPS;
 inline constexpr float waypointTolerance = BTS_CONFIG_RUNTIME_CONTROLLER_WAYPOINT_TOLERANCE;
+inline constexpr float arrivalTolerance = BTS_CONFIG_RUNTIME_CONTROLLER_ARRIVAL_TOLERANCE;
 inline constexpr float lookAheadDistance = BTS_CONFIG_RUNTIME_CONTROLLER_LOOK_AHEAD_DISTANCE;
 inline constexpr float slowdownDistance = BTS_CONFIG_RUNTIME_CONTROLLER_SLOWDOWN_DISTANCE;
 inline constexpr float minimumProgressDistance = BTS_CONFIG_RUNTIME_CONTROLLER_MINIMUM_PROGRESS_DISTANCE;
@@ -525,6 +549,7 @@ namespace pathfinding::incremental {
 inline constexpr std::uint64_t maximumNodes = BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_NODES;
 inline constexpr std::uint64_t maximumPortals = BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_PORTALS;
 inline constexpr bool fineGraph = BTS_CONFIG_PATHFINDING_INCREMENTAL_FINE_GRAPH != 0;
+inline constexpr int computeBackend = BTS_CONFIG_PATHFINDING_INCREMENTAL_COMPUTE_BACKEND;
 inline constexpr int algorithm = BTS_CONFIG_PATHFINDING_INCREMENTAL_ALGORITHM;
 inline constexpr std::uint64_t maximumExpansions = BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_EXPANSIONS;
 } // namespace pathfinding::incremental

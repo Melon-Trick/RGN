@@ -6,8 +6,92 @@ public final class NavigationDefaults {
 
     private NavigationDefaults() {}
 
+    public static final class Avoidance {
+        private Avoidance() {}
+
+        public static final class Intent {
+            public static final long RETRY_STEPS = 60L;
+            public static final long MAXIMUM_AGENTS = 64L;
+            public static final long MAXIMUM_FORECAST_STEPS = 8_192L;
+            public static final long MAXIMUM_PAIR_CHECKS = 100_000L;
+            public static final long MAXIMUM_BYTES = 2_097_152L;
+
+            private Intent() {}
+        }
+
+        public static final class Motion {
+            public static final int ALGORITHM = 0;
+            public static final long MAXIMUM_ITERATIONS = 512L;
+
+            private Motion() {}
+        }
+
+        public static final class Orca {
+            public static final float TIME_STEP = 0.1F;
+            public static final float NEIGHBOUR_DISTANCE = 15.0F;
+            public static final long MAXIMUM_NEIGHBOURS = 16L;
+            public static final float TIME_HORIZON = 5.0F;
+            public static final float DEFAULT_RADIUS = 0.5F;
+            public static final float DEFAULT_MAXIMUM_SPEED = 2.0F;
+
+            private Orca() {}
+        }
+
+        public static final class OrcaAgent {
+            public static final float NEIGHBOUR_DISTANCE = 15.0F;
+            public static final long MAXIMUM_NEIGHBOURS = 16L;
+            public static final float TIME_HORIZON = 5.0F;
+            public static final float RADIUS = 0.5F;
+            public static final float MAXIMUM_SPEED = 2.0F;
+
+            private OrcaAgent() {}
+        }
+
+        public static final class Context {
+            public static final float TIME_STEP = 0.05F;
+            public static final float PREDICTION_TIME = 1.5F;
+            public static final float WALL_PADDING = 0.1F;
+            public static final float PATH_WEIGHT = 2.0F;
+            public static final float VELOCITY_CONTINUITY_WEIGHT = 0.15F;
+            public static final float STUCK_SPEED_THRESHOLD = 0.05F;
+            public static final float STUCK_DURATION = 0.75F;
+            public static final float RECOVERY_DURATION = 1.0F;
+            public static final long MAXIMUM_NEIGHBOURS = 64L;
+
+            private Context() {}
+        }
+
+        public static final class ContextAgent {
+            public static final float RADIUS = 0.5F;
+            public static final float MAXIMUM_SPEED = 2.0F;
+            public static final float MAXIMUM_ACCELERATION = 8.0F;
+            public static final float PRIORITY = 1.0F;
+
+            private ContextAgent() {}
+        }
+
+        public static final class Pair {
+            public static final float AVOIDANCE_WEIGHT = 8.0F;
+            public static final float REPULSION_WEIGHT = 1.0F;
+            public static final float COHESION_WEIGHT = 0.0F;
+            public static final float REPULSION_DISTANCE = 2.0F;
+            public static final float COHESION_DISTANCE = 6.0F;
+
+            private Pair() {}
+        }
+    }
+
     public static final class Runtime {
         private Runtime() {}
+
+        public static final class ReservationRouteCatalog {
+            public static final int ALGORITHM = 0;
+            public static final long MAXIMUM_ROUTES = 4L;
+            public static final float EXCLUSION_RADIUS = 1.0F;
+            public static final long MAXIMUM_BYTES = 67_108_864L;
+
+            private ReservationRouteCatalog() {}
+        }
 
         public static final class ReservationCbs {
             public static final long MAXIMUM_NODES = 4_096L;
@@ -84,6 +168,7 @@ public final class NavigationDefaults {
         public static final class Controller {
             public static final long MAXIMUM_PREDICTION_STEPS = 32L;
             public static final float WAYPOINT_TOLERANCE = 0.25F;
+            public static final float ARRIVAL_TOLERANCE = 0.0F;
             public static final float LOOK_AHEAD_DISTANCE = 2.0F;
             public static final float SLOWDOWN_DISTANCE = 2.0F;
             public static final float MINIMUM_PROGRESS_DISTANCE = 0.1F;
@@ -136,6 +221,9 @@ public final class NavigationDefaults {
         private Motion() {}
 
         public static final class MovingFormation {
+            public static final int EXECUTION_MODE = 1;
+            public static final long MAXIMUM_RETIMING_PASSES = 8L;
+            public static final float RETIMING_SCALE = 0.65F;
             public static final int MODE = 1;
             public static final float MAXIMUM_PROBE_DISTANCE = 16.0F;
             public static final float PROBE_RESOLUTION = 0.05F;
@@ -315,64 +403,6 @@ public final class NavigationDefaults {
         }
     }
 
-    public static final class Avoidance {
-        private Avoidance() {}
-
-        public static final class Orca {
-            public static final float TIME_STEP = 0.1F;
-            public static final float NEIGHBOUR_DISTANCE = 15.0F;
-            public static final long MAXIMUM_NEIGHBOURS = 16L;
-            public static final float TIME_HORIZON = 5.0F;
-            public static final float DEFAULT_RADIUS = 0.5F;
-            public static final float DEFAULT_MAXIMUM_SPEED = 2.0F;
-
-            private Orca() {}
-        }
-
-        public static final class OrcaAgent {
-            public static final float NEIGHBOUR_DISTANCE = 15.0F;
-            public static final long MAXIMUM_NEIGHBOURS = 16L;
-            public static final float TIME_HORIZON = 5.0F;
-            public static final float RADIUS = 0.5F;
-            public static final float MAXIMUM_SPEED = 2.0F;
-
-            private OrcaAgent() {}
-        }
-
-        public static final class Context {
-            public static final float TIME_STEP = 0.05F;
-            public static final float PREDICTION_TIME = 1.5F;
-            public static final float WALL_PADDING = 0.1F;
-            public static final float PATH_WEIGHT = 2.0F;
-            public static final float VELOCITY_CONTINUITY_WEIGHT = 0.15F;
-            public static final float STUCK_SPEED_THRESHOLD = 0.05F;
-            public static final float STUCK_DURATION = 0.75F;
-            public static final float RECOVERY_DURATION = 1.0F;
-            public static final long MAXIMUM_NEIGHBOURS = 64L;
-
-            private Context() {}
-        }
-
-        public static final class ContextAgent {
-            public static final float RADIUS = 0.5F;
-            public static final float MAXIMUM_SPEED = 2.0F;
-            public static final float MAXIMUM_ACCELERATION = 8.0F;
-            public static final float PRIORITY = 1.0F;
-
-            private ContextAgent() {}
-        }
-
-        public static final class Pair {
-            public static final float AVOIDANCE_WEIGHT = 8.0F;
-            public static final float REPULSION_WEIGHT = 1.0F;
-            public static final float COHESION_WEIGHT = 0.0F;
-            public static final float REPULSION_DISTANCE = 2.0F;
-            public static final float COHESION_DISTANCE = 6.0F;
-
-            private Pair() {}
-        }
-    }
-
     public static final class Pathfinding {
         private Pathfinding() {}
 
@@ -473,6 +503,7 @@ public final class NavigationDefaults {
             public static final long MAXIMUM_NODES = 65_536L;
             public static final long MAXIMUM_PORTALS = 262_144L;
             public static final boolean FINE_GRAPH = false;
+            public static final int COMPUTE_BACKEND = 0;
             public static final int ALGORITHM = 0;
             public static final long MAXIMUM_EXPANSIONS = 65_536L;
 

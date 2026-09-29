@@ -1,0 +1,8 @@
+ladder-loading-dock-forward-reserved seconds=9.56667 actions=1 model_steps=376 peak_v=2.99987 peak_a=6.29997 peak_j=63.9996
+ladder-loading-dock-reverse-reserved seconds=9.55 actions=1 model_steps=375 peak_v=2.99983 peak_a=6.29996 peak_j=63.9996
+parkour-islands-forward-reserved seconds=19.3333 actions=3 model_steps=928 peak_v=3 peak_a=6.32137 peak_j=63.9999
+parkour-islands-reverse-reserved seconds=18.5333 actions=3 model_steps=870 peak_v=2.99988 peak_a=6.32163 peak_j=64
+ladder-loading-dock-forward-traffic seconds=9.56667 actions=1 model_steps=376 peak_v=2.99987 peak_a=6.29997 peak_j=63.9996
+ladder-loading-dock-reverse-traffic seconds=9.55 actions=1 model_steps=375 peak_v=2.99983 peak_a=6.29996 peak_j=63.9996
+parkour-islands-forward-traffic seconds=19.3333 actions=3 model_steps=928 peak_v=3 peak_a=6.32137 peak_j=63.9999
+parkour-islands-reverse-traffic seconds=18.5333 actions=3 model_steps=870 peak_v=2.99988 peak_a=6.32163 peak_j=64

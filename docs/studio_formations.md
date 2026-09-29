@@ -93,10 +93,34 @@ premier candidat admis n'est donc pas une preuve d'optimalité de la durée tota
 de groupe. Cette énumération ne remplace pas CBS, ne crée pas d'autres trajets
 vers une même place et reste bornée en travail, pas en RSS global.
 
-## Portée actuelle
+## Maintenir la formation en mouvement
 
-Le groupe rejoint une disposition finale. Le maintien d'une forme rigide pendant
-tout le déplacement et la mesure automatique de la largeur du passage restent à livrer.
+Le meme panneau propose **Maintenir la formation en mouvement**. Une ligne guide
+ordonnee pilote le groupe, avec largeur mesuree sur les terrains de chaque agent.
+**Rigide** conserve la disposition ; **Adaptatif** contracte avant le passage et
+elargit une fois la queue degagee. Le mode d'execution **Continu** reutilise la
+courbe native commune et certifie les transitions de repere et de forme. **Repos
+aux reperes** reste une selection explicite. Lissage, tentatives de ralentissement,
+sondes et quotas sont persistants ; le rapport expose le resultat natif.
+
+Le runner execute un seul programme partage : observations, supports, separation
+et reservations sont controles avant le pas de tous les membres. Le refus d'un
+membre conserve le curseur du groupe. Il ne s'agit pas de reserver une forme puis
+de suivre des controleurs independants. GUI et headless utilisent ce meme code.
+Les tests Studio couvrent courbe libre et passage adaptatif dans les deux sens ;
+les executions de formations sur le corpus Recast externe restent a valider.
+
+Cette famille mobile commence au repos et prend actuellement les profils
+cinematiques autorisant la translation laterale, sans action discontinue ni
+modele pilote. Une deviation ou un terrain modifie demande une nouvelle
+preparation. Les places ne sont pas projetees automatiquement sur un sol courbe,
+et un refus de reservation ne recherche pas une autre ligne guide.
+[Contrats C++, C et Java, execution Engine et controles](moving_formations.md).
+
+## Portee du placement final avec affectation
+
+Les paragraphes suivants concernent **Rejoindre les places**, dont l'objectif
+reste une disposition finale. Ce mode possede ses propres routes et actions.
 La matrice Studio est calculée en série dans le worker. Les actions utilisent la
 même capture `ActionSession` que leurs réservations : marche, saut, chute,
 échelle et escalade suivent les capacités de chaque agent. Les programmes

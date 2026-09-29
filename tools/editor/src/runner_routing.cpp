@@ -14,6 +14,7 @@
 #include "beyond_the_stars/planning/core/i_navigation_provider.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "beyond_the_stars/planning/core/query_options.h"
+#include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"
 #include "beyond_the_stars/planning/incremental/navigation_provider_routes.h"
 #include "bts_editor/retained_routing.h"
 
@@ -96,5 +97,8 @@ PathResult Runner::findRoute(ActorState& state,
 } catch (const std::bad_alloc&) {
     state.retainedInfo.status = PathStatus::budgetExceeded;
     return {PathStatus::budgetExceeded, {}, "Budget memoire des champs depasse"};
+} catch (const NavigationComputeNotSupported& error) {
+    state.retainedInfo.status = PathStatus::invalidRequest;
+    return {PathStatus::invalidRequest, {}, error.what()};
 }
 } // namespace bts_editor

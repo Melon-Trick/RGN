@@ -21,6 +21,7 @@
 
 #include "assertions.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"
 
 using namespace bts_editor;
 using namespace beyond_the_stars;
@@ -78,7 +79,9 @@ void replay(Document document, const std::filesystem::path& output) {
 } // namespace
 int main(int argc, char** argv) {
     try {
-        require(argc == 2, "expected report directory");
+        require(argc == 2 || (argc == 3 && std::string(argv[2]) == "--gpu"),
+                "expected report directory and optional --gpu");
+        const bool gpu = argc == 3;
         const std::filesystem::path output(argv[1]);
         std::filesystem::create_directories(output);
         for (const auto domain : {navigation_domains::volume, navigation_domains::ground})
@@ -89,16 +92,32 @@ int main(int argc, char** argv) {
                         + std::to_string(reverse) + '-' + std::to_string(edited);
                     replay(fixture(reverse, edited, domain),
                            output / ("baseline-" + suffix + ".json"));
-                    for (const auto algorithm :
-                         {IncrementalAlgorithm::reverseLpa, IncrementalAlgorithm::dStarLite})
+                    for (const auto algorithm : {IncrementalAlgorithm::reverseLpa,
+                                                 IncrementalAlgorithm::dStarLite,
+                                                 IncrementalAlgorithm::batchBellmanFord})
                         for (const bool flow : {false, true}) {
+                            if (gpu && algorithm != IncrementalAlgorithm::batchBellmanFord)
+                                continue;
                             auto document = fixture(reverse, edited, domain);
                             document.actors.front().incremental.fineGraph().strategy(algorithm);
+                            if (gpu)
+                                document.actors.front().incremental.compute(
+                                    NavigationComputeBackend::vulkan);
+                            if (algorithm == IncrementalAlgorithm::batchBellmanFord) {
+                                // Full relaxation visits every node on every round. Historical
+                                // LPA/D* budgets remain unchanged; this new workload explicitly
+                                // budgets the complete field. Small-quota refusal is tested below.
+                                document.actors.front().incremental.expansions(2'000'000);
+                                document.actors.front().query.search.maximumExpandedNodes =
+                                    2'000'000;
+                            }
                             document.actors.front().incrementalFlow = flow;
                             document.name =
                                 std::string(algorithm == IncrementalAlgorithm::reverseLpa
                                                 ? "LPA* / "
-                                                : "D* Lite / ")
+                                            : algorithm == IncrementalAlgorithm::dStarLite
+                                                ? "D* Lite / "
+                                                : "Bellman-Ford / ")
                                 + (flow ? "champ / " : "") + document.name;
                             const auto name = std::to_string(static_cast<unsigned>(algorithm)) + '-'
                                               + std::to_string(flow) + '-' + suffix;
@@ -203,12 +222,29 @@ int main(int argc, char** argv) {
         vertical.reachable = false;
         require(!flowArrow(vertical, .5F), "unreachable cells have no direction arrow");
         auto refused = fixture(false, false);
+        refused.actors.front().incremental.fineGraph().strategy(
+            IncrementalAlgorithm::batchBellmanFord);
+        if (gpu)
+            refused.actors.front().incremental.compute(NavigationComputeBackend::vulkan);
+        Runner insufficientWork;
+        require(insufficientWork.rebuild(refused) && insufficientWork.report().failed()
+                    && insufficientWork.actors().front().route.status == PathStatus::budgetExceeded,
+                "default work quota cannot certify this complete batch field");
+        refused.actors.front().incremental.strategy(IncrementalAlgorithm::reverseLpa);
+        refused.actors.front().incremental.fineGraph().compute(NavigationComputeBackend::vulkan);
+        Runner unsupported;
+        require(unsupported.rebuild(refused) && unsupported.report().failed()
+                    && unsupported.actors().front().route.status == PathStatus::invalidRequest,
+                "unsupported algorithm/backend must be reported without CPU fallback or throwing "
+                "out of Studio");
+        refused.actors.front().incremental.compute(NavigationComputeBackend::cpu);
         refused.actors.front().incremental.fineGraph().nodes(4);
         Runner bounded;
         require(bounded.rebuild(refused) && bounded.report().failed()
                     && bounded.actors().front().route.status == PathStatus::budgetExceeded,
                 "Studio exposes quota refusal instead of silently using ordinary search");
-        std::cout << "40 physical replays, persistence, shared field and quota refusal passed\n";
+        std::cout << (gpu ? 24 : 56)
+                  << " physical replays, persistence, shared field and quota refusal passed\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

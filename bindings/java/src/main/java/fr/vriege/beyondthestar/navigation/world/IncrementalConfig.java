@@ -11,19 +11,38 @@ import java.util.function.Consumer;
  * @param maximumExpansions expansions per repair call
  * @param algorithm native search strategy
  * @param fineGraph require fine terrain graph repair in Engine domain routes
- * @param memoryBudget optional shared ledger, null for the query or unbounded default */
+ * @param memoryBudget optional shared ledger, null for the query or unbounded default
+ * @param computeBackend native execution backend; unsupported pairs are refused */
 public record IncrementalConfig(
         long maximumNodes,
         long maximumPortals,
         long maximumExpansions,
         IncrementalAlgorithm algorithm,
         boolean fineGraph,
-        RetainedMemoryBudget memoryBudget) {
+        RetainedMemoryBudget memoryBudget,
+        ComputeBackend computeBackend) {
     /** Validates and retains the supplied record components. */
     public IncrementalConfig {
         Objects.requireNonNull(algorithm);
+        Objects.requireNonNull(computeBackend);
         if (maximumNodes <= 0 || maximumPortals <= 0 || maximumExpansions <= 0)
             throw new IllegalArgumentException("positive incremental limits required");
+    }
+    /** Preserves the shared-ledger constructor with CPU execution.
+     * @param maximumNodes node cap
+     * @param maximumPortals portal cap
+     * @param maximumExpansions expansion cap
+     * @param algorithm native strategy
+     * @param fineGraph require fine graphs
+     * @param memoryBudget shared ledger */
+    public IncrementalConfig(
+            long maximumNodes,
+            long maximumPortals,
+            long maximumExpansions,
+            IncrementalAlgorithm algorithm,
+            boolean fineGraph,
+            RetainedMemoryBudget memoryBudget) {
+        this(maximumNodes, maximumPortals, maximumExpansions, algorithm, fineGraph, memoryBudget, ComputeBackend.CPU);
     }
     /** Preserves the fine-graph configuration constructor.
      * @param maximumNodes node cap
@@ -66,7 +85,9 @@ public record IncrementalConfig(
                 NavigationDefaults.Pathfinding.Incremental.MAXIMUM_PORTALS,
                 NavigationDefaults.Pathfinding.Incremental.MAXIMUM_EXPANSIONS,
                 IncrementalAlgorithm.values()[NavigationDefaults.Pathfinding.Incremental.ALGORITHM],
-                NavigationDefaults.Pathfinding.Incremental.FINE_GRAPH);
+                NavigationDefaults.Pathfinding.Incremental.FINE_GRAPH,
+                null,
+                ComputeBackend.values()[NavigationDefaults.Pathfinding.Incremental.COMPUTE_BACKEND]);
     }
     /**
      * Creates an immutable configuration through fluent input.

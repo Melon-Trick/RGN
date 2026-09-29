@@ -72,8 +72,22 @@ public final class NativePreparedReservations {
 
     static MemorySegment write(
             Arena arena, Reservations owner, List<PreparedReservation> input, ReservationRecoveryConfig config) {
+        return write(arena, owner, input, config, config.maximumAgents());
+    }
+
+    static MemorySegment writeCatalogRoutes(
+            Arena arena, Reservations owner, List<PreparedReservation> input, ReservationRecoveryConfig config) {
+        return write(arena, owner, input, config, config.maximumPoints() / 2);
+    }
+
+    private static MemorySegment write(
+            Arena arena,
+            Reservations owner,
+            List<PreparedReservation> input,
+            ReservationRecoveryConfig config,
+            long maximumForecasts) {
         var forecasts = List.copyOf(input);
-        if (forecasts.isEmpty() || forecasts.size() > config.maximumAgents())
+        if (forecasts.isEmpty() || forecasts.size() > maximumForecasts)
             throw new IllegalArgumentException("invalid prepared group size");
         long total = 0;
         for (var forecast : forecasts) {

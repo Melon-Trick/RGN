@@ -1,3 +1,4 @@
+#include <beyond_the_stars/motion/models/motion_driver_target.h>
 #include <beyond_the_stars/motion/models/motion_model_validation.h>
 #include <beyond_the_stars/motion/models/navigation_motion_driver.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
@@ -15,14 +16,16 @@ bool NavigationMotionDriverSettings::valid() const noexcept {
            && std::isfinite(orientationWeight) && orientationWeight >= 0
            && std::isfinite(angularVelocityWeight) && angularVelocityWeight >= 0;
 }
-NavigationMotionDriverResult driveMotionModel(const INavigationMotionModel& model,
-                                              const NavigationMotionDriverSettings& settings,
-                                              const NavigationMotionEnvironment& environment,
-                                              const NavigationMotionState& state,
-                                              NavigationMotionControl previous,
-                                              Vec3 desiredVelocity,
-                                              float deltaTime) {
-    if (!settings.valid() || !model.valid() || !desiredVelocity.finite()
+motion_detail::MotionDriverFit
+motion_detail::driveMotionTarget(const INavigationMotionModel& model,
+                                 const NavigationMotionDriverSettings& settings,
+                                 const NavigationMotionEnvironment& environment,
+                                 const NavigationMotionState& state,
+                                 NavigationMotionControl previous,
+                                 const MotionDriverTarget& target,
+                                 float deltaTime) {
+    if (!settings.valid() || !model.valid() || !target.velocity.finite() || !target.forward.finite()
+        || !target.angularVelocity.finite()
         || !motion_detail::validMotionRequest(state, previous, environment, deltaTime))
         throw std::invalid_argument("invalid motion driver request");
     NavigationMotionDriverResult result;
@@ -33,10 +36,12 @@ NavigationMotionDriverResult driveMotionModel(const INavigationMotionModel& mode
             motion_detail::requireValidMotionStep(step);
             return step;
         };
-    const float scale = std::max(1.F, desiredVelocity.lengthSquared());
-    const auto desiredForward = desiredVelocity.lengthSquared() > .01F
-                                    ? desiredVelocity.normalized()
-                                    : state.transform.forward;
+    const float scale = std::max(1.F, target.velocity.lengthSquared());
+    struct Evaluation {
+        double cost;
+        bool admissible;
+        double violation;
+    };
     const auto score = [&](const NavigationMotionControl& control) {
         auto predicted = state;
         const float dt = settings.horizon / static_cast<float>(settings.predictionSteps);
@@ -45,27 +50,38 @@ NavigationMotionDriverResult driveMotionModel(const INavigationMotionModel& mode
         // The controller command is for this tick. Predicting its velocity over the whole
         // horizon would erase small jerk-limited commands and repeatedly stall at rest.
         const auto immediate = run(state, control, deltaTime);
+        // A soft horizon objective starts releasing acceleration before the speed cap.
+        // Held controls are not a feasibility certificate: the next tick refits them.
+        const double horizonExcess = target.limits
+                                         ? std::max(0.,
+                                                    double(predicted.linearVelocity.length())
+                                                        - double(target.limits->maximumSpeed))
+                                         : 0;
         const double cost =
-            static_cast<double>((immediate.state.linearVelocity - desiredVelocity).lengthSquared()
-                                / scale)
+            horizonExcess * horizonExcess / double(scale)
+            + static_cast<double>((immediate.state.linearVelocity - target.velocity).lengthSquared()
+                                  / scale)
             + settings.orientationWeight
                   * static_cast<double>(
-                      (predicted.transform.forward - desiredForward).lengthSquared())
+                      (predicted.transform.forward - target.forward).lengthSquared())
             + settings.angularVelocityWeight
-                  * static_cast<double>(predicted.angularVelocity.lengthSquared());
+                  * static_cast<double>(
+                      (predicted.angularVelocity - target.angularVelocity).lengthSquared());
         if (!std::isfinite(cost))
             throw std::runtime_error("non-finite motion prediction");
-        return cost;
+        const double violation =
+            target.limits ? motion_detail::drivenVelocityViolation(*target.limits,
+                                                                   state.linearVelocity,
+                                                                   target.observedAcceleration,
+                                                                   immediate.state.linearVelocity,
+                                                                   deltaTime)
+                          : 0;
+        return Evaluation{cost, violation == 0, violation};
     };
     auto best = previous;
-    double cost = score(best);
-    const auto accept = [&](NavigationMotionControl candidate, double candidateCost) {
-        if (candidateCost < cost) {
-            best = candidate;
-            cost = candidateCost;
-        }
-    };
-    accept({}, score({}));
+    const auto initial = score(best);
+    double cost = initial.cost;
+    double violation = initial.violation;
     constexpr std::array fields{&NavigationMotionControl::throttle,
                                 &NavigationMotionControl::brake,
                                 &NavigationMotionControl::steering,
@@ -73,9 +89,71 @@ NavigationMotionDriverResult driveMotionModel(const INavigationMotionModel& mode
                                 &NavigationMotionControl::yaw,
                                 &NavigationMotionControl::roll,
                                 &NavigationMotionControl::lift};
+    // At rest, a held brake and neutral controls can have identical physical cost.
+    // Prefer less actuation on that exact tie so the next throttle probe can move;
+    // otherwise coordinate descent remains trapped behind a fully applied brake.
+    // Keep the standalone objective and all constrained feasibility tests unchanged.
+    const auto effort = [&](const NavigationMotionControl& control) {
+        double squared{};
+        for (const auto field : fields)
+            squared += double(control.*field) * double(control.*field);
+        return squared;
+    };
+    const auto accept = [&](NavigationMotionControl candidate, Evaluation candidateScore) {
+        if (target.limits && violation == 0 && !candidateScore.admissible
+            && candidateScore.cost < cost) {
+            const auto requested = candidate;
+            float fraction = 1.F;
+            for (int refinement = 0; refinement < 12 && !candidateScore.admissible; ++refinement) {
+                fraction *= .5F;
+                for (const auto field : fields)
+                    candidate.*field = best.*field + (requested.*field - best.*field) * fraction;
+                candidateScore = score(candidate);
+            }
+        }
+        if ((violation > 0 && candidateScore.violation < violation)
+            || (candidateScore.admissible
+                && (candidateScore.cost < cost
+                    || (target.limits && candidateScore.cost == cost
+                        && effort(candidate) < effort(best))))) {
+            best = candidate;
+            cost = candidateScore.cost;
+            violation = candidateScore.violation;
+        }
+    };
+    accept({}, score({}));
     for (int sweep = 0; sweep < settings.sweeps; ++sweep) {
         for (const auto field : fields) {
+            // Refine narrow feasible intervals around the current actuator setting.
+            // Every sampled model step is counted; the public standalone fit is unchanged.
+            if (target.limits && violation > 0) {
+                for (float radius : {.02F, .002F, .0002F, .00002F, .000002F}) {
+                    const auto local = best;
+                    auto left = local, right = local;
+                    left.*field = std::max(-1.F, local.*field - radius);
+                    right.*field = std::min(1.F, local.*field + radius);
+                    const auto lhs = score(left), rhs = score(right), mid = score(local);
+                    accept(left, lhs);
+                    accept(right, rhs);
+                    const double curvature = lhs.violation + rhs.violation - 2 * mid.violation;
+                    if (curvature > 0 && left.*field == local.*field - radius
+                        && right.*field == local.*field + radius) {
+                        auto optimum = local;
+                        optimum.*field =
+                            std::clamp(local.*field
+                                           + float(.5 * double(radius)
+                                                   * (lhs.violation - rhs.violation) / curvature),
+                                       -1.F,
+                                       1.F);
+                        accept(optimum, score(optimum));
+                    }
+                }
+            }
             const auto centre = best;
+            const bool feasibility = violation > 0;
+            const auto merit = [&](Evaluation evaluation) {
+                return feasibility ? evaluation.violation : evaluation.cost;
+            };
             auto zero = centre;
             zero.*field = 0;
             const auto zeroCost = score(zero);
@@ -92,8 +170,8 @@ NavigationMotionDriverResult driveMotionModel(const INavigationMotionModel& mode
                 const auto middleCost = score(middle), edgeCost = score(edge);
                 accept(middle, middleCost);
                 accept(edge, edgeCost);
-                const double a = 2 * (edgeCost - 2 * middleCost + zeroCost);
-                const double b = edgeCost - zeroCost - a;
+                const double a = 2 * (merit(edgeCost) - 2 * merit(middleCost) + merit(zeroCost));
+                const double b = merit(edgeCost) - merit(zeroCost) - a;
                 if (a > 1.e-12) {
                     auto candidate = centre;
                     candidate.*field = sign
@@ -104,8 +182,28 @@ NavigationMotionDriverResult driveMotionModel(const INavigationMotionModel& mode
             }
         }
     }
+    if (!std::isfinite(cost) || violation > 0)
+        return {result, false};
     result.control = best;
     result.motion = run(state, best, deltaTime);
-    return result;
+    return {result, true};
+}
+NavigationMotionDriverResult driveMotionModel(const INavigationMotionModel& model,
+                                              const NavigationMotionDriverSettings& settings,
+                                              const NavigationMotionEnvironment& environment,
+                                              const NavigationMotionState& state,
+                                              NavigationMotionControl previous,
+                                              Vec3 desiredVelocity,
+                                              float deltaTime) {
+    const auto forward = desiredVelocity.lengthSquared() > .01F ? desiredVelocity.normalized()
+                                                                : state.transform.forward;
+    return motion_detail::driveMotionTarget(model,
+                                            settings,
+                                            environment,
+                                            state,
+                                            previous,
+                                            {desiredVelocity, forward, {}},
+                                            deltaTime)
+        .result;
 }
 } // namespace beyond_the_stars

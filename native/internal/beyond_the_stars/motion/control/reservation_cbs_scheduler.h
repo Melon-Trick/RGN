@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/motion/control/navigation_cbs_reservations.h>
+#include <beyond_the_stars/motion/control/reservation_candidate_view.h>
 
 #include <functional>
 
@@ -11,7 +11,9 @@ class ReservationCbsScheduler final {
 public:
     [[nodiscard]] static NavigationReservationRecovery
     preview(const NavigationReservations& table,
-            std::span<const NavigationPreparedReservation> agents,
+            motion_detail::ReservationCandidateView agents,
+            std::vector<std::size_t>* selectedRoutes,
+            NavigationReservationCbsMetrics& metrics,
             const NavigationReservationRecoverySettings& recovery,
             const NavigationReservationCbsSettings& settings,
             const QueryControl& control,

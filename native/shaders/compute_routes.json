@@ -1,0 +1,11 @@
+{
+  "compiler": "Khronos glslang 16.6.0",
+  "target": "vulkan1.0",
+  "upstream": "https://github.com/KhronosGroup/glslang/releases/tag/16.6.0",
+  "windows_compiler_archive_sha256": "82bf434e69b9bb4829de7e2b4bc2c5e7a7861e53d66cf75e5cc70f5f694a8d9b",
+  "headers_version": "Khronos Vulkan-Headers v1.3.295",
+  "headers_archive_sha256": "91726bb0e3d2a2eb9228e3f98c2a9687adde044652ecf820b180dc06db76569c",
+  "source_sha256": "89dcae57137a6aa28a401b5a150bff781d27c5e16c80f2eb485cd0ddf2ff2e49",
+  "spirv_sha256": "0d5cefbde14c1432291e5fec34b804d608b481b514c17b5478fd4ff93549e410",
+  "header_sha256": "dd8f915aa4e369aec48cfde40eb2102c802be6f7da6d875695f876b413a3c927"
+}

@@ -1,4 +1,5 @@
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory_state.h>
 #include <beyond_the_stars/motion/trajectory/smoothing.h>
 #include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -12,7 +13,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iterator>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -20,56 +20,12 @@
 #include <vector>
 
 #include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
+#include "beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h"
 
 namespace beyond_the_stars {
 namespace {
 
-constexpr float trajectoryEpsilon = 1.0e-6F;
-
-struct CurveSegment {
-    Vec3 start{};
-    Vec3 end{};
-    Vec3 startTangent{};
-    Vec3 endTangent{};
-    bool linear{};
-};
-
-struct ArcSample {
-    Vec3 position{};
-    float parameter{};
-    float distance{};
-    std::size_t segment{};
-};
-
-Vec3 evaluate(const CurveSegment& segment, float t) noexcept {
-    if (segment.linear)
-        return lerp(segment.start, segment.end, t);
-    const float t2 = t * t;
-    const float t3 = t2 * t;
-    const float h10 = t3 - 2.0F * t2 + t;
-    const float h01 = -2.0F * t3 + 3.0F * t2;
-    const float h11 = t3 - t2;
-    // Local displacement avoids cancellation of large world coordinates and preserves constant
-    // axes exactly. In exact arithmetic this is the same Hermite polynomial (h00 + h01 = 1).
-    return segment.start + (segment.end - segment.start) * h01 + segment.startTangent * h10
-           + segment.endTangent * h11;
-}
-
-Vec3 derivative(const CurveSegment& segment, float t) noexcept {
-    if (segment.linear)
-        return segment.end - segment.start;
-    const float t2 = t * t;
-    return (segment.end - segment.start) * (6.0F * t - 6.0F * t2)
-           + segment.startTangent * (3.0F * t2 - 4.0F * t + 1.0F)
-           + segment.endTangent * (3.0F * t2 - 2.0F * t);
-}
-
-Vec3 secondDerivative(const CurveSegment& segment, float t) noexcept {
-    if (segment.linear)
-        return {};
-    return (segment.end - segment.start) * (6.0F - 12.0F * t)
-           + segment.startTangent * (6.0F * t - 4.0F) + segment.endTangent * (6.0F * t - 2.0F);
-}
+using namespace trajectory_detail;
 
 float pointSegmentDistance(Vec3 point, Vec3 start, Vec3 end) noexcept {
     const Vec3 edge = end - start;
@@ -80,14 +36,15 @@ float pointSegmentDistance(Vec3 point, Vec3 start, Vec3 end) noexcept {
     return distance(point, start + edge * t);
 }
 
-NavigationTrajectoryBuildStatus appendFlattened(const CurveSegment& segment,
-                                                float t0,
-                                                Vec3 p0,
-                                                float t1,
-                                                Vec3 p1,
-                                                const NavigationTrajectorySettings& settings,
-                                                const TrajectoryConstraint& constraint,
-                                                std::vector<std::pair<float, Vec3>>& output) {
+NavigationTrajectoryBuildStatus
+appendFlattened(const CurveSegment& segment,
+                float t0,
+                Vec3 p0,
+                float t1,
+                Vec3 p1,
+                const NavigationTrajectorySettings& settings,
+                const TrajectoryConstraint& constraint,
+                foundation_detail::SharedBudgetVector<std::pair<float, Vec3>>& output) {
     if (output.size() >= settings.maximumSamples)
         return NavigationTrajectoryBuildStatus::sampleBudgetExceeded;
     const float middleT = (t0 + t1) * 0.5F;
@@ -221,10 +178,11 @@ bool repairBoundaryKnots(const Path& source,
     return changed;
 }
 
-NavigationTrajectoryBuildStatus validateAndFlatten(const CurveSegment& segment,
-                                                   const TrajectoryConstraint& constraint,
-                                                   const NavigationTrajectorySettings& settings,
-                                                   std::vector<std::pair<float, Vec3>>& flattened) {
+NavigationTrajectoryBuildStatus
+validateAndFlatten(const CurveSegment& segment,
+                   const TrajectoryConstraint& constraint,
+                   const NavigationTrajectorySettings& settings,
+                   foundation_detail::SharedBudgetVector<std::pair<float, Vec3>>& flattened) {
     flattened.clear();
     flattened.emplace_back(0.0F, segment.start);
     return appendFlattened(
@@ -232,16 +190,6 @@ NavigationTrajectoryBuildStatus validateAndFlatten(const CurveSegment& segment,
 }
 
 } // namespace
-
-struct NavigationTrajectory::Implementation {
-    NavigationTrajectorySettings settings;
-    SmoothingSettings smoothing;
-    Path source;
-    std::vector<CurveSegment> segments;
-    std::vector<ArcSample> samples;
-    float length{};
-    TrajectoryConstraintStamp stamp;
-};
 
 bool NavigationTrajectorySettings::valid() const noexcept {
     return std::isfinite(agentRadius) && agentRadius >= 0.0F && std::isfinite(tangentScale)
@@ -282,6 +230,14 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
                                                             const TrajectoryConstraint& constraint,
                                                             NavigationTrajectorySettings settings,
                                                             SmoothingSettings smoothing) {
+    return build(path, constraint, settings, std::move(smoothing), {});
+}
+NavigationTrajectoryBuildResult
+NavigationTrajectory::build(const Path& path,
+                            const TrajectoryConstraint& constraint,
+                            NavigationTrajectorySettings settings,
+                            SmoothingSettings smoothing,
+                            const std::shared_ptr<RetainedMemoryBudget>& memoryBudget) {
     if (!settings.valid() || !smoothing.valid())
         return {
             {}, NavigationTrajectoryBuildStatus::invalidSettings, "invalid trajectory settings"};
@@ -362,7 +318,7 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
     if (!smoothing.strategy && smoothingOptimizer(smoothing.mode) != SmoothingOptimizer::none) {
         auto rounded = smoothing;
         rounded.mode = smoothingMode(smoothingCurve(smoothing.mode), SmoothingOptimizer::none);
-        baseline = build(path, constraint, settings, rounded);
+        baseline = build(path, constraint, settings, rounded, memoryBudget);
         if (baseline) {
             baseline.trajectory->implementation_->smoothing = smoothing;
             baselineScore = quality(*baseline.trajectory);
@@ -375,7 +331,27 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
                 return publish(std::move(baseline));
         }
     }
-    auto implementation = std::make_unique<Implementation>();
+    const auto charge = [&](std::size_t count, std::size_t bytes, std::size_t extra = 0) {
+        std::optional<RetainedMemoryBudget::Reservation> lease;
+        if (memoryBudget) {
+            if (count > (std::numeric_limits<std::size_t>::max() - extra) / bytes)
+                throw foundation_detail::MemoryBudgetExceeded{};
+            lease = memoryBudget->tryReserve(count * bytes + extra);
+            if (!lease)
+                throw foundation_detail::MemoryBudgetExceeded{};
+        }
+        return lease;
+    };
+    auto retained = charge(1, sizeof(Implementation), pathOwnedStorageBytes(path));
+    // Existing knot optimizers use bounded std::vector buffers. Admit their simultaneous
+    // worst-case storage (including vector growth and up to three inserted fitting knots).
+    // Large adaptive samples and segments below instead use the exact shared allocator.
+    if (path.points.size() > std::numeric_limits<std::size_t>::max() - 3)
+        throw foundation_detail::MemoryBudgetExceeded{};
+    auto scratch =
+        charge(path.points.size() + 3,
+               8 * sizeof(Vec3) + 2 * sizeof(PathPoint) + sizeof(float) + 2 * sizeof(std::uint8_t));
+    auto implementation = std::make_unique<Implementation>(memoryBudget, std::move(retained));
     implementation->settings = settings;
     implementation->smoothing = smoothing;
     implementation->source = path;
@@ -402,7 +378,8 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
     if (boundaryRuns[1])
         knotRepairAttempted[points.size() - 2] = 1;
     std::vector<float> tangentFactors(points.size(), 1.0F);
-    std::vector<std::pair<float, Vec3>> flattened;
+    foundation_detail::SharedBudgetVector<std::pair<float, Vec3>> flattened{
+        foundation_detail::SharedBudgetAllocator<std::pair<float, Vec3>>{memoryBudget.get()}};
     NavigationTrajectoryBuildStatus failure = NavigationTrajectoryBuildStatus::noCollisionFreeCurve;
 
     for (std::size_t repair = 0; repair <= settings.maximumRepairIterations; ++repair) {
@@ -524,59 +501,6 @@ const Path& NavigationTrajectory::sourcePath() const noexcept {
     return valid() ? implementation_->source : empty;
 }
 
-std::optional<NavigationTrajectorySample>
-NavigationTrajectory::sample(float selectedDistance) const noexcept {
-    if (!valid() || !std::isfinite(selectedDistance))
-        return std::nullopt;
-    selectedDistance = std::clamp(selectedDistance, 0.0F, implementation_->length);
-    const auto upper = std::lower_bound(
-        implementation_->samples.begin(),
-        implementation_->samples.end(),
-        selectedDistance,
-        [](const ArcSample& sample, float value) { return sample.distance < value; });
-    const std::size_t upperIndex =
-        static_cast<std::size_t>(std::distance(implementation_->samples.begin(), upper));
-    const std::size_t selectedUpper = std::min(upperIndex, implementation_->samples.size() - 1);
-    const std::size_t lowerIndex = selectedUpper == 0 ? 0 : selectedUpper - 1;
-    const ArcSample& lower = implementation_->samples[lowerIndex];
-    const ArcSample& higher = implementation_->samples[selectedUpper];
-    const float span = higher.distance - lower.distance;
-    const float blend =
-        span > trajectoryEpsilon ? (selectedDistance - lower.distance) / span : 0.0F;
-    const std::size_t segmentIndex = std::min(higher.segment, implementation_->segments.size() - 1);
-    const float parameter = lower.segment == higher.segment
-                                ? std::lerp(lower.parameter, higher.parameter, blend)
-                                : higher.parameter * blend;
-    const CurveSegment& segment = implementation_->segments[segmentIndex];
-    Vec3 tangent = derivative(segment, parameter);
-    if (tangent.lengthSquared() <= trajectoryEpsilon)
-        tangent = segment.end - segment.start;
-    tangent = tangent.normalized();
-    const Vec3 acceleration = secondDerivative(segment, parameter);
-    const float speed = derivative(segment, parameter).length();
-    const float curvature =
-        speed > trajectoryEpsilon
-            ? cross(derivative(segment, parameter), acceleration).length() / (speed * speed * speed)
-            : 0.0F;
-    NavigationTrajectorySample result{evaluate(segment, parameter),
-                                      tangent,
-                                      tangent,
-                                      selectedDistance,
-                                      implementation_->length > trajectoryEpsilon
-                                          ? selectedDistance / implementation_->length
-                                          : 0.0F,
-                                      std::isfinite(curvature) ? curvature : 0.0F,
-                                      segmentIndex};
-    return result.valid() ? std::optional<NavigationTrajectorySample>{result} : std::nullopt;
-}
-
-std::optional<NavigationTrajectorySample>
-NavigationTrajectory::sampleNormalized(float normalizedDistance) const noexcept {
-    if (!valid() || !std::isfinite(normalizedDistance))
-        return std::nullopt;
-    return sample(std::clamp(normalizedDistance, 0.0F, 1.0F) * implementation_->length);
-}
-
 NavigationTrajectoryBuildStatus NavigationTrajectory::retarget(const Volume& volume,
                                                                Vec3 destination) {
     return retarget(VolumeTrajectoryConstraint(volume), destination);
@@ -586,10 +510,18 @@ NavigationTrajectoryBuildStatus
 NavigationTrajectory::retarget(const TrajectoryConstraint& constraint, Vec3 destination) {
     if (!valid() || !destination.finite())
         return NavigationTrajectoryBuildStatus::invalidPath;
+    auto lease = implementation_->memoryBudget ? implementation_->memoryBudget->tryReserve(
+                                                     pathOwnedStorageBytes(implementation_->source))
+                                               : std::optional<RetainedMemoryBudget::Reservation>{};
+    if (implementation_->memoryBudget && !lease)
+        return NavigationTrajectoryBuildStatus::sampleBudgetExceeded;
     Path candidate = implementation_->source;
     candidate.points.back().position = destination;
-    auto rebuilt =
-        build(candidate, constraint, implementation_->settings, implementation_->smoothing);
+    auto rebuilt = build(candidate,
+                         constraint,
+                         implementation_->settings,
+                         implementation_->smoothing,
+                         implementation_->memoryBudget);
     if (!rebuilt)
         return rebuilt.status;
     *this = std::move(*rebuilt.trajectory);

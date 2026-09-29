@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar.navigation.coordination;
 
 import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.runtime.ExecutionControl;
 import fr.vriege.beyondthestar.runtime.RetainedMemoryBudget;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -9,11 +10,28 @@ import java.util.function.Consumer;
  * @param maximumNodes admitted high-level search nodes
  * @param maximumExpansions bounded trajectory comparisons and low-level work
  * @param maximumBytes local admitted search storage
- * @param memoryBudget optional shared native admission ledger */
+ * @param memoryBudget optional shared native admission ledger
+ * @param execution native cancellation and deadline shared by preparation and admission */
 public record ReservationCbsConfig(
-        long maximumNodes, long maximumExpansions, long maximumBytes, RetainedMemoryBudget memoryBudget) {
+        long maximumNodes,
+        long maximumExpansions,
+        long maximumBytes,
+        RetainedMemoryBudget memoryBudget,
+        ExecutionControl execution) {
+    /** Preserves the original four-field configuration constructor.
+     * @param maximumNodes admitted search nodes
+     * @param maximumExpansions bounded search work
+     * @param maximumBytes admitted local storage
+     * @param memoryBudget optional shared ledger */
+    public ReservationCbsConfig(
+            long maximumNodes, long maximumExpansions, long maximumBytes, RetainedMemoryBudget memoryBudget) {
+        this(maximumNodes, maximumExpansions, maximumBytes, memoryBudget, ExecutionControl.defaults());
+    }
     /** Validates positive native limits. */
     public ReservationCbsConfig {
+        Objects.requireNonNull(execution);
+        if (memoryBudget != null && execution.memoryBudget() != null && memoryBudget != execution.memoryBudget())
+            throw new IllegalArgumentException("CBS requires a single shared ledger");
         if (maximumNodes <= 0 || maximumExpansions <= 0 || maximumBytes <= 0)
             throw new IllegalArgumentException("positive CBS limits required");
     }

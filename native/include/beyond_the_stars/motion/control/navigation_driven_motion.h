@@ -26,6 +26,10 @@ struct NavigationDrivenState {
 struct NavigationDrivenActionPrediction {
     NavigationDrivenState state;
     bool complete{};
+    /// End at an explicitly held resting body while braking, before the action destination.
+    /// Mutually exclusive with complete. Acknowledged on the next fresh observed tick;
+    /// the movement request becomes cancelled and retains its goal for a reserved replan.
+    bool interrupted{};
 };
 using NavigationDrivenActionPredictor =
     std::function<std::optional<NavigationDrivenActionPrediction>(
@@ -122,6 +126,14 @@ buildDrivenSchedule(const MovementController& controller,
                     const NavigationDrivenSettings& dynamics,
                     const NavigationDrivenState& observed,
                     const NavigationMotionScheduleSettings& settings = {});
+/// Controlled full-state rollout; failures publish no partial schedule.
+[[nodiscard]] NavigationDrivenSchedule
+buildDrivenSchedule(const MovementController& controller,
+                    const INavigationMotionModel& model,
+                    const NavigationDrivenSettings& dynamics,
+                    const NavigationDrivenState& observed,
+                    const NavigationMotionScheduleSettings& settings,
+                    const QueryControl& execution);
 struct NavigationReservedDrivenMovement {
     NavigationDrivenMovement driven;
     NavigationReservationConflict reservation{ReservationStatus::invalidRequest};

@@ -2,6 +2,7 @@
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/schedule_hold.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <beyond_the_stars/planning/core/query_interruption.h>
 
 #include <cmath>
 #include <limits>
@@ -19,7 +20,8 @@ struct DrivenScheduleFrame {
 template <class Step>
 NavigationDrivenSchedule rolloutDriven(const NavigationDrivenState& observed,
                                        const NavigationMotionScheduleSettings& settings,
-                                       Step&& advance) {
+                                       Step&& advance,
+                                       const QueryControl& execution = {}) {
     NavigationDrivenSchedule result;
     auto state = observed;
     std::vector<NavigationTimedPoint> points{
@@ -27,6 +29,11 @@ NavigationDrivenSchedule rolloutDriven(const NavigationDrivenState& observed,
     if (!points.back().position.finite())
         return result;
     for (std::size_t step = 0; step < settings.maximumSteps; ++step) {
+        const auto interrupted = query_detail::interruptionStatus(execution);
+        if (interrupted != PathStatus::success) {
+            result.schedule.status = interrupted;
+            return result;
+        }
         const auto frame = advance(state);
         const auto& next = frame.movement;
         result.schedule.steps = step + 1;

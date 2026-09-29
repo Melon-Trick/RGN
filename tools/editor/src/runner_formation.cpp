@@ -33,7 +33,7 @@ bool Runner::prepareFormation(const Document& document) {
     formationFailedAgent = formationFailedSlot = 0;
     formationForecastSteps = 0;
     const auto& program = document.formation;
-    if (!program.enabled)
+    if (!program.enabled || program.moving)
         return true;
     const auto started = std::chrono::steady_clock::now();
     const auto rejected = [&](PathStatus status, const char* reason) {
@@ -109,6 +109,7 @@ bool Runner::prepareFormation(const Document& document) {
         candidate.physicalSupport = live.physicalSupport;
         candidate.model = live.model;
         candidate.groundProvider = live.groundProvider;
+        candidate.formationSlot = slot.id;
         candidate.targets = {slot.position};
         static_cast<void>(planLeg(candidate, document.actors[index], document, false));
         return candidate;

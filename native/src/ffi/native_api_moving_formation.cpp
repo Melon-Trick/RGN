@@ -1,30 +1,88 @@
 #include <beyond_the_stars/ffi/copy_range.h>
 #include <beyond_the_stars/ffi/native_api_coordination_internal.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/native_api_execution_control.h>
 #include <beyond_the_stars/ffi/native_api_formation_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/ffi/native_api_schedule_shared.h>
 #include <beyond_the_stars/motion/control/navigation_moving_formation.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
+#include <beyond_the_stars/planning/core/query_interruption.h>
 
 #include <limits>
 #include <memory>
 #include <optional>
 #include <vector>
 
+#include "beyond_the_stars/engine/navigation_engine_types.h"
+#include "beyond_the_stars/engine/session/navigation_service.h"
+#include "beyond_the_stars/ffi/native_api_engine_shared.h"
+#include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
+#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
+#include "beyond_the_stars/navigation/foundation/navigation_types.h"
+#include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+
 using namespace beyond_the_stars;
 using namespace beyond_the_stars::ffi_detail;
 
 struct BtsMovingFormation {
+    explicit BtsMovingFormation(std::shared_ptr<RetainedMemoryBudget> ledger)
+        : budget(std::move(ledger)), value(budget.get()),
+          members(foundation_detail::SharedBudgetAllocator<NavigationMovingFormationAgent>{
+              budget.get()}),
+          profileLeases(foundation_detail::SharedBudgetAllocator<RetainedMemoryBudget::Reservation>{
+              budget.get()}) {}
+    std::optional<NavigationServiceMovingFormation> engineProgram;
+    const NavigationMovingFormationResult& timeline() const noexcept {
+        return engineProgram ? engineProgram->timeline() : value;
+    }
+    std::shared_ptr<RetainedMemoryBudget> budget;
     NavigationMovingFormationResult value;
+    foundation_detail::SharedBudgetVector<NavigationMovingFormationAgent> members;
+    foundation_detail::SharedBudgetVector<RetainedMemoryBudget::Reservation> profileLeases;
 };
 namespace {
+template <class Operation>
+BtsNavigationStatus protectMovingFormation(Operation&& operation) noexcept {
+    return protect([&]() -> BtsNavigationStatus {
+        try {
+            return operation();
+        } catch (const foundation_detail::MemoryBudgetExceeded&) {
+            return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "moving formation memory quota exceeded");
+        }
+    });
+}
 std::optional<NavigationMovingFormationSettings>
 movingSettings(const BtsMovingFormationSettings* source) {
-    if (!validStructure(source, sizeof(*source)) || source->reserved || source->reserved2
+    if (!validStructure(source, 64) || source->reserved || source->reserved2
         || source->maximum_frames > std::numeric_limits<std::size_t>::max()
         || source->maximum_checks > std::numeric_limits<std::size_t>::max())
         return std::nullopt;
     NavigationMovingFormationSettings result;
+    result.executionMode = NavigationMovingFormationExecution::restAtKnots;
+    if (source->struct_size > 64) {
+        if (!validStructure(source, 104)
+            || (source->struct_size > 104 && source->struct_size != 112
+                && !validStructure(source, sizeof(*source)))
+            || source->reserved3 || source->reserved4
+            || source->maximum_retiming_passes > std::numeric_limits<std::size_t>::max())
+            return std::nullopt;
+        result.executionMode =
+            static_cast<NavigationMovingFormationExecution>(source->execution_mode);
+        result.maximumRetimingPasses = static_cast<std::size_t>(source->maximum_retiming_passes);
+        result.retimingScale = source->retiming_scale;
+        if (source->fitting) {
+            const auto config = convertTrajectorySettings(source->fitting);
+            if (!config)
+                return std::nullopt;
+            result.fitting = *config;
+        }
+        if (source->smoothing) {
+            const auto config = convertSmoothingSettings(source->smoothing);
+            if (!config)
+                return std::nullopt;
+            result.smoothing = *config;
+        }
+    }
     result.mode = static_cast<NavigationMovingFormationMode>(source->mode);
     result.maximumProbeDistance = source->maximum_probe_distance;
     result.probeResolution = source->probe_resolution;
@@ -47,6 +105,37 @@ movingSettings(const BtsMovingFormationSettings* source) {
     }
     return result.valid() ? std::optional{result} : std::nullopt;
 }
+BtsNavigationStatus validateStepOutputs(std::uint64_t count,
+                                        BtsMovingFormationStepInfo* info,
+                                        BtsMovementState* const* states,
+                                        BtsMovementCommand* const* commands) {
+    if (!validBuffer(states, count) || !validStructure(info, sizeof(*info)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid group output buffers");
+    for (std::size_t i = 0; i < count; ++i)
+        if (!validStructure(states[i], sizeof(BtsMovementState))
+            || (commands && !validStructure(commands[i], sizeof(BtsMovementCommand))))
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid group output prefix");
+    return BTS_NAVIGATION_SUCCESS;
+}
+void writeStep(const NavigationMovingFormationStep& result,
+               BtsMovingFormationStepInfo& info,
+               BtsMovementState* const* states,
+               BtsMovementCommand* const* commands) {
+    info = {sizeof(info),
+            BTS_NATIVE_STRUCT_VERSION_1,
+            static_cast<uint32_t>(result.status),
+            static_cast<uint32_t>(result.failure),
+            result.nextPoint,
+            result.seconds,
+            result.completed ? 1U : 0U,
+            0,
+            result.next.size()};
+    for (std::size_t i = 0; i < result.next.size(); ++i) {
+        copyMovementState(result.next[i], *states[i]);
+        if (commands)
+            copyMovement(result.commands[i], *commands[i]);
+    }
+}
 } // namespace
 
 extern "C" {
@@ -67,32 +156,71 @@ bts_navigation_moving_formation_build(const BtsMovingFormationSettings* settings
         || !validBuffer(frames, frameCount) || agentCount > config->formation.maximumAgents
         || frameCount > config->maximumFrames || (table && !table->value))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid moving formation input");
-    return protect([&]() -> BtsNavigationStatus {
-        std::vector<NavigationMovingFormationAgent> members;
-        std::vector<NavigationTransform> guide;
+    return protectMovingFormation([&]() -> BtsNavigationStatus {
+        const auto control = executionControl(
+            settings->struct_size >= sizeof(*settings) ? settings->execution : nullptr);
+        if (!control)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+                        "invalid moving formation execution control");
+        auto result = std::make_unique<BtsMovingFormation>(control->memoryBudget);
+        const auto interrupted = [&]() {
+            const auto status = query_detail::interruptionStatus(*control);
+            if (status == PathStatus::success)
+                return false;
+            result->value.status = status;
+            result->value.failure = NavigationMovingFormationFailure::interrupted;
+            *output = result.release();
+            return true;
+        };
+        if (interrupted())
+            return BTS_NAVIGATION_SUCCESS;
+        auto& members = result->members;
+        foundation_detail::SharedBudgetVector<NavigationTransform> guide{
+            foundation_detail::SharedBudgetAllocator<NavigationTransform>{
+                control->memoryBudget.get()}};
         members.reserve(static_cast<std::size_t>(agentCount));
         guide.reserve(static_cast<std::size_t>(frameCount));
         for (std::size_t i = 0; i < agentCount; ++i) {
+            if (interrupted())
+                return BTS_NAVIGATION_SUCCESS;
             const auto& source = agents[i];
-            const auto profile = convertAgentProfile(source.profile);
+            if (!validStructure(source.profile, agentProfileSize))
+                return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid moving formation profile");
+            if (control->memoryBudget) {
+                const auto domains = std::max<uint64_t>(source.profile->domain_count, 1);
+                const auto actions = source.profile->action_count;
+                constexpr auto extent = 2 * sizeof(NavDomain);
+                const auto maximum = std::numeric_limits<std::size_t>::max() / extent;
+                if (domains > maximum || actions > maximum - domains)
+                    throw foundation_detail::MemoryBudgetExceeded{};
+                auto lease = control->memoryBudget->tryReserve(
+                    static_cast<std::size_t>(domains + actions) * extent);
+                if (!lease)
+                    throw foundation_detail::MemoryBudgetExceeded{};
+                result->profileLeases.push_back(std::move(*lease));
+            }
+            auto profile = convertAgentProfile(source.profile);
             if (!profile || !validStructure(source.observed, movementStateSize) || !source.terrain
                 || !source.terrain->value)
                 return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid moving formation member");
             members.push_back({source.id,
-                               *profile,
+                               std::move(*profile),
                                convertMovementState(*source.observed),
                                source.terrain->value,
                                source.clearance_radius,
-                               source.reservation_radius});
+                               source.reservation_radius,
+                               settings->struct_size >= 112 && settings->reservation_offsets
+                                   ? convert(settings->reservation_offsets[i])
+                                   : Vec3{}});
         }
         for (std::size_t i = 0; i < frameCount; ++i)
             guide.push_back({convert(frames[i].translation),
                              convert(frames[i].forward),
                              convert(frames[i].up)});
-        auto result = std::make_unique<BtsMovingFormation>();
         result->value =
-            table ? reserveMovingFormation(*table->value, revision, members, guide, *config)
-                  : buildMovingFormation(members, guide, *config);
+            table
+                ? reserveMovingFormation(*table->value, revision, members, guide, *config, *control)
+                : buildMovingFormation(members, guide, *config, *control);
         *output = result.release();
         return BTS_NAVIGATION_SUCCESS;
     });
@@ -104,7 +232,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_moving_formation_info(
     const BtsMovingFormation* value, BtsMovingFormationInfo* output) {
     if (!value || !validStructure(output, sizeof(*output)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid moving formation info");
-    const auto& result = value->value;
+    const auto& result = value->timeline();
     *output = {sizeof(*output),
                BTS_NATIVE_STRUCT_VERSION_1,
                static_cast<uint32_t>(result.status),
@@ -131,18 +259,19 @@ bts_navigation_moving_formation_copy_frames(const BtsMovingFormation* value,
                                             BtsMovingFormationFrame* output) {
     if (!value)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "missing moving formation");
-    return copyRange(std::span{value->value.frames}, first, count, output, [](const auto& frame) {
-        return BtsMovingFormationFrame{{convert(frame.frame.translation),
-                                        convert(frame.frame.forward),
-                                        convert(frame.frame.up)},
-                                       frame.measuredWidth,
-                                       frame.selectedWidth,
-                                       static_cast<uint32_t>(frame.shape),
-                                       frame.narrowed ? 1U : 0U,
-                                       0,
-                                       frame.columns,
-                                       frame.seconds};
-    });
+    return copyRange(
+        std::span{value->timeline().frames}, first, count, output, [](const auto& frame) {
+            return BtsMovingFormationFrame{{convert(frame.frame.translation),
+                                            convert(frame.frame.forward),
+                                            convert(frame.frame.up)},
+                                           frame.measuredWidth,
+                                           frame.selectedWidth,
+                                           static_cast<uint32_t>(frame.shape),
+                                           frame.narrowed ? 1U : 0U,
+                                           0,
+                                           frame.columns,
+                                           frame.seconds};
+        });
 }
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_moving_formation_copy_tracks(const BtsMovingFormation* value,
@@ -151,9 +280,10 @@ bts_navigation_moving_formation_copy_tracks(const BtsMovingFormation* value,
                                             BtsMovingFormationTrack* output) {
     if (!value)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "missing moving formation");
-    return copyRange(std::span{value->value.tracks}, first, count, output, [](const auto& track) {
-        return BtsMovingFormationTrack{track.agent, track.points.size(), track.radius, 0};
-    });
+    return copyRange(
+        std::span{value->timeline().tracks}, first, count, output, [](const auto& track) {
+            return BtsMovingFormationTrack{track.agent, track.points.size(), track.radius, 0};
+        });
 }
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_moving_formation_copy_points(const BtsMovingFormation* value,
@@ -161,13 +291,180 @@ bts_navigation_moving_formation_copy_points(const BtsMovingFormation* value,
                                             uint64_t first,
                                             uint64_t count,
                                             BtsTimedPoint* output) {
-    if (!value || track >= value->value.tracks.size())
+    if (!value || track >= value->timeline().tracks.size())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid moving formation track");
     return copyRange(
-        std::span{value->value.tracks[static_cast<std::size_t>(track)].points},
+        std::span{value->timeline().tracks[static_cast<std::size_t>(track)].points},
         first,
         count,
         output,
         [](const auto& point) { return BtsTimedPoint{convert(point.position), 0, point.seconds}; });
 }
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_moving_formation_copy_offsets(
+    const BtsMovingFormation* value, uint64_t first, uint64_t count, BtsVec3* output) {
+    if (!value)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "missing moving formation");
+    return copyRange(
+        std::span{value->timeline().tracks}, first, count, output, [](const auto& track) {
+            return convert(track.reservationOffset);
+        });
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_moving_formation_step(const BtsMovingFormation* value,
+                                     uint64_t point,
+                                     const BtsMovementState* const* observations,
+                                     uint64_t count,
+                                     BtsReservations* table,
+                                     uint64_t revision,
+                                     const BtsExecutionControl* execution,
+                                     BtsMovingFormationStepInfo* info,
+                                     BtsMovementState* const* next_states,
+                                     BtsMovementCommand* const* next_commands) {
+    if (!value || value->engineProgram || count != value->members.size()
+        || !validBuffer(observations, count)
+
+        || point > std::numeric_limits<std::size_t>::max() || (table && !table->value))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid moving formation step buffers");
+    const auto outputStatus = validateStepOutputs(count, info, next_states, next_commands);
+    if (outputStatus != BTS_NAVIGATION_SUCCESS)
+        return outputStatus;
+    for (std::size_t index = 0; index < count; ++index)
+        if (!validStructure(observations[index], movementStateSize))
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid moving formation state prefix");
+    return protectMovingFormation([&]() -> BtsNavigationStatus {
+        auto control = executionControl(execution);
+        if (!control)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+                        "invalid moving formation execution control");
+        if (!control->memoryBudget && value->budget)
+            control->memoryBudget = value->budget;
+        const auto interruption = query_detail::interruptionStatus(*control);
+        if (interruption != PathStatus::success) {
+            NavigationMovingFormationStep stopped;
+            stopped.status = interruption;
+            stopped.failure = NavigationMovingFormationFailure::interrupted;
+            writeStep(stopped, *info, next_states, next_commands);
+            return BTS_NAVIGATION_SUCCESS;
+        }
+        foundation_detail::SharedBudgetVector<NavigationMovingFormationAgent> members{
+            foundation_detail::SharedBudgetAllocator<NavigationMovingFormationAgent>{
+                control->memoryBudget.get()}};
+        std::optional<RetainedMemoryBudget::Reservation> profileScratch;
+        if (control->memoryBudget) {
+            std::size_t bytes{};
+            for (const auto& member : value->members) {
+                const auto identityCount =
+                    member.profile.domains.values().size() + member.profile.actions.values().size();
+                constexpr auto extent = 2 * sizeof(NavDomain);
+                if (identityCount > (std::numeric_limits<std::size_t>::max() - bytes) / extent)
+                    throw foundation_detail::MemoryBudgetExceeded{};
+                bytes += identityCount * extent;
+            }
+            profileScratch = control->memoryBudget->tryReserve(bytes);
+            if (!profileScratch)
+                throw foundation_detail::MemoryBudgetExceeded{};
+        }
+        members.assign(value->members.begin(), value->members.end());
+        for (std::size_t index = 0; index < count; ++index)
+            members[index].observed = convertMovementState(*observations[index]);
+        const auto result = stepMovingFormation(value->timeline(),
+                                                members,
+                                                static_cast<std::size_t>(point),
+                                                table ? table->value.get() : nullptr,
+                                                revision,
+                                                *control);
+        writeStep(result, *info, next_states, next_commands);
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_prepare_moving_formation(
+    BtsNavigationEngine* engine,
+    BtsReservations* table,
+    const BtsReservationRecoveryObservation* observations,
+    uint64_t count,
+    const BtsPluginTransform* frames,
+    uint64_t frameCount,
+    const BtsMovingFormationSettings* settings,
+    BtsMovingFormation** output) {
+    if (!output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "missing formation program output");
+    *output = nullptr;
+    const auto config = movingSettings(settings);
+    if (!engine || !engine->value || !table || !table->value || !config || !count
+        || !validBuffer(observations, count) || !validBuffer(frames, frameCount) || !frameCount
+        || count > config->formation.maximumAgents || frameCount > config->maximumFrames
+        || (settings->struct_size >= 112 && settings->reservation_offsets))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Engine formation input");
+    return protectMovingFormation([&]() -> BtsNavigationStatus {
+        auto control = executionControl(
+            settings->struct_size >= sizeof(*settings) ? settings->execution : nullptr);
+        if (!control)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid execution control");
+        auto result = std::make_unique<BtsMovingFormation>(control->memoryBudget);
+        foundation_detail::SharedBudgetVector<
+            NavigationReservationObservation<NavigationEngineAgentHandle>>
+            group{foundation_detail::SharedBudgetAllocator<
+                NavigationReservationObservation<NavigationEngineAgentHandle>>{
+                control->memoryBudget.get()}};
+        foundation_detail::SharedBudgetVector<NavigationTransform> guide{
+            foundation_detail::SharedBudgetAllocator<NavigationTransform>{
+                control->memoryBudget.get()}};
+        group.reserve(static_cast<std::size_t>(count));
+        guide.reserve(static_cast<std::size_t>(frameCount));
+        for (std::size_t i = 0; i < count; ++i) {
+            if (!validStructure(&observations[i].observed, sizeof(BtsMovementState)))
+                return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Engine observation");
+            group.push_back({agentHandle(observations[i].agent),
+                             convertMovementState(observations[i].observed)});
+        }
+        for (std::size_t i = 0; i < frameCount; ++i)
+            guide.push_back({convert(frames[i].translation),
+                             convert(frames[i].forward),
+                             convert(frames[i].up)});
+        result->engineProgram =
+            engine->value->prepareMovingFormation(*table->value, group, guide, *config, *control);
+        *output = result.release();
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_update_moving_formation(BtsNavigationEngine* engine,
+                                              BtsMovingFormation* program,
+                                              const BtsReservationRecoveryObservation* observations,
+                                              uint64_t count,
+                                              const BtsExecutionControl* execution,
+                                              BtsMovingFormationStepInfo* info,
+                                              BtsMovementState* const* next_states,
+                                              BtsMovementCommand* const* next_commands) {
+    if (!engine || !engine->value || !program || !program->engineProgram
+        || !validBuffer(observations, count) || count != program->timeline().tracks.size())
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Engine formation step");
+    const auto outputs = validateStepOutputs(count, info, next_states, next_commands);
+    if (outputs != BTS_NAVIGATION_SUCCESS)
+        return outputs;
+    return protectMovingFormation([&]() -> BtsNavigationStatus {
+        auto control = executionControl(execution);
+        if (!control)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid execution control");
+        if (!control->memoryBudget && program->budget)
+            control->memoryBudget = program->budget;
+        foundation_detail::SharedBudgetVector<
+            NavigationReservationObservation<NavigationEngineAgentHandle>>
+            group{foundation_detail::SharedBudgetAllocator<
+                NavigationReservationObservation<NavigationEngineAgentHandle>>{
+                control->memoryBudget.get()}};
+        group.reserve(static_cast<std::size_t>(count));
+        for (std::size_t i = 0; i < count; ++i) {
+            if (!validStructure(&observations[i].observed, sizeof(BtsMovementState)))
+                return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Engine observation");
+            group.push_back({agentHandle(observations[i].agent),
+                             convertMovementState(observations[i].observed)});
+        }
+        const auto result =
+            engine->value->updateMovingFormation(*program->engineProgram, group, *control);
+        writeStep(result, *info, next_states, next_commands);
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+
 } // extern C

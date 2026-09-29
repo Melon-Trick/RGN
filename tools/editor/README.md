@@ -6,6 +6,16 @@ le rapport géométrique les exporte aussi. Une reconstruction répare une copie
 des coûts précédents dans le worker, sans modifier le contexte de la scène
 encore affichée. [Contrats et limites](../../docs/incremental_routes.md).
 
+Les propriétés de l’agent sélectionnent **LPA* inverse**, **D* Lite** ou
+**Bellman-Ford par lots**. Ce dernier propose **CPU** ou **Vulkan** lorsque le
+backend est compilé et disponible ; une capacité absente produit un refus
+explicite. [Activation et mesures GPU](../../docs/gpu_routing.md).
+
+**Chronologie → Évitement physique** choisit les contraintes ORCA ou le freinage
+réciproque, avec un quota de calcul. Le runner conserve les observations réellement
+appliquées et contrôle les limites individuelles de vitesse, accélération et jerk.
+[Contrat physique et limites](../../docs/physical_avoidance.md).
+
 **Chronologie → Formation du groupe** calcule les places et l'affectation native,
 puis réserve les déplacements physiques des agents. Ligne, colonne, grille,
 chevron, cercle et places libres sont enregistrés avec la scène. La reconstruction
@@ -14,6 +24,9 @@ Les routes avec sauts, échelles et escalade participent à l'affectation avec l
 durées physiques et les capacités individuelles des agents.
 Le quota **Affectations candidates** permet d'essayer d'autres places après un
 conflit de réservation ; le calcul et les refus sont les mêmes en headless.
+**Maintenir la formation en mouvement** ajoute une ligne guide, une adaptation
+rigide ou adaptative et une progression continue ou avec arrêts aux repères.
+La courbe commune, les sondes de largeur et les quotas se règlent dans ce panneau.
 [Utilisation, API et limites](../../docs/studio_formations.md).
 
 Les propriétés de l'agent exposent **Pas de prévision max** : 32 par défaut, 0 pour
@@ -45,6 +58,8 @@ Les routes cinématiques peuvent composer marche, saut, chute,
 **Coordination → CBS — départs physiques** coordonne les départs des trajectoires
 préparées. Ses quotas et son mode sont persistés et exportés ; les priorités
 restent disponibles. [Configuration et portée](../../docs/physical_cbs.md).
+Le mode **CBS — catalogue de routes** prépare aussi plusieurs chemins fins
+par agent avant de choisir les départs ; son catalogue et la recherche restent bornés.
 **Recaler le groupe** active la reprise d'un horaire absent
 ou d'une observation hors marge ; **Reprendre / recaler** la demande au prochain
 pas, en conservant vitesse et accélération. Le résultat est atomique pour le

@@ -1,0 +1,54 @@
+{
+  "before-runner": [
+    {
+      "function": "rebuildPrepared",
+      "cognitive_complexity": 32
+    },
+    {
+      "function": "reset",
+      "cognitive_complexity": 51
+    },
+    {
+      "function": "step",
+      "cognitive_complexity": 3
+    },
+    {
+      "function": "stepFrame",
+      "cognitive_complexity": 196
+    }
+  ],
+  "runner": [
+    {
+      "function": "rebuildPrepared",
+      "cognitive_complexity": 32
+    },
+    {
+      "function": "reset",
+      "cognitive_complexity": 51
+    },
+    {
+      "function": "step",
+      "cognitive_complexity": 3
+    },
+    {
+      "function": "stepFrame",
+      "cognitive_complexity": 27
+    }
+  ],
+  "runner_commands": [
+    {
+      "function": "prepareActorCommands",
+      "cognitive_complexity": 100
+    }
+  ],
+  "runner_frame": [
+    {
+      "function": "certifyActorFrame",
+      "cognitive_complexity": 30
+    },
+    {
+      "function": "commitActorFrame",
+      "cognitive_complexity": 41
+    }
+  ]
+}

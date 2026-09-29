@@ -38,6 +38,7 @@ public final class JavaBindingTestSuite {
         JavaCoordinationTest.run();
         JavaPreparedReservationsTest.run();
         JavaIncrementalTest.run();
+        JavaComputeTest.run();
         JavaMapfTest.run();
         JavaFormationTest.run();
         JavaMovingFormationTest.run();

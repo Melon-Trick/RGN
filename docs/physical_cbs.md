@@ -39,6 +39,63 @@ des autres propriétaires restent des obstacles. Les objectifs du groupe restent
 occupés jusqu'à la fin de l'horizon commun, y compris pendant les attentes des
 autres agents.
 
+## Catalogues physiques et recalcul
+
+Un catalogue préparé associe à chaque agent plusieurs
+`NavigationPreparedReservation` dans un `NavigationPreparedReservationCatalog`.
+Leurs propriétaire, révision, corps et observation doivent être identiques.
+Sans destination explicite, les positions terminales doivent être identiques.
+Une `NavigationReservationDestination` permet de capturer la région d'arrivée
+réellement acceptée par le contrôleur : chaque position terminale doit alors
+appartenir à cette région. Cela ne change aucun point de prévision ni aucun
+contrôle de support ou de séparation.
+
+`previewCbsReservationCatalog` calcule sans mutation et
+`publishCbsReservationCatalog` publie atomiquement. Passer explicitement les
+limites CBS, comme pour les fonctions autonomes à une seule route. Le résultat
+contient les indices des routes retenues et le travail mesuré : admissions,
+expansions, témoins de conflit, mémoire admise et somme des temps d'arrivée.
+
+Engine produit lui-même les routes avec les profils, domaines, capacités et
+contraintes de chaque agent, puis calcule leurs prévisions physiques complètes :
+
+```cpp
+NavigationReservationRouteCatalogSettings routes;
+routes.routes(4).radius(1).bytes(64 * 1024 * 1024);
+auto started = engine.navigateReservationCatalog(
+    table, observations, destinations, routes, recovery);
+auto rebuilt = engine.replanReservationCatalog(
+    table, observations, routes, recovery);
+```
+
+La stratégie native `spatialExclusion` ajoute des requêtes fines qui évitent
+une petite région et, si disponible, une cellule intérieure du corridor capturé
+d'une feuille continue du chemin initial. L'identité retenue est celle du
+provider, y compris lorsqu'une contrainte physique enveloppe son résultat.
+Elle réutilise le
+routeur, les politiques et les contrôleurs existants. Un candidat impossible
+est ignoré ; un dépassement de quota ou une observation invalide refuse la
+transaction. Les générations sont revérifiées avant la publication et seuls
+les contrôleurs sélectionnés sont installés. Une action déjà engagée qui ne
+permet pas ce remplacement reste un refus explicite.
+
+Cette famille de génération est séparée du CBS : un adaptateur peut fournir
+son propre catalogue préparé, et d'autres générateurs natifs peuvent être
+ajoutés sans copier l'arbre de recherche. La stratégie actuelle n'énumère pas
+toutes les classes de chemins possibles, notamment dans les espaces étroits.
+
+Le CBS minimise la somme des arrivées sur ce catalogue fini et les départs
+autorisés. Les attentes finales d'occupation ne constituent pas un coût de trajet.
+La recherche partage ses oracles, objectifs et quotas entre ses domaines internes.
+Quand les dates permettent des opérations temporelles exactes, elle partitionne
+les choix de chemins puis les différences de départ. Un minorant de coût entre
+paires disjointes accélère la recherche sans changer l'objectif. Des prévisions
+strictement identiques peuvent partager un représentant ; son indice et ses
+contrats hôtes restent ceux du catalogue fourni. Les cas hors des préconditions
+de cette optimisation conservent la recherche générale, sans supprimer de chemin
+ni réinitialiser les budgets. Aucun réglage public supplémentaire n'est nécessaire.
+[Contrats, oracles et replays conservés](../test/benchmarks/reports/physical-cbs-relative-domains-20260929/catalogs/README.md).
+
 ## Utilisation Java et C
 
 Java transporte les paramètres et les prévisions ; aucun algorithme CBS n'y est
@@ -74,6 +131,22 @@ utilisées. Le mode CBS prépare le groupe complet dès l'initialisation, même 
 le nombre de permutations de priorités vaut un. Les agents exécutent les mêmes
 prévisions et les mêmes contrôles de réservation que l'Engine.
 
+## Annulation et délai
+
+`NavigationReservationCbsSettings::control(QueryControl)` propage le contrôle
+aux requêtes fines, aux prévisions, à la recherche CBS et au dernier contrôle
+avant publication. En Java, `.cbs(c -> c.control(execution))` utilise
+`ExecutionControl` et `CancellationToken` natifs ; `timeout(seconds)` borne
+l'appel complet. Le transport C reçoit un `BtsExecutionControl` optionnel dans
+`BtsReservationCbsSettings.execution` (ABI 1.117). L'ancien préfixe de 40 octets
+reste accepté, sans lire ce nouveau pointeur.
+
+Un contrôle annulé ou expiré refuse la publication avec `cancelled` ou
+`timedOut`. Si l'ancien champ mémoire et le nouveau contrôle désignent deux
+ledgers différents, la configuration est refusée ; aucun ledger n'est ignoré.
+Ces contrôles ne donnent pas une garantie de préemption à l'intérieur d'un
+callback hôte : ils sont revérifiés à son retour.
+
 ## Quotas et refus
 
 `maximumNodes` borne les états admis dans l'arbre ; `maximumExpansions` borne le
@@ -82,6 +155,14 @@ stockage de recherche, la validation, les prévisions de sortie et les requêtes
 de publication. Le ledger partagé s'ajoute au quota local. Les dépassements
 retournent `budgetExceeded`, sans horaires partiels ni publication du groupe.
 Un refus budgétaire ne prouve pas l'absence de solution.
+
+Pour le catalogue Engine, le quota de préparation couvre le stockage retenu
+admis des candidats et des prévisions. La recherche reçoit le solde de ce quota
+et son propre plafond CBS. Le ledger partagé peut contraindre les deux phases.
+Les requêtes fines conservent aussi les budgets de l'Engine. Les allocations
+transitoires des résultats du routeur, des contrôleurs et des captures ne sont
+pas toutes imputées au quota de préparation ; les compteurs exposent la mémoire
+admise, pas un pic global de toute la chaîne.
 
 Le quota CBS n'est pas une mesure de la mémoire totale du processus : les entrées
 empruntées, les conversions de transport, les métadonnées de l'allocateur et la
@@ -112,3 +193,11 @@ vérifient aussi la prévision sans mutation, la publication et les quotas.
 Ces cas synthétiques ne remplacent pas les replays du corpus Recast Dungeon et
 Undulating, notamment après édition du monde ; leur extension au CBS physique
 reste nécessaire avant la clôture de ce périmètre.
+
+Les extensions `cbs-catalog` et `cbs-catalog-engine` ajoutent les alternatives
+physiques, les groupes de 2/16/64 agents, les deux sens, les destinations
+explicites et le remplacement des contrôleurs. `cbs-physical-corpus` prépare
+les replays Dungeon/Undulating avec profils distincts, occupant tiers, suppression
+de support, contraintes des déplacements exécutés et CSV natif. Leur dernier
+checkpoint et leurs limites doivent être consultés dans le suivi PLAN-001 ;
+leur présence dans l'arbre ne constitue pas à elle seule une validation.

@@ -24,7 +24,7 @@ std::optional<MovementController> snapshotMotionController(const MovementControl
     if (!source.valid() || !plan || plan->segmentCount() != 1 || plan->departure(0))
         return std::nullopt;
     MovementController controller(source.agent_, source.settings_);
-    if (!controller.setMotionPlan(*plan))
+    if (!controller.setMotionPlan(*plan, source.finalDestination_))
         return std::nullopt;
     controller.follower_ = source.follower_;
     controller.trajectoryCursor_ = source.trajectoryCursor_;
@@ -36,6 +36,12 @@ std::optional<MovementController> snapshotMotionController(const MovementControl
 NavigationMotionSchedule buildMotionSchedule(const MovementController& source,
                                              const MovementState& initial,
                                              const NavigationMotionScheduleSettings& settings) {
+    return buildMotionSchedule(source, initial, settings, {});
+}
+NavigationMotionSchedule buildMotionSchedule(const MovementController& source,
+                                             const MovementState& initial,
+                                             const NavigationMotionScheduleSettings& settings,
+                                             const QueryControl& execution) {
     NavigationMotionSchedule result;
     if (!settings.valid() || !initial.valid() || !source.valid())
         return result;
@@ -43,7 +49,7 @@ NavigationMotionSchedule buildMotionSchedule(const MovementController& source,
     if (!snapshot)
         return result;
     std::vector<NavigationTimedPoint> points;
-    result = motion_detail::rolloutMotion(*snapshot, initial, settings, points);
+    result = motion_detail::rolloutMotion(*snapshot, initial, settings, points, execution);
     if (result.status == PathStatus::success)
         result.points = std::move(points);
     return result;

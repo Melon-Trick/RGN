@@ -32,6 +32,8 @@ enum class NavigationActionStatus {
     timedOut,
     /// Host reported success, but required current physical support was not observed.
     invalidLanding,
+    /// A physical executor stopped before normal completion; the route needs replanning.
+    interrupted,
 };
 
 /// Immutable per-callback view. traversal borrows the execution's stable storage and is valid
@@ -121,6 +123,10 @@ struct NavigationPendingAction {
     Vec3 takeoff{};
     Vec3 landing{};
     std::size_t segmentIndex{};
+    /// Immutable intent captured for live execution or this isolated forecast.
+    /// Captured request to stop. A pure full-body predictor may brake to an admissible rest
+    /// and report interruption; ordinary predictors may continue to the landing.
+    bool braking{};
 };
 
 /// Capacity-aware registry and executor for application-defined transition actions.
@@ -182,7 +188,8 @@ public:
            Vec3 agentPosition,
            float deltaTime,
            NavigationSupportState support = NavigationSupportState::unknown);
-    /// Queues success/failure for an external execution owned by exactly this request.
+    /// Queues success/failure/interruption for an external execution owned by this request.
+    /// This low-level registry does not validate physical rest; NavigationService does.
     /// Consumed once by the next update, using its fresh position and contact; timeout takes
     /// precedence. Callback executions, stale identities and duplicate acknowledgements are
     /// rejected.

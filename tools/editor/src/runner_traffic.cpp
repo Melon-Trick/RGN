@@ -16,6 +16,7 @@
 #include "beyond_the_stars/navigation/foundation/navigation_domain.h"
 #include "beyond_the_stars/planning/coordination/navigation_congestion.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
 #include "bts_editor/document.h"
 
 namespace bts_editor {
@@ -40,10 +41,14 @@ void Runner::reconsiderTraffic(ActorState& state,
         }
         // External callbacks may carry edge-reference semantics. This Studio adapter cannot
         // recompose them for a forecast; Engine supports composition in its retained query path.
-        if (state.reservation || state.actions || definition.query.policies.generic) {
+        if (state.reservation || definition.query.policies.generic) {
             result.decision = NavigationTrafficDecision::unsupported;
             return;
         }
+        if (state.actions && !state.actions->canWait())
+            return;
+        const auto revision = document.revision;
+        const auto routeRevision = state.routeRevision;
         auto captured = traffic_->capture();
         if (!captured)
             return;
@@ -51,6 +56,11 @@ void Runner::reconsiderTraffic(ActorState& state,
         candidateDefinition.query.policies.generic = captured;
         ActorState candidate;
         candidate.position = state.position;
+        candidate.velocity = state.velocity;
+        candidate.acceleration = state.acceleration;
+        candidate.model = state.model;
+        candidate.dynamics = state.dynamics;
+        candidate.physicalSupport = state.physicalSupport;
         candidate.groundProvider = state.groundProvider;
         candidate.targets = {state.targets.at(state.targetIndex)};
         if (!planLeg(candidate, candidateDefinition, document, false, false)) {
@@ -59,20 +69,43 @@ void Runner::reconsiderTraffic(ActorState& state,
                                                                           : candidate.route.status;
             return;
         }
-        if (candidate.actions) {
-            result.decision = NavigationTrafficDecision::unsupported;
-            return;
-        }
-        const auto dynamics = state.drivenForecast(definition);
-        result = compareTrafficRoutes(state.controller,
-                                      candidate.controller,
-                                      state.observedMovement(),
-                                      *captured,
-                                      settings,
-                                      definition.query.execution,
-                                      state.model ? &dynamics : nullptr);
+        const auto timing = NavigationMotionScheduleSettings{}
+                                .step(settings.forecastTimeStep)
+                                .steps(settings.maximumForecastSteps)
+                                .hold(double(settings.forecastTimeStep));
+        std::vector<TrajectoryConstraintStamp> currentStamps, candidateStamps;
+        const auto currentSchedule = state.reservationSchedule(
+            definition, timing, nullptr, &currentStamps, definition.query.execution);
+        const auto candidateSchedule = candidate.reservationSchedule(
+            candidateDefinition, timing, nullptr, &candidateStamps, definition.query.execution);
+        const auto goal = state.targets.at(state.targetIndex);
+        result = compareTrafficForecasts(
+            {currentSchedule, currentStamps, definition.profile.maximumSpeed, goal},
+            {candidateSchedule, candidateStamps, definition.profile.maximumSpeed, goal},
+            *captured,
+            settings,
+            definition.query.execution);
         if (result.decision != NavigationTrafficDecision::replaced)
             return;
+        if (!current(document) || document.revision != revision
+            || state.routeRevision != routeRevision
+            || definition.query.execution.cancellationRequested()
+            || std::chrono::steady_clock::now() >= definition.query.execution.deadline) {
+            result.decision = NavigationTrafficDecision::failed;
+            result.status =
+                definition.query.execution.cancellationRequested() ? PathStatus::cancelled
+                : std::chrono::steady_clock::now() >= definition.query.execution.deadline
+                    ? PathStatus::timedOut
+                    : PathStatus::staleVolume;
+            return;
+        }
+        if (state.actions)
+            state.previousActions += state.actions->completedActions();
+        state.actions = std::move(candidate.actions);
+        state.actionPosition.reset();
+        state.actionState.reset();
+        state.actionSupport.reset();
+        state.landed = false;
         state.controller = std::move(candidate.controller);
         state.route = std::move(candidate.route);
         state.effectiveQuery = std::move(candidate.effectiveQuery);

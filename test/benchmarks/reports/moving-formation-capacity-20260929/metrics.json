@@ -1,0 +1,251 @@
+{
+  "moving_formation_corpus_tests": {
+    "ground-curved-edited-out": {
+      "time": 32.033335004,
+      "speed": 1.04785931844,
+      "acceleration": 1.98616900189,
+      "jerk": 16.6640609781,
+      "members": 2,
+      "separation_minimum": 1.27279100547,
+      "separation_maximum": 1.80000019073,
+      "body_width_minimum": 0.300000011921,
+      "body_width_maximum": 2.09999918938
+    },
+    "ground-curved-edited-return": {
+      "time": 18.0833342765,
+      "speed": 1.26932922293,
+      "acceleration": 7.18867916475,
+      "jerk": 57.7643134736,
+      "members": 2,
+      "separation_minimum": 1.27279145651,
+      "separation_maximum": 1.80000019073,
+      "body_width_minimum": 0.300000011921,
+      "body_width_maximum": 2.09999918938
+    },
+    "ground-edited-out": {
+      "time": 31.9500016663,
+      "speed": 1.08014154422,
+      "acceleration": 1.98097169399,
+      "jerk": 16.0674686432,
+      "members": 2,
+      "separation_minimum": 1.27279082391,
+      "separation_maximum": 1.80000007153,
+      "body_width_minimum": 0.300000011921,
+      "body_width_maximum": 2.09999918938
+    },
+    "ground-edited-return": {
+      "time": 25.3000013195,
+      "speed": 1.38046785098,
+      "acceleration": 7.18867916475,
+      "jerk": 57.7643134736,
+      "members": 2,
+      "separation_minimum": 1.27279221462,
+      "separation_maximum": 1.79999995232,
+      "body_width_minimum": 0.300000011921,
+      "body_width_maximum": 2.09999918938
+    },
+    "ground-original-out": {
+      "time": 8.88333379664,
+      "speed": 1.35766437817,
+      "acceleration": 7.23785270102,
+      "jerk": 58.15297781,
+      "members": 2,
+      "separation_minimum": 1.79999923706,
+      "separation_maximum": 1.79999923706,
+      "body_width_minimum": 2.09999918938,
+      "body_width_maximum": 2.09999918938
+    },
+    "ground-original-return": {
+      "time": 8.88333379664,
+      "speed": 1.35766437817,
+      "acceleration": 7.23615129884,
+      "jerk": 58.0539346818,
+      "members": 2,
+      "separation_minimum": 1.79999923706,
+      "separation_maximum": 1.79999923706,
+      "body_width_minimum": 2.09999918938,
+      "body_width_maximum": 2.09999918938
+    },
+    "volume-curved-edited-out": {
+      "time": 32.033335004,
+      "speed": 1.43589833287,
+      "acceleration": 1.98616900189,
+      "jerk": 52.2210548126,
+      "members": 2,
+      "separation_minimum": 1.27279145604,
+      "separation_maximum": 1.80000007153,
+      "body_width_minimum": 0.300000011921,
+      "body_width_maximum": 2.09999918938
+    },
+    "volume-curved-edited-return": {
+      "time": 36.5166685712,
+      "speed": 1.26932922293,
+      "acceleration": 7.18867916475,
+      "jerk": 57.7643134736,
+      "members": 2,
+      "separation_minimum": 1.27279145604,
+      "separation_maximum": 1.80000007153,
+      "body_width_minimum": 0.300000011921,
+      "body_width_maximum": 2.09999918938
+    },
+    "volume-edited-out": {
+      "time": 31.9500016663,
+      "speed": 1.44756825619,
+      "acceleration": 1.98097169399,
+      "jerk": 16.0674686432,
+      "members": 2,
+      "separation_minimum": 1.27279082391,
+      "separation_maximum": 1.80000007153,
+      "body_width_minimum": 0.300000011921,
+      "body_width_maximum": 2.09999918938
+    },
+    "volume-edited-return": {
+      "time": 49.0833358932,
+      "speed": 1.1300597648,
+      "acceleration": 1.28833681304,
+      "jerk": 10.5056724548,
+      "members": 2,
+      "separation_minimum": 1.27279255489,
+      "separation_maximum": 1.80000007153,
+      "body_width_minimum": 0.300000011921,
+      "body_width_maximum": 2.09999918938
+    },
+    "volume-original-out": {
+      "time": 8.88333379664,
+      "speed": 1.35766437817,
+      "acceleration": 7.23785270102,
+      "jerk": 58.15297781,
+      "members": 2,
+      "separation_minimum": 1.79999923706,
+      "separation_maximum": 1.79999923706,
+      "body_width_minimum": 2.09999918938,
+      "body_width_maximum": 2.09999918938
+    },
+    "volume-original-return": {
+      "time": 8.88333379664,
+      "speed": 1.35766437817,
+      "acceleration": 7.23615129884,
+      "jerk": 58.0539346818,
+      "members": 2,
+      "separation_minimum": 1.79999923706,
+      "separation_maximum": 1.79999923706,
+      "body_width_minimum": 2.09999918938,
+      "body_width_maximum": 2.09999918938
+    }
+  },
+  "moving_formation_groups_tests": {
+    "16-ground-edited-out": {
+      "time": 10.3333338723,
+      "speed": 1.3500880003,
+      "acceleration": 7.19947957993,
+      "jerk": 58.0901985168,
+      "members": 16,
+      "separation_minimum": 0.499999761581,
+      "separation_maximum": 0.5,
+      "body_width_minimum": 0.800000011921,
+      "body_width_maximum": 0.800000011921
+    },
+    "16-ground-edited-return": {
+      "time": 10.3333338723,
+      "speed": 1.3500880003,
+      "acceleration": 7.19947957993,
+      "jerk": 57.8842086792,
+      "members": 16,
+      "separation_minimum": 0.499999761581,
+      "separation_maximum": 0.5,
+      "body_width_minimum": 0.800000011921,
+      "body_width_maximum": 0.800000011921
+    },
+    "16-volume-edited-out": {
+      "time": 10.3333338723,
+      "speed": 1.3500880003,
+      "acceleration": 7.19947957993,
+      "jerk": 58.0901985168,
+      "members": 16,
+      "separation_minimum": 0.749999284744,
+      "separation_maximum": 0.75,
+      "body_width_minimum": 1.04999995232,
+      "body_width_maximum": 1.04999995232
+    },
+    "16-volume-edited-return": {
+      "time": 10.3333338723,
+      "speed": 1.3500880003,
+      "acceleration": 7.19947957993,
+      "jerk": 57.8842086792,
+      "members": 16,
+      "separation_minimum": 0.749999523163,
+      "separation_maximum": 0.75,
+      "body_width_minimum": 1.04999995232,
+      "body_width_maximum": 1.04999995232
+    },
+    "8-ground-edited-out": {
+      "time": 10.3333338723,
+      "speed": 1.3500880003,
+      "acceleration": 7.19947957993,
+      "jerk": 57.7812080383,
+      "members": 8,
+      "separation_minimum": 0.499999880791,
+      "separation_maximum": 0.5,
+      "body_width_minimum": 0.800000011921,
+      "body_width_maximum": 0.800000011921
+    },
+    "8-ground-edited-return": {
+      "time": 10.3333338723,
+      "speed": 1.3500880003,
+      "acceleration": 7.19947957993,
+      "jerk": 57.7812728882,
+      "members": 8,
+      "separation_minimum": 0.499999761581,
+      "separation_maximum": 0.5,
+      "body_width_minimum": 0.800000011921,
+      "body_width_maximum": 0.800000011921
+    },
+    "8-volume-edited-out": {
+      "time": 10.3333338723,
+      "speed": 1.3500880003,
+      "acceleration": 7.19947957993,
+      "jerk": 58.0901985168,
+      "members": 8,
+      "separation_minimum": 0.749999761581,
+      "separation_maximum": 0.75,
+      "body_width_minimum": 1.04999995232,
+      "body_width_maximum": 1.04999995232
+    },
+    "8-volume-edited-return": {
+      "time": 10.3333338723,
+      "speed": 1.3500880003,
+      "acceleration": 7.19947957993,
+      "jerk": 57.7812728882,
+      "members": 8,
+      "separation_minimum": 0.749999523163,
+      "separation_maximum": 0.75,
+      "body_width_minimum": 1.04999995232,
+      "body_width_maximum": 1.04999995232
+    }
+  },
+  "moving_formation_third_tests": {
+    "ground-third": {
+      "time": 12.8833340053,
+      "speed": 1.35766437817,
+      "acceleration": 7.23785270102,
+      "jerk": 58.9142379761,
+      "members": 3
+    },
+    "volume-third": {
+      "time": 12.8833340053,
+      "speed": 1.35766437817,
+      "acceleration": 7.23785270102,
+      "jerk": 58.9142379761,
+      "members": 3
+    }
+  },
+  "archive": {
+    "entries": 58,
+    "sha256": "7e1d7a54d2033fd17b14a9a0d2ec5052b767d2e53e058a313fba0b4503cabad8",
+    "reproduced_pngs": [
+      "groups16.png",
+      "volume-curved.png"
+    ],
+    "png_comparison": "bitwise SHA-256 equality"
+  }
+}

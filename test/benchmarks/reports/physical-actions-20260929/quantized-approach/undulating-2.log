@@ -1,0 +1,6 @@
+external fixed reference count=2 status=0
+external catalog count=2 status=4 queries=6 prepared=5 admissions=0 expansions=0 conflicts=0 preparation_bytes=362900 search_bytes=0 predicted_cost=0
+FORECAST agent=0 option=0 status=4 steps=1 remaining=131072 goal 5025.10645 5020.75928 0.392502904
+EXHAUST p 5005.40918 5037.65527 -3.45477843 v -0.0072723492 -0.0072723492 -3.55095176e-06 a 0 0 0 target 5005.40576 5037.65186 -3.4547801 remaining 48.5900726 end 0 valid 1
+FORECAST agent=1 option=1 status=4 steps=16384 remaining=127553 goal 5029.94482 5007.22314 -0.354851812
+external native fine catalog selected every profile

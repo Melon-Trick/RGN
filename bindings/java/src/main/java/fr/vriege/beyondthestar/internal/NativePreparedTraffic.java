@@ -104,7 +104,7 @@ public final class NativePreparedTraffic {
         });
     }
 
-    private static MemorySegment stamps(Arena arena, List<TrajectoryConstraintStamp> stamps) {
+    static MemorySegment stamps(Arena arena, List<TrajectoryConstraintStamp> stamps) {
         var result =
                 arena.allocate(Math.multiplyExact((long) stamps.size(), NativeAbi.Size.TRAJECTORY_CONSTRAINT_STAMP), 8);
         for (int i = 0; i < stamps.size(); ++i) {

@@ -5,6 +5,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_formation.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
@@ -17,9 +18,14 @@
 #include <exception>
 #include <iostream>
 #include <memory>
+#include <new>
 #include <stdexcept>
 #include <utility>
 #include <vector>
+
+#include "beyond_the_stars/motion/trajectory/navigation_trajectory.h"
+#include "beyond_the_stars/motion/trajectory/smoothing_mode.h"
+#include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
 
 using namespace beyond_the_stars;
 namespace {
@@ -231,6 +237,62 @@ void collinearGuideRemainsContinuous() {
             require(distance(points[point - 1].position, points[point].position) > .01F,
                     "intermediate guide points do not cause artificial stopping");
 }
+void curvedGuideKeepsRigidDistances() {
+    const auto terrain = std::make_shared<Passage>();
+    terrain->open = true;
+    auto agents = members(terrain);
+    auto config = settings();
+    config.behavior(NavigationMovingFormationMode::rigid)
+        .execution(NavigationMovingFormationExecution::continuous);
+    std::array<NavigationTransform, 3> guide{};
+    guide[1].translation = {5, 2, 0};
+    guide[1].forward = Vec3{1, 1, 0}.normalized();
+    guide[2].translation = {10, 0, 0};
+    guide[2].forward = {0, 1, 0};
+    NavigationReservations reservations;
+    require(reservations.advance(9, 0) == ReservationStatus::success,
+            "live group reservation clock");
+    const auto result = reserveMovingFormation(reservations, 9, agents, guide, config);
+    verifyMotion(result, agents, config.schedule.timeStep);
+    require(result.legs == 1, "curved guide and rotating rigid frame remain one common forecast");
+    const auto& points = result.tracks.front().points;
+    for (std::size_t point = 0; point + 2 < points.size(); ++point) {
+        if (point == points.size() / 2) {
+            const auto original = agents.back().observed;
+            agents.back().observed.position.y += .1F;
+            const auto refused = stepMovingFormation(result, agents, point, &reservations, 9);
+            require(
+                refused.status == PathStatus::noPath && refused.next.empty()
+                    && refused.commands.empty(),
+                "one divergent member refuses the complete group before any state is published");
+            agents.back().observed = original;
+        }
+        const auto tick = stepMovingFormation(result, agents, point, &reservations, 9);
+        require(tick.status == PathStatus::success && tick.nextPoint == point + 1
+                    && tick.next.size() == agents.size(),
+                "common live tick admits the complete group");
+        for (std::size_t member = 0; member < agents.size(); ++member) {
+            require(tick.next[member].position == result.tracks[member].points[point + 1].position,
+                    "live group execution exactly reproduces the physically certified forecast");
+            agents[member].observed = tick.next[member];
+        }
+    }
+    ++terrain->revision;
+    const auto stale = stepMovingFormation(result, agents, points.size() - 2, &reservations, 9);
+    require(stale.status == PathStatus::staleVolume && stale.next.empty(),
+            "a changed world invalidates the complete live group");
+    for (std::size_t point = 1; point + 1 < points.size(); ++point) {
+        const auto a = points[point].position;
+        const auto b = result.tracks[1].points[point].position;
+        require(std::abs(distance(a, b) - 2.4F) < 1.e-4F,
+                "rotation preserves full inter-member distance at every physical sample");
+        const auto centre = (a + b) * .5F;
+        if (centre.x > 3 && centre.x < 7)
+            require(distance(points[point - 1].position, a) / config.schedule.timeStep > .03F,
+                    "a free curved guide does not introduce a stop at its interior frame");
+    }
+}
+
 void sharedMemoryAndCancellation() {
     const auto terrain = std::make_shared<Passage>();
     terrain->open = true;
@@ -271,6 +333,32 @@ void sharedMemoryAndCancellation() {
                 && control.memoryBudget->used() == 0,
             "cancelled work publishes no payload and retains no admitted memory");
 }
+void fittedGeometrySharesBudget() {
+    Passage support;
+    support.open = true;
+    Path path;
+    path.points = {{{0, 0, 0}}, {{1, 0, 0}}, {{2, 0, 0}}};
+    NavigationTrajectorySettings fitting;
+    fitting.maximumSamples = 1000000;
+    SmoothingSettings smoothing;
+    smoothing.mode = SmoothingMode::cubicHermite;
+    auto budget = std::make_shared<RetainedMemoryBudget>(8192);
+    {
+        auto curve = NavigationTrajectory::build(path, support, fitting, smoothing, budget);
+        require(bool(curve) && budget->used() > 0 && budget->used() < budget->maximum(),
+                "small curve admits actual samples despite large maximumSamples");
+    }
+    require(budget->used() == 0, "curve source, samples and implementation release ledger");
+    budget = std::make_shared<RetainedMemoryBudget>(1);
+    bool refused = false;
+    try {
+        static_cast<void>(NavigationTrajectory::build(path, support, fitting, smoothing, budget));
+    } catch (const std::bad_alloc&) {
+        refused = true;
+    }
+    require(refused && budget->used() == 0, "curve admission precedes retained allocation");
+}
+
 } // namespace
 
 int main() {
@@ -279,6 +367,8 @@ int main() {
         refusalsAreAtomic();
         collinearGuideRemainsContinuous();
         sharedMemoryAndCancellation();
+        fittedGeometrySharesBudget();
+        curvedGuideKeepsRigidDistances();
         std::cout << "Moving formation physical contracts passed\n";
         return EXIT_SUCCESS;
     } catch (const std::exception& error) {

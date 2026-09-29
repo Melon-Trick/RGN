@@ -1,0 +1,176 @@
+#pragma once
+#include <beyond_the_stars/motion/control/reservation_cbs_search.h>
+#include <beyond_the_stars/motion/control/reservation_delay_bands.h>
+#include <beyond_the_stars/motion/control/reservation_forecast_identity.h>
+#include <beyond_the_stars/motion/control/reservation_pair_cost_bounds.h>
+
+#include <bit>
+#include <compare>
+#include <cstdint>
+
+namespace beyond_the_stars::coordination_detail {
+// Route partitions are disjoint. Difference constraints are introduced only after both
+// participating route identities are fixed, so their physical trajectories never change.
+class ReservationCbsRelativeDomain {
+public:
+    struct State {
+        explicit State(std::pmr::memory_resource* memory) : routes(memory), bounds(memory) {}
+        std::pmr::vector<std::uint64_t> routes;
+        std::pmr::vector<ReservationDelayBands::Bound> bounds;
+        auto operator<=>(const State&) const = default;
+    };
+    using Node = CbsSearchNode<State>;
+    ReservationCbsRelativeDomain(motion_detail::ReservationCandidateView agents,
+                                 std::size_t maximum,
+                                 std::pmr::memory_resource* memory)
+        : agents_(agents), bands_(agents.size(), maximum, memory), pairCosts_(maximum, memory) {}
+    template <class Context>
+    std::optional<double> lowerBound(Context& context, const Node& node) {
+        std::pmr::vector<bool> used(context.count, false, context.memory);
+        double bound = node.cost;
+        for (std::size_t a = 0; a < context.count; ++a) {
+            if (used[a])
+                continue;
+            for (std::size_t b = a + 1; b < context.count; ++b) {
+                context.expand();
+                if (used[b] || !context.conflict(a, node.options[a], b, node.options[b]))
+                    continue;
+                std::optional<double> pair;
+                for (auto first = node.constraints.routes[a]; first; first &= first - 1)
+                    for (auto second = node.constraints.routes[b]; second; second &= second - 1) {
+                        const auto value =
+                            pairCosts_.estimate(context,
+                                                a,
+                                                b,
+                                                static_cast<std::size_t>(std::countr_zero(first)),
+                                                static_cast<std::size_t>(std::countr_zero(second)));
+                        if (value && (!pair || *value < *pair))
+                            pair = value;
+                    }
+                if (!pair)
+                    return std::nullopt;
+                const double current =
+                    context.cost(a, node.options[a]) + context.cost(b, node.options[b]);
+                if (*pair > current) {
+                    bound += *pair - current;
+                    if (!std::isfinite(bound))
+                        throw query_detail::QueryFailure(PathStatus::budgetExceeded);
+                    used[a] = true;
+                    used[b] = true;
+                    break;
+                }
+            }
+        }
+        return bound;
+    }
+    template <class Context>
+    void initialize(Context& context, Node& node) const {
+        bands_.initialize(node.constraints.bounds);
+        for (std::size_t a = 0; a < context.count; ++a) {
+            const auto count = agents_.routes(a).size();
+            std::uint64_t mask{};
+            const auto routes = agents_.routes(a);
+            for (std::size_t route = 0; route < count; ++route) {
+                bool duplicate = false;
+                for (std::size_t previous = 0; previous < route && !duplicate; ++previous) {
+                    duplicate = identicalReservationForecast(
+                        routes[route], routes[previous], context.expand);
+                }
+                if (!duplicate)
+                    mask |= std::uint64_t{1} << route;
+            }
+            node.constraints.routes.push_back(mask);
+        }
+    }
+    template <class Context>
+    CbsBranches<Node> split(Context& context, const Node& node, std::size_t a, std::size_t b) {
+        if (!std::has_single_bit(node.constraints.routes[a]))
+            return partition(context, node, a);
+        if (!std::has_single_bit(node.constraints.routes[b]))
+            return partition(context, node, b);
+        using Bound = ReservationDelayBands::Bound;
+        CbsBranches<Node> result;
+        const auto conflict = [&](std::size_t first, std::size_t second, Bound relative) {
+            return context.conflict(
+                first,
+                {node.options[first].route, static_cast<std::size_t>(std::max<Bound>(0, relative))},
+                second,
+                {node.options[second].route,
+                 static_cast<std::size_t>(std::max<Bound>(0, -relative))});
+        };
+        const auto band = bands_.certify(a,
+                                         b,
+                                         static_cast<Bound>(node.options[a].tick)
+                                             - static_cast<Bound>(node.options[b].tick),
+                                         conflict,
+                                         context.expand,
+                                         node.options[a].route,
+                                         node.options[b].route);
+        if (!band) {
+            result.status = CbsBranchStatus::restartGeneral;
+            return result;
+        }
+        for (bool lower : {false, true}) {
+            auto child = context.clone(node);
+            bands_.constrain(child->constraints.bounds, *band, lower);
+            const auto tick = [&](std::size_t agent) { return child->options[agent].tick; };
+            const auto raise = [&](std::size_t agent, std::size_t minimum) {
+                const auto option =
+                    context.earliest(agent,
+                                     std::nullopt,
+                                     std::span<const CbsFixedOccupancy>{},
+                                     CbsOption{child->options[agent].route, minimum},
+                                     child->options[agent].route);
+                if (!option)
+                    return false;
+                child->options[agent] = *option;
+                return true;
+            };
+            if (bands_.propagate(child->constraints.bounds, tick, raise, context.expand)) {
+                context.assignCost(*child);
+                result.add(std::move(child));
+            }
+        }
+        return result;
+    }
+
+private:
+    template <class Context>
+    CbsBranches<Node> partition(Context& context, const Node& node, std::size_t agent) const {
+        CbsBranches<Node> result;
+        const auto chosen = std::uint64_t{1} << node.options[agent].route;
+        // Fixing the already minimal route preserves the parent's lower bound exactly.
+        auto fixed = context.clone(node);
+        fixed->constraints.routes[agent] = chosen;
+        context.assignCost(*fixed);
+        result.add(std::move(fixed));
+        auto alternative = context.clone(node);
+        auto& mask = alternative->constraints.routes[agent];
+        mask &= ~chosen;
+        std::optional<CbsOption> best;
+        double bestCost{};
+        for (auto remaining = mask; remaining; remaining &= remaining - 1) {
+            context.expand();
+            const auto route = static_cast<std::size_t>(std::countr_zero(remaining));
+            const auto option = context.earliest(
+                agent, std::nullopt, std::span<const CbsFixedOccupancy>{}, std::nullopt, route);
+            if (!option)
+                continue;
+            const double cost = context.cost(agent, *option);
+            if (!best || cost < bestCost || (cost == bestCost && *option < *best)) {
+                best = option;
+                bestCost = cost;
+            }
+        }
+        if (best) {
+            alternative->options[agent] = *best;
+            context.assignCost(*alternative);
+            result.add(std::move(alternative));
+        }
+        return result;
+    }
+    motion_detail::ReservationCandidateView agents_;
+    ReservationDelayBands bands_;
+    ReservationPairCostBounds pairCosts_;
+};
+} // namespace beyond_the_stars::coordination_detail

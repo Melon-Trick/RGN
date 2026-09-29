@@ -67,6 +67,76 @@ int main(void) {
     bts_test_accumulate(&ok,
                         bts_navigation_reservations_info(table, &empty) == BTS_NAVIGATION_SUCCESS
                             && empty.agents == 0 && empty.points == 0);
+    BtsCancellationToken* token = NULL;
+    BtsExecutionControl execution = BTS_EXECUTION_CONTROL_INIT;
+    bts_test_accumulate(&ok, bts_navigation_cancellation_create(&token) == BTS_NAVIGATION_SUCCESS);
+    bts_test_accumulate(&ok, bts_navigation_cancellation_cancel(token) == BTS_NAVIGATION_SUCCESS);
+    execution.cancellation = token;
+    cbs.execution = &execution;
+    bts_test_accumulate(&ok,
+                        bts_reservations_preview_cbs(table, agents, 2, &config, &output)
+                                == BTS_NAVIGATION_SUCCESS
+                            && info.path_status == BTS_PATH_CANCELLED && info.point_count == 0);
+    cbs.struct_size = 40; /* Published ABI1.116 prefix must ignore the appended control. */
+    bts_test_accumulate(&ok,
+                        bts_reservations_preview_cbs(table, agents, 2, &config, &output)
+                                == BTS_NAVIGATION_SUCCESS
+                            && info.path_status == BTS_PATH_SUCCESS);
+    cbs.struct_size = 44; /* A partial pointer tail is never dereferenced. */
+    bts_test_accumulate(&ok,
+                        bts_reservations_preview_cbs(table, agents, 2, &config, &output)
+                            == BTS_NAVIGATION_INVALID_ARGUMENT);
+    cbs.struct_size = sizeof(cbs);
+    execution.cancellation = NULL;
+    execution.maximum_seconds = 1e-300;
+    bts_test_accumulate(&ok,
+                        bts_reservations_publish_prepared(table, agents, 2, &config, &output)
+                                == BTS_NAVIGATION_SUCCESS
+                            && info.path_status == BTS_PATH_TIMED_OUT && info.point_count == 0);
+    bts_test_accumulate(&ok,
+                        bts_navigation_reservations_info(table, &empty) == BTS_NAVIGATION_SUCCESS
+                            && empty.agents == 0 && empty.points == 0);
+    cbs.execution = NULL;
+    bts_navigation_cancellation_destroy(token);
+    BtsTimedPoint detourPoints[5] = {{{-2, 0, 0}, 0, 0},
+                                     {{-2, 3, 0}, 0, 1},
+                                     {{2, 3, 0}, 0, 5},
+                                     {{2, 0, 0}, 0, 6},
+                                     {{2, 0, 0}, 0, 7}};
+    BtsReservationRecoverySchedule detour = {0, 5, 24, BTS_MOVEMENT_STATE_INIT};
+    detour.terminal.position = (BtsVec3){2, 0, 0};
+    BtsPreparedReservation alternatives[2] = {agents[0], agents[0]};
+    alternatives[0].can_wait = alternatives[1].can_wait = 0;
+    alternatives[1].schedule = &detour;
+    alternatives[1].points = detourPoints;
+    alternatives[1].point_count = 5;
+    BtsPreparedReservation other = agents[1];
+    other.can_wait = 0;
+    BtsPreparedReservationCatalog catalogs[2] = {{alternatives, 2, NULL}, {&other, 1, NULL}};
+    uint64_t selected[2] = {UINT64_MAX, UINT64_MAX};
+    BtsReservationCatalogBuffer catalog = BTS_RESERVATION_CATALOG_BUFFER_INIT;
+    catalog.recovery = &output;
+    catalog.selected_routes = selected;
+    catalog.selected_capacity = 2;
+    bts_test_accumulate(&ok,
+                        bts_reservations_preview_catalog(table, catalogs, 2, &config, &catalog)
+                                == BTS_NAVIGATION_SUCCESS
+                            && info.path_status == BTS_PATH_SUCCESS && catalog.selected_count == 2
+                            && selected[0] == 1 && selected[1] == 0
+                            && catalog.total_arrival_seconds == 10 && catalog.expansions > 0
+                            && catalog.conflict_witnesses > 0);
+    bts_test_accumulate(&ok,
+                        bts_navigation_reservations_info(table, &empty) == BTS_NAVIGATION_SUCCESS
+                            && empty.agents == 0);
+    catalog.selected_capacity = 1;
+    bts_test_accumulate(&ok,
+                        bts_reservations_publish_catalog(table, catalogs, 2, &config, &catalog)
+                            == BTS_NAVIGATION_BUDGET_EXCEEDED);
+    catalog.selected_capacity = 2;
+    bts_test_accumulate(&ok,
+                        bts_reservations_publish_catalog(table, catalogs, 2, &config, &catalog)
+                                == BTS_NAVIGATION_SUCCESS
+                            && info.path_status == BTS_PATH_SUCCESS && selected[0] == 1);
     cbs.maximum_bytes = 1;
     bts_test_accumulate(&ok,
                         bts_reservations_publish_prepared(table, agents, 2, &config, &output)

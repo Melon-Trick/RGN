@@ -1,0 +1,10 @@
+physical interruption before landing and recovery passed reverse=0 failed=0 catalog=0
+physical interruption before landing and recovery passed reverse=0 failed=1 catalog=0
+fresh observation preserved reverse=0 failed=0
+queued interruption cancelled reverse=0
+physical interruption before landing and recovery passed reverse=0 failed=0 catalog=1
+physical interruption before landing and recovery passed reverse=1 failed=0 catalog=0
+physical interruption before landing and recovery passed reverse=1 failed=1 catalog=0
+fresh observation preserved reverse=1 failed=0
+queued interruption cancelled reverse=1
+physical interruption before landing and recovery passed reverse=1 failed=0 catalog=1

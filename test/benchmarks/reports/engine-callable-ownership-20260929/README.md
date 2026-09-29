@@ -21,4 +21,8 @@ also avoid host callbacks; it does not infer that semantic property from a type 
 The proof compiled the old scheduler with its matching retained header and the new
 one with the current header, using native-dev flags and LLVM-MinGW ARM64. Other
 dependencies came from the coherent shared archive. `clang-tidy` passed the modified
-production unit. Shared development.py validation remains the coordinator's next step.
+production unit and test. The coherent development.py checkpoint passed all ten runtime
+tests (eight reentrance cases, historical scheduler memory and region consumption) in
+`build/plan-team/avoidance-smoke/20260929-110507-7a88e059`. This fix was committed as
+`f44c5797`. Two independent patrol integration failures in that broader smoke run are
+not included in the ten passing runtime contracts.

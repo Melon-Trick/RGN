@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="30"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="asus-dyb-02"
+	time="47"
+	timestamp="2026-09-29T11:04:36"
+	>
+	<testcase name="beyond-the-stars.java-parity-guard" classname="beyond-the-stars.java-parity-guard" time="4.90023" status="run">
+		<properties>
+			<property name="cmake_labels" value="bindings;regression"/>
+		</properties>
+		<system-out>...
+----------------------------------------------------------------------
+Ran 3 tests in 4.692s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.java-api-parity" classname="beyond-the-stars.java-api-parity" time="0.279118" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;bindings"/>
+		</properties>
+		<system-out>Java parity: 542 C entries, 50 configurations; passed
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.configuration-contract" classname="beyond-the-stars.configuration-contract" time="0.101106" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;configuration"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.numeric-default-baseline" classname="beyond-the-stars.numeric-default-baseline" time="0.127006" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;configuration"/>
+		</properties>
+		<system-out>Numeric default baseline unchanged (89 candidates)
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.provider-incremental" classname="beyond-the-stars.provider-incremental" time="0.350081" status="run">
+		<properties/>
+		<system-out>replacement actual=0:15 expected=0:15 old=5 reused=72
+strategy=0 flow=0 reverse=0 nodes=640
+strategy=0 flow=0 reverse=1 nodes=640
+strategy=0 flow=1 reverse=0 nodes=640
+strategy=0 flow=1 reverse=1 nodes=640
+strategy=1 flow=0 reverse=0 nodes=640
+strategy=1 flow=0 reverse=1 nodes=640
+strategy=1 flow=1 reverse=0 nodes=640
+strategy=1 flow=1 reverse=1 nodes=640
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.engine-moving-formation" classname="beyond-the-stars.engine-moving-formation" time="0.0680828" status="run">
+		<properties/>
+		<system-out>Engine moving formation replay passed
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.cbs-catalog-engine" classname="beyond-the-stars.cbs-catalog-engine" time="0.123111" status="run">
+		<properties/>
+		<system-out>engine catalog reverse=0 queries=8 prepared=8 cost=11.4688
+engine catalog reverse=1 queries=8 prepared=8 cost=11.4688
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.volume-capture" classname="beyond-the-stars.volume-capture" time="0.08278" status="run">
+		<properties/>
+		<system-out>side=8,edited=0,nodes=512,portals=2688,clearance_queries=512,capture_ms=0.3415,retained_bytes=245760
+side=8,edited=1,nodes=400,portals=1932,clearance_queries=400,capture_ms=0.2092,retained_bytes=131072
+side=24,edited=0,nodes=13824,portals=79488,clearance_queries=13824,capture_ms=9.84,retained_bytes=7864320
+side=24,edited=1,nodes=12720,portals=71852,clearance_queries=12720,capture_ms=9.6492,retained_bytes=7864320
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.velocity-envelope" classname="beyond-the-stars.velocity-envelope" time="0.0317869" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.physical-avoidance" classname="beyond-the-stars.physical-avoidance" time="0.0615865" status="run">
+		<properties/>
+		<system-out>crossing separation=2.64181
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.volume-capture-large" classname="beyond-the-stars.volume-capture-large" time="0.540712" status="run">
+		<properties>
+			<property name="cmake_labels" value="regression;scale;volume"/>
+		</properties>
+		<system-out>side=64,edited=0,nodes=262144,portals=1548288,clearance_queries=262144,capture_ms=154.509,retained_bytes=125829120
+side=64,edited=1,nodes=254080,portals=1492092,clearance_queries=254080,capture_ms=150.102,retained_bytes=125829120
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.moving-formation-api" classname="beyond-the-stars.moving-formation-api" time="0.0312339" status="run">
+		<properties/>
+		<system-out>Moving formation ABI contracts passed
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.driven-motion" classname="beyond-the-stars.driven-motion" time="0.307161" status="run">
+		<properties/>
+		<system-out>flight=0 reverse=0 status=0 steps=298 model_calls=160256
+flight=0 reverse=1 status=0 steps=298 model_calls=160256
+flight=1 reverse=0 status=0 steps=298 model_calls=158172
+flight=1 reverse=1 status=0 steps=298 model_calls=158182
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.engine-driven-interruption" classname="beyond-the-stars.engine-driven-interruption" time="0.292574" status="run">
+		<properties/>
+		<system-out>physical interruption before landing and recovery passed reverse=0 failed=0 catalog=0
+physical interruption before landing and recovery passed reverse=0 failed=1 catalog=0
+fresh observation preserved reverse=0 failed=0
+queued interruption cancelled reverse=0
+physical interruption before landing and recovery passed reverse=0 failed=0 catalog=1
+physical interruption before landing and recovery passed reverse=1 failed=0 catalog=0
+physical interruption before landing and recovery passed reverse=1 failed=1 catalog=0
+fresh observation preserved reverse=1 failed=0
+queued interruption cancelled reverse=1
+physical interruption before landing and recovery passed reverse=1 failed=0 catalog=1
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.engine-composite-traffic" classname="beyond-the-stars.engine-composite-traffic" time="2.71646" status="run">
+		<properties/>
+		<system-out>reverse=0 mode=0 decision=2 status=0 costs=81.8125,14.5625 steps=924
+reverse=0 mode=1 decision=4 status=4 costs=0,0 steps=1
+reverse=0 mode=2 decision=4 status=3 costs=81.8125,0 steps=652
+reverse=0 mode=3 decision=1 status=0 costs=81.8125,14.5625 steps=924
+reverse=0 mode=4 decision=4 status=6 costs=81.8125,0 steps=652
+reverse=1 mode=0 decision=2 status=0 costs=81.8125,14.5625 steps=924
+reverse=1 mode=1 decision=4 status=4 costs=0,0 steps=1
+reverse=1 mode=2 decision=4 status=3 costs=81.8125,0 steps=652
+reverse=1 mode=3 decision=1 status=0 costs=81.8125,14.5625 steps=924
+reverse=1 mode=4 decision=4 status=6 costs=81.8125,0 steps=652
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.driven-motion-api" classname="beyond-the-stars.driven-motion-api" time="0.114453" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.movement-controller" classname="beyond-the-stars.movement-controller" time="0.14229" status="run">
+		<properties/>
+		<system-out>precise_arrival_slow_s=0.333333
+shared_motion_source_bytes=800000
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.c-api-motion-policy" classname="beyond-the-stars.c-api-motion-policy" time="0.0233223" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.java-abi-layout" classname="beyond-the-stars.java-abi-layout" time="0.0288877" status="run">
+		<properties/>
+		<system-out>pointer.size=8
+BtsNativeApi.engine_agent_create_configured=3584
+BtsNavigationObservationSettings.size=24
+BtsNavigationObservationSettings.struct_size=0
+BtsNavigationObservationSettings.struct_version=4
+BtsNavigationObservationSettings.no_locomotion=8
+BtsNavigationObservationSettings.replan_on_deviation=12
+BtsNavigationObservationSettings.maximum_deviation=16
+BtsNavigationObservationSettings.replan_interval_seconds=20
+BtsMovingFormationSettings.size=120
+BtsMovingFormationSettings.execution=112
+BtsExecutionControl.size=32
+BtsExecutionControl.memory_budget=8
+BtsExecutionControl.cancellation=16
+BtsExecutionControl.maximum_seconds=24
+BtsMovingFormationStepInfo.size=48
+BtsMovingFormationStepInfo.status=8
+BtsMovingFormationStepInfo.failure=12
+BtsMovingFormationStepInfo.next_point=16
+BtsMovingFormationStepInfo.seconds=24
+BtsMovingFormationStepInfo.completed=32
+BtsMovingFormationStepInfo.reserved=36
+BtsMovingFormationStepInfo.output_count=40
+BtsAvoidanceMotionSettings.size=48
+BtsAvoidanceMotionSettings.algorithm=8
+Bts...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.c-api-v1-7-layout" classname="beyond-the-stars.c-api-v1-7-layout" time="0.0714114" status="run">
+		<properties/>
+		<system-out>-- C ABI 1.7 layout and dispatch baseline matches.
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.c-api-exports" classname="beyond-the-stars.c-api-exports" time="0.0933572" status="run">
+		<properties/>
+		<system-out>-- C ABI export baseline matches (547 symbols).
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.cbs-physical-corpus.dungeon" classname="beyond-the-stars.cbs-physical-corpus.dungeon" time="0.253269" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;corpus;regression"/>
+		</properties>
+		<system-out>phase=0 direction=0 catalog=0 arrivals=2 cost=20.375 separation=0.525661
+phase=0 direction=1 catalog=0 arrivals=2 cost=19.625 separation=0.542322
+phase=1 direction=0 catalog=0 arrivals=2 cost=20.1875 separation=0.515898
+phase=1 direction=1 catalog=0 arrivals=2 cost=19.6562 separation=0.551005
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.cbs-physical-corpus.undulating" classname="beyond-the-stars.cbs-physical-corpus.undulating" time="1.09425" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;corpus;regression"/>
+		</properties>
+		<system-out>phase=0 direction=0 catalog=0 arrivals=2 cost=52.125 separation=0.525407
+phase=0 direction=1 catalog=0 arrivals=2 cost=51.75 separation=0.492477
+phase=1 direction=0 catalog=0 arrivals=2 cost=52.125 separation=0.525407
+phase=1 direction=1 catalog=0 arrivals=2 cost=51.75 separation=0.492477
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.compute-corpus.dungeon" classname="beyond-the-stars.compute-corpus.dungeon" time="0.481457" status="run">
+		<properties>
+			<property name="cmake_labels" value="compute;corpus;regression"/>
+		</properties>
+		<system-out>CPU external physical requests=256 exact CPU/compute and body certificates
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.compute-corpus.undulating" classname="beyond-the-stars.compute-corpus.undulating" time="0.505545" status="run">
+		<properties>
+			<property name="cmake_labels" value="compute;corpus;regression"/>
+		</properties>
+		<system-out>CPU external physical requests=256 exact CPU/compute and body certificates
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.editor-reports" classname="beyond-the-stars.editor-reports" time="3.13436" status="run">
+		<properties>
+			<property name="cmake_labels" value="collision;corpus;editor"/>
+		</properties>
+		<system-out>guided kind=2 body=0 steps=408
+guided kind=2 body=1 steps=408
+guided kind=1 body=0 steps=472
+guided kind=1 body=1 steps=472
+Hill navigation=succeeded failure=0
+recast-0-0-0 navigation=succeeded failed=0
+recast-0-0-1 navigation=succeeded failed=0
+recast-0-1-0 navigation=succeeded failed=0
+recast-0-1-1 navigation=succeeded failed=0
+recast-1-0-0 navigation=succeeded failed=0
+recast-1-0-1 navigation=succeeded failed=0
+recast-1-1-0 navigation=succeeded failed=0
+recast-1-1-1 navigation=succeeded failed=0
+recast-2-0-0 navigation=incomplete failed=0
+recast-2-0-1 navigation=failed failed=1
+recast-2-1-0 navigation=incomplete failed=0
+recast-2-1-1 navigation=failed failed=1
+recast-3-0-0 navigation=succeeded failed=0
+recast-3-0-1 navigation=incomplete failed=0
+recast-3-1-0 navigation=succeeded failed=0
+recast-3-1-1 navigation=incomplete failed=0
+recast-4-0-0 navigation=failed failed=1
+recast-4-0-1 navigation=failed failed=1
+recast-4-1-0 navigation=failed failed=1
+recast-4-1-1 navigation=failed failed=1
+recast-5-0-0 navig...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.editor-crowd-routes" classname="beyond-the-stars.editor-crowd-routes" time="47.1367" status="run">
+		<properties>
+			<property name="cmake_labels" value="crowd;editor;regression"/>
+		</properties>
+		<system-out>32-ground-0 arrived=32 seconds=9.36667 separation=0.557126 centre=1.15713 maxSpeed=2.96985 maxAcceleration=7.99709 maxJerk=63.9383
+64-ground-0 arrived=64 seconds=6.96667 separation=0.369167 centre=0.969167 maxSpeed=2.52579 maxAcceleration=7.99709 maxJerk=63.9857
+32-volume-0 arrived=32 seconds=9.36667 separation=0.557173 centre=1.15717 maxSpeed=2.96975 maxAcceleration=7.99691 maxJerk=63.9126
+64-volume-0 arrived=64 seconds=6.76667 separation=0.407011 centre=1.00701 maxSpeed=2.5629 maxAcceleration=7.99691 maxJerk=63.8931
+32-ground-1 arrived=32 seconds=9.36667 separation=0.557126 centre=1.15713 maxSpeed=2.96985 maxAcceleration=7.99709 maxJerk=63.9383
+64-ground-1 arrived=64 seconds=6.96667 separation=0.369167 centre=0.969167 maxSpeed=2.52579 maxAcceleration=7.99709 maxJerk=63.9857
+32-volume-1 arrived=32 seconds=9.36667 separation=0.557173 centre=1.15717 maxSpeed=2.96975 maxAcceleration=7.99691 maxJerk=63.9126
+64-volume-1 arrived=64 seconds=6.76667 separation=0.407011 centre=1.00701 maxSpeed=2.5629 maxAcceleration=...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.editor-moving-formations" classname="beyond-the-stars.editor-moving-formations" time="0.576864" status="run">
+		<properties>
+			<property name="cmake_labels" value="coordination;editor;regression"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.editor-composed-dynamics" classname="beyond-the-stars.editor-composed-dynamics" time="7.74206" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;motion;regression"/>
+		</properties>
+		<system-out>ladder-loading-dock-forward-reserved seconds=9.56667 actions=1 model_steps=376 peak_v=2.99987 peak_a=6.29996 peak_j=63.9996
+ladder-loading-dock-reverse-reserved seconds=9.58333 actions=1 model_steps=377 peak_v=2.99987 peak_a=6.29996 peak_j=63.9996
+parkour-islands-forward-reserved seconds=19.3167 actions=3 model_steps=927 peak_v=3 peak_a=6.32055 peak_j=64
+parkour-islands-reverse-reserved seconds=18.5 actions=3 model_steps=868 peak_v=2.99988 peak_a=6.32057 peak_j=63.9999
+ladder-loading-dock-forward-traffic seconds=9.56667 actions=1 model_steps=376 peak_v=2.99987 peak_a=6.29996 peak_j=63.9996
+ladder-loading-dock-reverse-traffic seconds=9.58333 actions=1 model_steps=377 peak_v=2.99987 peak_a=6.29996 peak_j=63.9996
+parkour-islands-forward-traffic seconds=19.3167 actions=3 model_steps=927 peak_v=3 peak_a=6.32055 peak_j=64
+parkour-islands-reverse-traffic seconds=18.5 actions=3 model_steps=868 peak_v=2.99988 peak_a=6.32057 peak_j=63.9999
+</system-out>
+	</testcase>
+	<testcase name="beyond-the-stars.editor-cbs-reservations" classname="beyond-the-stars.editor-cbs-reservations" time="2.58609" status="run">
+		<properties>
+			<property name="cmake_labels" value="editor;navigation;regression"/>
+		</properties>
+		<system-out>ground-out: 300 physical CBS frames
+ground-out-catalog: 309 physical CBS frames
+ground-return: 300 physical CBS frames
+ground-return-catalog: 305 physical CBS frames
+volume-out: 311 physical CBS frames
+volume-out-catalog: 290 physical CBS frames
+volume-return: 311 physical CBS frames
+volume-return-catalog: 290 physical CBS frames
+</system-out>
+	</testcase>
+</testsuite>

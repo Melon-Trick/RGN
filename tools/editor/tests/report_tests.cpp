@@ -103,8 +103,21 @@ void finish(Runner& runner,
             runner.requestReservationRecovery();
             resumed = true;
         }
+        const auto previous = runner.actors().front().observedMovement();
+        const bool previouslyArrived = runner.actors().front().arrived;
         if (!runner.step(document))
             break;
+        const auto& observed = runner.actors().front();
+        if (!previouslyArrived && observed.arrived && !observed.model && !observed.actions
+            && !observed.reservation) {
+            require(previous.velocity == Vec3{} && observed.velocity == Vec3{}
+                        && observed.acceleration == Vec3{}
+                        && observed.position == previous.position,
+                    "terminal arrival must preserve the last actual motion and certify exact rest");
+            require((observed.acceleration - previous.acceleration).length() / Runner::timeStep
+                        <= observed.controller.agent().maximumJerk,
+                    "terminal arrival must certify the final acceleration release against jerk");
+        }
         if (braking && resumed && runner.reservationRecoverySuccesses == 2) {
             const auto& points = runner.actors().front().reservedPoints;
             if (points.size() >= 2)

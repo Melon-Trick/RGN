@@ -32,7 +32,8 @@ bool NavigationPathFollowerSettings::valid() const noexcept {
            && std::isfinite(lookAheadDistance) && lookAheadDistance >= waypointTolerance
            && std::isfinite(maximumSpeed) && maximumSpeed >= 0.0F
            && std::isfinite(maximumAcceleration) && maximumAcceleration > 0.0F
-           && std::isfinite(slowdownDistance) && slowdownDistance > 0.0F;
+           && std::isfinite(slowdownDistance) && slowdownDistance > 0.0F
+           && std::isfinite(arrivalTolerance) && arrivalTolerance >= 0.0F;
 }
 
 NavigationPathFollower::NavigationPathFollower(NavigationPathFollowerSettings settings)
@@ -99,7 +100,8 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
                                                        float deltaTime,
                                                        const TrajectoryConstraint* constraint,
                                                        float clearanceRadius,
-                                                       std::size_t maximumSteeringRefinements) {
+                                                       std::size_t maximumSteeringRefinements,
+                                                       bool finalDestination) {
     NavigationDesiredMotion result;
     if (!settings_.valid() || !hasPath() || !position.finite() || !currentVelocity.finite()
         || !std::isfinite(deltaTime) || deltaTime <= 0.0F || !std::isfinite(clearanceRadius)
@@ -158,8 +160,9 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
     }
 
     const Vec3 endpoint = path().points.back().position;
-    if (cursor_ + 1 == path().points.size()
-        && distance(position, endpoint) <= settings_.waypointTolerance) {
+    const float finalRadius = finalDestination ? settings_.arrivalTolerance : 0.F;
+    const float arrivalRadius = finalRadius > 0 ? finalRadius : settings_.waypointTolerance;
+    if (cursor_ + 1 == path().points.size() && distance(position, endpoint) <= arrivalRadius) {
         result.target = endpoint;
         result.remainingDistance = distance(position, endpoint);
         result.pathPointIndex = cursor_;

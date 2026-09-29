@@ -3,8 +3,10 @@
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <memory>
@@ -69,11 +71,11 @@ std::optional<MovementState> ActionFrame::apply(const MovementState& observed, f
     return next.valid() ? std::optional{next} : std::nullopt;
 }
 
-NavigationMotionSchedule
-ActionSession::schedule(const MovementState& observed,
-                        const NavigationMotionScheduleSettings& settings,
-                        std::string* diagnostic,
-                        std::vector<TrajectoryConstraintStamp>* stamps) const {
+NavigationMotionSchedule ActionSession::schedule(const MovementState& observed,
+                                                 const NavigationMotionScheduleSettings& settings,
+                                                 std::string* diagnostic,
+                                                 std::vector<TrajectoryConstraintStamp>* stamps,
+                                                 const QueryControl& execution) const {
     NavigationMotionSchedule result;
     if (stamps)
         stamps->clear();
@@ -99,6 +101,14 @@ ActionSession::schedule(const MovementState& observed,
     std::vector<NavigationTimedPoint> points{
         {state.position + settings.centerOffset, settings.startSeconds}};
     for (std::size_t i = 0; i < settings.maximumSteps; ++i) {
+        const auto interrupted = execution.cancellationRequested() ? PathStatus::cancelled
+                                 : std::chrono::steady_clock::now() >= execution.deadline
+                                     ? PathStatus::timedOut
+                                     : PathStatus::success;
+        if (interrupted != PathStatus::success) {
+            result.status = interrupted;
+            return reject("Prevision interrompue");
+        }
         const auto leaf =
             stamps && copy->plan_
                 ? copy->plan_->segment(copy->service_.status(copy->agent_).segmentIndex)

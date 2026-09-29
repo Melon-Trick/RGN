@@ -5,16 +5,19 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.geometry.NavigationShape;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeAvoidanceIntents;
 import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.steering.SteeringConfig;
 import fr.vriege.beyondthestar.navigation.steering.SteeringSetup;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -26,6 +29,27 @@ import java.util.function.Consumer;
  */
 @SuppressWarnings("exports")
 public abstract sealed class AvoidanceSystem extends NativeResource permits OrcaAvoidance, ContextSteering {
+    /** Atomically composes physical reactive avoidance and retained continuous intentions.
+     * Every participant appears once. Unsupported capabilities, stale observations and
+     * exhausted budgets are explicit diagnostics; no partial group is published.
+     * Controllers, support callbacks and execution resources remain borrowed for the call.
+     * @param intents complete participant intentions, including stationary occupations
+     * @param config shared forecast and execution bounds
+     * @return published composition and independent forecast diagnostics */
+    public final AvoidanceIntentResult stepWithIntents(
+            List<AvoidanceMotionIntent> intents, AvoidanceIntentConfig config) {
+        return NativeAvoidanceIntents.step(
+                nativeFunctions(), this, Objects.requireNonNull(intents), Objects.requireNonNull(config));
+    }
+    /** Configures and executes one collective physical tick.
+     * @param intents complete participant intentions
+     * @param configure fluent shared bounds
+     * @return native collective admission */
+    public final AvoidanceIntentResult stepWithIntents(
+            List<AvoidanceMotionIntent> intents, Consumer<AvoidanceIntentSetup> configure) {
+        return stepWithIntents(intents, AvoidanceIntentConfig.configured(configure));
+    }
+
     private final Arena scratch;
     private final MemorySegment vector;
     private final MemorySegment state;
@@ -139,7 +163,13 @@ public abstract sealed class AvoidanceSystem extends NativeResource permits Orca
     }
 
     protected final void stepConstrained(NavigationVolume volume, float padding) {
-        nativeFunctions().avoidanceStep(handle(), handleOf(Objects.requireNonNull(volume)), padding);
+        NativeResource.borrowAll(
+                nativeFunctions(),
+                List.of(this, Objects.requireNonNull(volume)),
+                handles -> NativeTrajectoryConstraint.checked(() -> {
+                    nativeFunctions().avoidanceStep(handles.get(0), handles.get(1), padding);
+                    return null;
+                }));
     }
 
     protected final MemorySegment requireOpenVector(Vec3 value) {

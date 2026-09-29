@@ -5,6 +5,7 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 namespace beyond_the_stars {
+struct QueryControl;
 struct NavigationMotionScheduleSettings {
     double startSeconds{};
     float timeStep{configuration::defaults::runtime::motionSchedule::timeStep};
@@ -63,4 +64,10 @@ snapshotMotionController(const MovementController& source);
 buildMotionSchedule(const MovementController& source,
                     const MovementState& initial,
                     const NavigationMotionScheduleSettings& settings = {});
+/// Same isolated rollout with cooperative cancellation/deadline checks at each physical step.
+[[nodiscard]] NavigationMotionSchedule
+buildMotionSchedule(const MovementController& source,
+                    const MovementState& initial,
+                    const NavigationMotionScheduleSettings& settings,
+                    const QueryControl& execution);
 } // namespace beyond_the_stars

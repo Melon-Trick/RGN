@@ -14,6 +14,11 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
         return fail(BTS_NAVIGATION_INCOMPATIBLE_ABI, "requested ABI major is incompatible");
 
     BtsNativeApi api = BTS_NATIVE_API_INIT;
+    api.reservations_preview_catalog = &bts_reservations_preview_catalog;
+    api.reservations_publish_catalog = &bts_reservations_publish_catalog;
+    api.engine_replan_catalog = &bts_navigation_engine_replan_catalog;
+    api.engine_navigate_catalog = &bts_navigation_engine_navigate_catalog;
+
     api.reservations_preview_cbs = &bts_reservations_preview_cbs;
     api.abi_major = BTS_NATIVE_ABI_VERSION_MAJOR;
     api.abi_minor = BTS_NATIVE_ABI_VERSION_MINOR;
@@ -551,6 +556,24 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.engine_recover_playback = &bts_navigation_engine_recover_playback;
     api.playback_schedule = &bts_navigation_playback_schedule;
 
+    api.compute_capabilities = &bts_navigation_compute_capabilities;
+
+    api.moving_formation_copy_offsets = &bts_navigation_moving_formation_copy_offsets;
+
+    api.cancellation_create = &bts_navigation_cancellation_create;
+    api.cancellation_cancel = &bts_navigation_cancellation_cancel;
+    api.cancellation_destroy = &bts_navigation_cancellation_destroy;
+    api.moving_formation_step = &bts_navigation_moving_formation_step;
+    api.trajectory_sample_span = &bts_navigation_trajectory_sample_span;
+    api.engine_prepare_moving_formation = &bts_navigation_engine_prepare_moving_formation;
+    api.engine_update_moving_formation = &bts_navigation_engine_update_moving_formation;
+    api.avoidance_observe_motion = &bts_avoidance_observe_motion;
+    api.avoidance_update_motion = &bts_avoidance_update_motion;
+    api.avoidance_clear_motion = &bts_avoidance_clear_motion;
+    api.avoidance_last_step = &bts_avoidance_last_step;
+    api.avoidance_motion_state = &bts_avoidance_motion_state;
+    api.traffic_compare_forecasts = &bts_traffic_compare_forecasts;
+    api.avoidance_step_intents = &bts_avoidance_step_intents;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

@@ -1,0 +1,38 @@
+package fr.vriege.beyondthestar.navigation.coordination;
+
+import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import java.util.Objects;
+import java.util.function.Consumer;
+
+/** Native finite fine-route catalog limits.
+ * @param algorithm candidate-generation family
+ * @param maximumRoutes attempted native routes per agent, including the original query
+ * @param exclusionRadius radius of each captured route patch to avoid
+ * @param maximumBytes admitted preparation and remaining CBS search storage; Engine query
+ * scratch and retained plans continue to use the Engine ownership budget */
+public record ReservationRouteCatalogConfig(
+        ReservationRouteAlgorithm algorithm, long maximumRoutes, float exclusionRadius, long maximumBytes) {
+    /** Validates native limits. */
+    public ReservationRouteCatalogConfig {
+        Objects.requireNonNull(algorithm);
+        if (maximumRoutes <= 0 || maximumBytes <= 0 || !Float.isFinite(exclusionRadius) || exclusionRadius <= 0)
+            throw new IllegalArgumentException("invalid route catalog limits");
+    }
+    /** Returns native defaults.
+     * @return immutable defaults */
+    public static ReservationRouteCatalogConfig defaults() {
+        return new ReservationRouteCatalogConfig(
+                ReservationRouteAlgorithm.SPATIAL_EXCLUSION,
+                NavigationDefaults.Runtime.ReservationRouteCatalog.MAXIMUM_ROUTES,
+                NavigationDefaults.Runtime.ReservationRouteCatalog.EXCLUSION_RADIUS,
+                NavigationDefaults.Runtime.ReservationRouteCatalog.MAXIMUM_BYTES);
+    }
+    /** Applies fluent edits to defaults.
+     * @param configure edits
+     * @return validated immutable configuration */
+    public static ReservationRouteCatalogConfig configure(Consumer<ReservationRouteCatalogSetup> configure) {
+        var setup = new ReservationRouteCatalogSetup();
+        Objects.requireNonNull(configure).accept(setup);
+        return setup.settings();
+    }
+}

@@ -5,6 +5,8 @@ import fr.vriege.beyondthestar.navigation.coordination.FormationConfig;
 import fr.vriege.beyondthestar.navigation.coordination.FormationSetup;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleSetup;
+import fr.vriege.beyondthestar.navigation.trajectory.SmoothingConfig;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -18,6 +20,37 @@ public final class MovingFormationSetup {
             lookAheadDistance = NavigationDefaults.Motion.MovingFormation.LOOK_AHEAD_DISTANCE;
     private long maximumFrames = NavigationDefaults.Motion.MovingFormation.MAXIMUM_FRAMES,
             maximumChecks = NavigationDefaults.Motion.MovingFormation.MAXIMUM_CHECKS;
+    private MovingFormationExecution executionMode =
+            MovingFormationExecution.fromNative(NavigationDefaults.Motion.MovingFormation.EXECUTION_MODE);
+    private TrajectoryConfig fitting = TrajectoryConfig.defaults();
+    private SmoothingConfig smoothing = MovingFormationConfig.defaultSmoothing();
+    private long maximumRetimingPasses = NavigationDefaults.Motion.MovingFormation.MAXIMUM_RETIMING_PASSES;
+    private float retimingScale = NavigationDefaults.Motion.MovingFormation.RETIMING_SCALE;
+    /** Selects the physical execution family.
+     * @param value mode
+     * @return this builder */
+    public MovingFormationSetup execution(MovingFormationExecution value) {
+        executionMode = Objects.requireNonNull(value);
+        return this;
+    }
+    /** Configures shared curve fitting.
+     * @param value geometric certification
+     * @param policy curve and smoothing algorithm
+     * @return this builder */
+    public MovingFormationSetup curve(TrajectoryConfig value, SmoothingConfig policy) {
+        fitting = Objects.requireNonNull(value);
+        smoothing = Objects.requireNonNull(policy);
+        return this;
+    }
+    /** Bounds slower retries after a physical refusal.
+     * @param passes attempt quota
+     * @param scale reduction factor in (0,1)
+     * @return this builder */
+    public MovingFormationSetup retiming(long passes, float scale) {
+        maximumRetimingPasses = passes;
+        retimingScale = scale;
+        return this;
+    }
     /** Creates the default policy. */
     public MovingFormationSetup() {}
     /** Selects the terrain adaptation behavior.
@@ -82,6 +115,11 @@ public final class MovingFormationSetup {
                 probeResolution,
                 lookAheadDistance,
                 maximumFrames,
-                maximumChecks);
+                maximumChecks,
+                executionMode,
+                fitting,
+                smoothing,
+                maximumRetimingPasses,
+                retimingScale);
     }
 }

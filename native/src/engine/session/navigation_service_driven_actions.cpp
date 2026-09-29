@@ -18,8 +18,10 @@ NavigationServiceOutput NavigationService::drive(NavigationAgentHandle agent,
     result.movement = {};
     if (!implementation_->actions.acceptsExternalProposal(pending->execution.id, true))
         return result;
-    NavigationDrivenActionPrediction proposal{observed.observed, false};
-    if (implementation_->actions.acceptsExternalProposal(pending->execution.id, false)) {
+    NavigationDrivenActionPrediction proposal{observed.observed, false, false};
+    const bool predict =
+        implementation_->actions.acceptsExternalProposal(pending->execution.id, false);
+    if (predict) {
         if (!observed.settings.actionPrediction) {
             result.pathStatus = PathStatus::invalidRequest;
             result.message = "full-state action predictor required";
@@ -27,26 +29,54 @@ NavigationServiceOutput NavigationService::drive(NavigationAgentHandle agent,
         }
         const auto predicted =
             observed.settings.actionPrediction(*pending, observed.observed, deltaTime);
-        if (!predicted || !predicted->state.valid())
+        if (!predicted || !predicted->state.valid()) {
+            result.pathStatus = PathStatus::invalidRequest;
+            result.message = "full-state action prediction refused or invalid";
             return result;
+        }
+        if (predicted->interrupted) {
+            auto terminal = observed;
+            terminal.observed = predicted->state;
+            if (predicted->complete || !pending->braking || !terminal.canHold()) {
+                result.pathStatus = PathStatus::invalidRequest;
+                result.message =
+                    "action interruption requires braking and an explicitly held resting body";
+                return result;
+            }
+        }
         proposal = *predicted;
     }
-    result = updateAction(agent,
-                          pending->execution.id,
-                          pending->execution.request,
-                          observed.observed.movementState(),
-                          proposal.state.movementState(),
-                          deltaTime);
+    const auto acknowledgement = proposal.state.movementState();
+    if (!predict) {
+        // Consume the fresh landing observation, then integrate the next model segment
+        // during this tick. A queued acknowledgement is not a stationary physical step.
+        result = updateImpl(agent, acknowledgement, deltaTime, &observed, &acknowledgement);
+        if (result.driven || !result.movement.valid)
+            return result;
+    } else {
+        result = updateAction(agent,
+                              pending->execution.id,
+                              pending->execution.request,
+                              observed.observed.movementState(),
+                              proposal.state.movementState(),
+                              deltaTime);
+    }
     if (!result.movement.valid || result.state == NavigationServiceState::failed)
         return result;
-    if (proposal.complete && result.state == NavigationServiceState::executingTransition
-        && !completeAction(agent,
-                           pending->execution.id,
-                           pending->execution.request,
-                           NavigationActionStatus::succeeded))
+    if ((proposal.complete || proposal.interrupted)
+        && result.state == NavigationServiceState::executingTransition
+        && !implementation_->actions.completeExternal(pending->execution.id,
+                                                      pending->execution.request,
+                                                      proposal.interrupted
+                                                          ? NavigationActionStatus::interrupted
+                                                          : NavigationActionStatus::succeeded))
         return status(agent);
-    result.driven = NavigationDrivenMovement{
-        NavigationDrivenStatus::advanced, std::move(proposal.state), result.movement, 0};
+    const bool stopped = result.state == NavigationServiceState::cancelled && observed.canHold();
+    result.driven = NavigationDrivenMovement{stopped ? NavigationDrivenStatus::parked
+                                                     : NavigationDrivenStatus::advanced,
+                                             std::move(proposal.state),
+                                             result.movement,
+                                             0};
     return result;
 }
 } // namespace beyond_the_stars

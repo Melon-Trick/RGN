@@ -4,6 +4,30 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 
 | Key | Type | Default | Range | Unit | Class | Description |
 |---|---:|---:|---:|---|---|---|
+| `avoidance.intent.retrySteps` | uint64 | `60` | 0 .. - | count | setting | Reactive steps between optional forecast retries after refusal; zero disables retry pacing. Changed intentions or an infeasible reactive step retry immediately. |
+| `avoidance.intent.maximumAgents` | uint64 | `64` | 1 .. - | count | setting | Maximum participants admitted to physical intention composition. |
+| `avoidance.intent.maximumForecastSteps` | uint64 | `8192` | 1 .. - | count | setting | Shared step allowance for complete physical intention forecasts. |
+| `avoidance.intent.maximumPairChecks` | uint64 | `100000` | 1 .. - | count | setting | Shared continuous segment-pair checks for intention forecasts. |
+| `avoidance.intent.maximumBytes` | uint64 | `2097152` | 1 .. - | bytes | setting | Maximum retained payload bytes for physical intention forecasts. |
+| `avoidance.motion.algorithm` | int32 | `0` | 0 .. 1 | enum | setting | Physical avoidance strategy: ORCA or reciprocal braking. |
+| `avoidance.motion.maximumIterations` | uint64 | `512` | 1 .. 1000000 | count | setting | Maximum admitted physical avoidance projection sweeps. |
+| `runtime.reservationRouteCatalog.algorithm` | int32 | `0` | 0 .. 0 | enum | setting | Physical route alternative generator: spatial exclusions (0). |
+| `runtime.reservationRouteCatalog.maximumRoutes` | uint64 | `4` | 1 .. - | count | setting | Maximum retained route candidates per agent. |
+| `runtime.reservationRouteCatalog.exclusionRadius` | float | `1.0` | 0.0 .. - | world_unit | setting | Positive radius of a spatial exclusion while generating alternatives. |
+| `runtime.reservationRouteCatalog.maximumBytes` | uint64 | `67108864` | 1 .. - | bytes | setting | Maximum retained bytes admitted by route alternative generation. |
+| `runtime.reservationCbs.maximumNodes` | uint64 | `4096` | - | count | setting | Maximum admitted CBS constraint-tree nodes. |
+| `runtime.reservationCbs.maximumExpansions` | uint64 | `1000000` | - | count | setting | Maximum physical CBS low-level and collision work. |
+| `runtime.reservationCbs.maximumBytes` | uint64 | `67108864` | - | bytes | setting | Maximum physical CBS admitted search payload. |
+| `runtime.reservationRecovery.algorithm` | int32 | `0` | 0 .. 1 | enum | setting | Physical reservation admission strategy: priorities or CBS. |
+| `motion.movingFormation.executionMode` | int32 | `1` | 0 .. 1 | enum | setting | Physical execution family: rest at guide knots (0) or continuous trajectories (1). |
+| `motion.movingFormation.maximumRetimingPasses` | uint64 | `8` | 1 .. 1024 | count | setting | Bounded shared retiming attempts for a synchronized continuous formation. |
+| `motion.movingFormation.retimingScale` | float | `0.65` | 0.0 .. 1.0 | ratio | setting | Speed scaling per retiming attempt; must be strictly between zero and one. |
+| `motion.movingFormation.mode` | int32 | `1` | 0 .. 1 | enum | setting | Synchronized moving formation mode. |
+| `motion.movingFormation.maximumProbeDistance` | float | `16.0` | - | world_unit | setting | Synchronized moving formation maximumProbeDistance. |
+| `motion.movingFormation.probeResolution` | float | `0.05` | - | world_unit | setting | Synchronized moving formation probeResolution. |
+| `motion.movingFormation.lookAheadDistance` | float | `4.0` | - | world_unit | setting | Synchronized moving formation lookAheadDistance. |
+| `motion.movingFormation.maximumFrames` | uint64 | `1024` | - | count | setting | Synchronized moving formation maximumFrames. |
+| `motion.movingFormation.maximumChecks` | uint64 | `1000000` | - | count | setting | Synchronized moving formation maximumChecks. |
 | `motion.driven.parkingEnabled` | bool | `False` | - | bool | setting | Explicit host support for holding settled model poses. |
 | `motion.driven.parkingSpeed` | float | `0.001` | - | m/s | setting | Maximum linear speed for explicit parking. |
 | `motion.driven.parkingAngularSpeed` | float | `0.001` | - | rad/s | setting | Maximum angular speed for explicit parking. |
@@ -263,6 +287,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `runtime.agent.maximumTurnRateRadians` | float | `3.14159274` | 0.0 .. 1000000.0 | radians/s | setting | Generic agent turn-rate limit. |
 | `runtime.controller.maximumPredictionSteps` | uint64 | `32` | 0 .. - | steps | setting | Maximum fixed controller steps in a short support/dynamics forecast; zero disables anticipation. Does not simulate host avoidance or actions. |
 | `runtime.controller.waypointTolerance` | float | `0.25` | 0.0 .. 1000000.0 | world | setting | Waypoint arrival tolerance. |
+| `runtime.controller.arrivalTolerance` | float | `0.0` | 0.0 .. 1000000.0 | world | setting | Final arrival radius independent of intermediate waypoints; zero preserves waypointTolerance behavior. |
 | `runtime.controller.lookAheadDistance` | float | `2.0` | 0.0 .. 1000000.0 | world | setting | Steering look-ahead distance. |
 | `runtime.controller.slowdownDistance` | float | `2.0` | 0.0 .. 1000000.0 | world | setting | Arrival braking distance. |
 | `runtime.controller.minimumProgressDistance` | float | `0.1` | 1e-06 .. 1000000.0 | world | setting | Minimum cumulative route-distance improvement that resets the stall timer. |
@@ -312,8 +337,9 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `pathfinding.incremental.maximumNodes` | uint64 | `65536` | 1 .. 1000000000 | count | soft_limit | Maximum retained coarse nodes, checked before snapshot copying. |
 | `pathfinding.incremental.maximumPortals` | uint64 | `262144` | 1 .. 1000000000 | count | soft_limit | Maximum retained directed portals, checked before snapshot copying. |
 | `pathfinding.incremental.fineGraph` | bool | `False` | - | boolean | setting | Require provider-owned fine graphs in retained Engine routes; unsupported configurations are refused. |
-| `pathfinding.incremental.algorithm` | int32 | `0` | 0 .. 1 | enum | setting | Incremental strategy: reverse LPA (0) or moving-root D* Lite (1). |
-| `pathfinding.incremental.maximumExpansions` | uint64 | `65536` | 1 .. 1000000000 | count | soft_limit | Maximum LPA repair expansions per call; unfinished state is retained. |
+| `pathfinding.incremental.computeBackend` | int32 | `0` | 0 .. 1 | enum | setting | Compute backend: CPU (0) or hardware Vulkan (1); Vulkan requires batch Bellman-Ford and compatible device capabilities. |
+| `pathfinding.incremental.algorithm` | int32 | `0` | 0 .. 2 | enum | setting | Field strategy: reverse LPA (0), moving-root D* Lite (1), or complete batch Bellman-Ford (2). |
+| `pathfinding.incremental.maximumExpansions` | uint64 | `65536` | 1 .. 1000000000 | count | soft_limit | Maximum expansions per call; batch Bellman-Ford charges all nodes per round; unfinished state is retained. |
 | `pathfinding.mapf.maximumAgents` | uint64 | `32` | 1 .. 1000000000 | count | soft_limit | CBS maximumAgents; coarse schedules require terrain and execution validation. |
 | `pathfinding.mapf.maximumNodes` | uint64 | `65536` | 1 .. 1000000000 | count | soft_limit | CBS maximumNodes; coarse schedules require terrain and execution validation. |
 | `pathfinding.mapf.maximumPortals` | uint64 | `262144` | 1 .. 1000000000 | count | soft_limit | CBS maximumPortals; coarse schedules require terrain and execution validation. |

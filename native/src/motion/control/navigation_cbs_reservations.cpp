@@ -1,17 +1,20 @@
-#include <beyond_the_stars/motion/control/navigation_cbs_reservations.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_cbs_settings.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
+#include <beyond_the_stars/motion/control/reservation_candidate_validation.h>
+#include <beyond_the_stars/motion/control/reservation_cbs_control.h>
+#include <beyond_the_stars/motion/control/reservation_cbs_option_domain.h>
+#include <beyond_the_stars/motion/control/reservation_cbs_relative_domain.h>
 #include <beyond_the_stars/motion/control/reservation_cbs_scheduler.h>
-#include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
+#include <beyond_the_stars/motion/control/reservation_cbs_search.h>
+#include <beyond_the_stars/motion/control/reservation_departure_search.h>
 #include <beyond_the_stars/navigation/foundation/distance.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
-#include <beyond_the_stars/planning/coordination/cbs_frontier.h>
-#include <beyond_the_stars/planning/coordination/continuous_reservation_collision.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
+#include <beyond_the_stars/planning/coordination/reservation_conflict_cache.h>
+#include <beyond_the_stars/planning/coordination/reservation_trajectory_index.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_failure.h>
-#include <beyond_the_stars/planning/core/query_interruption.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
 #include <algorithm>
@@ -22,46 +25,44 @@
 #include <limits>
 #include <memory>
 #include <memory_resource>
-#include <new>
 #include <optional>
 #include <shared_mutex>
 #include <span>
-#include <stdexcept>
 #include <utility>
 #include <vector>
+
+#include "beyond_the_stars/motion/control/navigation_reservation_catalog.h"
+#include "beyond_the_stars/motion/control/reservation_candidate_view.h"
+#include "beyond_the_stars/motion/control/reservation_delay_bands.h"
+#include "beyond_the_stars/motion/control/reservation_departure_options.h"
 
 namespace beyond_the_stars {
 namespace {
 using Failure = query_detail::QueryFailure;
-ReservationStatus reservationFailure(PathStatus status) {
-    if (status == PathStatus::budgetExceeded)
-        return ReservationStatus::budgetExceeded;
-    if (status == PathStatus::staleVolume)
-        return ReservationStatus::stale;
-    if (status == PathStatus::noPath)
-        return ReservationStatus::conflict;
-    return ReservationStatus::invalidRequest;
-}
-struct Node {
-    explicit Node(std::pmr::memory_resource* memory) : delays(memory) {}
-    std::pmr::vector<std::size_t> delays;
-    std::size_t cost{}, serial{};
-};
-struct Greater {
-    bool operator()(const std::shared_ptr<Node>& a, const std::shared_ptr<Node>& b) const {
-        return a->cost != b->cost ? a->cost > b->cost : a->serial > b->serial;
+// Samples each admitted PMR allocation before vector growth releases old storage.
+class PeakResource final : public std::pmr::memory_resource {
+public:
+    PeakResource(std::pmr::memory_resource& source,
+                 const RetainedMemoryBudget& budget,
+                 std::size_t& peak)
+        : source_(source), budget_(budget), peak_(peak) {}
+
+private:
+    void* do_allocate(std::size_t bytes, std::size_t alignment) override {
+        auto* result = source_.allocate(bytes, alignment);
+        peak_ = std::max(peak_, budget_.used());
+        return result;
     }
+    void do_deallocate(void* pointer, std::size_t bytes, std::size_t alignment) override {
+        source_.deallocate(pointer, bytes, alignment);
+    }
+    bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override {
+        return this == &other;
+    }
+    std::pmr::memory_resource& source_;
+    const RetainedMemoryBudget& budget_;
+    std::size_t& peak_;
 };
-void check(const QueryControl& control) {
-    const auto status = query_detail::interruptionStatus(control);
-    if (status != PathStatus::success)
-        throw Failure(status);
-}
-bool canWait(const NavigationPreparedReservation& agent,
-             const NavigationReservationRecoverySettings& recovery) {
-    return recovery.delayDeparture && !recovery.braking && agent.canWait
-           && agent.observed.velocity == Vec3{} && agent.observed.acceleration == Vec3{};
-}
 void shifted(std::span<const NavigationTimedPoint> source,
              double delay,
              double horizon,
@@ -74,55 +75,41 @@ void shifted(std::span<const NavigationTimedPoint> source,
         points.push_back({point.position, point.seconds + delay});
     points.back().seconds = horizon;
 }
-std::optional<double> collision(std::span<const NavigationTimedPoint> first,
-                                std::span<const NavigationTimedPoint> second,
-                                double radius,
-                                const std::function<void()>& expand) {
-    std::size_t a{}, b{};
-    while (a + 1 < first.size() && b + 1 < second.size()) {
-        expand();
-        const auto conflict = coordination_detail::firstConflict(
-            first[a], first[a + 1], second[b], second[b + 1], radius);
-        if (conflict)
-            return conflict;
-        if (first[a + 1].seconds < second[b + 1].seconds)
-            ++a;
-        else
-            ++b;
-    }
-    return std::nullopt;
-}
 } // namespace
 
 NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::preview(
     const NavigationReservations& table,
-    std::span<const NavigationPreparedReservation> agents,
+    motion_detail::ReservationCandidateView agents,
+    std::vector<std::size_t>* selectedRoutes,
+    NavigationReservationCbsMetrics& metrics,
     const NavigationReservationRecoverySettings& recovery,
     const NavigationReservationCbsSettings& settings,
     const QueryControl& control,
     const std::function<PathStatus()>& admissionControl) {
     NavigationReservationRecovery result;
-    if (!settings.valid())
+    if (!settings.valid()
+        || (control.memoryBudget && settings.execution.memoryBudget
+            && control.memoryBudget != settings.execution.memoryBudget))
         return result;
+    motion_detail::checkCbsExecution(control, settings);
     std::shared_lock lock(table.mutex_);
     const NavigationReservationInfo stamp{
         table.revision_, table.seconds_, table.reservations_.size(), table.pointCount_};
     RetainedMemoryBudget localBudget(settings.maximumBytes);
     // Two admission ledgers compose without a second allocation or a per-block registry.
-    const auto sharedBudget = control.memoryBudget ? control.memoryBudget : settings.memoryBudget;
+    const auto sharedBudget = control.memoryBudget ? control.memoryBudget : settings.sharedMemory();
     foundation_detail::BudgetMemoryResource sharedMemory(sharedBudget ? *sharedBudget
                                                                       : localBudget);
     foundation_detail::BudgetMemoryResource localMemory(
         localBudget,
         foundation_detail::BudgetMemoryResource::Reclamation::forbidden,
         sharedBudget ? &sharedMemory : std::pmr::get_default_resource());
-    auto* memory = &localMemory;
-    if (const auto invalid =
-            motion_detail::invalidPreparedReservations(table, agents, recovery, stamp, memory))
-        return *invalid;
-    std::size_t expanded{}, admitted{};
+    PeakResource measured(localMemory, localBudget, metrics.peakAdmittedBytes);
+    auto* memory = &measured;
+    auto& expanded = metrics.expansions;
+    auto& admitted = metrics.highLevelAdmissions;
     const auto expand = [&]() {
-        check(control);
+        motion_detail::checkCbsExecution(control, settings);
         if (admissionControl) {
             const auto status = admissionControl();
             if (status != PathStatus::success)
@@ -132,6 +119,9 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
             throw Failure(PathStatus::budgetExceeded);
         ++expanded;
     };
+    if (const auto invalid = motion_detail::invalidReservationCandidates(
+            table, agents, recovery, stamp, memory, expand))
+        return *invalid;
     const double maximumDelay =
         static_cast<double>(table.settings_.maximumDelaySteps) * table.settings_.delayStepSeconds;
     const double quantum =
@@ -147,15 +137,17 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
     if (delaySteps > std::numeric_limits<std::size_t>::max() / agents.size())
         return result;
     double horizon = stamp.seconds;
-    for (const auto& agent : agents) {
-        const auto& points = agent.schedule.points;
-        for (std::size_t i = 0; i < points.size(); ++i) {
-            expand();
-            if (!points[i].position.finite() || !std::isfinite(points[i].seconds)
-                || (i > 0 && points[i].seconds <= points[i - 1].seconds))
-                return result;
+    for (std::size_t a = 0; a < agents.size(); ++a) {
+        for (const auto& route : agents.routes(a)) {
+            const auto& points = route.schedule.points;
+            for (std::size_t i = 0; i < points.size(); ++i) {
+                expand();
+                if (!points[i].position.finite() || !std::isfinite(points[i].seconds)
+                    || (i > 0 && points[i].seconds <= points[i - 1].seconds))
+                    return result;
+            }
+            horizon = std::max(horizon, points.back().seconds);
         }
-        horizon = std::max(horizon, points.back().seconds);
     }
     horizon += static_cast<double>(delaySteps) * quantum;
     if (!std::isfinite(horizon))
@@ -164,27 +156,33 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
     for (std::size_t a = 0; a < agents.size(); ++a)
         for (std::size_t b = a + 1; b < agents.size(); ++b) {
             expand();
+            const auto firstRoutes = agents.routes(a);
+            const auto secondRoutes = agents.routes(b);
             const auto separation =
-                static_cast<double>(agents[a].execution.radius + recovery.trackingMargin)
-                + static_cast<double>(agents[b].execution.radius + recovery.trackingMargin);
-            const auto& first = agents[a].schedule.points;
-            const auto& second = agents[b].schedule.points;
+                static_cast<double>(firstRoutes.front().execution.radius + recovery.trackingMargin)
+                + static_cast<double>(secondRoutes.front().execution.radius
+                                      + recovery.trackingMargin);
+            const auto& first = firstRoutes.front().schedule.points;
+            const auto& second = secondRoutes.front().schedule.points;
             const bool initial =
                 geometry_detail::distanceDouble(first.front().position, second.front().position)
                 <= separation;
             if (initial
-                || geometry_detail::distanceDouble(first.back().position, second.back().position)
-                       <= separation) {
+                || (!agents.destination(a) && !agents.destination(b)
+                    && geometry_detail::distanceDouble(first.back().position,
+                                                       second.back().position)
+                           <= separation)) {
+                ++metrics.conflictWitnesses;
                 result.status = PathStatus::noPath;
                 result.conflict = {ReservationStatus::conflict,
-                                   agents[b].execution.identity,
+                                   secondRoutes.front().execution.identity,
                                    initial ? stamp.seconds : horizon};
                 return result;
             }
         }
     std::pmr::vector<std::uint64_t> owners(memory);
-    for (const auto& agent : agents)
-        owners.push_back(agent.execution.identity);
+    for (std::size_t a = 0; a < agents.size(); ++a)
+        owners.push_back(agents.routes(a).front().execution.identity);
     std::ranges::sort(owners);
     std::size_t thirdAgents{}, thirdPoints{};
     for (const auto& [identity, reservation] : table.reservations_)
@@ -197,242 +195,214 @@ NavigationReservationRecovery coordination_detail::ReservationCbsScheduler::prev
         throw Failure(PathStatus::budgetExceeded);
     const auto maximumPoints =
         std::min(recovery.maximumPoints, table.settings_.maximumPoints - thirdPoints);
-    std::pmr::vector<NavigationTimedPoint> scratch(memory);
-    const auto earliest = [&](std::size_t agentIndex,
-                              std::size_t first) -> std::optional<std::size_t> {
-        const auto& agent = agents[agentIndex];
-        const auto maximum = canWait(agent, recovery) ? delaySteps : 0;
-        for (auto tick = first; tick <= maximum; ++tick) {
-            expand();
-            shifted(agent.schedule.points, static_cast<double>(tick) * quantum, horizon, scratch);
-            bool safe = true;
-            for (const auto& [identity, reservation] : table.reservations_) {
-                if (std::ranges::binary_search(owners, identity))
-                    continue;
-                const auto hit =
-                    collision(scratch,
-                              reservation.points,
-                              static_cast<double>(agent.execution.radius + recovery.trackingMargin)
-                                  + static_cast<double>(reservation.radius),
-                              expand);
-                if (hit) {
-                    result.conflict = {ReservationStatus::conflict, identity, *hit};
-                    safe = false;
-                    break;
-                }
-            }
-            if (safe)
-                return tick;
-        }
-        return std::nullopt;
-    };
-    CbsFrontier<std::shared_ptr<Node>, std::pmr::vector<std::size_t>, Greater, std::less<>>
-        frontier(settings.maximumNodes, admitted, memory);
-    const auto makeNode = [&]() {
-        return std::allocate_shared<Node>(std::pmr::polymorphic_allocator<Node>(memory), memory);
-    };
-    auto root = makeNode();
-    root->delays.reserve(agents.size());
-    for (std::size_t a = 0; a < agents.size(); ++a) {
-        const auto tick = earliest(a, 0);
-        if (!tick) {
-            result.status = PathStatus::noPath;
-            return result;
-        }
-        root->delays.push_back(*tick);
-        if (*tick > std::numeric_limits<std::size_t>::max() - root->cost)
-            throw Failure(PathStatus::budgetExceeded);
-        root->cost += *tick;
+    using Index = coordination_detail::ReservationTrajectoryIndex;
+    std::size_t indexIdentity{};
+    coordination_detail::ReservationConflictCache cache(
+        memory, settings.maximumNodes, settings.maximumBytes);
+    const auto cachedConflict =
+        [&](Index::View a, Index::View b, double radius, const auto& charge) {
+            return cache.conflict(a, b, radius, charge);
+        };
+    std::pmr::vector<std::pmr::vector<Index>> routeIndices(memory);
+    routeIndices.reserve(agents.size());
+    for (std::size_t agent = 0; agent < agents.size(); ++agent) {
+        const auto routes = agents.routes(agent);
+        auto& indices = routeIndices.emplace_back();
+        indices.reserve(routes.size());
+        for (const auto& route : routes)
+            indices.emplace_back(route.schedule.points, memory, expand, indexIdentity++);
     }
-    frontier.admit(root->delays);
-    frontier.push(std::move(root));
-    std::pmr::vector<std::pmr::vector<NavigationTimedPoint>> trajectories(memory);
-    trajectories.resize(agents.size());
-    while (!frontier.empty()) {
-        expand();
-        auto node = frontier.pop();
-        std::size_t points{};
-        for (std::size_t a = 0; a < agents.size(); ++a) {
-            shifted(agents[a].schedule.points,
-                    static_cast<double>(node->delays[a]) * quantum,
-                    horizon,
-                    trajectories[a]);
-            if (trajectories[a].size() > maximumPoints - points)
-                throw Failure(PathStatus::budgetExceeded);
-            points += trajectories[a].size();
-        }
-        std::optional<std::pair<std::size_t, std::size_t>> conflict;
-        for (std::size_t a = 0; a < agents.size() && !conflict; ++a)
-            for (std::size_t b = a + 1; b < agents.size(); ++b) {
-                const auto hit = collision(
-                    trajectories[a],
-                    trajectories[b],
-                    static_cast<double>(agents[a].execution.radius + recovery.trackingMargin)
-                        + static_cast<double>(agents[b].execution.radius + recovery.trackingMargin),
+    struct Occupant {
+        std::uint64_t identity;
+        float radius;
+        Index trajectory;
+    };
+    std::pmr::vector<Occupant> obstacles(memory);
+    obstacles.reserve(thirdAgents);
+    for (const auto& [identity, reservation] : table.reservations_)
+        if (!std::ranges::binary_search(owners, identity))
+            obstacles.push_back({identity,
+                                 reservation.radius,
+                                 Index(reservation.points, memory, expand, indexIdentity++)});
+    using Option = motion_detail::ReservationDepartureOption;
+    const auto indexed = [&](std::size_t agent, Option option) {
+        return Index::View{&routeIndices[agent][option.route],
+                           static_cast<double>(option.tick) * quantum,
+                           horizon,
+                           true};
+    };
+    const auto earliest = [&](std::size_t agentIndex,
+                              std::optional<Option> after,
+                              std::span<const coordination_detail::CbsFixedOccupancy> restrictions,
+                              std::optional<Option> minimum,
+                              std::optional<std::size_t> selectedRoute = std::nullopt) {
+        const auto routes = agents.routes(agentIndex);
+        const auto accept = [&](Option option) {
+            const auto& candidate = routes[option.route];
+            const auto selected = indexed(agentIndex, option);
+            for (const auto& obstacle : obstacles) {
+                const auto hit = cachedConflict(
+                    selected,
+                    {&obstacle.trajectory},
+                    static_cast<double>(candidate.execution.radius + recovery.trackingMargin)
+                        + static_cast<double>(obstacle.radius),
                     expand);
                 if (hit) {
-                    conflict = {a, b};
-                    result.conflict = {
-                        ReservationStatus::conflict, agents[b].execution.identity, *hit};
-                    break;
+                    ++metrics.conflictWitnesses;
+                    result.conflict = {ReservationStatus::conflict, obstacle.identity, *hit};
+                    return false;
                 }
             }
-        if (!conflict) {
-            // Admit output payload before standard-vector allocation. The result owns it
-            // after this synchronous call; the input is borrowed throughout the search.
-            if (points > std::numeric_limits<std::size_t>::max() / sizeof(NavigationTimedPoint)
-                || agents.size()
-                       > std::numeric_limits<std::size_t>::max() / sizeof(NavigationMotionSchedule))
-                throw Failure(PathStatus::budgetExceeded);
-            const auto pointBytes = points * sizeof(NavigationTimedPoint);
-            const auto scheduleBytes = agents.size() * sizeof(NavigationMotionSchedule);
-            if (scheduleBytes > std::numeric_limits<std::size_t>::max() - pointBytes)
-                throw Failure(PathStatus::budgetExceeded);
-            const auto bytes = pointBytes + scheduleBytes;
-            auto outputCharge = localBudget.tryReserve(bytes);
-            if (!outputCharge)
-                throw Failure(PathStatus::budgetExceeded);
-            auto sharedCharge = sharedBudget ? sharedBudget->tryReserve(bytes)
-                                             : std::optional<RetainedMemoryBudget::Reservation>{};
-            if (sharedBudget && !sharedCharge)
-                throw Failure(PathStatus::budgetExceeded);
-            result.schedules.reserve(agents.size());
-            for (std::size_t a = 0; a < agents.size(); ++a) {
-                NavigationMotionSchedule schedule;
-                schedule.status = PathStatus::success;
-                schedule.steps = agents[a].schedule.steps;
-                schedule.terminal = agents[a].schedule.terminal;
-                schedule.points.assign(trajectories[a].begin(), trajectories[a].end());
-                result.schedules.push_back(std::move(schedule));
+            for (const auto& fixed : restrictions) {
+                if (fixed.agent == agentIndex)
+                    continue;
+                const auto& route = agents.routes(fixed.agent)[fixed.option.route];
+                if (cachedConflict(
+                        selected,
+                        indexed(fixed.agent, fixed.option),
+                        static_cast<double>(candidate.execution.radius + recovery.trackingMargin)
+                            + static_cast<double>(route.execution.radius + recovery.trackingMargin),
+                        expand)) {
+                    ++metrics.conflictWitnesses;
+                    return false;
+                }
             }
-            check(control);
-            result.status = PathStatus::success;
-            result.conflict = {};
-            return result;
-        }
-        for (const auto agent : {conflict->first, conflict->second}) {
-            if (node->delays[agent] == delaySteps)
-                continue;
-            const auto tick = earliest(agent, node->delays[agent] + 1);
-            if (!tick)
-                continue;
-            auto child = makeNode();
-            child->delays = node->delays;
-            child->delays[agent] = *tick;
-            const auto remainingCost = node->cost - node->delays[agent];
-            if (*tick > std::numeric_limits<std::size_t>::max() - remainingCost)
-                throw Failure(PathStatus::budgetExceeded);
-            child->cost = remainingCost + *tick;
-            if (!frontier.admit(child->delays))
-                continue;
-            child->serial = admitted;
-            frontier.push(std::move(child));
-        }
-    }
-    result.status = PathStatus::noPath;
-    return result;
-}
-
-namespace {
-NavigationReservationRecovery previewChecked(const NavigationReservations& table,
-                                             std::span<const NavigationPreparedReservation> agents,
-                                             const NavigationReservationRecoverySettings& recovery,
-                                             const NavigationReservationCbsSettings& settings,
-                                             const QueryControl& control,
-                                             const std::function<PathStatus()>& admissionControl) {
-    NavigationReservationRecovery result;
-    try {
-        result = coordination_detail::ReservationCbsScheduler::preview(
-            table, agents, recovery, settings, control, admissionControl);
-        if (result.status == PathStatus::success)
-            return result;
-    } catch (const Failure& failure) {
-        result.status = failure.status;
-    } catch (const std::bad_alloc&) {
-        result.status = PathStatus::budgetExceeded;
-    } catch (const std::length_error&) {
-        result.status = PathStatus::budgetExceeded;
-    }
-    result.conflict.status = reservationFailure(result.status);
-    return result;
-}
-} // namespace
-NavigationReservationRecovery
-previewCbsMotionReservations(const NavigationReservations& table,
-                             std::span<const NavigationPreparedReservation> agents,
-                             const NavigationReservationRecoverySettings& recovery,
-                             const NavigationReservationCbsSettings& settings,
-                             const QueryControl& control) {
-    return previewChecked(table, agents, recovery, settings, control, {});
-}
-NavigationReservationRecovery motion_detail::publishCbsMotionReservationsChecked(
-    NavigationReservations& table,
-    std::span<const NavigationPreparedReservation> agents,
-    const NavigationReservationRecoverySettings& recovery,
-    const NavigationReservationCbsSettings& settings,
-    const QueryControl& control,
-    const std::function<PathStatus()>& beforePublication,
-    const std::function<PathStatus()>& admissionControl) {
-    auto result = previewChecked(table, agents, recovery, settings, control, admissionControl);
-    if (result.status != PathStatus::success)
-        return result;
-    try {
-        // Preview's returned payload becomes caller-owned. During publication admit it again
-        // together with request storage; table transaction payload retains its own point quota.
-        std::size_t bytes{};
-        const auto account = [&](std::size_t count, std::size_t size) {
-            if (count > (std::numeric_limits<std::size_t>::max() - bytes) / size)
-                throw Failure(PathStatus::budgetExceeded);
-            bytes += count * size;
+            return true;
         };
-        account(result.schedules.capacity(), sizeof(NavigationMotionSchedule));
-        for (const auto& schedule : result.schedules)
-            account(schedule.points.capacity(), sizeof(NavigationTimedPoint));
-        account(agents.size(), sizeof(NavigationReservationRequest));
-        if (bytes > settings.maximumBytes)
-            throw Failure(PathStatus::budgetExceeded);
-        const auto sharedBudget =
-            control.memoryBudget ? control.memoryBudget : settings.memoryBudget;
-        auto publicationCharge = sharedBudget ? sharedBudget->tryReserve(bytes)
-                                              : std::optional<RetainedMemoryBudget::Reservation>{};
-        if (sharedBudget && !publicationCharge)
-            throw Failure(PathStatus::budgetExceeded);
-        std::vector<NavigationReservationRequest> requests;
-        requests.reserve(agents.size());
-        for (std::size_t a = 0; a < agents.size(); ++a)
-            requests.push_back({agents[a].execution.identity,
-                                agents[a].execution.radius + recovery.trackingMargin,
-                                result.schedules[a].points});
-        check(control);
-        for (const auto* callback : {&beforePublication, &admissionControl}) {
-            if (*callback) {
-                const auto status = (*callback)();
-                if (status != PathStatus::success)
-                    throw Failure(status);
-            }
+        if (!after && minimum && (!selectedRoute || minimum->route == *selectedRoute)) {
+            const auto& candidate = routes[minimum->route];
+            const bool canWait = recovery.delayDeparture && !recovery.braking && candidate.canWait
+                                 && candidate.observed.velocity == Vec3{}
+                                 && candidate.observed.acceleration == Vec3{};
+            if (minimum->tick <= (canWait ? delaySteps : 0) && accept(*minimum))
+                return minimum;
+            after = minimum;
         }
-        result.conflict = table.reserveAll(agents.front().execution.revision, requests);
-        result.status = motion_detail::reservationPathStatus(result.conflict.status);
-    } catch (const Failure& failure) {
-        result.status = failure.status;
-    } catch (const std::bad_alloc&) {
-        result.status = PathStatus::budgetExceeded;
-    } catch (const std::length_error&) {
-        result.status = PathStatus::budgetExceeded;
+        return motion_detail::earliestReservationDeparture(
+            routes,
+            after,
+            recovery,
+            delaySteps,
+            quantum,
+            [&](Option option) {
+                return (!minimum
+                        || !motion_detail::reservationOptionBefore(
+                            routes, option, *minimum, quantum))
+                       && accept(option);
+            },
+            expand,
+            selectedRoute);
+    };
+    const auto cost = [&](std::size_t agentIndex, Option option) {
+        const auto value =
+            motion_detail::reservationArrival(agents.routes(agentIndex), option, quantum)
+            - stamp.seconds;
+        if (!std::isfinite(value) || value < 0)
+            throw Failure(PathStatus::budgetExceeded);
+        return value;
+    };
+    const auto pairConflict = [&](std::size_t a, Option first, std::size_t b, Option second) {
+        const auto hit =
+            cachedConflict(indexed(a, first),
+                           indexed(b, second),
+                           static_cast<double>(agents.routes(a)[first.route].execution.radius
+                                               + recovery.trackingMargin)
+                               + static_cast<double>(agents.routes(b)[second.route].execution.radius
+                                                     + recovery.trackingMargin),
+                           expand);
+        if (hit) {
+            ++metrics.conflictWitnesses;
+            result.conflict = {
+                ReservationStatus::conflict, agents.routes(b).front().execution.identity, *hit};
+        }
+        return hit;
+    };
+    const auto validateNode = [&](std::span<const Option> options) {
+        std::size_t points{};
+        for (std::size_t a = 0; a < agents.size(); ++a) {
+            const auto count = agents.routes(a)[options[a].route].schedule.points.size()
+                               + (options[a].tick > 0 ? 1 : 0);
+            if (count > maximumPoints - points)
+                throw Failure(PathStatus::budgetExceeded);
+            points += count;
+        }
+    };
+    coordination_detail::CbsSearchContext context{agents.size(),
+                                                  settings.maximumNodes,
+                                                  admitted,
+                                                  static_cast<std::pmr::memory_resource*>(memory),
+                                                  earliest,
+                                                  pairConflict,
+                                                  cost,
+                                                  expand,
+                                                  validateNode};
+    coordination_detail::CbsSearchResult solved(memory);
+    if (coordination_detail::ReservationDelayBands::supported(
+            agents, delaySteps, quantum, horizon, stamp.seconds, expand)) {
+        coordination_detail::ReservationCbsRelativeDomain domain(agents, delaySteps, memory);
+        solved = coordination_detail::searchReservationCbs(context, domain);
+    } else
+        solved.status = coordination_detail::CbsSearchStatus::restartGeneral;
+    if (solved.status == coordination_detail::CbsSearchStatus::restartGeneral) {
+        // Search scratch is destroyed and its live byte charges released. The same PMR ledgers,
+        // recorded peak, work and node admissions remain; forbidden reclamation disables
+        // host eviction callbacks under participant locks, not ordinary deallocation.
+        coordination_detail::ReservationCbsOptionDomain domain;
+        solved = coordination_detail::searchReservationCbs(context, domain);
     }
-    if (result.status != PathStatus::success) {
-        result.conflict.status = reservationFailure(result.status);
-        result.schedules.clear();
+    if (solved.status != coordination_detail::CbsSearchStatus::success) {
+        result.status = PathStatus::noPath;
+        return result;
     }
+    std::pmr::vector<std::pmr::vector<NavigationTimedPoint>> trajectories(memory);
+    trajectories.resize(agents.size());
+    std::size_t points{};
+    for (std::size_t a = 0; a < agents.size(); ++a) {
+        shifted(agents.routes(a)[solved.options[a].route].schedule.points,
+                static_cast<double>(solved.options[a].tick) * quantum,
+                horizon,
+                trajectories[a]);
+        points += trajectories[a].size();
+    }
+    // Admit output payload before standard-vector allocation. The result owns it
+    // after this synchronous call; the input is borrowed throughout the search.
+    if (points > std::numeric_limits<std::size_t>::max() / sizeof(NavigationTimedPoint)
+        || agents.size()
+               > std::numeric_limits<std::size_t>::max() / sizeof(NavigationMotionSchedule))
+        throw Failure(PathStatus::budgetExceeded);
+    const auto pointBytes = points * sizeof(NavigationTimedPoint);
+    const auto scheduleBytes = agents.size() * sizeof(NavigationMotionSchedule);
+    if (scheduleBytes > std::numeric_limits<std::size_t>::max() - pointBytes)
+        throw Failure(PathStatus::budgetExceeded);
+    const auto routeBytes = selectedRoutes ? agents.size() * sizeof(std::size_t) : 0;
+    if (routeBytes > std::numeric_limits<std::size_t>::max() - pointBytes - scheduleBytes)
+        throw Failure(PathStatus::budgetExceeded);
+    const auto bytes = pointBytes + scheduleBytes + routeBytes;
+    auto outputCharge = localBudget.tryReserve(bytes);
+    if (!outputCharge)
+        throw Failure(PathStatus::budgetExceeded);
+    auto sharedCharge = sharedBudget ? sharedBudget->tryReserve(bytes)
+                                     : std::optional<RetainedMemoryBudget::Reservation>{};
+    if (sharedBudget && !sharedCharge)
+        throw Failure(PathStatus::budgetExceeded);
+    metrics.peakAdmittedBytes = std::max(metrics.peakAdmittedBytes, localBudget.used());
+    result.schedules.reserve(agents.size());
+    if (selectedRoutes)
+        selectedRoutes->reserve(agents.size());
+    for (std::size_t a = 0; a < agents.size(); ++a) {
+        NavigationMotionSchedule schedule;
+        schedule.status = PathStatus::success;
+        schedule.steps = agents.routes(a)[solved.options[a].route].schedule.steps;
+        schedule.terminal = agents.routes(a)[solved.options[a].route].schedule.terminal;
+        schedule.points.assign(trajectories[a].begin(), trajectories[a].end());
+        result.schedules.push_back(std::move(schedule));
+        if (selectedRoutes)
+            selectedRoutes->push_back(solved.options[a].route);
+    }
+    motion_detail::checkCbsExecution(control, settings);
+    result.status = PathStatus::success;
+    metrics.totalArrivalSeconds = solved.cost;
+    result.conflict = {};
     return result;
-}
-NavigationReservationRecovery
-publishCbsMotionReservations(NavigationReservations& table,
-                             std::span<const NavigationPreparedReservation> agents,
-                             const NavigationReservationRecoverySettings& recovery,
-                             const NavigationReservationCbsSettings& settings,
-                             const QueryControl& control) {
-    return motion_detail::publishCbsMotionReservationsChecked(
-        table, agents, recovery, settings, control, {}, {});
 }
 } // namespace beyond_the_stars

@@ -51,7 +51,6 @@ bool retireRegistration(Map& handlers, std::mutex& mutex, const typename Map::ke
 }
 } // namespace
 
-
 NavigationActionSystem::NavigationActionSystem(std::shared_ptr<RetainedMemoryBudget> budget)
     : retainedBudget_(std::move(budget)) {}
 
@@ -294,7 +293,8 @@ NavigationActionStatus NavigationActionSystem::update(NavigationActionExecutionI
 bool NavigationActionSystem::completeExternal(NavigationActionExecutionId execution,
                                               NavigationMoveRequestId request,
                                               NavigationActionStatus outcome) {
-    if (outcome != NavigationActionStatus::succeeded && outcome != NavigationActionStatus::failed)
+    if (outcome != NavigationActionStatus::succeeded && outcome != NavigationActionStatus::failed
+        && outcome != NavigationActionStatus::interrupted)
         return false;
     std::lock_guard lock(mutex_);
     const auto found = active_.find(execution);

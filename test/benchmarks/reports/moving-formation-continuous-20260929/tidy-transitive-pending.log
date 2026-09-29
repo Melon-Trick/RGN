@@ -1,0 +1,18 @@
+C:/Users/vriegert/v/BeyondTheStars/native/include/beyond_the_stars/motion/avoidance/physical_avoidance_intents.h:25:30: error: performing an implicit widening conversion to type 'std::size_t' (aka 'unsigned long long') of a multiplication performed in type 'unsigned int' [bugprone-implicit-widening-of-multiplication-result,-warnings-as-errors]
+   25 |     std::size_t maximumBytes{2U * 1024U * 1024U};
+      |                              ^
+C:/Users/vriegert/v/BeyondTheStars/native/include/beyond_the_stars/motion/avoidance/physical_avoidance_intents.h:25:30: note: make conversion explicit to silence this warning
+   25 |     std::size_t maximumBytes{2U * 1024U * 1024U};
+      |                              ^~~~~~~~~~~~~~~~~~
+      |                              static_cast<std::size_t>( )
+C:/Users/vriegert/v/BeyondTheStars/native/include/beyond_the_stars/motion/avoidance/physical_avoidance_intents.h:25:30: note: perform multiplication in a wider type
+   25 |     std::size_t maximumBytes{2U * 1024U * 1024U};
+      |                              ^~~~~~~~~~
+      |                              static_cast<std::size_t>( )
+C:/Users/vriegert/v/BeyondTheStars/native/include/beyond_the_stars/motion/avoidance/physical_avoidance_intents.h:87:7: error: class 'IPhysicalAvoidanceIntents' defines a default destructor but does not define a copy constructor, a copy assignment operator, a move constructor or a move assignment operator [cppcoreguidelines-special-member-functions,-warnings-as-errors]
+   87 | class IPhysicalAvoidanceIntents {
+      |       ^
+47 warnings generated.
+Suppressed 40 warnings (40 in non-user code).
+Use -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.
+2 warnings treated as errors

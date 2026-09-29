@@ -4,6 +4,8 @@ option(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE
     "Enable integrated local avoidance" ${BEYONDTHESTARS_NATIVE_STANDALONE})
 option(BEYONDTHESTARS_NATIVE_ENABLE_GROUND
     "Enable integrated ground navigation" ${BEYONDTHESTARS_NATIVE_STANDALONE})
+option(BEYONDTHESTARS_NATIVE_ENABLE_VULKAN
+    "Enable the optional Vulkan compute routing backend" OFF)
 option(BEYONDTHESTARS_NATIVE_BUILD_TESTS
     "Build native package tests" ${BEYONDTHESTARS_NATIVE_STANDALONE})
 option(BEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE
@@ -134,6 +136,15 @@ function(bts_enable_directory_owned_warnings)
 endfunction()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/modules.cmake")
+if(BEYONDTHESTARS_NATIVE_ENABLE_VULKAN)
+    find_path(BEYONDTHESTARS_VULKAN_INCLUDE_DIR vulkan/vulkan.h
+        HINTS "$ENV{VULKAN_SDK}/Include" "$ENV{VULKAN_SDK}/include")
+    if(NOT BEYONDTHESTARS_VULKAN_INCLUDE_DIR)
+        message(FATAL_ERROR "Vulkan compute requires Vulkan headers; set BEYONDTHESTARS_VULKAN_INCLUDE_DIR")
+    endif()
+    target_include_directories(bts_planning SYSTEM PRIVATE "${BEYONDTHESTARS_VULKAN_INCLUDE_DIR}")
+    target_compile_definitions(bts_planning PRIVATE BEYONDTHESTARS_NATIVE_ENABLE_VULKAN=1)
+endif()
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/validate_architecture.cmake")
 
 add_library(beyond_the_stars_native STATIC

@@ -22,15 +22,81 @@
 #include <memory>
 #include <stdexcept>
 
+#include "beyond_the_stars/engine/navigation_engine_types.h"
+#include "beyond_the_stars/navigation/foundation/navigation_domain.h"
+#include "beyond_the_stars/planning/core/navigation_query_policy.h"
+
 using namespace beyond_the_stars;
 namespace {
 void require(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
 }
+void compareCapturedForecasts() {
+    BtsMovementState terminal{sizeof(BtsMovementState),
+                              1,
+                              {10, 0, 0},
+                              {},
+                              {},
+                              {1, 0, 0},
+                              {0, 0, 1},
+                              BTS_NAVIGATION_SUPPORT_UNKNOWN};
+    const std::array oldPoints{BtsTimedPoint{{0, 0, 0}, 0, 0},
+                               BtsTimedPoint{{10, 0, 0}, 0, 10},
+                               BtsTimedPoint{{10, 0, 0}, 0, 11}};
+    const std::array nextPoints{BtsTimedPoint{{0, 0, 0}, 0, 0},
+                                BtsTimedPoint{{10, 0, 0}, 0, 5},
+                                BtsTimedPoint{{10, 0, 0}, 0, 6}};
+    const std::array stamps{BtsTrajectoryConstraintStamp{navigation_domains::volume.value(), 7, 1},
+                            BtsTrajectoryConstraintStamp{navigation_domains::volume.value(), 7, 1}};
+    const BtsReservationRecoverySchedule oldSchedule{0, 3, 10, terminal},
+        nextSchedule{0, 3, 5, terminal};
+    BtsTrafficForecast current{sizeof(BtsTrafficForecast),
+                               1,
+                               BTS_PATH_SUCCESS,
+                               0,
+                               &oldSchedule,
+                               oldPoints.data(),
+                               3,
+                               stamps.data(),
+                               2,
+                               2,
+                               {10, 0, 0}};
+    auto candidate = current;
+    candidate.schedule = &nextSchedule;
+    candidate.points = nextPoints.data();
+    BtsNavigationQueryPolicy policy{std::make_shared<NavigationQueryCallbacks>()};
+    BtsTrafficSettings settings = BTS_TRAFFIC_SETTINGS_INIT;
+    settings.minimum_gain_seconds = 1;
+    settings.minimum_gain_ratio = .1;
+    settings.maximum_forecast_steps = 10;
+    BtsTrafficInfo info = BTS_TRAFFIC_INFO_INIT;
+    require(bts_traffic_compare_forecasts(&current, &candidate, &policy, &settings, nullptr, &info)
+                    == BTS_NAVIGATION_SUCCESS
+                && info.decision == BTS_TRAFFIC_REPLACED && info.current_seconds == 10
+                && info.candidate_seconds == 5 && info.forecast_steps == 15,
+            "C shared individual forecast comparison");
+    const auto saved = info;
+    candidate.reserved = 1;
+    require(bts_traffic_compare_forecasts(&current, &candidate, &policy, &settings, nullptr, &info)
+                    == BTS_NAVIGATION_INVALID_ARGUMENT
+                && info.struct_size == saved.struct_size
+                && info.struct_version == saved.struct_version && info.decision == saved.decision
+                && info.status == saved.status && info.current_seconds == saved.current_seconds
+                && info.candidate_seconds == saved.candidate_seconds
+                && info.forecast_steps == saved.forecast_steps,
+            "C malformed forecast preserves output");
+    candidate.reserved = 0;
+    candidate.destination.x = 11;
+    require(bts_traffic_compare_forecasts(&current, &candidate, &policy, &settings, nullptr, &info)
+                    == BTS_NAVIGATION_SUCCESS
+                && info.status == BTS_PATH_INVALID_REQUEST && info.decision == BTS_TRAFFIC_FAILED,
+            "C different destination cannot replace route");
+}
 } // namespace
 int main() {
     try {
+        compareCapturedForecasts();
         const auto volume = Volume::empty({{-12, -8, -3}, {12, 8, 3}}, {.5F, 0});
         require(static_cast<bool>(volume), "volume");
         auto support =
@@ -150,6 +216,70 @@ int main() {
                     && output.next.motion.state.angular_velocity.z == .5F
                     && output.next.control.throttle == .4F,
                 "C callback preserves complete body state");
+        struct InterruptionContext {
+            uint32_t outcome{};
+            bool braking{};
+            std::size_t calls{};
+        } interruption;
+        config.action_context = &interruption;
+        config.action_prediction = [](void* context,
+                                      const BtsNavigationAction* pending,
+                                      const BtsDrivenState* initial,
+                                      float,
+                                      BtsDrivenState* proposal,
+                                      uint32_t* outcome) -> BtsNavigationStatus {
+            auto& state = *static_cast<InterruptionContext*>(context);
+            BtsNavigationActionInfo actionInfo = BTS_NAVIGATION_ACTION_INFO_INIT;
+            BtsMotionPlanActionInfo traversal = BTS_MOTION_PLAN_ACTION_INFO_INIT;
+            if (bts_navigation_action_get_info(pending, &actionInfo, &traversal)
+                != BTS_NAVIGATION_SUCCESS)
+                return BTS_NAVIGATION_INVALID_ARGUMENT;
+            state.braking = actionInfo.braking_requested != 0;
+            ++state.calls;
+            *proposal = *initial;
+            *outcome = state.outcome;
+            return BTS_NAVIGATION_SUCCESS;
+        };
+        require(engine.value->navigate(*agent, {-4, 0, 0}, {2, 0, 0}).pathStatus
+                    == PathStatus::success,
+                "C interrupted reset route");
+        for (int i = 0; i < 16 && !engine.value->pendingAction(*agent); ++i)
+            require(bts_navigation_engine_driven_step(
+                        &engine, &handle, &engineInput, .02F, &frame, &output)
+                        == BTS_NAVIGATION_SUCCESS,
+                    "C interrupted approach");
+        const auto pending = engine.value->pendingAction(*agent);
+        require(pending.has_value(), "C interrupted action engaged");
+        interruption.outcome = 3;
+        require(
+            bts_navigation_engine_driven_step(&engine, &handle, &engineInput, .02F, &frame, &output)
+                    == BTS_NAVIGATION_SUCCESS
+                && !output.movement.valid,
+            "C unknown action outcome rejected");
+        require(engine.value->pendingAction(*agent)->execution.elapsedSeconds
+                    == pending->execution.elapsedSeconds,
+                "C invalid outcome preserves action clock");
+        interruption.outcome = BTS_DRIVEN_ACTION_INTERRUPTED;
+        require(
+            bts_navigation_engine_driven_step(&engine, &handle, &engineInput, .02F, &frame, &output)
+                    == BTS_NAVIGATION_SUCCESS
+                && !output.movement.valid && !interruption.braking,
+            "C interruption requires braking intent");
+        require(bts_navigation_engine_set_braking(&engine, &handle, 1) == BTS_NAVIGATION_SUCCESS,
+                "C request interruption braking");
+        require(
+            bts_navigation_engine_driven_step(&engine, &handle, &engineInput, .02F, &frame, &output)
+                    == BTS_NAVIGATION_SUCCESS
+                && output.movement.valid && interruption.braking,
+            "C full-body interruption queued");
+        const auto beforeAcknowledgement = interruption.calls;
+        require(
+            bts_navigation_engine_driven_step(&engine, &handle, &engineInput, .02F, &frame, &output)
+                    == BTS_NAVIGATION_SUCCESS
+                && output.status == BTS_DRIVEN_PARKED
+                && engine.value->status(*agent).state == NavigationEngineAgentState::cancelled
+                && interruption.calls == beforeAcknowledgement,
+            "C interruption acknowledgement preserves resting observation without callback");
         config.action_prediction = nullptr;
         config.action_context = nullptr;
         auto settings = BtsMotionScheduleSettings BTS_MOTION_SCHEDULE_SETTINGS_INIT;

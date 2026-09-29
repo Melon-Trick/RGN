@@ -2,6 +2,9 @@
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/planning/core/navigation_query_policy.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
+
+#include <span>
 
 namespace beyond_the_stars {
 /// Opt-in route reconsideration. Scores are physical travel seconds plus captured traffic cost
@@ -66,4 +69,22 @@ compareTrafficRoutes(const MovementController& current,
                      const NavigationTrafficSettings& settings,
                      const QueryControl& control = {},
                      const NavigationDrivenForecast* dynamics = nullptr);
+/// Borrowed host-certified future. Each edge, including the final stationary hold, has
+/// provenance. Both compared futures must come from the same physical observation/profile.
+/// Destination is the requested goal, independent of the actual arrival tolerance.
+struct NavigationTrafficForecast {
+    const NavigationMotionSchedule& schedule;
+    std::span<const TrajectoryConstraintStamp> stamps;
+    float maximumSpeed{};
+    Vec3 destination{};
+};
+/// Pure individual comparison of complete futures, including composite host actions.
+/// Validates time, work quotas, common initial anchor and goal; reuses the route gain rule.
+/// The host owns terrain/action certification and revalidates generations before switching.
+[[nodiscard]] NavigationTrafficResult
+compareTrafficForecasts(const NavigationTrafficForecast& current,
+                        const NavigationTrafficForecast& candidate,
+                        const NavigationQueryPolicy& traffic,
+                        const NavigationTrafficSettings& settings,
+                        const QueryControl& control = {});
 } // namespace beyond_the_stars

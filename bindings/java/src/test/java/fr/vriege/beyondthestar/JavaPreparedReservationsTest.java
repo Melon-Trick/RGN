@@ -5,7 +5,9 @@ import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.coordination.CongestionScope;
 import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
 import fr.vriege.beyondthestar.navigation.coordination.PreparedReservation;
+import fr.vriege.beyondthestar.navigation.coordination.PreparedReservationCatalog;
 import fr.vriege.beyondthestar.navigation.coordination.PreparedTrafficAgent;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationCbsConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationStatus;
@@ -14,6 +16,7 @@ import fr.vriege.beyondthestar.navigation.engine.TrafficDecision;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
+import fr.vriege.beyondthestar.runtime.ExecutionControl;
 import java.util.List;
 
 final class JavaPreparedReservationsTest {
@@ -29,6 +32,27 @@ final class JavaPreparedReservationsTest {
                 List.of(new TimedPoint(start, 0), new TimedPoint(goal, 4), new TimedPoint(goal, 5)),
                 state(goal),
                 16);
+    }
+
+    private static ReservationRecoveryConfig controlled(ReservationRecoveryConfig source, ExecutionControl execution) {
+        var cbs = source.cbsSettings();
+        return new ReservationRecoveryConfig(
+                source.timeStep(),
+                source.trackingMargin(),
+                source.maximumSteps(),
+                source.goalHoldSeconds(),
+                source.maximumAgents(),
+                source.maximumPoints(),
+                source.braking(),
+                source.delayDeparture(),
+                source.maximumPriorityOrders(),
+                source.algorithm(),
+                new ReservationCbsConfig(
+                        cbs.maximumNodes(),
+                        cbs.maximumExpansions(),
+                        cbs.maximumBytes(),
+                        cbs.memoryBudget(),
+                        execution));
     }
 
     static void run() {
@@ -118,6 +142,59 @@ final class JavaPreparedReservationsTest {
                     publishedCbs.status() == PathResultStatus.SUCCESS
                             && publishedCbs.schedules().equals(preview.schedules()),
                     "native CBS publishes the schedules returned by preview");
+            var detour = PreparedReservation.of(
+                    a.execution(),
+                    a.observed(),
+                    new MotionSchedule(
+                            PathResultStatus.SUCCESS,
+                            List.of(
+                                    new TimedPoint(fromA, 0),
+                                    new TimedPoint(new Vec3(-2, 3, 0), 1),
+                                    new TimedPoint(new Vec3(2, 3, 0), 5),
+                                    new TimedPoint(toA, 6),
+                                    new TimedPoint(toA, 7)),
+                            state(toA),
+                            24));
+            var catalogs = List.of(
+                    new PreparedReservationCatalog(List.of(a, detour)), new PreparedReservationCatalog(List.of(b)));
+            try (var token = sdk.cancellationToken()) {
+                token.cancel();
+                var cancelled = controlled(cbs, ExecutionControl.defaults().cancellation(token));
+                var beforeCancellation = table.info();
+                require(
+                        table.previewCbs(List.of(a.waiting(true), b.waiting(true)), cancelled)
+                                                .status()
+                                        == PathResultStatus.CANCELLED
+                                && table.publishCatalog(catalogs, cancelled)
+                                                .recovery()
+                                                .status()
+                                        == PathResultStatus.CANCELLED
+                                && beforeCancellation.equals(table.info()),
+                        "shared cancellation reaches fixed and route-catalog CBS without publication");
+                var expired = controlled(cbs, ExecutionControl.defaults().timeout(1e-300));
+                require(
+                        table.previewCatalog(catalogs, expired).recovery().status() == PathResultStatus.TIMED_OUT
+                                && beforeCancellation.equals(table.info()),
+                        "native CBS deadline starts at call entry");
+            }
+            var beforeCatalog = table.info();
+            var catalogPreview = table.previewCatalog(catalogs, cbs);
+            require(
+                    catalogPreview.recovery().status() == PathResultStatus.SUCCESS
+                            && catalogPreview.selectedRoutes().equals(List.of(1L, 0L))
+                            && catalogPreview.metrics().totalArrivalSeconds() == 10
+                            && catalogPreview.metrics().conflictWitnesses() > 0
+                            && beforeCatalog.equals(table.info()),
+                    "native route catalog pure selection");
+            var catalogPublished = table.publishCatalog(catalogs, cbs);
+            require(
+                    catalogPublished.recovery().status() == PathResultStatus.SUCCESS
+                            && catalogPublished.selectedRoutes().equals(catalogPreview.selectedRoutes())
+                            && catalogPublished
+                                    .recovery()
+                                    .schedules()
+                                    .equals(catalogPreview.recovery().schedules()),
+                    "native route catalog exact publication parity");
             try (var budget = sdk.retainedMemoryBudget(1)) {
                 var tinyCbs = ReservationRecoveryConfig.configure(c -> c.step(.25F)
                         .margin(0)

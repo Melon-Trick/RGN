@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 115,
+    BTS_NATIVE_ABI_VERSION_MINOR = 117,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -858,6 +858,8 @@ typedef struct BtsMovementControllerSettings {
     const BtsSmoothingStrategy* custom_smoothing;
     /** ABI 1.86: bounded physical forecast; zero disables, omitted tail uses native default. */
     uint64_t maximum_prediction_steps;
+    /** ABI 1.116: final arrival radius; zero preserves waypoint_tolerance. */
+    float arrival_tolerance;
 } BtsMovementControllerSettings;
 
 typedef int32_t BtsNavigationProgressStatus;
@@ -1518,7 +1520,8 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      BTS_CONFIG_RUNTIME_CONTROLLER_MINIMUM_PROGRESS_DISTANCE,                                      \
      BTS_CONFIG_RUNTIME_CONTROLLER_STALL_TIMEOUT_SECONDS,                                          \
      BTS_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PROGRESS_SAMPLE_SECONDS,                                \
-     BTS_MOTION_PLAN_SETTINGS_INIT, NULL, BTS_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PREDICTION_STEPS}
+     BTS_MOTION_PLAN_SETTINGS_INIT, NULL, BTS_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PREDICTION_STEPS, \
+     BTS_CONFIG_RUNTIME_CONTROLLER_ARRIVAL_TOLERANCE}
 #define BTS_MOVEMENT_PROGRESS_INIT                                                                 \
     {sizeof(BtsMovementProgress), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, BTS_NAVIGATION_PROGRESSING}
 #define BTS_MOVEMENT_STATE_INIT                                                                    \
@@ -2445,6 +2448,8 @@ typedef struct BtsNavigationActionPolicy {
      0,                                                                                            \
      0}
 /** Identity and timing of an immutable pending action capture. Polling never advances time. */
+/** Full-body action prediction outcomes. INTERRUPTED requires braking intent and a resting body. */
+enum { BTS_DRIVEN_ACTION_RUNNING = 0, BTS_DRIVEN_ACTION_SUCCEEDED = 1, BTS_DRIVEN_ACTION_INTERRUPTED = 2 };
 typedef struct BtsNavigationActionInfo {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -2455,9 +2460,11 @@ typedef struct BtsNavigationActionInfo {
     uint64_t segment_index;
     /** ABI 1.28 tail: support requirement captured with this execution. */
     uint32_t require_landing_support;
+    /** ABI 1.117: braking intent; occupies previously unused tail padding. */
+    uint32_t braking_requested;
 } BtsNavigationActionInfo;
 #define BTS_NAVIGATION_ACTION_INFO_INIT                                                            \
-    {sizeof(BtsNavigationActionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0}
+    {sizeof(BtsNavigationActionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0}
 /** Independently owned immutable action snapshot; survives cancellation, replanning and Engine
  * destruction. */
 typedef struct BtsNavigationAction BtsNavigationAction;
@@ -4426,7 +4433,8 @@ typedef struct BtsProviderRoutes BtsProviderRoutes;
 typedef struct BtsNavigationFlowField BtsNavigationFlowField;
 enum {
     BTS_INCREMENTAL_REVERSE_LPA = 0,
-    BTS_INCREMENTAL_D_STAR_LITE = 1
+    BTS_INCREMENTAL_D_STAR_LITE = 1,
+    BTS_INCREMENTAL_BATCH_BELLMAN_FORD = 2
 };
 typedef struct BtsIncrementalSettings {
     uint32_t struct_size, struct_version;
@@ -4437,8 +4445,22 @@ typedef struct BtsIncrementalSettings {
     uint32_t fine_graph, reserved2;
     /** ABI 1.113: optional retained graph/search ledger, shared beyond this handle's lifetime. */
     const BtsRetainedBudget* memory_budget;
+    /** ABI 1.116: optional hardware backend. Earlier settings select CPU. */
+    uint32_t compute_backend, reserved3;
 } BtsIncrementalSettings;
-#define BTS_INCREMENTAL_SETTINGS_INIT {sizeof(BtsIncrementalSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_NODES, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_PORTALS, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_EXPANSIONS, BTS_CONFIG_PATHFINDING_INCREMENTAL_ALGORITHM, 0, BTS_CONFIG_PATHFINDING_INCREMENTAL_FINE_GRAPH, 0, NULL}
+#define BTS_INCREMENTAL_SETTINGS_INIT {sizeof(BtsIncrementalSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_NODES, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_PORTALS, BTS_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_EXPANSIONS, BTS_CONFIG_PATHFINDING_INCREMENTAL_ALGORITHM, 0, BTS_CONFIG_PATHFINDING_INCREMENTAL_FINE_GRAPH, 0, NULL, BTS_CONFIG_PATHFINDING_INCREMENTAL_COMPUTE_BACKEND, 0}
+enum { BTS_COMPUTE_CPU = 0, BTS_COMPUTE_VULKAN = 1 };
+enum { BTS_COMPUTE_HARDWARE = 1, BTS_COMPUTE_BINARY64_COSTS = 2, BTS_COMPUTE_TIMESTAMPS = 4 };
+typedef struct BtsComputeCapabilities {
+    uint32_t struct_size, struct_version, backend, status, flags, algorithm;
+    uint64_t maximum_storage_bytes;
+    char device[256], message[256];
+} BtsComputeCapabilities;
+#define BTS_COMPUTE_CAPABILITIES_INIT {sizeof(BtsComputeCapabilities), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, {0}, {0}}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_compute_capabilities(uint32_t backend, uint32_t algorithm, BtsComputeCapabilities* output);
+
+
 typedef struct BtsIncrementalInfo {
     uint32_t struct_size, struct_version, status, reserved;
     uint64_t generation, goal, node_count, portal_count, expanded_nodes, reused_nodes, queued_nodes;
@@ -4643,10 +4665,22 @@ enum {
     BTS_RESERVATION_ALGORITHM_CBS = 1
 };
 /** Physical CBS search limits; memory_budget is borrowed for the synchronous call. */
+typedef struct BtsCancellationToken BtsCancellationToken;
+typedef struct BtsExecutionControl {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    const BtsRetainedBudget* memory_budget;
+    const BtsCancellationToken* cancellation;
+    double maximum_seconds; /* 0=no deadline; starts at call entry. */
+} BtsExecutionControl;
+#define BTS_EXECUTION_CONTROL_INIT {sizeof(BtsExecutionControl), BTS_NATIVE_STRUCT_VERSION_1, NULL, NULL, 0.0}
+
 typedef struct BtsReservationCbsSettings {
     uint32_t struct_size, struct_version;
     uint64_t maximum_nodes, maximum_expansions, maximum_bytes;
     const BtsRetainedBudget* memory_budget;
+    /** ABI 1.117: optional control shared by preparation, search and publication. */
+    const BtsExecutionControl* execution;
 } BtsReservationCbsSettings;
 #define BTS_RESERVATION_CBS_SETTINGS_INIT                                                          \
     {sizeof(BtsReservationCbsSettings),                                                            \
@@ -4654,7 +4688,7 @@ typedef struct BtsReservationCbsSettings {
      BTS_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_NODES,                                             \
      BTS_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_EXPANSIONS,                                        \
      BTS_CONFIG_RUNTIME_RESERVATION_CBS_MAXIMUM_BYTES,                                             \
-     NULL}
+     NULL, NULL}
 typedef struct BtsReservationRecoverySettings {
     uint32_t struct_size, struct_version;
     float time_step, tracking_margin;
@@ -4757,7 +4791,8 @@ typedef struct BtsTrafficInfo {
 #define BTS_TRAFFIC_INFO_INIT {sizeof(BtsTrafficInfo), BTS_NATIVE_STRUCT_VERSION_1, BTS_TRAFFIC_DEFERRED, BTS_PATH_SUCCESS, 0, 0, 0}
 /** Configure automatic bounded synchronous arbitration during Engine update. ABI 1.89. */
 /** ABI 1.110: stop/resume an unreserved route, braking must be 0 or 1.
- * An engaged host action finishes before braking on its following segment.
+ * Full-body action predictors may certify a physical interruption after braking is requested.
+ * Other engaged actions finish before braking on their following segment.
  * Reserved agents require atomic recovery with braking enabled. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_set_braking(
     BtsNavigationEngine* engine, const BtsNavigationEngineHandle* agent, uint32_t braking);
@@ -4796,7 +4831,8 @@ typedef enum BtsDrivenStatus {
 } BtsDrivenStatus;
 typedef struct BtsDrivenState BtsDrivenState;
 /** Pure borrowed full-body action callback. May run on formation workers; no live side effects.
- * Return SUCCESS with complete=0/1, or refuse without publishing any proposal. */
+ * Return SUCCESS with BTS_DRIVEN_ACTION_RUNNING/SUCCEEDED/INTERRUPTED, or refuse.
+ * INTERRUPTED requires captured braking intent and a full resting body; old 0/1 remain valid. */
 typedef BtsNavigationStatus(BTS_NATIVE_CALL* BtsDrivenActionPredictionCallback)(
     void*, const BtsNavigationAction*, const BtsDrivenState*, float, BtsDrivenState*, uint32_t*);
 typedef struct BtsDrivenSettings {
@@ -4907,6 +4943,7 @@ typedef struct BtsReservationModelObservation {
     BtsReservationRecoveryObservation base;
     const BtsDrivenInput* dynamics;
 } BtsReservationModelObservation;
+
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_model_recover_reservations(BtsNavigationEngine* engine,
                                            BtsReservations* table,
@@ -5008,6 +5045,64 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_playback_motio
 typedef BtsNavigationStatus(BTS_NATIVE_CALL* BtsActionPredictionCallback)(
     void* user_data, const BtsNavigationAction* action, const BtsMovementState* observed,
     float delta_time, BtsMovementState* proposed, uint32_t* complete);
+/** Borrowed complete route options for one unchanged physical agent. */
+typedef struct BtsReservationCatalogDestination {
+    BtsVec3 position;
+    float tolerance;
+} BtsReservationCatalogDestination;
+typedef struct BtsPreparedReservationCatalog {
+    const BtsPreparedReservation* routes;
+    uint64_t route_count;
+    const BtsReservationCatalogDestination* destination;
+} BtsPreparedReservationCatalog;
+typedef enum BtsReservationRouteAlgorithm {
+    BTS_RESERVATION_ROUTE_SPATIAL_EXCLUSION = 0
+} BtsReservationRouteAlgorithm;
+typedef struct BtsReservationRouteCatalogSettings {
+    uint32_t struct_size, struct_version;
+    uint32_t algorithm;
+    float exclusion_radius;
+    uint64_t maximum_routes, maximum_bytes;
+} BtsReservationRouteCatalogSettings;
+#define BTS_RESERVATION_ROUTE_CATALOG_SETTINGS_INIT \
+    {sizeof(BtsReservationRouteCatalogSettings), BTS_NATIVE_STRUCT_VERSION_1, \
+     BTS_CONFIG_RUNTIME_RESERVATION_ROUTE_CATALOG_ALGORITHM, \
+     BTS_CONFIG_RUNTIME_RESERVATION_ROUTE_CATALOG_EXCLUSION_RADIUS, \
+     BTS_CONFIG_RUNTIME_RESERVATION_ROUTE_CATALOG_MAXIMUM_ROUTES, \
+     BTS_CONFIG_RUNTIME_RESERVATION_ROUTE_CATALOG_MAXIMUM_BYTES}
+/** Output buffers are admitted before any publication. selected_routes holds zero-based
+ * per-agent input/generated route indices. Failed domain results return selected_count=0.
+ * Metrics measure bounded native work; generation retained bytes exclude backend scratch
+ * governed by the Engine ledger, conversion storage and reservation-table transaction storage. */
+typedef struct BtsReservationCatalogBuffer {
+    uint32_t struct_size, struct_version;
+    BtsReservationRecoveryBuffer* recovery;
+    uint64_t* selected_routes;
+    uint64_t selected_capacity, selected_count;
+    uint64_t high_level_admissions, expansions, conflict_witnesses, peak_admitted_bytes;
+    double total_arrival_seconds;
+    uint64_t fine_queries, prepared_routes, peak_retained_preparation_bytes;
+} BtsReservationCatalogBuffer;
+#define BTS_RESERVATION_CATALOG_BUFFER_INIT \
+    {sizeof(BtsReservationCatalogBuffer), BTS_NATIVE_STRUCT_VERSION_1, NULL, NULL, \
+     0, 0, 0, 0, 0, 0, 0.0, 0, 0, 0}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_reservations_preview_catalog(
+    const BtsReservations*, const BtsPreparedReservationCatalog*, uint64_t,
+    const BtsReservationRecoverySettings*, BtsReservationCatalogBuffer*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_reservations_publish_catalog(
+    BtsReservations*, const BtsPreparedReservationCatalog*, uint64_t,
+    const BtsReservationRecoverySettings*, BtsReservationCatalogBuffer*);
+/** Model observations accept null dynamics for kinematic observations. Optional parallel
+ * callback/context arrays supply pure action predictions. No Java-side routing algorithm. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_replan_catalog(
+    BtsNavigationEngine*, BtsReservations*, const BtsReservationModelObservation*, uint64_t,
+    const BtsReservationRouteCatalogSettings*, const BtsReservationRecoverySettings*,
+    BtsReservationCatalogBuffer*, const BtsActionPredictionCallback*, void* const*);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_navigate_catalog(
+    BtsNavigationEngine*, BtsReservations*, const BtsReservationModelObservation*, uint64_t,
+    const BtsVec3*, const BtsReservationRouteCatalogSettings*, const BtsReservationRecoverySettings*,
+    BtsReservationCatalogBuffer*, const BtsActionPredictionCallback*, void* const*);
+
 /** Complete isolated playback forecast; source cursor unchanged. Callback/data are borrowed
  * synchronously. Null callback refuses encountered actions. Capacity >= maximum_steps + 2 is
  * required before calling the host. No partial points are returned on refusal. */
@@ -5015,13 +5110,14 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_playback_sched
 
 /** ABI 1.105: atomic recovery of a mixed group of continuous models and externally
  * predicted action routes. One optional predictor/context per observation. Arrays and callbacks
- * are synchronous borrows. No action braking or geometric replanning; failure preserves all
+ * are synchronous borrows. Full-body predictors belong to each driven observation; do not also
+ * supply a MovementState predictor for that agent. Failure preserves all
  * live cursors and reservations. The caller serializes terrain, table and observations. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_recover_playback(BtsNavigationEngine*, BtsReservations*, const BtsReservationModelObservation*, uint64_t, const BtsActionPredictionCallback*, void* const*, const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*);
 
 /** ABI 1.106: atomically replan unengaged routes, including predicted external actions.
- * Optional destinations replaces each goal; null retains goals. Actions already running,
- * action braking and mixed driven/action models on one agent are refused. Same synchronous
+ * Optional destinations replace each goal; null retains goals. Actions already running are
+ * refused. Driven observations may carry full-body action predictors. Same synchronous
  * borrowed callback contract as recover_playback; no Engine reentry or world/table mutation. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_replan_playback(BtsNavigationEngine*, BtsReservations*, const BtsReservationModelObservation*, uint64_t, const BtsActionPredictionCallback*, void* const*, const BtsVec3*, const BtsReservationRecoverySettings*, BtsReservationRecoveryBuffer*);
 
@@ -5099,6 +5195,46 @@ enum {
     BTS_MOVING_FORMATION_FAILURE_RESERVATION = 6,
     BTS_MOVING_FORMATION_FAILURE_INTERRUPTED = 7
 };
+enum { BTS_MOVING_FORMATION_EXECUTION_REST_AT_KNOTS = 0, BTS_MOVING_FORMATION_EXECUTION_CONTINUOUS = 1 };
+
+typedef struct BtsMovingFormationStepInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint32_t status;
+    uint32_t failure;
+    uint64_t next_point;
+    double seconds;
+    uint32_t completed;
+    uint32_t reserved;
+    uint64_t output_count;
+} BtsMovingFormationStepInfo;
+#define BTS_MOVING_FORMATION_STEP_INFO_INIT {sizeof(BtsMovingFormationStepInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0.0, 0, 0, 0}
+
+enum { BTS_AVOIDANCE_MOTION_ORCA = 0, BTS_AVOIDANCE_MOTION_RECIPROCAL_BRAKING = 1 };
+enum { BTS_AVOIDANCE_STEP_SUCCESS = 0, BTS_AVOIDANCE_STEP_INVALID_INPUT = 1, BTS_AVOIDANCE_STEP_UNSUPPORTED_CAPABILITY = 2, BTS_AVOIDANCE_STEP_BUDGET_EXHAUSTED = 3, BTS_AVOIDANCE_STEP_TERRAIN_REJECTED = 4, BTS_AVOIDANCE_STEP_COLLISION_REJECTED = 5 };
+/* Size48. callback constraint retained through BtsRetainedConstraint, not borrowed callbacks. */
+typedef struct BtsAvoidanceMotionSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint32_t algorithm;
+    uint32_t reserved;
+    uint64_t maximum_iterations;
+    const BtsRetainedConstraint* terrain;
+    float clearance_radius;
+    BtsVec3 center_offset;
+} BtsAvoidanceMotionSettings;
+#define BTS_AVOIDANCE_MOTION_SETTINGS_INIT {sizeof(BtsAvoidanceMotionSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_AVOIDANCE_MOTION_ALGORITHM, 0u, BTS_CONFIG_AVOIDANCE_MOTION_MAXIMUM_ITERATIONS, NULL, 0.0f, {0.0f,0.0f,0.0f}}
+/* Size32. iterations sums projection sweeps, diagnostic only. */
+typedef struct BtsAvoidanceStepInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint32_t status;
+    uint32_t reserved;
+    uint64_t agent;
+    uint64_t iterations;
+} BtsAvoidanceStepInfo;
+#define BTS_AVOIDANCE_STEP_INFO_INIT {sizeof(BtsAvoidanceStepInfo), BTS_NATIVE_STRUCT_VERSION_1, BTS_AVOIDANCE_STEP_SUCCESS, 0u, 0u, 0u}
+
 typedef struct BtsMovingFormationSettings {
     uint32_t struct_size, struct_version, mode, reserved;
     const BtsFormationSettings* formation;
@@ -5106,9 +5242,22 @@ typedef struct BtsMovingFormationSettings {
     float maximum_probe_distance, probe_resolution, look_ahead_distance;
     uint32_t reserved2;
     uint64_t maximum_frames, maximum_checks;
+    /** ABI 1.116: continuous execution; the legacy 64-byte prefix keeps rest-at-knots. */
+    uint32_t execution_mode, reserved3;
+    const BtsNavigationTrajectorySettings* fitting;
+    const BtsSmoothingSettings* smoothing;
+    uint64_t maximum_retiming_passes;
+    float retiming_scale;
+    uint32_t reserved4;
+    /** ABI 1.116: agent_count body-center offsets; NULL selects zero offsets. */
+    const BtsVec3* reservation_offsets;
+    const BtsExecutionControl* execution;
 } BtsMovingFormationSettings;
 #define BTS_MOVING_FORMATION_SETTINGS_INIT \
-    {sizeof(BtsMovingFormationSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_MOTION_MOVING_FORMATION_MODE, 0, NULL, NULL, BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_PROBE_DISTANCE, BTS_CONFIG_MOTION_MOVING_FORMATION_PROBE_RESOLUTION, BTS_CONFIG_MOTION_MOVING_FORMATION_LOOK_AHEAD_DISTANCE, 0, BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_FRAMES, BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_CHECKS}
+    {sizeof(BtsMovingFormationSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_MOTION_MOVING_FORMATION_MODE, 0, NULL, NULL, BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_PROBE_DISTANCE, BTS_CONFIG_MOTION_MOVING_FORMATION_PROBE_RESOLUTION, BTS_CONFIG_MOTION_MOVING_FORMATION_LOOK_AHEAD_DISTANCE, 0, BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_FRAMES, BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_CHECKS, BTS_CONFIG_MOTION_MOVING_FORMATION_EXECUTION_MODE, 0, NULL, NULL, BTS_CONFIG_MOTION_MOVING_FORMATION_MAXIMUM_RETIMING_PASSES, BTS_CONFIG_MOTION_MOVING_FORMATION_RETIMING_SCALE, 0, NULL, NULL}
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_moving_formation_copy_offsets(const BtsMovingFormation*, uint64_t first, uint64_t count, BtsVec3*);
+
 typedef struct BtsMovingFormationAgent {
     uint64_t id;
     const BtsNavigationAgentProfile* profile;
@@ -5158,6 +5307,89 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_moving_formati
     const BtsMovingFormation*, uint64_t first, uint64_t count, BtsMovingFormationTrack*);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_moving_formation_copy_points(
     const BtsMovingFormation*, uint64_t track, uint64_t first, uint64_t count, BtsTimedPoint*);
+
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_cancellation_create(BtsCancellationToken** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_cancellation_cancel(BtsCancellationToken* value);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_cancellation_destroy(BtsCancellationToken* value);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_moving_formation_step(const BtsMovingFormation* value, uint64_t point, const BtsMovementState* const* observations, uint64_t count, BtsReservations* table, uint64_t revision, const BtsExecutionControl* execution, BtsMovingFormationStepInfo* info, BtsMovementState* const* next_states, BtsMovementCommand* const* next_commands);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_trajectory_sample_span(const BtsNavigationTrajectory* trajectory, uint64_t span, float parameter, BtsNavigationTrajectorySample* output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_prepare_moving_formation(BtsNavigationEngine* engine, BtsReservations* table, const BtsReservationRecoveryObservation* observations, uint64_t count, const BtsPluginTransform* frames, uint64_t frameCount, const BtsMovingFormationSettings* settings, BtsMovingFormation** output);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_update_moving_formation(BtsNavigationEngine* engine, BtsMovingFormation* program, const BtsReservationRecoveryObservation* observations, uint64_t count, const BtsExecutionControl* execution, BtsMovingFormationStepInfo* info, BtsMovementState* const* next_states, BtsMovementCommand* const* next_commands);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_observe_motion(BtsAvoidanceSystem* value, uint64_t agent, const BtsNavigationAgentProfile* profile, const BtsMovementState* state, const BtsAvoidanceMotionSettings* settings);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_update_motion(BtsAvoidanceSystem* value, uint64_t agent, const BtsMovementState* state);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_clear_motion(BtsAvoidanceSystem* value, uint64_t agent);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_last_step(const BtsAvoidanceSystem* value, BtsAvoidanceStepInfo* output);
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_avoidance_motion_state(const BtsAvoidanceSystem* value, uint64_t agent, BtsMovementState* output);
+
+/// Caller-owned, physically certified forecast and its captured constraint generations.
+/// A successful forecast has one stamp per chord and a final stationary hold.
+typedef struct BtsTrafficForecast {
+    uint32_t struct_size, struct_version;
+    uint32_t path_status, reserved;
+    const BtsReservationRecoverySchedule* schedule;
+    const BtsTimedPoint* points;
+    uint64_t point_count;
+    const BtsTrajectoryConstraintStamp* stamps;
+    uint64_t stamp_count;
+    float maximum_speed;
+    BtsVec3 destination;
+} BtsTrafficForecast;
+#define BTS_TRAFFIC_FORECAST_INIT {sizeof(BtsTrafficForecast), BTS_NATIVE_STRUCT_VERSION_1, BTS_PATH_SUCCESS, 0u, NULL, NULL, 0u, NULL, 0u, 0.0f, {0.0f,0.0f,0.0f}}
+/// Compare complete forecasts through the retained traffic policy without publishing reservations.
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_traffic_compare_forecasts(const BtsTrafficForecast* current, const BtsTrafficForecast* candidate, const BtsNavigationQueryPolicy* traffic, const BtsTrafficSettings* settings, const BtsExecutionControl* execution, BtsTrafficInfo* output);
+
+typedef struct BtsAvoidanceMotionIntent {
+    uint32_t struct_size, struct_version;
+    uint64_t agent;
+    const BtsMovementController* controller;
+    uint64_t revision;
+} BtsAvoidanceMotionIntent;
+typedef struct BtsAvoidanceIntentSettings {
+    uint32_t struct_size, struct_version;
+    uint64_t maximum_agents, maximum_forecast_steps, maximum_pair_checks, maximum_bytes;
+    uint64_t retry_steps;
+    const BtsExecutionControl* execution;
+} BtsAvoidanceIntentSettings;
+#define BTS_AVOIDANCE_MOTION_INTENT_INIT {sizeof(BtsAvoidanceMotionIntent), BTS_NATIVE_STRUCT_VERSION_1, 0, NULL, 0}
+#define BTS_AVOIDANCE_INTENT_SETTINGS_INIT {sizeof(BtsAvoidanceIntentSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_AGENTS, BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_FORECAST_STEPS, BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_PAIR_CHECKS, BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_BYTES, BTS_CONFIG_AVOIDANCE_INTENT_RETRY_STEPS, NULL}
+typedef enum BtsAvoidanceIntentStatus {
+    BTS_AVOIDANCE_INTENT_NOT_REQUESTED = 0,
+    BTS_AVOIDANCE_INTENT_SUCCESS = 1,
+    BTS_AVOIDANCE_INTENT_INVALID_INPUT = 2,
+    BTS_AVOIDANCE_INTENT_UNSUPPORTED_CAPABILITY = 3,
+    BTS_AVOIDANCE_INTENT_STALE = 4,
+    BTS_AVOIDANCE_INTENT_FORECAST_REJECTED = 5,
+    BTS_AVOIDANCE_INTENT_CONFLICT = 6,
+    BTS_AVOIDANCE_INTENT_BUDGET_EXHAUSTED = 7,
+    BTS_AVOIDANCE_INTENT_INTERRUPTED = 8,
+    BTS_AVOIDANCE_INTENT_PHYSICAL_REJECTED = 9
+} BtsAvoidanceIntentStatus;
+typedef enum BtsAvoidanceAdmission {
+    BTS_AVOIDANCE_ADMISSION_NONE = 0,
+    BTS_AVOIDANCE_ADMISSION_REACTIVE = 1,
+    BTS_AVOIDANCE_ADMISSION_FORECAST = 2,
+    BTS_AVOIDANCE_ADMISSION_RETAINED_FORECAST = 3
+} BtsAvoidanceAdmission;
+typedef struct BtsAvoidanceIntentInfo {
+    uint32_t struct_size, struct_version;
+    uint32_t admission, status, forecast_status, reactive_status;
+    uint64_t agent, other_agent, reactive_agent;
+    uint64_t forecast_steps, pair_checks, retained_bytes;
+    double conflict_seconds;
+    uint64_t reactive_iterations;
+    uint32_t reused_refusal, reserved;
+} BtsAvoidanceIntentInfo;
+#define BTS_AVOIDANCE_INTENT_INFO_INIT {sizeof(BtsAvoidanceIntentInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.0, 0, 0, 0}
+// Inputs/controllers are borrowed synchronously. A null controller explicitly denotes
+// stationary occupation, requiring zero observed velocity/acceleration and preference.
+// Every solver participant appears exactly once. The returned typed diagnostic describes
+// admission/refusal; a valid request returns SUCCESS even when no state was published.
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_avoidance_step_intents(BtsAvoidanceSystem* system, const BtsAvoidanceMotionIntent* intents,
+                          uint64_t count, const BtsAvoidanceIntentSettings* settings,
+                          BtsAvoidanceIntentInfo* output);
 
 
 typedef struct BtsNativeApi {
@@ -6494,6 +6726,32 @@ BtsNavigationStatus(BTS_NATIVE_CALL* engine_driven_schedule)(const BtsNavigation
         uint64_t,
         const BtsReservationRecoverySettings*,
         BtsReservationRecoveryBuffer*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* compute_capabilities)(uint32_t, uint32_t, BtsComputeCapabilities*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* moving_formation_copy_offsets)(const BtsMovingFormation*, uint64_t, uint64_t, BtsVec3*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* reservations_preview_catalog)(const BtsReservations*, const BtsPreparedReservationCatalog*, uint64_t,
+    const BtsReservationRecoverySettings*, BtsReservationCatalogBuffer*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* reservations_publish_catalog)(BtsReservations*, const BtsPreparedReservationCatalog*, uint64_t,
+    const BtsReservationRecoverySettings*, BtsReservationCatalogBuffer*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_replan_catalog)(BtsNavigationEngine*, BtsReservations*, const BtsReservationModelObservation*, uint64_t,
+    const BtsReservationRouteCatalogSettings*, const BtsReservationRecoverySettings*,
+    BtsReservationCatalogBuffer*, const BtsActionPredictionCallback*, void* const*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_navigate_catalog)(BtsNavigationEngine*, BtsReservations*, const BtsReservationModelObservation*, uint64_t,
+    const BtsVec3*, const BtsReservationRouteCatalogSettings*, const BtsReservationRecoverySettings*,
+    BtsReservationCatalogBuffer*, const BtsActionPredictionCallback*, void* const*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* cancellation_create)(BtsCancellationToken** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* cancellation_cancel)(BtsCancellationToken* value);
+    void(BTS_NATIVE_CALL* cancellation_destroy)(BtsCancellationToken* value);
+    BtsNavigationStatus(BTS_NATIVE_CALL* moving_formation_step)(const BtsMovingFormation* value, uint64_t point, const BtsMovementState* const* observations, uint64_t count, BtsReservations* table, uint64_t revision, const BtsExecutionControl* execution, BtsMovingFormationStepInfo* info, BtsMovementState* const* next_states, BtsMovementCommand* const* next_commands);
+    BtsNavigationStatus(BTS_NATIVE_CALL* trajectory_sample_span)(const BtsNavigationTrajectory* trajectory, uint64_t span, float parameter, BtsNavigationTrajectorySample* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_prepare_moving_formation)(BtsNavigationEngine* engine, BtsReservations* table, const BtsReservationRecoveryObservation* observations, uint64_t count, const BtsPluginTransform* frames, uint64_t frameCount, const BtsMovingFormationSettings* settings, BtsMovingFormation** output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_update_moving_formation)(BtsNavigationEngine* engine, BtsMovingFormation* program, const BtsReservationRecoveryObservation* observations, uint64_t count, const BtsExecutionControl* execution, BtsMovingFormationStepInfo* info, BtsMovementState* const* next_states, BtsMovementCommand* const* next_commands);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_observe_motion)(BtsAvoidanceSystem* value, uint64_t agent, const BtsNavigationAgentProfile* profile, const BtsMovementState* state, const BtsAvoidanceMotionSettings* settings);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_update_motion)(BtsAvoidanceSystem* value, uint64_t agent, const BtsMovementState* state);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_clear_motion)(BtsAvoidanceSystem* value, uint64_t agent);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_last_step)(const BtsAvoidanceSystem* value, BtsAvoidanceStepInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_motion_state)(const BtsAvoidanceSystem* value, uint64_t agent, BtsMovementState* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* traffic_compare_forecasts)(const BtsTrafficForecast* current, const BtsTrafficForecast* candidate, const BtsNavigationQueryPolicy* traffic, const BtsTrafficSettings* settings, const BtsExecutionControl* execution, BtsTrafficInfo* output);
+    BtsNavigationStatus(BTS_NATIVE_CALL* avoidance_step_intents)(BtsAvoidanceSystem*, const BtsAvoidanceMotionIntent*, uint64_t, const BtsAvoidanceIntentSettings*, BtsAvoidanceIntentInfo*);
 } BtsNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

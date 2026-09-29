@@ -13,6 +13,14 @@ NavigationDrivenSchedule buildDrivenSchedule(const MovementController& controlle
                                              const NavigationDrivenSettings& dynamics,
                                              const NavigationDrivenState& observed,
                                              const NavigationMotionScheduleSettings& settings) {
+    return buildDrivenSchedule(controller, model, dynamics, observed, settings, {});
+}
+NavigationDrivenSchedule buildDrivenSchedule(const MovementController& controller,
+                                             const INavigationMotionModel& model,
+                                             const NavigationDrivenSettings& dynamics,
+                                             const NavigationDrivenState& observed,
+                                             const NavigationMotionScheduleSettings& settings,
+                                             const QueryControl& execution) {
     NavigationDrivenSchedule result;
     if (!settings.valid() || !dynamics.valid() || !dynamics.parkingEnabled || !observed.valid()
         || !model.valid())
@@ -21,10 +29,14 @@ NavigationDrivenSchedule buildDrivenSchedule(const MovementController& controlle
     if (!snapshot)
         return result;
     snapshot->braking(settings.braking);
-    return motion_detail::rolloutDriven(observed, settings, [&](const auto& state) {
-        auto next = driveMovement(*snapshot, model, dynamics, state, settings.timeStep);
-        const bool complete = next.status == NavigationDrivenStatus::parked;
-        return motion_detail::DrivenScheduleFrame{std::move(next), complete};
-    });
+    return motion_detail::rolloutDriven(
+        observed,
+        settings,
+        [&](const auto& state) {
+            auto next = driveMovement(*snapshot, model, dynamics, state, settings.timeStep);
+            const bool complete = next.status == NavigationDrivenStatus::parked;
+            return motion_detail::DrivenScheduleFrame{std::move(next), complete};
+        },
+        execution);
 }
 } // namespace beyond_the_stars

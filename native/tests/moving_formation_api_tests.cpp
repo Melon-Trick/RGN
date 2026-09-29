@@ -163,6 +163,13 @@ void contracts() {
             "C unsupported capability is explicit, never a partial schedule");
     bts_navigation_moving_formation_destroy(result);
     profile.move_only_in_facing_direction = 0;
+    BtsRetainedBudget* programBudget{};
+    require(bts_navigation_retained_budget_create(64ULL * 1024 * 1024, &programBudget)
+                == BTS_NAVIGATION_SUCCESS,
+            "program allocation ledger A");
+    BtsExecutionControl preparation{
+        sizeof(preparation), BTS_NATIVE_STRUCT_VERSION_1, programBudget, nullptr, 0};
+    settings.execution = &preparation;
     require(bts_navigation_moving_formation_build(&settings,
                                                   agents.data(),
                                                   agents.size(),
@@ -181,7 +188,118 @@ void contracts() {
                        == BTS_NAVIGATION_SUCCESS
                 && points.back().position.x == 6,
             "copied physical result survives input support destruction");
+    // Retained transport now executes the same native program after input terrain closure.
+    std::array<BtsMovementState, 2> next{{BTS_MOVEMENT_STATE_INIT, BTS_MOVEMENT_STATE_INIT}};
+    std::array<BtsMovementCommand, 2> commands{
+        {BTS_MOVEMENT_COMMAND_INIT, BTS_MOVEMENT_COMMAND_INIT}};
+    const std::array<const BtsMovementState*, 2> inputPointers{&observed[0], &observed[1]};
+    const std::array<BtsMovementState*, 2> outputPointers{&next[0], &next[1]};
+    const std::array<BtsMovementCommand*, 2> commandPointers{&commands[0], &commands[1]};
+    BtsMovingFormationStepInfo step{};
+    step.struct_size = sizeof(step);
+    step.struct_version = BTS_NATIVE_STRUCT_VERSION_1;
+    next[0].position.x = 777;
+    --next[1].struct_size;
+    require(bts_navigation_moving_formation_step(result,
+                                                 0,
+                                                 inputPointers.data(),
+                                                 2,
+                                                 nullptr,
+                                                 0,
+                                                 nullptr,
+                                                 &step,
+                                                 outputPointers.data(),
+                                                 commandPointers.data())
+                    == BTS_NAVIGATION_INVALID_ARGUMENT
+                && next[0].position.x == 777,
+            "invalid second output refuses before touching first");
+    ++next[1].struct_size;
+    const auto originalY = observed[1].position.y;
+    observed[1].position.y += .1F;
+    require(bts_navigation_moving_formation_step(result,
+                                                 0,
+                                                 inputPointers.data(),
+                                                 2,
+                                                 nullptr,
+                                                 0,
+                                                 nullptr,
+                                                 &step,
+                                                 outputPointers.data(),
+                                                 commandPointers.data())
+                    == BTS_NAVIGATION_SUCCESS
+                && step.status != BTS_PATH_SUCCESS && step.output_count == 0
+                && next[0].position.x == 777,
+            "C group mismatch publishes no partial next states");
+    observed[1].position.y = originalY;
+    bool complete = false;
+    for (std::size_t point = 0; point + 2 < points.size(); ++point) {
+        require(bts_navigation_moving_formation_step(result,
+                                                     point,
+                                                     inputPointers.data(),
+                                                     2,
+                                                     nullptr,
+                                                     0,
+                                                     nullptr,
+                                                     &step,
+                                                     outputPointers.data(),
+                                                     commandPointers.data())
+                        == BTS_NAVIGATION_SUCCESS
+                    && step.status == BTS_PATH_SUCCESS && step.output_count == 2
+                    && step.next_point == point + 1,
+                "C executes whole native group after original support owner closes");
+        require(next[0].position.x == points[point + 1].position.x
+                    && next[0].position.y == points[point + 1].position.y,
+                "C forecast/live exact positions");
+        observed = next;
+        complete = step.completed != 0;
+    }
+    require(complete, "C common physical endpoint");
+    BtsCancellationToken* token{};
+    require(bts_navigation_cancellation_create(&token) == BTS_NAVIGATION_SUCCESS
+                && bts_navigation_cancellation_cancel(token) == BTS_NAVIGATION_SUCCESS,
+            "C cancellation token");
+    BtsExecutionControl control{sizeof(control), BTS_NATIVE_STRUCT_VERSION_1, nullptr, token, 0};
+    next[0].position.x = 555;
+    require(bts_navigation_moving_formation_step(result,
+                                                 0,
+                                                 inputPointers.data(),
+                                                 2,
+                                                 nullptr,
+                                                 0,
+                                                 &control,
+                                                 &step,
+                                                 outputPointers.data(),
+                                                 nullptr)
+                    == BTS_NAVIGATION_SUCCESS
+                && step.status == BTS_PATH_CANCELLED && step.output_count == 0
+                && next[0].position.x == 555,
+            "C cancellation wins before native allocation or observation validation");
+    bts_navigation_cancellation_destroy(token);
+    control.cancellation = nullptr;
+    BtsRetainedBudget* budget{};
+    require(bts_navigation_retained_budget_create(1, &budget) == BTS_NAVIGATION_SUCCESS,
+            "tiny shared quota");
+    control.memory_budget = budget;
+    require(bts_navigation_moving_formation_step(result,
+                                                 0,
+                                                 inputPointers.data(),
+                                                 2,
+                                                 nullptr,
+                                                 0,
+                                                 &control,
+                                                 &step,
+                                                 outputPointers.data(),
+                                                 nullptr)
+                    == BTS_NAVIGATION_BUDGET_EXCEEDED
+                && next[0].position.x == 555,
+            "C transport admission refuses before copying member arrays");
+    bts_navigation_retained_budget_destroy(budget);
     bts_navigation_moving_formation_destroy(result);
+    BtsRetainedBudgetInfo released{sizeof(released), BTS_NATIVE_STRUCT_VERSION_1, 0, 0};
+    require(bts_navigation_retained_budget_info(programBudget, &released) == BTS_NAVIGATION_SUCCESS
+                && released.used_bytes == 0,
+            "program ledger A released after result destruction");
+    bts_navigation_retained_budget_destroy(programBudget);
 }
 } // namespace
 int main() {

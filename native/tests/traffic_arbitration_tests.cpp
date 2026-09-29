@@ -4,6 +4,9 @@
 #include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
+#include <array>
+#include <atomic>
+#include <cstddef>
 #include <exception>
 #include <fstream>
 #include <iostream>
@@ -14,7 +17,10 @@
 #include "beyond_the_stars/motion/control/movement_controller.h"
 #include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
 #include "beyond_the_stars/navigation/foundation/navigation_domain.h"
+#include "beyond_the_stars/navigation/foundation/navigation_types.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
+#include "beyond_the_stars/planning/core/navigation_query_policy.h"
+#include "beyond_the_stars/planning/core/query_options.h"
 #include "beyond_the_stars/world/geometry/trajectory_constraint.h"
 
 using namespace beyond_the_stars;
@@ -33,6 +39,77 @@ static_assert(defaultSettings.struct_size == sizeof(BtsTrafficSettings)
 static_assert(emptyInfo.struct_size == sizeof(BtsTrafficInfo)
               && emptyInfo.struct_version == BTS_NATIVE_STRUCT_VERSION_1
               && emptyInfo.decision == BTS_TRAFFIC_DEFERRED);
+class ForecastTraffic final : public NavigationQueryPolicy {
+public:
+    QueryPolicyOperations operations() const noexcept override {
+        return queryPolicyOperation(QueryPolicyOperation::traversalCost);
+    }
+    mutable std::size_t calls{};
+    std::shared_ptr<std::atomic_bool> cancel;
+    float evaluate(const QueryPolicyContext& context) const override {
+        ++calls;
+        require(context.source == 7 || context.source == 8, "per-edge captured provenance");
+        if (cancel)
+            cancel->store(true);
+        return distance(context.from, context.to);
+    }
+};
+void preparedForecasts() {
+    NavigationMotionSchedule old, alternate;
+    old.status = alternate.status = PathStatus::success;
+    old.points = {{{0, 0, 0}, 0}, {{10, 0, 0}, 10}, {{10, 0, 0}, 11}};
+    alternate.points = {{{0, 0, 0}, 0}, {{5, 0, 0}, 2}, {{10, 0, 0}, 5}, {{10, 0, 0}, 6}};
+    old.terminal.position = alternate.terminal.position = {10, 0, 0};
+    old.steps = 10;
+    alternate.steps = 5;
+    const std::array currentStamps{TrajectoryConstraintStamp{navigation_domains::volume, 7, 1},
+                                   TrajectoryConstraintStamp{navigation_domains::volume, 7, 1}};
+    const std::array candidateStamps{TrajectoryConstraintStamp{navigation_domains::volume, 8, 2},
+                                     TrajectoryConstraintStamp{navigation_domains::ground, 7, 3},
+                                     TrajectoryConstraintStamp{navigation_domains::ground, 7, 3}};
+    NavigationTrafficForecast current{old, currentStamps, 2, {10, 0, 0}},
+        candidate{alternate, candidateStamps, 2, {10, 0, 0}};
+    ForecastTraffic policy;
+    const auto settings = NavigationTrafficSettings{}.gain(1, .1).prediction(1, 10);
+    const auto result = compareTrafficForecasts(current, candidate, policy, settings);
+    require(result.decision == NavigationTrafficDecision::replaced && result.currentSeconds == 15
+                && result.candidateSeconds == 10 && result.forecastSteps == 15 && policy.calls == 5,
+            "shared score, hold exclusion and gains");
+    require(compareTrafficForecasts(
+                current, candidate, policy, NavigationTrafficSettings{}.prediction(1, 4))
+                    .status
+                == PathStatus::budgetExceeded,
+            "forecast work quota");
+    auto bad = candidate;
+    bad.stamps = std::span(candidateStamps).first(2);
+    require(compareTrafficForecasts(current, bad, policy, settings).status
+                == PathStatus::invalidRequest,
+            "missing edge provenance");
+    auto differentGoal = candidate;
+    differentGoal.destination = {11, 0, 0};
+    require(compareTrafficForecasts(current, differentGoal, policy, settings).status
+                == PathStatus::invalidRequest,
+            "different requested goal");
+    alternate.terminal.velocity = {1, 0, 0};
+    require(compareTrafficForecasts(current, candidate, policy, settings).status
+                == PathStatus::invalidRequest,
+            "moving terminal cannot claim hold");
+    alternate.terminal.velocity = {};
+    alternate.points[1].seconds = -1;
+    require(compareTrafficForecasts(current, candidate, policy, settings).status
+                == PathStatus::invalidRequest,
+            "non-monotonic time");
+    alternate.points[1].seconds = 2;
+    QueryControl control;
+    control.cancellationFlag = std::make_shared<std::atomic_bool>(false);
+    policy.cancel = std::const_pointer_cast<std::atomic_bool>(control.cancellationFlag);
+    const auto cancelled = compareTrafficForecasts(current, candidate, policy, settings, control);
+    require(cancelled.status == PathStatus::cancelled
+                && cancelled.decision == NavigationTrafficDecision::failed,
+            "cancellation inside score callback");
+    std::cout << "individual forecast scores15/10; provenance/quota/goals/rest/time/cancellation "
+                 "passed\n";
+}
 void scenario(bool reverse, std::ostream* csv) {
     NavigationEngine engine;
     auto built = Volume::empty({{-12, -8, -3}, {12, 8, 3}}, {.5F, 0});
@@ -153,6 +230,7 @@ void scenario(bool reverse, std::ostream* csv) {
 } // namespace
 int main(int argc, char** argv) {
     try {
+        preparedForecasts();
         std::ofstream csv;
         if (argc > 1) {
             csv.open(argv[1]);

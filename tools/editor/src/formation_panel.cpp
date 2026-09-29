@@ -1,3 +1,5 @@
+#include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -6,10 +8,100 @@
 
 #include <bts_editor/application.h>
 
+#include "beyond_the_stars/motion/control/navigation_moving_formation.h"
 #include "beyond_the_stars/planning/coordination/navigation_formation.h"
 #include "bts_editor/formation_program.h"
 
 namespace bts_editor {
+namespace {
+bool movingControls(FormationProgram& program) {
+    using namespace beyond_the_stars;
+    bool changed = ImGui::Checkbox("Maintenir la formation en mouvement", &program.moving);
+    if (!program.moving)
+        return changed;
+    auto& motion = program.motion;
+    int execution = static_cast<int>(motion.executionMode), mode = static_cast<int>(motion.mode);
+    if (ImGui::Combo("Progression commune", &execution, "Arrets aux reperes\0Continue\0")) {
+        motion.executionMode = static_cast<NavigationMovingFormationExecution>(execution);
+        changed = true;
+    }
+    if (ImGui::Combo("Adaptation au terrain", &mode, "Rigide\0Adaptative\0")) {
+        motion.mode = static_cast<NavigationMovingFormationMode>(mode);
+        changed = true;
+    }
+    const auto quota = [&](const char* label, std::size_t& target) {
+        auto value = static_cast<std::uint64_t>(target);
+        if (ImGui::InputScalar(label, ImGuiDataType_U64, &value) && value > 0) {
+            target = static_cast<std::size_t>(value);
+            changed = true;
+        }
+    };
+    changed |= ImGui::DragFloat("Portee des sondes", &motion.maximumProbeDistance, .1F, .01F, 100);
+    changed |= ImGui::DragFloat("Precision largeur", &motion.probeResolution, .001F, .001F, 10);
+    changed |= ImGui::DragFloat("Anticipation", &motion.lookAheadDistance, .1F, 0, 100);
+    quota("Reperes maximum", motion.maximumFrames);
+    quota("Controles maximum", motion.maximumChecks);
+    quota("Tentatives de ralentissement", motion.maximumRetimingPasses);
+    changed |= ImGui::SliderFloat("Facteur de ralentissement", &motion.retimingScale, .05F, .95F);
+    if (ImGui::TreeNode("Courbe commune")) {
+        auto& fitting = motion.fitting;
+        auto& smoothing = motion.smoothing;
+        int curve = static_cast<int>(smoothingCurve(smoothing.mode));
+        int optimizer = static_cast<int>(smoothingOptimizer(smoothing.mode));
+        const bool curveChanged =
+            ImGui::Combo("Courbe",
+                         &curve,
+                         "Polyligne\0Hermite cubique\0Catmull-Rom centripete\0Spline naturelle\0");
+        const bool optimizerChanged =
+            ImGui::Combo("Optimisation", &optimizer, "Aucune\0Coordonnees\0Gradient\0");
+        if ((curveChanged || optimizerChanged) && curve >= 0 && curve <= 3 && optimizer >= 0
+            && optimizer <= 2) {
+            smoothing.mode = smoothingMode(static_cast<SmoothingCurve>(curve),
+                                           static_cast<SmoothingOptimizer>(optimizer));
+            changed = true;
+        }
+        changed |= ImGui::DragFloat("Marge de courbe", &fitting.agentRadius, .01F, 0, 10);
+        changed |= ImGui::SliderFloat("Tangentes", &fitting.tangentScale, 0, 2);
+        changed |= ImGui::DragFloat("Corde maximale", &fitting.maximumChordLength, .05F, .001F, 10);
+        changed |= ImGui::DragFloat(
+            "Deviation maximale", &fitting.maximumCurveDeviation, .001F, .0001F, 1);
+        quota("Echantillons maximum", fitting.maximumSamples);
+        quota("Reparations maximum", fitting.maximumRepairIterations);
+        changed |= ImGui::DragFloat(
+            "Deplacement des noeuds", &smoothing.maximumKnotOffset, .01F, .001F, 10);
+        changed |=
+            ImGui::DragFloat("Degagement souhaite", &smoothing.preferredClearance, .1F, 0, 100);
+        changed |= ImGui::DragFloat("Poids courbure", &smoothing.curvatureWeight, .1F, 0, 100);
+        changed |= ImGui::DragFloat("Poids degagement", &smoothing.clearanceWeight, .1F, 0, 100);
+        int iterations = static_cast<int>(smoothing.iterations);
+        if (ImGui::SliderInt("Iterations", &iterations, 1, 64)) {
+            smoothing.iterations = static_cast<decltype(smoothing.iterations)>(iterations);
+            changed = true;
+        }
+        ImGui::TreePop();
+    }
+    if (ImGui::Button("Ajouter un repere") && program.guide.size() < motion.maximumFrames) {
+        program.guide.push_back(program.guide.empty() ? program.frame : program.guide.back());
+        changed = true;
+    }
+    for (std::size_t i = 0; i < program.guide.size();) {
+        ImGui::PushID(static_cast<int>(i));
+        auto& frame = program.guide[i];
+        changed |= ImGui::DragFloat3("Repere", &frame.translation.x, .1F);
+        changed |= ImGui::DragFloat3("Avant", &frame.forward.x, .01F);
+        changed |= ImGui::DragFloat3("Haut", &frame.up.x, .01F);
+        const bool remove = ImGui::Button("Supprimer le repere");
+        ImGui::PopID();
+        if (remove) {
+            program.guide.erase(program.guide.begin() + static_cast<std::ptrdiff_t>(i));
+            changed = true;
+        } else
+            ++i;
+    }
+    return changed;
+}
+} // namespace
+
 void drawFormationControls(Application& app) {
     if (!ImGui::TreeNode("Formation du groupe"))
         return;
@@ -20,6 +112,7 @@ void drawFormationControls(Application& app) {
         app.document.reservationsEnabled = true;
         app.document.reservationRecovery.delay().orders(8);
     }
+    changed |= movingControls(program);
     int shape = static_cast<int>(settings.shape);
     if (ImGui::Combo("Disposition",
                      &shape,

@@ -1,3 +1,4 @@
+#include <beyond_the_stars/motion/control/kinematic_position.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/navigation.h>
@@ -5,10 +6,12 @@
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <utility>
 
@@ -18,6 +21,38 @@ bool require(bool condition, const char* message) {
     if (!condition)
         std::cerr << message << '\n';
     return condition;
+}
+
+bool finalArrivalRegion() {
+    using namespace beyond_the_stars;
+    MovementControllerSettings settings;
+    settings.arrivalRadius(2);
+    Path path;
+    path.points = {{{0, 0, 0}}, {{4, 0, 0}}};
+    const auto plan = MotionPlan::buildGround(path, .3F, 1.8F);
+    MovementController final({}, settings), intermediate({}, settings);
+    if (!final.setMotionPlan(plan) || !intermediate.setMotionPlan(plan, false))
+        return false;
+    MovementState observed;
+    // Consume the start, then observe the host inside the explicit final region.
+    if (!final.update(observed, .05F).valid || !intermediate.update(observed, .05F).valid)
+        return false;
+    observed.position = {2.5F, 0, 0};
+    const auto arrived = final.update(observed, .05F);
+    const auto approach = intermediate.update(observed, .05F);
+    auto snapshot = snapshotMotionController(intermediate);
+    if (!arrived.valid || !arrived.reachedPathEnd || !approach.valid || approach.reachedPathEnd
+        || !snapshot)
+        return false;
+    if (snapshot->update(observed, .05F).reachedPathEnd)
+        return false;
+    Path loop;
+    loop.points = {{{0, 0, 0}}, {{8, 0, 0}}, {{8, 8, 0}}, {{0, 0, 0}}};
+    if (!final.setPath(loop))
+        return false;
+    observed.position = {};
+    const auto first = final.update(observed, .05F);
+    return first.valid && !first.reachedPathEnd && first.remainingDistance > 20;
 }
 
 bool tinyResidualStop() {
@@ -41,6 +76,27 @@ bool tinyResidualStop() {
     if (result.status != PathStatus::success || result.terminal.velocity != Vec3{}
         || result.terminal.acceleration != Vec3{} || result.terminal.position != observed.position)
         return false;
+    // Native Recast terminal state: rounding the cancellation must not leave a succession
+    // of changing subnormal velocities instead of completing the certified two-step stop.
+    observed.velocity = {-.00355710648F, -.005432384089F, .004651607946F};
+    observed.acceleration = {.6347401738F, .969370544F, -.8300464153F};
+    auto stopped = controller.update(observed, 1.F / 60);
+    if (!stopped.valid || stopped.desiredVelocity != Vec3{}
+        || stopped.desiredJerk.length() > agent.maximumJerk)
+        return false;
+    observed.velocity = stopped.desiredVelocity;
+    observed.acceleration = stopped.desiredAcceleration;
+    stopped = controller.update(observed, 1.F / 60);
+    if (!stopped.valid || stopped.desiredVelocity != Vec3{} || stopped.desiredAcceleration != Vec3{}
+        || stopped.desiredJerk.length() > agent.maximumJerk)
+        return false;
+    // An instantaneous zero that cannot release acceleration at the next step is not rest.
+    observed.velocity = {.02F, 0, 0};
+    observed.acceleration = {-1, 0, 0};
+    const auto continuing = controller.update(observed, 1.F / 60);
+    if (!continuing.valid || continuing.desiredVelocity == Vec3{})
+        return false;
+    observed.acceleration = {};
     // The exact-stop branch may not override a real physical limit at ordinary velocity.
     agent.maximumAcceleration = agent.maximumDeceleration = agent.maximumJerk = 1.e-8F;
     MovementController limited(agent);
@@ -142,6 +198,63 @@ bool preciseArrival() {
     return false;
 }
 
+bool quantizedApproach() {
+    using namespace beyond_the_stars;
+    const Vec3 extreme{std::numeric_limits<float>::denorm_min(), 0, 0};
+    if (!representableProgressVelocity({5000, 5000, 0},
+                                       extreme,
+                                       std::numeric_limits<float>::max(),
+                                       std::numeric_limits<float>::min())
+             .finite())
+        return false;
+    const Vec3 insufficient{.0001F, 0, 0};
+    if (representableProgressVelocity({5000, 5000, 0}, insufficient, .0001F, .03125F)
+            != insufficient
+        || representableProgressVelocity({5000, 5000, 0}, {}, 1, .03125F) != Vec3{})
+        return false;
+    const Vec3 start{5005.40918F, 5037.65527F, -3.45477843F};
+    const Vec3 target{5005.40576F, 5037.65186F, -3.4547801F};
+    const auto world = Volume::empty({start - Vec3{1, 1, 1}, start + Vec3{1, 1, 1}}, {.25F, 0});
+    if (!world)
+        return false;
+    Path path;
+    path.points = {{start}, {target}};
+    NavigationAgentProfile agent;
+    agent.maximumSpeed = 1.5F;
+    MovementControllerSettings settings;
+    settings.waypointTolerance = 0;
+    MovementController controller(agent, settings);
+    if (!controller.setMotionPlan(MotionPlan::buildConstrained(
+            path,
+            std::make_shared<VolumeTrajectoryConstraint>(world.volume->immutableSnapshot()),
+            0)))
+        return false;
+    MovementState state;
+    state.position = start;
+    state.velocity = {-.0072723492F, -.0072723492F, -3.55095176e-06F};
+    constexpr float dt = .03125F;
+    for (unsigned frame = 0; frame < 128; ++frame) {
+        const auto command = controller.update(state, dt);
+        const auto a = (command.desiredVelocity - state.velocity) / dt;
+        const auto j = (a - state.acceleration) / dt;
+        const auto norm = [](Vec3 value) {
+            return std::hypot(double(value.x), double(value.y), double(value.z));
+        };
+        if (!command.valid || norm(command.desiredVelocity) > double(agent.maximumSpeed)
+            || norm(a) > double(std::min(agent.maximumAcceleration, agent.maximumDeceleration))
+            || norm(j) > double(agent.maximumJerk))
+            return false;
+        state.position += command.desiredVelocity * dt;
+        state.velocity = command.desiredVelocity;
+        state.acceleration = a;
+        if (command.reachedPathEnd && state.velocity == Vec3{} && state.acceleration == Vec3{})
+            return state.position == target;
+    }
+    std::cerr << "quantized approach frozen at " << state.position.x << ',' << state.position.y
+              << ',' << state.position.z << '\n';
+    return false;
+}
+
 bool translatedMotion() {
     using namespace beyond_the_stars;
     for (float origin : {0.F, 5000.F, -5000.F}) {
@@ -199,11 +312,16 @@ bool translatedMotion() {
 } // namespace
 
 int main() {
+    if (!require(finalArrivalRegion(),
+                 "final arrival region must preserve intermediate endpoints and loops"))
+        return EXIT_FAILURE;
     if (!require(tinyResidualStop(),
                  "tiny residual velocity must reach exact rest within dynamics"))
         return EXIT_FAILURE;
     using namespace beyond_the_stars;
     bool ok = true;
+    ok &= require(quantizedApproach(),
+                  "nonzero approach intent must survive translated coordinate quantization");
     ok &= require(translatedMotion(), "rounding must not consume the controller's steering budget");
     ok &=
         require(preciseArrival(),

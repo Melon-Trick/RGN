@@ -1,15 +1,12 @@
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
+#include <beyond_the_stars/motion/avoidance/physical_avoidance.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/motion/control/navigation_driven_motion.h>
-#include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
-#include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #include <beyond_the_stars/world/volume/volume_build_settings.h>
 #include <beyond_the_stars/world/volume/volume_builder.h>
@@ -25,7 +22,6 @@
 #include <stdexcept>
 #include <utility>
 
-#include <bts_editor/action_session.h>
 #include <bts_editor/actor_body.h>
 #include <bts_editor/actor_dynamics.h>
 #include <bts_editor/behavior.h>
@@ -305,6 +301,8 @@ bool Runner::stepFrame(const Document& document) {
     if (halted_ || !current(document) || !avoidance_ || actors_.size() != document.actors.size())
         return false;
     const auto started = Clock::now();
+    if (document.formation.enabled && document.formation.moving)
+        return stepMovingFormation(document);
     if (trafficBusy() && !finishReservedTraffic(document))
         return true;
     if (!maintainReservations(document))
@@ -314,269 +312,23 @@ bool Runner::stepFrame(const Document& document) {
     if (document.groupTraffic.enabled && reconsiderReservedTraffic(document, asynchronousTraffic_)
         && trafficBusy())
         return true;
-    for (std::size_t index = 0; index < actors_.size(); ++index) {
-        auto& actor = actors_[index];
-        const auto& definition = document.actors[index];
-        actor.actionPosition.reset();
-        actor.actionState.reset();
-        actor.proposedDynamics.reset();
-        if (!actor.arrived)
-            actor.actionSupport.reset();
-        actor.landed = false;
-        if (actor.arrived && actor.runnable) {
-            if (advanceBehavior(actor, definition, document) && !reserveLeg(index, document))
-                return false;
-        }
-        if (halted_)
-            return false;
-        if (!actor.runnable || actor.arrived) {
-            if (actor.reservation && actor.model)
-                actor.preferred = {};
-            static_cast<void>(avoidance_->setPreferredVelocity(actor.avoidanceId, {}));
-            continue;
-        }
-        reconsiderTraffic(actor, definition, document);
-        const auto observation = actor.observedMovement();
-        MovementCommand command;
-        if (actor.actions) {
-            ActionFrame frame;
-            if (actor.reservation && seconds < actor.actionReservationStart) {
-                frame = actor.actions->wait(observation);
-            } else if (actor.model) {
-                frame = actor.actions->drive(actor.drivenForecast(definition), timeStep);
-            } else {
-                frame = actor.actions->step(
-                    actor.position, actor.velocity, actor.acceleration, timeStep);
-            }
-            if (actor.reservation) {
-                actor.actionState = frame.dynamics ? std::optional{frame.dynamics->movementState()}
-                                                   : frame.apply(observation, timeStep);
-                if (!actor.actionState)
-                    return failReservation(index, "action_step_invalid", "Pas d'action invalide");
-                actor.reservationResult = reservations_->checkStep(
-                    actor.reservation->revision,
-                    actor.reservation->identity,
-                    actor.reservation->radius,
-                    {actor.position + actor.reservation->centerOffset, seconds},
-                    {actor.actionState->position + actor.reservation->centerOffset,
-                     seconds + static_cast<double>(timeStep)});
-                if (actor.reservationResult.status != ReservationStatus::success)
-                    return failReservation(
-                        index, "action_reservation_deviation", "Action hors reservation");
-            }
-            if (frame.dynamics) {
-                actor.proposedDynamics = DynamicsFrame{
-                    frame.dynamics->motion, frame.dynamics->control, frame.modelSteps};
-                actor.actionState = frame.dynamics->movementState();
-            }
-            command = frame.movement;
-            actor.actionPosition = frame.position;
-            actor.actionSupport = std::move(frame.support);
-            actor.landed = frame.landed;
-            if (!frame.failure.empty()) {
-                actor.runnable = false;
-                actor.status = frame.message;
-                report_.agents[index].navigation = RunVerdict::failed;
-                fail(index, frame.failure, frame.message, actor.position);
-                halted_ = true;
-                return false;
-            }
-            if (frame.position)
-                actor.status = frame.message;
-        } else if (actor.reservation && actor.model) {
-            const auto physical = actor.drivenForecast(definition);
-            const auto step = executeReservedDrivenMovement(actor.controller,
-                                                            *actor.model,
-                                                            physical.settings,
-                                                            physical.observed,
-                                                            *actor.reservation,
-                                                            timeStep);
-            actor.reservationResult = step.reservation;
-            if (step.reservation.status == ReservationStatus::success) {
-                command = step.driven.movement;
-                actor.proposedDynamics = DynamicsFrame{
-                    step.driven.next.motion, step.driven.next.control, step.driven.modelSteps};
-            }
-        } else if (actor.reservation) {
-            const auto step = executeReservedMovement(
-                actor.controller, *actor.reservation, observation, timeStep);
-            command = step.movement;
-            actor.reservationResult = step.reservation;
-        } else
-            command = actor.controller.update(observation, timeStep);
-        if (!command.valid) {
-            actor.status = actor.reservation ? "Pas hors reservation" : "Commande invalide";
-            actor.runnable = false;
-            actor.preferred = {};
-            halted_ = true;
-            message = "Commande invalide : reset necessaire";
-            report_.agents[index].navigation = RunVerdict::failed;
-            fail(index, "invalid_command", actor.status, actor.position);
-            report_.stopped = true;
-            return false;
-        } else {
-            actor.preferred = command.desiredVelocity;
-            actor.movement = command;
-            actor.arrived =
-                command.reachedPathEnd
-                && (!actor.model
-                    || (actor.velocity.lengthSquared() <= 1.e-6F
-                        && actor.dynamics.motion.state.angularVelocity.lengthSquared() <= 1.e-6F));
-            if (actor.arrived) {
-                ++actor.completedLegs;
-                actor.completedCycles = actor.completedLegs / actor.targets.size();
-                actor.waitRemaining = definition.behavior.pauseSeconds;
-                if (!definition.behavior.repeats()
-                    || (definition.behavior.cycles > 0
-                        && actor.completedCycles
-                               >= static_cast<std::size_t>(definition.behavior.cycles))) {
-                    if (!parkActor(actor, definition)) {
-                        halted_ = true;
-                        return false;
-                    }
-                }
-            }
-            if (!actor.actionPosition)
-                actor.status = actor.arrived ? "Arrive" : "En mouvement";
-            if (!actor.arrived
-                && actor.controller.progress().status == NavigationProgressStatus::stalled)
-                actor.status = "Bloque : progression nulle";
-        }
-        if (!avoidance_->setPreferredVelocity(
-                actor.avoidanceId,
-                actor.arrived && (actor.parked || actor.waitRemaining > 0) ? Vec3{}
-                                                                           : actor.preferred))
-            return false;
-    }
-    // In mixed scenes the volume's voxel padding must not clamp grounded bodies.
-    // All neighbours still share ORCA; each proposed step keeps its own retained support below.
-    if (!(volume_ && !ground_ ? avoidance_->step(*volume_) : avoidance_->step()))
+    if (!prepareActorCommands(document))
         return false;
+    // In mixed scenes the volume's voxel padding must not clamp grounded bodies.
+    // All neighbours share the reciprocal broad phase; retained support is checked per member.
+    if (!stepAvoidance(document))
+        return false;
+    const auto* physicalAvoidance = queryPhysicalAvoidance(*avoidance_);
+    if (!physicalAvoidance) {
+        message = "Capacite d'evitement physique indisponible";
+        return false;
+    }
     if (!proposeDynamics(document))
         return false;
-    // Validate the entire candidate frame before publishing any actor position.
-    // A rejected step halts the session: ORCA state must be reset before resuming.
-    for (auto& actor : actors_) {
-        if (!actor.runnable)
-            continue;
-        const auto velocity = actor.reservation ? std::optional<Vec3>{actor.preferred}
-                                                : avoidance_->velocity(actor.avoidanceId);
-        if (!velocity)
-            return false;
-        // Motion certifies feet + velocity * dt. Integrating at the body's centre
-        // and subtracting its offset can round to a different unsupported point.
-        const auto next =
-            actor.proposedDynamics
-                ? actor.proposedDynamics->motion.state.transform.translation
-                : actor.actionPosition.value_or(actor.position + *velocity * timeStep);
-        const auto* plan = actor.actions ? (actor.actionSupport ? &*actor.actionSupport : nullptr)
-                                         : actor.controller.motionPlan();
-        const auto* constraint = plan ? plan->constraint() : nullptr;
-        if (!actor.actionPosition
-            && (!constraint
-                || !constraint->permitsSegment(actor.position, next, plan->clearanceRadius()))) {
-            for (auto& stopped : actors_)
-                if (!stopped.model)
-                    stopped.velocity = {};
-            actor.status = "Arret : sortie du support";
-            ++blockedSteps;
-            halted_ = true;
-            message = "Pas refuse hors support : reset necessaire";
-            const auto index = static_cast<std::size_t>(&actor - actors_.data());
-            report_.agents[index].navigation = RunVerdict::failed;
-            fail(index, "support_exit", actor.status, next);
-            report_.stopped = true;
-            stepMs = elapsedMilliseconds(started);
-            return false;
-        }
-    }
-    // Actions follow their validated rail/arc, not ORCA's alternative velocity.
-    // Refuse a complete frame before publishing if any live body blocks that motion.
-    for (std::size_t i = 0; i < actors_.size(); ++i) {
-        auto& actor = actors_[i];
-        if (!actor.actionPosition && !actor.proposedDynamics)
-            continue;
-        const auto next = actor.proposedDynamics
-                              ? actor.proposedDynamics->motion.state.transform.translation
-                              : *actor.actionPosition;
-        auto hit = bodyAudit_->terrain(document.actors[i], actor.position, next);
-        std::string code = "terrain_collision";
-        for (std::size_t j = 0; !hit && j < actors_.size(); ++j) {
-            if (i == j || !document.actors[j].enabled)
-                continue;
-            const auto& other = actors_[j];
-            const auto otherNext =
-                other.proposedDynamics
-                    ? other.proposedDynamics->motion.state.transform.translation
-                    : other.actionPosition.value_or(
-                          other.position
-                          + (other.runnable
-                                 ? (other.reservation
-                                        ? other.preferred
-                                        : avoidance_->velocity(other.avoidanceId).value_or(Vec3{}))
-                                       * timeStep
-                                 : Vec3{}));
-            hit = BodyAudit::actors(document.actors[i],
-                                    actor.position,
-                                    next,
-                                    document.actors[j],
-                                    other.position,
-                                    otherNext);
-            if (hit)
-                code = "actor_collision";
-        }
-        if (hit) {
-            fail(i, code, "Franchissement bloque", hit->position, hit->penetration);
-            report_.agents[i].bodyFailed = true;
-            report_.agents[i].navigation = RunVerdict::failed;
-            halted_ = true;
-            return false;
-        }
-    }
-    for (auto& actor : actors_) {
-        if (!actor.runnable)
-            continue;
-        const auto previousVelocity = actor.velocity;
-        if (actor.actionState)
-            actor.physicalSupport = actor.actionState->support;
-        if (actor.proposedDynamics) {
-            actor.dynamics = *actor.proposedDynamics;
-            actor.position = actor.dynamics.motion.state.transform.translation;
-            actor.velocity = actor.dynamics.motion.state.linearVelocity;
-        } else if (actor.actionState) {
-            actor.position = actor.actionState->position;
-            actor.velocity = actor.actionState->velocity;
-        } else if (actor.actionPosition) {
-            actor.velocity = (*actor.actionPosition - actor.position) / timeStep;
-            actor.position = *actor.actionPosition;
-        } else {
-            actor.velocity =
-                actor.reservation ? actor.preferred : *avoidance_->velocity(actor.avoidanceId);
-            actor.position += actor.velocity * timeStep;
-        }
-        if (!avoidance_->setPosition(actor.avoidanceId, actor.position + actor.avoidanceOffset))
-            return false;
-        actor.proposedDynamics.reset();
-        actor.acceleration = actor.actionState ? actor.actionState->acceleration
-                             : actor.reservation && !actor.model
-                                 ? actor.movement.desiredAcceleration
-                                 : (actor.velocity - previousVelocity) / timeStep;
-        if (actor.reservation && !actor.model) {
-            actor.dynamics.motion.state.transform.forward =
-                actor.actionState ? actor.actionState->forward : actor.movement.desiredForward;
-            actor.dynamics.motion.state.transform.up =
-                actor.actionState ? actor.actionState->up : actor.movement.desiredUp;
-        }
-        if (actor.arrived && (actor.parked || actor.waitRemaining > 0))
-            actor.acceleration = {};
-        // The kinematic action ends at a held landing, with no retained airborne
-        // velocity/acceleration for the following ground segment. This is a host
-        // landing policy, not a simulated contact impulse.
-        if (actor.landed)
-            actor.velocity = actor.acceleration = {};
-        if (actor.trail.size() < 10'000)
-            actor.trail.push_back(actor.position);
-    }
+    if (!certifyActorFrame(document, *physicalAvoidance, started))
+        return false;
+    if (!commitActorFrame(*physicalAvoidance))
+        return false;
     for (std::size_t i = 0; i < actors_.size(); ++i)
         for (std::size_t j = i + 1; j < actors_.size(); ++j) {
             if (!document.actors[i].enabled || !document.actors[j].enabled)

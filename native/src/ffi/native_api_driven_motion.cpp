@@ -84,12 +84,12 @@ std::optional<NavigationDrivenForecast> drivenForecast(const BtsDrivenInput* inp
             auto output = encodeDriven(NavigationDrivenState{});
             uint32_t complete{};
             if (predict(context, &request, &input, dt, &output, &complete) != BTS_NAVIGATION_SUCCESS
-                || complete > 1)
+                || complete > 2)
                 return {};
             const auto proposed = decodeDriven(output);
             if (!proposed)
                 return {};
-            return NavigationDrivenActionPrediction{*proposed, complete != 0};
+            return NavigationDrivenActionPrediction{*proposed, complete == 1, complete == 2};
         });
     }
     if (!result.model->valid() || !result.settings.valid() || !result.observed.valid())

@@ -1,80 +1,147 @@
-# Formations mobiles : trajectoires synchronisées
+# Formations mobiles : preparation et execution commune
 
-`buildMovingFormation` prépare le déplacement réel d’un groupe sur une ligne
-guide. Les identités suivent l’ordre d’entrée pendant tout le déplacement.
-`reserveMovingFormation` prépare le même résultat puis publie tous les horaires
-avec `NavigationReservations::reserveAll`. Un refus conserve la table entière.
+`buildMovingFormation` prepare les trajectoires synchronisees d'un groupe sur une
+ligne guide. Les identites restent dans l'ordre d'entree. `reserveMovingFormation`
+prepare le meme resultat puis publie tous les horaires atomiquement. Un refus ne
+remplace aucune reservation existante.
 
-Chaque membre fournit ses capacités, son observation et sa contrainte de terrain
-retenue. Le rayon supplémentaire demandé à la contrainte est indépendant du rayon
-de réservation : Ground peut déjà avoir intégré le gabarit dans son inset.
-Le domaine de la contrainte doit être autorisé par le profil de l’agent.
+Chaque membre fournit son profil, une observation initiale au repos, une contrainte
+de terrain retenue et ses rayons. Le rayon de degagement du terrain est distinct
+du rayon de reservation : Ground peut deja avoir integre le gabarit dans son inset.
+`reservationOffset` situe le centre d'occupation par rapport a l'ancre de navigation.
+Le domaine de la contrainte doit etre autorise par le profil individuel.
 
 ```cpp
 auto settings = NavigationMovingFormationSettings{}
     .behavior(NavigationMovingFormationMode::adaptive)
+    .execution(NavigationMovingFormationExecution::continuous)
     .layout(NavigationFormationSettings{}.layout(NavigationFormationShape::line)
         .separation(2.4F))
     .anticipation(6).probe(6, .01F)
+    .retiming(12, .65F)
     .timing(NavigationMotionScheduleSettings{}.step(1.F / 30.F).steps(20000));
-auto result = reserveMovingFormation(table, revision, members, guide, settings);
+auto result = reserveMovingFormation(table, revision, members, guide, settings, control);
 ```
 
-Les sondes latérales certifient des segments entiers sur chaque terrain
-individuel. La largeur retenue est la largeur symétrique disponible dans la
-portée configurée ; elle ne prétend pas mesurer le maximum global du passage.
-Le mode `rigid` conserve la disposition configurée et refuse les restrictions.
-Le mode `adaptive` réutilise le générateur de dispositions existant : il réduit
-la largeur à l’avance et attend que l’arrière de la colonne soit dégagé avant
-de s’élargir. Les balayages des trajectoires restent obligatoires même lorsque
-les deux dispositions extrêmes sont accessibles.
+## Geometrie, adaptation et dynamique
 
-Un `MovementController` commun pilote la progression normalisée. Ses limites
-sont réduites selon les déplacements et capacités individuelles. La prévision
-native conserve l’accélération, le freinage et le jerk ; chaque déplacement
-reprojeté est ensuite contrôlé à nouveau sur le terrain et face aux limites
-exactes de l’agent. Les points guides colinéaires compatibles sont regroupés
-dans une prévision continue. Le résultat expose le nombre de ces prévisions
-dans `legs`, les temps de passage des frames et les horaires complets.
+Les sondes laterales certifient des segments sur chaque terrain individuel. La
+largeur mesuree est symetrique et bornee par la portee configuree ; elle n'est pas
+un maximum global. `rigid` garde la disposition configuree et refuse un passage
+insuffisant. `adaptive` reutilise le generateur de dispositions, contracte avant
+une restriction et attend que la queue de la colonne soit degagee pour elargir.
+Les transitions et les rayons de chaque membre restent soumis aux balayages.
 
-Les modes, réglages, diagnostics et trajectoires passent par le C et Java,
-sans algorithme Java. Le résultat C est un handle immuable alloué avant la
-publication ; les copies refusent les plages invalides sans sortie partielle.
-Le résultat Java copie les listes et emprunte ensemble les contraintes et
-la table pendant l’appel natif.
+`continuous`, mode par defaut, construit le centre avec `NavigationTrajectory` et
+ses algorithmes de lissage existants. Le repere suit une rotation rigide ; les
+transitions de disposition sont interpolees dans ce repere, sans confondre son
+orientation avec la direction physique des corps. Un controleur commun pilote la
+progression. Les limites individuelles et tous les segments effectivement emis
+sont certifies, puis le service ralentit et recommence dans le quota configure si
+la dynamique est refusee. Les guides courbes compatibles ne demandent donc pas un
+arret a chaque frame. `restAtKnots` reste un mode explicite pour des transitions
+avec repos ; un echec continu ne le selectionne pas silencieusement.
+
+Les horaires retiennent les points emis, les temps de passage des frames, les
+largeurs mesurees/selectionnees et les diagnostics. Leur execution compare les
+observations a l'etat attendu, verifie les supports et reservations, puis propose
+le pas de tout le groupe. Une deviation d'un seul membre refuse le groupe entier.
+
+## C, Java et controles d'execution
+
+Le C transporte les modes, le lissage, les quotas, les offsets et les controles
+sans algorithme dans les bindings. Les structures utilisent leur taille de prefixe ;
+un ancien prefixe conserve son comportement historique. Le resultat est un handle
+retenu immuable, alloue avant publication. Les copies et pas refusent les prefixes
+ou plages invalides sans sortie partielle.
+
+```c
+BtsExecutionControl control = BTS_EXECUTION_CONTROL_INIT;
+control.memory_budget = shared_budget; /* emprunte pour l'appel */
+control.cancellation = cancellation;
+control.maximum_seconds = 2.0;
+BtsMovingFormationSettings settings = BTS_MOVING_FORMATION_SETTINGS_INIT;
+settings.execution_mode = BTS_MOVING_FORMATION_EXECUTION_CONTINUOUS;
+settings.execution = &control;
+BtsMovingFormation* result = NULL;
+BtsNavigationStatus status = bts_navigation_moving_formation_build(
+    &settings, members, member_count, guide, guide_count, table, revision, &result);
+/* Verifier status puis BtsMovingFormationInfo.status avant execution. */
+bts_navigation_moving_formation_destroy(result);
+```
+
+`QueryControl` en C++ et `ExecutionControl` en C/Java partagent annulation,
+deadline relative et budget de memoire retenue. L'admission precede les copies
+volumineuses du transport, les vecteurs de membres/frames/horaires et les travaux
+imputes. Les quotas de frames, verifications, pas et tentatives bornent aussi le
+travail. Cela ne mesure pas la memoire de l'hote, de ses callbacks, ni toutes les
+allocations internes des autres sous-systemes appeles.
+
+Un budget explicite fourni à un appel de préparation ou de mise à jour prend
+priorité sur le budget retenu du programme ou de l'Engine. Sans budget explicite,
+le budget retenu sert de repli. Le programme conserve ses allocations sur le
+ledger de préparation ; les copies temporaires et les résultats du nouveau pas
+sont imputés au ledger de cet appel. Les allocateurs partagés conservent ce
+ledger jusqu'à la destruction des buffers, même après fermeture de son handle.
+Un quota refusé ne fait pas avancer le curseur et ne publie aucun état de groupe.
 
 ```java
-var result = reservations.movingFormation(revision, agents, guide,
-    setup -> setup.behavior(MovingFormationMode.ADAPTIVE)
-        .layout(layout -> layout.shape(FormationShape.LINE).spacing(2.4f))
-        .anticipation(6).probe(6, .01f)
-        .timing(timing -> timing.step(1f / 30f).steps(20000)));
+var config = MovingFormationConfig.configure(s -> s
+    .behavior(MovingFormationMode.ADAPTIVE)
+    .execution(MovingFormationExecution.CONTINUOUS)
+    .layout(l -> l.shape(FormationShape.LINE).spacing(2.4f))
+    .anticipation(6).probe(6, .01f).retiming(12, .65f));
+var control = ExecutionControl.defaults().memory(budget).cancellation(token).timeout(2);
+try (var program = sdk.prepareMovingFormation(members, guide, config, control)) {
+    var timeline = program.snapshot();
+    // Apres verification du succes, fournir les observations reelles du groupe.
+    var step = program.stepAt(0, states, null, 0, control);
+}
 ```
 
-## Portée du premier contrat
+## Engine et Studio
 
-Les observations commencent au repos. Les actions, modèles dynamiques et
-profils qui interdisent le déplacement latéral ne sont pas exécutés par cette
-famille. Les changements de direction ou de forme non colinéaires comportent
-encore un arrêt contrôlé ; le suivi fluide de courbe reste à compléter.
-Le terrain doit permettre les frames et les places choisies : le service ne
-projette pas automatiquement les places sur une surface courbe.
+`NavigationEngine::prepareMovingFormation` / `updateMovingFormation` retiennent un
+curseur commun aux routes cinematiques existantes, sans actions. Les mises a jour
+individuelles sont bloquees tant que le groupe partage ce programme. Java expose
+les memes operations natives avec `NavigationEngine.prepareMovingFormation` et
+`updateMovingFormation`. Il faut appliquer ensemble les etats proposes, puis les
+fournir comme observations au prochain pas ; un refus conserve le curseur.
 
-Les réservations vérifient continuellement la séparation et les agents
-extérieurs au groupe. Une route occupée est refusée ; cette opération ne
-recherche pas une autre ligne guide. L’exécution hôte doit suivre les horaires,
-contrôler ses déplacements réels et reconstruire après une modification du
-monde. Engine et Studio ne consomment pas encore automatiquement ce nouveau
-résultat ; leur fonction historique `navigateFormation` garde son rôle
-d’affectation de places finales.
+Studio possede les controles de mode, courbe, adaptation et quotas, leur
+persistance, le rapport et le runner commun. Son execution de groupe consomme le
+meme pas natif : elle ne lance pas des profils independants apres reservation.
+`navigateFormation` historique conserve sa fonction d'affectation de places
+finales et ne remplace pas ce programme de groupe.
 
-Les limites `maximumFrames`, `maximumChecks` et `maximumSteps` bornent le
-travail. Elles ne constituent pas encore une imputation complète des
-allocations au budget partagé. La parité de `QueryControl` en C/Java et cette
-admission mémoire restent à compléter avant de revendiquer leur couverture.
+## Limites et preuves
 
-La régression synthétique `moving-formation` couvre contraction/élargissement
-aller-retour, vitesse/accélération/freinage/jerk observés, absence d’arrêt sur
-les guides colinéaires, refus rigide, capacités non prises en charge et
-publication atomique face à un passage occupé. Ces preuves ne remplacent pas
-les trajectoires du corpus externe ni les consommateurs Engine/Studio.
+Les actions discontinues, modeles pilotes et profils imposant leur direction de
+face ne sont pas executes par cette famille. Les places ne sont pas projetees
+arbitrairement sur une surface courbe. Une route occupee est refusee ; ce service
+ne recherche pas une autre ligne guide. Le changement de generation du terrain
+ou une deviation exige une nouvelle preparation, pas une correction silencieuse.
+La certification d'horaires est conservatrice, notamment lorsque la quantification
+des points mondiaux empeche leur retiming ; elle ne remplace pas un controleur de
+tracking avec enveloppe d'erreur.
+
+Les tests natifs couvrent courbes continues, rotations, contraction/elargissement,
+aller-retour, capacites individuelles, separation et refus atomiques. Les tests
+Engine et Studio couvrent l'execution commune, les observations et les reservations.
+Le transport C couvre prefixes, annulation, budgets et independance des snapshots ;
+Java execute le meme noyau. Le test permanent
+`moving_formation_corpus_tests.cpp` ajoute huit replays Recast Dungeon : Ground et
+Volume, original et edite, aller et retour. Les etats executes correspondent au
+programme commun, avec capacites individuelles, separation, contraction puis
+reexpansion ; la courbe libre conserve une vitesse interieure positive. Les
+[traces et images retenues](../test/benchmarks/reports/moving-formation-continuous-20260929/)
+precisent les configurations et les mesures. Le cas edite utilise une ligne guide
+centree explicite ; un ancien guide courbe refuse reste conserve comme
+contre-exemple. Les retimings de 31.95 et 49.08 secondes dans le passage edite
+restent conservateurs et ne prouvent aucune performance optimale. Les grands
+groupes et tiers ont depuis une couverture supplÃ©mentaire : huit replays de
+8/16 membres sur un passage compatible et deux croisements avec un tiers mobile
+rÃ©servÃ© passent. Les [mesures et traces](../test/benchmarks/reports/moving-formation-capacity-20260929/README.md)
+conservent les corps, les limites individuelles et les Ã©checs de dÃ©formation.
+La dÃ©formation de plusieurs colonnes pendant le mouvement, les passages Volume
+plus Ã©troits et les coÃ»ts de prÃ©paration restent Ã  traiter avant clÃ´ture.

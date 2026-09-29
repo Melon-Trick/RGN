@@ -1,0 +1,26 @@
+flight-swarm-0-0 passed
+flight-swarm-0-1 passed
+flight-swarm-1-0 passed
+flight-swarm-1-1 passed
+PREDICT accepted_ms=22.7406 accepted_n=145 stop_ms=457.467 stop_n=7036 needs_ms=0 needs_n=0 broad_ms=0.51 broad_n=7036
+FORECAST agents=9 ms=907.8604 status=6 steps=7045 checks=11749 rollout=906.7944 observer=41.7738 pairs=0.8473
+PREDICT accepted_ms=23.4106 accepted_n=146 stop_ms=461.2913 stop_n=6477 needs_ms=0 needs_n=0 broad_ms=0.4608 broad_n=6477
+FORECAST agents=9 ms=877.1857 status=6 steps=6486 checks=10881 rollout=876.2535 observer=38.3017 pairs=0.7468
+PREDICT accepted_ms=24.4091 accepted_n=145 stop_ms=473.2659 stop_n=2276 needs_ms=0 needs_n=0 broad_ms=0.1746 broad_n=2276
+FORECAST agents=9 ms=620.2401 status=1 steps=2285 checks=11007 rollout=619.3309 observer=14.4447 pairs=0.7049
+PREDICT accepted_ms=24.2504 accepted_n=146 stop_ms=448.9612 stop_n=7001 needs_ms=0 needs_n=0 broad_ms=0.5211 broad_n=7001
+FORECAST agents=9 ms=913.5074 status=1 steps=7010 checks=29892 rollout=911.4169 observer=42.6804 pairs=1.8644
+PREDICT accepted_ms=23.0879 accepted_n=145 stop_ms=463.2875 stop_n=7039 needs_ms=0 needs_n=0 broad_ms=0.5058 broad_n=7039
+FORECAST agents=9 ms=918.48 status=6 steps=7048 checks=11761 rollout=917.567 observer=41.9762 pairs=0.7221
+PREDICT accepted_ms=24.5926 accepted_n=146 stop_ms=463.6444 stop_n=6480 needs_ms=0 needs_n=0 broad_ms=0.4671 broad_n=6480
+FORECAST agents=9 ms=881.6784 status=6 steps=6489 checks=10893 rollout=880.8204 observer=38.757 pairs=0.6874
+PREDICT accepted_ms=23.8444 accepted_n=147 stop_ms=463.215 stop_n=2283 needs_ms=0 needs_n=0 broad_ms=0.172 broad_n=2283
+FORECAST agents=9 ms=603.13 status=1 steps=2292 checks=11054 rollout=602.1658 observer=14.0333 pairs=0.703
+PREDICT accepted_ms=24.3867 accepted_n=147 stop_ms=449.9808 stop_n=7011 needs_ms=0 needs_n=0 broad_ms=0.5149 broad_n=7011
+FORECAST agents=9 ms=913.3032 status=6 steps=7020 checks=14842 rollout=912.1902 observer=42.5808 pairs=0.912
+PREDICT accepted_ms=24.5481 accepted_n=147 stop_ms=449.8491 stop_n=6453 needs_ms=0 needs_n=0 broad_ms=0.4695 broad_n=6453
+FORECAST agents=9 ms=880.6974 status=6 steps=6462 checks=13726 rollout=879.5966 observer=39.5886 pairs=0.906
+PREDICT accepted_ms=23.869 accepted_n=148 stop_ms=449.3733 stop_n=5439 needs_ms=0 needs_n=0 broad_ms=0.3982 broad_n=5439
+FORECAST agents=9 ms=813.7336 status=6 steps=5448 checks=11692 rollout=812.8038 observer=33.241 pairs=0.7237
+PREDICT accepted_ms=25.224 accepted_n=147 stop_ms=466.1823 stop_n=3982 needs_ms=0 needs_n=0 broad_ms=0.3144 broad_n=3982
+FORECAST agents=9 ms=733.7062 status=1 steps=3991 checks=17838 rollout=732.3224 observer=24.747 pairs=1.1594

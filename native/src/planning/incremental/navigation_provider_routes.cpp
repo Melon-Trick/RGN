@@ -20,6 +20,7 @@
 #include "beyond_the_stars/planning/core/i_navigation_provider.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "beyond_the_stars/planning/core/query_options.h"
+#include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"
 #include "beyond_the_stars/planning/incremental/navigation_incremental_routes.h"
 #include "beyond_the_stars/world/topology/navigation_connectivity_graph.h"
 
@@ -161,6 +162,13 @@ NavigationProviderRoutes::NavigationProviderRoutes(
     : impl_(std::make_unique<Impl>()) {
     if (!provider || !provider->valid() || !settings.valid())
         throw std::invalid_argument("invalid fine retained routing configuration");
+    settings.requireSupportedCompute();
+    if (settings.computeBackend != NavigationComputeBackend::cpu) {
+        const auto capabilities =
+            navigationComputeCapabilities(settings.computeBackend, settings.algorithm);
+        if (capabilities.support != NavigationComputeSupport::supported)
+            throw NavigationComputeNotSupported(capabilities.message);
+    }
     impl_->provider = std::move(provider);
     impl_->settings = settings;
     impl_->flow = flow;

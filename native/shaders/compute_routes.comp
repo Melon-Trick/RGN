@@ -1,0 +1,72 @@
+#version 450
+#extension GL_ARB_gpu_shader_int64 : require
+layout(local_size_x = 64) in;
+layout(set = 0, binding = 0, std430) buffer Data { uint data[]; };
+layout(push_constant) uniform Parameters { uint mode; uint readAt; uint writeAt; uint unused; } pc;
+const uint64_t infinity = 0x7ff0000000000000ul;
+uint64_t load64(uint p) { return uint64_t(data[p]) | (uint64_t(data[p + 1]) << 32); }
+void store64(uint p, uint64_t v) { data[p] = uint(v); data[p + 1] = uint(v >> 32); }
+// Nonnegative binary64 addition with round-to-nearest/ties-to-even, including subnormals.
+uint64_t addPositive(uint64_t a, uint64_t b) {
+    if (a < b) { uint64_t t = a; a = b; b = t; }
+    if (a == infinity || b == 0ul) return a;
+    uint rawA = uint(a >> 52), rawB = uint(b >> 52);
+    uint exponent = max(rawA, 1u);
+    uint shift = exponent - max(rawB, 1u);
+    uint64_t fractionMask = 0xffffffffffffful;
+    uint64_t ma = ((a & fractionMask) | (rawA == 0 ? 0ul : 0x10000000000000ul)) << 3;
+    uint64_t mb = ((b & fractionMask) | (rawB == 0 ? 0ul : 0x10000000000000ul)) << 3;
+    if (shift >= 64) mb = 1ul;
+    else if (shift != 0) mb = (mb >> shift) | uint64_t((mb & ((1ul << shift) - 1ul)) != 0ul);
+    uint64_t sum = ma + mb;
+    if ((sum & 0x100000000000000ul) != 0ul) {
+        sum = (sum >> 1) | (sum & 1ul);
+        ++exponent;
+    }
+    uint64_t rounded = sum >> 3;
+    uint low = uint(sum & 7ul);
+    if (low > 4 || (low == 4 && (rounded & 1ul) != 0ul)) ++rounded;
+    if (rounded == 0x20000000000000ul) { rounded >>= 1; ++exponent; }
+    if (rounded < 0x10000000000000ul) exponent = 0;
+    return exponent >= 2047 ? infinity : (uint64_t(exponent) << 52) | (rounded & fractionMask);
+}
+void main() {
+    uint node = gl_GlobalInvocationID.x;
+    uint nodes = data[0], edges = data[1], goal = data[2];
+    if (node >= nodes) return;
+    uint offsets = 8 + edges * 4;
+    if (pc.mode == 0) {
+        uint lo = 0, hi = edges;
+        while (lo < hi) { uint mid = lo + (hi - lo) / 2; if (data[8 + mid * 4] < node) lo = mid + 1; else hi = mid; }
+        data[offsets + node] = lo;
+        if (node == 0) data[offsets + nodes] = edges;
+        if (pc.unused != 0) {
+            uint p = pc.writeAt + node * 4;
+            store64(p, node == goal ? 0ul : infinity);
+            data[p + 2] = node == goal ? 0 : 0xffffffffu;
+            data[p + 3] = 0xffffffffu;
+        }
+        return;
+    }
+    if (pc.mode == 2) {
+        store64(pc.writeAt + node * 2, addPositive(load64(8 + node * 4), load64(10 + node * 4)));
+        return;
+    }
+    uint inputAt = pc.readAt + node * 4, outputAt = pc.writeAt + node * 4;
+    uint64_t bestCost = load64(inputAt);
+    uint bestHops = data[inputAt + 2], bestEdge = data[inputAt + 3];
+    if (node != goal) for (uint edge = data[offsets + node]; edge < data[offsets + node + 1]; ++edge) {
+        uint e = 8 + edge * 4;
+        uint target = pc.readAt + data[e + 1] * 4;
+        uint64_t tail = load64(target);
+        if (tail == infinity) continue;
+        uint64_t cost = addPositive(load64(e + 2), tail);
+        uint hops = data[target + 2] + 1;
+        if (cost < bestCost || (cost == bestCost && (hops < bestHops || (hops == bestHops && edge < bestEdge)))) {
+            bestCost = cost; bestHops = hops; bestEdge = edge;
+        }
+    }
+    store64(outputAt, bestCost);
+    data[outputAt + 2] = bestHops; data[outputAt + 3] = bestEdge;
+    if (bestCost != load64(inputAt) || bestHops != data[inputAt + 2] || bestEdge != data[inputAt + 3]) atomicOr(data[3], 1);
+}

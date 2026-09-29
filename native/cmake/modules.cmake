@@ -180,7 +180,7 @@ bts_add_native_module(bts_plugins PRODUCT
 bts_add_native_module(bts_avoidance PRODUCT
     FEATURE BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE
     OWNS motion/avoidance
-    DEPENDS foundation world motion
+    DEPENDS foundation world motion planning
     SOURCES ${BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES}
     SYSTEM_INCLUDES
         "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/motion/avoidance/reciprocal")

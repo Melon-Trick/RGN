@@ -679,7 +679,8 @@ static int test_incremental_modes(void) {
     if (bts_navigation_connectivity_create(&graph) != BTS_NAVIGATION_SUCCESS)
         return 0;
     int ok = 1;
-    for (uint32_t mode = BTS_INCREMENTAL_REVERSE_LPA; mode <= BTS_INCREMENTAL_D_STAR_LITE; ++mode) {
+    for (uint32_t mode = BTS_INCREMENTAL_REVERSE_LPA; mode <= BTS_INCREMENTAL_BATCH_BELLMAN_FORD;
+         ++mode) {
         BtsIncrementalSettings settings = BTS_INCREMENTAL_SETTINGS_INIT;
         settings.algorithm = mode;
         BtsNavigationIncremental* planner = NULL;
@@ -716,27 +717,51 @@ static int test_incremental_modes(void) {
                             && planner == NULL);
     // Later legacy prefixes also remain valid, with no appended ledger read.
     settings.algorithm = BTS_INCREMENTAL_D_STAR_LITE;
-    const uint32_t prefixes[] = {40, 48};
-    for (size_t i = 0; i < 2; ++i) {
+    const uint32_t prefixes[] = {40, 48, 56};
+    for (size_t i = 0; i < sizeof(prefixes) / sizeof(prefixes[0]); ++i) {
         settings.struct_size = prefixes[i];
         void* prefix = bts_test_copy_prefix(&settings, sizeof(settings), settings.struct_size);
         bts_test_accumulate(&ok, prefix != NULL);
         if (prefix) {
-            bts_test_accumulate(&ok, bts_navigation_incremental_create(graph, prefix, &planner)
-                                     == BTS_NAVIGATION_SUCCESS && planner != NULL);
+            bts_test_accumulate(&ok,
+                                bts_navigation_incremental_create(graph, prefix, &planner)
+                                        == BTS_NAVIGATION_SUCCESS
+                                    && planner != NULL);
             bts_navigation_incremental_destroy(planner);
             free(prefix);
         }
     }
     settings.struct_size = sizeof(settings);
     BtsRetainedBudget* ledger = NULL;
-    bts_test_accumulate(&ok, bts_navigation_retained_budget_create(1, &ledger) == BTS_NAVIGATION_SUCCESS);
+    bts_test_accumulate(
+        &ok, bts_navigation_retained_budget_create(1, &ledger) == BTS_NAVIGATION_SUCCESS);
     settings.memory_budget = ledger;
-    bts_test_accumulate(&ok, bts_navigation_incremental_create(graph, &settings, &planner)
-                             == BTS_NAVIGATION_SUCCESS && planner != NULL);
+    bts_test_accumulate(&ok,
+                        bts_navigation_incremental_create(graph, &settings, &planner)
+                                == BTS_NAVIGATION_SUCCESS
+                            && planner != NULL);
     bts_navigation_retained_budget_destroy(ledger);
     // The service retains the ledger even after its C handle is destroyed.
     bts_navigation_incremental_destroy(planner);
+    BtsComputeCapabilities capabilities = BTS_COMPUTE_CAPABILITIES_INIT;
+    bts_test_accumulate(&ok,
+                        bts_navigation_compute_capabilities(
+                            BTS_COMPUTE_CPU, BTS_INCREMENTAL_BATCH_BELLMAN_FORD, &capabilities)
+                                == BTS_NAVIGATION_SUCCESS
+                            && capabilities.status == BTS_NAVIGATION_SUCCESS
+                            && (capabilities.flags & (uint32_t)BTS_COMPUTE_BINARY64_COSTS) != 0);
+    bts_test_accumulate(&ok,
+                        bts_navigation_compute_capabilities(
+                            BTS_COMPUTE_VULKAN, BTS_INCREMENTAL_REVERSE_LPA, &capabilities)
+                                == BTS_NAVIGATION_SUCCESS
+                            && capabilities.status == BTS_NAVIGATION_NOT_SUPPORTED);
+    settings.memory_budget = NULL;
+    settings.compute_backend = BTS_COMPUTE_VULKAN;
+    settings.algorithm = BTS_INCREMENTAL_REVERSE_LPA;
+    bts_test_accumulate(&ok,
+                        bts_navigation_incremental_create(graph, &settings, &planner)
+                                == BTS_NAVIGATION_NOT_SUPPORTED
+                            && planner == NULL);
     bts_navigation_connectivity_destroy(graph);
     return ok;
 }

@@ -28,6 +28,39 @@ final class JavaMotionModelTest {
                 var vehicleBuilder = models.groundVehicle(c -> c.mass(1400)
                         .gearRatios(GroundVehicleMotionConfig.defaults().gearRatios()));
                 var flightBuilder = models.sixDof(c -> c.mass(1000).gravityScale(1))) {
+            var brake = new MotionControl(0, 1, 0, 0, 0, 0, 0);
+            for (float speed : new float[] {0, .005f, -.005f}) {
+                var brakingState =
+                        new MotionState(Vec3.ZERO, Vec3.FORWARD, Vec3.UP, new Vec3(speed, 0, 0), Vec3.ZERO, 0, 0);
+                check(
+                        vehicle.step(brakingState, brake, environment, .5f)
+                                        .state()
+                                        .linearVelocity()
+                                        .lengthSquared()
+                                < 1.e-14f,
+                        "passive vehicle brake must never create reverse propulsion");
+            }
+            var sliding = new MotionState(Vec3.ZERO, Vec3.FORWARD, Vec3.UP, new Vec3(0, 1, 0), Vec3.ZERO, 0, 0);
+            var grip = vehicle.step(sliding, MotionControl.defaults(), environment, 1.f / 60);
+            check(
+                    grip.state().linearVelocity().y() < 1
+                            && grip.state().linearVelocity().y() >= 0,
+                    "vehicle contact must dissipate lateral slip");
+            check(
+                    grip.linearAcceleration().lengthSquared()
+                            <= environment.gravity().lengthSquared()
+                                            * environment.surfaceFriction()
+                                            * environment.surfaceFriction()
+                                    + 1.e-4f,
+                    "contact acceleration is bounded by adhesion");
+            var ice = new MotionEnvironment(
+                    environment.gravity(), environment.surfaceNormal(), 0, environment.fluidDensity(), true);
+            check(
+                    vehicle.step(sliding, brake, ice, 1.f / 60)
+                            .state()
+                            .linearVelocity()
+                            .equals(sliding.linearVelocity()),
+                    "zero adhesion must preserve lateral momentum");
             var driverConfig = MotionDriverConfig.configure(c -> c.horizon(.1f)
                     .predictionSteps(2)
                     .sweeps(1)
@@ -73,6 +106,18 @@ final class JavaMotionModelTest {
                                 .equals(flightBuilder.step(state, control, environment, .002f)),
                         "flight builder drift");
                 state = first.state();
+            }
+        }
+        try (var unpowered = models.groundVehicle(c -> c.aerodynamicDrag(0).rollingResistance(0))) {
+            var turning = new MotionState(Vec3.ZERO, Vec3.FORWARD, Vec3.UP, new Vec3(3, 0, 0), Vec3.ZERO, 0, 0);
+            var steering = new MotionControl(0, 0, 1, 0, 0, 0, 0);
+            for (int tick = 0; tick < 120; ++tick) {
+                var next = unpowered.step(turning, steering, environment, .01f);
+                check(
+                        next.state().linearVelocity().lengthSquared()
+                                <= turning.linearVelocity().lengthSquared() + 1.e-5f,
+                        "unpowered steering must not inject kinetic energy");
+                turning = next.state();
             }
         }
         expectFailure(() -> models.sixDof(c -> c.mass(-1)), "invalid mass accepted");

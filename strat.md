@@ -21,6 +21,25 @@ la performance, la compatibilité et les distinctions sémantiques des domaines.
 Chaque agent corrige son lot avant intégration ; la revue transversale reste
 ouverte sous ARCH-001, sans remplacer les critères fonctionnels PLAN-001.
 
+### Intégration physique en cours — 29 septembre
+
+La composition d'intentions conserve des prévisions immuables et recontrôle le
+pas physique réel avant publication atomique. Un refus de prévision optionnelle
+reste distinct de l'admission d'un mouvement réactif valide. Les budgets sont
+partagés, la cadence évite de répéter immédiatement un calcul refusé et aucun
+résultat périmé n'est appliqué. Les gardes ABI, Java et build minimal passent ;
+la latence froide reste à traiter avec travail réutilisable et borné. Une capture
+propriétaire peut être calculée par un worker uniquement si les contrats du monde
+autorisent ces lectures ; l’admission doit retrouver le suffixe exact observé,
+sans translater approximativement une ancienne prévision. La scène partage le
+runner GUI/headless et ses jobs existants ; aucun pool concurrent ad hoc.
+
+Les formations gardent leurs identités de places pendant une déformation. Une
+mise en colonne ne peut réduire les corps ni permuter silencieusement les agents.
+Le calcul GPU reste optionnel : les mesures actuelles ne justifient pas de le
+substituer par défaut au CPU. Les campagnes chronométrées doivent être exécutées
+sans les charges concurrentes de compilation et de revue.
+
 ## État courant — 25 septembre 2026
 
 L'unification recensée est livrée : contrats, stratégies et adaptateurs partagés,

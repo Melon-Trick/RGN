@@ -1,0 +1,184 @@
+{
+  "date": "2026-09-28",
+  "baseline": "ec298058",
+  "scope": "isolated staging backend linked against checkpoint CPU native library; final production suite pending",
+  "gpu": "Qualcomm Adreno X1-45",
+  "compiler": "llvm-mingw-20260826-ucrt-aarch64 -std=c++20 -O3",
+  "glslang": "16.6.0",
+  "headers": "Vulkan-Headers v1.3.295",
+  "evidence_sha256": {
+    "batch_field.cpp.txt": "b17c311f00f0d7732088931c3fbfc39c1556861fca8c4e66e3d5bf138a495d79",
+    "before-feature.log": "4eddcca443fd90bb8433caba3e98eed85d46b041636473af24f7f6ad893cb02e",
+    "corpus_probe.cpp.txt": "1fb41fca1c2ee9a2851c91ce514dd12b903a57a36a4efff5f2aa57fdc688775e",
+    "dungeon-isolated.csv": "51452b43fa0dc0bed539b5bb0a8b51c8b2382db8888d2d1cfecb39fdc4b3af6a",
+    "dungeon-isolated.log": "80093ca83140f493051ffc82b711c708ac9923ddf3053569c554777ef35cfabe",
+    "loader-failure.log": "c2819271dec531a252d5e85388202065f5759b647620bc2fe27821d7d3c927ba",
+    "probe-functional.log": "1351e35ffe29ccefe71197b2f13ab9a82214e89a221bfa0a6b297feb37fe2904",
+    "routes.comp.txt": "89dcae57137a6aa28a401b5a150bff781d27c5e16c80f2eb485cd0ddf2ff2e49",
+    "undulating-isolated.csv": "1de64bf938bcd0e382861bbfbe91d429221062e33c07a46da0a615d503f7069f",
+    "undulating-isolated.log": "80093ca83140f493051ffc82b711c708ac9923ddf3053569c554777ef35cfabe",
+    "vulkan_field.cpp.txt": "1a8c0569a9b10e8ff6629a1932f44a2ee3fe48af50cdb111a3c8fb75e70b1638",
+    "capabilities.txt.gz": "5343984b4f622f75a233d0cd7b08d4dcef53da537381debe66147f3b170db771"
+  },
+  "summary": {
+    "dungeon": {
+      "0": {
+        "capture_ms": {
+          "median": 40.54845,
+          "min": 40.5352,
+          "max": 40.5617
+        },
+        "prepare_ms": {
+          "median": 5.6431000000000004,
+          "min": 4.861,
+          "max": 6.4252
+        },
+        "upload_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "construction_gpu_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "search_ms": {
+          "median": 3.18555,
+          "min": 2.9475,
+          "max": 3.8208
+        },
+        "readback_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "total_ms": {
+          "median": 3.18555,
+          "min": 2.9475,
+          "max": 3.8208
+        }
+      },
+      "1": {
+        "capture_ms": {
+          "median": 40.54845,
+          "min": 40.5352,
+          "max": 40.5617
+        },
+        "prepare_ms": {
+          "median": 5.6431000000000004,
+          "min": 4.861,
+          "max": 6.4252
+        },
+        "upload_ms": {
+          "median": 0.1773,
+          "min": 0.1766,
+          "max": 0.2071
+        },
+        "construction_gpu_ms": {
+          "median": 0.0278125,
+          "min": 0.0258854,
+          "max": 0.0304167
+        },
+        "search_ms": {
+          "median": 11.3291,
+          "min": 11.208,
+          "max": 11.8956
+        },
+        "readback_ms": {
+          "median": 0.0047,
+          "min": 0.0041,
+          "max": 0.011
+        },
+        "total_ms": {
+          "median": 30.9006,
+          "min": 19.598,
+          "max": 32.3052
+        }
+      }
+    },
+    "undulating": {
+      "0": {
+        "capture_ms": {
+          "median": 17.53295,
+          "min": 17.2922,
+          "max": 17.7737
+        },
+        "prepare_ms": {
+          "median": 2.46135,
+          "min": 2.1752,
+          "max": 2.7475
+        },
+        "upload_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "construction_gpu_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "search_ms": {
+          "median": 1.671,
+          "min": 1.5122,
+          "max": 2.1189
+        },
+        "readback_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "total_ms": {
+          "median": 1.671,
+          "min": 1.5122,
+          "max": 2.1189
+        }
+      },
+      "1": {
+        "capture_ms": {
+          "median": 17.53295,
+          "min": 17.2922,
+          "max": 17.7737
+        },
+        "prepare_ms": {
+          "median": 2.46135,
+          "min": 2.1752,
+          "max": 2.7475
+        },
+        "upload_ms": {
+          "median": 0.07515,
+          "min": 0.0736,
+          "max": 0.0859
+        },
+        "construction_gpu_ms": {
+          "median": 0.0170312,
+          "min": 0.0152604,
+          "max": 0.0180208
+        },
+        "search_ms": {
+          "median": 4.08469,
+          "min": 4.05885,
+          "max": 4.65052
+        },
+        "readback_ms": {
+          "median": 0.003,
+          "min": 0.0025,
+          "max": 0.0046
+        },
+        "total_ms": {
+          "median": 30.6759,
+          "min": 19.3535,
+          "max": 32.0699
+        }
+      }
+    }
+  },
+  "compressed_evidence": {
+    "capabilities.txt.gz": {
+      "encoding": "gzip",
+      "uncompressed_sha256": "ae37c48c46bc6694e3676bd226c198affbeb9a3f54dd3a802cfcdb75bb96d80d",
+      "original_recorded_sha256": "ae37c48c46bc6694e3676bd226c198affbeb9a3f54dd3a802cfcdb75bb96d80d"
+    }
+  }
+}

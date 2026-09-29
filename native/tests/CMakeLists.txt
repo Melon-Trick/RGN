@@ -23,7 +23,7 @@ function(beyond_the_stars_kernel_test name source)
     foreach(module IN LISTS ARGN)
         target_sources(${name} PRIVATE $<TARGET_OBJECTS:${module}>)
     endforeach()
-    target_link_libraries(${name} PRIVATE bts_contracts Threads::Threads)
+    target_link_libraries(${name} PRIVATE bts_contracts Threads::Threads ${CMAKE_DL_LIBS})
     add_test(NAME ${name} COMMAND ${name})
     set_tests_properties(${name} PROPERTIES LABELS "architecture;kernel")
 endfunction()
@@ -92,17 +92,65 @@ beyond_the_stars_native_test(beyond-the-stars.cbs-reservations cbs_reservations_
 target_sources(beyond-the-stars.cbs-reservations PRIVATE src/allocation_failure.cpp)
 target_include_directories(beyond-the-stars.cbs-reservations PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.moving-formation moving_formation_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.moving-formation-extent moving_formation_extent_tests.cpp)
+target_include_directories(beyond-the-stars.moving-formation-extent PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+beyond_the_stars_native_test(beyond-the-stars.engine-moving-formation engine_moving_formation_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.cbs-catalog cbs_catalog_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.cbs-catalog-engine cbs_catalog_engine_tests.cpp)
+set_tests_properties(beyond-the-stars.cbs-catalog PROPERTIES LABELS "coordination;motion;regression" TIMEOUT 120)
+foreach(case IN ITEMS domain-contracts optimality-fixed optimality-catalog)
+    string(REPLACE "-" "_" source_case "${case}")
+    if(case STREQUAL "domain-contracts")
+        set(source_case domain_contract)
+    endif()
+    beyond_the_stars_native_test(beyond-the-stars.cbs-${case} cbs_${source_case}_tests.cpp)
+    target_include_directories(beyond-the-stars.cbs-${case} PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+    set_tests_properties(beyond-the-stars.cbs-${case} PROPERTIES LABELS "coordination;regression" TIMEOUT 120)
+endforeach()
+beyond_the_stars_native_test(beyond-the-stars.compute compute_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.volume-capture volume_capture_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.velocity-envelope velocity_envelope_tests.cpp)
+if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
+    beyond_the_stars_native_test(beyond-the-stars.physical-avoidance physical_avoidance_tests.cpp)
+    target_include_directories(beyond-the-stars.physical-avoidance PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+    beyond_the_stars_native_test(beyond-the-stars.orca-intent orca_intent_tests.cpp)
+    target_include_directories(beyond-the-stars.orca-intent PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+    beyond_the_stars_native_test(beyond-the-stars.physical-intents physical_intent_tests.cpp)
+    target_include_directories(beyond-the-stars.physical-intents PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+endif()
+beyond_the_stars_native_test(beyond-the-stars.avoidance-capability avoidance_capability_tests.cpp)
+set_tests_properties(beyond-the-stars.avoidance-capability PROPERTIES LABELS "architecture;motion;regression")
+beyond_the_stars_native_test(beyond-the-stars.volume-registry-reentrance volume_registry_reentrance_tests.cpp remove)
+set_tests_properties(beyond-the-stars.volume-registry-reentrance PROPERTIES TIMEOUT 10 LABELS "architecture;registry;regression")
+foreach(case IN ITEMS clear publish retained refused)
+    add_test(NAME beyond-the-stars.volume-registry-reentrance.${case}
+        COMMAND beyond-the-stars.volume-registry-reentrance ${case})
+    set_tests_properties(beyond-the-stars.volume-registry-reentrance.${case} PROPERTIES TIMEOUT 10 LABELS "architecture;registry;regression")
+endforeach()
 target_include_directories(beyond-the-stars.velocity-envelope PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 add_test(NAME beyond-the-stars.volume-capture-large COMMAND beyond-the-stars.volume-capture --large)
 set_tests_properties(beyond-the-stars.volume-capture-large PROPERTIES LABELS "regression;volume;scale" TIMEOUT 120)
+target_link_libraries(beyond-the-stars.compute PRIVATE BeyondTheStars::CAPI)
+target_include_directories(beyond-the-stars.compute PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+set_tests_properties(beyond-the-stars.compute PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+if(BEYONDTHESTARS_NATIVE_ENABLE_VULKAN)
+    add_test(NAME beyond-the-stars.compute-gpu COMMAND beyond-the-stars.compute --gpu)
+    set_tests_properties(beyond-the-stars.compute-gpu PROPERTIES LABELS "gpu;compute" TIMEOUT 120
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+else()
+    add_test(NAME beyond-the-stars.compute-unavailable COMMAND beyond-the-stars.compute --unavailable)
+    set_tests_properties(beyond-the-stars.compute-unavailable PROPERTIES
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+endif()
 beyond_the_stars_native_test(beyond-the-stars.moving-formation-api moving_formation_api_tests.cpp)
 target_link_libraries(beyond-the-stars.moving-formation-api PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.moving-formation-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 beyond_the_stars_native_test(beyond-the-stars.driven-motion driven_motion_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.engine-driven engine_driven_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.engine-driven-interruption engine_driven_interruption_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.engine-composite-traffic engine_composite_traffic_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.action-trajectory action_trajectory_tests.cpp)
 target_link_libraries(beyond-the-stars.action-trajectory PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.action-trajectory PROPERTIES ENVIRONMENT_MODIFICATION
@@ -189,6 +237,7 @@ beyond_the_stars_kernel_test(beyond-the-stars.graph-metadata-memory graph_metada
 target_include_directories(beyond-the-stars.graph-metadata-memory PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.agent-route agent_route_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.movement-controller movement_controller_tests.cpp)
+target_include_directories(beyond-the-stars.movement-controller PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.surface-navigation surface_navigation_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.surface-incremental surface_incremental_tests.cpp)
 foreach(mesh dungeon undulating)
@@ -200,22 +249,6 @@ beyond_the_stars_native_test(beyond-the-stars.tactical-navigation tactical_navig
 beyond_the_stars_native_test(beyond-the-stars.upstream-parity upstream_parity_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.runtime-scalability runtime_scalability_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.query-scheduler query_scheduler_tests.cpp)
-beyond_the_stars_native_test(beyond-the-stars.navigator navigator_tests.cpp)
-beyond_the_stars_native_test(beyond-the-stars.navigation-service navigation_service_tests.cpp)
-target_sources(beyond-the-stars.navigation-service PRIVATE src/allocation_failure.cpp)
-target_include_directories(beyond-the-stars.navigation-service PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
-beyond_the_stars_kernel_test(beyond-the-stars.action-lifecycle action_lifecycle_tests.cpp
-    bts_foundation bts_world bts_planning bts_motion)
-set_tests_properties(beyond-the-stars.action-lifecycle PROPERTIES TIMEOUT 15)
-beyond_the_stars_native_test(beyond-the-stars.engine-scheduler-reentrance engine_scheduler_reentrance_tests.cpp all)
-target_sources(beyond-the-stars.engine-scheduler-reentrance PRIVATE src/allocation_failure.cpp)
-target_include_directories(beyond-the-stars.engine-scheduler-reentrance PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
-set_tests_properties(beyond-the-stars.engine-scheduler-reentrance PROPERTIES TIMEOUT 15 LABELS "architecture;runtime;regression")
-foreach(case IN ITEMS requests allocation-free admission detached-admission copy-request copy-detached copy-worker)
-    add_test(NAME beyond-the-stars.engine-scheduler-reentrance.${case}
-        COMMAND beyond-the-stars.engine-scheduler-reentrance ${case})
-    set_tests_properties(beyond-the-stars.engine-scheduler-reentrance.${case} PROPERTIES TIMEOUT 15 LABELS "architecture;runtime;regression")
-endforeach()
 beyond_the_stars_native_test(beyond-the-stars.query-scheduler-reentrance query_scheduler_reentrance_tests.cpp shutdown)
 target_sources(beyond-the-stars.query-scheduler-reentrance PRIVATE src/allocation_failure.cpp)
 set_tests_properties(beyond-the-stars.query-scheduler-reentrance PROPERTIES TIMEOUT 15 LABELS "architecture;runtime;regression")
@@ -224,13 +257,13 @@ foreach(case IN ITEMS allocation-free admission capacity)
         COMMAND beyond-the-stars.query-scheduler-reentrance ${case})
     set_tests_properties(beyond-the-stars.query-scheduler-reentrance.${case} PROPERTIES TIMEOUT 15 LABELS "architecture;runtime;regression")
 endforeach()
-beyond_the_stars_native_test(beyond-the-stars.volume-registry-reentrance volume_registry_reentrance_tests.cpp remove)
-set_tests_properties(beyond-the-stars.volume-registry-reentrance PROPERTIES TIMEOUT 10 LABELS "architecture;registry;regression")
-foreach(case IN ITEMS clear publish retained refused)
-    add_test(NAME beyond-the-stars.volume-registry-reentrance.${case}
-        COMMAND beyond-the-stars.volume-registry-reentrance ${case})
-    set_tests_properties(beyond-the-stars.volume-registry-reentrance.${case} PROPERTIES TIMEOUT 10 LABELS "architecture;registry;regression")
-endforeach()
+beyond_the_stars_native_test(beyond-the-stars.navigator navigator_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.navigation-service navigation_service_tests.cpp)
+target_sources(beyond-the-stars.navigation-service PRIVATE src/allocation_failure.cpp)
+target_include_directories(beyond-the-stars.navigation-service PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+beyond_the_stars_kernel_test(beyond-the-stars.action-lifecycle action_lifecycle_tests.cpp
+    bts_foundation bts_world bts_planning bts_motion)
+set_tests_properties(beyond-the-stars.action-lifecycle PROPERTIES TIMEOUT 15)
 beyond_the_stars_native_test(beyond-the-stars.action-registry-reentrance action_registry_reentrance_tests.cpp action_duplicate)
 set_tests_properties(beyond-the-stars.action-registry-reentrance PROPERTIES TIMEOUT 10 LABELS "architecture;registry;regression")
 foreach(case IN ITEMS transition_duplicate provider_duplicate action_remove transition_remove provider_remove batch copy release)
@@ -275,6 +308,7 @@ foreach(managed_retirement_case IN ITEMS invalidate no-allocation revision capac
         COMMAND beyond-the-stars.managed-cache-retirement ${managed_retirement_case})
     set_tests_properties(beyond-the-stars.managed-cache-retirement.${managed_retirement_case} PROPERTIES TIMEOUT 10)
 endforeach()
+
 beyond_the_stars_native_test(beyond-the-stars.query-scratch-memory query_scratch_memory_tests.cpp)
 target_include_directories(beyond-the-stars.multi-domain PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_include_directories(beyond-the-stars.query-scratch-memory PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
@@ -282,6 +316,15 @@ beyond_the_stars_native_test(beyond-the-stars.route-publication route_publicatio
 beyond_the_stars_native_test(beyond-the-stars.engine-async-publication engine_async_publication_tests.cpp)
 target_sources(beyond-the-stars.engine-async-publication PRIVATE src/allocation_failure.cpp)
 beyond_the_stars_native_test(beyond-the-stars.engine-scheduler-memory engine_scheduler_memory_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.engine-scheduler-reentrance engine_scheduler_reentrance_tests.cpp all)
+target_sources(beyond-the-stars.engine-scheduler-reentrance PRIVATE src/allocation_failure.cpp)
+target_include_directories(beyond-the-stars.engine-scheduler-reentrance PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+set_tests_properties(beyond-the-stars.engine-scheduler-reentrance PROPERTIES TIMEOUT 15 LABELS "architecture;runtime;regression")
+foreach(case IN ITEMS requests allocation-free admission detached-admission copy-request copy-detached copy-worker)
+    add_test(NAME beyond-the-stars.engine-scheduler-reentrance.${case}
+        COMMAND beyond-the-stars.engine-scheduler-reentrance ${case})
+    set_tests_properties(beyond-the-stars.engine-scheduler-reentrance.${case} PROPERTIES TIMEOUT 15 LABELS "architecture;runtime;regression")
+endforeach()
 target_sources(beyond-the-stars.engine-scheduler-memory PRIVATE src/allocation_failure.cpp)
 target_include_directories(beyond-the-stars.engine-scheduler-memory PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 set_tests_properties(beyond-the-stars.engine-scheduler-memory PROPERTIES TIMEOUT 30)
@@ -312,6 +355,8 @@ beyond_the_stars_native_test(
     beyond-the-stars.trajectory-shape trajectory_shape_tests.cpp)
 set_tests_properties(beyond-the-stars.trajectory-shape PROPERTIES TIMEOUT 30)
 beyond_the_stars_native_test(beyond-the-stars.smoothing smoothing_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.motion-model-api motion_model_api_tests.cpp
+    "${PROJECT_BINARY_DIR}/motion-model.csv")
 beyond_the_stars_native_test(beyond-the-stars.motion-model-registry-reentrance motion_model_registry_reentrance_tests.cpp duplicate)
 set_tests_properties(beyond-the-stars.motion-model-registry-reentrance PROPERTIES TIMEOUT 10 LABELS "architecture;registry;regression")
 foreach(case IN ITEMS unregister clear)
@@ -319,8 +364,6 @@ foreach(case IN ITEMS unregister clear)
         COMMAND beyond-the-stars.motion-model-registry-reentrance ${case})
     set_tests_properties(beyond-the-stars.motion-model-registry-reentrance.${case} PROPERTIES TIMEOUT 10 LABELS "architecture;registry;regression")
 endforeach()
-beyond_the_stars_native_test(beyond-the-stars.motion-model-api motion_model_api_tests.cpp
-    "${PROJECT_BINARY_DIR}/motion-model.csv")
 target_link_libraries(beyond-the-stars.motion-model-api PRIVATE BeyondTheStars::CAPI)
 target_include_directories(beyond-the-stars.motion-model-api PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 set_tests_properties(beyond-the-stars.motion-model-api PROPERTIES ENVIRONMENT_MODIFICATION
@@ -360,6 +403,20 @@ beyond_the_stars_test_plugin(beyond-the-stars.invalid-capabilities-plugin)
 target_compile_definitions(beyond-the-stars.invalid-capabilities-plugin
     PRIVATE BTS_TEST_PLUGIN_INVALID_CAPABILITIES=1)
 
+add_executable(beyond-the-stars.plugin-lifecycle plugin_lifecycle_tests.cpp src/allocation_failure.cpp)
+target_link_libraries(beyond-the-stars.plugin-lifecycle PRIVATE BeyondTheStars::Native)
+target_include_directories(beyond-the-stars.plugin-lifecycle PRIVATE include)
+target_compile_features(beyond-the-stars.plugin-lifecycle PRIVATE cxx_std_20)
+add_dependencies(beyond-the-stars.plugin-lifecycle beyond-the-stars.reference-plugin beyond-the-stars.legacy-plugin)
+foreach(plugin_lifecycle_case IN ITEMS move sweep persistent)
+    add_test(NAME beyond-the-stars.plugin-lifecycle-${plugin_lifecycle_case}
+        COMMAND beyond-the-stars.plugin-lifecycle $<TARGET_FILE:beyond-the-stars.reference-plugin> ${plugin_lifecycle_case})
+    set_tests_properties(beyond-the-stars.plugin-lifecycle-${plugin_lifecycle_case} PROPERTIES TIMEOUT 30)
+endforeach()
+add_test(NAME beyond-the-stars.plugin-lifecycle-legacy
+    COMMAND beyond-the-stars.plugin-lifecycle $<TARGET_FILE:beyond-the-stars.legacy-plugin> sweep test.fixture-legacy)
+set_tests_properties(beyond-the-stars.plugin-lifecycle-legacy PROPERTIES TIMEOUT 30)
+
 add_executable(beyond-the-stars.plugin-host plugin_host_tests.cpp)
 target_link_libraries(beyond-the-stars.plugin-host PRIVATE
     BeyondTheStars::Native)
@@ -375,20 +432,6 @@ add_test(NAME beyond-the-stars.plugin-host
         $<TARGET_FILE:beyond-the-stars.incompatible-plugin>
         $<TARGET_FILE:beyond-the-stars.failing-plugin>
         $<TARGET_FILE:beyond-the-stars.legacy-plugin>)
-
-add_executable(beyond-the-stars.plugin-lifecycle plugin_lifecycle_tests.cpp src/allocation_failure.cpp)
-target_link_libraries(beyond-the-stars.plugin-lifecycle PRIVATE BeyondTheStars::Native)
-target_include_directories(beyond-the-stars.plugin-lifecycle PRIVATE include)
-target_compile_features(beyond-the-stars.plugin-lifecycle PRIVATE cxx_std_20)
-add_dependencies(beyond-the-stars.plugin-lifecycle beyond-the-stars.reference-plugin beyond-the-stars.legacy-plugin)
-foreach(plugin_lifecycle_case IN ITEMS move sweep persistent)
-    add_test(NAME beyond-the-stars.plugin-lifecycle-${plugin_lifecycle_case}
-        COMMAND beyond-the-stars.plugin-lifecycle $<TARGET_FILE:beyond-the-stars.reference-plugin> ${plugin_lifecycle_case})
-    set_tests_properties(beyond-the-stars.plugin-lifecycle-${plugin_lifecycle_case} PROPERTIES TIMEOUT 30)
-endforeach()
-add_test(NAME beyond-the-stars.plugin-lifecycle-legacy
-    COMMAND beyond-the-stars.plugin-lifecycle $<TARGET_FILE:beyond-the-stars.legacy-plugin> sweep test.fixture-legacy)
-set_tests_properties(beyond-the-stars.plugin-lifecycle-legacy PROPERTIES TIMEOUT 30)
 
 add_executable(beyond-the-stars.plugin-query-contract plugin_query_contract_tests.cpp)
 target_link_libraries(beyond-the-stars.plugin-query-contract PRIVATE BeyondTheStars::Native)
@@ -482,6 +525,47 @@ endif()
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     add_executable(beyond-the-stars.retained-load retained_load_tests.cpp ../benchmarks/allocation_probe.cpp)
+    add_executable(beyond-the-stars.compute-corpus compute_corpus_tests.cpp)
+    add_executable(beyond-the-stars.cbs-physical-corpus cbs_physical_corpus_tests.cpp)
+    target_link_libraries(beyond-the-stars.cbs-physical-corpus PRIVATE BeyondTheStars::Native beyond_the_stars_test_support)
+    add_test(NAME beyond-the-stars.cbs-physical-corpus.dungeon
+        COMMAND beyond-the-stars.cbs-physical-corpus "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj" 12 "${PROJECT_BINARY_DIR}/cbs-dungeon.csv")
+    add_test(NAME beyond-the-stars.cbs-physical-corpus.undulating
+        COMMAND beyond-the-stars.cbs-physical-corpus "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/undulating.obj" 14 "${PROJECT_BINARY_DIR}/cbs-undulating.csv")
+    set_tests_properties(beyond-the-stars.cbs-physical-corpus.dungeon beyond-the-stars.cbs-physical-corpus.undulating
+        PROPERTIES LABELS "coordination;corpus;regression" TIMEOUT 300)
+    foreach(corpus IN ITEMS dungeon undulating)
+        if(corpus STREQUAL "dungeon")
+            set(corpus_pair 12)
+        else()
+            set(corpus_pair 14)
+        endif()
+        foreach(group IN ITEMS 2 4 8 16)
+            add_test(NAME beyond-the-stars.cbs-physical-catalog.${corpus}-${group}
+                COMMAND beyond-the-stars.cbs-physical-corpus
+                    "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/${corpus}.obj"
+                    "${corpus_pair}" "${PROJECT_BINARY_DIR}/cbs-${corpus}-catalog-${group}.csv" "${group}")
+            set_tests_properties(beyond-the-stars.cbs-physical-catalog.${corpus}-${group}
+                PROPERTIES LABELS "coordination;corpus;regression;scale" TIMEOUT 300)
+        endforeach()
+    endforeach()
+    target_link_libraries(beyond-the-stars.compute-corpus PRIVATE BeyondTheStars::Native)
+    foreach(corpus IN ITEMS dungeon undulating)
+        add_test(NAME beyond-the-stars.compute-corpus.${corpus}
+            COMMAND beyond-the-stars.compute-corpus
+                "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/${corpus}.obj"
+                "${PROJECT_BINARY_DIR}/compute-${corpus}-cpu.csv"
+                "${PROJECT_BINARY_DIR}/compute-field-${corpus}-cpu.csv")
+        set_tests_properties(beyond-the-stars.compute-corpus.${corpus} PROPERTIES LABELS "compute;corpus;regression" TIMEOUT 180)
+        if(BEYONDTHESTARS_NATIVE_ENABLE_VULKAN)
+            add_test(NAME beyond-the-stars.compute-corpus-gpu.${corpus}
+                COMMAND beyond-the-stars.compute-corpus
+                    "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/${corpus}.obj"
+                    "${PROJECT_BINARY_DIR}/compute-${corpus}-gpu.csv"
+                    "${PROJECT_BINARY_DIR}/compute-field-${corpus}-gpu.csv" vulkan)
+            set_tests_properties(beyond-the-stars.compute-corpus-gpu.${corpus} PROPERTIES LABELS "gpu;compute;corpus;regression" TIMEOUT 180)
+        endif()
+    endforeach()
     target_link_libraries(beyond-the-stars.retained-load PRIVATE BeyondTheStars::Native)
     foreach(corpus dungeon undulating)
         add_test(NAME beyond-the-stars.retained-load.${corpus}

@@ -1,5 +1,7 @@
 #pragma once
+#include <beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
@@ -23,6 +25,7 @@
 #include <bts_editor/actor_body.h>
 #include <bts_editor/actor_dynamics.h>
 #include <bts_editor/agent_capabilities.h>
+#include <bts_editor/avoidance_intents.h>
 #include <bts_editor/behavior.h>
 #include <bts_editor/formation_program.h>
 #include <bts_editor/scene_object.h>
@@ -136,6 +139,10 @@ enum class InitialScene {
 };
 struct Document {
     FormationProgram formation;
+    beyond_the_stars::AvoidanceMotionSettings avoidanceMotion;
+    AvoidanceIntentPolicy avoidanceIntents;
+    bool reservationRouteCatalogEnabled{};
+    beyond_the_stars::NavigationReservationRouteCatalogSettings reservationRouteCatalog;
     bool reservationsEnabled{};
     bool reservationAutomaticRecovery{true};
     bool reservationBrakeOnConflict{true};

@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.114. */
+/** Canonical 64-bit memory contract for native ABI 1.117. */
 public final class NativeAbi {
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
@@ -49,6 +49,23 @@ public final class NativeAbi {
         private TrafficSettings() {}
     }
 
+    public static final class TrafficForecast {
+        public static final int SIZE = 72;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long PATH_STATUS = 8;
+        public static final long RESERVED = 12;
+        public static final long SCHEDULE = 16;
+        public static final long POINTS = 24;
+        public static final long POINT_COUNT = 32;
+        public static final long STAMPS = 40;
+        public static final long STAMP_COUNT = 48;
+        public static final long MAXIMUM_SPEED = 56;
+        public static final long DESTINATION = 60;
+
+        private TrafficForecast() {}
+    }
+
     public static final class TrafficInfo {
         public static final int SIZE = 40;
         public static final long STRUCT_SIZE = 0;
@@ -63,13 +80,14 @@ public final class NativeAbi {
     }
 
     public static final class ReservationCbsSettings {
-        public static final int SIZE = 40;
+        public static final int SIZE = 48;
         public static final long STRUCT_SIZE = 0,
                 STRUCT_VERSION = 4,
                 MAXIMUM_NODES = 8,
                 MAXIMUM_EXPANSIONS = 16,
                 MAXIMUM_BYTES = 24,
-                MEMORY_BUDGET = 32;
+                MEMORY_BUDGET = 32,
+                EXECUTION = 40;
 
         private ReservationCbsSettings() {}
     }
@@ -303,7 +321,7 @@ public final class NativeAbi {
     public static final class IncrementalSettings {
         private IncrementalSettings() {}
 
-        public static final int SIZE = 56;
+        public static final int SIZE = 64;
         public static final long STRUCT_SIZE = 0;
         public static final long STRUCT_VERSION = 4;
         public static final long MAXIMUM_NODES = 8;
@@ -314,6 +332,23 @@ public final class NativeAbi {
         public static final long FINE_GRAPH = 40;
         public static final long RESERVED2 = 44;
         public static final long MEMORY_BUDGET = 48;
+        public static final long COMPUTE_BACKEND = 56;
+        public static final long RESERVED3 = 60;
+    }
+
+    public static final class ComputeCapabilities {
+        private ComputeCapabilities() {}
+
+        public static final int SIZE = 544;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long BACKEND = 8;
+        public static final long STATUS = 12;
+        public static final long FLAGS = 16;
+        public static final long ALGORITHM = 20;
+        public static final long MAXIMUM_STORAGE_BYTES = 24;
+        public static final long DEVICE = 32;
+        public static final long MESSAGE = 288;
     }
 
     public static final class IncrementalInfo {
@@ -1729,7 +1764,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4216;
+        public static final int NATIVE_API = 4376;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 48;
@@ -1758,7 +1793,7 @@ public final class NativeAbi {
         public static final int TRAJECTORY_INFO = 40;
         public static final int TRAJECTORY_SAMPLE = 64;
         public static final int MOTION_PLAN_CONFIG = 112;
-        public static final int CONTROLLER_CONFIG = 160;
+        public static final int CONTROLLER_CONFIG = 168;
         public static final int MOVEMENT_PROGRESS = 32;
         public static final int MOVEMENT_STATE = 72;
         public static final int MOVEMENT_COMMAND = 120;
@@ -2054,8 +2089,93 @@ public final class NativeAbi {
         public static final long DURATION = 8, USER_DATA = 16, SAMPLE = 24, RETAIN = 32, RELEASE = 40;
     }
 
+    public static final class ExecutionControl {
+        private ExecutionControl() {}
+
+        public static final int SIZE = 32;
+        public static final long MEMORY_BUDGET = 8;
+        public static final long CANCELLATION = 16;
+        public static final long MAXIMUM_SECONDS = 24;
+    }
+
+    public static final class MovingFormationStepInfo {
+        private MovingFormationStepInfo() {}
+
+        public static final int SIZE = 48;
+        public static final long STATUS = 8;
+        public static final long FAILURE = 12;
+        public static final long NEXT_POINT = 16;
+        public static final long SECONDS = 24;
+        public static final long COMPLETED = 32;
+        public static final long RESERVED = 36;
+        public static final long OUTPUT_COUNT = 40;
+    }
+
+    public static final class AvoidanceMotionIntent {
+        private AvoidanceMotionIntent() {}
+
+        public static final int SIZE = 32;
+        public static final long AGENT = 8;
+        public static final long CONTROLLER = 16;
+        public static final long REVISION = 24;
+    }
+
+    public static final class AvoidanceIntentSettings {
+        private AvoidanceIntentSettings() {}
+
+        public static final int SIZE = 56;
+        public static final long MAXIMUM_AGENTS = 8;
+        public static final long MAXIMUM_FORECAST_STEPS = 16;
+        public static final long MAXIMUM_PAIR_CHECKS = 24;
+        public static final long MAXIMUM_BYTES = 32;
+        public static final long RETRY_STEPS = 40;
+        public static final long EXECUTION = 48;
+    }
+
+    public static final class AvoidanceIntentInfo {
+        private AvoidanceIntentInfo() {}
+
+        public static final int SIZE = 96;
+        public static final long ADMISSION = 8;
+        public static final long STATUS = 12;
+        public static final long FORECAST_STATUS = 16;
+        public static final long REACTIVE_STATUS = 20;
+        public static final long AGENT = 24;
+        public static final long OTHER_AGENT = 32;
+        public static final long REACTIVE_AGENT = 40;
+        public static final long FORECAST_STEPS = 48;
+        public static final long PAIR_CHECKS = 56;
+        public static final long RETAINED_BYTES = 64;
+        public static final long CONFLICT_SECONDS = 72;
+        public static final long REACTIVE_ITERATIONS = 80;
+        public static final long REUSED_REFUSAL = 88;
+        public static final long RESERVED = 92;
+    }
+
+    public static final class AvoidanceMotionSettings {
+        private AvoidanceMotionSettings() {}
+
+        public static final int SIZE = 48;
+        public static final long ALGORITHM = 8;
+        public static final long RESERVED = 12;
+        public static final long MAXIMUM_ITERATIONS = 16;
+        public static final long TERRAIN = 24;
+        public static final long CLEARANCE_RADIUS = 32;
+        public static final long CENTER_OFFSET = 36;
+    }
+
+    public static final class AvoidanceStepInfo {
+        private AvoidanceStepInfo() {}
+
+        public static final int SIZE = 32;
+        public static final long STATUS = 8;
+        public static final long RESERVED = 12;
+        public static final long AGENT = 16;
+        public static final long ITERATIONS = 24;
+    }
+
     public static final class MovingFormationSettings {
-        public static final int SIZE = 64;
+        public static final int SIZE = 120;
         public static final long MODE = 8,
                 FORMATION = 16,
                 SCHEDULE = 24,
@@ -2064,8 +2184,18 @@ public final class NativeAbi {
                 LOOK_AHEAD_DISTANCE = 40,
                 MAXIMUM_FRAMES = 48,
                 MAXIMUM_CHECKS = 56;
+        public static final long EXECUTION_MODE = 64;
+        public static final long RESERVED3 = 68;
+        public static final long FITTING = 72;
+        public static final long SMOOTHING = 80;
+        public static final long MAXIMUM_RETIMING_PASSES = 88;
+        public static final long RETIMING_SCALE = 96;
+        public static final long RESERVED4 = 100;
+        public static final long RESERVATION_OFFSETS = 104;
 
         private MovingFormationSettings() {}
+
+        public static final long EXECUTION = 112;
     }
 
     public static final class MovingFormationAgent {
@@ -2116,8 +2246,70 @@ public final class NativeAbi {
         private MovingFormationTrack() {}
     }
 
+    public static final class PreparedReservationCatalog {
+        public static final int SIZE = 24;
+        public static final long ROUTES = 0, ROUTE_COUNT = 8, DESTINATION = 16;
+
+        private PreparedReservationCatalog() {}
+    }
+
+    public static final class ReservationCatalogDestination {
+        public static final int SIZE = 16;
+        public static final long POSITION = 0, TOLERANCE = 12;
+
+        private ReservationCatalogDestination() {}
+    }
+
+    public static final class ReservationRouteCatalogSettings {
+        public static final int SIZE = 32;
+        public static final long STRUCT_SIZE = 0, STRUCT_VERSION = 4;
+        public static final long ALGORITHM = 8, EXCLUSION_RADIUS = 12, MAXIMUM_ROUTES = 16, MAXIMUM_BYTES = 24;
+
+        private ReservationRouteCatalogSettings() {}
+    }
+
+    public static final class ReservationCatalogBuffer {
+        public static final int SIZE = 104;
+        public static final long STRUCT_SIZE = 0, STRUCT_VERSION = 4;
+        public static final long RECOVERY = 8,
+                SELECTED_ROUTES = 16,
+                SELECTED_CAPACITY = 24,
+                SELECTED_COUNT = 32,
+                HIGH_LEVEL_ADMISSIONS = 40,
+                EXPANSIONS = 48,
+                CONFLICT_WITNESSES = 56,
+                PEAK_ADMITTED_BYTES = 64,
+                TOTAL_ARRIVAL_SECONDS = 72,
+                FINE_QUERIES = 80,
+                PREPARED_ROUTES = 88,
+                PEAK_RETAINED_PREPARATION_BYTES = 96;
+
+        private ReservationCatalogBuffer() {}
+    }
+
     public static final class Api {
+        public static final long RESERVATIONS_PREVIEW_CATALOG = 4232;
+        public static final long RESERVATIONS_PUBLISH_CATALOG = 4240;
+        public static final long ENGINE_REPLAN_CATALOG = 4248;
+        public static final long ENGINE_NAVIGATE_CATALOG = 4256;
+        public static final long CANCELLATION_CREATE = 4264;
+        public static final long CANCELLATION_CANCEL = 4272;
+        public static final long CANCELLATION_DESTROY = 4280;
+        public static final long MOVING_FORMATION_STEP = 4288;
+        public static final long TRAJECTORY_SAMPLE_SPAN = 4296;
+        public static final long ENGINE_PREPARE_MOVING_FORMATION = 4304;
+        public static final long ENGINE_UPDATE_MOVING_FORMATION = 4312;
+        public static final long AVOIDANCE_OBSERVE_MOTION = 4320;
+        public static final long AVOIDANCE_UPDATE_MOTION = 4328;
+        public static final long AVOIDANCE_CLEAR_MOTION = 4336;
+        public static final long AVOIDANCE_LAST_STEP = 4344;
+        public static final long AVOIDANCE_MOTION_STATE = 4352;
+        public static final long TRAFFIC_COMPARE_FORECASTS = 4360;
+        public static final long AVOIDANCE_STEP_INTENTS = 4368;
+
         public static final long RESERVATIONS_PREVIEW_CBS = 4208;
+        public static final long COMPUTE_CAPABILITIES = 4216;
+        public static final long MOVING_FORMATION_COPY_OFFSETS = 4224;
         public static final long MOVING_FORMATION_BUILD = 4160;
         public static final long MOVING_FORMATION_DESTROY = 4168;
         public static final long MOVING_FORMATION_INFO = 4176;
@@ -2929,6 +3121,7 @@ public final class NativeAbi {
     }
 
     public static final class ActionInfo {
+        public static final long BRAKING_REQUESTED = 44;
         public static final long REQUIRE_LANDING_SUPPORT = 40;
         public static final long EXECUTION_ID = 8;
         public static final long REQUEST_ID = 16;
@@ -3044,6 +3237,7 @@ public final class NativeAbi {
 
     public static final class ControllerConfig {
         public static final long MAXIMUM_PREDICTION_STEPS = 152;
+        public static final long ARRIVAL_TOLERANCE = 160;
         public static final long CUSTOM_SMOOTHING = 144;
         public static final long WAYPOINT_TOLERANCE = 8;
         public static final long LOOK_AHEAD_DISTANCE = 12;
@@ -3363,6 +3557,73 @@ public final class NativeAbi {
                 entry("BtsNativeApi.mapf_copy_steps", Api.MAPF_COPY_STEPS),
                 entry("BtsMapfRouteInfo.step_count", MapfRouteInfo.STEP_COUNT),
                 entry("BtsMovingFormationSettings.size", MovingFormationSettings.SIZE),
+                entry("BtsMovingFormationSettings.execution", MovingFormationSettings.EXECUTION),
+                entry("BtsExecutionControl.size", ExecutionControl.SIZE),
+                entry("BtsExecutionControl.memory_budget", ExecutionControl.MEMORY_BUDGET),
+                entry("BtsExecutionControl.cancellation", ExecutionControl.CANCELLATION),
+                entry("BtsExecutionControl.maximum_seconds", ExecutionControl.MAXIMUM_SECONDS),
+                entry("BtsMovingFormationStepInfo.size", MovingFormationStepInfo.SIZE),
+                entry("BtsMovingFormationStepInfo.status", MovingFormationStepInfo.STATUS),
+                entry("BtsMovingFormationStepInfo.failure", MovingFormationStepInfo.FAILURE),
+                entry("BtsMovingFormationStepInfo.next_point", MovingFormationStepInfo.NEXT_POINT),
+                entry("BtsMovingFormationStepInfo.seconds", MovingFormationStepInfo.SECONDS),
+                entry("BtsMovingFormationStepInfo.completed", MovingFormationStepInfo.COMPLETED),
+                entry("BtsMovingFormationStepInfo.reserved", MovingFormationStepInfo.RESERVED),
+                entry("BtsMovingFormationStepInfo.output_count", MovingFormationStepInfo.OUTPUT_COUNT),
+                entry("BtsAvoidanceMotionIntent.size", AvoidanceMotionIntent.SIZE),
+                entry("BtsAvoidanceMotionIntent.agent", AvoidanceMotionIntent.AGENT),
+                entry("BtsAvoidanceMotionIntent.controller", AvoidanceMotionIntent.CONTROLLER),
+                entry("BtsAvoidanceMotionIntent.revision", AvoidanceMotionIntent.REVISION),
+                entry("BtsAvoidanceIntentSettings.size", AvoidanceIntentSettings.SIZE),
+                entry("BtsAvoidanceIntentSettings.maximum_agents", AvoidanceIntentSettings.MAXIMUM_AGENTS),
+                entry(
+                        "BtsAvoidanceIntentSettings.maximum_forecast_steps",
+                        AvoidanceIntentSettings.MAXIMUM_FORECAST_STEPS),
+                entry("BtsAvoidanceIntentSettings.maximum_pair_checks", AvoidanceIntentSettings.MAXIMUM_PAIR_CHECKS),
+                entry("BtsAvoidanceIntentSettings.maximum_bytes", AvoidanceIntentSettings.MAXIMUM_BYTES),
+                entry("BtsAvoidanceIntentSettings.retry_steps", AvoidanceIntentSettings.RETRY_STEPS),
+                entry("BtsAvoidanceIntentSettings.execution", AvoidanceIntentSettings.EXECUTION),
+                entry("BtsAvoidanceIntentInfo.size", AvoidanceIntentInfo.SIZE),
+                entry("BtsAvoidanceIntentInfo.admission", AvoidanceIntentInfo.ADMISSION),
+                entry("BtsAvoidanceIntentInfo.status", AvoidanceIntentInfo.STATUS),
+                entry("BtsAvoidanceIntentInfo.forecast_status", AvoidanceIntentInfo.FORECAST_STATUS),
+                entry("BtsAvoidanceIntentInfo.reactive_status", AvoidanceIntentInfo.REACTIVE_STATUS),
+                entry("BtsAvoidanceIntentInfo.agent", AvoidanceIntentInfo.AGENT),
+                entry("BtsAvoidanceIntentInfo.other_agent", AvoidanceIntentInfo.OTHER_AGENT),
+                entry("BtsAvoidanceIntentInfo.reactive_agent", AvoidanceIntentInfo.REACTIVE_AGENT),
+                entry("BtsAvoidanceIntentInfo.forecast_steps", AvoidanceIntentInfo.FORECAST_STEPS),
+                entry("BtsAvoidanceIntentInfo.pair_checks", AvoidanceIntentInfo.PAIR_CHECKS),
+                entry("BtsAvoidanceIntentInfo.retained_bytes", AvoidanceIntentInfo.RETAINED_BYTES),
+                entry("BtsAvoidanceIntentInfo.conflict_seconds", AvoidanceIntentInfo.CONFLICT_SECONDS),
+                entry("BtsAvoidanceIntentInfo.reactive_iterations", AvoidanceIntentInfo.REACTIVE_ITERATIONS),
+                entry("BtsAvoidanceIntentInfo.reused_refusal", AvoidanceIntentInfo.REUSED_REFUSAL),
+                entry("BtsAvoidanceIntentInfo.reserved", AvoidanceIntentInfo.RESERVED),
+                entry("BtsNativeApi.avoidance_step_intents", Api.AVOIDANCE_STEP_INTENTS),
+                entry("BtsAvoidanceMotionSettings.size", AvoidanceMotionSettings.SIZE),
+                entry("BtsAvoidanceMotionSettings.algorithm", AvoidanceMotionSettings.ALGORITHM),
+                entry("BtsAvoidanceMotionSettings.reserved", AvoidanceMotionSettings.RESERVED),
+                entry("BtsAvoidanceMotionSettings.maximum_iterations", AvoidanceMotionSettings.MAXIMUM_ITERATIONS),
+                entry("BtsAvoidanceMotionSettings.terrain", AvoidanceMotionSettings.TERRAIN),
+                entry("BtsAvoidanceMotionSettings.clearance_radius", AvoidanceMotionSettings.CLEARANCE_RADIUS),
+                entry("BtsAvoidanceMotionSettings.center_offset", AvoidanceMotionSettings.CENTER_OFFSET),
+                entry("BtsAvoidanceStepInfo.size", AvoidanceStepInfo.SIZE),
+                entry("BtsAvoidanceStepInfo.status", AvoidanceStepInfo.STATUS),
+                entry("BtsAvoidanceStepInfo.reserved", AvoidanceStepInfo.RESERVED),
+                entry("BtsAvoidanceStepInfo.agent", AvoidanceStepInfo.AGENT),
+                entry("BtsAvoidanceStepInfo.iterations", AvoidanceStepInfo.ITERATIONS),
+                entry("BtsNativeApi.cancellation_create", Api.CANCELLATION_CREATE),
+                entry("BtsNativeApi.cancellation_cancel", Api.CANCELLATION_CANCEL),
+                entry("BtsNativeApi.cancellation_destroy", Api.CANCELLATION_DESTROY),
+                entry("BtsNativeApi.moving_formation_step", Api.MOVING_FORMATION_STEP),
+                entry("BtsNativeApi.trajectory_sample_span", Api.TRAJECTORY_SAMPLE_SPAN),
+                entry("BtsNativeApi.engine_prepare_moving_formation", Api.ENGINE_PREPARE_MOVING_FORMATION),
+                entry("BtsNativeApi.engine_update_moving_formation", Api.ENGINE_UPDATE_MOVING_FORMATION),
+                entry("BtsNativeApi.avoidance_observe_motion", Api.AVOIDANCE_OBSERVE_MOTION),
+                entry("BtsNativeApi.avoidance_update_motion", Api.AVOIDANCE_UPDATE_MOTION),
+                entry("BtsNativeApi.avoidance_clear_motion", Api.AVOIDANCE_CLEAR_MOTION),
+                entry("BtsNativeApi.avoidance_last_step", Api.AVOIDANCE_LAST_STEP),
+                entry("BtsNativeApi.avoidance_motion_state", Api.AVOIDANCE_MOTION_STATE),
+                entry("BtsNativeApi.traffic_compare_forecasts", Api.TRAFFIC_COMPARE_FORECASTS),
                 entry("BtsMovingFormationSettings.mode", MovingFormationSettings.MODE),
                 entry("BtsMovingFormationSettings.formation", MovingFormationSettings.FORMATION),
                 entry("BtsMovingFormationSettings.schedule", MovingFormationSettings.SCHEDULE),
@@ -3373,6 +3634,16 @@ public final class NativeAbi {
                 entry("BtsMovingFormationSettings.look_ahead_distance", MovingFormationSettings.LOOK_AHEAD_DISTANCE),
                 entry("BtsMovingFormationSettings.maximum_frames", MovingFormationSettings.MAXIMUM_FRAMES),
                 entry("BtsMovingFormationSettings.maximum_checks", MovingFormationSettings.MAXIMUM_CHECKS),
+                entry("BtsMovingFormationSettings.execution_mode", MovingFormationSettings.EXECUTION_MODE),
+                entry("BtsMovingFormationSettings.reserved3", MovingFormationSettings.RESERVED3),
+                entry("BtsMovingFormationSettings.fitting", MovingFormationSettings.FITTING),
+                entry("BtsMovingFormationSettings.smoothing", MovingFormationSettings.SMOOTHING),
+                entry(
+                        "BtsMovingFormationSettings.maximum_retiming_passes",
+                        MovingFormationSettings.MAXIMUM_RETIMING_PASSES),
+                entry("BtsMovingFormationSettings.retiming_scale", MovingFormationSettings.RETIMING_SCALE),
+                entry("BtsMovingFormationSettings.reserved4", MovingFormationSettings.RESERVED4),
+                entry("BtsMovingFormationSettings.reservation_offsets", MovingFormationSettings.RESERVATION_OFFSETS),
                 entry("BtsMovingFormationAgent.size", MovingFormationAgent.SIZE),
                 entry("BtsMovingFormationAgent.id", MovingFormationAgent.ID),
                 entry("BtsMovingFormationAgent.profile", MovingFormationAgent.PROFILE),
@@ -3509,6 +3780,18 @@ public final class NativeAbi {
                 entry("BtsTrafficSettings.forecast_time_step", TrafficSettings.FORECAST_TIME_STEP),
                 entry("BtsTrafficSettings.reserved2", TrafficSettings.RESERVED2),
                 entry("BtsTrafficSettings.maximum_forecast_steps", TrafficSettings.MAXIMUM_FORECAST_STEPS),
+                entry("BtsTrafficForecast.size", TrafficForecast.SIZE),
+                entry("BtsTrafficForecast.struct_size", TrafficForecast.STRUCT_SIZE),
+                entry("BtsTrafficForecast.struct_version", TrafficForecast.STRUCT_VERSION),
+                entry("BtsTrafficForecast.path_status", TrafficForecast.PATH_STATUS),
+                entry("BtsTrafficForecast.reserved", TrafficForecast.RESERVED),
+                entry("BtsTrafficForecast.schedule", TrafficForecast.SCHEDULE),
+                entry("BtsTrafficForecast.points", TrafficForecast.POINTS),
+                entry("BtsTrafficForecast.point_count", TrafficForecast.POINT_COUNT),
+                entry("BtsTrafficForecast.stamps", TrafficForecast.STAMPS),
+                entry("BtsTrafficForecast.stamp_count", TrafficForecast.STAMP_COUNT),
+                entry("BtsTrafficForecast.maximum_speed", TrafficForecast.MAXIMUM_SPEED),
+                entry("BtsTrafficForecast.destination", TrafficForecast.DESTINATION),
                 entry("BtsTrafficInfo.size", TrafficInfo.SIZE),
                 entry("BtsTrafficInfo.struct_size", TrafficInfo.STRUCT_SIZE),
                 entry("BtsTrafficInfo.struct_version", TrafficInfo.STRUCT_VERSION),
@@ -3522,6 +3805,8 @@ public final class NativeAbi {
                 entry("BtsNativeApi.movement_set_braking", Api.MOVEMENT_SET_BRAKING),
                 entry("BtsNativeApi.movement_get_braking", Api.MOVEMENT_GET_BRAKING),
                 entry("BtsNativeApi.reservations_preview_cbs", Api.RESERVATIONS_PREVIEW_CBS),
+                entry("BtsNativeApi.compute_capabilities", Api.COMPUTE_CAPABILITIES),
+                entry("BtsNativeApi.moving_formation_copy_offsets", Api.MOVING_FORMATION_COPY_OFFSETS),
                 entry("BtsReservationCbsSettings.size", ReservationCbsSettings.SIZE),
                 entry("BtsReservationCbsSettings.struct_size", ReservationCbsSettings.STRUCT_SIZE),
                 entry("BtsReservationCbsSettings.struct_version", ReservationCbsSettings.STRUCT_VERSION),
@@ -3529,6 +3814,7 @@ public final class NativeAbi {
                 entry("BtsReservationCbsSettings.maximum_expansions", ReservationCbsSettings.MAXIMUM_EXPANSIONS),
                 entry("BtsReservationCbsSettings.maximum_bytes", ReservationCbsSettings.MAXIMUM_BYTES),
                 entry("BtsReservationCbsSettings.memory_budget", ReservationCbsSettings.MEMORY_BUDGET),
+                entry("BtsReservationCbsSettings.execution", ReservationCbsSettings.EXECUTION),
                 entry("BtsReservationRecoverySettings.algorithm", ReservationRecoverySettings.ALGORITHM),
                 entry("BtsReservationRecoverySettings.reserved5", ReservationRecoverySettings.RESERVED5),
                 entry("BtsReservationRecoverySettings.cbs_settings", ReservationRecoverySettings.CBS_SETTINGS),
@@ -3666,6 +3952,18 @@ public final class NativeAbi {
                 entry("BtsIncrementalSettings.fine_graph", IncrementalSettings.FINE_GRAPH),
                 entry("BtsIncrementalSettings.reserved2", IncrementalSettings.RESERVED2),
                 entry("BtsIncrementalSettings.memory_budget", IncrementalSettings.MEMORY_BUDGET),
+                entry("BtsIncrementalSettings.compute_backend", IncrementalSettings.COMPUTE_BACKEND),
+                entry("BtsIncrementalSettings.reserved3", IncrementalSettings.RESERVED3),
+                entry("BtsComputeCapabilities.size", ComputeCapabilities.SIZE),
+                entry("BtsComputeCapabilities.struct_size", ComputeCapabilities.STRUCT_SIZE),
+                entry("BtsComputeCapabilities.struct_version", ComputeCapabilities.STRUCT_VERSION),
+                entry("BtsComputeCapabilities.backend", ComputeCapabilities.BACKEND),
+                entry("BtsComputeCapabilities.status", ComputeCapabilities.STATUS),
+                entry("BtsComputeCapabilities.flags", ComputeCapabilities.FLAGS),
+                entry("BtsComputeCapabilities.algorithm", ComputeCapabilities.ALGORITHM),
+                entry("BtsComputeCapabilities.maximum_storage_bytes", ComputeCapabilities.MAXIMUM_STORAGE_BYTES),
+                entry("BtsComputeCapabilities.device", ComputeCapabilities.DEVICE),
+                entry("BtsComputeCapabilities.message", ComputeCapabilities.MESSAGE),
                 entry("BtsIncrementalInfo.size", IncrementalInfo.SIZE),
                 entry("BtsIncrementalInfo.struct_size", IncrementalInfo.STRUCT_SIZE),
                 entry("BtsIncrementalInfo.struct_version", IncrementalInfo.STRUCT_VERSION),
@@ -4886,6 +5184,7 @@ public final class NativeAbi {
                 entry("BtsNavigationTrajectoryInfo.size", Size.TRAJECTORY_INFO),
                 entry("BtsNavigationTrajectorySample.size", Size.TRAJECTORY_SAMPLE),
                 entry("BtsMovementControllerSettings.size", Size.CONTROLLER_CONFIG),
+                entry("BtsMovementControllerSettings.arrival_tolerance", ControllerConfig.ARRIVAL_TOLERANCE),
                 entry(
                         "BtsMovementControllerSettings.maximum_prediction_steps",
                         ControllerConfig.MAXIMUM_PREDICTION_STEPS),
@@ -5342,6 +5641,53 @@ public final class NativeAbi {
                 entry("BtsNavigationResidencyHint.size", NavigationResidencyHint.SIZE),
                 entry("BtsNavigationResidencyHint.rebuild_cost_ms", NavigationResidencyHint.REBUILD_COST_MS),
                 entry("BtsNavigationResidencyHint.pinned", NavigationResidencyHint.PINNED),
+                entry("BtsNativeApi.reservations_preview_catalog", Api.RESERVATIONS_PREVIEW_CATALOG),
+                entry("BtsNativeApi.reservations_publish_catalog", Api.RESERVATIONS_PUBLISH_CATALOG),
+                entry("BtsNativeApi.engine_replan_catalog", Api.ENGINE_REPLAN_CATALOG),
+                entry("BtsNativeApi.engine_navigate_catalog", Api.ENGINE_NAVIGATE_CATALOG),
+                entry("BtsPreparedReservationCatalog.size", PreparedReservationCatalog.SIZE),
+                entry("BtsPreparedReservationCatalog.routes", PreparedReservationCatalog.ROUTES),
+                entry("BtsPreparedReservationCatalog.route_count", PreparedReservationCatalog.ROUTE_COUNT),
+                entry("BtsPreparedReservationCatalog.destination", PreparedReservationCatalog.DESTINATION),
+                entry("BtsReservationCatalogDestination.size", ReservationCatalogDestination.SIZE),
+                entry("BtsReservationCatalogDestination.position", ReservationCatalogDestination.POSITION),
+                entry("BtsReservationCatalogDestination.tolerance", ReservationCatalogDestination.TOLERANCE),
+                entry("BtsReservationRouteCatalogSettings.size", ReservationRouteCatalogSettings.SIZE),
+                entry("BtsReservationRouteCatalogSettings.struct_size", ReservationRouteCatalogSettings.STRUCT_SIZE),
+                entry(
+                        "BtsReservationRouteCatalogSettings.struct_version",
+                        ReservationRouteCatalogSettings.STRUCT_VERSION),
+                entry("BtsReservationRouteCatalogSettings.algorithm", ReservationRouteCatalogSettings.ALGORITHM),
+                entry(
+                        "BtsReservationRouteCatalogSettings.exclusion_radius",
+                        ReservationRouteCatalogSettings.EXCLUSION_RADIUS),
+                entry(
+                        "BtsReservationRouteCatalogSettings.maximum_routes",
+                        ReservationRouteCatalogSettings.MAXIMUM_ROUTES),
+                entry(
+                        "BtsReservationRouteCatalogSettings.maximum_bytes",
+                        ReservationRouteCatalogSettings.MAXIMUM_BYTES),
+                entry("BtsReservationCatalogBuffer.size", ReservationCatalogBuffer.SIZE),
+                entry("BtsReservationCatalogBuffer.struct_size", ReservationCatalogBuffer.STRUCT_SIZE),
+                entry("BtsReservationCatalogBuffer.struct_version", ReservationCatalogBuffer.STRUCT_VERSION),
+                entry("BtsReservationCatalogBuffer.recovery", ReservationCatalogBuffer.RECOVERY),
+                entry("BtsReservationCatalogBuffer.selected_routes", ReservationCatalogBuffer.SELECTED_ROUTES),
+                entry("BtsReservationCatalogBuffer.selected_capacity", ReservationCatalogBuffer.SELECTED_CAPACITY),
+                entry("BtsReservationCatalogBuffer.selected_count", ReservationCatalogBuffer.SELECTED_COUNT),
+                entry(
+                        "BtsReservationCatalogBuffer.high_level_admissions",
+                        ReservationCatalogBuffer.HIGH_LEVEL_ADMISSIONS),
+                entry("BtsReservationCatalogBuffer.expansions", ReservationCatalogBuffer.EXPANSIONS),
+                entry("BtsReservationCatalogBuffer.conflict_witnesses", ReservationCatalogBuffer.CONFLICT_WITNESSES),
+                entry("BtsReservationCatalogBuffer.peak_admitted_bytes", ReservationCatalogBuffer.PEAK_ADMITTED_BYTES),
+                entry(
+                        "BtsReservationCatalogBuffer.total_arrival_seconds",
+                        ReservationCatalogBuffer.TOTAL_ARRIVAL_SECONDS),
+                entry("BtsReservationCatalogBuffer.fine_queries", ReservationCatalogBuffer.FINE_QUERIES),
+                entry("BtsReservationCatalogBuffer.prepared_routes", ReservationCatalogBuffer.PREPARED_ROUTES),
+                entry(
+                        "BtsReservationCatalogBuffer.peak_retained_preparation_bytes",
+                        ReservationCatalogBuffer.PEAK_RETAINED_PREPARATION_BYTES),
                 entry("BtsNativeApi.size", Size.NATIVE_API),
                 entry("BtsNativeApi.abi_major", Api.ABI_MAJOR),
                 entry("BtsNativeApi.abi_minor", Api.ABI_MINOR),
@@ -5519,6 +5865,7 @@ public final class NativeAbi {
                 entry("BtsNavigationActionInfo.timeout_seconds", ActionInfo.TIMEOUT_SECONDS),
                 entry("BtsNavigationActionInfo.segment_index", ActionInfo.SEGMENT_INDEX),
                 entry("BtsNavigationActionInfo.require_landing_support", ActionInfo.REQUIRE_LANDING_SUPPORT),
+                entry("BtsNavigationActionInfo.braking_requested", ActionInfo.BRAKING_REQUESTED),
                 entry("BtsNavigationCorridorInfo.size", Size.CORRIDOR_INFO),
                 entry("BtsNavigationCorridorInfo.domain", CorridorInfo.DOMAIN),
                 entry("BtsNavigationCorridorInfo.source", CorridorInfo.SOURCE),

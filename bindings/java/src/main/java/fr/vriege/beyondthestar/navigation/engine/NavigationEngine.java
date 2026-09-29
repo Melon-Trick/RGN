@@ -15,16 +15,20 @@ import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeActionCodec;
 import fr.vriege.beyondthestar.internal.NativeDrivenActions;
 import fr.vriege.beyondthestar.internal.NativeDrivenMotion;
+import fr.vriege.beyondthestar.internal.NativeExecutionControl;
 import fr.vriege.beyondthestar.internal.NativeFormationExecution;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeGeometry;
 import fr.vriege.beyondthestar.internal.NativeGroundDebug;
 import fr.vriege.beyondthestar.internal.NativeGroundInfo;
 import fr.vriege.beyondthestar.internal.NativeInspection;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeMotionSchedules;
+import fr.vriege.beyondthestar.internal.NativeMovingFormation;
 import fr.vriege.beyondthestar.internal.NativePlaybackSchedule;
 import fr.vriege.beyondthestar.internal.NativeQueries;
 import fr.vriege.beyondthestar.internal.NativeQueryCapabilities;
+import fr.vriege.beyondthestar.internal.NativeReservationCatalog;
 import fr.vriege.beyondthestar.internal.NativeReservationRecovery;
 import fr.vriege.beyondthestar.internal.NativeReservedTraffic;
 import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
@@ -38,11 +42,14 @@ import fr.vriege.beyondthestar.navigation.coordination.FormationSetup;
 import fr.vriege.beyondthestar.navigation.coordination.FormationSlot;
 import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationCatalogResult;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationConflict;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecovery;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoveryConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationRecoverySetup;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationRouteCatalogConfig;
+import fr.vriege.beyondthestar.navigation.coordination.ReservationRouteCatalogSetup;
 import fr.vriege.beyondthestar.navigation.coordination.Reservations;
 import fr.vriege.beyondthestar.navigation.coordination.ReservedTrafficResult;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
@@ -64,6 +71,10 @@ import fr.vriege.beyondthestar.navigation.models.DrivenState;
 import fr.vriege.beyondthestar.navigation.models.MotionModel;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
+import fr.vriege.beyondthestar.navigation.movement.MovingFormationConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovingFormationProgram;
+import fr.vriege.beyondthestar.navigation.movement.MovingFormationSetup;
+import fr.vriege.beyondthestar.navigation.movement.MovingFormationStep;
 import fr.vriege.beyondthestar.navigation.providers.NavigationProvider;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
@@ -75,6 +86,7 @@ import fr.vriege.beyondthestar.navigation.world.DomainRoutes;
 import fr.vriege.beyondthestar.navigation.world.IncrementalConfig;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
+import fr.vriege.beyondthestar.runtime.ExecutionControl;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.lang.foreign.Arena;
@@ -1080,6 +1092,116 @@ public final class NavigationEngine extends NativeResource {
                 table, observations, TrafficConfig.configure(traffic), ReservationRecoveryConfig.configure(recovery));
     }
 
+    /** Prepares native fine-route alternatives and atomically installs the selected physical group.
+     * Alternatives preserve individual profiles, destination and observations. This searches a
+     * finite generated catalog; refusal preserves requests and reservations.
+     * @param table attached table
+     * @param observations coherent actual group state
+     * @param destinations one destination per observation
+     * @param routes native route generation limits
+     * @param recovery physical forecast and CBS limits
+     * @return selected routes, forecasts and measured native work */
+    public ReservationCatalogResult navigateReservationCatalog(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            List<Vec3> destinations,
+            ReservationRouteCatalogConfig routes,
+            ReservationRecoveryConfig recovery) {
+        var goals = List.copyOf(destinations);
+        if (goals.isEmpty()) throw new IllegalArgumentException("catalog destinations required");
+        return reservationCatalog(table, observations, goals, routes, recovery);
+    }
+    /** Recalculates a finite native catalog toward the currently retained group destinations.
+     * @param table attached table
+     * @param observations coherent actual group state
+     * @param routes native route generation limits
+     * @param recovery physical forecast and CBS limits
+     * @return atomic selection and native work */
+    public ReservationCatalogResult replanReservationCatalog(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            ReservationRouteCatalogConfig routes,
+            ReservationRecoveryConfig recovery) {
+        return reservationCatalog(table, observations, List.of(), routes, recovery);
+    }
+    /** Configures native generation and admission fluently.
+     * @param table attached table
+     * @param observations coherent actual group state
+     * @param destinations one goal per observation
+     * @param routes route catalog configuration
+     * @param recovery scheduling configuration
+     * @return atomic selected group */
+    public ReservationCatalogResult navigateReservationCatalog(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            List<Vec3> destinations,
+            Consumer<ReservationRouteCatalogSetup> routes,
+            Consumer<ReservationRecoverySetup> recovery) {
+        return navigateReservationCatalog(
+                table,
+                observations,
+                destinations,
+                ReservationRouteCatalogConfig.configure(routes),
+                ReservationRecoveryConfig.configure(recovery));
+    }
+    /** Configures a native catalog replan fluently.
+     * @param table attached table
+     * @param observations coherent actual group state
+     * @param routes route catalog configuration
+     * @param recovery scheduling configuration
+     * @return atomic selected group */
+    public ReservationCatalogResult replanReservationCatalog(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            Consumer<ReservationRouteCatalogSetup> routes,
+            Consumer<ReservationRecoverySetup> recovery) {
+        return replanReservationCatalog(
+                table,
+                observations,
+                ReservationRouteCatalogConfig.configure(routes),
+                ReservationRecoveryConfig.configure(recovery));
+    }
+
+    private ReservationCatalogResult reservationCatalog(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            List<Vec3> destinations,
+            ReservationRouteCatalogConfig routes,
+            ReservationRecoveryConfig recovery) {
+        Objects.requireNonNull(table);
+        Objects.requireNonNull(routes);
+        Objects.requireNonNull(recovery);
+        var group = List.copyOf(observations);
+        if (group.isEmpty()
+                || group.size() > recovery.maximumAgents()
+                || (!destinations.isEmpty() && destinations.size() != group.size()))
+            throw new IllegalArgumentException("invalid route catalog group");
+        return withRecoveryGroup(table, group, (engine, source) -> {
+            try (var actions = new NativeDrivenActions(nativeFunctions());
+                    var arena = Arena.ofShared()) {
+                var input = recoveryObservations(arena, actions, group, true);
+                var goals = MemorySegment.NULL;
+                if (!destinations.isEmpty()) {
+                    goals = arena.allocate(
+                            Math.multiplyExact((long) destinations.size(), NativeAbi.Size.VEC3), Float.BYTES);
+                    for (int i = 0; i < destinations.size(); ++i)
+                        NativeMemory.writeVec3(goals, (long) i * NativeAbi.Size.VEC3, destinations.get(i));
+                }
+                return NativeReservationCatalog.engine(
+                        nativeFunctions(),
+                        engine,
+                        source,
+                        input.storage(),
+                        group.stream()
+                                .map(NavigationReservationObservation::actionPrediction)
+                                .toList(),
+                        goals,
+                        routes,
+                        recovery);
+            }
+        });
+    }
+
     private <T> T withRecoveryGroup(
             Reservations table,
             List<NavigationReservationObservation> group,
@@ -1390,5 +1512,137 @@ public final class NavigationEngine extends NativeResource {
                 value.get(JAVA_INT, NativeAbi.EngineRegionInfo.HANDLE + NativeAbi.EngineHandle.GENERATION),
                 value.get(JAVA_LONG, NativeAbi.EngineRegionInfo.DOMAIN),
                 NativeMemory.readBounds(value, NativeAbi.EngineRegionInfo.BOUNDS));
+    }
+    /** Prepares and atomically admits one continuous native group for already routed kinematic agents.
+     * @param table shared reservation table bound to every agent
+     * @param observations current states in member order
+     * @param guide common formation frames
+     * @param config native geometry, adaptation and execution settings
+     * @param control shared admission and interruption control
+     * @return retained program; inspect snapshot status before executing */
+    public MovingFormationProgram prepareMovingFormation(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            List<NavigationTransform> guide,
+            MovingFormationConfig config,
+            ExecutionControl control) {
+        var group = List.copyOf(observations);
+        var frames = List.copyOf(guide);
+        if (group.isEmpty()
+                || group.size() > config.formation().maximumAgents()
+                || frames.isEmpty()
+                || frames.size() > config.maximumFrames())
+            throw new IllegalArgumentException("invalid moving formation dimensions");
+        requireKinematicFormation(group);
+        if (config.smoothing().strategy() != null)
+            throw new UnsupportedOperationException(
+                    "moving formation custom knot callbacks require retained native transport");
+        return withRecoveryGroup(
+                table,
+                group,
+                (engine, source) -> NativeExecutionControl.withControl(nativeFunctions(), control, execution -> {
+                    try (var arena = Arena.ofConfined();
+                            var actions = new NativeDrivenActions(nativeFunctions())) {
+                        var input = recoveryObservations(arena, actions, group, false);
+                        var nativeFrames =
+                                arena.allocate(Math.multiplyExact((long) frames.size(), NativeAbi.Transform.SIZE), 4);
+                        for (int i = 0; i < frames.size(); ++i) {
+                            var frame = frames.get(i);
+                            NativeGeometry.writeTransform(
+                                    nativeFrames,
+                                    (long) i * NativeAbi.Transform.SIZE,
+                                    frame.translation(),
+                                    frame.forward(),
+                                    frame.up());
+                        }
+                        var policy = NativeMovingFormation.writeSettings(arena, config);
+                        policy.set(ADDRESS, NativeAbi.MovingFormationSettings.EXECUTION, execution);
+                        var out = arena.allocate(ADDRESS);
+                        try {
+                            NativeTrajectoryConstraint.checked(() -> {
+                                nativeFunctions()
+                                        .enginePrepareMovingFormation(
+                                                engine,
+                                                source,
+                                                input.storage(),
+                                                group.size(),
+                                                nativeFrames,
+                                                frames.size(),
+                                                policy,
+                                                out);
+                                return null;
+                            });
+                            var program = new MovingFormationProgram(nativeFunctions(), out.get(ADDRESS, 0));
+                            out.set(ADDRESS, 0, MemorySegment.NULL);
+                            return program;
+                        } finally {
+                            if (out.get(ADDRESS, 0).address() != 0)
+                                nativeFunctions().movingFormationDestroy(out.get(ADDRESS, 0));
+                        }
+                    }
+                }));
+    }
+    /** Prepares an Engine group with fluent native settings.
+     * @param table common table
+     * @param observations actual group states
+     * @param guide common guide frames
+     * @param configure native configuration
+     * @return retained group */
+    public MovingFormationProgram prepareMovingFormation(
+            Reservations table,
+            List<NavigationReservationObservation> observations,
+            List<NavigationTransform> guide,
+            Consumer<MovingFormationSetup> configure) {
+        return prepareMovingFormation(
+                table, observations, guide, MovingFormationConfig.configure(configure), ExecutionControl.defaults());
+    }
+    /** Advances every member through the same native cursor after validating all observations.
+     * @param program program prepared by this Engine
+     * @param observations actual current group states
+     * @param control interruption and admission control
+     * @return whole group proposal; failure preserves the cursor */
+    public MovingFormationStep updateMovingFormation(
+            MovingFormationProgram program,
+            List<NavigationReservationObservation> observations,
+            ExecutionControl control) {
+        var group = List.copyOf(observations);
+        requireKinematicFormation(group);
+        return NativeResource.borrowAll(
+                nativeFunctions(),
+                List.of(this, program),
+                handles -> NativeExecutionControl.withControl(nativeFunctions(), control, execution -> {
+                    try (var arena = Arena.ofConfined();
+                            var actions = new NativeDrivenActions(nativeFunctions())) {
+                        var input = recoveryObservations(arena, actions, group, false);
+                        var out = NativeMovingFormation.stepBuffers(arena, group.size());
+                        NativeTrajectoryConstraint.checked(() -> {
+                            nativeFunctions()
+                                    .engineUpdateMovingFormation(
+                                            handles.get(0),
+                                            handles.get(1),
+                                            input.storage(),
+                                            group.size(),
+                                            execution,
+                                            out.info(),
+                                            out.statePointers(),
+                                            out.commandPointers());
+                            return null;
+                        });
+                        return NativeMovingFormation.readStep(out);
+                    }
+                }));
+    }
+    /** Advances one group using its retained ledger and no deadline.
+     * @param program retained Engine program
+     * @param observations actual states
+     * @return complete next-state proposal */
+    public MovingFormationStep updateMovingFormation(
+            MovingFormationProgram program, List<NavigationReservationObservation> observations) {
+        return updateMovingFormation(program, observations, ExecutionControl.defaults());
+    }
+
+    private static void requireKinematicFormation(List<NavigationReservationObservation> group) {
+        if (group.stream().anyMatch(item -> item.model() != null || item.actionPrediction() != null))
+            throw new UnsupportedOperationException("moving formations require continuous kinematic support");
     }
 }

@@ -43,7 +43,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationIncrementalSettings,
                                                 maximumPortals,
                                                 maximumExpansions,
                                                 algorithm,
-                                                useFineGraph)
+                                                useFineGraph,
+                                                computeBackend)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationTrafficSettings,
                                                 enabled,
                                                 intervalSeconds,
@@ -184,7 +185,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(MovementControllerSettings,
                                                 slowdownDistance,
                                                 progress,
                                                 motionPlan,
-                                                maximumPredictionSteps)
+                                                maximumPredictionSteps,
+                                                arrivalTolerance)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(SearchPolicy,
                                                 algorithm,
                                                 heuristic,

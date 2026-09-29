@@ -6,6 +6,11 @@ import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.internal.NativeQueryPolicyMemory;
+import fr.vriege.beyondthestar.internal.NativeTrafficForecasts;
+import fr.vriege.beyondthestar.navigation.engine.TrafficConfig;
+import fr.vriege.beyondthestar.navigation.engine.TrafficForecast;
+import fr.vriege.beyondthestar.navigation.engine.TrafficResult;
+import fr.vriege.beyondthestar.runtime.ExecutionControl;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -46,5 +51,25 @@ public final class RetainedQueryPolicy extends NativeResource implements QueryPo
                 return output.get(JAVA_FLOAT, 0);
             }
         });
+    }
+    /** Compares two captured futures using this same traffic snapshot.
+     * @param current current physical future
+     * @param candidate alternate physical future from the same observation and goal
+     * @param settings work quotas and minimum gain
+     * @return native decision, without route or reservation mutation */
+    public TrafficResult compareTrafficForecasts(
+            TrafficForecast current, TrafficForecast candidate, TrafficConfig settings) {
+        return compareTrafficForecasts(current, candidate, settings, ExecutionControl.defaults());
+    }
+    /** Compares with shared cancellation, deadline and allocation admission.
+     * @param current current future
+     * @param candidate alternate future
+     * @param settings work quotas and minimum gain
+     * @param execution operation control
+     * @return native decision; caller revalidates generations before switching */
+    public TrafficResult compareTrafficForecasts(
+            TrafficForecast current, TrafficForecast candidate, TrafficConfig settings, ExecutionControl execution) {
+        return withBorrowedHandle(policy ->
+                NativeTrafficForecasts.compare(nativeFunctions(), policy, current, candidate, settings, execution));
     }
 }

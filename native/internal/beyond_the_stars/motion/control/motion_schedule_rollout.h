@@ -11,18 +11,26 @@ namespace beyond_the_stars::motion_detail {
 /// The shared MovementController integrator. The caller owns the isolated controller and point
 /// storage, including its allocator; failures leave private scratch for the caller to discard.
 /// No result points are published here. Driven models retain their distinct full-state executor.
-template <class Points>
+struct IgnoreMotionObservation {
+    void operator()(const MovementState&, double) const noexcept {}
+};
+/// Optional synchronous sink observes complete physical states, including the initial
+/// state. It must not retain references or reenter this controller. Allocation/limit
+/// failures propagate to the owning transaction, which publishes no partial schedule.
+template <class Points, class Observer = IgnoreMotionObservation>
 NavigationMotionSchedule rolloutMotion(MovementController& controller,
                                        const MovementState& initial,
                                        const NavigationMotionScheduleSettings& settings,
                                        Points& points,
-                                       const QueryControl& execution = {}) {
+                                       const QueryControl& execution = {},
+                                       Observer observe = {}) {
     NavigationMotionSchedule result;
     controller.braking(settings.braking);
     auto state = initial;
     points.push_back({state.position + settings.centerOffset, settings.startSeconds});
     if (!points.back().position.finite())
         return result;
+    observe(state, settings.startSeconds);
     for (std::size_t step = 0; step < settings.maximumSteps; ++step) {
         const auto interrupted = query_detail::interruptionStatus(execution);
         if (interrupted != PathStatus::success) {
@@ -44,6 +52,7 @@ NavigationMotionSchedule rolloutMotion(MovementController& controller,
         points.push_back({state.position + settings.centerOffset, seconds});
         if (!points.back().position.finite())
             return result;
+        observe(state, seconds);
         if ((command.reachedPathEnd || settings.braking) && state.velocity == Vec3{}
             && state.acceleration == Vec3{}) {
             if (!appendScheduleHold(points, settings.goalHoldSeconds))

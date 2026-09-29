@@ -1,0 +1,118 @@
+Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev
+      Start 307: beyond-the-stars.editor-crowd-routes
+      Start 313: beyond-the-stars.editor-fluidity
+      Start 317: beyond-the-stars.editor-comfort-flight-swarm
+      Start   3: beyond-the-stars.java-parity-guard
+      Start 308: beyond-the-stars.editor-moving-formations
+      Start 316: beyond-the-stars.editor-comfort-avoidance-patrols
+      Start 291: beyond-the-stars.editor-contracts
+      Start  87: beyond-the-stars.engine-region-publication
+ 1/35 Test #308: beyond-the-stars.editor-moving-formations .........................   Passed    0.66 sec
+      Start   5: beyond-the-stars.java-api-parity
+ 2/35 Test   #5: beyond-the-stars.java-api-parity ..................................***Failed    0.35 sec
+AvoidanceIntentStatus identities differ across C++/C/Java
+AvoidanceAdmission identities differ across C++/C/Java
+Java parity: 543 C entries, 51 configurations; FAILED
+
+      Start  43: beyond-the-stars.physical-avoidance
+ 3/35 Test  #43: beyond-the-stars.physical-avoidance ...............................   Passed    0.16 sec
+      Start  45: beyond-the-stars.physical-intents
+ 4/35 Test  #45: beyond-the-stars.physical-intents .................................   Passed    0.16 sec
+      Start  46: beyond-the-stars.avoidance-capability
+ 5/35 Test  #46: beyond-the-stars.avoidance-capability .............................   Passed    0.18 sec
+      Start 132: beyond-the-stars.engine-scheduler-reentrance
+ 6/35 Test #132: beyond-the-stars.engine-scheduler-reentrance ......................   Passed    0.17 sec
+      Start 185: beyond-the-stars.c-api-exports
+ 7/35 Test #291: beyond-the-stars.editor-contracts .................................   Passed    1.98 sec
+      Start  44: beyond-the-stars.orca-intent
+ 8/35 Test #316: beyond-the-stars.editor-comfort-avoidance-patrols .................   Passed    2.15 sec
+      Start 183: beyond-the-stars.c-api-v1-7-layout
+ 9/35 Test  #44: beyond-the-stars.orca-intent ......................................   Passed    0.18 sec
+      Start   6: beyond-the-stars.configuration-contract
+10/35 Test #185: beyond-the-stars.c-api-exports ....................................   Passed    0.49 sec
+      Start   7: beyond-the-stars.numeric-default-baseline
+11/35 Test #183: beyond-the-stars.c-api-v1-7-layout ................................   Passed    0.18 sec
+      Start 182: beyond-the-stars.java-abi-layout
+12/35 Test #182: beyond-the-stars.java-abi-layout ..................................   Passed    0.17 sec
+      Start 131: beyond-the-stars.engine-scheduler-memory
+13/35 Test   #6: beyond-the-stars.configuration-contract ...........................   Passed    0.42 sec
+      Start 133: beyond-the-stars.engine-scheduler-reentrance.requests
+14/35 Test #133: beyond-the-stars.engine-scheduler-reentrance.requests .............   Passed    0.09 sec
+      Start 167: beyond-the-stars.plugin-host
+15/35 Test   #7: beyond-the-stars.numeric-default-baseline .........................***Failed    0.53 sec
+Public numeric default baseline changed; classify or migrate each difference.
+  added: native/include/beyond_the_stars/native_api.h: #define BTS_AVOIDANCE_INTENT_INFO_INIT {sizeof(BtsAvoidanceIntentInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.0, 0, 0, 0}
+  added: native/include/beyond_the_stars/native_api.h: #define BTS_AVOIDANCE_MOTION_INTENT_INIT {sizeof(BtsAvoidanceMotionIntent), BTS_NATIVE_STRUCT_VERSION_1, 0, NULL, 0}
+
+      Start 134: beyond-the-stars.engine-scheduler-reentrance.allocation-free
+16/35 Test #131: beyond-the-stars.engine-scheduler-memory ..........................   Passed    0.32 sec
+      Start 173: beyond-the-stars.c-api-avoidance
+17/35 Test #134: beyond-the-stars.engine-scheduler-reentrance.allocation-free ......   Passed    0.10 sec
+      Start 139: beyond-the-stars.engine-scheduler-reentrance.copy-worker
+18/35 Test #173: beyond-the-stars.c-api-avoidance ..................................   Passed    0.05 sec
+      Start 138: beyond-the-stars.engine-scheduler-reentrance.copy-detached
+19/35 Test #138: beyond-the-stars.engine-scheduler-reentrance.copy-detached ........   Passed    0.04 sec
+20/35 Test #139: beyond-the-stars.engine-scheduler-reentrance.copy-worker ..........   Passed    0.06 sec
+      Start 135: beyond-the-stars.engine-scheduler-reentrance.admission
+      Start 137: beyond-the-stars.engine-scheduler-reentrance.copy-request
+21/35 Test #137: beyond-the-stars.engine-scheduler-reentrance.copy-request .........   Passed    0.03 sec
+22/35 Test #135: beyond-the-stars.engine-scheduler-reentrance.admission ............   Passed    0.06 sec
+      Start 136: beyond-the-stars.engine-scheduler-reentrance.detached-admission
+      Start 184: beyond-the-stars.c-api-signatures
+23/35 Test #167: beyond-the-stars.plugin-host ......................................   Passed    0.35 sec
+      Start 163: beyond-the-stars.plugin-lifecycle-move
+24/35 Test #136: beyond-the-stars.engine-scheduler-reentrance.detached-admission ...   Passed    0.12 sec
+25/35 Test #184: beyond-the-stars.c-api-signatures .................................   Passed    0.08 sec
+      Start 164: beyond-the-stars.plugin-lifecycle-sweep
+      Start 165: beyond-the-stars.plugin-lifecycle-persistent
+26/35 Test  #87: beyond-the-stars.engine-region-publication ........................   Passed    3.16 sec
+27/35 Test #163: beyond-the-stars.plugin-lifecycle-move ............................   Passed    0.06 sec
+      Start 166: beyond-the-stars.plugin-lifecycle-legacy
+      Start 309: beyond-the-stars.editor-moving-formation-corpus
+28/35 Test #165: beyond-the-stars.plugin-lifecycle-persistent ......................   Passed    0.06 sec
+29/35 Test #164: beyond-the-stars.plugin-lifecycle-sweep ...........................   Passed    0.07 sec
+30/35 Test #166: beyond-the-stars.plugin-lifecycle-legacy ..........................   Passed    0.05 sec
+31/35 Test   #3: beyond-the-stars.java-parity-guard ................................***Failed    6.45 sec
+.F.
+======================================================================
+FAIL: test_current_contracts (__main__.ConfigurationParityTest.test_current_contracts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\vriegert\v\BeyondTheStars\tools\test\test_java_api_parity.py", line 10, in test_current_contracts
+    self.assertTrue(parity.audit()["passed"])
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 3 tests in 5.993s
+
+FAILED (failures=1)
+
+32/35 Test #309: beyond-the-stars.editor-moving-formation-corpus ...................   Passed    5.99 sec
+33/35 Test #317: beyond-the-stars.editor-comfort-flight-swarm ......................   Passed   31.99 sec
+34/35 Test #307: beyond-the-stars.editor-crowd-routes ..............................   Passed   42.49 sec
+35/35 Test #313: beyond-the-stars.editor-fluidity ..................................   Passed   62.65 sec
+
+91% tests passed, 3 tests failed out of 35
+
+Label Time Summary:
+architecture     =   2.15 sec*proc (12 tests)
+bindings         =   6.80 sec*proc (2 tests)
+collision        =  96.79 sec*proc (3 tests)
+configuration    =   0.96 sec*proc (2 tests)
+coordination     =   6.65 sec*proc (2 tests)
+corpus           =   7.97 sec*proc (2 tests)
+crowd            =  42.49 sec*proc (1 test)
+editor           = 147.91 sec*proc (7 tests)
+motion           =   0.18 sec*proc (1 test)
+navigation       =  98.77 sec*proc (4 tests)
+regression       = 153.22 sec*proc (16 tests)
+runtime          =   0.66 sec*proc (8 tests)
+smoothing        =  34.14 sec*proc (2 tests)
+
+Total Test time (real) =  62.69 sec
+
+The following tests FAILED:
+	  3 - beyond-the-stars.java-parity-guard (Failed)       bindings regression
+	  5 - beyond-the-stars.java-api-parity (Failed)         architecture bindings
+	  7 - beyond-the-stars.numeric-default-baseline (Failed) architecture configuration
+Errors while running CTest

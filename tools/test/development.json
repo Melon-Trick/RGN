@@ -86,7 +86,9 @@
         "beyond-the-stars.mapf",
         "beyond-the-stars.mapf-api",
         "beyond-the-stars.java-abi-layout",
-        "beyond-the-stars.c-api-prepared-reservations"
+        "beyond-the-stars.c-api-prepared-reservations",
+        "beyond-the-stars.engine-driven-interruption",
+        "beyond-the-stars.engine-composite-traffic"
       ],
       "tests": [
         "cbs-reservations",
@@ -109,7 +111,9 @@
         "configuration-contract",
         "c-api-prepared-reservations",
         "numeric-default-baseline",
-        "c-api-exports"
+        "c-api-exports",
+        "engine-driven-interruption",
+        "engine-composite-traffic"
       ],
       "java": true,
       "python": false

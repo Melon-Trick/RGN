@@ -2,6 +2,7 @@
 #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
@@ -77,7 +78,25 @@ bool Runner::planLeg(ActorState& state,
     }
     if (initial && state.route && !state.route.path.points.empty())
         state.position = state.route.path.points.front().position;
-    state.controller = MovementController(profile, definition.controller);
+    auto controllerSettings = definition.controller;
+    if (state.route && document.formation.enabled && !document.formation.moving
+        && state.formationSlot != 0) {
+        // A formation slot is a ball around the requested world point. Ground projection
+        // moves the controller's endpoint; reserve that displacement inside the original
+        // arrival radius so every accepted endpoint remains inside the requested slot.
+        const auto radius = controllerSettings.arrivalTolerance > 0
+                                ? controllerSettings.arrivalTolerance
+                                : controllerSettings.waypointTolerance;
+        const auto projection = distance(destination, state.route.path.points.back().position);
+        if (projection >= radius) {
+            state.planningFailure = "formation_slot_projection";
+            state.status = "Formation : projection hors de la place demandee";
+            state.route.status = PathStatus::noPath;
+            return false;
+        }
+        controllerSettings.arrivalTolerance = radius - projection;
+    }
+    state.controller = MovementController(profile, controllerSettings);
     if (state.route) {
         if (state.groundProvider && state.groundProvider != ground_) {
             // A restrictive bake must not silently move a goal off a forbidden

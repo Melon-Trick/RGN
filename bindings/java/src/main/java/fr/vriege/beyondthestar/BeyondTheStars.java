@@ -15,6 +15,7 @@ import fr.vriege.beyondthestar.internal.NativeActionTrajectoryStrategy;
 import fr.vriege.beyondthestar.internal.NativeArchiveIO;
 import fr.vriege.beyondthestar.internal.NativeArchiveMemory;
 import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
+import fr.vriege.beyondthestar.internal.NativeCompute;
 import fr.vriege.beyondthestar.internal.NativeFormation;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeHandles;
@@ -58,6 +59,7 @@ import fr.vriege.beyondthestar.navigation.movement.MovementController;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovingFormationAgent;
 import fr.vriege.beyondthestar.navigation.movement.MovingFormationConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovingFormationProgram;
 import fr.vriege.beyondthestar.navigation.movement.MovingFormationResult;
 import fr.vriege.beyondthestar.navigation.movement.MovingFormationSetup;
 import fr.vriege.beyondthestar.navigation.planners.NavigationPlanners;
@@ -78,7 +80,10 @@ import fr.vriege.beyondthestar.navigation.trajectory.ActionTrajectoryStrategy;
 import fr.vriege.beyondthestar.navigation.trajectory.RetainedTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.world.ChunkLimits;
+import fr.vriege.beyondthestar.navigation.world.ComputeBackend;
+import fr.vriege.beyondthestar.navigation.world.ComputeCapabilities;
 import fr.vriege.beyondthestar.navigation.world.DomainRoutes;
+import fr.vriege.beyondthestar.navigation.world.IncrementalAlgorithm;
 import fr.vriege.beyondthestar.navigation.world.IncrementalConfig;
 import fr.vriege.beyondthestar.navigation.world.IncrementalSetup;
 import fr.vriege.beyondthestar.navigation.world.NavigationChunk;
@@ -97,6 +102,8 @@ import fr.vriege.beyondthestar.navigation.world.SurfaceStreamingConfig;
 import fr.vriege.beyondthestar.navigation.world.SurfaceStreamingSetup;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.navigation.world.WorldArchiveLimits;
+import fr.vriege.beyondthestar.runtime.CancellationToken;
+import fr.vriege.beyondthestar.runtime.ExecutionControl;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeVersion;
 import fr.vriege.beyondthestar.runtime.RetainedMemoryBudget;
@@ -654,6 +661,14 @@ public final class BeyondTheStars {
         return version;
     }
 
+    /** Checks the same backend/algorithm admission used when creating native routes.
+     * @param backend requested execution backend
+     * @param algorithm requested field strategy
+     * @return supported capabilities or explicit refusal reason */
+    public ComputeCapabilities computeCapabilities(ComputeBackend backend, IncrementalAlgorithm algorithm) {
+        return NativeCompute.capabilities(nativeFunctions, backend, algorithm);
+    }
+
     /**
      * Returns the canonical file loaded by this SDK instance.
      *
@@ -877,5 +892,27 @@ public final class BeyondTheStars {
                     nativeFunctions.groundCreate(
                             triangles, geometry.triangleCount(), nativeBounds, nativeConfig, arena));
         }
+    }
+    /** Creates a monotonic cancellation token for shared native execution control.
+     * @return owned token */
+    public CancellationToken cancellationToken() {
+        try (var arena = Arena.ofConfined()) {
+            var output = arena.allocate(ADDRESS);
+            nativeFunctions.cancellationCreate(output);
+            return new CancellationToken(nativeFunctions, output.get(ADDRESS, 0));
+        }
+    }
+    /** Retains native group geometry and support for exact common execution.
+     * @param agents members with individual capabilities and retained supports
+     * @param guide ordered formation guide frames
+     * @param config native settings
+     * @param control shared execution control
+     * @return owned program containing success or failure diagnostics */
+    public MovingFormationProgram prepareMovingFormation(
+            List<MovingFormationAgent> agents,
+            List<NavigationTransform> guide,
+            MovingFormationConfig config,
+            ExecutionControl control) {
+        return NativeMovingFormation.prepare(nativeFunctions, agents, guide, config, null, 0, control);
     }
 }

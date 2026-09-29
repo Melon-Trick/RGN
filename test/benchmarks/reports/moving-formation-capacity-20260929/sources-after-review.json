@@ -1,0 +1,11 @@
+{
+  "native/internal/beyond_the_stars/motion/control/moving_formation_extent.h": "6f3a5e786f4754b541496c9d7c2cd325f1c20b87649d74f4c3704cefa8f84ff6",
+  "native/src/motion/control/navigation_moving_formation.cpp": "cb4bc93138c7984ef80d1f627423ceb3d9639a84f53cd3adc062efbcda29c74d",
+  "native/tests/moving_formation_extent_tests.cpp": "e0815bbae89c4ec1154f8961141326c4cbee5685dd5d9a2e6465094f4f1ab01c",
+  "tools/editor/tests/moving_formation_corpus_fixture.h": "706a7c36b0bca2a3672d63fa7c54f9f7412f79544d8721e24c09ee60b7ef8560",
+  "tools/editor/tests/moving_formation_corpus_tests.cpp": "f0b4a6727596ec25ba87f64a8ef226af373d15b79e1988b785038a4f38ff2250",
+  "tools/editor/tests/moving_formation_groups_tests.cpp": "4887a311f86c2bcf37cf14fcbd172162340bb65a0c2f41f4820d48da5540849c",
+  "tools/editor/tests/moving_formation_third_tests.cpp": "0fe407d52e37f0ce37bd5651dd88166d987d2c935afce683edf4df8add81436c",
+  "tools/visualization/render_moving_formations.py": "85d50ee7fec459b3e6afe28820ba486fbc36b5df2273965fa9a7b542820bf5e6",
+  "tools/visualization/render_moving_formation_capacity.py": "c6eb5046f1cb7536ee71ab78c9db5728ed22e03a27c2a659e6387584f1ac5a85"
+}

@@ -6,6 +6,7 @@
 #include <beyond_the_stars/planning/coordination/formation_alternatives.h>
 
 #include <cstddef>
+#include <functional>
 #include <limits>
 #include <mutex>
 #include <optional>
@@ -15,6 +16,7 @@
 
 #include "beyond_the_stars/engine/navigation_engine_types.h"
 #include "beyond_the_stars/engine/navigation_formation_execution.h"
+#include "beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h"
 #include "beyond_the_stars/engine/session/navigation_service.h"
 #include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
 #include "beyond_the_stars/navigation/foundation/navigation_transform.h"
@@ -31,6 +33,18 @@ struct FormationOperation {
     std::span<const NavigationFormationSlot> slots;
     NavigationFormationResult& placement;
 };
+struct RouteAdmission {
+    NavigationReservationRecovery
+    operator()(NavigationService& service,
+               NavigationReservations& table,
+               std::span<const engine_detail::ServicePlanning::ReservationReplan> requests,
+               const NavigationReservationRecoverySettings& settings,
+               const std::function<PathStatus()>& generationCheck) const {
+        return engine_detail::ServicePlanning::replanReservations(
+            service, table, requests, settings, generationCheck);
+    }
+};
+template <class Admission = RouteAdmission>
 NavigationReservationRecovery reconcileReservations(
     engine_detail::NavigationEngineState* implementation_,
     NavigationReservations& table,
@@ -38,7 +52,8 @@ NavigationReservationRecovery reconcileReservations(
     const NavigationReservationRecoverySettings& settings,
     bool replan,
     std::span<const Vec3> destinations,
-    FormationOperation* formation) {
+    FormationOperation* formation,
+    Admission admission = {}) {
     NavigationReservationRecovery result;
     if (!implementation_ || !settings.valid() || observations.empty()
         || (!destinations.empty() && destinations.size() != observations.size()))
@@ -119,7 +134,7 @@ NavigationReservationRecovery reconcileReservations(
         }
         result =
             replan
-                ? engine_detail::ServicePlanning::replanReservations(
+                ? admission(
                       implementation_->service, table, requests, settings, formed.generationCheck)
                 : implementation_->service.recoverReservations(table, group, settings);
         if (!formation || result.status == PathStatus::success
@@ -183,6 +198,51 @@ NavigationReservationRecovery NavigationEngine::navigateReservations(
         return {};
     return reconcileReservations(
         implementation_.get(), table, observations, settings, true, destinations, nullptr);
+}
+NavigationReservationRouteCatalogResult NavigationEngine::replanReservationCatalog(
+    NavigationReservations& table,
+    std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
+    const NavigationReservationRouteCatalogSettings& catalog,
+    const NavigationReservationRecoverySettings& recovery) {
+    NavigationReservationRouteCatalogResult result;
+    result.catalog.recovery = reconcileReservations(
+        implementation_.get(),
+        table,
+        observations,
+        recovery,
+        true,
+        {},
+        nullptr,
+        [&](auto& service, auto& reservations, auto requests, const auto& settings, const auto&) {
+            result = engine_detail::ServicePlanning::replanReservationCatalog(
+                service, reservations, requests, settings, catalog);
+            return std::move(result.catalog.recovery);
+        });
+    return result;
+}
+NavigationReservationRouteCatalogResult NavigationEngine::navigateReservationCatalog(
+    NavigationReservations& table,
+    std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
+    std::span<const Vec3> destinations,
+    const NavigationReservationRouteCatalogSettings& catalog,
+    const NavigationReservationRecoverySettings& recovery) {
+    NavigationReservationRouteCatalogResult result;
+    if (destinations.empty())
+        return result;
+    result.catalog.recovery = reconcileReservations(
+        implementation_.get(),
+        table,
+        observations,
+        recovery,
+        true,
+        destinations,
+        nullptr,
+        [&](auto& service, auto& reservations, auto requests, const auto& settings, const auto&) {
+            result = engine_detail::ServicePlanning::replanReservationCatalog(
+                service, reservations, requests, settings, catalog);
+            return std::move(result.catalog.recovery);
+        });
+    return result;
 }
 NavigationFormationExecution NavigationEngine::navigateFormation(
     NavigationReservations& table,

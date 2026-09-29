@@ -1,4 +1,5 @@
 #pragma once
+#include <beyond_the_stars/planning/incremental/navigation_compute_backend.h>
 
 // IWYU pragma: begin_exports
 
@@ -231,6 +232,8 @@ BtsNavigationStatus protect(Callable&& callable) noexcept {
         return std::forward<Callable>(callable)();
     } catch (const std::bad_alloc&) {
         return protectFailure(BTS_NAVIGATION_OUT_OF_MEMORY, "allocation failed");
+    } catch (const NavigationComputeNotSupported& error) {
+        return protectFailure(BTS_NAVIGATION_NOT_SUPPORTED, error.what());
     } catch (...) {
         return protectFailure(BTS_NAVIGATION_INTERNAL_ERROR, "unexpected native exception");
     }

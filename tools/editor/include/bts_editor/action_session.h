@@ -29,10 +29,11 @@ public:
     [[nodiscard]] ActionFrame step(Vec3 position, Vec3 velocity, Vec3 acceleration, float timeStep);
     [[nodiscard]] ActionFrame drive(const beyond_the_stars::NavigationDrivenForecast& observed,
                                     float dt);
-    [[nodiscard]] beyond_the_stars::NavigationDrivenSchedule drivenSchedule(
-        const beyond_the_stars::NavigationDrivenForecast& observed,
-        const beyond_the_stars::NavigationMotionScheduleSettings& settings,
-        std::vector<beyond_the_stars::TrajectoryConstraintStamp>* stamps = nullptr) const;
+    [[nodiscard]] beyond_the_stars::NavigationDrivenSchedule
+    drivenSchedule(const beyond_the_stars::NavigationDrivenForecast& observed,
+                   const beyond_the_stars::NavigationMotionScheduleSettings& settings,
+                   std::vector<beyond_the_stars::TrajectoryConstraintStamp>* stamps = nullptr,
+                   const beyond_the_stars::QueryControl& execution = {}) const;
     [[nodiscard]] std::unique_ptr<ActionSession> snapshot() const;
     /// Finish an engaged action before stopping; retain the route for resume.
     bool braking(bool value) {
@@ -46,7 +47,8 @@ public:
     schedule(const beyond_the_stars::MovementState& observed,
              const beyond_the_stars::NavigationMotionScheduleSettings& settings,
              std::string* diagnostic = nullptr,
-             std::vector<beyond_the_stars::TrajectoryConstraintStamp>* stamps = nullptr) const;
+             std::vector<beyond_the_stars::TrajectoryConstraintStamp>* stamps = nullptr,
+             const beyond_the_stars::QueryControl& execution = {}) const;
     [[nodiscard]] const beyond_the_stars::PathResult& route() const {
         return route_;
     }

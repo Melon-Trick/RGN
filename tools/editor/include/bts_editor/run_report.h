@@ -37,6 +37,7 @@ struct AgentRunReport {
     bool bodyFailed{};
 };
 struct RunReport {
+    AvoidanceIntentAudit avoidanceIntents;
     std::vector<AgentRunReport> agents;
     /// Absolute simulation clock at the start of this geometry/report epoch.
     double startSeconds{};

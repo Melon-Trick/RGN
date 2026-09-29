@@ -41,6 +41,51 @@ int main(void) {
     CHECK(api.context_steering_add_agent(context, &position, &context_agent, &other)
           == BTS_NAVIGATION_SUCCESS);
     CHECK(api.avoidance_get_agent_count(orca, &count) == BTS_NAVIGATION_SUCCESS && count == 1);
+    BtsAvoidanceMotionIntent physical_intent = BTS_AVOIDANCE_MOTION_INTENT_INIT;
+    BtsAvoidanceIntentSettings intent_policy = BTS_AVOIDANCE_INTENT_SETTINGS_INIT;
+    BtsAvoidanceIntentInfo intent_info = BTS_AVOIDANCE_INTENT_INFO_INIT;
+    physical_intent.agent = agent;
+    CHECK(api.avoidance_step_intents != NULL);
+    CHECK(api.avoidance_step_intents(orca, &physical_intent, 1, &intent_policy, &intent_info)
+              == BTS_NAVIGATION_SUCCESS
+          && intent_info.admission == BTS_AVOIDANCE_ADMISSION_REACTIVE
+          && intent_info.reused_refusal == 0);
+    physical_intent.struct_size = sizeof(BtsStructureHeader);
+    CHECK(api.avoidance_step_intents(orca, &physical_intent, 1, &intent_policy, &intent_info)
+          == BTS_NAVIGATION_INVALID_ARGUMENT);
+    physical_intent.struct_size = sizeof(physical_intent);
+    // The quota refusal must precede any read of this poison buffer.
+    const BtsAvoidanceMotionIntent* inaccessible_intents =
+        // NOLINTNEXTLINE(performance-no-int-to-ptr)
+        (const BtsAvoidanceMotionIntent*)(uintptr_t)1;
+    CHECK(api.avoidance_step_intents(orca,
+                                     inaccessible_intents,
+                                     intent_policy.maximum_agents + 1,
+                                     &intent_policy,
+                                     &intent_info)
+              == BTS_NAVIGATION_SUCCESS
+          && intent_info.status == BTS_AVOIDANCE_INTENT_BUDGET_EXHAUSTED
+          && intent_info.admission == BTS_AVOIDANCE_ADMISSION_NONE);
+    intent_policy.maximum_bytes = 1;
+    CHECK(api.avoidance_step_intents(orca, inaccessible_intents, 1, &intent_policy, &intent_info)
+              == BTS_NAVIGATION_SUCCESS
+          && intent_info.status == BTS_AVOIDANCE_INTENT_BUDGET_EXHAUSTED);
+    intent_policy = (BtsAvoidanceIntentSettings)BTS_AVOIDANCE_INTENT_SETTINGS_INIT;
+    CHECK(api.avoidance_step_intents(context, &physical_intent, 1, &intent_policy, &intent_info)
+              == BTS_NAVIGATION_SUCCESS
+          && intent_info.status == BTS_AVOIDANCE_INTENT_UNSUPPORTED_CAPABILITY
+          && intent_info.admission == BTS_AVOIDANCE_ADMISSION_NONE);
+    BtsCancellationToken* cancellation = NULL;
+    BtsExecutionControl execution = BTS_EXECUTION_CONTROL_INIT;
+    CHECK(api.cancellation_create(&cancellation) == BTS_NAVIGATION_SUCCESS);
+    CHECK(api.cancellation_cancel(cancellation) == BTS_NAVIGATION_SUCCESS);
+    execution.cancellation = cancellation;
+    intent_policy.execution = &execution;
+    CHECK(api.avoidance_step_intents(orca, &physical_intent, 1, &intent_policy, &intent_info)
+              == BTS_NAVIGATION_SUCCESS
+          && intent_info.status == BTS_AVOIDANCE_INTENT_INTERRUPTED
+          && intent_info.admission == BTS_AVOIDANCE_ADMISSION_NONE);
+    api.cancellation_destroy(cancellation);
     CHECK(api.context_steering_set_velocity(orca, agent, &forward) == BTS_NAVIGATION_NOT_SUPPORTED);
     CHECK(api.context_steering_set_velocity(context, other, &forward) == BTS_NAVIGATION_SUCCESS);
     CHECK(api.avoidance_step(context, NULL, 0) == BTS_NAVIGATION_INVALID_ARGUMENT);

@@ -9,6 +9,8 @@
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/engine/navigation_playback.h>
+#include <beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h>
+#include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/motion/control/driven_motion_setup.h>
 
 #include <functional>
@@ -224,7 +226,6 @@ public:
     bool setRetainedRouting(NavigationEngineAgentHandle agent,
                             std::shared_ptr<NavigationDomainRoutes> routing);
 
-
     /// Stop/resume an unreserved route. An engaged action finishes before the stop.
     /// Reserved agents require recoverReservations with the braking configuration.
     bool setBraking(NavigationEngineAgentHandle agent, bool braking);
@@ -329,6 +330,20 @@ public:
     /// Replace all supplied agents' reservations atomically from observed physical states.
     /// Retains untouched owners, rejects stale routes and preserves all schedules on failure.
     /// Does not reset momentum; callers keep the world/table clock fixed during this operation.
+    /// Prepare a physically synchronized group on existing action-free routes. All agents must
+    /// share the supplied reservation table and have one destination. Admission is atomic.
+    [[nodiscard]] NavigationServiceMovingFormation prepareMovingFormation(
+        NavigationReservations& table,
+        std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
+        std::span<const NavigationTransform> guide,
+        const NavigationMovingFormationSettings& settings = {},
+        const QueryControl& execution = {});
+    /// Return exact next states for the entire group and advance its shared cursor together.
+    [[nodiscard]] NavigationMovingFormationStep updateMovingFormation(
+        NavigationServiceMovingFormation& formation,
+        std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
+        const QueryControl& execution = {});
+
     [[nodiscard]] NavigationReservationRecovery recoverReservations(
         NavigationReservations& table,
         std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
@@ -338,6 +353,22 @@ public:
     /// previous routes and reservations. Predicted external actions are supported before
     /// engagement. Running actions, noLocomotion and pending async work refuse.
     /// The table's world frame/revision must remain current; serialize world edits with calls.
+    /// Native fine-route candidates per physical profile, followed by finite-catalog CBS.
+    /// Every accepted replacement route/controller is installed only after group publication.
+    /// Refusal preserves the active requests, destinations and reservations. Alternatives use
+    /// spatial exclusion on captured continuous provider spans; this is not all-path CBS.
+    [[nodiscard]] NavigationReservationRouteCatalogResult replanReservationCatalog(
+        NavigationReservations& table,
+        std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
+        const NavigationReservationRouteCatalogSettings& catalog = {},
+        const NavigationReservationRecoverySettings& recovery = {});
+    [[nodiscard]] NavigationReservationRouteCatalogResult navigateReservationCatalog(
+        NavigationReservations& table,
+        std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
+        std::span<const Vec3> destinations,
+        const NavigationReservationRouteCatalogSettings& catalog = {},
+        const NavigationReservationRecoverySettings& recovery = {});
+
     [[nodiscard]] NavigationReservationRecovery replanReservations(
         NavigationReservations& table,
         std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,

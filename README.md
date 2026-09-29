@@ -36,15 +36,19 @@ multi-agent schedules with continuous sphere separation, waits and portal identi
 [Formation assignment](docs/formations.md) adds bounded minimum-cost target placement,
 with six layouts, passage compression and caller-supplied route costs.
 [Physical CBS admission](docs/physical_cbs.md) coordinates departures of prepared
-trajectories in Engine and Studio. [Moving formations](docs/moving_formations.md)
-produce synchronized, terrain-checked schedules; their live group integration
-and continuous turns remain separate work.
+trajectories and finite route catalogs in Engine and Studio, with cancellation,
+deadlines and memory limits. [Moving formations](docs/moving_formations.md)
+share continuous, terrain-checked trajectories and an atomic group executor.
+The optional [Vulkan backend](docs/gpu_routing.md) computes shared destination
+fields using the same graph and cost contract as the CPU implementation.
+CPU remains the default; the retained hardware measurements do not show a GPU
+speedup on the tested workloads.
 
 ## Shared navigation contracts
 
 C++, the stable C ABI and Java share query policies, retained results, ownership,
-extension callbacks and configuration builders. ABI 1.115 exposes 523 functions;
-the parity guard checks 48 configuration families and editor policy codecs.
+extension callbacks and configuration builders. ABI 1.117 exposes 542 functions;
+the parity guard checks 50 configuration families and editor policy codecs.
 
 Volume and Surface share an optional [terrain residency policy](docs/terrain_residency.md)
 with motion prediction, corridor pins and eviction weighted by rebuild cost.
@@ -55,9 +59,10 @@ published reservation, configured through the C++/Java chains.
 [Physical model forecasts and execution](docs/driven_motion.md) share the native
 controller, atomic group recovery and Studio runner. [External action proposals](docs/action_trajectories.md)
 can execute under Engine reservations; Studio also recovers composite action groups.
-Full-state action callbacks preserve model state across transitions. Physical
-interruption, alternative fine routes for CBS and crowd-scale execution remain
-tracked under PLAN-001.
+Full-state action callbacks preserve model state across transitions, interruption
+and recovery. [Observed physical avoidance](docs/physical_avoidance.md) constrains
+applied motion using individual speed, acceleration and jerk limits. Development
+checkpoints, remaining regressions and validation scope remain tracked under PLAN-001.
 See the [contract inventory and validation limits](docs/extensibility_audit.md).
 
 Providers, planners, motion models, smoothing, avoidance, inspection and corridors

@@ -1,15 +1,21 @@
+#include <beyond_the_stars/motion/control/kinematic_position.h>
 // SPDX-FileCopyrightText: 2008 University of North Carolina at Chapel Hill
 // SPDX-License-Identifier: Apache-2.0
 // Substantially modified by BeyondTheStars contributors in 2026.
 
 #include "agent.h"
 
+#include <beyond_the_stars/motion/avoidance/reciprocal/physical_modes.h>
+#include <beyond_the_stars/motion/avoidance/reciprocal/separation_rounding.h>
+
 #include <algorithm>
-#include <cstddef>
 #include <cmath>
+#include <cstddef>
+#include <reachable_velocity.h>
 #include <utility>
 #include <vector>
 
+#include "beyond_the_stars/motion/avoidance/avoidance_motion_algorithm.h"
 #include "kd_tree.h"
 #include "reciprocal_simulator.h"
 #include "vector3.h"
@@ -359,14 +365,19 @@ void Agent::computeNeighbors() {
   agentNeighbors_.clear();
 
   if (maxNeighbors_ > 0U) {
-    sim_->kdTree_->computeAgentNeighbors(this, neighborDist_ * neighborDist_);
+    const float range=motion_?std::max(neighborDist_,radius_+sim_->observedMaximumRadius_+timeHorizon_*(maxSpeed_+sim_->observedMaximumSpeed_)):neighborDist_;
+    sim_->kdTree_->computeAgentNeighbors(this, range * range);
   }
 }
 
 void Agent::computeNewVelocity() {
+  velocityCertified_=true;projectionIterations_=0;
   orcaPlanes_.clear();
-  const float invTimeHorizon = 1.0F / timeHorizon_;
-
+  const auto algorithm=motion_?motion_->algorithm:AvoidanceMotionAlgorithm::orca;
+  const auto strategy=motionStrategy(algorithm);
+  if(!strategy){velocityCertified_=false;return;}
+  std::vector<Plane> continuationPlanes;
+  Vector3 preferred = prefVelocity_;
   /* Create agent ORCA planes. */
   for (const auto& agentNeighbor : agentNeighbors_) {
     const Agent *const other = agentNeighbor.second;
@@ -383,60 +394,23 @@ void Agent::computeNewVelocity() {
       relativePosition -= height * velocityPlaneNormal_;
       relativeVelocity -= (relativeVelocity * velocityPlaneNormal_) * velocityPlaneNormal_;
     }
-    const float distSq = absSq(relativePosition);
-    const float combinedRadius = supportRadius(relativePosition) +
-                                 other->supportRadius(-relativePosition);
-    const float combinedRadiusSq = combinedRadius * combinedRadius;
-
-    Plane plane;
-    Vector3 u;
-
-    if (distSq > combinedRadiusSq) {
-      /* No collision. */
-      const Vector3 w = relativeVelocity - invTimeHorizon * relativePosition;
-      /* Vector from cutoff center to relative velocity. */
-      const float wLengthSq = absSq(w);
-
-      const float dotProduct = w * relativePosition;
-
-      if (dotProduct < 0.0F &&
-          dotProduct * dotProduct > combinedRadiusSq * wLengthSq) {
-        /* Project on cut-off circle. */
-        const float wLength = std::sqrt(wLengthSq);
-        const Vector3 unitW = w / wLength;
-
-        plane.normal = unitW;
-        u = (combinedRadius * invTimeHorizon - wLength) * unitW;
-      } else {
-        /* Project on cone. */
-        const float a = distSq;
-        const float b = relativePosition * relativeVelocity;
-        const float c = absSq(relativeVelocity) -
-                        absSq(cross(relativePosition, relativeVelocity)) /
-                            (distSq - combinedRadiusSq);
-        const float t = (b + std::sqrt(b * b - a * c)) / a;
-        const Vector3 ww = relativeVelocity - t * relativePosition;
-        const float wwLength = abs(ww);
-        const Vector3 unitWW = ww / wwLength;
-
-        plane.normal = unitWW;
-        u = (combinedRadius * t - wwLength) * unitWW;
-      }
-    } else {
-      /* Collision. */
-      const float invTimeStep = 1.0F / sim_->timeStep_;
-      const Vector3 w = relativeVelocity - invTimeStep * relativePosition;
-      const float wLength = abs(w);
-      const Vector3 unitW = w / wLength;
-
-      plane.normal = unitW;
-      u = (combinedRadius * invTimeStep - wLength) * unitW;
-    }
-
-    plane.point = velocity_ + 0.5F * u;
+    const float reserve=motion_||other->motion_?separationRoundingMargin(position_,other->position_):0.F;
+    const float combinedRadius=supportRadius(relativePosition)+other->supportRadius(-relativePosition)+reserve;
+    if(motion_ && strategy->preference)
+      preferred += strategy->preference({relativePosition,prefVelocity_,other->prefVelocity_,velocityPlaneNormal_,
+          std::min(maxSpeed_,motion_->maximumSpeed),
+          other->motion_?std::min(other->maxSpeed_,other->motion_->maximumSpeed):other->maxSpeed_,
+          combinedRadius,timeHorizon_,sim_->timeStep_});
+    const auto plane=strategy->plane({relativePosition,relativeVelocity,velocity_,combinedRadius,timeHorizon_,sim_->timeStep_});
     orcaPlanes_.push_back(plane);
+    if(motion_)continuationPlanes.push_back(plane);
   }
 
+  if(motion_) {
+    velocityCertified_=reachableVelocity(orcaPlanes_,continuationPlanes,position_,velocity_,preferred,velocityPlaneNormal_,
+        maxSpeed_,*motion_,sim_->timeStep_,newVelocity_,projectionIterations_);
+    return;
+  }
   if (absSq(velocityPlaneNormal_) > 0.5F) {
     const float normalSpeed = std::clamp(prefVelocity_ * velocityPlaneNormal_, -maxSpeed_, maxSpeed_);
     Plane motionPlane;
@@ -449,14 +423,15 @@ void Agent::computeNewVelocity() {
     static_cast<void>(linearProgram2(orcaPlanes_, orcaPlanes_.size() - 1, maxSpeed_,
                                     prefVelocity_, false, newVelocity_));
     orcaPlanes_.pop_back();
-    return;
-  }
+  } else {
   const std::size_t planeFail = linearProgram3(
       orcaPlanes_, maxSpeed_, prefVelocity_, false, newVelocity_);
 
   if (planeFail < orcaPlanes_.size()) {
     linearProgram4(orcaPlanes_, planeFail, maxSpeed_, newVelocity_);
   }
+  }
+
 }
 
 void Agent::insertAgentNeighbor(const Agent *agent, float &rangeSq) {
@@ -484,8 +459,15 @@ void Agent::insertAgentNeighbor(const Agent *agent, float &rangeSq) {
   }
 }
 
+Vector3 Agent::proposedPosition() const {
+  if(!motion_)return position_+newVelocity_*sim_->timeStep_;
+  const auto& anchor=motion_->observedAnchor;
+  const auto point=integrateKinematicPosition({anchor.x(),anchor.y(),anchor.z()},
+      {newVelocity_.x(),newVelocity_.y(),newVelocity_.z()},sim_->timeStep_);
+  return Vector3(point.x,point.y,point.z)+motion_->centerOffset;
+}
 void Agent::update() {
+  position_ = proposedPosition();
   velocity_ = newVelocity_;
-  position_ += velocity_ * sim_->timeStep_;
 }
 } /* namespace beyond_the_stars::avoidance_detail */

@@ -50,6 +50,8 @@ class ConfigurationParityTest(unittest.TestCase):
             ("smoothing_algorithms.cpp", "SmoothingOptimizer::gradientDescent,", "SmoothingOptimizer::none,"),
             ("search_strategy.cpp", "SearchAlgorithm::dijkstra,", "SearchAlgorithm::aStar,"),
             ("SteeringMode.java", "EVADE(5)", "EVADE(9)"),
+            ("AvoidanceIntentStatus.java", "CONFLICT(6)", "CONFLICT(9)"),
+            ("AvoidanceAdmission.java", "FORECAST(2)", "FORECAST(7)"),
             ("native_api.h", "BTS_STEERING_EVADE = 5", "BTS_STEERING_EVADE = 9"),
             ("SearchAlgorithm.java", "DIJKSTRA", "UNREGISTERED"),
             ("steering_intent.h", "    matchVelocity\n", "    matchVelocity,\n    unregistered\n"),

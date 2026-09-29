@@ -1,14 +1,16 @@
 # Dette technique suivie
 
-Reprise **29 septembre — ARCH-001 / PLAN-001** : les blocages réentrants des
-registres modèles, slots, actions et volumes sont corrigés et couverts par des
-régressions permanentes. La revue n'est pas close : les autres propriétaires,
-files d'exécution, interfaces et responsabilités restent audités dans
-[la matrice](docs/architecture_review_findings.md). Les générateurs de comportement
-Studio ont maintenant leur contrat et leurs implémentations séparées. Le refus
-CBS Undulating à 16 agents et les patrouilles physiques restent des défauts
-ouverts ; aucune limite de validation n'a été augmentée pour les dissimuler.
-
+Reprise **29 septembre — ARCH-001 / PLAN-001** : les registres, les files de
+travail, le chargement des plugins et le cache managé libèrent désormais leurs
+propriétaires hôtes hors verrou, avec régressions de réentrance. La revue continue
+dans [la matrice](docs/architecture_review_findings.md).
+Les patrouilles, vols, foules et huit grands catalogues CBS passent. Le dernier
+checkpoint intégré passe 51/51 avec Java ; les 21 contrats de benchmark passent,
+ainsi que quatre comparaisons. Le cinquième comparatif refuse le checksum du
+contact véhicule corrigé, confirmé par substitution du seul objet modèle.
+Les échecs initiaux restent conservés. La latence froide des prévisions et les
+déformations de formations restent des défauts mesurés à traiter.
+[Validation et limites](test/benchmarks/reports/integrated-planning-20260929/README.md).
 
 <a id="lint-002"></a>
 

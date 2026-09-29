@@ -20,6 +20,8 @@ struct NavigationPathFollowerSettings {
     float maximumSpeed{2.0F};
     float maximumAcceleration{8.0F};
     float slowdownDistance{2.0F};
+    /// Final destination radius only; zero preserves the waypoint tolerance.
+    float arrivalTolerance{configuration::defaults::runtime::controller::arrivalTolerance};
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -81,7 +83,8 @@ public:
            const TrajectoryConstraint* constraint = nullptr,
            float clearanceRadius = 0.0F,
            std::size_t maximumSteeringRefinements =
-               configuration::defaults::trajectory::ground::maximumSteeringRefinements);
+               configuration::defaults::trajectory::ground::maximumSteeringRefinements,
+           bool finalDestination = true);
     [[nodiscard]] float remainingDistance(Vec3 position) const noexcept;
 
 private:

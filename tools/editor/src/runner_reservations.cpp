@@ -35,7 +35,8 @@ NavigationMotionSchedule
 ActorState::reservationSchedule(const ActorDefinition& definition,
                                 const NavigationMotionScheduleSettings& settings,
                                 std::string* diagnostic,
-                                std::vector<TrajectoryConstraintStamp>* stamps) const {
+                                std::vector<TrajectoryConstraintStamp>* stamps,
+                                const QueryControl& execution) const {
     if (stamps)
         stamps->clear();
     const auto forecast = [&]() {
@@ -52,16 +53,21 @@ ActorState::reservationSchedule(const ActorDefinition& definition,
             return result;
         }
         if (actions && model)
-            return actions->drivenSchedule(drivenForecast(definition), settings, stamps).schedule;
+            return actions->drivenSchedule(drivenForecast(definition), settings, stamps, execution)
+                .schedule;
         if (actions)
-            return actions->schedule(observedMovement(), settings, diagnostic, stamps);
+            return actions->schedule(observedMovement(), settings, diagnostic, stamps, execution);
         if (model) {
             const auto physical = drivenForecast(definition);
-            return buildDrivenSchedule(
-                       controller, *model, physical.settings, physical.observed, settings)
+            return buildDrivenSchedule(controller,
+                                       *model,
+                                       physical.settings,
+                                       physical.observed,
+                                       settings,
+                                       execution)
                 .schedule;
         }
-        return buildMotionSchedule(controller, observedMovement(), settings);
+        return buildMotionSchedule(controller, observedMovement(), settings, execution);
     };
     auto result = forecast();
     if (stamps && result.status == PathStatus::success && stamps->empty()) {
@@ -90,6 +96,8 @@ bool Runner::failReservation(std::size_t index, const char* code, const char* ex
     return false;
 }
 bool Runner::recoverReservations(const Document& document, std::size_t trigger, bool braking) {
+    if (document.reservationRouteCatalogEnabled && !braking)
+        return prepareReservationCatalog(document);
     ++reservationRecoveryAttempts;
     reservationRecoverySeconds = seconds;
     const auto started = std::chrono::steady_clock::now();
@@ -335,6 +343,10 @@ bool Runner::prepareReservations(const Document& document, bool continuation) {
                 i, "reservation_initial_overlap", "Corps initiaux non reservables");
         actor.reservedPoints.assign(wait.begin(), wait.end());
     }
+    if (document.formation.enabled && document.formation.moving)
+        return prepareMovingFormation(document);
+    if (document.reservationRouteCatalogEnabled)
+        return prepareReservationCatalog(document);
     if (continuation
         || document.reservationRecovery.algorithm == NavigationReservationAlgorithm::cbs
         || (document.reservationRecovery.delayDeparture

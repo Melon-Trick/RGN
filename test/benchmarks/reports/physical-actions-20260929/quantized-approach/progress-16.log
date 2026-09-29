@@ -1,0 +1,4 @@
+FORECAST agent=0 option=0 status=4 steps=1 remaining=131072 goal 5019.14941 5037.42334 4.07347965
+external fixed reference count=16 status=0
+external catalog count=16 status=4 queries=64 prepared=64 admissions=297 expansions=16000000 conflicts=154103 preparation_bytes=4776660 search_bytes=3736152 predicted_cost=0
+external native fine catalog selected every profile

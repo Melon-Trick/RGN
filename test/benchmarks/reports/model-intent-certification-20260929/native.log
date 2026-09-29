@@ -1,0 +1,4 @@
+flight=0 reverse=0 status=0 steps=297 model_calls=160246
+flight=0 reverse=1 status=0 steps=297 model_calls=160246
+flight=1 reverse=0 status=0 steps=298 model_calls=158172
+flight=1 reverse=1 status=0 steps=298 model_calls=158182

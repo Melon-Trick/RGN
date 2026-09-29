@@ -22,8 +22,167 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Strongly typed downcalls for ABI 1.92. */
+/** Strongly typed downcalls for ABI 1.117. */
 public final class NativeFunctions {
+    private final MethodHandle avoidanceStepIntents;
+
+    public void avoidanceStepIntents(
+            MemorySegment system, MemorySegment sources, long count, MemorySegment settings, MemorySegment output) {
+        check(intCall(avoidanceStepIntents, system, sources, count, settings, output));
+    }
+
+    private final MethodHandle trafficCompareForecasts;
+
+    public void trafficCompareForecasts(
+            MemorySegment current,
+            MemorySegment candidate,
+            MemorySegment traffic,
+            MemorySegment settings,
+            MemorySegment execution,
+            MemorySegment output) {
+        check(intCall(trafficCompareForecasts, current, candidate, traffic, settings, execution, output));
+    }
+
+    private final MethodHandle avoidanceMotionState;
+
+    public void avoidanceMotionState(MemorySegment value, long agent, MemorySegment output) {
+        check(intCall(avoidanceMotionState, value, agent, output));
+    }
+
+    private final MethodHandle cancellationCreate;
+
+    public void cancellationCreate(MemorySegment output) {
+        check(intCall(cancellationCreate, output));
+    }
+
+    private final MethodHandle cancellationCancel;
+
+    public void cancellationCancel(MemorySegment value) {
+        check(intCall(cancellationCancel, value));
+    }
+
+    private final MethodHandle cancellationDestroy;
+
+    public void cancellationDestroy(MemorySegment value) {
+        voidCall(cancellationDestroy, value);
+    }
+
+    private final MethodHandle movingFormationStep;
+
+    public void movingFormationStep(
+            MemorySegment value,
+            long point,
+            MemorySegment observations,
+            long count,
+            MemorySegment table,
+            long revision,
+            MemorySegment execution,
+            MemorySegment info,
+            MemorySegment next_states,
+            MemorySegment next_commands) {
+        check(intCall(
+                movingFormationStep,
+                value,
+                point,
+                observations,
+                count,
+                table,
+                revision,
+                execution,
+                info,
+                next_states,
+                next_commands));
+    }
+
+    private final MethodHandle trajectorySampleSpan;
+
+    public void trajectorySampleSpan(MemorySegment trajectory, long span, float parameter, MemorySegment output) {
+        check(intCall(trajectorySampleSpan, trajectory, span, parameter, output));
+    }
+
+    private final MethodHandle enginePrepareMovingFormation;
+
+    public void enginePrepareMovingFormation(
+            MemorySegment engine,
+            MemorySegment table,
+            MemorySegment observations,
+            long count,
+            MemorySegment frames,
+            long frameCount,
+            MemorySegment settings,
+            MemorySegment output) {
+        check(intCall(
+                enginePrepareMovingFormation,
+                engine,
+                table,
+                observations,
+                count,
+                frames,
+                frameCount,
+                settings,
+                output));
+    }
+
+    private final MethodHandle engineUpdateMovingFormation;
+
+    public void engineUpdateMovingFormation(
+            MemorySegment engine,
+            MemorySegment program,
+            MemorySegment observations,
+            long count,
+            MemorySegment execution,
+            MemorySegment info,
+            MemorySegment next_states,
+            MemorySegment next_commands) {
+        check(intCall(
+                engineUpdateMovingFormation,
+                engine,
+                program,
+                observations,
+                count,
+                execution,
+                info,
+                next_states,
+                next_commands));
+    }
+
+    private final MethodHandle avoidanceObserveMotion;
+
+    public void avoidanceObserveMotion(
+            MemorySegment value, long agent, MemorySegment profile, MemorySegment state, MemorySegment settings) {
+        check(intCall(avoidanceObserveMotion, value, agent, profile, state, settings));
+    }
+
+    private final MethodHandle avoidanceUpdateMotion;
+
+    public void avoidanceUpdateMotion(MemorySegment value, long agent, MemorySegment state) {
+        check(intCall(avoidanceUpdateMotion, value, agent, state));
+    }
+
+    private final MethodHandle avoidanceClearMotion;
+
+    public void avoidanceClearMotion(MemorySegment value, long agent) {
+        check(intCall(avoidanceClearMotion, value, agent));
+    }
+
+    private final MethodHandle avoidanceLastStep;
+
+    public void avoidanceLastStep(MemorySegment value, MemorySegment output) {
+        check(intCall(avoidanceLastStep, value, output));
+    }
+
+    private final MethodHandle movingFormationCopyOffsets;
+
+    public void movingFormationCopyOffsets(MemorySegment value, long first, long count, MemorySegment output) {
+        check(intCall(movingFormationCopyOffsets, value, first, count, output));
+    }
+
+    private final MethodHandle computeCapabilities;
+
+    public void computeCapabilities(int backend, int algorithm, MemorySegment output) {
+        check(intCall(computeCapabilities, backend, algorithm, output));
+    }
+
     private final MethodHandle engineAgentCreateConfigured;
 
     public void engineAgentCreateConfigured(
@@ -1720,6 +1879,11 @@ public final class NativeFunctions {
     private final MethodHandle actionTrajectoryCreate, actionTrajectoryDestroy, actionTrajectorySample;
     private final MethodHandle engineCapturePlayback;
     private final MethodHandle reservationsPublishPrepared;
+    private final MethodHandle reservationsPreviewCatalog,
+            reservationsPublishCatalog,
+            engineReplanCatalog,
+            engineNavigateCatalog;
+
     private final MethodHandle reservationsPreviewCbs;
     private final MethodHandle playbackDestroy;
     private final MethodHandle playbackUpdate;
@@ -2494,6 +2658,13 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.MAPF_COPY_POINTS,
                 ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_LONG, ADDRESS));
+        movingFormationCopyOffsets = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MOVING_FORMATION_COPY_OFFSETS,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
+        computeCapabilities =
+                bind(linker, dispatch, NativeAbi.Api.COMPUTE_CAPABILITIES, ofInt(JAVA_INT, JAVA_INT, ADDRESS));
         incrementalCreate = bind(linker, dispatch, NativeAbi.Api.INCREMENTAL_CREATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
         incrementalDestroy = bind(linker, dispatch, NativeAbi.Api.INCREMENTAL_DESTROY, ofVoid(ADDRESS));
         incrementalRefresh =
@@ -2892,6 +3063,68 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.ENGINE_UPDATE_ACTION,
                 ofInt(ADDRESS, ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
+        avoidanceStepIntents = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.AVOIDANCE_STEP_INTENTS,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        avoidanceMotionState =
+                bind(linker, dispatch, NativeAbi.Api.AVOIDANCE_MOTION_STATE, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        trafficCompareForecasts = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.TRAFFIC_COMPARE_FORECASTS,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        cancellationCreate = bind(linker, dispatch, NativeAbi.Api.CANCELLATION_CREATE, ofInt(ADDRESS));
+        cancellationCancel = bind(linker, dispatch, NativeAbi.Api.CANCELLATION_CANCEL, ofInt(ADDRESS));
+        cancellationDestroy = bind(linker, dispatch, NativeAbi.Api.CANCELLATION_DESTROY, ofVoid(ADDRESS));
+        movingFormationStep = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MOVING_FORMATION_STEP,
+                ofInt(ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        trajectorySampleSpan = bind(
+                linker, dispatch, NativeAbi.Api.TRAJECTORY_SAMPLE_SPAN, ofInt(ADDRESS, JAVA_LONG, JAVA_FLOAT, ADDRESS));
+        enginePrepareMovingFormation = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_PREPARE_MOVING_FORMATION,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        engineUpdateMovingFormation = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_UPDATE_MOVING_FORMATION,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        avoidanceObserveMotion = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.AVOIDANCE_OBSERVE_MOTION,
+                ofInt(ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS));
+        avoidanceUpdateMotion =
+                bind(linker, dispatch, NativeAbi.Api.AVOIDANCE_UPDATE_MOTION, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        avoidanceClearMotion = bind(linker, dispatch, NativeAbi.Api.AVOIDANCE_CLEAR_MOTION, ofInt(ADDRESS, JAVA_LONG));
+        avoidanceLastStep = bind(linker, dispatch, NativeAbi.Api.AVOIDANCE_LAST_STEP, ofInt(ADDRESS, ADDRESS));
+        reservationsPreviewCatalog = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.RESERVATIONS_PREVIEW_CATALOG,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        reservationsPublishCatalog = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.RESERVATIONS_PUBLISH_CATALOG,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        engineReplanCatalog = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_REPLAN_CATALOG,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        engineNavigateCatalog = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_NAVIGATE_CATALOG,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+
         reservationsPreviewCbs = bind(
                 linker,
                 dispatch,
@@ -4420,6 +4653,60 @@ public final class NativeFunctions {
             float dt,
             MemorySegment output) {
         check(intCall(engineUpdateAction, engine, agent, execution, request, observed, proposed, dt, output));
+    }
+
+    public void reservationsCatalog(
+            boolean preview,
+            MemorySegment table,
+            MemorySegment agents,
+            long count,
+            MemorySegment settings,
+            MemorySegment output) {
+        check(intCall(
+                preview ? reservationsPreviewCatalog : reservationsPublishCatalog,
+                table,
+                agents,
+                count,
+                settings,
+                output));
+    }
+
+    public void engineReservationCatalog(
+            MemorySegment engine,
+            MemorySegment table,
+            MemorySegment observations,
+            long count,
+            MemorySegment destinations,
+            MemorySegment routes,
+            MemorySegment recovery,
+            MemorySegment output,
+            MemorySegment callbacks,
+            MemorySegment contexts) {
+        if (destinations.equals(MemorySegment.NULL))
+            check(intCall(
+                    engineReplanCatalog,
+                    engine,
+                    table,
+                    observations,
+                    count,
+                    routes,
+                    recovery,
+                    output,
+                    callbacks,
+                    contexts));
+        else
+            check(intCall(
+                    engineNavigateCatalog,
+                    engine,
+                    table,
+                    observations,
+                    count,
+                    destinations,
+                    routes,
+                    recovery,
+                    output,
+                    callbacks,
+                    contexts));
     }
 
     public void reservationsPreviewCbs(

@@ -20,6 +20,9 @@ captureCorridor(const btsGroundQueryNavMesh& mesh,
     auto result = std::make_shared<NavigationCorridorSnapshot>();
     result->domain = navigation_domains::ground;
     result->source = source;
+    // Ground publishes a new immutable source for every rebuild; its provider revision
+    // is that same identity. Keep query-policy and captured-corridor provenance aligned.
+    result->revision = source;
     result->bakedVerticalResolution = verticalResolution;
     result->cells.reserve(references.size());
     std::size_t vertexCount{};

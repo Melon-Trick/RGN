@@ -182,6 +182,12 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
     auto* selected = implementation_->resolve(agent);
     if (!selected)
         return implementation_->output(agent, nullptr);
+    if (selected->formationExecution) {
+        auto result = implementation_->output(agent, selected);
+        result.movement = {};
+        result.message = "synchronized formation requires a complete group update";
+        return result;
+    }
     if ((dynamics && !dynamics->valid()) || !state.valid() || !std::isfinite(deltaTime)
         || deltaTime <= 0.0F) {
         implementation_->fail(
@@ -189,7 +195,8 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
         return implementation_->output(agent, selected);
     }
 
-    if (dynamics && (selected->observation.noLocomotion || selected->actionExecution)) {
+    if (dynamics
+        && (selected->observation.noLocomotion || (selected->actionExecution && !actionProposal))) {
         implementation_->fail(*selected,
                               PathStatus::invalidRequest,
                               "physical action routes require a full-state predictor");
@@ -222,7 +229,9 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
             if (!implementation_->actions.acceptsExternalProposal(*selected->actionExecution,
                                                                   unchanged))
                 return finish();
-            if (selected->reservationExecution) {
+            // Physical acknowledgement validates the resumed model sweep below. Requiring
+            // an extra stationary hold here would reject its exact published trajectory.
+            if (selected->reservationExecution && !dynamics) {
                 const auto& gate = *selected->reservationExecution;
                 const double seconds = gate.table->info().seconds;
                 selected->reservationResult =
@@ -251,6 +260,26 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
             return finish(std::move(admitted));
         static_cast<void>(implementation_->actions.release(*selected->actionExecution));
         selected->actionExecution.reset();
+        if (actionStatus == NavigationActionStatus::interrupted) {
+            selected->controller.clear();
+            selected->state = NavigationServiceState::cancelled;
+            selected->pathStatus = PathStatus::cancelled;
+            selected->reservationRecoverable = false;
+            selected->message = "physical action interrupted; replan from the observed state";
+            if (dynamics && selected->reservationExecution) {
+                const auto& gate = *selected->reservationExecution;
+                const double seconds = gate.table->info().seconds;
+                selected->reservationResult = gate.table->checkStep(
+                    gate.revision,
+                    gate.identity,
+                    gate.radius,
+                    {state.position + gate.centerOffset, seconds},
+                    {state.position + gate.centerOffset, seconds + static_cast<double>(deltaTime)});
+                if (selected->reservationResult->status != ReservationStatus::success)
+                    return finish();
+            }
+            return finish(std::move(admitted));
+        }
         if (actionStatus != NavigationActionStatus::succeeded) {
             const bool timedOut = actionStatus == NavigationActionStatus::timedOut;
             // Preserve the execution failure: an expired physical action is not a missing route.
@@ -283,12 +312,13 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
                                   PathStatus::staleVolume,
                                   "remaining route publication changed during action execution");
         }
-        if (selected->state == NavigationServiceState::followingPath && actionProposal
+        if (!dynamics && selected->state == NavigationServiceState::followingPath && actionProposal
             && actionProposal->position == state.position
             && actionProposal->velocity == state.velocity
             && actionProposal->acceleration == state.acceleration)
             return finish(std::move(admitted));
-        return finish();
+        if (!dynamics || selected->state != NavigationServiceState::followingPath)
+            return finish();
     }
 
     if (selected->state != NavigationServiceState::followingPath)

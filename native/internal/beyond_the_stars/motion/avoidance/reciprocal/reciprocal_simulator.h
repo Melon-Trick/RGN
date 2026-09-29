@@ -12,9 +12,12 @@
 
 #include <cstddef>
 #include <limits>
+#include <span>
 #include <vector>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
 #include "vector3.h"
+#include "reachable_velocity.h"
 
 namespace beyond_the_stars::avoidance_detail {
 class Agent;
@@ -123,7 +126,18 @@ class ReciprocalSimulator {
    *        three-dimensional position and three-dimensional velocity of each
    *        agent.
    */
-  void doStep();
+  bool doStep();
+  bool prepareStep();
+  /// Stages an already coordinated group without changing neighbour policy. Every
+  /// velocity must be physically admissible; the ordinary all-pair sweep still runs.
+  /// Refusal leaves observations unchanged. commitStep is the sole publication point.
+  bool prepareVelocities(std::span<const Vec3> velocities);
+  bool collisionRejected() const {return collisionRejected_;}
+  std::size_t failedAgent() const {return failedAgent_;}
+  std::size_t projectionIterations() const {return projectionIterations_;}
+  void commitStep();
+  const Vector3& proposedVelocity(std::size_t index) const;
+  void setAgentMotion(std::size_t index,std::optional<ReciprocalMotion> motion);
 
   /**
    * @brief     Returns the specified agent neighbor of the specified agent.
@@ -375,10 +389,14 @@ class ReciprocalSimulator {
   ReciprocalSimulator &operator=(ReciprocalSimulator &&other) = delete;
 
  private:
+  bool certifyProposedStep();
   Agent *defaultAgent_;
   KdTree *kdTree_;
   float globalTime_;
   float timeStep_;
+  bool collisionRejected_{};
+  std::size_t failedAgent_{invalidAgentIndex},projectionIterations_{};
+  float observedMaximumSpeed_{},observedMaximumRadius_{};
   std::vector<Agent *> agents_;
 
   friend class Agent;

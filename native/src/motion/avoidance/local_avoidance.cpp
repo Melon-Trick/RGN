@@ -1,4 +1,6 @@
 #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
+#include <beyond_the_stars/motion/avoidance/local_avoidance_state.h>
+#include <beyond_the_stars/motion/avoidance/reciprocal/physical_modes.h>
 #include <beyond_the_stars/motion/avoidance/reciprocal/reciprocal_avoidance.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
@@ -7,21 +9,20 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <limits>
 #include <memory>
 #include <optional>
+#include <reachable_velocity.h>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
+#include "beyond_the_stars/motion/agent/agent_profile.h"
+#include "beyond_the_stars/motion/avoidance/avoidance_motion.h"
+#include "beyond_the_stars/motion/control/movement_controller.h"
+#include "beyond_the_stars/world/geometry/trajectory_constraint.h"
+
 namespace beyond_the_stars {
-namespace {
-avoidance_detail::Vector3 convert(Vec3 value) {
-    return {value.x, value.y, value.z};
-}
-Vec3 convert(const avoidance_detail::Vector3& value) {
-    return {value.x(), value.y(), value.z()};
-}
-} // namespace
+using avoidance_detail::convert;
 
 bool AvoidanceSettings::valid() const noexcept {
     return std::isfinite(timeStep) && timeStep > 0.0F && std::isfinite(neighbourDistance)
@@ -40,38 +41,6 @@ bool AvoidanceAgentSettings::valid() const noexcept {
                || (std::isfinite(velocityPlaneNormal.lengthSquared())
                    && velocityPlaneNormal.normalized(0).lengthSquared() > .5F));
 }
-
-struct LocalAvoidanceSystem::Implementation {
-    explicit Implementation(const AvoidanceSettings& settings)
-        : simulator(settings.timeStep,
-                    settings.neighbourDistance,
-                    settings.maximumNeighbours,
-                    settings.timeHorizon,
-                    settings.defaultRadius,
-                    settings.defaultMaximumSpeed),
-          timeStep(settings.timeStep) {}
-
-    [[nodiscard]] std::optional<std::size_t> index(AgentId id) const {
-        const auto iterator = indexById.find(id);
-        return iterator == indexById.end() ? std::nullopt
-                                           : std::optional<std::size_t>{iterator->second};
-    }
-
-    [[nodiscard]] AgentId registerIndex(std::size_t index) {
-        if (nextId == std::numeric_limits<AgentId>::max())
-            return 0;
-        const AgentId id = nextId++;
-        indexById.emplace(id, index);
-        idByIndex.push_back(id);
-        return id;
-    }
-
-    avoidance_detail::ReciprocalSimulator simulator;
-    float timeStep{};
-    AgentId nextId{1};
-    std::unordered_map<AgentId, std::size_t> indexById;
-    std::vector<AgentId> idByIndex;
-};
 
 LocalAvoidanceSystem::LocalAvoidanceSystem(const AvoidanceSettings& settings) {
     if (settings.valid())
@@ -135,6 +104,7 @@ bool LocalAvoidanceSystem::removeAgent(AgentId agent) {
         implementation_->idByIndex[*index] = movedId;
         implementation_->indexById[movedId] = *index;
     }
+    implementation_->motion.erase(agent);
     implementation_->idByIndex.pop_back();
     implementation_->indexById.erase(agent);
     return true;
@@ -209,13 +179,33 @@ std::optional<Vec3> LocalAvoidanceSystem::preferredVelocity(AgentId agent) const
 bool LocalAvoidanceSystem::step() {
     if (!valid())
         return false;
-    implementation_->simulator.doStep();
+    if (!implementation_->prepare())
+        return false;
+    implementation_->commit();
     return true;
 }
 
 bool LocalAvoidanceSystem::step(const Volume& navigationVolume, float boundaryPadding) {
     if (!valid() || !std::isfinite(boundaryPadding) || boundaryPadding < 0.0F)
         return false;
+    if (!implementation_->motion.empty()) {
+        if (!implementation_->prepare())
+            return false;
+        for (std::size_t index = 0; index < agentCount(); ++index) {
+            const auto from = convert(implementation_->simulator.getAgentPosition(index));
+            const auto to = from
+                            + convert(implementation_->simulator.proposedVelocity(index))
+                                  * implementation_->timeStep;
+            const auto radius = implementation_->simulator.getAgentRadius(index) + boundaryPadding;
+            if (NavigationRaycaster::trace(navigationVolume, from, to, radius, false).blocked) {
+                implementation_->last = {AvoidanceStepStatus::terrainRejected,
+                                         implementation_->idByIndex[index]};
+                return false;
+            }
+        }
+        implementation_->commit();
+        return true;
+    }
     std::vector<Vec3> previous;
     std::vector<Vec3> originalPreferredVelocities;
     previous.reserve(agentCount());
@@ -252,7 +242,7 @@ bool LocalAvoidanceSystem::step(const Volume& navigationVolume, float boundaryPa
             correctedPreference = correctedPreference.normalized() * maximumSpeed;
         implementation_->simulator.setAgentPrefVelocity(index, convert(correctedPreference));
     }
-    implementation_->simulator.doStep();
+    static_cast<void>(implementation_->simulator.doStep());
 
     for (std::size_t index = 0; index < agentCount(); ++index)
         implementation_->simulator.setAgentPrefVelocity(
@@ -287,4 +277,92 @@ bool LocalAvoidanceSystem::step(const Volume& navigationVolume, float boundaryPa
     return true;
 }
 
+bool LocalAvoidanceSystem::observeMotion(AgentId agent,
+                                         const NavigationAgentProfile& profile,
+                                         const MovementState& observed,
+                                         const AvoidanceMotionSettings& settings) {
+    if (!valid())
+        return false;
+    const auto index = implementation_->index(agent);
+    if (!index || !profile.valid() || !observed.valid() || !settings.maximumIterations
+        || !avoidance_detail::motionPlaneFunction(settings.algorithm)
+        || !std::isfinite(settings.clearanceRadius) || settings.clearanceRadius < 0
+        || !settings.centerOffset.finite()) {
+        implementation_->last = {AvoidanceStepStatus::invalidInput, agent};
+        return false;
+    }
+    if (profile.moveOnlyInFacingDirection) {
+        implementation_->last = {AvoidanceStepStatus::unsupportedCapability, agent};
+        return false;
+    }
+    const avoidance_detail::ReciprocalMotion limits{convert(observed.acceleration),
+                                                    profile.maximumAcceleration,
+                                                    profile.maximumDeceleration,
+                                                    profile.maximumJerk,
+                                                    settings.maximumIterations,
+                                                    profile.maximumSpeed,
+                                                    convert(observed.position),
+                                                    convert(settings.centerOffset),
+                                                    settings.algorithm};
+    Implementation::Binding binding{observed,
+                                    limits,
+                                    settings,
+                                    settings.terrain ? settings.terrain->stamp()
+                                                     : TrajectoryConstraintStamp{},
+                                    {profile.radius,
+                                     profile.height,
+                                     profile.maximumSpeed,
+                                     profile.maximumAcceleration,
+                                     profile.maximumDeceleration,
+                                     profile.maximumJerk,
+                                     profile.maximumTurnRateRadians}};
+    implementation_->motion.insert_or_assign(agent, std::move(binding));
+    implementation_->simulator.setAgentPosition(*index,
+                                                convert(observed.position + settings.centerOffset));
+    implementation_->simulator.setAgentVelocity(*index, convert(observed.velocity));
+    implementation_->simulator.setAgentMotion(*index, limits);
+    implementation_->last = {};
+    return true;
+}
+bool LocalAvoidanceSystem::observeMotion(AgentId agent, const MovementState& observed) {
+    if (!valid())
+        return false;
+    const auto index = implementation_->index(agent);
+    const auto found = implementation_->motion.find(agent);
+    if (!index || found == implementation_->motion.end() || !observed.valid()) {
+        implementation_->last = {AvoidanceStepStatus::invalidInput, agent};
+        return false;
+    }
+    auto& binding = found->second;
+    binding.observed = observed;
+    binding.limits.acceleration = convert(observed.acceleration);
+    binding.limits.observedAnchor = convert(observed.position);
+    implementation_->simulator.setAgentPosition(
+        *index, convert(observed.position + binding.settings.centerOffset));
+    implementation_->simulator.setAgentVelocity(*index, convert(observed.velocity));
+    implementation_->simulator.setAgentMotion(*index, binding.limits);
+    implementation_->last = {};
+    return true;
+}
+bool LocalAvoidanceSystem::clearMotion(AgentId agent) {
+    if (!valid())
+        return false;
+    const auto index = implementation_->index(agent);
+    if (!index)
+        return false;
+    implementation_->motion.erase(agent);
+    implementation_->simulator.setAgentMotion(*index, std::nullopt);
+    return true;
+}
+std::optional<MovementState> LocalAvoidanceSystem::motionState(AgentId agent) const noexcept {
+    if (!valid())
+        return std::nullopt;
+    const auto found = implementation_->motion.find(agent);
+    return found == implementation_->motion.end() ? std::nullopt
+                                                  : std::optional{found->second.observed};
+}
+AvoidanceStepResult LocalAvoidanceSystem::lastStep() const noexcept {
+    return valid() ? implementation_->last
+                   : AvoidanceStepResult{AvoidanceStepStatus::invalidInput, 0};
+}
 } // namespace beyond_the_stars

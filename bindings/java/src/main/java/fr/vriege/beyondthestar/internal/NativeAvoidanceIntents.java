@@ -1,0 +1,97 @@
+package fr.vriege.beyondthestar.internal;
+
+import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceAdmission;
+import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceIntentConfig;
+import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceIntentResult;
+import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceIntentStatus;
+import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceMotionIntent;
+import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceStepResult;
+import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceStepStatus;
+import fr.vriege.beyondthestar.navigation.query.PathResultStatus;
+import fr.vriege.beyondthestar.runtime.NativeResource;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Transport only: forecasting, cache validation and collective admission remain native. */
+public final class NativeAvoidanceIntents {
+    private NativeAvoidanceIntents() {}
+
+    public static AvoidanceIntentResult step(
+            NativeFunctions functions,
+            NativeResource system,
+            List<AvoidanceMotionIntent> sources,
+            AvoidanceIntentConfig config) {
+        if (sources.isEmpty() || sources.size() > config.maximumAgents())
+            throw new IllegalArgumentException("invalid intent participant count");
+        var input = List.copyOf(sources);
+        var owners = new ArrayList<NativeResource>();
+        owners.add(system);
+        for (var source : input) if (source.controller() != null) owners.add(source.controller());
+        return NativeExecutionControl.withControl(
+                functions,
+                config.execution(),
+                execution -> NativeResource.borrowAll(functions, owners, handles -> {
+                    try (var arena = Arena.ofConfined()) {
+                        var members = arena.allocate(
+                                Math.multiplyExact((long) input.size(), NativeAbi.AvoidanceMotionIntent.SIZE), 8);
+                        int handleIndex = 1;
+                        for (int i = 0; i < input.size(); ++i) {
+                            var source = input.get(i);
+                            var target = members.asSlice(
+                                    (long) i * NativeAbi.AvoidanceMotionIntent.SIZE,
+                                    NativeAbi.AvoidanceMotionIntent.SIZE);
+                            NativeMemory.initializeHeader(target, NativeAbi.AvoidanceMotionIntent.SIZE);
+                            target.set(JAVA_LONG, NativeAbi.AvoidanceMotionIntent.AGENT, source.agent());
+                            target.set(
+                                    ADDRESS,
+                                    NativeAbi.AvoidanceMotionIntent.CONTROLLER,
+                                    source.controller() == null ? MemorySegment.NULL : handles.get(handleIndex++));
+                            target.set(JAVA_LONG, NativeAbi.AvoidanceMotionIntent.REVISION, source.revision());
+                        }
+                        var policy = NativeMemory.structure(arena, NativeAbi.AvoidanceIntentSettings.SIZE);
+                        policy.set(JAVA_LONG, NativeAbi.AvoidanceIntentSettings.MAXIMUM_AGENTS, config.maximumAgents());
+                        policy.set(
+                                JAVA_LONG,
+                                NativeAbi.AvoidanceIntentSettings.MAXIMUM_FORECAST_STEPS,
+                                config.maximumForecastSteps());
+                        policy.set(
+                                JAVA_LONG,
+                                NativeAbi.AvoidanceIntentSettings.MAXIMUM_PAIR_CHECKS,
+                                config.maximumPairChecks());
+                        policy.set(JAVA_LONG, NativeAbi.AvoidanceIntentSettings.MAXIMUM_BYTES, config.maximumBytes());
+                        policy.set(JAVA_LONG, NativeAbi.AvoidanceIntentSettings.RETRY_STEPS, config.retrySteps());
+                        policy.set(ADDRESS, NativeAbi.AvoidanceIntentSettings.EXECUTION, execution);
+                        var out = NativeMemory.structure(arena, NativeAbi.AvoidanceIntentInfo.SIZE);
+                        return NativeTrajectoryConstraint.checked(() -> {
+                            functions.avoidanceStepIntents(handles.getFirst(), members, input.size(), policy, out);
+                            return new AvoidanceIntentResult(
+                                    AvoidanceAdmission.fromNative(
+                                            out.get(JAVA_INT, NativeAbi.AvoidanceIntentInfo.ADMISSION)),
+                                    AvoidanceIntentStatus.fromNative(
+                                            out.get(JAVA_INT, NativeAbi.AvoidanceIntentInfo.STATUS)),
+                                    PathResultStatus.values()[
+                                            out.get(JAVA_INT, NativeAbi.AvoidanceIntentInfo.FORECAST_STATUS)],
+                                    new AvoidanceStepResult(
+                                            AvoidanceStepStatus.fromNative(
+                                                    out.get(JAVA_INT, NativeAbi.AvoidanceIntentInfo.REACTIVE_STATUS)),
+                                            out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.REACTIVE_AGENT),
+                                            out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.REACTIVE_ITERATIONS)),
+                                    out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.AGENT),
+                                    out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.OTHER_AGENT),
+                                    out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.FORECAST_STEPS),
+                                    out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.PAIR_CHECKS),
+                                    out.get(JAVA_LONG, NativeAbi.AvoidanceIntentInfo.RETAINED_BYTES),
+                                    out.get(JAVA_DOUBLE, NativeAbi.AvoidanceIntentInfo.CONFLICT_SECONDS),
+                                    out.get(JAVA_INT, NativeAbi.AvoidanceIntentInfo.REUSED_REFUSAL) != 0);
+                        });
+                    }
+                }));
+    }
+}

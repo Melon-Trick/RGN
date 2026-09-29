@@ -46,6 +46,12 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
     java = root / "bindings/java/src/main/java/fr/vriege/beyondthestar/navigation"
     header = source(native / "native_api.h")
     families = (
+        ("AvoidanceMotionAlgorithm", "motion/avoidance/avoidance_motion_algorithm.h", "avoidance/AvoidanceMotionAlgorithm.java",
+         "motion/avoidance/reciprocal/physical_modes.cpp", "BTS_AVOIDANCE_MOTION_", 0),
+        ("NavigationReservationRouteAlgorithm", "engine/routing/navigation_reservation_route_catalog.h", "coordination/ReservationRouteAlgorithm.java",
+         "engine/session/navigation_reservation_route_candidates.cpp", "BTS_RESERVATION_ROUTE_", 0),
+        ("NavigationMovingFormationExecution", "motion/control/navigation_moving_formation.h", "movement/MovingFormationExecution.java",
+         "motion/control/formation/moving_execution_modes.cpp", "BTS_MOVING_FORMATION_EXECUTION_", 0),
         ("NavigationReservationAlgorithm", "motion/control/navigation_reservation_cbs_settings.h", "coordination/ReservationAlgorithm.java",
          "motion/control/navigation_reservation_admission.cpp", "BTS_RESERVATION_ALGORITHM_", 0),
         ("NavigationMovingFormationMode", "motion/control/navigation_moving_formation.h", "movement/MovingFormationMode.java",
@@ -67,7 +73,7 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
         native_values = _values(source(native / cpp), enum)
         if list(native_values.values()) != list(range(len(expected))):
             failures.append(f"{enum}: native enum IDs no longer match the dense dispatch contract")
-        java_enum = {"NavigationReservationAlgorithm": "ReservationAlgorithm", "NavigationFormationShape": "FormationShape",
+        java_enum = {"NavigationReservationRouteAlgorithm": "ReservationRouteAlgorithm", "NavigationMovingFormationExecution": "MovingFormationExecution", "NavigationReservationAlgorithm": "ReservationAlgorithm", "NavigationFormationShape": "FormationShape",
                      "NavigationMovingFormationMode": "MovingFormationMode"}.get(enum, enum)
         actual = _names(source(java / binding), java_enum)
         if actual != [_upper(name) for name in expected]:
@@ -82,8 +88,32 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
             wanted = {_upper(name): str(i + offset) for i, name in enumerate(expected)}
             if c_values != wanted:
                 failures.append(f"{enum}: C ABI algorithm values differ")
-        if enum in {"SteeringMode", "NavigationMovingFormationMode"}:
+        if enum in {"SteeringMode", "NavigationMovingFormationMode", "NavigationMovingFormationExecution"}:
             values = dict(re.findall(r"\b([A-Z_]+)\((\d+)\)", source(java / binding)))
             if values != {_upper(name): str(i) for i, name in enumerate(expected)}:
                 failures.append(f"{enum}: Java native values differ")
+    compute_families = (
+        ("IncrementalAlgorithm", "planning/incremental/navigation_incremental_routes.h", "world/IncrementalAlgorithm.java", "IncrementalAlgorithm", "BTS_INCREMENTAL_"),
+        ("NavigationComputeBackend", "planning/incremental/navigation_compute_backend.h", "world/ComputeBackend.java", "ComputeBackend", "BTS_COMPUTE_"),
+    )
+    modes = {}
+    for enum, cpp, binding, java_enum, prefix in compute_families:
+        modes[enum] = _names(source(native / cpp), enum)
+        if list(_values(source(native / cpp), enum).values()) != list(range(len(modes[enum]))):
+            failures.append(f"{enum}: native compute IDs no longer match dense ABI identities")
+        if _names(source(java / binding), java_enum) != [_upper(name) for name in modes[enum]]:
+            failures.append(f"{enum}: C++/Java compute identities differ")
+        for index, name in enumerate(modes[enum]):
+            if not re.search(prefix + _upper(name) + r"\s*=\s*" + str(index) + r"\b", header):
+                failures.append(f"{enum}: C ABI compute identity differs: {name}")
+    registry = source(root / "native/internal/beyond_the_stars/planning/incremental/compute_modes.h")
+    pairs = re.findall(r"std::pair\s*\{\s*IncrementalAlgorithm::(\w+)\s*,\s*NavigationComputeBackend::(\w+)\s*\}", registry)
+    if len(pairs) != len(set(pairs)):
+        failures.append("compute modes: duplicate algorithm/backend registration")
+    if any(a not in modes["IncrementalAlgorithm"] or b not in modes["NavigationComputeBackend"] for a, b in pairs):
+        failures.append("compute modes: unknown registered identity")
+    if any((algorithm, "cpu") not in pairs for algorithm in modes["IncrementalAlgorithm"]):
+        failures.append("compute modes: CPU reference missing")
+    if not any(backend == "vulkan" for _, backend in pairs):
+        failures.append("compute modes: hardware backend registration missing")
     return failures

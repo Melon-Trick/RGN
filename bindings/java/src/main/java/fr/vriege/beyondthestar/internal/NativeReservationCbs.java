@@ -26,12 +26,13 @@ public final class NativeReservationCbs {
             ReservationRecoveryConfig config,
             Supplier<T> operation,
             NativeReservationRecovery.Buffers... buffers) {
-        var budget = config.cbsSettings().memoryBudget();
-        if (budget == null) return operation.get();
-        return budget.borrow(functions, handle -> {
-            for (var buffer : buffers) {
-                buffer.cbsSettings().set(ADDRESS, NativeAbi.ReservationCbsSettings.MEMORY_BUDGET, handle);
-            }
+        var cbs = config.cbsSettings();
+        var execution = cbs.execution();
+        if (execution.memoryBudget() == null && cbs.memoryBudget() != null)
+            execution = execution.memory(cbs.memoryBudget());
+        return NativeExecutionControl.withControl(functions, execution, handle -> {
+            for (var buffer : buffers)
+                buffer.cbsSettings().set(ADDRESS, NativeAbi.ReservationCbsSettings.EXECUTION, handle);
             return operation.get();
         });
     }

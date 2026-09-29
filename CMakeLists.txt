@@ -20,6 +20,9 @@ if(PROJECT_IS_TOP_LEVEL)
 
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME beyond-the-stars.compute-shader
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/gpu/generate_compute_shader.py" --check)
+        set_tests_properties(beyond-the-stars.compute-shader PROPERTIES LABELS "compute;regression")
         add_test(NAME beyond-the-stars.java-parity-guard
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test/test_java_api_parity.py")
         set_tests_properties(beyond-the-stars.java-parity-guard PROPERTIES LABELS "bindings;regression" TIMEOUT 60)

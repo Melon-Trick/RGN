@@ -36,6 +36,10 @@ public final class NativeIncremental {
                 config.algorithm().ordinal());
         settings.set(JAVA_INT, NativeAbi.IncrementalSettings.FINE_GRAPH, config.fineGraph() ? 1 : 0);
         settings.set(ADDRESS, NativeAbi.IncrementalSettings.MEMORY_BUDGET, budget);
+        settings.set(
+                JAVA_INT,
+                NativeAbi.IncrementalSettings.COMPUTE_BACKEND,
+                config.computeBackend().ordinal());
         return settings;
     }
 

@@ -60,6 +60,8 @@ Document Document::snapshot() const {
     copy.triangles = triangles;
     copy.actors = actors;
     copy.formation = formation;
+    copy.avoidanceMotion = avoidanceMotion;
+    copy.avoidanceIntents = avoidanceIntents;
     copy.procedural = procedural;
     copy.ground = ground;
     copy.inspection = inspection;
@@ -73,6 +75,8 @@ Document Document::snapshot() const {
     copy.reservationBrakeOnConflict = reservationBrakeOnConflict;
     copy.reservationDelaySteps = reservationDelaySteps;
     copy.reservationRecovery = reservationRecovery;
+    copy.reservationRouteCatalogEnabled = reservationRouteCatalogEnabled;
+    copy.reservationRouteCatalog = reservationRouteCatalog;
     copy.trafficPadding = trafficPadding;
     copy.trafficPressure = trafficPressure;
     copy.trafficInterval = trafficInterval;

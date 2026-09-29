@@ -14,6 +14,10 @@ enum class NavigationMovingFormationMode : std::uint32_t {
     rigid,
     adaptive
 };
+enum class NavigationMovingFormationExecution : std::uint32_t {
+    restAtKnots,
+    continuous
+};
 enum class NavigationMovingFormationFailure : std::uint32_t {
     none,
     invalidInput,
@@ -30,6 +34,14 @@ struct NavigationMovingFormationSettings {
     NavigationMovingFormationMode mode{static_cast<NavigationMovingFormationMode>(
         configuration::defaults::motion::movingFormation::mode)};
     NavigationMotionScheduleSettings schedule;
+    NavigationMovingFormationExecution executionMode{
+        static_cast<NavigationMovingFormationExecution>(
+            configuration::defaults::motion::movingFormation::executionMode)};
+    NavigationTrajectorySettings fitting;
+    SmoothingSettings smoothing{.mode = SmoothingMode::cubicHermite};
+    std::size_t maximumRetimingPasses{
+        configuration::defaults::motion::movingFormation::maximumRetimingPasses};
+    float retimingScale{configuration::defaults::motion::movingFormation::retimingScale};
     /// Maximum lateral distance measured on each side of every guide frame.
     float maximumProbeDistance{
         configuration::defaults::motion::movingFormation::maximumProbeDistance};
@@ -67,6 +79,22 @@ struct NavigationMovingFormationSettings {
         maximumChecks = value;
         return *this;
     }
+    NavigationMovingFormationSettings&
+    execution(NavigationMovingFormationExecution value) noexcept {
+        executionMode = value;
+        return *this;
+    }
+    NavigationMovingFormationSettings& curve(NavigationTrajectorySettings value,
+                                             SmoothingSettings policy = {}) noexcept {
+        fitting = value;
+        smoothing = std::move(policy);
+        return *this;
+    }
+    NavigationMovingFormationSettings& retiming(std::size_t passes, float scale) noexcept {
+        maximumRetimingPasses = passes;
+        retimingScale = scale;
+        return *this;
+    }
     [[nodiscard]] bool valid() const noexcept;
 };
 
@@ -82,6 +110,8 @@ struct NavigationMovingFormationAgent {
     std::shared_ptr<const TrajectoryConstraint> terrain;
     float clearanceRadius{};
     float reservationRadius{};
+    /// Fixed world-space displacement from navigation anchor to occupancy sphere centre.
+    Vec3 reservationOffset{};
 };
 struct NavigationMovingFormationFrame {
     NavigationTransform frame;
@@ -96,11 +126,14 @@ struct NavigationMovingFormationTrack {
     std::uint64_t agent{};
     float radius{};
     foundation_detail::SharedBudgetVector<NavigationTimedPoint> points;
+    TrajectoryConstraintStamp support;
+    Vec3 reservationOffset{};
 };
 struct NavigationMovingFormationResult {
     PathStatus status{PathStatus::invalidRequest};
     NavigationMovingFormationFailure failure{NavigationMovingFormationFailure::invalidInput};
     std::size_t checks{}, steps{}, legs{};
+    float timeStep{};
     std::uint64_t failedAgent{};
     std::size_t failedFrame{};
     NavigationReservationConflict admission;
@@ -111,9 +144,9 @@ struct NavigationMovingFormationResult {
         : frames(foundation_detail::SharedBudgetAllocator<NavigationMovingFormationFrame>{budget}),
           tracks(foundation_detail::SharedBudgetAllocator<NavigationMovingFormationTrack>{budget}) {
     }
+    ~NavigationMovingFormationResult() = default;
     NavigationMovingFormationResult(const NavigationMovingFormationResult&) = default;
     NavigationMovingFormationResult(NavigationMovingFormationResult&&) noexcept = default;
-    ~NavigationMovingFormationResult() = default;
     NavigationMovingFormationResult& operator=(const NavigationMovingFormationResult& other) {
         if (this != &other) {
             NavigationMovingFormationResult copy(other);
@@ -125,6 +158,7 @@ struct NavigationMovingFormationResult {
         if (this != &other) {
             status = other.status;
             failure = other.failure;
+            timeStep = other.timeStep;
             checks = other.checks;
             steps = other.steps;
             legs = other.legs;
@@ -139,10 +173,62 @@ struct NavigationMovingFormationResult {
     }
 };
 
+/// An atomic proposal for one common physical tick. Apply all next states together; rejection
+/// returns no state or command. This does not rotate physical bodies with the formation frame.
+struct NavigationMovingFormationStep {
+    PathStatus status{PathStatus::invalidRequest};
+    NavigationMovingFormationFailure failure{NavigationMovingFormationFailure::invalidInput};
+    std::size_t nextPoint{};
+    bool completed{};
+    double seconds{};
+    foundation_detail::SharedBudgetVector<MovementState> next;
+    foundation_detail::SharedBudgetVector<MovementCommand> commands;
+    explicit NavigationMovingFormationStep(const RetainedMemoryBudget* budget = nullptr)
+        : next(foundation_detail::SharedBudgetAllocator<MovementState>{budget}),
+          commands(foundation_detail::SharedBudgetAllocator<MovementCommand>{budget}) {}
+    ~NavigationMovingFormationStep() = default;
+    NavigationMovingFormationStep(const NavigationMovingFormationStep&) = default;
+    NavigationMovingFormationStep(NavigationMovingFormationStep&&) noexcept = default;
+    NavigationMovingFormationStep& operator=(const NavigationMovingFormationStep& other) {
+        if (this != &other) {
+            NavigationMovingFormationStep copy(other);
+            *this = std::move(copy);
+        }
+        return *this;
+    }
+    NavigationMovingFormationStep& operator=(NavigationMovingFormationStep&& other) noexcept {
+        if (this != &other) {
+            status = other.status;
+            failure = other.failure;
+            nextPoint = other.nextPoint;
+            completed = other.completed;
+            seconds = other.seconds;
+            next.swap(other.next);
+            commands.swap(other.commands);
+        }
+        return *this;
+    }
+};
+/// Validate every member against the same certified point before proposing any movement. The
+/// observation must match the stored position/velocity/acceleration exactly. The host applies
+/// returned next states (including their certified position), then advances to nextPoint.
+/// Terrain generations, sweeps, individual dynamics, pair separation and optional reservations
+/// are checked again. Body orientation/support remain the host observation. Final reservation
+/// hold stays published after completion; it is not an extra physical integration step.
+[[nodiscard]] NavigationMovingFormationStep
+stepMovingFormation(const NavigationMovingFormationResult& timeline,
+                    std::span<const NavigationMovingFormationAgent> observations,
+                    std::size_t point,
+                    const NavigationReservations* reservations = nullptr,
+                    std::uint64_t revision = 0,
+                    const QueryControl& execution = {});
+
 /// Move stable input-order slot identities along the supplied guide. The first frame is also a
 /// target, so starting positions need not already match the shape. Each leg is driven by the real
-/// shared MovementController. Affine, collinear guide legs are coalesced; other shape/direction
-/// changes end at rest before the next leg. All members have
+/// shared MovementController. Continuous mode fits the common centre through the existing
+/// trajectory family and blends frame/shape transitions without interior stops; bounded retiming
+/// certifies the resulting motion. The explicit restAtKnots mode stops at non-affine transitions.
+/// All members have
 /// the same normalized progress; individual speed/acceleration/braking/jerk and every complete
 /// terrain chord are certified. Rigid mode refuses a restriction; adaptive mode reuses the shared
 /// layout family to contract before it and expand after the entire tail has cleared it.
@@ -150,8 +236,9 @@ struct NavigationMovingFormationResult {
 /// bounded lateral measurement is conservative, not a claim of globally maximal corridor width.
 /// Returns no partial tracks on failure. Execution control and checks cover the entire operation.
 /// An execution memory budget admits group scratch, layout slots and forecast/result point
-/// buffers before allocation. Result storage (and copies) retains its ledger after return.
-/// Small controller/plan objects and storage owned by external terrain callbacks are excluded.
+/// buffers and fitted geometry before allocation. Result storage (and copies) retains its ledger
+/// after return. Small controller/plan objects and storage owned by external terrain callbacks are
+/// excluded.
 [[nodiscard]] NavigationMovingFormationResult
 buildMovingFormation(std::span<const NavigationMovingFormationAgent> agents,
                      std::span<const NavigationTransform> guide,
@@ -161,6 +248,14 @@ buildMovingFormation(std::span<const NavigationMovingFormationAgent> agents,
 /// Prepare then atomically replace the entire group. A refusal preserves the table. Existing
 /// reservations provide continuous avoidance against untouched bodies; this operation does not
 /// invent a different route around a conflict. Guide selection stays with the domain planner.
+/// Publish an already certified group without rebuilding or moving its execution cursor.
+/// Anchor samples are shifted only for occupancy; supports and state proposals remain unchanged.
+[[nodiscard]] NavigationReservationConflict
+reserveMovingFormation(NavigationReservations& table,
+                       std::uint64_t revision,
+                       const NavigationMovingFormationResult& timeline,
+                       const QueryControl& execution = {});
+
 [[nodiscard]] NavigationMovingFormationResult
 reserveMovingFormation(NavigationReservations& table,
                        std::uint64_t revision,

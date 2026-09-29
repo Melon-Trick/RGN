@@ -2,6 +2,7 @@
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
 #include <beyond_the_stars/motion/control/command_application.h>
 #include <beyond_the_stars/motion/control/schedule_hold.h>
+#include <beyond_the_stars/planning/core/query_interruption.h>
 
 #include <cmath>
 #include <cstddef>
@@ -38,7 +39,8 @@ NavigationMotionSchedule NavigationService::Implementation::forecastPlayback(
     const MovementState& initial,
     const NavigationMotionScheduleSettings& settings,
     const NavigationActionPredictor& actions,
-    std::vector<TrajectoryConstraintStamp>* stamps) {
+    std::vector<TrajectoryConstraintStamp>* stamps,
+    const QueryControl& execution) {
     if (stamps)
         stamps->clear();
     std::vector<TrajectoryConstraintStamp> provenance;
@@ -58,6 +60,11 @@ NavigationMotionSchedule NavigationService::Implementation::forecastPlayback(
     if (!points.front().position.finite())
         return result;
     for (std::size_t i = 0; i < settings.maximumSteps; ++i) {
+        const auto interrupted = query_detail::interruptionStatus(execution);
+        if (interrupted != PathStatus::success) {
+            result.status = interrupted;
+            return result;
+        }
         const auto leaf = stamps ? plan->segment(copy->status(handle).segmentIndex) : std::nullopt;
         const auto stamp = leaf ? leaf->constraintStamp() : std::nullopt;
         if (stamps && !stamp)

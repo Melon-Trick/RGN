@@ -13,6 +13,7 @@
 #include <bts_editor/run_report.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/scene_json.h>
+#include <bts_editor/scene_object.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 
@@ -25,7 +26,8 @@ namespace {
 void scenario(const std::filesystem::path& input,
               const std::filesystem::path& output,
               bool flight,
-              bool reverse) {
+              bool reverse,
+              bool catalog) {
     auto document = loadDocument(input);
     document.ground.maximumInspectionCells = 0;
     document.inspection.capacity(2048);
@@ -45,13 +47,20 @@ void scenario(const std::filesystem::path& input,
             actor.profile.domains = NavigationDomainSet{navigation_domains::volume};
         }
     }
+    // The open Ground polygon has only one provider route. A real obstacle creates
+    // distinct left/right corridors instead of counting equivalent forecasts as alternatives.
+    if (catalog && !flight)
+        document.addObject(makeObject(ObjectKind::box, {0, 0, 1}));
+    document.reservationRouteCatalogEnabled = catalog;
+    document.reservationRouteCatalog.routes(4).radius(1).bytes(64ULL * 1024 * 1024);
     document.reservationsEnabled = true;
     document.reservationBrakeOnConflict = false;
     document.reservationDelaySteps = 128;
     document.reservationRecovery.steps(3000).hold(2).delay().orders(1).cbs(
         NavigationReservationCbsSettings{}.nodes(2048).expansions(4000000).bytes(8ULL * 1024
                                                                                  * 1024));
-    const auto name = std::string(flight ? "volume" : "ground") + (reverse ? "-return" : "-out");
+    const auto name = std::string(flight ? "volume" : "ground") + (reverse ? "-return" : "-out")
+                      + (catalog ? "-catalog" : "");
     const auto scene = output / (name + "-scene.json");
     saveDocument(document, scene);
     document = loadDocument(scene);
@@ -61,8 +70,28 @@ void scenario(const std::filesystem::path& input,
                 && snapshot.reservationRecovery.cbsSettings.maximumExpansions == 4000000
                 && snapshot.reservationRecovery.cbsSettings.maximumBytes == 8ULL * 1024 * 1024,
             "CBS mode and all quotas persist through scene and worker snapshot");
+    require(snapshot.reservationRouteCatalogEnabled == catalog
+                && snapshot.reservationRouteCatalog.maximumRoutes == 4
+                && snapshot.reservationRouteCatalog.exclusionRadius == 1,
+            "catalog mode and generation settings persist");
     Runner runner;
-    require(runner.rebuild(document) && !runner.report().failed(), "CBS Studio group build");
+    const bool built = runner.rebuild(document);
+    if (!built || runner.report().failed())
+        std::cerr << name << " message=" << runner.message << " status="
+                  << static_cast<int>(runner.reservationCatalog.catalog.recovery.status)
+                  << " failed=" << runner.reservationCatalog.catalog.recovery.failedAgent
+                  << " queries=" << runner.reservationCatalog.fineQueries
+                  << " prepared=" << runner.reservationCatalog.preparedRoutes
+                  << " admissions=" << runner.reservationCatalog.catalog.metrics.highLevelAdmissions
+                  << " expansions=" << runner.reservationCatalog.catalog.metrics.expansions
+                  << " bytes=" << runner.reservationCatalog.catalog.metrics.peakAdmittedBytes
+                  << '\n';
+    require(built && !runner.report().failed(), "CBS Studio group build");
+    if (catalog)
+        require(runner.reservationCatalog.fineQueries == 8
+                    && runner.reservationCatalog.preparedRoutes > 2
+                    && runner.reservationCatalog.catalog.selectedRoutes.size() == 2,
+                "Studio selects native profile-aware alternatives");
     require(runner.reservationRecoveryAttempts == 1 && runner.reservationRecoverySuccesses == 1,
             "CBS initializes a complete group even with one priority order");
     std::size_t steps{};
@@ -91,7 +120,8 @@ int main(int argc, char** argv) {
         std::filesystem::create_directories(output);
         for (bool flight : {false, true})
             for (bool reverse : {false, true})
-                scenario(argv[1], output, flight, reverse);
+                for (bool catalog : {false, true})
+                    scenario(argv[1], output, flight, reverse, catalog);
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

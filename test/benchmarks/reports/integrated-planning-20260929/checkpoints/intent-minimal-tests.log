@@ -1,0 +1,32 @@
+Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-minimal
+      Start   3: beyond-the-stars.java-parity-guard
+      Start   5: beyond-the-stars.java-api-parity
+      Start   7: beyond-the-stars.numeric-default-baseline
+      Start   6: beyond-the-stars.configuration-contract
+      Start  43: beyond-the-stars.avoidance-capability
+      Start 181: beyond-the-stars.c-api-signatures
+      Start 170: beyond-the-stars.c-api-avoidance
+      Start 180: beyond-the-stars.c-api-v1-7-layout
+ 1/10 Test #181: beyond-the-stars.c-api-signatures ...........   Passed    0.06 sec
+      Start 182: beyond-the-stars.c-api-exports
+ 2/10 Test  #43: beyond-the-stars.avoidance-capability .......   Passed    0.10 sec
+      Start 179: beyond-the-stars.java-abi-layout
+ 3/10 Test #170: beyond-the-stars.c-api-avoidance ............   Passed    0.07 sec
+ 4/10 Test #179: beyond-the-stars.java-abi-layout ............   Passed    0.04 sec
+ 5/10 Test #180: beyond-the-stars.c-api-v1-7-layout ..........   Passed    0.06 sec
+ 6/10 Test #182: beyond-the-stars.c-api-exports ..............   Passed    0.08 sec
+ 7/10 Test   #6: beyond-the-stars.configuration-contract .....   Passed    0.36 sec
+ 8/10 Test   #7: beyond-the-stars.numeric-default-baseline ...   Passed    0.42 sec
+ 9/10 Test   #5: beyond-the-stars.java-api-parity ............   Passed    0.71 sec
+10/10 Test   #3: beyond-the-stars.java-parity-guard ..........   Passed    9.23 sec
+
+100% tests passed out of 10
+
+Label Time Summary:
+architecture     =   1.59 sec*proc (4 tests)
+bindings         =   9.94 sec*proc (2 tests)
+configuration    =   0.78 sec*proc (2 tests)
+motion           =   0.10 sec*proc (1 test)
+regression       =   9.33 sec*proc (2 tests)
+
+Total Test time (real) =   9.24 sec

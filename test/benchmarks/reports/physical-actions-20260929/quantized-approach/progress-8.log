@@ -1,0 +1,16 @@
+FORECAST agent=0 option=0 status=4 steps=1 remaining=131072 goal 5019.14941 5037.42334 4.07347965
+FORECAST agent=0 option=0 status=4 steps=1 remaining=131072 goal 5016.90088 5043.70947 0.586017191
+FORECAST agent=0 option=0 status=4 steps=1 remaining=131072 goal 5019.14941 5037.42334 4.07347965
+FORECAST agent=0 option=0 status=4 steps=1 remaining=131072 goal 5016.90088 5043.70947 0.586017191
+external fixed reference count=8 status=0
+external catalog count=8 status=0 queries=32 prepared=32 admissions=111 expansions=1376284 conflicts=11479 preparation_bytes=2391384 search_bytes=2256080 predicted_cost=174.188
+phase=0 direction=0 catalog=1 arrivals=8 cost=174.188 separation=0.49917
+external fixed reference count=8 status=0
+external catalog count=8 status=0 queries=32 prepared=29 admissions=99 expansions=1160712 conflicts=10406 preparation_bytes=2050400 search_bytes=2032880 predicted_cost=173.906
+phase=0 direction=1 catalog=1 arrivals=8 cost=173.906 separation=0.468219
+external fixed reference count=8 status=0
+external catalog count=8 status=0 queries=32 prepared=32 admissions=111 expansions=1376284 conflicts=11479 preparation_bytes=2391384 search_bytes=2256080 predicted_cost=174.188
+phase=1 direction=0 catalog=1 arrivals=8 cost=174.188 separation=0.49917
+external fixed reference count=8 status=0
+external catalog count=8 status=0 queries=32 prepared=29 admissions=99 expansions=1160712 conflicts=10406 preparation_bytes=2050400 search_bytes=2032880 predicted_cost=173.906
+phase=1 direction=1 catalog=1 arrivals=8 cost=173.906 separation=0.468219

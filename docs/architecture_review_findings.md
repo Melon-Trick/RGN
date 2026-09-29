@@ -76,6 +76,22 @@ pendant les opérations publiques ordinaires. Les événements de registre passe
   Le checkpoint cohérent `build/plan-team/scheduler-integrated/20260929-103906-6cc3aa3e`
   valide aussi les anciens contrats de mémoire et les consommateurs Engine : 12/12.
   [Preuves](../test/benchmarks/reports/engine-scheduler-reentrance-20260929/README.md).
+- **Copies des callables Engine (corrigé, commit f44c5797)** : un déplacement noexcept
+  de `std::function` peut copier son petit callable sur cette STL. Une copie hôte
+  réentrante bloquait donc encore l'insertion malgré le retrait corrigé ci-dessus.
+  Les callables ont maintenant un propriétaire stable, alloué sur le ledger existant
+  avant verrouillage ; la file ne déplace que ces propriétaires. Trois blocages anciens
+  reproduits ; huit cas de réentrance et les contrats historiques mémoire/régions
+  passent ensemble (10/10). Une allocation admise par callable est ajoutée ; aucun gain
+  de performance globale n'est revendiqué.
+  [Preuves](../test/benchmarks/reports/engine-callable-ownership-20260929/README.md).
+- **Nettoyage Java (corrigé, contractTest validé)** : `NativeResource.close()` exécutait
+  ses hooks extensibles sous le moniteur Java. Un hook attendant son callback worker
+  empêchait ce callback de constater le handle fermé. Publication de fermeture et
+  refus des emprunts actifs restent synchronisés ; destruction et nettoyage s'exécutent
+  désormais hors moniteur. La preuve ne prétend pas rendre les opérations ordinaires
+  concurrentes avec `close()` ; elle couvre le cycle de nettoyage et son idempotence.
+  [Preuves](../test/benchmarks/reports/java-resource-lifecycle-20260929/README.md).
 
 Le contrat partagé appartient à `engine/scheduling/PriorityWorkQueue` : `push` emprunte
 le travail jusqu'à admission, `takeAll` transfère toute la file sans allocation et
@@ -83,6 +99,38 @@ le travail jusqu'à admission, `takeAll` transfère toute la file sans allocatio
 est insuffisant. L'ancien `eraseIf` a été retiré après migration de ses deux usages.
 L'état métier, la publication des résultats et les politiques d'annulation restent
 dans leurs schedulers respectifs ; aucune file universelle avec callbacks cachés.
+
+## Plugins et rétention des résultats
+
+- **Chargement de plugins (corrigé, commit f2211dfc)** :
+  `navigation_plugin_host.cpp` publiait une extension avant d'admettre son suivi,
+  puis copiait les métadonnées sans garde de rollback. Les injections révèlent
+  17 cas orphelins sur la fixture complète et sept sur la fixture legacy.
+  Une pénurie persistante après publication du fournisseur laisse aussi cinq
+  registres occupés dans l'ancien code. Admission préalable, nœud préparé et
+  rollback RAII corrigent ces cas ; l'affectation par déplacement retire désormais
+  l'ancien host. Quatre preuves avant/après, ancien contrat et deux unités tidy
+  passent isolément ; checkpoint commun des quatre régressions et de plugin-host validé. [Preuves](../test/benchmarks/reports/plugin-lifecycle-20260929/README.md).
+  **Limite ARCH-001 ouverte** : le chargement n'isole pas les registres entre eux.
+  Ne pas activer les actions avant succès ni remplacer/détruire le host avec des
+  actions encore actives. Une publication atomique multi-registres serait un autre
+  contrat, pas une propriété acquise par le rollback.
+- **Rétention du fournisseur managé (correctif intégré, 12 contrats communs validés)** :
+  `ManagedNavigationProvider::clearCache` et `evictOldest` détruisaient les snapshots
+  de `Path.topology` sous `NavigationRetentionState::mutex`. Le deleter hôte pouvait
+  appeler `cacheStats()` et se bloquer sur ce même verrou. Onze reproductions anciennes
+  expirent à trois secondes. Le retrait transfère désormais les nœuds sans allocation,
+  publie les compteurs sous verrou, puis libère les propriétaires hors verrou.
+  Les leases sont réellement libérées avant réadmission ; epochs, doublons et limites
+  sont revérifiés après les callbacks. L'éviction est bornée même si un callback
+  repeuple le cache. La destruction refuse toute nouvelle publication dans le cache
+  en cours de retrait. Contrat historique et onze régressions : checkpoint commun
+  `build/plan-team/managed-retirement/20260929-113647-0c937897`, 12/12.
+  [Preuves](../test/benchmarks/reports/managed-cache-retirement-20260929/README.md).
+  Une sonde supplémentaire confirme que la récupération globale peut détruire le
+  fournisseur évincé : le helper ne touche plus `this` après le retrait, et le verrou
+  est prêté par l'état de rétention encore vivant. Détruire le propriétaire d'une
+  requête active ou l'état de rétention appelé reste hors contrat.
 
 ## Lots actifs revus avant intégration
 
@@ -102,6 +150,21 @@ dans leurs schedulers respectifs ; aucune file universelle avec callbacks caché
   dans le package contraintes ; il ne relâche pas l'enveloppe. Garde des entrées et
   borne d'itérations demandées avant intégration. Les transitions d'action ne sont
   pas artificiellement transformées en stratégies.
+- **Intentions physiques d'avoidance** : port optionnel séparé de l'observation
+  physique, cache natif par plan/état/profil/stamp/révision et quotas de prévision
+  distincts de ceux du solveur réactif. Les refus conservés pour cadencer les retries
+  ne servent jamais de certificat de collision. Publication refactorisée après revue :
+  préparation/certification, contrôle d'annulation et terrain frais, puis commit sans
+  allocation ni callback. La régression annule depuis le certificat final et vérifie
+  zéro publication. La parité C/Java et les consommateurs exigent leurs validations distinctes.
+  Un second P1 de publication sur exception a été détecté : le candidat forecast
+  remplaçait le réactif avant fin de certification, alors que le droit de fallback
+  restait actif. Ce droit est invalidé avant remplacement ; six variantes
+  nouveau/retenu × exceptions vérifient absence de publication et état inchangé
+  ([avant/après](../test/benchmarks/reports/intent-publication-exception-20260929/README.md)).
+  Pour le prototype asynchrone non intégré, capacité d'affinité au niveau du
+  contrat terrain, snapshots propriétaires et distinction atomique commencé/terminé
+  sont requis ; l'admission reste sur le propriétaire avec certificat collectif frais.
 - **CPU/GPU** : A1 corrige réellement contrat, responsabilité et consommation.
   Les implémentations restent natives. Détection de capacité utilise la même
   registration que construction, sans fallback CPU implicite.
@@ -146,7 +209,7 @@ et logs : `build/plan-team/architecture-review/complexity/`.
 
 | Fonction | Score cognitif | Conséquence de revue |
 | --- | ---: | --- |
-| `Runner::stepFrame` | 195 | Séparer préparation, certification et publication de frame par contrats |
+| `Runner::stepFrame` | 196→27 | Phases privées extraites ; préparation reste à 100, certification 30, publication 41 ; [preuve](../test/benchmarks/reports/runner-phases-20260929/README.md) |
 | `NavigationService::updateImpl` | 113 | Distinguer les transitions d'exécution et les prévisions, état partagé explicite |
 | CBS `preview` avant extraction des domaines | 105 | Extraction des domaines relue ; mesure finale à actualiser |
 | `Runner::reset` / `rebuildPrepared` | 51 / 32 | Extraire composition et admission des ressources |
