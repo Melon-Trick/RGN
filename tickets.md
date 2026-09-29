@@ -1,5 +1,11 @@
 # État des tickets
 
+Framework de transport FFI extrait : erreurs par thread, frontière d'exceptions
+et accès aux structures séparés des handles métier. Test lié sans Engine,
+garde de dépendances, 25 contrats C/Java puis checkpoint 4/4 et minimal 7/7.
+Le découpage des handles du header central reste la prochaine tranche.
+[Preuves](test/benchmarks/reports/ffi-transport-20260929/README.md).
+
 Organisation FFI du 29 septembre : 68 sources et 33 headers privés migrés vers
 leurs souspackages ; frameworks de transport identifiés, garde contre les fichiers
 à plat et [carte des frameworks du projet](docs/frameworks.md). Les contrats ABI

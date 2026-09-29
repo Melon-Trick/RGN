@@ -1497,6 +1497,13 @@ Projection du tracker bornée avant conversion, quota de un sans division par z�
 
 ## ARCH-001 — Consommateurs de la coordination
 
+Le framework FFI de transport est extrait et validé sans dépendance de ses
+headers vers Engine ou les handles métier : erreurs/exceptions, contrôle de
+préfixe, copie et ownership. Le traducteur d'exceptions backend est isolé dans
+l'implémentation. Le header central n'est pas encore supprimé ; répartir ensuite
+ses handles et convertisseurs selon leurs familles propriétaires.
+[Preuves](test/benchmarks/reports/ffi-transport-20260929/README.md).
+
 Organisation du 29 septembre : les 101 fichiers FFI sont classés par responsabilité,
 avec mécanismes partagés sous `ffi/framework` et garde CMake anti-retour à plat.
 Le [guide des frameworks](docs/frameworks.md) référence aussi les services natifs,

@@ -25,6 +25,11 @@ avec cette famille ; réserver `framework` aux mécanismes communs du transport.
 La logique de navigation appartient aux contrats natifs, jamais au binding.
 CMake refuse les nouveaux `.cpp` ou `.h` directement à la racine de `ffi`.
 
+`framework/transport` possède le contrat d'erreur par thread et l'admission des
+préfixes de structures. Les helpers d'ownership et de copie l'utilisent sans
+inclure les handles métier. Le test `ffi-transport` vérifie cette fondation sans
+lier Engine ou la bibliothèque native agrégée ; CMake garde cette frontière.
+
 Cette migration classe les responsabilités physiques sans prétendre supprimer
 tous les couplages : `abi/native_api_internal.h` regroupe encore plusieurs
 définitions de handles et des helpers. Leur découpage reste suivi sous ARCH-001.

@@ -8,6 +8,7 @@ file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_PUBLIC_HEADERS CONFIGURE_DEPENDS
 file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/internal/*.h")
 set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/framework/transport/error_boundary.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/coordination/native_api_coordination.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/coordination/native_api_cbs.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/planning/native_api_compute.cpp"

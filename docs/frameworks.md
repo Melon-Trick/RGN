@@ -36,6 +36,12 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 
 ## Rangement et travail restant
 
+Le framework FFI de transport expose `error_boundary.h` et `structure_access.h`.
+Les helpers d'ownership et de copie ne dépendent plus de handles métier. Son test
+`ffi-transport` lie l'implémentation d'erreur sans Engine ni bibliothèque native
+agrégée ; CMake refuse les dépendances métier dans ses headers. La traduction des
+exceptions propres aux backends reste dans l'adaptateur `.cpp`, hors des templates.
+
 Un helper de géométrie reste avec la géométrie ; un helper FFI reste avec le
 transport. Les services partagés exposent un contrat et possèdent une responsabilité
 nommée. Aucun répertoire `helpers` ou `framework` universel ne remplace ces propriétaires.

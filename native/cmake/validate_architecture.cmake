@@ -128,6 +128,11 @@ function(bts_assert_declared_module_dependencies)
                     spelling "${include_directive}")
                 bts_native_include_namespace(namespace access "${CMAKE_CURRENT_SOURCE_DIR}"
                     "${source}" "${spelling}" ${include_roots})
+                if(normalized_source MATCHES "/internal/beyond_the_stars/ffi/framework/(ownership|transport)/"
+                        AND NOT namespace STREQUAL ""
+                        AND NOT namespace MATCHES "^ffi/framework/(ownership|transport)(/|$)")
+                    message(FATAL_ERROR "FFI transport framework depends on feature details: ${source} includes ${spelling}")
+                endif()
                 if((boundary STREQUAL "ground" OR boundary STREQUAL "providers")
                         AND namespace MATCHES "^planning/multi_domain(/|$)")
                     message(FATAL_ERROR "Navigation data backends must not mutate or search the multi-domain graph: ${source}")

@@ -1,6 +1,9 @@
 #include <beyond_the_stars/engine/plugins/plugin_path_query.h>
 #include <beyond_the_stars/engine/plugins/plugin_query_configuration.h>
 #include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/abi/structure_sizes.h>
+#include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
+#include <beyond_the_stars/ffi/framework/transport/structure_access.h>
 #include <beyond_the_stars/ffi/world/native_volume_settings.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -9,43 +12,11 @@
 #include <beyond_the_stars/world/volume/volume_build_settings.h>
 
 #include <algorithm>
-#include <array>
 #include <cstring>
 #include <limits>
 #include <vector>
 
 namespace beyond_the_stars::ffi_detail {
-namespace {
-
-struct LastError {
-    BtsNavigationStatus status{BTS_NAVIGATION_SUCCESS};
-    std::array<char, 256> message{};
-};
-
-thread_local LastError lastError;
-
-} // namespace
-
-BtsNavigationStatus fail(BtsNavigationStatus status, std::string_view message) noexcept {
-    lastError.status = status;
-    lastError.message.fill('\0');
-    const std::size_t count = std::min(message.size(), lastError.message.size() - 1);
-    std::memcpy(lastError.message.data(), message.data(), count);
-    return status;
-}
-
-BtsNavigationStatus protectFailure(BtsNavigationStatus status, std::string_view message) noexcept {
-    return fail(status, message);
-}
-
-BtsNavigationStatus copyLastError(BtsErrorInfo* error) noexcept {
-    if (!validStructure(error, errorInfoSize))
-        return BTS_NAVIGATION_INVALID_ARGUMENT;
-    error->status = lastError.status;
-    std::memcpy(error->message, lastError.message.data(), lastError.message.size());
-    return BTS_NAVIGATION_SUCCESS;
-}
-
 Vec3 convert(BtsVec3 value) noexcept {
     return {value.x, value.y, value.z};
 }
