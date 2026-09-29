@@ -72,9 +72,15 @@ bool allocationFreeSelectiveCancellation() {
         queue.push({sequence == 5 ? 4 : 1, sequence, [capture, &executed] {
                         executed += 1 + capture[0];
                     }});
+    std::vector<Work> retired;
+    const auto selected = [](const Work& work) noexcept { return work.sequence % 2 == 0; };
+    if (!require(!queue.extractIf(selected, retired) && queue.size() == 7,
+                 "insufficient retirement capacity preserves every queued owner"))
+        return false;
+    retired.reserve(7);
     allocation_failure::arm(0);
-    const auto removed =
-        queue.eraseIf([](const Work& work) noexcept { return work.sequence % 2 == 0; });
+    const bool extracted = queue.extractIf(selected, retired);
+    const auto removed = retired.size();
     bool ordered = true;
     for (const auto sequence : {5U, 1U, 3U}) {
         if (queue.empty()) {
@@ -86,7 +92,8 @@ bool allocationFreeSelectiveCancellation() {
         work.task();
     }
     const bool allocated = allocation_failure::disarm();
-    return require(!allocated && removed == 4 && ordered && executed == 3 && queue.empty(),
+    return require(!allocated && extracted && removed == 4 && ordered && executed == 3
+                       && queue.empty(),
                    "selective cancellation must keep survivor priority/FIFO without allocations");
 }
 

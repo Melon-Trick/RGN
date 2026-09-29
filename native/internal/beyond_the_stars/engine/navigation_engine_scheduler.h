@@ -74,6 +74,9 @@ public:
     /// Schedules Engine maintenance on the same priority queue as path requests.
     [[nodiscard]] bool submitDetached(int priority, std::function<void()> task);
     /// Cancels agent planning while preserving world maintenance and its priority/sequence.
+    /// Removed captures are released outside the mutex after cancellation is published.
+    /// Retiring is allocation-free; insertion admits its storage on the shared ledger.
+    /// Reentrant submission/cancellation is allowed, but not destruction of this scheduler.
     void cancelRequests() noexcept;
     /// Shutdown policy: also discards pending maintenance. Running maintenance is joined.
     void cancelAll() noexcept;
@@ -97,6 +100,7 @@ private:
     mutable std::mutex mutex_;
     std::condition_variable_any condition_;
     runtime_detail::PriorityWorkQueue<Job, foundation_detail::SharedBudgetAllocator<Job>> jobs_;
+    std::vector<Job, foundation_detail::SharedBudgetAllocator<Job>> retirement_;
     using ActiveRequest = std::pair<const std::uint64_t, std::weak_ptr<AsyncRequestState>>;
     std::unordered_map<std::uint64_t,
                        std::weak_ptr<AsyncRequestState>,

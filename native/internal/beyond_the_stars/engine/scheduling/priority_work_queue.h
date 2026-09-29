@@ -75,15 +75,35 @@ public:
         return work;
     }
 
-    /// Cancel a subset in O(n), without allocating or copying task payloads. Rebuild the heap
-    /// once, retaining each survivor's original priority/sequence rather than resubmitting it.
+    /// Transfer selected owners into empty, preadmitted caller storage. Insufficient
+    /// capacity leaves both containers unchanged. Predicate must be pure and nonthrowing.
+    /// Destruction of transferred payloads belongs to the caller, outside its locks.
     template <typename Predicate>
         requires std::is_nothrow_invocable_r_v<bool, Predicate&, const Work&>
-    std::size_t eraseIf(Predicate predicate) noexcept {
-        const auto removed = std::erase_if(pending_, std::ref(predicate));
-        if (removed != 0)
-            std::make_heap(pending_.begin(), pending_.end(), StablePriorityOrder<Work>{});
-        return removed;
+    bool extractIf(Predicate predicate, std::vector<Work, Allocator>& retired) noexcept {
+        if (!retired.empty())
+            return false;
+        const auto count = static_cast<std::size_t>(
+            std::count_if(pending_.begin(), pending_.end(), std::ref(predicate)));
+        if (count > retired.capacity())
+            return false;
+        if (count == 0)
+            return true;
+        std::size_t kept{};
+        for (auto& work : pending_) {
+            if (predicate(work))
+                retired.push_back(std::move(work));
+            else {
+                if (&pending_[kept] != &work)
+                    pending_[kept] = std::move(work);
+                ++kept;
+            }
+        }
+        pending_.erase(pending_.begin()
+                           + static_cast<typename decltype(pending_)::difference_type>(kept),
+                       pending_.end());
+        std::make_heap(pending_.begin(), pending_.end(), StablePriorityOrder<Work>{});
+        return true;
     }
 
 private:

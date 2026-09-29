@@ -1,6 +1,7 @@
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_scheduler.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
@@ -18,6 +19,7 @@
 #include <stop_token>
 #include <thread>
 #include <utility>
+#include <vector>
 
 namespace beyond_the_stars::engine_detail {
 namespace {
@@ -119,7 +121,8 @@ NavigationEngineScheduler::NavigationEngineScheduler(std::size_t workerCount,
                                                      std::size_t maximumQueuedJobs,
                                                      const RetainedMemoryBudget* budget)
     : maximumQueuedJobs_(maximumQueuedJobs), requestAllocator_(budget), jobs_(requestAllocator_),
-      activeRequests_(requestAllocator_), workers_(requestAllocator_) {
+      retirement_(requestAllocator_), activeRequests_(requestAllocator_),
+      workers_(requestAllocator_) {
     workers_.reserve(workerCount);
     for (std::size_t index = 0; index < workerCount; ++index) {
         static_cast<void>(index);
@@ -138,17 +141,21 @@ std::shared_ptr<AsyncRequestState> NavigationEngineScheduler::submit(
     int priority, std::function<void(const std::shared_ptr<AsyncRequestState>&)> task) {
     if (!task)
         return {};
+    Job prepared{priority, 0, {}, std::move(task), {}};
     std::scoped_lock lock(mutex_);
     if (jobs_.atCapacity(maximumQueuedJobs_) || nextId_ == std::numeric_limits<std::uint64_t>::max()
         || nextSequence_ == std::numeric_limits<std::uint64_t>::max())
         return {};
+    foundation_detail::reserveGeometrically(retirement_, jobs_.size() + 1);
     auto request =
         std::allocate_shared<AsyncRequestState>(requestAllocator_, nextId_, requestAllocator_);
     // Metadata and heap insertion are one publication under the queue lock. On allocation
     // refusal no worker may execute a task whose submitter did not receive its request.
     activeRequests_.emplace(request->id(), request);
     try {
-        jobs_.push({priority, nextSequence_, request, std::move(task), {}});
+        prepared.sequence = nextSequence_;
+        prepared.request = request;
+        jobs_.push(std::move(prepared));
     } catch (...) {
         activeRequests_.erase(request->id());
         throw;
@@ -163,11 +170,14 @@ std::shared_ptr<AsyncRequestState> NavigationEngineScheduler::submit(
 bool NavigationEngineScheduler::submitDetached(int priority, std::function<void()> task) {
     if (!task)
         return false;
+    Job prepared{priority, 0, {}, {}, std::move(task)};
     std::scoped_lock lock(mutex_);
     if (jobs_.atCapacity(maximumQueuedJobs_)
         || nextSequence_ == std::numeric_limits<std::uint64_t>::max())
         return false;
-    jobs_.push({priority, nextSequence_, {}, {}, std::move(task)});
+    foundation_detail::reserveGeometrically(retirement_, jobs_.size() + 1);
+    prepared.sequence = nextSequence_;
+    jobs_.push(std::move(prepared));
     ++nextSequence_;
     submitted_.fetch_add(1, std::memory_order_relaxed);
     condition_.notify_one();
@@ -183,17 +193,33 @@ void NavigationEngineScheduler::cancelAll() noexcept {
 }
 
 void NavigationEngineScheduler::cancelWork(bool discardMaintenance) noexcept {
-    std::scoped_lock lock(mutex_);
-    for (const auto& [id, weakRequest] : activeRequests_) {
-        static_cast<void>(id);
-        if (const auto request = weakRequest.lock(); request && !request->ready())
-            static_cast<void>(request->cancel());
+    std::vector<Job, foundation_detail::SharedBudgetAllocator<Job>> retired(requestAllocator_);
+    {
+        std::scoped_lock lock(mutex_);
+        for (const auto& [id, weakRequest] : activeRequests_) {
+            static_cast<void>(id);
+            if (const auto request = weakRequest.lock(); request && !request->ready())
+                static_cast<void>(request->cancel());
+        }
+        if (discardMaintenance)
+            retired = jobs_.takeAll();
+        else {
+            retired.swap(retirement_);
+            if (!jobs_.extractIf([](const Job& job) noexcept { return bool(job.request); },
+                                 retired))
+                std::terminate(); // Insertion must admit retirement before publishing any job.
+        }
+        cancelled_.fetch_add(static_cast<std::uint64_t>(retired.size()), std::memory_order_relaxed);
+        activeRequests_.clear();
     }
-    const auto removed = jobs_.eraseIf([discardMaintenance](const Job& job) noexcept {
-        return discardMaintenance || static_cast<bool>(job.request);
-    });
-    cancelled_.fetch_add(static_cast<std::uint64_t>(removed), std::memory_order_relaxed);
-    activeRequests_.clear();
+    retired.clear();
+    // Reentrant insertion may have admitted new retirement storage. Keep the larger
+    // empty buffer; no live work is exchanged or destroyed under the lock.
+    {
+        std::scoped_lock lock(mutex_);
+        if (retired.capacity() > retirement_.capacity())
+            retired.swap(retirement_);
+    }
 }
 
 EngineSchedulerStats NavigationEngineScheduler::stats() const noexcept {

@@ -207,6 +207,15 @@ target_include_directories(beyond-the-stars.navigation-service PRIVATE "${PROJEC
 beyond_the_stars_kernel_test(beyond-the-stars.action-lifecycle action_lifecycle_tests.cpp
     bts_foundation bts_world bts_planning bts_motion)
 set_tests_properties(beyond-the-stars.action-lifecycle PROPERTIES TIMEOUT 15)
+beyond_the_stars_native_test(beyond-the-stars.engine-scheduler-reentrance engine_scheduler_reentrance_tests.cpp all)
+target_sources(beyond-the-stars.engine-scheduler-reentrance PRIVATE src/allocation_failure.cpp)
+target_include_directories(beyond-the-stars.engine-scheduler-reentrance PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+set_tests_properties(beyond-the-stars.engine-scheduler-reentrance PROPERTIES TIMEOUT 15 LABELS "architecture;runtime;regression")
+foreach(case IN ITEMS requests allocation-free admission detached-admission)
+    add_test(NAME beyond-the-stars.engine-scheduler-reentrance.${case}
+        COMMAND beyond-the-stars.engine-scheduler-reentrance ${case})
+    set_tests_properties(beyond-the-stars.engine-scheduler-reentrance.${case} PROPERTIES TIMEOUT 15 LABELS "architecture;runtime;regression")
+endforeach()
 beyond_the_stars_native_test(beyond-the-stars.query-scheduler-reentrance query_scheduler_reentrance_tests.cpp shutdown)
 target_sources(beyond-the-stars.query-scheduler-reentrance PRIVATE src/allocation_failure.cpp)
 set_tests_properties(beyond-the-stars.query-scheduler-reentrance PROPERTIES TIMEOUT 15 LABELS "architecture;runtime;regression")
