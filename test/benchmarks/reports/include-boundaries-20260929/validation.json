@@ -1,0 +1,12 @@
+{
+  "platform": "Windows ARM64",
+  "tests": 6,
+  "configuration_fixtures": 10,
+  "tests_passed": true,
+  "configurations": [
+    "native-dev Vulkan enabled",
+    "native-minimal Vulkan disabled"
+  ],
+  "configurations_passed": true,
+  "scope": "Explicit native C/C++ include ownership. Macro-expanded includes and arbitrary compiler expressions remain outside this textual CMake guard."
+}

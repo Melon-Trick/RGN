@@ -1,5 +1,6 @@
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/package_ownership.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/include_resolution.cmake")
 
 function(bts_assert_declared_module_dependencies)
     get_property(boundaries GLOBAL PROPERTY BTS_NATIVE_BOUNDARIES)
@@ -82,6 +83,7 @@ function(bts_assert_declared_module_dependencies)
         get_target_property(optional_dependencies ${target}
             BTS_NATIVE_MODULE_OPTIONAL_DEPENDS)
         get_target_property(additional_roots ${target} BTS_NATIVE_MODULE_ROOTS)
+        get_target_property(include_roots ${target} INCLUDE_DIRECTORIES)
         set(allowed_dependencies
             ${boundary} ${dependencies} ${optional_dependencies})
 
@@ -116,12 +118,13 @@ function(bts_assert_declared_module_dependencies)
             endif()
             file(READ "${source}" contents)
             string(REGEX MATCHALL
-                "#[ \\t]*include[ \\t]*[<\"]beyond_the_stars/[^>\"]+[>\"]"
+                "#[ \\t]*include[ \\t]*[<\"][^>\"]+[>\"]"
                 includes "${contents}")
             foreach(include_directive IN LISTS includes)
-                string(REGEX REPLACE ".*[<\"]beyond_the_stars/([^>\"]+)[>\"].*" "\\1"
-                    dependency_path "${include_directive}")
-                get_filename_component(namespace "${dependency_path}" DIRECTORY)
+                string(REGEX REPLACE ".*[<\"]([^>\"]+)[>\"].*" "\\1"
+                    spelling "${include_directive}")
+                bts_native_include_namespace(namespace access "${CMAKE_CURRENT_SOURCE_DIR}"
+                    "${source}" "${spelling}" ${include_roots})
                 if((boundary STREQUAL "ground" OR boundary STREQUAL "providers")
                         AND namespace MATCHES "^planning/multi_domain(/|$)")
                     message(FATAL_ERROR "Navigation data backends must not mutate or search the multi-domain graph: ${source}")
@@ -274,14 +277,14 @@ foreach(header IN LISTS bts_public_navigation_headers)
         message(FATAL_ERROR "Public API leaks an internal header in ${header}")
     endif()
     string(REGEX MATCHALL
-        "#[ \t]*include[ \t]*[<\"]beyond_the_stars/[^>\"]+[>\"]"
+        "#[ \t]*include[ \t]*[<\"][^>\"]+[>\"]"
         bts_native_includes "${contents}")
     foreach(include_directive IN LISTS bts_native_includes)
         string(REGEX REPLACE ".*[<\"]([^>\"]+)[>\"].*" "\\1"
             dependency_path "${include_directive}")
-        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/internal/${dependency_path}"
-                AND NOT EXISTS
-                    "${CMAKE_CURRENT_SOURCE_DIR}/include/${dependency_path}")
+        bts_native_include_namespace(namespace access "${CMAKE_CURRENT_SOURCE_DIR}"
+            "${header}" "${dependency_path}")
+        if(access STREQUAL "internal" OR access STREQUAL "src")
             message(FATAL_ERROR
                 "Public API ${header} includes private header ${dependency_path}")
         endif()
