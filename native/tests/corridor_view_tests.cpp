@@ -1,4 +1,4 @@
-#include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/abi/native_api_internal.h>
 #include <beyond_the_stars/motion/trajectory/ground_trajectory_constraint.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>

@@ -10,6 +10,14 @@ the current compilation dependency graph; they enforce those ownership boundarie
 
 ### Physical migration status
 
+The C transport now has feature subpackages under `native/src/ffi` and matching
+private headers under `native/internal/beyond_the_stars/ffi`. Its shared ownership,
+bounded-copy and execution-control helpers live under `ffi/framework`. See the
+[FFI guide](../native/src/ffi/readme.md) and [framework map](frameworks.md).
+The exported C header, symbols and module ownership are unchanged. Configuration
+rejects flat FFI implementation/header files; the central private ABI handle header
+still needs a separate responsibility split.
+
 Geometry ingestion and spatial primitives now live in `world/geometry` and `world/spatial`, across
 public headers, private headers and implementation files. These packages remain compiled by
 `bts_world`; their algorithm and C ABI contracts are unchanged. C++ consumers must use the new

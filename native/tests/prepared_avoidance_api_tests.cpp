@@ -1,6 +1,6 @@
-#include <beyond_the_stars/ffi/native_api_avoidance_access.h> // IWYU pragma: keep (opaque handle definition)
-#include <beyond_the_stars/ffi/native_api_execution_control.h> // IWYU pragma: keep (opaque handle definitions)
-#include <beyond_the_stars/ffi/native_api_internal.h> // IWYU pragma: keep (opaque controller definition)
+#include <beyond_the_stars/ffi/motion/avoidance/native_api_avoidance_access.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/framework/execution/native_api_execution_control.h> // IWYU pragma: keep (opaque handle definitions)
+#include <beyond_the_stars/ffi/abi/native_api_internal.h> // IWYU pragma: keep (opaque controller definition)
 #include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
 #include <beyond_the_stars/motion/avoidance/context_steering.h>
 #include <beyond_the_stars/motion/avoidance/local_avoidance.h>

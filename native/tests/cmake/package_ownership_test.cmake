@@ -36,7 +36,8 @@ foreach(case IN ITEMS allowed unknown unknown_package wrong_owner reverse quoted
         retired_multi_domain retired_provider_contract retired_transition_generator retired_ground_stream
         ground_contract ground_planner providers_contract providers_planner retired_kinematic_generator
         retired_world_clearance retired_world_hierarchy retired_world_occupancy retired_world_persistence
-        retired_world_query retired_world_raycasting retired_world_streaming retired_world_topology retired_world_volume)
+        retired_world_query retired_world_raycasting retired_world_streaming retired_world_topology retired_world_volume
+        flat_ffi_source flat_ffi_header ffi_nested_allowed)
     set(root "${TEST_ROOT}/${case}")
     file(MAKE_DIRECTORY "${root}/src/world/geometry"
         "${root}/include/beyond_the_stars/world/geometry"
@@ -50,7 +51,24 @@ foreach(case IN ITEMS allowed unknown unknown_package wrong_owner reverse quoted
     set(compiling_owner world)
     set(expected "")
     set(nested_setup "")
-    if(case MATCHES "^(ground|providers)_(contract|planner)$")
+    if(case MATCHES "^(flat_ffi_source|flat_ffi_header|ffi_nested_allowed)$")
+        set(nested_setup [=[
+set_property(GLOBAL PROPERTY BTS_NATIVE_NAMESPACE_ffi engine)
+set_property(TARGET engine PROPERTY BTS_NATIVE_MODULE_OWNS engine/session ffi)
+]=])
+        if(case STREQUAL "flat_ffi_source")
+            set(ffi_file "${root}/src/ffi/value.cpp")
+            set(expected "Flat FFI package")
+        elseif(case STREQUAL "flat_ffi_header")
+            set(ffi_file "${root}/internal/beyond_the_stars/ffi/value.h")
+            set(expected "Flat FFI package")
+        else()
+            set(ffi_file "${root}/internal/beyond_the_stars/ffi/framework/ownership/value.h")
+        endif()
+        get_filename_component(ffi_directory "${ffi_file}" DIRECTORY)
+        file(MAKE_DIRECTORY "${ffi_directory}")
+        file(WRITE "${ffi_file}" "// FFI ownership fixture.\n")
+    elseif(case MATCHES "^(ground|providers)_(contract|planner)$")
         set(compiling_owner "${CMAKE_MATCH_1}")
         set(nested_setup [=[
 add_library(ground INTERFACE)

@@ -1,4 +1,4 @@
-#include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/abi/native_api_internal.h>
 
 #include <exception>
 #include <iostream>

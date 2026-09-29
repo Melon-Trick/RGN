@@ -20,6 +20,9 @@ strategy, verified capability inventory and debt-exit criteria live in [`strat.m
 
 Current issue status lives in [tickets.md](tickets.md). Follow [convention.md](convention.md)
 for ticket types, lifecycle, evidence and issue-prefixed commit titles.
+Find shared services, framework contracts and owned helpers in the
+[framework map](docs/frameworks.md), and C transport packages in the
+[FFI guide](native/src/ffi/readme.md).
 
 The C++ and Java Engine APIs accept fluent configuration callbacks for agents, world geometry
 and physical link envelopes, with no terminal builder call. See

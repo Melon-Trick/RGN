@@ -1,5 +1,5 @@
 #include <beyond_the_stars/engine/plugins/plugin_geometry_conversion.h>
-#include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/abi/native_api_internal.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/dynamic/navigation_dynamic_replanner.h>
 #include <beyond_the_stars/planning/dynamic/replan_setup.h>

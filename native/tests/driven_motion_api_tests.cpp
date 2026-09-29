@@ -1,7 +1,7 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/plugins/plugin_motion_model.h>
-#include <beyond_the_stars/ffi/native_api_internal.h>
-#include <beyond_the_stars/ffi/native_motion_model_handle.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/ffi/abi/native_api_internal.h>
+#include <beyond_the_stars/ffi/motion/native_motion_model_handle.h> // IWYU pragma: keep (opaque handle definition)
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>

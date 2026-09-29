@@ -1,5 +1,5 @@
 #include <beyond_the_stars/engine/events/navigation_event_stream.h>
-#include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/abi/native_api_internal.h>
 #include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 

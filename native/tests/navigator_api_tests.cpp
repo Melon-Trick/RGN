@@ -1,6 +1,6 @@
 #include <beyond_the_stars/engine/agents/navigation_navigator.h>
 #include <beyond_the_stars/engine/configuration/navigation_move_setup.h>
-#include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/abi/native_api_internal.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 

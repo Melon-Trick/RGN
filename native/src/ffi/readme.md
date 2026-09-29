@@ -1,0 +1,32 @@
+# Transport C : retrouver une responsabilité
+
+Les sources de ce dossier adaptent les contrats natifs à l'ABI C. Les headers
+privés suivent les mêmes souspackages dans
+[`native/internal/beyond_the_stars/ffi`](../../internal/beyond_the_stars/ffi).
+Le contrat public reste [`native_api.h`](../../include/beyond_the_stars/native_api.h).
+
+| Souspackage | Responsabilité |
+| --- | --- |
+| `abi` | Entrées communes, dispatch versionné, définitions internes des handles |
+| `framework/ownership` | Emprunt et rétention des handles/callbacks ; headers privés |
+| `framework/transport` | Copie bornée des tableaux C ; headers privés |
+| `framework/execution` | Adaptation des contrôles d'exécution et budgets |
+| `engine` | Engine, événements, observation et registres |
+| `agents` | Navigator, suivi, replanification et mouvement piloté |
+| `queries` | Fournisseurs, requêtes, résultats et politiques |
+| `world` | Géométrie, inspection, raycast et requêtes spatiales |
+| `world/ground`, `world/streaming`, `world/persistence`, `world/topology` | Adaptateurs de terrain, résidence, archives et topologie |
+| `motion`, `motion/actions`, `motion/avoidance` | Plans, modèles, actions et avoidance |
+| `coordination`, `coordination/formations` | Trafic, réservations, CBS/MAPF et formations |
+| `planning` | Services incrémentaux et backend de calcul |
+
+Ajouter un adaptateur dans la famille propriétaire. Garder les helpers métier
+avec cette famille ; réserver `framework` aux mécanismes communs du transport.
+La logique de navigation appartient aux contrats natifs, jamais au binding.
+CMake refuse les nouveaux `.cpp` ou `.h` directement à la racine de `ffi`.
+
+Cette migration classe les responsabilités physiques sans prétendre supprimer
+tous les couplages : `abi/native_api_internal.h` regroupe encore plusieurs
+définitions de handles et des helpers. Leur découpage reste suivi sous ARCH-001.
+Le framework FFI n'est pas une fondation utilisable par le moteur : les couches
+natives ne doivent pas dépendre de leur adaptateur C.

@@ -1497,6 +1497,17 @@ Projection du tracker bornée avant conversion, quota de un sans division par z�
 
 ## ARCH-001 — Consommateurs de la coordination
 
+Organisation du 29 septembre : les 101 fichiers FFI sont classés par responsabilité,
+avec mécanismes partagés sous `ffi/framework` et garde CMake anti-retour à plat.
+Le [guide des frameworks](docs/frameworks.md) référence aussi les services natifs,
+Java et Studio. Les corps de code déplacés sont identiques après adaptation des
+includes ; ce rangement ne prouve pas un découplage des dépendances.
+Restent le header central `ffi/abi/native_api_internal.h`, 70 fichiers à plat
+dans Java `internal`, 67 à la racine des sources Studio et les primitives
+techniques natives encore dispersées. Aucun pourcentage global de conformité
+n'est établi : il manque un inventaire exhaustif des contrats et de leurs preuves.
+[Validation de la migration](test/benchmarks/reports/ffi-packages-20260929/README.md).
+
 Extension du périmètre au 29 septembre : le [mandat permanent](CODE_REVIEW.md)
 impose une revue et des corrections architecturales de tous les modules, en
 commençant par les lots actifs. Chaque implémentation de comportement satisfait

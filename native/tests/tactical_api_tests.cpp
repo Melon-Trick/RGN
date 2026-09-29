@@ -1,5 +1,5 @@
 #include <beyond_the_stars/engine/plugins/plugin_geometry_conversion.h>
-#include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/abi/native_api_internal.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/tactical/navigation_tactical_reasoning.h>
 #include <beyond_the_stars/planning/tactical/tactical_setup.h>

@@ -36,6 +36,10 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
   implementations, shared foundations and repository coding style. Architecture work
   accompanies delivery; it must not become an unbounded prerequisite that postpones
   integration into C++, C, Java and Studio.
+- Use [docs/frameworks.md](docs/frameworks.md) to find shared services and their
+  owning helpers. Keep that map current when moving a framework. C transport code
+  belongs to the feature subpackages documented in [native/src/ffi/readme.md](native/src/ffi/readme.md);
+  shared transport mechanisms belong to `ffi/framework`, never native algorithms.
 - When the user authorizes a multi-agent team, follow [docs/team_workflow.md](docs/team_workflow.md).
   Assign file ownership and centralize shared ABI changes, build scheduling and Git integration.
 - Keep native C++ generic across host worlds. Maintain the host-neutral Java bindings,

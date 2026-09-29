@@ -1,5 +1,5 @@
 #include <beyond_the_stars/engine/plugins/plugin_geometry_conversion.h>
-#include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/ffi/abi/native_api_internal.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 #include <beyond_the_stars/world/query/navigation_spatial_query.h>
 #include <beyond_the_stars/world/query/spatial_query_setup.h>

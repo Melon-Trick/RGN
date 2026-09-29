@@ -9,6 +9,13 @@ et implémentations. La [matrice de revue](docs/architecture_review_findings.md)
 distingue désormais faits observés, corrections et couverture restant à établir.
 Ces règles ne remplacent pas les critères fonctionnels des quatre lots PLAN-001.
 
+Les frameworks et helpers ont un [index commun](docs/frameworks.md). Le transport
+C suit des souspackages métier ; seuls ses mécanismes partagés de cycle de vie,
+copie bornée et exécution appartiennent à `ffi/framework`. Cette couche adapte
+le moteur et ne peut pas servir de fondation aux algorithmes natifs. Le futur
+kernel technique doit être extrait depuis ses responsabilités réelles avec
+compatibilité des headers publics ; aucun package universel `helpers`.
+
 
 ## Règle permanente d'architecture — 29 septembre 2026
 
