@@ -1,0 +1,236 @@
+# Mandat permanent de revue et de refactorisation
+
+Décision utilisateur du **29 septembre 2026**, suivie sous **ARCH-001**.
+Ce document fixe les exigences du développement courant et de la remise en ordre
+du projet. Il ne certifie pas que le code existant les respecte déjà.
+Lire aussi [AGENTS.md](AGENTS.md), [convention.md](convention.md),
+[tickets.md](tickets.md) et [remaining.md](remaining.md).
+
+## 1. Contrats obligatoires pour toutes les fonctionnalités
+
+Toute implémentation de comportement dépend d'une **abstraction explicite**.
+Les consommateurs utilisent ce contrat ; la composition choisit l'implémentation.
+Cette règle s'applique aux fonctionnalités actuelles et futures : recherche,
+edge cutting, lissage, steering, avoidance, modèles/actions, réservations,
+incrémental, formations, CBS, calcul CPU/GPU, stockage, import et rendu.
+Une famille peut accueillir autant d'implémentations que nécessaire sans grossir
+un orchestrateur central ni recopier validation et orchestration.
+
+Pour chaque famille, identifier séparément :
+
+- **Contrat** : entrées, résultats, unités, invariants, capacités, erreurs,
+  ownership, réentrance, annulation et budgets.
+- **Implémentations** : un algorithme ou adaptateur par responsabilité, dans le
+  souspackage propriétaire. Une composition d'algorithmes est elle-même nommée
+  et satisfait un contrat ; elle n'est pas cachée derrière un mode ambigu.
+- **Orchestration** : ordre d'exécution, validation commune, choix de stratégie,
+  certification du résultat et publication atomique.
+- **Composition** : dépendances injectées et enregistrement explicite ; aucun
+  consommateur ne recherche ses dépendances dans un singleton global.
+- **Contrats de test** : même suite comportementale pour les implémentations
+  substituables, complétée par les propriétés propres à chaque algorithme.
+
+Une interface C++ peut être un protocole abstrait, un concept, une politique à
+signature contrôlée ou une table de fonctions typée. Le choix statique/dynamique
+doit être motivé par le besoin d'extension, la durée de vie et les mesures.
+Un enum, un header commun ou plusieurs fonctions homonymes ne constituent pas à
+eux seuls une abstraction. Les types valeurs et helpers purs portent des
+contrats de données/calcul ; ils n'exigent pas une hiérarchie virtuelle.
+Ces formes réalisent l'exigence **interface-based**, elles ne la rendent pas
+facultative. Les extensions runtime ont un port avec cycle de vie explicite.
+
+Préférer les petits contrats cohérents aux interfaces énormes avec opérations
+vides. Une implémentation refuse explicitement une capacité non prise en charge.
+Ne pas imposer la sémantique Ground à Volume ou Surface sous prétexte d'unifier.
+
+## 2. Responsabilités, patterns et complexité
+
+Un module, une classe et une fonction ont chacun une responsabilité identifiable
+et une raison cohérente de changer. Séparer calcul, I/O, sérialisation,
+présentation, politique de choix et gestion de cycle de vie.
+Les méthodes d'orchestration doivent se lire comme les étapes du cas d'usage.
+
+Employer les patterns quand ils résolvent le problème observé : Strategy pour
+les algorithmes interchangeables, Adapter pour les domaines et bindings,
+composition explicite pour les pipelines, RAII pour les ressources,
+machine à états pour les transitions, transaction pour publier un groupe.
+Pas de pattern ajouté uniquement pour augmenter le nombre de classes.
+
+Mesurer la complexité cognitive/cyclomatique, l'imbrication et le couplage.
+Revoir les fonctions aux responsabilités mélangées avant de les découper.
+Extraire une opération nommée avec pré/postconditions ; déplacer un gros bloc
+dans une fonction `processInternal` ne corrige pas sa complexité.
+Le reviewer établit des seuils motivés par famille et une référence initiale ;
+un dépassement existant reste visible et toute nouvelle exception est justifiée.
+Ne pas choisir les seuils pour obtenir artificiellement un rapport vert.
+
+## 3. Souspackages et frontières de dépendances
+
+Organiser par fonctionnalité et responsabilité. Interdire les répertoires ou
+classes fourre-tout `utils`, `helpers`, `common`, `manager` sans périmètre défini.
+Un helper nommé par son rôle peut vivre dans le souspackage qui le possède.
+Les structures internes restent privées ; un chemin de fichier public fait
+partie de la compatibilité à traiter.
+
+Pour chaque module, documenter contrat public, parties privées et dépendances
+autorisées. Matérialiser les frontières dans les cibles CMake, la visibilité des
+headers et les packages Java ; vérifier automatiquement les cycles et imports
+interdits. Déplacer des fichiers sans supprimer les dépendances croisées ne
+suffit pas. Garder les tests avec un propriétaire identifiable.
+
+## 4. Fondation technique et services internes partagés
+
+Construire à partir des composants existants une fondation cohérente, avec des
+interfaces étroites. **Centraliser une règle, pas tout l'état du projet.**
+
+| Couche | Responsabilités | Dépendances interdites |
+| --- | --- | --- |
+| Fondation/kernel technique | Résultats typés, IDs, unités, précision numérique, ownership, vues mémoire, quotas | Algorithmes de navigation, Studio, JNI/FFM, GPU spécifique |
+| Runtime | Exécuteurs, workers, annulation, échéances, budgets, diagnostics, cycle de vie des registres | UI, décisions de route ou de mouvement |
+| Services de domaine partagés | Contrats de terrain/requête, prévision, certification, transactions et réservations spatio-temporelles | Implémentations concrètes sélectionnées par leurs consommateurs |
+| Stratégies et adaptateurs | Algorithmes, représentations Ground/Surface/Volume, backends, I/O | Autres consommateurs et présentation |
+| Composition et consommateurs | Engine, ABI C, Java, Studio GUI/headless | Réimplémentation des algorithmes natifs |
+
+Cette table est une **cible de dépendances**, pas l'affirmation que ces packages
+existent sous ces noms. Cartographier l'existant avant toute migration.
+Les réservations de navigation appartiennent au domaine ; leurs primitives
+techniques de temps, budget et atomicité peuvent être partagées par le runtime.
+Un registre conserve son contrat métier typé, ses règles de concurrence et son
+ownership ; pas de service locator universel ni de dépendances cachées.
+
+Partager configuration, valeurs par défaut, validation, contrôle d'exécution,
+erreurs et instrumentation au bon niveau. Préserver les snapshots immuables,
+générations, durées de vie des callbacks et règles de verrouillage.
+Documenter ordre des verrous, réentrance et moment de publication.
+Ne jamais lancer un callback hôte sous verrou sans contrat explicite vérifié.
+
+Créer ou compléter **autant de frameworks internes que nécessaire** pour rendre
+ces règles réellement partagées. Ce travail fait partie de la correction, pas
+d'une recommandation facultative. Pour chacun, identifier les consommateurs,
+extraire le contrat, migrer les usages et retirer les mécanismes concurrents.
+Les candidats prioritaires sont configuration/validation, contrôle d'exécution
+et mémoire, catalogues de stratégies, certification/publication, transport ABI,
+et orchestration de tests. Chaque framework a un propriétaire, des dépendances
+autorisées, une API réduite et des tests de contrat. Mesurer son apport sur une
+fonctionnalité réelle avant d'étendre sa portée ; ne pas créer un kernel monolithique.
+
+## 5. Helpers, duplication et suppression
+
+Créer autant de helpers **cohérents** que nécessaire pour nommer les opérations,
+isoler les invariants et partager une véritable règle. Les garder locaux tant
+que leur réutilisation n'exige pas un contrat plus large.
+
+Auditer la duplication textuelle, structurelle et sémantique : validations,
+conversions ABI, budgets, calculs géométriques, handling d'erreurs, états de
+simulation et scripts de test. Une répétition syntaxique n'est pas forcément
+une règle commune ; ne pas fusionner deux sémantiques indépendantes.
+Refuser les copier-coller d'algorithmes, les variantes divergent par bugfix,
+les dispatchs géants et les nouvelles suppressions de lint non motivées.
+
+Avant toute suppression, rechercher les consommateurs CMake, CI, scripts,
+exports ABI, callbacks, réflexion Java, plugins, documentation et profils
+optionnels. L'absence d'appel direct ne démontre pas du code mort.
+Conserver les tests de régression utiles et distinguer sources propriétaires,
+dépendances vendored, génération et preuves de validation.
+
+## 6. API, compatibilité et expérience du développeur
+
+Les capacités publiques et configurations restent accessibles en C++, C ABI
+et Java par les chaînes de configuration existantes. Un wrapper vide ou un enum
+sans transport effectif ne satisfait pas la parité. Java ne recopie pas les
+algorithmes natifs. Préférer des imports lisibles aux qualifications répétées.
+
+Contrôler valeurs par défaut, identifiants stables, tailles/offsets ABI,
+sérialisation, exceptions, libération et callbacks. Ne pas casser la compatibilité
+en renommant les modes ou en déplaçant un header public sans migration prévue.
+Studio et headless consomment les mêmes services : UI, persistance, rapports,
+timeline et rendu doivent refléter les configurations réellement appliquées.
+Les ajouts doivent pouvoir être compris à partir d'un exemple minimal et du
+contrat de la fonctionnalité, sans lire tout Engine ou l'historique des tickets.
+
+## 7. Outillage et preuves
+
+Le reviewer peut installer et utiliser les outils nécessaires dans les limites
+des permissions de la machine. Réutiliser d'abord les runners existants ; ajouter
+des contrôles reproductibles avec versions/configurations documentées.
+Ne pas transmettre le dépôt à un service tiers sans autorisation correspondante.
+
+- Compilation/format/analyse : compilateurs configurés, clang-format,
+  clang-tidy, analyse statique complémentaire ; inspections CLion si disponibles.
+- Architecture : graphe de dépendances, cycles, frontières public/privé,
+  imports Java et contrôles de contrats/registrations.
+- Duplication/complexité : outils AST, jscpd/CPD et examen humain des candidats ;
+  garder exclusions justifiées et périmètre exact du rapport.
+- Sécurité d'exécution : sanitizers, détection de races et injections de fautes
+  sur les plateformes compatibles ; un outil indisponible reste signalé.
+- Comportement/performance : [development.py](tools/test/DEVELOPMENT.md),
+  [framework de régression](tools/test/NATIVE_REGRESSION.md), anciens contrats,
+  corpus externe Recast, mondes modifiés, deux directions, profils optionnels
+  et Java/publication selon le lot.
+
+Mesurer temps de build/test, allocations, mémoire et latences des chemins
+critiques avant/après. Une abstraction ne doit pas ajouter des allocations ou
+du dispatch dans une boucle chaude sans évaluation. Ne pas relancer une campagne
+lourde inchangée pour un changement documentaire ; élargir selon le risque réel.
+Préserver les échecs, les preuves négatives et les oracles indépendants.
+Ne pas détendre les seuils ni supprimer des cas pour valider une refactorisation.
+
+## 8. Mission du reviewer et ordre de migration
+
+1. Inventorier le code actuel et les travaux non commités ; établir les sources,
+   configurations, métriques et limites réellement observées.
+2. Revoir chaque lot actif des quatre chantiers PLAN-001 **avant intégration**.
+   Son auteur corrige contrat, responsabilités et duplication de son lot.
+3. Cartographier tout le projet : kernel/runtime, domaines/algorithmes, Engine,
+   ABI, Java, Studio, tests et tooling. Produire une matrice de couverture.
+4. Prioriser les risques de corruption, concurrence, dépendances cycliques,
+   comportements dupliqués et points à forte fréquence de changement.
+5. Migrer par tranches fonctionnelles : tests de caractérisation, contrat,
+   extraction, consommateurs, suppression de l'ancien chemin, validation.
+   Une tranche laisse le dépôt intégrable et l'API cohérente.
+6. Ajouter les gardes architecturaux reproductibles pour empêcher le retour
+   des défauts corrigés, puis étendre la revue aux autres modules.
+
+Le coordinateur attribue les fichiers et arbitre les interfaces partagées.
+Un reviewer peut corriger, mais ne modifie pas simultanément un fichier possédé
+par un autre agent. Les builds partagés et l'intégration Git restent coordonnés.
+Les quatre fonctionnalités demandées restent à terminer ; un découpage propre
+ne remplace pas leurs critères fonctionnels, physiques ou de performance.
+
+## 9. Livrables et critères d'acceptation
+
+Chaque constat indique : fichier/symbole, problème concret, impact, preuve,
+contrat cible, correction, consommateurs et validation. Distinguer anomalie
+confirmée, candidat à examiner et choix de conception à discuter.
+Les constats ouverts alimentent ARCH-001 et le ticket propriétaire ; éviter
+un second historique de tickets clos ou un journal de progression sans fin.
+
+Pour accepter un lot, vérifier :
+
+- [ ] Contrats et implémentations séparés, consommateurs dépendant des interfaces.
+- [ ] Responsabilités et souspackages cohérents ; frontières contrôlées.
+- [ ] Règles communes partagées, anciens chemins redondants retirés après audit.
+- [ ] API/ABI/Java et consommateurs concernés cohérents ; refus explicites.
+- [ ] Tests de caractérisation/non-régression et outils pertinents exécutés.
+- [ ] Performances et allocations vérifiées si le chemin critique change.
+- [ ] Documentation actuelle, diagramme utile et décision motivée si structurante.
+- [ ] Commit autonome validé sur `main`, suivi mis à jour, limites encore ouvertes.
+
+Ces cases sont un modèle de revue, pas une déclaration de travail effectué.
+Une fonction courte, un faible taux de clones ou une suite verte ne suffisent
+pas isolément à conclure « architecture propre » ou « zéro dette ».
+
+## 10. Référence et décisions propres au projet
+
+Lire le [texte de Guillaume Dua](https://gist.github.com/GuillaumeDua/950695f99b23fb13a934ac88bf27d828),
+consulté le 29 septembre 2026. Il traite surtout de dette technique et annonce
+un texte sur la programmation par interfaces. Nous retenons l'entretien continu,
+le découplage, la séparation technique/fonctionnel, la revue systématique et la
+documentation des décisions. Les obligations détaillées et critères ci-dessus
+sont ceux de **ce projet**, pas des citations ni une spécification prêtée à l'auteur.
+
+Conserver les décisions structurantes sous forme courte : problème, options,
+choix, conséquences et preuve. Une documentation de l'état courant doit permettre
+à un développeur ou à une IA de reprendre un module sans reconstituer des milliers
+de lignes de chronologie. Réviser les anciennes consignes contradictoires lors
+de leur migration ; cette décision utilisateur prévaut sur les conseils antérieurs.

@@ -1,5 +1,16 @@
 # Stratégie de navigation
 
+## Règle permanente d'architecture — 29 septembre 2026
+
+Le [mandat de revue](CODE_REVIEW.md) s'applique à tout développement et prime
+sur les conseils historiques contradictoires : contrats d'interface obligatoires
+pour les implémentations, composition explicite, SRP, souspackages cohérents,
+fondations techniques partagées et absence de duplication de règles métier.
+Migrer par tranches testées avec frontières de dépendances contrôlées ; conserver
+la performance, la compatibilité et les distinctions sémantiques des domaines.
+Chaque agent corrige son lot avant intégration ; la revue transversale reste
+ouverte sous ARCH-001, sans remplacer les critères fonctionnels PLAN-001.
+
 ## État courant — 25 septembre 2026
 
 L'unification recensée est livrée : contrats, stratégies et adaptateurs partagés,

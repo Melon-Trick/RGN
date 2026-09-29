@@ -1,5 +1,9 @@
 # Extensibilité transversale — ARCH-001
 
+La [règle permanente du 29 septembre](../CODE_REVIEW.md) impose désormais une
+interface explicite pour toute implémentation de comportement. Cet inventaire
+historique reste une preuve bornée ; la revue/correction transversale est ouverte.
+
 État du 26 septembre 2026, ABI 1.110 : **505 fonctions C**, **46 familles de
 configuration**. Les migrations et ports recensés ci-dessous sont livrés ;
 ARCH-001 est réouvert pour les nouveaux consommateurs de coordination Engine/Studio.

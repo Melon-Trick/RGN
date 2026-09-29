@@ -1477,6 +1477,14 @@ Projection du tracker bornée avant conversion, quota de un sans division par z�
 
 ## ARCH-001 — Consommateurs de la coordination
 
+Extension du périmètre au 29 septembre : le [mandat permanent](CODE_REVIEW.md)
+impose une revue et des corrections architecturales de tous les modules, en
+commençant par les lots actifs. Chaque implémentation de comportement satisfait
+un contrat d'interface ; SRP, souspackages, fondations partagées et duplication
+sont contrôlés. Prochaine action : inventaire sourcé et corrections par tranche,
+avec gardes de dépendances et non-régression. La rédaction du mandat ne ferme
+aucune anomalie ni ne certifie la conformité de l'existant.
+
 La demande du 23 septembre étend aussi l'audit aux catalogues d'algorithmes.
 Steering, courbes, optimiseurs et sélection de recherche ont des unités séparées
 avec dispatch immuable commun ; Java conserve les IDs et appelle le natif.

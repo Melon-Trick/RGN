@@ -14,6 +14,12 @@ plus les régressions éditeur Windows/Linux ; [preuves](test/benchmarks/reports
 
 ## Suite prioritaire
 
+Décision permanente du 29 septembre : [mandat de revue](CODE_REVIEW.md) obligatoire
+pour tous les agents et futurs changements. ARCH-001 couvre la revue/correction
+des lots actifs puis de tout le projet : interfaces, responsabilités, souspackages,
+fondations partagées, duplication et gardes automatisés. Le mandat est rédigé ;
+l'audit et les migrations restent ouverts. PLAN-001 conserve ses critères propres.
+
 Lot du 29 septembre : la capture fine Volume certifie le dégagement une seule fois par cellule. Les six comparatifs 8³/32³/64³, avant/après édition, passent huit alternances et leurs contrôles ; gain médian de 19 à 26 %, topologie inchangée. Le refus mémoire direct est explicite et le stockage retenu est libéré. Les foules physiques, les autres intégrations PLAN-001 et les postes mémoire hors buffers restent ouverts ; [preuves](test/benchmarks/reports/fine-volume-capture-20260929/README.md).
 
 Lot ABI 1.115 : modèles/actions composés, départs physiques CBS et horaires de

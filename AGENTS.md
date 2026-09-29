@@ -10,6 +10,15 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 
 ## Working agreement
 
+- The permanent architecture mandate in [CODE_REVIEW.md](CODE_REVIEW.md) is mandatory
+  for every future change and agent. Every behavior implementation must satisfy an
+  explicit interface contract; consumers depend on contracts, composition selects
+  implementations. Static and dynamic interfaces are both valid when substitutability,
+  ownership and performance are verified. Keep SRP, cohesive feature subpackages,
+  shared kernel/runtime services and domain helpers; prevent semantic duplication.
+  Before integrating an agent's work, review and repair its architecture, then extend
+  the review across the project. Passing tests alone does not establish architectural
+  compliance. Record remaining findings under ARCH-001 and the owning feature ticket.
 - Work on `main` unless the user asks otherwise. Inspect the working tree first and preserve
   unrelated edits. Commit completed, validated changes; push when requested.
   Integrate completed work into `main` before pushing; detached validation references are not
@@ -23,8 +32,8 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
   their ABI contracts, tests and publication independently of any application integration.
 - Do not modify `test/integrations/foxglove`.
 - Apply the same extensibility rule across all features: separate shared contracts and
-  orchestration from algorithms or domain adapters. Reuse existing contracts; do not add
-  an interface to every class or force incompatible domain semantics together. Expose
+  orchestration from algorithms or domain adapters. Reuse explicit interface contracts
+  for every behavior implementation; do not force incompatible domain semantics together. Expose
   supported public modes and configuration through C++, C ABI and Java, with explicit
   unsupported-capability results and shared behavioral tests. Audit editor controls,
   persistence, reports and rendering as consumers too. Track unverified parity under

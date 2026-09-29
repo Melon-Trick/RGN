@@ -1,5 +1,9 @@
 # Ajouter des algorithmes sans agrandir un dispatch monolithique
 
+Le [mandat permanent de revue](../CODE_REVIEW.md) s'applique à chaque famille :
+contrat d'interface explicite obligatoire, stratégies séparées, orchestration
+et certification partagées, frontières de dépendances contrôlées.
+
 Les familles de comportements doivent pouvoir accueillir de nombreux algorithmes.
 Le contrat décrit leurs entrées/sorties ; le catalogue choisit l'implémentation ;
 chaque implémentation possède son fichier. Validation, budgets, certification,
