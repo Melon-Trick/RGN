@@ -1,0 +1,12 @@
+[
+  {
+    "variant": "before",
+    "exit": 0,
+    "output": "Eight object kinds, topology/transforms/admission passed; fingerprint=8105901494783627825\n"
+  },
+  {
+    "variant": "after",
+    "exit": 0,
+    "output": "Eight object kinds, topology/transforms/admission passed; fingerprint=8105901494783627825\n"
+  }
+]

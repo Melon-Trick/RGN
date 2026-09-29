@@ -1,0 +1,38 @@
+[
+  {
+    "file": "tools\\editor\\src\\scene_object.cpp",
+    "exit": 0
+  },
+  {
+    "file": "tools\\editor\\tests\\scene_geometry_tests.cpp",
+    "exit": 0
+  },
+  {
+    "file": "tools\\editor\\src\\scene_geometry\\box.cpp",
+    "exit": 0
+  },
+  {
+    "file": "tools\\editor\\src\\scene_geometry\\bridge.cpp",
+    "exit": 0
+  },
+  {
+    "file": "tools\\editor\\src\\scene_geometry\\column.cpp",
+    "exit": 0
+  },
+  {
+    "file": "tools\\editor\\src\\scene_geometry\\ladder.cpp",
+    "exit": 0
+  },
+  {
+    "file": "tools\\editor\\src\\scene_geometry\\ramp.cpp",
+    "exit": 0
+  },
+  {
+    "file": "tools\\editor\\src\\scene_geometry\\registry.cpp",
+    "exit": 0
+  },
+  {
+    "file": "tools\\editor\\src\\scene_geometry\\stairs.cpp",
+    "exit": 0
+  }
+]
