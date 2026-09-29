@@ -13,7 +13,10 @@ transaction locale empruntant le port `IntentRuntime` existant ; aucun nouveau
 backend ou état global. Complexité cognitive maximale 92 → 21, huit rapports
 natifs équivalents, contrats d'exception et Java validés.
 [Preuves](../test/benchmarks/reports/intent-phases-20260929/README.md).
-Cette extraction ne rend pas encore les prévisions froides non bloquantes.
+L'ABI 1.120 et le consommateur Studio différé complètent ensuite cette extraction :
+propriété du travail et publication de frame séparées dans le souspackage
+`runner`, parité exacte et annulation testées. Le coût des calculs de fond reste
+ouvert ; [preuves](../test/benchmarks/reports/studio-intent-step-20260929/README.md).
 
 Le transport FFI est désormais réparti par responsabilité. Le header central de
 handles est supprimé, les conversions sont déclarées par famille et la version

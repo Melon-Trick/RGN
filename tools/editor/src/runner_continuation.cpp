@@ -11,8 +11,10 @@ namespace bts_editor {
 bool Runner::rebuild(const Document& document,
                      const RunnerContinuation* continuation,
                      const RunnerRoutingCache* routing) {
+    cancelIntentStep();
     Runner candidate(models_);
     candidate.asynchronousTraffic_ = asynchronousTraffic_;
+    candidate.asynchronousIntents_ = asynchronousIntents_;
     candidate.routingSeeds_ = routing        ? *routing
                               : continuation ? continuation->routing_
                                              : routingCache();

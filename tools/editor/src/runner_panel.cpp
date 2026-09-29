@@ -28,12 +28,14 @@ void drawRunnerControls(Application& app) {
         app.playing = !app.playing;
     }
     ImGui::SameLine();
+    ImGui::BeginDisabled(app.runner.intentBusy());
     if (ImGui::Button("Pas")) {
         direct(app);
         app.playing = false;
         static_cast<void>(app.runner.step(app.document));
     }
     ImGui::SameLine();
+    ImGui::EndDisabled();
     if (ImGui::Button("Reset")) {
         direct(app);
         app.playing = false;
@@ -68,6 +70,8 @@ void drawRunnerControls(Application& app) {
         }
     }
     ImGui::EndDisabled();
+    if (app.runner.intentBusy())
+        ImGui::TextUnformatted("Calcul de trajectoires...");
     drawAvoidanceMotionControls(app);
     drawFormationControls(app);
     if (ImGui::TreeNodeEx("Memoire des champs",

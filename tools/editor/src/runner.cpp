@@ -1,6 +1,5 @@
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
-#include <beyond_the_stars/motion/avoidance/physical_avoidance.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -12,6 +11,7 @@
 #include <beyond_the_stars/world/volume/volume_builder.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -159,8 +159,12 @@ bool Runner::reset(const Document& document) {
     return reset(document, nullptr);
 }
 bool Runner::reset(const Document& document, const RunnerContinuation* continuation) {
-    if (!current(document))
+    cancelIntentStep();
+    if (!current(document)) {
         return false;
+    }
+    framePublication_ = {};
+    intentCancellation_->store(false, std::memory_order_relaxed);
     AvoidanceSettings settings;
     settings.timeStep = timeStep;
     avoidance_ = std::make_unique<LocalAvoidanceSystem>(settings);
@@ -287,11 +291,19 @@ bool Runner::reset(const Document& document, const RunnerContinuation* continuat
     return true;
 }
 bool Runner::step(const Document& document) {
-    if (!current(document))
+    if (!current(document)) {
+        cancelIntentStep();
         return false;
+    }
     report_.stopped = false;
-    if (stepFrame(document))
-        return true;
+    try {
+        if (stepFrame(document))
+            return true;
+    } catch (const std::exception& error) {
+        cancelIntentStep();
+        message = error.what();
+        halted_ = true;
+    }
     report_.stopped = true;
     if (!report_.failed())
         report_.error = "Execution interrompue : " + message;
@@ -301,6 +313,14 @@ bool Runner::stepFrame(const Document& document) {
     if (halted_ || !current(document) || !avoidance_ || actors_.size() != document.actors.size())
         return false;
     const auto started = Clock::now();
+    if (intentBusy()) {
+        if (!intentStep_->ready())
+            return true;
+        framePublication_.resume(actors_);
+        if (!stepAvoidance(document))
+            return false;
+        return finishActorFrame(document, started);
+    }
     if (document.formation.enabled && document.formation.moving)
         return stepMovingFormation(document);
     if (trafficBusy() && !finishReservedTraffic(document))
@@ -312,44 +332,19 @@ bool Runner::stepFrame(const Document& document) {
     if (document.groupTraffic.enabled && reconsiderReservedTraffic(document, asynchronousTraffic_)
         && trafficBusy())
         return true;
+    if (asynchronousIntents_)
+        framePublication_.capture(actors_);
     if (!prepareActorCommands(document))
         return false;
     // In mixed scenes the volume's voxel padding must not clamp grounded bodies.
     // All neighbours share the reciprocal broad phase; retained support is checked per member.
     if (!stepAvoidance(document))
         return false;
-    const auto* physicalAvoidance = queryPhysicalAvoidance(*avoidance_);
-    if (!physicalAvoidance) {
-        message = "Capacite d'evitement physique indisponible";
-        return false;
+    if (intentBusy()) {
+        framePublication_.suspend(actors_);
+        return true;
     }
-    if (!proposeDynamics(document))
-        return false;
-    if (!certifyActorFrame(document, *physicalAvoidance, started))
-        return false;
-    if (!commitActorFrame(*physicalAvoidance))
-        return false;
-    for (std::size_t i = 0; i < actors_.size(); ++i)
-        for (std::size_t j = i + 1; j < actors_.size(); ++j) {
-            if (!document.actors[i].enabled || !document.actors[j].enabled)
-                continue;
-            const auto delta = (actors_[i].position + actors_[i].avoidanceOffset)
-                               - (actors_[j].position + actors_[j].avoidanceOffset);
-            const auto direction = delta.length() > 0 ? delta.normalized() : Vec3{1, 0, 0};
-            const auto& first = document.actors[i];
-            const auto& second = document.actors[j];
-            const auto separation =
-                delta.length()
-                - actorCollisionShape(first.body, first.profile.radius, first.profile.height)
-                      .supportRadius(direction)
-                - actorCollisionShape(second.body, second.profile.radius, second.profile.height)
-                      .supportRadius(direction * -1);
-            minimumSeparation = std::min(minimumSeparation, separation);
-        }
-    seconds += timeStep;
-    auditFrame(document, false);
-    timeline_.record(actors_, report_.steps, seconds);
-    stepMs = elapsedMilliseconds(started);
-    return true;
+    return finishActorFrame(document, started);
 }
+
 } // namespace bts_editor

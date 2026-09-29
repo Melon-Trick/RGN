@@ -156,7 +156,12 @@ void frame() {
         if (app->timelineIndex >= last)
             app->replaying = false;
     }
-    if (app->playing && !app->job.active() && initialReady) {
+    if (app->runner.intentBusy()) {
+        app->accumulator = 0;
+        if (!app->runner.step(app->document)
+            || (app->pauseOnFailure && app->runner.report().failed()))
+            app->playing = false;
+    } else if (app->playing && !app->job.active() && initialReady) {
         app->accumulator += std::min(sapp_frame_duration(), .1) * app->speed;
         int steps = 0;
         while (app->accumulator >= bts_editor::Runner::timeStep && steps++ < 8) {
@@ -166,6 +171,10 @@ void frame() {
             }
             if (app->pauseOnFailure && app->runner.report().failed()) {
                 app->playing = false;
+                break;
+            }
+            if (app->runner.intentBusy()) {
+                app->accumulator = 0;
                 break;
             }
             app->accumulator -= bts_editor::Runner::timeStep;

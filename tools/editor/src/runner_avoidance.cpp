@@ -1,15 +1,19 @@
 #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
 #include <beyond_the_stars/motion/avoidance/physical_avoidance.h>
 #include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
+#include <beyond_the_stars/motion/avoidance/prepared_avoidance_intents.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <memory>
+#include <utility>
 
 #include <bts_editor/avoidance_intents.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/runner/intent_step.h>
 
 #include "beyond_the_stars/world/geometry/trajectory_constraint.h"
 #include "bts_editor/document.h"
@@ -95,11 +99,21 @@ bool Runner::stepAvoidance(const Document& document) {
         }
         return false;
     };
+    if (intentStep_) {
+        if (!intentStep_->ready())
+            return true;
+        auto* capability = queryPhysicalAvoidanceStep(*avoidance_);
+        if (!capability)
+            return false;
+        const auto admission = intentStep_->finish(*capability, avoidanceIntents_);
+        intentStep_.reset();
+        return acceptIntentStep(admission);
+    }
     if (!observeAvoidanceActors(document))
         return reject();
     AvoidanceIntentResult admission;
     if (document.avoidanceIntents.mode == AvoidanceIntentMode::certifiedRecovery) {
-        auto* intents = queryPhysicalAvoidanceIntents(*avoidance_);
+        auto* intents = queryPhysicalAvoidanceStep(*avoidance_);
         bool supported = intents && collectAvoidanceIntents(document);
         if (supported) {
             if (avoidance_->agentCount() > document.avoidanceIntents.settings.maximumAgents) {
@@ -109,21 +123,24 @@ bool Runner::stepAvoidance(const Document& document) {
                 auto settings = document.avoidanceIntents.settings;
                 if (!settings.execution.memoryBudget)
                     settings.execution.memoryBudget = routingBudget_;
-                admission = intents->stepWithIntents(avoidanceIntents_, settings);
+                settings.execution.addRuntimeCancellationFlag(intentCancellation_);
+                auto started = intents->beginIntentStep(
+                    avoidanceIntents_,
+                    settings,
+                    asynchronousIntents_ ? AvoidanceIntentExecutionThread::worker
+                                         : AvoidanceIntentExecutionThread::owner);
+                admission = started.result;
+                if (started.work) {
+                    intentStep_ = std::make_unique<RunnerIntentStep>(
+                        std::move(started.work), std::move(settings), intentCancellation_);
+                    intentStep_->start(asynchronousIntents_);
+                    if (asynchronousIntents_)
+                        return true;
+                    admission = intentStep_->finish(*intents, avoidanceIntents_);
+                    intentStep_.reset();
+                }
             }
-            report_.avoidanceIntents.observe(admission);
-            if (!admission.applied()) {
-                message = "Admission des intentions physiques refusee";
-                const auto affected = admission.agent ? admission.agent : admission.reactive.agent;
-                for (std::size_t i = 0; i < actors_.size(); ++i)
-                    if (!affected || actors_[i].avoidanceId == affected) {
-                        actors_[i].runnable = false;
-                        actors_[i].status = message;
-                        fail(i, "physical_intent_refused", message, actors_[i].position);
-                    }
-                return false;
-            }
-            return true;
+            return acceptIntentStep(admission);
         }
         // A host-driven/action participant supplies no complete continuous controller
         // forecast. This consumer explicitly chooses reactive composition and records
@@ -137,5 +154,27 @@ bool Runner::stepAvoidance(const Document& document) {
     if (!applied)
         return reject();
     return true;
+}
+bool Runner::acceptIntentStep(const AvoidanceIntentResult& admission) {
+    report_.avoidanceIntents.observe(admission);
+    if (!admission.applied()) {
+        message = "Admission des intentions physiques refusee";
+        const auto affected = admission.agent ? admission.agent : admission.reactive.agent;
+        for (std::size_t i = 0; i < actors_.size(); ++i)
+            if (!affected || actors_[i].avoidanceId == affected) {
+                actors_[i].runnable = false;
+                actors_[i].status = message;
+                fail(i, "physical_intent_refused", message, actors_[i].position);
+            }
+        return false;
+    }
+    return true;
+}
+void Runner::cancelIntentStep() noexcept {
+    if (!intentStep_)
+        return;
+    intentCancellation_->store(true, std::memory_order_relaxed);
+    intentStep_.reset();
+    halted_ = true;
 }
 } // namespace bts_editor

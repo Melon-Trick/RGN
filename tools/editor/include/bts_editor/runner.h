@@ -22,6 +22,8 @@
 #include <bts_editor/retained_routing.h>
 #include <bts_editor/run_report.h>
 #include <bts_editor/run_timeline.h>
+#include <bts_editor/runner/frame_publication.h>
+#include <bts_editor/runner/intent_step.h>
 #include <bts_editor/runner_continuation.h>
 
 namespace bts_editor {
@@ -122,6 +124,13 @@ public:
     void asynchronousTraffic(bool enabled) noexcept {
         asynchronousTraffic_ = enabled;
     }
+    void asynchronousIntents(bool enabled) noexcept {
+        asynchronousIntents_ = enabled;
+    }
+    [[nodiscard]] bool intentBusy() const noexcept {
+        return intentStep_ != nullptr;
+    }
+    void cancelIntentStep() noexcept;
     [[nodiscard]] bool trafficBusy() const noexcept {
         return trafficWork_.valid();
     }
@@ -196,6 +205,8 @@ private:
     bool prepareMovingFormation(const Document& document);
     bool stepMovingFormation(const Document& document);
     bool stepAvoidance(const Document& document);
+    bool acceptIntentStep(const beyond_the_stars::AvoidanceIntentResult&);
+    bool finishActorFrame(const Document&, std::chrono::steady_clock::time_point);
     std::vector<beyond_the_stars::AvoidanceMotionIntent> avoidanceIntents_;
     std::unique_ptr<beyond_the_stars::NavigationFormation> formationMatching_;
     std::size_t formationEvaluationOffset_{};
@@ -286,5 +297,10 @@ private:
     beyond_the_stars::NavigationInspection groundInspection_, volumeInspection_;
     std::unique_ptr<beyond_the_stars::LocalAvoidanceSystem> avoidance_;
     std::vector<ActorState> actors_;
+    FramePublication framePublication_;
+    bool asynchronousIntents_{};
+    std::shared_ptr<std::atomic_bool> intentCancellation_{std::make_shared<std::atomic_bool>()};
+    // Retired first, before any source owner; future is joined before native work destruction.
+    std::unique_ptr<RunnerIntentStep> intentStep_;
 };
 } // namespace bts_editor

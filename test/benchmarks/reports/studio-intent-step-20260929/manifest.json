@@ -1,0 +1,408 @@
+{
+  "base": "0aef8925",
+  "configuration": "Windows ARM64 Release",
+  "evidence": [
+    {
+      "path": "build/plan-team/studio-async-first/20260929-155932-acd22a9f/build.log",
+      "bytes": 486,
+      "sha256": "62040f517fc7efa00db6776ce1539f28975f250b4145ab6e2abd69bdc586a1ff"
+    },
+    {
+      "path": "build/plan-team/studio-async-first/20260929-155932-acd22a9f/catalog.log",
+      "bytes": 321588,
+      "sha256": "130a52fdc395dfd11f7c3e3ab1f2d1dfd28d5341237e4bf9e393f867c725ea84"
+    },
+    {
+      "path": "build/plan-team/studio-async-first/20260929-155932-acd22a9f/diff.log",
+      "bytes": 1003,
+      "sha256": "3c2f7c7cc1f3a61e4c757e13c7db8e26a2dce6fb922eaef007297797fdfc06b4"
+    },
+    {
+      "path": "build/plan-team/studio-async-first/20260929-155932-acd22a9f/regression.json",
+      "bytes": 16506,
+      "sha256": "f3233408d6a0c18d9805b54198f09f3f16f3b8604f6737a05a72ac56b7af417b"
+    },
+    {
+      "path": "build/plan-team/studio-async-first/20260929-155932-acd22a9f/revision.log",
+      "bytes": 41,
+      "sha256": "59c6a98479af76521f416406336f80f9338793e724ae88078aeff8fd12afe21b"
+    },
+    {
+      "path": "build/plan-team/studio-async-first/20260929-155932-acd22a9f/tests.log",
+      "bytes": 450,
+      "sha256": "78273990b1681439148733c1712cc040ffb8253972dfac89d938a17ecadf2394"
+    },
+    {
+      "path": "build/plan-team/studio-async-first/20260929-155932-acd22a9f/tests.xml",
+      "bytes": 1627,
+      "sha256": "1ca5b5b8c5e6009c4d4b3766072a04ab1192126879a4212b24e6bc412c511ec1"
+    },
+    {
+      "path": "build/plan-team/studio-step-duplication/jscpd-report.json",
+      "bytes": 2578,
+      "sha256": "fdf744b2f794579ee2301bb6e7dd9fdfefed411b3861516d55c4062f077f0847"
+    },
+    {
+      "path": "build/plan-team/studio-step-final/20260929-160352-f64cc0a2/build.log",
+      "bytes": 866,
+      "sha256": "f33f99e55c3f008440355c25977ceb8735e07525ba5991c353c99b63323eb94d"
+    },
+    {
+      "path": "build/plan-team/studio-step-final/20260929-160352-f64cc0a2/catalog.log",
+      "bytes": 321588,
+      "sha256": "130a52fdc395dfd11f7c3e3ab1f2d1dfd28d5341237e4bf9e393f867c725ea84"
+    },
+    {
+      "path": "build/plan-team/studio-step-final/20260929-160352-f64cc0a2/diff.log",
+      "bytes": 1123,
+      "sha256": "464b71d95f0bea6d8446e12202b779aeb104a3d17626d6fa90644e6051e539f8"
+    },
+    {
+      "path": "build/plan-team/studio-step-final/20260929-160352-f64cc0a2/regression.json",
+      "bytes": 17590,
+      "sha256": "2a75ce9a3a70d5bded38519505e45fd6fbd1b68a4cd0b0576d0fe1126dc2f75c"
+    },
+    {
+      "path": "build/plan-team/studio-step-final/20260929-160352-f64cc0a2/revision.log",
+      "bytes": 41,
+      "sha256": "59c6a98479af76521f416406336f80f9338793e724ae88078aeff8fd12afe21b"
+    },
+    {
+      "path": "build/plan-team/studio-step-final/20260929-160352-f64cc0a2/tests.log",
+      "bytes": 1407,
+      "sha256": "dab0ce390dd1f950ec929bad4b1a104f13a830913bbb653c09ed340cbbc150da"
+    },
+    {
+      "path": "build/plan-team/studio-step-final/20260929-160352-f64cc0a2/tests.xml",
+      "bytes": 4164,
+      "sha256": "32d4afe23f6857f5ce0d9ed5640043fcba4c675532f8bceff73909ab31e07cdc"
+    },
+    {
+      "path": "build/plan-team/studio-step-final/native-test-output.log",
+      "bytes": 8701,
+      "sha256": "ea18c8fa9ac309d1131f1d9c430c6ce8a0531d87a709e64fbadad043c97e2b74"
+    },
+    {
+      "path": "build/plan-team/studio-step-first/20260929-155729-218f528b/build.log",
+      "bytes": 5391,
+      "sha256": "990f99c9ac502829b35fa8075d8bd6195ef6eab81be92ad4a236021db5f6aad8"
+    },
+    {
+      "path": "build/plan-team/studio-step-first/20260929-155729-218f528b/catalog.log",
+      "bytes": 320521,
+      "sha256": "c8494cc64fbc90d4345e7c38229dad4a72f96dc2078b712d3ba940c99c44426e"
+    },
+    {
+      "path": "build/plan-team/studio-step-first/20260929-155729-218f528b/diff.log",
+      "bytes": 1003,
+      "sha256": "3c2f7c7cc1f3a61e4c757e13c7db8e26a2dce6fb922eaef007297797fdfc06b4"
+    },
+    {
+      "path": "build/plan-team/studio-step-first/20260929-155729-218f528b/regression.json",
+      "bytes": 17340,
+      "sha256": "758eb646d6dbe9b0f9e0ba1f6209b47fc5a15b3b47d8999263f290304079e0fb"
+    },
+    {
+      "path": "build/plan-team/studio-step-first/20260929-155729-218f528b/revision.log",
+      "bytes": 41,
+      "sha256": "59c6a98479af76521f416406336f80f9338793e724ae88078aeff8fd12afe21b"
+    },
+    {
+      "path": "build/plan-team/studio-step-first/20260929-155729-218f528b/tests.log",
+      "bytes": 1264,
+      "sha256": "831279f925d30275d32cd47afc4f305ce3ecacfd5f7f76c9e45bf14a32d1c250"
+    },
+    {
+      "path": "build/plan-team/studio-step-first/20260929-155729-218f528b/tests.xml",
+      "bytes": 2752,
+      "sha256": "f69b567f16d46e2472d9d1c4a3a8b1c7c0eddb9d5fed6e65bf4dfc39d84dfbe0"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint/application_jobs.cpp.log",
+      "bytes": 231,
+      "sha256": "3505a5c394e22046137d037c4053eeaf3fd88d0a10ba110cabe9c21b11707428"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint/frame_publication.cpp.log",
+      "bytes": 231,
+      "sha256": "3505a5c394e22046137d037c4053eeaf3fd88d0a10ba110cabe9c21b11707428"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint/intent_step.cpp.log",
+      "bytes": 231,
+      "sha256": "b7117d49063381ea3cbdcf1eea9e1b8689f5bb36a06cda3997ff9565cf423c6c"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint/main.cpp.log",
+      "bytes": 231,
+      "sha256": "079ac5888e193f038c3664ffac9136128123ed47921f896a6ce58e310fd23215"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint/runner.cpp.log",
+      "bytes": 231,
+      "sha256": "3505a5c394e22046137d037c4053eeaf3fd88d0a10ba110cabe9c21b11707428"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint/runner_avoidance.cpp.log",
+      "bytes": 231,
+      "sha256": "3505a5c394e22046137d037c4053eeaf3fd88d0a10ba110cabe9c21b11707428"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint/runner_continuation.cpp.log",
+      "bytes": 231,
+      "sha256": "3505a5c394e22046137d037c4053eeaf3fd88d0a10ba110cabe9c21b11707428"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint/runner_frame.cpp.log",
+      "bytes": 231,
+      "sha256": "3505a5c394e22046137d037c4053eeaf3fd88d0a10ba110cabe9c21b11707428"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint/runner_intent_step_tests.cpp.log",
+      "bytes": 231,
+      "sha256": "3505a5c394e22046137d037c4053eeaf3fd88d0a10ba110cabe9c21b11707428"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint/runner_panel.cpp.log",
+      "bytes": 231,
+      "sha256": "e7585dcaa3ca91584bf18e653d64a01fc74ded8a9b0d3405fc70b56bb8dc7480"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint/summary.json",
+      "bytes": 796,
+      "sha256": "b202a64549113e8a1c6997059620cd69d7a6cb0f26290847d7bb26e3a5fc7959"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint-initial/application_jobs.cpp.log",
+      "bytes": 231,
+      "sha256": "3505a5c394e22046137d037c4053eeaf3fd88d0a10ba110cabe9c21b11707428"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint-initial/frame_publication.cpp.log",
+      "bytes": 858,
+      "sha256": "65d6f80ada10ec9b2ef65c9830097418eae45456640a5513dfa475ff2aa8e746"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint-initial/intent_step.cpp.log",
+      "bytes": 5588,
+      "sha256": "871d666bc0c5aa85854476c151d18406f64a9f829ab390eb8374fc7619a2c14a"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint-initial/main.cpp.log",
+      "bytes": 231,
+      "sha256": "079ac5888e193f038c3664ffac9136128123ed47921f896a6ce58e310fd23215"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint-initial/runner.cpp.log",
+      "bytes": 982,
+      "sha256": "451a0aa0a02921173a8ea8512a728f95c247ca3cc0ca9ad78c41b2beae50393f"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint-initial/runner_avoidance.cpp.log",
+      "bytes": 231,
+      "sha256": "3505a5c394e22046137d037c4053eeaf3fd88d0a10ba110cabe9c21b11707428"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint-initial/runner_continuation.cpp.log",
+      "bytes": 231,
+      "sha256": "3505a5c394e22046137d037c4053eeaf3fd88d0a10ba110cabe9c21b11707428"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint-initial/runner_frame.cpp.log",
+      "bytes": 231,
+      "sha256": "3505a5c394e22046137d037c4053eeaf3fd88d0a10ba110cabe9c21b11707428"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint-initial/runner_intent_step_tests.cpp.log",
+      "bytes": 1330,
+      "sha256": "ed28288e9549e69882ec5bf2280cb75b686912c756426155f43c3dbf68102256"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint-initial/runner_panel.cpp.log",
+      "bytes": 231,
+      "sha256": "e7585dcaa3ca91584bf18e653d64a01fc74ded8a9b0d3405fc70b56bb8dc7480"
+    },
+    {
+      "path": "build/plan-team/studio-step-lint-initial/summary.json",
+      "bytes": 796,
+      "sha256": "188b35437c0644591732f0a3b855b7b4cc859e602f6d63f790708c9c361a376b"
+    },
+    {
+      "path": "build/plan-team/studio-step-neighbours/20260929-160250-943e8a35/build.log",
+      "bytes": 5263,
+      "sha256": "57772686bccfabaa66c44add3fb158aaacb5bbdbcb32d11476311767d643babc"
+    },
+    {
+      "path": "build/plan-team/studio-step-neighbours/20260929-160250-943e8a35/catalog.log",
+      "bytes": 321588,
+      "sha256": "130a52fdc395dfd11f7c3e3ab1f2d1dfd28d5341237e4bf9e393f867c725ea84"
+    },
+    {
+      "path": "build/plan-team/studio-step-neighbours/20260929-160250-943e8a35/diff.log",
+      "bytes": 1123,
+      "sha256": "464b71d95f0bea6d8446e12202b779aeb104a3d17626d6fa90644e6051e539f8"
+    },
+    {
+      "path": "build/plan-team/studio-step-neighbours/20260929-160250-943e8a35/regression.json",
+      "bytes": 17386,
+      "sha256": "13e8c80649b9af1ad09c45328f5cbbfac1ed5276e01a8bd1a38763fadab9a26f"
+    },
+    {
+      "path": "build/plan-team/studio-step-neighbours/20260929-160250-943e8a35/revision.log",
+      "bytes": 41,
+      "sha256": "59c6a98479af76521f416406336f80f9338793e724ae88078aeff8fd12afe21b"
+    },
+    {
+      "path": "build/plan-team/studio-step-neighbours/20260929-160250-943e8a35/tests.log",
+      "bytes": 969,
+      "sha256": "183038309dfebd2be4a30e57365abe42cd2c9aff4c4dfbe150fb088c9f55170a"
+    },
+    {
+      "path": "build/plan-team/studio-step-neighbours/20260929-160250-943e8a35/tests.xml",
+      "bytes": 2888,
+      "sha256": "ec1676e0f98e3fc4f93e83516a79de40b5ffdea893b3d05165c174a21b9eaf34"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/avoidance-patrols-0-0-async.json",
+      "bytes": 12972588,
+      "sha256": "86df77296ee1b8a3df430d5b86eefe51cd1530c5cf086025637e74dad56bd252"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/avoidance-patrols-0-0-sync.json",
+      "bytes": 12972589,
+      "sha256": "41bb749f2c878d8580ac1e7b34c5679f2771cad0576171eb0bb5bdccef7728cb"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/avoidance-patrols-0-1-async.json",
+      "bytes": 12971091,
+      "sha256": "514e1e670e58a366034e499135509e99e66b3e05332a71bdb4b5a081e1710ac9"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/avoidance-patrols-0-1-sync.json",
+      "bytes": 12971093,
+      "sha256": "94d15094b1c9194724e4ea855ad16d8f77647c3183f5f16250e54adcbd1b3db1"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/avoidance-patrols-1-0-async.json",
+      "bytes": 13140773,
+      "sha256": "bfab7bdcbf94062f0a3428b1c64266d580cc84df942b1445af2436a82af4b7cc"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/avoidance-patrols-1-0-sync.json",
+      "bytes": 13140774,
+      "sha256": "8b5b714e1e0b888eba7c7d49948f003042f138abaf5ab430af2c02281f4204ec"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/avoidance-patrols-1-1-async.json",
+      "bytes": 13177736,
+      "sha256": "1783850fad3aad06b367687ac06be722b51bb342867cc249121aa2640fee3c77"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/avoidance-patrols-1-1-sync.json",
+      "bytes": 13140755,
+      "sha256": "4e778bbc9249d382af996cd35ca8012bf12de7279547f9d3444dbc1ef7568e49"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/flight-swarm-0-0-async.json",
+      "bytes": 6695231,
+      "sha256": "2c5d871b78c7211b5c07dee7ae8090c3ca856cab8863a732427147a6b16b031f"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/flight-swarm-0-0-sync.json",
+      "bytes": 6695229,
+      "sha256": "df7e207037ece9dc0a2688396362c6c03ef7244583e5fa8d36525623c196526f"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/flight-swarm-0-1-async.json",
+      "bytes": 6708293,
+      "sha256": "73985f84745ab7e047ab246b054b03adda8818644db955faa181437dd3e8ab11"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/flight-swarm-0-1-sync.json",
+      "bytes": 6708292,
+      "sha256": "e7b9a551e4b71c3b257333cb81a13ca8c22930d9279fb814c7d9333cf061f1a0"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/flight-swarm-1-0-async.json",
+      "bytes": 6675405,
+      "sha256": "76f4c7bc4ad10e3a22b9bf1758cbead9c2aa49df21d541c6ec725a794dfb9af9"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/flight-swarm-1-0-sync.json",
+      "bytes": 6675404,
+      "sha256": "139d1241427a1a7c3ac41f2c8052a48368e90c7b23ba190d13bd01d401f3dc78"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/flight-swarm-1-1-async.json",
+      "bytes": 6689053,
+      "sha256": "42e42143ecef327b2fee3926d90df2a83a701f817a7b99c36b1f8d7f37eb5273"
+    },
+    {
+      "path": "build/Windows/native-dev/tools/editor/intent-step-contracts/flight-swarm-1-1-sync.json",
+      "bytes": 6689053,
+      "sha256": "22fa4cdd4aa448e07a9ff0be89b4122a7b53fdcc2e53fc7a484aec0fc3de134f"
+    }
+  ],
+  "source": [
+    {
+      "path": "tools/editor/CMakeLists.txt",
+      "sha256": "3250d2ed308beb2dbc5231185f56083254538cf163b8fb53538eb3829968bd1d"
+    },
+    {
+      "path": "tools/editor/include/bts_editor/runner.h",
+      "sha256": "4dec208df2aa161c9cdd1d38477029ed20fa5c86ac17877cc801093e06e7c457"
+    },
+    {
+      "path": "tools/editor/src/application_jobs.cpp",
+      "sha256": "945b6b47507f8f76a028d969de43a40990688696e161386e53870a07d3068d37"
+    },
+    {
+      "path": "tools/editor/src/main.cpp",
+      "sha256": "642b114d1ac3fa411bd45e19f1e8b4fb5ced097ee3018a12dab5ad37ecbec7e2"
+    },
+    {
+      "path": "tools/editor/src/runner.cpp",
+      "sha256": "2de90587bac539f8fa295ff58df13201b2b6a365754091d56dd7b1e034f5b0ec"
+    },
+    {
+      "path": "tools/editor/src/runner_avoidance.cpp",
+      "sha256": "42cc88fea26863ea4f1255f1fa9501c4a53ab31744c5a147c48bcc1f1959c37e"
+    },
+    {
+      "path": "tools/editor/src/runner_continuation.cpp",
+      "sha256": "2fa6e2094c49fe248304cff8fca2e8b66f115e7ebff37c70474db9d85b78e0e4"
+    },
+    {
+      "path": "tools/editor/src/runner_frame.cpp",
+      "sha256": "ed570d49f1e76bf4eaedfb9a374eb67c5438494d9d6d187cd48d2b42a69044b9"
+    },
+    {
+      "path": "tools/editor/src/runner_panel.cpp",
+      "sha256": "ecdaf01071f2fb8a5a0378ef295a745c34a581f4edd6ac612e8eacc021410fc8"
+    },
+    {
+      "path": "tools/test/development.json",
+      "sha256": "df93ee00e054f351aa043b40556820609787b8b1bfa56e6d43c9f79e3081ca6c"
+    },
+    {
+      "path": "tools/editor/include/bts_editor/runner/frame_publication.h",
+      "sha256": "47ff6be988641b0d1ba90e9802f0f7c8d082bd16156b6d55ae634373028e2d72"
+    },
+    {
+      "path": "tools/editor/include/bts_editor/runner/intent_step.h",
+      "sha256": "ce8553ff9fb90e0e323bb4eedd64b9cb4b615c3a8d8d403b524d07acb34f8a98"
+    },
+    {
+      "path": "tools/editor/src/runner/frame_publication.cpp",
+      "sha256": "39e32213375c1521584d7720c4c85469fec31e06767137676badd075d2b3f456"
+    },
+    {
+      "path": "tools/editor/src/runner/intent_step.cpp",
+      "sha256": "6d33b895aef44974d1e84b9b261fda1539f42a61c9765ea34624d01b0b60d53e"
+    },
+    {
+      "path": "tools/editor/tests/runner_intent_step_tests.cpp",
+      "sha256": "a383b7f16eb655db7f1df63234aad56b0d0921bcae6722a41b442b0b14da86e8"
+    }
+  ]
+}

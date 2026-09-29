@@ -205,9 +205,12 @@ le handle. Le contrôle d'annulation ne borne pas un callback hôte bloquant.
 
 Studio prépare le candidat initial dans son `SceneJob` puis publie le Runner
 par son contrôle de révision existant. Le headless utilise la même préparation
-native dans ses contrats. Cette première intégration ne rend pas encore les
-prévisions froides ultérieures asynchrones ; import et reconstruction conservent
-également leur contrat actuel de terminaison.
+native dans ses contrats. Les prévisions froides ultérieures utilisent le pas
+suspendu ci-dessous : Studio conserve la frame visible pendant leur exécution,
+puis publie exactement une frame. Reset et changement de scène annulent et
+joignent le travail ; le headless exécute le même protocole sans worker.
+Les huit replays et les coûts mesurés sont conservés dans les
+[preuves Studio](../test/benchmarks/reports/studio-intent-step-20260929/README.md).
 
 ### Pas suspendu (ABI 1.120)
 

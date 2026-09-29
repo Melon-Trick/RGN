@@ -7,6 +7,7 @@ python tools/test/development.py --scope actions
 python tools/test/development.py --scope bindings
 python tools/test/development.py --scope formations
 python tools/test/development.py --scope coordination
+python tools/test/development.py --scope editor-intents
 python tools/test/development.py --scope full
 ```
 
@@ -33,6 +34,14 @@ rapidement un contrat entre deux campagnes.
 `full` construit toutes les cibles, lance tout le catalogue CTest du build, les
 tests Python des outils et Java. CTest conserve les timeouts, fixtures et
 `RUN_SERIAL` des benchmarks. Ne pas lancer plusieurs campagnes sur le même build.
+
+`editor-intents` couvre la préparation initiale, les prévisions en cours de
+simulation et les entrées headless. Huit replays Ground/Volume comparent chaque
+frame synchrone/différée, avant/après édition et dans les deux sens ; Reset,
+péremption et destruction pendant un calcul sont vérifiés. Les polls ne comptent
+pas comme des pas simulés. Cette portée ne recompile pas Java et ne lance pas
+de fenêtre graphique ; compiler la cible `beyond-the-stars.editor` en complément
+après une modification des contrôles GUI.
 Les comparaisons temporelles référence/candidat restent dans
 [NATIVE_REGRESSION.md](NATIVE_REGRESSION.md), pour les changements de navigation
 ou de performance qui les nécessitent. Elles ne sont pas rejouées à chaque

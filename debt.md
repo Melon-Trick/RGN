@@ -1,8 +1,10 @@
 # Dette technique suivie
 
 Le pas suspendu est désormais exposé en ABI **1.120**, avec C++/C/Java et refus
-atomiques après mutation. Le raccordement des frames Studio reste ouvert :
-commandes, événements terminaux et horloge ne doivent avancer qu'une fois.
+atomiques après mutation. Les frames Studio sont raccordées : commandes,
+événements terminaux et horloge avancent une seule fois ; huit replays vérifient
+la parité exacte et les interruptions. Le coût de fond et les grandes foules
+restent ouverts. [Preuves Studio](test/benchmarks/reports/studio-intent-step-20260929/README.md).
 [Contrats et preuves](test/benchmarks/reports/intent-step-20260929/README.md).
 
 Reprise **29 septembre — ARCH-001 / PLAN-001** : les registres, les files de
@@ -20,8 +22,8 @@ les ralentissements de réorganisation et les grandes foules restent ouverts.
 [Validation et limites](test/benchmarks/reports/integrated-planning-20260929/README.md).
 
 ABI 1.119 : capture propriétaire, exécution différée et admission sont livrées
-en C++/C/Java avec préparation initiale Studio. Les prévisions suivantes restent
-synchrones. La régression avoidance historique est corrigée sur Windows ARM64 :
+en C++/C/Java avec préparation initiale Studio, complétées par le pas différé
+1.120 ci-dessus. La régression avoidance historique est corrigée sur Windows ARM64 :
 après la suppression du parcours quadratique vide, les entrées de stratégies
 empruntent les vecteurs sans cinq copies par paire. Gain supplémentaire 11,37 % ;
 62,571 contre 60,758 ms historiques, contrôle référence valide et seuil inchangé.

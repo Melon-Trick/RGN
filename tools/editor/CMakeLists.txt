@@ -23,6 +23,7 @@ target_sources(bts_editor_model PRIVATE src/scene_job.cpp src/ground_motion.cpp 
 target_sources(bts_editor_model PRIVATE src/runner_reservations.cpp src/runner_continuation.cpp)
 target_sources(bts_editor_model PRIVATE src/runner_formation.cpp)
 target_sources(bts_editor_model PRIVATE src/runner_avoidance.cpp src/runner_intent_preparation.cpp)
+target_sources(bts_editor_model PRIVATE src/runner/frame_publication.cpp src/runner/intent_step.cpp)
 target_sources(bts_editor_model PRIVATE src/runner_moving_formation.cpp)
 target_sources(bts_editor_model PRIVATE src/runner_reservation_catalog.cpp)
 target_include_directories(bts_editor_model SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
@@ -207,6 +208,13 @@ add_test(NAME beyond-the-stars.editor-port COMMAND beyond-the-stars.editor-port-
     "${CMAKE_CURRENT_BINARY_DIR}/port-contracts")
 set_tests_properties(beyond-the-stars.editor-port PROPERTIES LABELS "editor;navigation;collision;regression" TIMEOUT 240)
 add_executable(beyond-the-stars.editor-job-tests tests/scene_job_tests.cpp)
+add_executable(beyond-the-stars.editor-intent-step-tests tests/runner_intent_step_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-intent-step-tests PRIVATE bts_editor_model)
+bts_enable_clang_tidy(beyond-the-stars.editor-intent-step-tests)
+add_test(NAME beyond-the-stars.editor-intent-step COMMAND beyond-the-stars.editor-intent-step-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
+    "${CMAKE_CURRENT_BINARY_DIR}/intent-step-contracts")
+set_tests_properties(beyond-the-stars.editor-intent-step PROPERTIES LABELS "editor;avoidance;async;regression" TIMEOUT 180)
 add_executable(beyond-the-stars.editor-intent-job-tests tests/scene_job_intents_tests.cpp
     "${PROJECT_SOURCE_DIR}/native/tests/src/allocation_failure.cpp")
 target_link_libraries(beyond-the-stars.editor-intent-job-tests PRIVATE bts_editor_model)

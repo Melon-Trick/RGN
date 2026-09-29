@@ -11,6 +11,7 @@ void Application::rebuild(bool play, bool continueFromObservations) {
     if (job.active())
         return;
     playing = false;
+    runner.cancelIntentStep();
     accumulator = 0;
     timelineIndex = -1;
     replaying = false;
@@ -36,6 +37,7 @@ void Application::open(const std::string& path) {
         return;
     try {
         playing = replaying = false;
+        runner.cancelIntentStep();
         playAfterBuild = false;
         static_cast<void>(job.import(pathFromUtf8(path), document.revision, runner.motionModels()));
         error.clear();
@@ -73,6 +75,7 @@ void Application::pollJob() {
     }
     runner = std::move(*prepared->runner);
     runner.asynchronousTraffic(true);
+    runner.asynchronousIntents(true);
     importMs = prepared->importMs;
     accumulator = 0;
     timelineIndex = -1;

@@ -1,18 +1,23 @@
 # État des tickets
 
+Studio : les prévisions froides en cours de simulation utilisent désormais le
+pas différé ABI 1.120. Huit replays Ground/Volume, édités et inversés, sont
+exactement équivalents au headless à chaque frame. Reset, péremption et fermeture
+annulent/joinent le travail avant libération. Restent le coût de calcul et les
+grandes foules ; [preuves](test/benchmarks/reports/studio-intent-step-20260929/README.md).
+
 ABI **1.120** : pas d'avoidance suspendu C++/C/Java, même noyau et certificat que
 le pas synchrone. Résultats périmés, doubles applications et mutations refusés ;
 repli réactif original conservé après refus optionnel. 10 contrats/replays et Java,
 7 contrôles minimal et Java, puis les exceptions finales passent ; 13 unités
 clang-tidy, zéro clone détecté dans les sept unités d'intentions et deux comparatifs
-`avoidance` conformes. Prochaine action : suspension/reprise de la frame Studio,
-avec horloge et événements publiés une seule fois.
+`avoidance` conformes. La suspension/reprise de la frame Studio est livrée dans
+le lot ci-dessus, avec horloge et événements publiés une seule fois.
 [Preuves](test/benchmarks/reports/intent-step-20260929/README.md).
 
 Admission physique : orchestration, caches, prévision et publication séparés,
 complexité cognitive maximale 92 → 21 ; huit rapports de patrouille/vol
-équivalents, contrats natifs et Java passent. Le pas différé pendant la simulation
-reste à raccorder. [Preuves](test/benchmarks/reports/intent-phases-20260929/README.md).
+équivalents, contrats natifs et Java passent. [Preuves](test/benchmarks/reports/intent-phases-20260929/README.md).
 
 Formations du 29 septembre : déformations à 8/16 membres dans un passage réel
 de 1,60 m, Ground/Volume, aller/retour et restauration finale intégrées. Contrats
@@ -37,8 +42,7 @@ checkpoint 12/12 avec Java, minimal 7/7 et 18 unités clang-tidy validés.
 Deux comparatifs passent ; la boucle quadratique inutile d'`avoidance` est corrigée
 (77,996 → 71,104 ms, −8,84 %). Les cinq copies de vecteurs ajoutées par paire sont
 ensuite supprimées : gain supplémentaire 11,37 %, comparatif historique conforme
-(62,571 / 60,758 ms, plafond inchangé). Les prévisions froides ultérieures restent
-ouvertes. [Preuves](test/benchmarks/reports/avoidance-pair-borrow-20260929/README.md).
+(62,571 / 60,758 ms, plafond inchangé). [Preuves](test/benchmarks/reports/avoidance-pair-borrow-20260929/README.md).
 
 ABI **1.118** : diagnostic secondaire de restauration de formation exposé en
 C++/C/Java et JSON Studio, préfixe C historique conservé. 16/16 contrats ciblés,

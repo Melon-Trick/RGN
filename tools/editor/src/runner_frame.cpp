@@ -1,10 +1,12 @@
 #include <beyond_the_stars/motion/avoidance/physical_avoidance.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <memory>
 #include <optional>
 
+#include <bts_editor/actor_body.h>
 #include <bts_editor/actor_dynamics.h>
 #include <bts_editor/document.h>
 #include <bts_editor/run_report.h>
@@ -109,6 +111,42 @@ bool Runner::commitActorFrame(const IPhysicalAvoidance& physicalAvoidance) {
         if (actor.trail.size() < 10'000)
             actor.trail.push_back(actor.position);
     }
+    return true;
+}
+bool Runner::finishActorFrame(const Document& document,
+                              std::chrono::steady_clock::time_point started) {
+    const auto* physicalAvoidance = queryPhysicalAvoidance(*avoidance_);
+    if (!physicalAvoidance) {
+        message = "Capacite d'evitement physique indisponible";
+        return false;
+    }
+    if (!proposeDynamics(document))
+        return false;
+    if (!certifyActorFrame(document, *physicalAvoidance, started))
+        return false;
+    if (!commitActorFrame(*physicalAvoidance))
+        return false;
+    for (std::size_t i = 0; i < actors_.size(); ++i)
+        for (std::size_t j = i + 1; j < actors_.size(); ++j) {
+            if (!document.actors[i].enabled || !document.actors[j].enabled)
+                continue;
+            const auto delta = (actors_[i].position + actors_[i].avoidanceOffset)
+                               - (actors_[j].position + actors_[j].avoidanceOffset);
+            const auto direction = delta.length() > 0 ? delta.normalized() : Vec3{1, 0, 0};
+            const auto& first = document.actors[i];
+            const auto& second = document.actors[j];
+            const auto separation =
+                delta.length()
+                - actorCollisionShape(first.body, first.profile.radius, first.profile.height)
+                      .supportRadius(direction)
+                - actorCollisionShape(second.body, second.profile.radius, second.profile.height)
+                      .supportRadius(direction * -1);
+            minimumSeparation = std::min(minimumSeparation, separation);
+        }
+    seconds += timeStep;
+    auditFrame(document, false);
+    timeline_.record(actors_, report_.steps, seconds);
+    stepMs = elapsedMilliseconds(started);
     return true;
 }
 } // namespace bts_editor

@@ -137,6 +137,25 @@
       "tests": null,
       "java": true,
       "python": true
+    },
+    "editor-intents": {
+      "targets": [
+        "beyond-the-stars.editor-tests",
+        "beyond-the-stars.editor-intent-job-tests",
+        "beyond-the-stars.editor-intent-step-tests",
+        "beyond-the-stars.editor-fluidity-tests",
+        "beyond-the-stars.editor-report"
+      ],
+      "tests": [
+        "editor-contracts",
+        "editor-intent-job",
+        "editor-intent-step",
+        "editor-comfort-avoidance-patrols",
+        "editor-comfort-flight-swarm",
+        "editor-headless-launcher"
+      ],
+      "java": false,
+      "python": false
     }
   }
 }

@@ -589,6 +589,19 @@ en conservant la vitesse verticale demandée par leur suivi du terrain.
 
 ### Arbitrage collectif du trafic
 
+Les prévisions froides d'avoidance des trajets continus passent aussi en
+arrière-plan pendant la simulation. La Chronologie indique **Calcul de
+trajectoires...** ; corps, arrivées et temps simulé restent sur la dernière frame
+publiée. La fin du calcul publie exactement un pas. Pause laisse ce pas demandé
+se terminer ; Reset, import et changement de terrain l'annulent. Le mode headless
+exécute les mêmes capture/calcul/admission sans lancer de worker.
+
+Ce raccordement réutilise le contrat natif ABI 1.120. Il ne rend pas le calcul
+lui-même plus rapide : capture et certificat final restent sur le thread
+propriétaire. Les participants avec actions, modèles ou réservations suivent
+leur politique explicite de composition réactive ; ils ne reçoivent pas une
+prévision continue fictive. [Parité et mesures](../../test/benchmarks/reports/studio-intent-step-20260929/README.md).
+
 Dans la Chronologie, activer la collecte du trafic, les réservations et
 **Trafic global → Arbitrage du groupe réservé → Réévaluer le groupe**. Les
 réglages de gain, délai et budget sont persistés et exportés. Les scores

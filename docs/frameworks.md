@@ -21,6 +21,7 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Contrats de requête et contrôle d'exécution | [planning/core](../native/include/beyond_the_stars/planning/core) | Providers, planners, budgets et interruption |
 | Réservations et coordination | [planning/coordination](../native/include/beyond_the_stars/planning/coordination), [motion/control](../native/include/beyond_the_stars/motion/control) | Planification, certification puis exécution physiques |
 | Admission physique synchrone ou différée | [avoidance/intents](../native/internal/beyond_the_stars/motion/avoidance/intents), [contrat public](../native/include/beyond_the_stars/motion/avoidance/prepared_avoidance_intents.h) | `IntentStep`, `IntentRuntime`, `IPhysicalAvoidanceStep` ; même prévision et certificat final |
+| Publication de frame Studio | [runner](../tools/editor/include/bts_editor/runner) | `FramePublication` conserve les métadonnées visibles ; `RunnerIntentStep` possède, annule et joint le travail natif avant libération. Aucun algorithme de prévision recopié ni pool supplémentaire |
 | Monde, terrain et algorithmes de navigation | [world](../native/include/beyond_the_stars/world), [navigation](../native/include/beyond_the_stars/navigation), [planning](../native/include/beyond_the_stars/planning) | Contrats et implémentations restent dans leur domaine propriétaire |
 
 ## Adaptateurs et consommateurs

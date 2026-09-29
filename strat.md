@@ -30,9 +30,12 @@ Le pas différé ABI 1.120 conserve le candidat réactif déjà certifié et vé
 les mutations du solveur à l'admission. Chaque propriétaire n'accepte que son
 dernier ticket courant, invalidé par mutation, même avec restauration des valeurs.
 Les deux chemins partagent les règles de repli et la publication certifiée.
-Il reste à reprendre une unique frame Studio sans avancer à nouveau ses
-commandes, événements terminaux et horloge. Ne pas relancer le solveur pour
-recréer après coup un repli différent.
+Studio reprend une unique frame sans recalculer ses commandes : `FramePublication`
+retient ses métadonnées terminales et `RunnerIntentStep` possède le travail natif.
+Le rendu continue pendant l'attente ; le temps simulé ne rattrape pas le temps
+mural perdu. L'annulation joint le worker avant de libérer ses propriétaires.
+Le headless utilise les mêmes phases, exécutées sur son thread. Ne pas relancer
+le solveur pour recréer après coup un repli différent.
 
 
 ## Règle permanente d'architecture — 29 septembre 2026
