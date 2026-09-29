@@ -91,6 +91,7 @@ bool VolumeRegistry::registerVolumes(std::span<const std::shared_ptr<Volume>> vo
 
 bool VolumeRegistry::publishWorld(std::span<const std::shared_ptr<Volume>> volumes,
                                   std::span<const NavigationPortal> portals) {
+    std::shared_ptr<const detail::MutableWorldState> current;
     std::lock_guard lock(impl_->writerMutex);
     std::unordered_set<VolumeId> ids;
     ids.reserve(volumes.size());
@@ -101,7 +102,7 @@ bool VolumeRegistry::publishWorld(std::span<const std::shared_ptr<Volume>> volum
             return false;
         published.push_back(volume);
     }
-    const auto current = impl_->load();
+    current = impl_->load();
     auto replacement = std::make_shared<const detail::MutableWorldState>(
         current->generation() + 1,
         std::move(published),
@@ -119,8 +120,9 @@ bool VolumeRegistry::unregisterVolume(VolumeId id) {
 bool VolumeRegistry::unregisterVolumes(std::span<const VolumeId> ids) {
     if (ids.empty())
         return false;
+    std::shared_ptr<const detail::MutableWorldState> current;
     std::lock_guard lock(impl_->writerMutex);
-    const auto current = impl_->load();
+    current = impl_->load();
     std::unordered_set<VolumeId> removals;
     removals.reserve(ids.size());
     for (const VolumeId id : ids)
@@ -150,8 +152,9 @@ bool VolumeRegistry::unregisterVolumes(std::span<const VolumeId> ids) {
 }
 
 void VolumeRegistry::clear() {
+    std::shared_ptr<const detail::MutableWorldState> current;
     std::lock_guard lock(impl_->writerMutex);
-    const auto current = impl_->load();
+    current = impl_->load();
     std::shared_ptr<const detail::MutableWorldState> replacement;
     if (current->explicitTopology())
         replacement = std::make_shared<const detail::MutableWorldState>(

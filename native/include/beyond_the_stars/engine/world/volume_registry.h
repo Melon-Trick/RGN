@@ -17,6 +17,9 @@ class Volume;
 ///
 /// Mutations construct a new immutable snapshot generation. Readers never observe a partially
 /// updated set of volumes or portals and can retain older generations safely.
+/// Removed volume owners are released after publication and outside the writer lock.
+/// Their deleters may reenter ordinary registry operations; they must not reenter
+/// a registry whose own lifetime is ending. Reentrant writes create later generations.
 class VolumeRegistry final {
 public:
     /// Constructs an empty registry at its initial generation.
