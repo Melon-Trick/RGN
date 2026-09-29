@@ -1,0 +1,69 @@
+{
+  "passed": true,
+  "stages": [
+    {
+      "name": "diff",
+      "command": [
+        "git",
+        "-C",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars",
+        "diff",
+        "--check",
+        "HEAD",
+        "--"
+      ],
+      "passed": true,
+      "elapsed_ms": 98.11769999214448,
+      "exit_code": 0
+    },
+    {
+      "name": "revision",
+      "command": [
+        "git",
+        "-C",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars",
+        "rev-parse",
+        "HEAD"
+      ],
+      "passed": true,
+      "elapsed_ms": 59.883599999011494,
+      "exit_code": 0
+    },
+    {
+      "name": "java",
+      "command": [
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\bindings\\java\\gradlew.bat",
+        "-p",
+        "C:\\Users\\vriegert\\v\\BeyondTheStars\\bindings\\java",
+        "--console=plain",
+        "check",
+        "nativeTest",
+        "-Dbeyondthestars.native.library=C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev\\native\\libbeyond_the_stars_c.dll",
+        "-Dbeyondthestars.native.abi.layout.tool=C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Windows\\native-dev\\native\\tests\\beyond-the-stars.java-abi-layout.exe"
+      ],
+      "passed": true,
+      "elapsed_ms": 11051.40240000037,
+      "exit_code": 0
+    }
+  ],
+  "kind": "development-feedback",
+  "scope": "java-owner",
+  "requested_scope": "java-owner",
+  "changed_files": [
+    "bindings/java/src/main/java/fr/vriege/beyondthestar/runtime/NativeResource.java",
+    "bindings/java/src/test/java/fr/vriege/beyondthestar/JavaResourceLifecycleTest.java",
+    "native/include/beyond_the_stars/planning/core/query_options.h",
+    "tools/editor/examples/port-montagne-2.json"
+  ],
+  "policy_sha256": "3410f874557541ca1fd577b065205ec4a09c27f2313230a4b3a3deac883e0670",
+  "selection": {
+    "targets": [],
+    "tests": [],
+    "java": true,
+    "python": false
+  },
+  "performance_gate": false,
+  "publication": false,
+  "head": "f861d6227d30e0d705731fa894e1a00b7a3a270b",
+  "elapsed_seconds": 11.506831499995315
+}

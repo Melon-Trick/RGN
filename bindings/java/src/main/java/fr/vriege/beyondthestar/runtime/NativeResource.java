@@ -12,11 +12,22 @@ import java.util.function.Function;
 public abstract class NativeResource implements AutoCloseable {
     private final NativeFunctions nativeFunctions;
     private final AtomicReference<MemorySegment> handle;
+    private final Thread closeOwner;
     private int borrowedCalls;
 
     protected NativeResource(NativeFunctions nativeFunctions, MemorySegment handle) {
+        this(nativeFunctions, handle, null);
+    }
+
+    /** Retains an optional destruction owner; borrowing may still occur on other threads.
+     * @param nativeFunctions loaded runtime
+     * @param handle owned native handle
+     * @param closeOwner thread allowed to perform the first close, or null for unrestricted close
+     */
+    protected NativeResource(NativeFunctions nativeFunctions, MemorySegment handle, Thread closeOwner) {
         this.nativeFunctions = nativeFunctions;
         this.handle = new AtomicReference<>(handle);
+        this.closeOwner = closeOwner;
     }
 
     protected final NativeFunctions nativeFunctions() {
@@ -61,12 +72,17 @@ public abstract class NativeResource implements AutoCloseable {
      *
      * <p>The method is idempotent. It does not close other independently owned resources, even when
      * this object retained them to enforce a lifetime dependency.</p>
-     * @throws IllegalStateException if a synchronous host-callback operation still borrows this resource
+     * @throws IllegalStateException if an operation still borrows this resource or the calling thread
+     * is not its designated destruction owner; a refusal leaves the handle open
      */
     @Override
     public final void close() {
         MemorySegment current;
         synchronized (this) {
+            if (handle.get().address() == 0L) return;
+            if (closeOwner != null && Thread.currentThread() != closeOwner) {
+                throw new IllegalStateException("resource must be closed by its owning thread");
+            }
             if (borrowedCalls != 0) {
                 throw new IllegalStateException("cannot close a resource during a host callback operation");
             }
