@@ -48,6 +48,11 @@ les routes, continuations/réservations Studio et le corpus Recast de déformati
 avec le garde de packages. Sept tests sans recompilation Java ; compléter avec
 `coordination` pour les contrats Engine et C/Java.
 
+`editor-rendering` lie les recettes sans GUI/Runner/Jolt, vérifie les budgets,
+primitives, filtres et vues périmées par substitution de la sortie, puis domaines,
+interactions et gardes (cinq contrôles). Le GUI compile ; les captures graphiques
+réelles sont des preuves complémentaires, distinctes des contrats sans fenêtre.
+
 `editor-jobs` vérifie le mécanisme de tâche lié sans domaine, la substitution du
 préparateur, les imports/builds refusés, révisions périmées, continuations et
 prévisions natives. Six tests avec interaction et gardes ; le GUI compile.

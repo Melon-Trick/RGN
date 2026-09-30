@@ -93,6 +93,15 @@ class StudioBoundaryTests(unittest.TestCase):
                 })
                 self.assertTrue(any(e.startswith("navigation-build:") for e in errors), errors)
 
+    def test_render_recipes_cannot_import_owner_or_backend(self):
+        for include in ("bts_editor/application.h", "bts_editor/runner.h", "imgui.h", "sokol_gfx.h"):
+            with self.subTest(include=include):
+                fixture = {"src/rendering/terrain.cpp": f'#include <{include}>\n'}
+                if include.startswith("bts_editor/"):
+                    fixture["include/" + include] = "#pragma once\n"
+                errors = self.check(fixture)
+                self.assertTrue(any(e.startswith("rendering:") for e in errors), errors)
+
     def test_task_lifetime_has_no_domain_dependency(self):
         errors = self.check({
             "include/bts_editor/framework/tasks/task.h": '#include <bts_editor/jobs/preparation.h>\n',

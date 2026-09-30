@@ -133,6 +133,18 @@ bts_enable_clang_tidy(beyond-the-stars.editor-scene-edit-tests)
 add_test(NAME beyond-the-stars.editor-scene-edit COMMAND beyond-the-stars.editor-scene-edit-tests)
 set_tests_properties(beyond-the-stars.editor-scene-edit PROPERTIES LABELS "editor;architecture;regression" TIMEOUT 30)
 
+# Draw recipes consume a read-only scene port and an immediate sink, without GUI/Runner.
+add_library(bts_editor_rendering STATIC src/rendering/scene_renderer.cpp src/rendering/primitives.cpp
+    src/rendering/terrain.cpp src/rendering/navigation.cpp src/rendering/actors.cpp src/rendering/coordination.cpp)
+target_include_directories(bts_editor_rendering PUBLIC include)
+target_link_libraries(bts_editor_rendering PUBLIC bts_editor_actors bts_editor_view)
+bts_enable_clang_tidy(bts_editor_rendering)
+add_executable(beyond-the-stars.editor-rendering-tests tests/scene_rendering_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-rendering-tests PRIVATE bts_editor_rendering)
+bts_enable_clang_tidy(beyond-the-stars.editor-rendering-tests)
+add_test(NAME beyond-the-stars.editor-rendering COMMAND beyond-the-stars.editor-rendering-tests)
+set_tests_properties(beyond-the-stars.editor-rendering PROPERTIES LABELS "editor;architecture;rendering" TIMEOUT 30)
+
 include("${PROJECT_SOURCE_DIR}/cmake/jolt.cmake")
 add_library(bts_editor_simulation STATIC src/action_session.cpp src/action_session_preview.cpp src/action_session_driven.cpp src/action_trajectory.cpp src/runner_capabilities.cpp src/body_audit.cpp src/reporting/report_io.cpp src/runner_audit.cpp src/runner.cpp src/runner_commands.cpp src/runner_action_commands.cpp src/runner_command_admission.cpp src/runner_frame.cpp src/runner_behavior.cpp src/runner_routing.cpp
 )
@@ -212,8 +224,8 @@ bts_enable_clang_tidy(beyond-the-stars.editor-input-tests)
 add_test(NAME beyond-the-stars.editor-input COMMAND beyond-the-stars.editor-input-tests)
 set_tests_properties(beyond-the-stars.editor-input PROPERTIES LABELS "editor;interaction" TIMEOUT 30)
 
-add_executable(beyond-the-stars.editor src/main.cpp src/panels.cpp src/object_panel.cpp src/actor_panel.cpp src/viewport.cpp src/viewport_annotations.cpp src/capture.cpp src/render_target.cpp)
-target_link_libraries(beyond-the-stars.editor PRIVATE bts_editor_interaction)
+add_executable(beyond-the-stars.editor src/main.cpp src/panels.cpp src/object_panel.cpp src/actor_panel.cpp src/viewport.cpp src/viewport/scene_view.cpp src/viewport_annotations.cpp src/capture.cpp src/render_target.cpp)
+target_link_libraries(beyond-the-stars.editor PRIVATE bts_editor_interaction bts_editor_rendering)
 bts_enable_clang_tidy(beyond-the-stars.editor)
 endif()
 add_executable(beyond-the-stars.editor-tests tests/editor_tests.cpp)

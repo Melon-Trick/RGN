@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2] / "tools/editor"
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"\n]+)[>"]', re.MULTILINE)
 RULES = {
+    "rendering": ("include/bts_editor/rendering/", "src/rendering/"),
     "tasks": ("include/bts_editor/framework/tasks/",),
     "jobs": ("include/bts_editor/jobs/", "src/jobs/"),
     "view": ("include/bts_editor/view/", "src/view/"),
@@ -90,9 +91,9 @@ def violations(root=ROOT):
                     errors.add(f"geometry: {name} depends on a geometry consumer {relative}")
                 if rule == "scene" and any(s.startswith("Jolt/") for s in external[dependency]):
                     errors.add(f"scene: {name} depends on the physics backend")
-                if rule == "actors" and any(s.startswith(("Jolt/", "sokol", "imgui", "ImGuizmo"))
+                if rule in {"actors", "rendering"} and any(s.startswith(("Jolt/", "sokol", "imgui", "ImGuizmo"))
                                             for s in external[dependency]):
-                    errors.add(f"actors: {name} depends on a concrete presentation/physics backend")
+                    errors.add(f"{rule}: {name} depends on a concrete presentation/physics backend")
                 if rule in ISOLATED:
                     if not any(relative.startswith(prefix) for prefix in ISOLATED[rule]):
                         errors.add(f"{rule}: {name} depends on another feature contract {relative}")

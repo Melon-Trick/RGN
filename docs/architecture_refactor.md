@@ -1,5 +1,11 @@
 # Refonte transversale — ARCH-001
 
+Rendu des couches Studio séparé derrière `ISceneView` / `IRenderSink`, sans
+Application/Runner/ImGui/Sokol dans les recettes. Cinq contrats et neuf unités
+tidy passent ; captures Ground/Volume identiques pixel par pixel.
+[Preuves](../test/benchmarks/reports/studio-render-layers-20260930/README.md).
+Restent la caméra, les ressources graphiques et l’orchestration des interactions.
+
 Jobs Studio séparés : `IScenePreparer` et candidat propriétaire, durée de vie
 asynchrone partagée dans `framework/tasks`. Six contrats passent, dont les
 anciens imports/refus/continuations et la substitution du préparateur ; quatre

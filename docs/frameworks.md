@@ -51,6 +51,7 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Studio : options de vue et catalogue visuel | [view](../tools/editor/include/bts_editor/view) ; cible `bts_editor_view` sans Engine/physique/backend graphique |
 | Studio : composition du runtime avoidance | [avoidance](../tools/editor/include/bts_editor/avoidance/README.md), contrat `IAvoidanceRuntime` ; seul l’adaptateur possède le solveur concret |
 | Studio : construction de navigation | [navigation](../tools/editor/include/bts_editor/navigation/README.md) : `INavigationBuilder`, cible sans Document/Runner/Jolt ; Ground, variantes et Volume séparés |
+| Studio : recettes de rendu | [rendering](../tools/editor/include/bts_editor/rendering/README.md) : vues empruntées `ISceneView`, sortie `IRenderSink`, budget/primitives partagés ; sans orchestrateurs ni backend graphique |
 | Studio : jobs de préparation | [jobs](../tools/editor/include/bts_editor/jobs/README.md) : `IScenePreparer`, candidat propriétaire ; publication dans Application |
 | Studio : durée de vie d’une tâche différée | [framework/tasks](../tools/editor/include/bts_editor/framework/tasks) : admission unique, signal partagé, résultat consommé une fois et jointure RAII, sans domaine |
 | Studio : stratégies de comportement et géométrie | [actors/behavior](../tools/editor/include/bts_editor/actors/behavior/README.md), [geometry/primitives](../tools/editor/src/geometry/primitives) |
