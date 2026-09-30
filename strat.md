@@ -1,5 +1,12 @@
 # Stratégie de navigation
 
+Projection physique, 30 septembre : une marge de recherche n'est pas une
+contrainte corporelle. Si son intérieur disparaît, réessayer les contraintes
+originales avec le budget restant et le même certificat strict. Une passe
+déterministe au même point double ne mérite pas de répéter le calcul jusqu'au
+plafond. Les contraintes anticipées de continuation restent distinctes de ce
+correctif et doivent être examinées sur le groupe dense de 128 agents.
+
 Décisions appliquées le **29 septembre** : libérer les derniers propriétaires
 hôtes hors des verrous après publication atomique ; préadmettre le stockage de
 retrait lorsque le nettoyage ne doit pas allouer. Les registres modèles, slots,

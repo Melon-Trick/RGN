@@ -231,6 +231,12 @@ Preuves et commandes : [Navigation Studio](tools/editor/README.md),
 <a id="planification-avancee"></a>
 ## Planification avancée — PLAN-001, demande du 21 septembre 2026
 
+Refus reproduit le 30 septembre : 128 agents Ground vers une destination commune,
+2,5167 s après correction du domaine de projection trop resserré. Les contraintes
+anticipées de continuation deviennent incompatibles ; les cas 32/64 restent
+validés. Traiter ce cas avant d'annoncer les grandes foules terminées.
+[Diagnostic et preuves](test/benchmarks/reports/narrow-projection-20260930/README.md).
+
 Le centrage près des bords relève de KIN-001. Il ne constitue pas un système de
 carving géométrique. Les cases ci-dessous restent ouvertes jusqu'à livraison et
 validation natives, C ABI, Java (configuration chaînée), éditeur/headless et rapports.

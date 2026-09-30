@@ -1,3 +1,4 @@
+#include <beyond_the_stars/motion/constraints/float_lattice.h>
 #include <beyond_the_stars/motion/constraints/velocity_projection.h>
 #include <beyond_the_stars/motion/control/velocity_envelope.h>
 
@@ -23,6 +24,12 @@ void require(bool value, const char* message) {
 }
 void projectionContracts() {
     using namespace motion_detail;
+    const std::array opposed{VelocityHalfSpace{{1, 0, 0}, 1}, VelocityHalfSpace{{-1, 0, 0}, 1}};
+    VelocityProjectionSettings bounded;
+    bounded.algorithm = VelocityProjectionAlgorithm::alternatingPairs;
+    const auto fixed = projectVelocity({}, {}, opposed, bounded);
+    require(fixed.status == VelocityProjectionStatus::exhausted && fixed.iterations < 4,
+            "an unchanged full deterministic sweep preserves work for another candidate");
     const std::array balls{VelocityBall{{}, 2}};
     const std::array planes{VelocityHalfSpace{{2, 0, 0}, 2}};
     for (const auto algorithm :
@@ -44,6 +51,8 @@ void projectionContracts() {
                 "shared validation refuses a zero work budget before dispatch");
     }
     VelocityProjectionSettings unknown;
+    // Deliberately exercise rejection of an unknown key at the dispatch boundary.
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
     unknown.algorithm = static_cast<VelocityProjectionAlgorithm>(999);
     require(projectVelocity({1.5F, 0, 0}, balls, planes, unknown).status
                 == VelocityProjectionStatus::invalidInput,

@@ -1,9 +1,11 @@
 # Dette technique suivie
 
-PLAN-001 : le diagnostic à 128 agents vers une destination commune refuse le
-pas à 2,5 s. Augmenter les itérations de 512 à 4 096 ne change pas ce refus ;
-la projection resserre un domaine admissible jusqu'à le rendre vide. Correctif
-et certification float à établir ; [capture](test/benchmarks/reports/crowd-projection-20260929/README.md).
+PLAN-001 : la projection d'un domaine étroit conserve maintenant un essai sans
+marge avec les mêmes certificats stricts. Deux anciennes régressions corrigées,
+14 contrôles et Java passent. À 128 agents, le refus initial à 2,5 s est franchi,
+mais les contraintes anticipées de continuation refusent le pas suivant à
+2,5167 s ; cette coordination dense reste à corriger.
+[Preuves et captures](test/benchmarks/reports/narrow-projection-20260930/README.md).
 
 Le pas suspendu est désormais exposé en ABI **1.120**, avec C++/C/Java et refus
 atomiques après mutation. Les frames Studio sont raccordées : commandes,

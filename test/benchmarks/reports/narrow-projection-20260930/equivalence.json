@@ -1,0 +1,50 @@
+[
+  {
+    "case": "avoidance-patrols-0-0.json",
+    "agents_equal": true,
+    "baseline_peak_bytes": 137808,
+    "current_peak_bytes": 138296
+  },
+  {
+    "case": "avoidance-patrols-0-1.json",
+    "agents_equal": true,
+    "baseline_peak_bytes": 137808,
+    "current_peak_bytes": 138296
+  },
+  {
+    "case": "avoidance-patrols-1-0.json",
+    "agents_equal": true,
+    "baseline_peak_bytes": 137808,
+    "current_peak_bytes": 138296
+  },
+  {
+    "case": "avoidance-patrols-1-1.json",
+    "agents_equal": true,
+    "baseline_peak_bytes": 137808,
+    "current_peak_bytes": 138296
+  },
+  {
+    "case": "flight-swarm-0-0.json",
+    "agents_equal": true,
+    "baseline_peak_bytes": 280804,
+    "current_peak_bytes": 281544
+  },
+  {
+    "case": "flight-swarm-0-1.json",
+    "agents_equal": true,
+    "baseline_peak_bytes": 821476,
+    "current_peak_bytes": 822216
+  },
+  {
+    "case": "flight-swarm-1-0.json",
+    "agents_equal": true,
+    "baseline_peak_bytes": 280804,
+    "current_peak_bytes": 281544
+  },
+  {
+    "case": "flight-swarm-1-1.json",
+    "agents_equal": true,
+    "baseline_peak_bytes": 461028,
+    "current_peak_bytes": 461768
+  }
+]

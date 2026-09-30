@@ -14,6 +14,7 @@ VelocityProjectionResult alternatingPairs(Vec3 preferred,
     VelocityProjectionResult out;
     D3 value(preferred);
     for (std::size_t pass = 0; pass < settings.maximumIterations; ++pass) {
+        const auto previous = value;
         for (const auto& ball : balls)
             value = projectBall(value, ball, settings.inwardMargin);
         for (std::size_t k = 0; k < planes.size(); k += 2) {
@@ -60,7 +61,11 @@ VelocityProjectionResult alternatingPairs(Vec3 preferred,
             // never replace an admissible bounded result with an uncertified approximation.
             return out;
         }
-        if (!std::isfinite(value.length()))
+        // A complete deterministic sweep at the same double point will repeat
+        // forever. Preserve the remaining caller budget for another candidate;
+        // this is exhaustion of this search, never a proof of infeasibility.
+        if (!std::isfinite(value.length())
+            || (value.x == previous.x && value.y == previous.y && value.z == previous.z))
             break;
     }
     out.status = VelocityProjectionStatus::exhausted;

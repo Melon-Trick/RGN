@@ -164,6 +164,13 @@ bool reachableVelocity(std::span<const Plane> planes,
         if (certifyBraking())
             return true;
         if (projected.status != VelocityProjectionStatus::success) {
+            // Rounding space is optional: a narrow original feasible set may
+            // have no tightened interior. Retry the original constraints with
+            // residual work; the same strict physical certificate still applies.
+            if (margin > 0 && iterations < motion.maximumIterations) {
+                margin = 0;
+                continue;
+            }
             return certifyVelocity(v);
         }
         margin *= 2.;

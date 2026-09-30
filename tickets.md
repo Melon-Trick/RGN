@@ -1,5 +1,11 @@
 # État des tickets
 
+30 septembre, PLAN-001 : domaine admissible étroit corrigé sans élargir le
+certificat physique ni les budgets ; 14 contrats et Java, quatre unités tidy
+et deux comparatifs passent. Prochaine action : continuation anticipée des
+128 agents vers une destination occupée, refus encore présent à 2,5167 s.
+[Preuves](test/benchmarks/reports/narrow-projection-20260930/README.md).
+
 Studio : les prévisions froides en cours de simulation utilisent désormais le
 pas différé ABI 1.120. Huit replays Ground/Volume, édités et inversés, sont
 exactement équivalents au headless à chaque frame. Reset, péremption et fermeture

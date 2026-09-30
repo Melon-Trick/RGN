@@ -22,5 +22,8 @@ explique pourquoi augmenter le nombre d'itérations ne suffit pas ; il ne prouve
 pas encore une trajectoire complète, ni une vitesse float certifiée en natif.
 La sonde instrumentée a été retirée des sources avant commit.
 
+Le [lot suivant](../narrow-projection-20260930/README.md) corrige ce premier
+défaut de marge ; il conserve le nouveau refus de continuation au pas suivant.
+
 Les entrées, rapports, systèmes capturés et contrôles figurent dans l'archive,
-avec empreintes dans `manifest.json`. Le correctif physique reste à valider.
+avec empreintes dans `manifest.json`. Ces captures initiales restent inchangées.
