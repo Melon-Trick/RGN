@@ -1,51 +1,32 @@
 # Refonte transversale — ARCH-001
 
-Admission Runner séparée : reset 51 → 9, observations et admission de modèles
-sous `actors/runtime`. Six contrats, six replays, 144 rapports équivalents et
-sept unités tidy ; [preuves](../test/benchmarks/reports/studio-admission-20260930/README.md).
-Reconstruction depuis validée : 21 contrats Studio, 144 rapports équivalents.
-Suite : autres responsabilités de session, découplage Application et revue globale.
+## État vérifié au 30 septembre
 
-Commandes de sélection/édition séparées de la lecture ImGui, observation explicite,
-picking/drag/placement sous leur propriétaire. Six contrôles et six unités tidy
-passent ; [preuves](../test/benchmarks/reports/studio-selection-20260930/README.md).
-Admission/initialisation Runner validée dans la tranche suivante ; audit transversal ouvert.
+ARCH-001 reste ouvert. Les tranches Studio ci-dessous sont intégrées sur `main`.
+Elles partagent les services natifs et conservent GUI/headless ; elles ne
+certifient pas toutes les familles du projet. Le passage élargi final couvre
+21 contrats, en 81,75 s, avec 144 rapports natifs équivalents hors chronométrages.
 
-Contrôles du viewport répartis en étapes UI cohérentes, cible autonome de
-contrôleurs ; six tests, sept unités tidy et trois captures identiques passent.
-[Preuves](../test/benchmarks/reports/studio-viewport-input-20260930/README.md).
-Les commandes de sélection/édition sont depuis séparées (voir la tranche ci-dessus) ;
-l’admission Runner est traitée dans la tranche ci-dessus.
+| Frontière | Contrat / propriétaire | Preuves |
+| --- | --- | --- |
+| Construction | `INavigationBuilder`, étapes Ground/variantes/Volume sans Document/Runner/Jolt | [Construction](../test/benchmarks/reports/studio-navigation-build-20260930/README.md) |
+| Jobs | `IScenePreparer`, candidat propriétaire et `SingleTask` ; publication sur le propriétaire | [Jobs](../test/benchmarks/reports/studio-jobs-20260930/README.md) |
+| Recettes de rendu | `ISceneView` / `IRenderSink`, couches sans GUI ni Runner | [Rendu](../test/benchmarks/reports/studio-render-layers-20260930/README.md) |
+| Caméra | Projection/orbite sans fenêtre, 144 combinaisons | [Caméra](../test/benchmarks/reports/studio-camera-20260930/README.md) |
+| Ressources graphiques | `IViewportRenderer`, cibles/contextes/pipelines Sokol par RAII | [Backend](../test/benchmarks/reports/studio-viewport-backend-20260930/README.md) |
+| Gestes UI | Étapes viewport, peinture/undo, placement et gizmo | [Contrôles](../test/benchmarks/reports/studio-viewport-input-20260930/README.md) |
+| Sélection | `PointerInput`, picking/drag/placement sans lecture globale ImGui | [Commandes](../test/benchmarks/reports/studio-selection-20260930/README.md) |
+| Admission | `ActorObservation`, modèles par registre natif, étapes individuelles/de groupe | [Admission](../test/benchmarks/reports/studio-admission-20260930/README.md) |
+| Reconstruction | Cycle de vie séparé de la composition, publication de continuation conservée | [21 contrats et replays](../test/benchmarks/reports/studio-reconstruction-20260930/README.md) |
 
-Ressources graphiques Studio possédées par `IViewportRenderer` : contextes,
-pipelines et cibles sont libérés par RAII avant la fermeture du backend.
-Le viewport ne dépend plus de Sokol. Captures natives Ground/Volume identiques
-et onglet terrain vérifié ; [preuves](../test/benchmarks/reports/studio-viewport-backend-20260930/README.md).
-La prochaine tranche concerne les interactions du viewport et l’admission Runner.
+Les captures natives Ground/Volume/terrain des tranches de rendu sont identiques
+pixel par pixel. Les derniers refactors de préparation reposent sur les contrats
+et replays ; ils ne revendiquent pas de nouvelles captures ni de gain de vitesse.
 
-Caméra Studio extraite dans `presentation`, sans fenêtre ni backend :
-144 configurations et quatre contrôles passent. Les ressources graphiques et
-les interactions restent la prochaine frontière de présentation.
-[Preuves](../test/benchmarks/reports/studio-camera-20260930/README.md).
-
-Rendu des couches Studio séparé derrière `ISceneView` / `IRenderSink`, sans
-Application/Runner/ImGui/Sokol dans les recettes. Cinq contrats et neuf unités
-tidy passent ; captures Ground/Volume identiques pixel par pixel.
-[Preuves](../test/benchmarks/reports/studio-render-layers-20260930/README.md).
-Restent la caméra, les ressources graphiques et l’orchestration des interactions.
-
-Jobs Studio séparés : `IScenePreparer` et candidat propriétaire, durée de vie
-asynchrone partagée dans `framework/tasks`. Six contrats passent, dont les
-anciens imports/refus/continuations et la substitution du préparateur ; quatre
-unités tidy passent. [Preuves](../test/benchmarks/reports/studio-jobs-20260930/README.md).
-Le rendu et les autres responsabilités Runner restent à traiter ; l’annulation
-du calcul natif de construction n’est pas ajoutée par cette extraction.
-
-Construction Studio séparée sous `navigation/build` : port `INavigationBuilder`,
-étapes Ground/Volume et cache de variantes sans Document/Runner/Jolt. Cinq
-contrôles ciblés, six replays et 144 rapports identiques hors chronométrages ;
-[preuves](../test/benchmarks/reports/studio-navigation-build-20260930/README.md).
-Prochaine frontière : jobs, puis rendu ; ARCH-001 reste ouvert.
+Restent notamment : commandes encore couplées à l’état Application, autres
+responsabilités de session et inventaire transversal. L’annulation d’un job peut
+empêcher sa publication, mais n’interrompt pas le calcul natif de construction.
+Les comptes locaux de tests ne valent pas certification globale C++/C/Java.
 
 Décision du 30 septembre 2026 : priorité à la structure de tout le projet,
 avant de poursuivre les quatre chantiers fonctionnels PLAN-001. Travail avec un
@@ -92,7 +73,7 @@ Publication corporelle Studio isolée : certification Runner 30 → 14, publicat
 Le couplage ORCA du Runner est depuis remplacé par `IAvoidanceRuntime` :
 adaptateur borné/non borné, capacités natives conservées, 960 pas directs
 équivalents et 144 rapports Studio conformes. [Preuves](../test/benchmarks/reports/studio-avoidance-runtime-20260930/README.md).
-Les autres responsabilités Runner et le rendu restent en revue.
+Les autres responsabilités Runner restent en revue ; les frontières de rendu sont traitées ci-dessus.
 
 ## Contrat d'une fonctionnalité
 
