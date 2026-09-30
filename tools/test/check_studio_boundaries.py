@@ -11,7 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2] / "tools/editor"
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"\n]+)[>"]', re.MULTILINE)
 RULES = {
-    "viewport-backend": ("include/bts_editor/viewport/", "src/viewport/sokol/"),
+    "viewport-backend": ("include/bts_editor/viewport/sokol_renderer.h", "src/viewport/sokol/"),
+    "selection": ("include/bts_editor/viewport/selection.h", "src/viewport/selection/"),
     "camera": ("include/bts_editor/presentation/", "src/presentation/"),
     "rendering": ("include/bts_editor/rendering/", "src/rendering/"),
     "tasks": ("include/bts_editor/framework/tasks/",),
@@ -87,6 +88,8 @@ def violations(root=ROOT):
                 }
                 if rule == "jobs":
                     forbidden = {"include/bts_editor/application.h"}
+                if rule == "selection":
+                    forbidden = set()  # UI command adapter consumes Application intentionally.
                 if relative in forbidden:
                     errors.add(f"{rule}: {name} depends on orchestrator {relative}")
                 if rule == "geometry" and relative.startswith((
@@ -95,7 +98,7 @@ def violations(root=ROOT):
                     errors.add(f"geometry: {name} depends on a geometry consumer {relative}")
                 if rule == "scene" and any(s.startswith("Jolt/") for s in external[dependency]):
                     errors.add(f"scene: {name} depends on the physics backend")
-                if rule in {"actors", "rendering", "camera"} and any(s.startswith(("Jolt/", "sokol", "imgui", "ImGuizmo"))
+                if rule in {"actors", "rendering", "camera", "selection"} and any(s.startswith(("Jolt/", "sokol", "imgui", "ImGuizmo"))
                                             for s in external[dependency]):
                     errors.add(f"{rule}: {name} depends on a concrete presentation/physics backend")
                 if rule in ISOLATED:

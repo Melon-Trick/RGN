@@ -1,9 +1,15 @@
 # Refonte transversale — ARCH-001
 
+Commandes de sélection/édition séparées de la lecture ImGui, observation explicite,
+picking/drag/placement sous leur propriétaire. Six contrôles et six unités tidy
+passent ; [preuves](../test/benchmarks/reports/studio-selection-20260930/README.md).
+Prochaine tranche : admission/initialisation Runner, puis audit transversal.
+
 Contrôles du viewport répartis en étapes UI cohérentes, cible autonome de
 contrôleurs ; six tests, sept unités tidy et trois captures identiques passent.
 [Preuves](../test/benchmarks/reports/studio-viewport-input-20260930/README.md).
-Restent les commandes de sélection/édition et l’admission des agents du Runner.
+Les commandes de sélection/édition sont depuis séparées (voir la tranche ci-dessus) ;
+l’admission des agents du Runner reste ouverte.
 
 Ressources graphiques Studio possédées par `IViewportRenderer` : contextes,
 pipelines et cibles sont libérés par RAII avant la fermeture du backend.

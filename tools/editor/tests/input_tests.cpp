@@ -5,9 +5,11 @@
 #include <imgui.h>
 #include <iostream>
 
+#include <bts_editor/actors/body.h>
 #include <bts_editor/application.h>
 #include <bts_editor/scene/document.h>
 #include <bts_editor/scene/editing/scene_edit.h>
+#include <bts_editor/viewport/selection.h>
 
 #include "assertions.h"
 
@@ -91,6 +93,71 @@ void timelineSelection() {
     app.changed();
     require(!app.timelineFrame() && app.timelineIndex == -1,
             "world edits must invalidate the selected historical frame");
+}
+void selectionCommands() {
+    Application app;
+    app.terrainWorkspace = true;
+    app.tool = EditTool::agent;
+    selection::PointerInput click{{0, 0, 10}, {0, 0, -1}, Vec3{2, 3, 0}, true};
+    selection::apply(app, click);
+    require(app.document.actors.size() == 1 && app.document.actors[0].start == Vec3{2, 3, 0}
+                && app.popup == EditTarget::agent && app.tool == EditTool::select,
+            "agent placement command must select its new start pose");
+    auto& actor = app.document.actors[0];
+    actor.navigationDomain = beyond_the_stars::navigation_domains::volume;
+    app.tool = EditTool::waypoint;
+    app.popup = EditTarget::none;
+    selection::apply(app, click);
+    const float height =
+        bodyClearanceRadius(actor.body, actor.profile.radius, actor.profile.height, false)
+        + app.document.voxelSize;
+    require(actor.behavior.points.size() == 1 && actor.behavior.points[0] == Vec3{2, 3, height}
+                && app.tool == EditTool::waypoint && app.popup == EditTarget::none,
+            "flight placement must lift points and keep continuous waypoint admission");
+    app.pointToPlace = 0;
+    click.hit = Vec3{5, 6, 0};
+    selection::apply(app, click);
+    require(actor.behavior.points.size() == 1 && actor.behavior.points[0] == Vec3{5, 6, height}
+                && app.pointToPlace == -1 && app.tool == EditTool::select,
+            "replacing a waypoint must not append a new one");
+    actor.behavior.points.resize(256);
+    app.tool = EditTool::waypoint;
+    const auto revision = app.document.revision;
+    selection::apply(app, click);
+    require(actor.behavior.points.size() == 256 && app.document.revision == revision
+                && app.error == "Maximum 256 points",
+            "waypoint refusal must preserve the scene");
+    app.document.actors.resize(128);
+    app.tool = EditTool::agent;
+    selection::apply(app, click);
+    require(app.document.actors.size() == 128 && app.document.revision == revision
+                && app.error == "Maximum 128 agents",
+            "agent refusal must preserve the scene");
+}
+void selectionOcclusion() {
+    Application app;
+    app.document.actors.resize(1);
+    app.document.actors[0].start = {};
+    app.document.view.selectedActor = -1;
+    selection::PointerInput input{{0, 0, 10}, {0, 0, -1}, Vec3{0, 0, 9}, true};
+    selection::apply(app, input);
+    require(app.document.view.selectedActor == -1, "opaque terrain must occlude actor selection");
+    app.document.view.xray = true;
+    selection::apply(app, input);
+    require(app.document.view.selectedActor == 0 && app.popup == EditTarget::none,
+            "xray permits inspection without editing the navigation scene");
+    app.terrainWorkspace = true;
+    app.rightOrbit = true;
+    app.selection = EditTarget::none;
+    input.leftClicked = false;
+    input.rightReleased = true;
+    selection::apply(app, input);
+    require(app.selection == EditTarget::none && app.popup == EditTarget::none,
+            "orbit release must not select or open a popup in the terrain editor");
+    app.rightOrbit = false;
+    selection::apply(app, input);
+    require(app.selection == EditTarget::agent && app.popup == EditTarget::agent,
+            "right-click selection must open the actor popup after orbit has ended");
 }
 void capabilityInput() {
     Application app;
@@ -200,6 +267,8 @@ int main() {
                             emptyStartup,
                             timelineSelection,
                             capabilityInput,
+                            selectionCommands,
+                            selectionOcclusion,
                             timelineControls}) {
         try {
             test();

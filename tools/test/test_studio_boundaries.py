@@ -17,6 +17,15 @@ class StudioBoundaryTests(unittest.TestCase):
                 file.write_text(text, encoding="utf-8")
             return violations(root)
 
+    def test_selection_cannot_read_backend_input_transitively(self):
+        for include in ("imgui.h", "sokol_gfx.h", "ImGuizmo.h"):
+            with self.subTest(include=include):
+                errors = self.check({
+                    "src/viewport/selection/controller.cpp": '#include "helper.h"\n',
+                    "src/viewport/selection/helper.h": f'#include <{include}>\n',
+                })
+                self.assertTrue(any(e.startswith("selection:") for e in errors), errors)
+
     def test_empty_inventory_cannot_pass(self):
         self.assertTrue(self.check({}))
 

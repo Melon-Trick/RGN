@@ -13,7 +13,10 @@
 Les étapes UI restent des adaptateurs ImGui/ImGuizmo. Elles composent les contrats
 Scene/Camera/Renderer ; elles ne recopient pas leurs calculs. Les algorithmes de
 pinceau restent sous `scene/terrain`, pas dans ces contrôleurs. Les commandes de
-sélection et placement d'agents de `scene_input.cpp` restent à séparer.
+sélection et placement vivent sous `selection`, sans lecture globale ImGui.
+`PointerInput` porte une observation ; `input/selection.cpp` la capture. Picking,
+drag, sélection et placement ont leur unité ; leur ordre est fixé par le contrôleur.
+Ils restent des adaptateurs de l'état Application, sans prétention à un service métier.
 
 La cible `bts_editor_viewport_controls` permet de rejouer de vrais événements
 ImGui sans fenêtre ni contexte graphique. La fenêtre choisit l'ordre : toolbar,
