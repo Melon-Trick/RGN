@@ -23,7 +23,7 @@
 #include <bts_editor/scene/scene_io.h>
 #include <bts_editor/scene/scene_json.h>
 
-#include "bts_editor/document.h"
+#include "bts_editor/scene/document.h"
 #include "moving_formation_corpus_fixture.h"
 using namespace bts_editor::moving_formation_test;
 using namespace bts_editor;

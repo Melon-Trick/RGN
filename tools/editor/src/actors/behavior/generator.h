@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include <bts_editor/behavior.h>
+#include <bts_editor/actors/behavior/behavior.h>
 
 namespace bts_editor::behavior_detail {
 using beyond_the_stars::Vec3;

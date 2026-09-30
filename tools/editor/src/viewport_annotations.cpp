@@ -5,7 +5,7 @@
 #include <string>
 
 #include <bts_editor/application.h>
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/geometry/scene_object.h>
 #include <bts_editor/viewport_annotations.h>
 

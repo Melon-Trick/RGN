@@ -4,7 +4,7 @@
 #include <iostream>
 #include <stdexcept>
 
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/runner.h>
 namespace bts_editor::moving_formation_test {
 using namespace beyond_the_stars;

@@ -9,8 +9,8 @@
 
 #include <bts_editor/actors/body.h>
 #include <bts_editor/application.h>
-#include <bts_editor/document.h>
-#include <bts_editor/scene_edit.h>
+#include <bts_editor/scene/document.h>
+#include <bts_editor/scene/editing/scene_edit.h>
 namespace bts_editor {
 namespace {
 int pickActor(const Application& app, Vec3 origin, Vec3 direction, float limit) {

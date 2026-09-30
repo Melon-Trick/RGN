@@ -14,7 +14,7 @@
 #include <utility>
 
 #include <bts_editor/body_audit.h>
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/ground_motion.h>
 
 namespace bts_editor {

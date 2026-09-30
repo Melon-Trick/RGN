@@ -2,10 +2,10 @@
 #include <array>
 #include <string>
 
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/file_dialog.h>
 #include <bts_editor/runner.h>
-#include <bts_editor/scene_edit.h>
+#include <bts_editor/scene/editing/scene_edit.h>
 #include <bts_editor/scene_job.h>
 
 namespace bts_editor {

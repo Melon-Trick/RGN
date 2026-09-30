@@ -10,7 +10,7 @@
 #include <string>
 #include <utility>
 
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/flow_view.h>
 #include <bts_editor/inspection_view.h>
 #include <bts_editor/reporting/report_io.h>

@@ -2,8 +2,8 @@
 #include <cstddef>
 #include <optional>
 
-#include <bts_editor/document.h>
-#include <bts_editor/scene_edit.h>
+#include <bts_editor/scene/document.h>
+#include <bts_editor/scene/editing/scene_edit.h>
 
 namespace bts_editor {
 std::optional<Vec3> planeHit(Vec3 origin, Vec3 direction, float height) {

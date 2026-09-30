@@ -52,7 +52,7 @@ target_link_libraries(bts_editor_geometry PUBLIC BeyondTheStars::Native)
 bts_enable_clang_tidy(bts_editor_geometry)
 
 # Actor definitions, capabilities and behavior contracts are independent of a scene/runner.
-add_library(bts_editor_actors STATIC src/actors/body.cpp src/actors/dynamics.cpp src/actors/capabilities.cpp src/behavior.cpp)
+add_library(bts_editor_actors STATIC src/actors/body.cpp src/actors/dynamics.cpp src/actors/capabilities.cpp src/actors/behavior/behavior.cpp)
 target_include_directories(bts_editor_actors PUBLIC include PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_link_libraries(bts_editor_actors PUBLIC BeyondTheStars::Native PRIVATE bts_editor_geometry)
 bts_enable_clang_tidy(bts_editor_actors)
@@ -83,7 +83,7 @@ bts_enable_clang_tidy(bts_editor_terrain_brush)
 
 # Scene editing and serialization do not link the runner or physics world.
 add_library(bts_editor_scene STATIC
-    src/document.cpp src/scene_edit.cpp src/scene/scene_io.cpp src/scene_history.cpp
+    src/scene/document.cpp src/scene/editing/scene_edit.cpp src/scene/scene_io.cpp src/scene/editing/scene_history.cpp
     src/scene/serialization/scene_decode.cpp src/scene/serialization/scene_encode.cpp
     "${PROJECT_SOURCE_DIR}/test/lab/src/terrain.cpp"
     "${PROJECT_SOURCE_DIR}/test/lab/src/scenario.cpp")
@@ -111,8 +111,8 @@ target_include_directories(bts_editor_model SYSTEM PUBLIC
     "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
 target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native bts_editor_view bts_editor_timeline bts_editor_reporting bts_editor_io bts_editor_actor_codec bts_editor_scene PRIVATE Jolt)
 target_sources(bts_editor_actors PRIVATE
-    src/behavior/registry.cpp src/behavior/once.cpp src/behavior/ping_pong.cpp
-    src/behavior/patrol.cpp src/behavior/loop.cpp src/behavior/circle.cpp src/behavior/idle.cpp)
+    src/actors/behavior/registry.cpp src/actors/behavior/once.cpp src/actors/behavior/ping_pong.cpp
+    src/actors/behavior/patrol.cpp src/actors/behavior/loop.cpp src/actors/behavior/circle.cpp src/actors/behavior/idle.cpp)
 target_include_directories(bts_editor_model PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_sources(bts_editor_model PRIVATE src/scene_job.cpp src/ground_motion.cpp src/runner_dynamics.cpp src/runner_traffic.cpp src/runner_reserved_traffic.cpp)
 target_sources(bts_editor_model PRIVATE src/runner_reservations.cpp src/runner_continuation.cpp)
@@ -169,7 +169,7 @@ bts_enable_clang_tidy(beyond-the-stars.editor)
 endif()
 add_executable(beyond-the-stars.editor-tests tests/editor_tests.cpp)
 add_executable(beyond-the-stars.editor-behavior-tests tests/behavior_targets_tests.cpp)
-target_link_libraries(beyond-the-stars.editor-behavior-tests PRIVATE bts_editor_model)
+target_link_libraries(beyond-the-stars.editor-behavior-tests PRIVATE bts_editor_actors)
 bts_enable_clang_tidy(beyond-the-stars.editor-behavior-tests)
 add_test(NAME beyond-the-stars.editor-behavior COMMAND beyond-the-stars.editor-behavior-tests)
 set_tests_properties(beyond-the-stars.editor-behavior PROPERTIES LABELS "editor;architecture;regression" TIMEOUT 30)
@@ -453,3 +453,7 @@ bts_enable_clang_tidy(beyond-the-stars.editor-cbs-reservation-tests)
 add_test(NAME beyond-the-stars.editor-cbs-reservations COMMAND beyond-the-stars.editor-cbs-reservation-tests
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json" "${CMAKE_CURRENT_BINARY_DIR}/cbs-reservation-tests")
 set_tests_properties(beyond-the-stars.editor-cbs-reservations PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
+
+# Compile every Studio consumer after internal contract/package migrations.
+get_property(bts_editor_owned_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+add_custom_target(bts_editor_owned DEPENDS ${bts_editor_owned_targets})

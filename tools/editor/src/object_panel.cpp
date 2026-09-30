@@ -11,7 +11,7 @@
 #include <exception>
 
 #include <bts_editor/application.h>
-#include <bts_editor/scene_edit.h>
+#include <bts_editor/scene/editing/scene_edit.h>
 
 namespace bts_editor {
 void drawObjectPalette(Application& app) {

@@ -23,6 +23,11 @@ du terrain du laboratoire, sans recopier sa génération ni importer sa persista
 Les pinceaux de terrain sont maintenant une famille de stratégies indépendante,
 avec validation/déformation communes et résultats exacts sur 288 configurations.
 [Preuves](../test/benchmarks/reports/studio-brush-strategies-20260930/README.md).
+Les anciens contrats plats du document, de l’édition et des programmes sont
+retirés : propriétaires `scene`, `scene/editing`, `actors/behavior`, corps de code
+conservés et tous les consommateurs Studio compilés. Les responsabilités restantes
+du Runner et du rendu ne sont pas considérées comme réglées par ce rangement.
+[Preuves](../test/benchmarks/reports/studio-packages-20260930/README.md).
 
 ## Contrat d'une fonctionnalité
 

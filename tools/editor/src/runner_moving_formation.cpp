@@ -20,8 +20,8 @@
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "beyond_the_stars/planning/core/query_options.h"
 #include "beyond_the_stars/world/geometry/trajectory_constraint.h"
-#include "bts_editor/behavior.h"
-#include "bts_editor/document.h"
+#include "bts_editor/actors/behavior/behavior.h"
+#include "bts_editor/scene/document.h"
 #include "bts_editor/reporting/run_report.h"
 
 namespace bts_editor {

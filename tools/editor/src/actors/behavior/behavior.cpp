@@ -5,9 +5,9 @@
 #include <stdexcept>
 #include <vector>
 
-#include <bts_editor/behavior.h>
+#include <bts_editor/actors/behavior/behavior.h>
 
-#include "behavior/generator.h"
+#include "generator.h"
 
 namespace bts_editor {
 using beyond_the_stars::Vec3;

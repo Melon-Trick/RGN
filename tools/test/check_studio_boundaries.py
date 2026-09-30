@@ -20,13 +20,11 @@ RULES = {
     "action-geometry": ("include/bts_editor/action_trajectory.h", "src/action_trajectory.cpp"),
     "report-values": ("include/bts_editor/reporting/run_report.h", "src/reporting/run_report.cpp"),
     "file-transport": ("include/bts_editor/framework/io/", "src/framework/io/"),
-    "scene": ("include/bts_editor/scene/", "src/scene/",
-              "include/bts_editor/document.h", "src/document.cpp",
-              "include/bts_editor/scene_edit.h", "src/scene_edit.cpp", "src/scene_history.cpp"),
+    "scene": ("include/bts_editor/scene/", "src/scene/"),
 }
 ISOLATED = {name: RULES[name] for name in ("view", "file-transport")}
 ORCHESTRATORS = {
-    "include/bts_editor/document.h",
+    "include/bts_editor/scene/document.h",
     "include/bts_editor/runner.h",
     "include/bts_editor/application.h",
 }

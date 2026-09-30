@@ -17,8 +17,8 @@
 #include <bts_editor/timing.h>
 
 #include "bts_editor/actors/dynamics.h"
-#include "bts_editor/behavior.h"
-#include "bts_editor/document.h"
+#include "bts_editor/actors/behavior/behavior.h"
+#include "bts_editor/scene/document.h"
 
 namespace bts_editor {
 using namespace beyond_the_stars;

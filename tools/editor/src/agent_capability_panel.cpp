@@ -4,7 +4,7 @@
 #include <utility>
 
 #include <bts_editor/application.h>
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 
 namespace bts_editor {
 void drawAgentCapabilities(Application& app, ActorDefinition& actor) {

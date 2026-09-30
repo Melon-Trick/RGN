@@ -21,7 +21,7 @@
 #include <bts_editor/reporting/report_io.h>
 #include <bts_editor/reporting/run_report.h>
 #include <bts_editor/run_execution.h>
-#include <bts_editor/scene_edit.h>
+#include <bts_editor/scene/editing/scene_edit.h>
 #include <util/sokol_gl.h>
 #include <util/sokol_imgui.h>
 

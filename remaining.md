@@ -11,6 +11,8 @@ Les corps et objets partagent maintenant une géométrie compilée indépendamme
 avec contrats autonomes ; [preuves](test/benchmarks/reports/studio-geometry-20260930/README.md).
 Les trois pinceaux sont aussi séparés en stratégies avec déformation partagée ;
 [preuves](test/benchmarks/reports/studio-brush-strategies-20260930/README.md).
+Document/édition/historique et programmes d’acteurs ont leurs souspackages ;
+tous les consommateurs Studio compilent. [Preuves](test/benchmarks/reports/studio-packages-20260930/README.md).
 
 Priorité du **30 septembre** : terminer la [refonte transversale ARCH-001](docs/architecture_refactor.md)
 seul et par tranches validées, avant de reprendre les quatre lots PLAN-001 un par

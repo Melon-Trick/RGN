@@ -17,7 +17,7 @@
 #include "beyond_the_stars/planning/coordination/navigation_congestion.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "beyond_the_stars/world/geometry/trajectory_constraint.h"
-#include "bts_editor/document.h"
+#include "bts_editor/scene/document.h"
 
 namespace bts_editor {
 void Runner::reconsiderTraffic(ActorState& state,

@@ -11,7 +11,7 @@
 #include <memory>
 #include <vector>
 
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/runner.h>
 
 namespace bts_editor {

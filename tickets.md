@@ -27,6 +27,11 @@ partagée ; contrats autonomes et consommateurs passent.
 [Preuves](test/benchmarks/reports/studio-geometry-20260930/README.md).
 Les pinceaux ont leur contrat et leurs stratégies indépendantes ; 288 configurations
 équivalentes et replays Studio validés. [Preuves](test/benchmarks/reports/studio-brush-strategies-20260930/README.md).
+Document/édition/historique et programmes d’acteurs ont leurs souspackages ; tous
+les consommateurs Studio compilent, 14 contrats passent en 103,88 s compilation
+comprise. [Preuves](test/benchmarks/reports/studio-packages-20260930/README.md).
+Prochaine tranche : mécanisme générique d’annulation/échéance, sans déplacer les
+observateurs métier dans le kernel ; Runner, GUI/rendu et revue globale restent ouverts.
 Le refus des 128 agents ci-dessous reste conservé, sans prendre la priorité.
 
 30 septembre, PLAN-001 : domaine admissible étroit corrigé sans élargir le

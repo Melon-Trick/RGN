@@ -20,7 +20,7 @@
 #include "beyond_the_stars/planning/coordination/navigation_reservations.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "beyond_the_stars/planning/core/query_options.h"
-#include "bts_editor/document.h"
+#include "bts_editor/scene/document.h"
 #include "bts_editor/runner.h"
 #include "moving_formation_corpus_fixture.h"
 using namespace beyond_the_stars;

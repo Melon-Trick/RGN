@@ -10,7 +10,7 @@
 #include <bts_editor/actors/body.h>
 #include <bts_editor/actors/capabilities.h>
 #include <bts_editor/actors/dynamics.h>
-#include <bts_editor/behavior.h>
+#include <bts_editor/actors/behavior/behavior.h>
 
 namespace bts_editor {
 using beyond_the_stars::Vec3;

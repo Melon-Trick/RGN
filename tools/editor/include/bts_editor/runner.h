@@ -18,7 +18,7 @@
 #include <bts_editor/action_session.h>
 #include <bts_editor/actors/runtime/actor_state.h>
 #include <bts_editor/body_audit.h>
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/motion_preview.h>
 #include <bts_editor/reporting/run_report.h>
 #include <bts_editor/retained_routing.h>

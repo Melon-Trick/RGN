@@ -6,7 +6,7 @@
 #include <iostream>
 #include <string>
 
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/reporting/report_io.h>
 #include <bts_editor/run_execution.h>
 #include <bts_editor/runner.h>

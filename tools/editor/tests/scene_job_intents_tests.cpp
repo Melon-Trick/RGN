@@ -25,7 +25,7 @@
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "beyond_the_stars/world/geometry/trajectory_constraint.h"
-#include "bts_editor/document.h"
+#include "bts_editor/scene/document.h"
 #include "bts_editor/runner.h"
 using namespace beyond_the_stars;
 using namespace bts_editor;

@@ -6,7 +6,7 @@
 #include <optional>
 
 #include <bts_editor/actors/body.h>
-#include <bts_editor/behavior.h>
+#include <bts_editor/actors/behavior/behavior.h>
 #include <bts_editor/flow_view.h>
 #include <bts_editor/inspection_view.h>
 #include <bts_editor/retained_routing.h>
@@ -32,11 +32,11 @@
 
 #include <bts_editor/application.h>
 #include <bts_editor/render_target.h>
-#include <bts_editor/scene_edit.h>
+#include <bts_editor/scene/editing/scene_edit.h>
 #include <util/sokol_gl.h>
 
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "bts_editor/document.h"
+#include "bts_editor/scene/document.h"
 
 namespace bts_editor {
 namespace {

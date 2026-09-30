@@ -19,7 +19,7 @@
 #include "beyond_the_stars/motion/control/navigation_reservation_recovery.h"
 #include "beyond_the_stars/planning/coordination/navigation_reservations.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "bts_editor/document.h"
+#include "bts_editor/scene/document.h"
 
 namespace bts_editor {
 using namespace beyond_the_stars;

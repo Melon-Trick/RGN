@@ -6,7 +6,7 @@
 #include <vector>
 
 #include <bts_editor/actors/capabilities.h>
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/geometry/scene_object.h>
 

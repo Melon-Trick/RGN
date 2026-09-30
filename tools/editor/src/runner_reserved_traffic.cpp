@@ -25,7 +25,7 @@
 #include <bts_editor/runner.h>
 #include <bts_editor/timing.h>
 
-#include "bts_editor/document.h"
+#include "bts_editor/scene/document.h"
 
 namespace bts_editor {
 using namespace beyond_the_stars;

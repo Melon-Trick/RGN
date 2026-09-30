@@ -27,10 +27,10 @@ class StudioBoundaryTests(unittest.TestCase):
         }), [])
 
     def test_relative_and_transitive_includes_cannot_bypass_boundary(self):
-        for spelling in ("../document.h", "bts_editor/document.h"):
+        for spelling in ("../scene/document.h", "bts_editor/scene/document.h"):
             with self.subTest(spelling=spelling):
                 errors = self.check({
-                    "include/bts_editor/document.h": "#pragma once\n",
+                    "include/bts_editor/scene/document.h": "#pragma once\n",
                     "include/bts_editor/actors/definition.h": f'#include "{spelling}"\n',
                     "include/bts_editor/timeline/history.h": '#include <bts_editor/actors/definition.h>\n',
                 })
@@ -76,12 +76,12 @@ class StudioBoundaryTests(unittest.TestCase):
 
     def test_scene_can_own_a_document_without_importing_simulation(self):
         self.assertEqual(self.check({
-            "src/scene/load.cpp": '#include <bts_editor/document.h>\n',
-            "include/bts_editor/document.h": "#pragma once\n",
+            "src/scene/load.cpp": '#include <bts_editor/scene/document.h>\n',
+            "include/bts_editor/scene/document.h": "#pragma once\n",
         }), [])
         errors = self.check({
-            "src/scene/load.cpp": '#include <bts_editor/document.h>\n',
-            "include/bts_editor/document.h": '#include <bts_editor/runner.h>\n',
+            "src/scene/load.cpp": '#include <bts_editor/scene/document.h>\n',
+            "include/bts_editor/scene/document.h": '#include <bts_editor/runner.h>\n',
             "include/bts_editor/runner.h": "#pragma once\n",
         })
         self.assertTrue(any(e.startswith("scene:") for e in errors), errors)
@@ -95,8 +95,8 @@ class StudioBoundaryTests(unittest.TestCase):
 
     def test_terrain_brush_cannot_import_document(self):
         errors = self.check({
-            "src/scene/terrain/brush/smooth.cpp": '#include <bts_editor/document.h>\n',
-            "include/bts_editor/document.h": "#pragma once\n",
+            "src/scene/terrain/brush/smooth.cpp": '#include <bts_editor/scene/document.h>\n',
+            "include/bts_editor/scene/document.h": "#pragma once\n",
         })
         self.assertTrue(any(e.startswith("terrain-brush:") for e in errors), errors)
 

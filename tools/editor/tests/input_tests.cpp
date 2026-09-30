@@ -6,8 +6,8 @@
 #include <iostream>
 
 #include <bts_editor/application.h>
-#include <bts_editor/document.h>
-#include <bts_editor/scene_edit.h>
+#include <bts_editor/scene/document.h>
+#include <bts_editor/scene/editing/scene_edit.h>
 
 #include "assertions.h"
 

@@ -333,6 +333,29 @@
       ],
       "java": false,
       "python": false
+    },
+    "editor-packages": {
+      "targets": [
+        "bts_editor_owned"
+      ],
+      "tests": [
+        "editor-view",
+        "editor-timeline",
+        "editor-reporting",
+        "editor-actor-codec",
+        "editor-actor-body",
+        "editor-behavior",
+        "editor-scene-geometry",
+        "editor-scene-edit",
+        "editor-terrain-brush",
+        "editor-contracts",
+        "editor-domains",
+        "editor-reports",
+        "editor-boundaries",
+        "editor-boundaries-guard"
+      ],
+      "java": false,
+      "python": false
     }
   }
 }

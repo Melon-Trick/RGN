@@ -7,7 +7,7 @@
 #include <bts_editor/runner_intent_preparation.h>
 
 #include "beyond_the_stars/motion/avoidance/physical_avoidance_intents.h"
-#include "bts_editor/document.h"
+#include "bts_editor/scene/document.h"
 #include "bts_editor/runner.h"
 namespace bts_editor {
 using namespace beyond_the_stars;

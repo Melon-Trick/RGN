@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/framework/io/json_file.h>
 #include <bts_editor/scene/scene_io.h>
 #include <bts_editor/scene/scene_json.h>

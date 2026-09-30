@@ -23,7 +23,7 @@
 
 #include "bts_editor/action_trajectory.h"
 #include "bts_editor/body_audit.h"
-#include "bts_editor/document.h"
+#include "bts_editor/scene/document.h"
 #include "bts_editor/geometry/scene_object.h"
 
 namespace bts_editor {

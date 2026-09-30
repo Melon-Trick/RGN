@@ -4,7 +4,7 @@
 
 #include <bts_editor/application.h>
 #include <bts_editor/file_dialog.h>
-#include <bts_editor/scene_edit.h>
+#include <bts_editor/scene/editing/scene_edit.h>
 
 namespace bts_editor {
 void Application::rebuild(bool play, bool continueFromObservations) {

@@ -8,7 +8,7 @@
 #include <set>
 #include <stdexcept>
 
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/runner.h>
 #include <nlohmann/json.hpp>
 

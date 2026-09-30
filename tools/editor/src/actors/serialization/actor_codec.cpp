@@ -7,7 +7,7 @@
 #include <bts_editor/actors/body.h>
 #include <bts_editor/actors/definition.h>
 #include <bts_editor/actors/serialization/actor_codec.h>
-#include <bts_editor/behavior.h>
+#include <bts_editor/actors/behavior/behavior.h>
 #include <nlohmann/json.hpp>
 
 #include "../../serialization/dynamics_json.h" // IWYU pragma: keep -- ADL dynamics codec.

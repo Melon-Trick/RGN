@@ -17,7 +17,7 @@
 #include <bts_editor/scene/scene_io.h>
 #include <bts_editor/view/layer_catalog.h>
 
-#include "bts_editor/document.h"
+#include "bts_editor/scene/document.h"
 
 namespace bts_editor {
 namespace {

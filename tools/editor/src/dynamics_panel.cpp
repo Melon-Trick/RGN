@@ -8,7 +8,7 @@
 
 #include <bts_editor/actors/dynamics.h>
 #include <bts_editor/application.h>
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/dynamics_fields.h>
 
 namespace bts_editor {

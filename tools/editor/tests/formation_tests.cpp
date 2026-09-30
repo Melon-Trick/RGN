@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/reporting/report_io.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/scene/scene_io.h>
@@ -23,7 +23,7 @@
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
 #include "beyond_the_stars/planning/coordination/navigation_formation.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "bts_editor/behavior.h"
+#include "bts_editor/actors/behavior/behavior.h"
 #include "bts_editor/reporting/run_report.h"
 #include "bts_editor/geometry/scene_object.h"
 

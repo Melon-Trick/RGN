@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <vector>
 
-#include <bts_editor/scene_edit.h>
+#include <bts_editor/scene/editing/scene_edit.h>
 #include <bts_editor/scene/terrain/terrain_brush.h>
 
 #include "assertions.h"

@@ -8,7 +8,7 @@
 #include <new>
 #include <utility>
 
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/runner.h>
 
 #include "beyond_the_stars/planning/core/i_navigation_provider.h"

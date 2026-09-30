@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <utility>
 
-#include <bts_editor/behavior.h>
+#include <bts_editor/actors/behavior/behavior.h>
 
 #include "generator.h"
 

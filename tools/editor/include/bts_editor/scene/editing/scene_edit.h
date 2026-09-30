@@ -1,7 +1,7 @@
 #pragma once
 #include <optional>
 
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 
 namespace bts_editor {
 enum class EditTool {

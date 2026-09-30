@@ -5,7 +5,7 @@
 
 #include <bts_editor/actors/dynamics.h>
 #include <bts_editor/application.h>
-#include <bts_editor/document.h>
+#include <bts_editor/scene/document.h>
 namespace bts_editor {
 void Camera::frame(Aabb bounds) {
     target = bounds.center();

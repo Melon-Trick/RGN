@@ -68,6 +68,11 @@ sans scène/runner ; les gardes refusent la dépendance inverse vers les acteurs
 les interactions et les replays synchrones/différés sur scènes éditées. Six tests,
 GUI compilé et aucune fenêtre lancée.
 
+`editor-packages` compile tous les consommateurs Studio configurés via
+`bts_editor_owned`, puis exécute quatorze contrats de composants et de scènes.
+Cette portée sert aux migrations d’includes et de propriétaires : compiler tous
+les exécutables ne signifie pas exécuter toutes leurs campagnes de navigation.
+
 `editor-actors` rejoue six consommateurs historiques des propriétés/états des
 acteurs : rapports corporels, modèles dynamiques composés et formations sur le
 corpus Recast (déformations, groupes et tiers mobiles).
