@@ -70,6 +70,22 @@ atomique horodaté dans `build/development/`, avec portée, configuration, fichi
 modifiés et durée par étape. `passed` signifie uniquement que cette sélection
 a réussi ; `performance_gate` reste faux.
 
+La campagne CTest `editor-campaign` conserve chaque exécution dans
+`<build>/tools/editor/campaign-contracts/bts-campaign-<id>.zip`, y compris les
+échecs et les rapports partiels d'un timeout. Tous les fichiers sont relus et
+vérifiés par SHA-256 avant suppression du répertoire temporaire. Si l'archivage
+échoue, ce répertoire est conservé et son chemin affiché. Les ZIP n'écrasent
+jamais une campagne précédente. Pour inspecter les JSON avec les outils existants :
+
+```sh
+python -m zipfile -e <campagne.zip> build/evidence-review/<id>
+```
+
+Les sorties explicitement demandées à `tools/editor/headless.py --output`
+restent des JSON directement utilisables. Conserver les builds configurés,
+les références de comparaison et les preuves suivies dans Git lors d'un
+nettoyage ; les copies brutes de rapports terminés peuvent être archivées.
+
 Windows utilise par défaut `build/Windows/native-dev`, Linux/macOS
 `build/native-dev`. `--build`, `--configuration`, `--jobs`, `--cmake`, `--ctest`,
 `--library` et `--layout-tool` permettent d'utiliser les autres arbres, notamment

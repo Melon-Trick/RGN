@@ -7,34 +7,46 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools/editor"))
+
+from campaign.evidence import archive_reports
 
 
 def main():
     executable, output = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
     output.mkdir(parents=True, exist_ok=True)
     # Live Linux reports stay in /tmp, avoiding atomic replacement on a mounted
-    # Windows checkout. Copy evidence only once the native campaign has stopped.
-    with tempfile.TemporaryDirectory(prefix="bts-campaign-") as temporary:
-        work = Path(temporary)
-        reports = work / "reports"
+    # Windows checkout. Archive only once the native campaign has stopped.
+    temporary_root = Path(tempfile.gettempdir()).resolve()
+    work = Path(tempfile.mkdtemp(prefix="bts-campaign-", dir=temporary_root)).resolve()
+    reports = work / "reports"
+    try:
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "tools/editor/headless.py"),
+                "--all",
+                "--executable",
+                str(executable),
+                "--output",
+                str(reports),
+            ],
+            check=False,
+            timeout=280,
+        )
+    finally:
         try:
-            result = subprocess.run(
-                [
-                    sys.executable,
-                    str(ROOT / "tools/editor/headless.py"),
-                    "--all",
-                    "--executable",
-                    str(executable),
-                    "--output",
-                    str(reports),
-                ],
-                check=False,
-                timeout=280,
-            )
-        finally:
             if reports.exists():
-                shutil.copytree(reports, output / work.name)
-        return result.returncode
+                destination = output / (work.name + ".zip")
+                archive_reports(reports, destination)
+                print(f"Campaign evidence: {destination}")
+        except Exception:
+            print(f"Unarchived evidence retained: {work}", file=sys.stderr)
+            raise
+        if work.parent != temporary_root or not work.name.startswith("bts-campaign-"):
+            raise ValueError(f"Unexpected temporary directory: {work}")
+        shutil.rmtree(work)
+    return result.returncode
 
 
 if __name__ == "__main__":
