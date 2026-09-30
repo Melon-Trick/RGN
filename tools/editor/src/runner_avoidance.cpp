@@ -17,7 +17,7 @@
 
 #include "beyond_the_stars/world/geometry/trajectory_constraint.h"
 #include "bts_editor/document.h"
-#include "bts_editor/run_report.h"
+#include "bts_editor/reporting/run_report.h"
 namespace bts_editor {
 using namespace beyond_the_stars;
 namespace {

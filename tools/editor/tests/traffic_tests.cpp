@@ -4,13 +4,14 @@
 #include <iostream>
 
 #include <bts_editor/document.h>
+#include <bts_editor/reporting/report_io.h>
 #include <bts_editor/runner.h>
-#include <bts_editor/scene_json.h>
+#include <bts_editor/scene/scene_json.h>
 #include <nlohmann/json.hpp>
 
 #include "assertions.h"
 #include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
-#include "bts_editor/run_report.h"
+#include "bts_editor/reporting/run_report.h"
 
 int main(int argc, char** argv) {
     using editor_tests::require;

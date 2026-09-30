@@ -208,6 +208,7 @@
       "targets": [
         "beyond-the-stars.editor-view-tests",
         "beyond-the-stars.editor-timeline-tests",
+        "beyond-the-stars.editor-reporting-tests",
         "beyond-the-stars.editor-tests",
         "beyond-the-stars.editor-input-tests",
         "beyond-the-stars.editor-intent-step-tests",
@@ -217,6 +218,7 @@
       "tests": [
         "editor-view",
         "editor-timeline",
+        "editor-reporting",
         "editor-contracts",
         "editor-input",
         "editor-intent-step",

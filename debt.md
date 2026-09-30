@@ -1522,6 +1522,9 @@ contrôlé. Le dispatch possède 46 adaptateurs propriétaires et un contexte pa
 sans copie de signatures ni d'algorithmes. Le premier kernel natif est isolé et
 validé en complet/minimal, identifiants et file prioritaire inclus ; restent le
 contrôle d'exécution, Studio et la revue de couverture de chaque fonctionnalité.
+Studio a depuis ses contrats d’acteurs, vues, captures temporelles et verdicts ;
+l’écriture atomique est un service technique indépendant. Les codecs de scène
+et les responsabilités du Runner restent en revue.
 [Contrats kernel et réentrance](test/benchmarks/reports/kernel-scheduling-20260930/README.md).
 
 Le framework FFI de transport est extrait et validé sans dépendance de ses

@@ -9,7 +9,7 @@
 
 #include <bts_editor/application.h>
 #include <bts_editor/file_dialog.h>
-#include <bts_editor/run_report.h>
+#include <bts_editor/reporting/run_report.h>
 
 namespace bts_editor {
 namespace {

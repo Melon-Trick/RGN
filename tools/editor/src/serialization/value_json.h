@@ -1,7 +1,9 @@
 #pragma once
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <nlohmann/json.hpp>
+
 #include <stdexcept>
+
+#include <nlohmann/json.hpp>
 namespace bts_editor {
 inline nlohmann::json jsonValue(beyond_the_stars::Vec3 v) {
     return {v.x, v.y, v.z};
@@ -19,4 +21,4 @@ template <class T>
 void readJsonValue(const nlohmann::json& j, T& v) {
     j.get_to(v);
 }
-}
+} // namespace bts_editor

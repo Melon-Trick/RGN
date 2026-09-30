@@ -11,7 +11,7 @@
 #include <bts_editor/action_session.h>
 #include <bts_editor/actors/dynamics.h>
 #include <bts_editor/document.h>
-#include <bts_editor/run_report.h>
+#include <bts_editor/reporting/run_report.h>
 #include <bts_editor/runner.h>
 
 namespace bts_editor {

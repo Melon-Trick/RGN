@@ -24,15 +24,32 @@ bts_enable_clang_tidy(beyond-the-stars.editor-timeline-tests)
 add_test(NAME beyond-the-stars.editor-timeline COMMAND beyond-the-stars.editor-timeline-tests)
 set_tests_properties(beyond-the-stars.editor-timeline PROPERTIES LABELS "editor;architecture" TIMEOUT 30)
 
+# File transport has no model dependency; report values have no scene/runner dependency.
+add_library(bts_editor_io STATIC src/framework/io/json_file.cpp)
+target_include_directories(bts_editor_io PUBLIC include)
+target_include_directories(bts_editor_io SYSTEM PUBLIC "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
+target_compile_features(bts_editor_io PUBLIC cxx_std_20)
+bts_enable_clang_tidy(bts_editor_io)
+add_library(bts_editor_reporting STATIC src/reporting/run_report.cpp)
+target_include_directories(bts_editor_reporting PUBLIC include)
+target_link_libraries(bts_editor_reporting PUBLIC BeyondTheStars::Native)
+bts_enable_clang_tidy(bts_editor_reporting)
+add_executable(beyond-the-stars.editor-reporting-tests tests/reporting_values_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-reporting-tests PRIVATE bts_editor_reporting bts_editor_io)
+bts_enable_clang_tidy(beyond-the-stars.editor-reporting-tests)
+add_test(NAME beyond-the-stars.editor-reporting COMMAND beyond-the-stars.editor-reporting-tests
+    "${CMAKE_CURRENT_BINARY_DIR}/reporting-values")
+set_tests_properties(beyond-the-stars.editor-reporting PROPERTIES LABELS "editor;architecture" TIMEOUT 30)
+
 include("${PROJECT_SOURCE_DIR}/cmake/jolt.cmake")
-add_library(bts_editor_model STATIC src/action_session.cpp src/action_session_preview.cpp src/action_session_driven.cpp src/action_trajectory.cpp src/actors/capabilities.cpp src/runner_capabilities.cpp src/body_audit.cpp src/run_report.cpp src/runner_audit.cpp src/document.cpp src/runner.cpp src/runner_commands.cpp src/runner_action_commands.cpp src/runner_command_admission.cpp src/runner_frame.cpp src/runner_behavior.cpp src/runner_routing.cpp src/behavior.cpp src/actors/body.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
+add_library(bts_editor_model STATIC src/action_session.cpp src/action_session_preview.cpp src/action_session_driven.cpp src/action_trajectory.cpp src/actors/capabilities.cpp src/runner_capabilities.cpp src/body_audit.cpp src/reporting/report_io.cpp src/runner_audit.cpp src/document.cpp src/runner.cpp src/runner_commands.cpp src/runner_action_commands.cpp src/runner_command_admission.cpp src/runner_frame.cpp src/runner_behavior.cpp src/runner_routing.cpp src/behavior.cpp src/actors/body.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
     "${PROJECT_SOURCE_DIR}/test/lab/src/terrain.cpp"
     "${PROJECT_SOURCE_DIR}/test/lab/src/scenario.cpp")
 target_include_directories(bts_editor_model PUBLIC include
     "${PROJECT_SOURCE_DIR}/test/lab/include")
 target_include_directories(bts_editor_model SYSTEM PUBLIC
     "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
-target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native bts_editor_view bts_editor_timeline PRIVATE Jolt)
+target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native bts_editor_view bts_editor_timeline bts_editor_reporting bts_editor_io PRIVATE Jolt)
 target_sources(bts_editor_model PRIVATE
     src/behavior/registry.cpp src/behavior/once.cpp src/behavior/ping_pong.cpp
     src/behavior/patrol.cpp src/behavior/loop.cpp src/behavior/circle.cpp src/behavior/idle.cpp)

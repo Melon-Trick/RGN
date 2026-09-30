@@ -60,6 +60,20 @@ class StudioBoundaryTests(unittest.TestCase):
             "include/bts_editor/actors/definition.h": '#include <beyond_the_stars/motion/agent/agent_profile.h>\n',
         }), [])
 
+    def test_report_values_cannot_import_the_runner(self):
+        errors = self.check({
+            "include/bts_editor/reporting/run_report.h": '#include <bts_editor/runner.h>\n',
+            "include/bts_editor/runner.h": "#pragma once\n",
+        })
+        self.assertTrue(any(e.startswith("report-values:") for e in errors), errors)
+
+    def test_file_transport_cannot_import_scene_contracts(self):
+        errors = self.check({
+            "include/bts_editor/framework/io/json_file.h": '#include <bts_editor/scene/scene_json.h>\n',
+            "include/bts_editor/scene/scene_json.h": "#pragma once\n",
+        })
+        self.assertTrue(any(e.startswith("file-transport:") for e in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()

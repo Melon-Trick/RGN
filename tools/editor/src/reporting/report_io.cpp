@@ -9,70 +9,22 @@
 
 #include <bts_editor/body_audit.h>
 #include <bts_editor/document.h>
-#include <bts_editor/run_report.h>
+#include <bts_editor/framework/io/json_file.h>
+#include <bts_editor/reporting/report_io.h>
+#include <bts_editor/reporting/run_report.h>
 #include <bts_editor/runner.h>
-#include <bts_editor/scene_json.h>
+#include <bts_editor/scene/scene_json.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 
-#include "avoidance_intents_json.h"
-#include "dynamics_json.h"
-#include "formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
-#include "reservation_cbs_json.h"
-#include "reservation_route_catalog_json.h"
-#include "settings_json.h" // IWYU pragma: keep -- ADL query policy codec.
+#include "../serialization/avoidance_intents_json.h"
+#include "../serialization/dynamics_json.h"
+#include "../serialization/formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
+#include "../serialization/reservation_cbs_json.h"
+#include "../serialization/reservation_route_catalog_json.h"
+#include "../serialization/settings_json.h" // IWYU pragma: keep -- ADL query policy codec.
 
 namespace bts_editor {
-const char* verdictName(RunVerdict verdict) {
-    switch (verdict) {
-        case RunVerdict::empty:
-            return "not_applicable";
-        case RunVerdict::running:
-            return "running";
-        case RunVerdict::succeeded:
-            return "succeeded";
-        case RunVerdict::failed:
-            return "failed";
-        case RunVerdict::incomplete:
-            return "incomplete";
-    }
-    return "incomplete";
-}
-const char* verdictLabel(RunVerdict verdict) {
-    switch (verdict) {
-        case RunVerdict::empty:
-            return "Aucun trajet";
-        case RunVerdict::running:
-            return "En cours";
-        case RunVerdict::succeeded:
-            return "Arrivee reussie";
-        case RunVerdict::failed:
-            return "Echec";
-        case RunVerdict::incomplete:
-            return "Incomplet";
-    }
-    return "Incomplet";
-}
-RunVerdict RunReport::navigation() const {
-    if (!error.empty())
-        return RunVerdict::failed;
-    bool any = false, pending = false;
-    for (const auto& actor : agents) {
-        if (actor.navigation == RunVerdict::failed || actor.failure)
-            return RunVerdict::failed;
-        any |= actor.navigation != RunVerdict::empty;
-        pending |= actor.navigation == RunVerdict::running;
-    }
-    return !any      ? RunVerdict::empty
-           : pending ? (stopped ? RunVerdict::incomplete : RunVerdict::running)
-                     : RunVerdict::succeeded;
-}
-bool RunReport::failed() const {
-    return navigation() == RunVerdict::failed
-           || std::any_of(agents.begin(), agents.end(), [](const auto& actor) {
-                  return actor.failure.has_value();
-              });
-}
 void saveRunReport(const Document& document,
                    const Runner& runner,
                    const std::filesystem::path& path,

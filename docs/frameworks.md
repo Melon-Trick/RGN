@@ -39,6 +39,9 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Java : appels FFM | [Carte des 46 familles](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/calls/README.md) ; bootstrap/statuts/handles partagés dans `calls/runtime/NativeCallContext`, composition typée dans `NativeFunctions` |
 | Java : mécanisme d'invocation FFM | [framework/invocation](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/framework/invocation) : `NativeDowncalls`, signatures et invocation sans dépendance SDK ; erreurs hôtes conservées |
 | Java : adaptateurs par fonctionnalité | [internal](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal) : `query`, `planning`, `coordination`, `motion`, `world`, `ground`, `surface`, `engine`, `inspection`, `archive` ; [dépendances autorisées](../bindings/java/internal-packages.json) |
+| Studio : écriture atomique JSON | [framework/io](../tools/editor/include/bts_editor/framework/io), cible `bts_editor_io` sans modèle ni SDK natif |
+| Studio : verdicts et export des rapports | [reporting](../tools/editor/include/bts_editor/reporting) : valeurs liées sans scène/runner, export séparé comme adaptateur |
+| Studio : persistance des scènes | [scene/scene_json.h](../tools/editor/include/bts_editor/scene/scene_json.h), codecs privés sous `serialization` |
 | Studio : propriétés et états des agents | [actors](../tools/editor/include/bts_editor/actors) : configuration indépendante de Document ; état sous `runtime` indépendant du Runner |
 | Studio : capture de l’historique | [timeline](../tools/editor/include/bts_editor/timeline) ; `bts_editor_timeline` lié sans runner, Jolt ni GUI, ownership des snapshots testé |
 | Studio : options de vue et catalogue visuel | [view](../tools/editor/include/bts_editor/view) ; cible `bts_editor_view` sans Engine/physique/backend graphique |

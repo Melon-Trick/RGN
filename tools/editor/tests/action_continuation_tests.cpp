@@ -5,10 +5,11 @@
 #include <utility>
 
 #include <bts_editor/document.h>
-#include <bts_editor/run_report.h>
+#include <bts_editor/reporting/report_io.h>
+#include <bts_editor/reporting/run_report.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/runner_continuation.h>
-#include <bts_editor/scene_json.h>
+#include <bts_editor/scene/scene_json.h>
 #include <bts_editor/scene_object.h>
 
 #include "assertions.h"

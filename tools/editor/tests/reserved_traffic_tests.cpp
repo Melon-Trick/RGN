@@ -7,15 +7,16 @@
 #include <string>
 
 #include <bts_editor/document.h>
+#include <bts_editor/reporting/report_io.h>
 #include <bts_editor/run_execution.h>
 #include <bts_editor/runner.h>
-#include <bts_editor/scene_json.h>
+#include <bts_editor/scene/scene_json.h>
 #include <bts_editor/scene_object.h>
 
 #include "assertions.h"
 #include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
-#include "bts_editor/run_report.h"
+#include "bts_editor/reporting/run_report.h"
 
 using namespace bts_editor;
 using namespace beyond_the_stars;

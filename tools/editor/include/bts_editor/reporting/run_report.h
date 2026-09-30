@@ -1,13 +1,15 @@
 #pragma once
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+
 #include <cstddef>
-#include <filesystem>
 #include <optional>
 #include <string>
 #include <vector>
 
-#include <bts_editor/document.h>
+#include <bts_editor/avoidance_intents.h>
 
 namespace bts_editor {
+using beyond_the_stars::Vec3;
 enum class RunVerdict {
     empty,
     running,
@@ -48,10 +50,4 @@ struct RunReport {
     [[nodiscard]] RunVerdict navigation() const;
     [[nodiscard]] bool failed() const;
 };
-class Runner;
-// One self-contained JSON: original scene, per-agent outcomes and first failures.
-void saveRunReport(const Document& document,
-                   const Runner& runner,
-                   const std::filesystem::path& path,
-                   bool includeGeometry = false);
 } // namespace bts_editor

@@ -51,7 +51,7 @@ pas comme des pas simulés. Cette portée ne recompile pas Java et ne lance pas
 de fenêtre graphique ; compiler la cible `beyond-the-stars.editor` en complément
 après une modification des contrôles GUI.
 `editor-architecture` compile aussi le GUI et les bibliothèques de vue/timeline
-isolées ; huit contrôles couvrent leurs contrats, les interactions, les replays
+isolées, les valeurs de rapport et les remplacements de fichiers ; neuf contrôles couvrent leurs contrats, les interactions, les replays
 synchrones/différés et les frontières d’includes transitives. Aucun GUI n’est
 ouvert. `editor-boundaries` rejoue seulement les deux gardes et leurs fixtures
 négatives après une modification de ces règles.

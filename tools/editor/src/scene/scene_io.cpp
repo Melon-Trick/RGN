@@ -1,5 +1,6 @@
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
+#include <beyond_the_stars/test_lab/scenario.h>
 
 #include <algorithm>
 #include <cmath>
@@ -9,40 +10,28 @@
 #include <fstream>
 #include <limits>
 #include <stdexcept>
-#include <system_error>
 #include <utility>
 #include <vector>
 
 #include <bts_editor/actors/body.h>
 #include <bts_editor/actors/capabilities.h>
 #include <bts_editor/behavior.h>
-#include <bts_editor/scene_json.h>
+#include <bts_editor/document.h>
+#include <bts_editor/framework/io/json_file.h>
+#include <bts_editor/scene/scene_json.h>
 #include <bts_editor/scene_object.h>
 #include <bts_editor/view/layer_catalog.h>
+#include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 
-#include "avoidance_intents_json.h"
-#include "avoidance_motion_json.h"
-#include "dynamics_json.h"  // IWYU pragma: keep -- ADL actor dynamics codec.
-#include "formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
-#include "reservation_cbs_json.h"
-#include "reservation_route_catalog_json.h"
-#include "settings_json.h" // IWYU pragma: keep -- ADL serializers for native policy values.
-#ifdef _WIN32
-    // Windows umbrella types must precede the declaration header.
-    // clang-format off
-    #include <windows.h>
-    #include <winbase.h>
-    #include <errhandlingapi.h>
-// clang-format on
-#endif
-
-#include <beyond_the_stars/test_lab/scenario.h>
-
-#include <bts_editor/document.h>
-#include <nlohmann/json.hpp>
-
-#include "../../scene/obj_mesh.h"
+#include "../../../scene/obj_mesh.h"
+#include "../serialization/avoidance_intents_json.h"
+#include "../serialization/avoidance_motion_json.h"
+#include "../serialization/dynamics_json.h"  // IWYU pragma: keep -- ADL actor dynamics codec.
+#include "../serialization/formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
+#include "../serialization/reservation_cbs_json.h"
+#include "../serialization/reservation_route_catalog_json.h"
+#include "../serialization/settings_json.h" // IWYU pragma: keep -- ADL serializers for native policy values.
 
 namespace bts_editor {
 namespace {
@@ -435,29 +424,5 @@ Json documentJson(const Document& document) {
 }
 void saveDocument(const Document& document, const std::filesystem::path& path) {
     writeJson(documentJson(document), path);
-}
-void writeJson(const Json& data, const std::filesystem::path& path) {
-    auto temporary = path;
-    temporary += ".tmp";
-    {
-        std::ofstream output(temporary);
-        output << data.dump() << '\n';
-        output.close();
-        if (!output)
-            throw std::runtime_error("Ecriture impossible");
-    }
-#ifdef _WIN32
-    if (!MoveFileExW(
-            temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        const auto error = GetLastError();
-        throw std::filesystem::filesystem_error(
-            "Remplacement atomique du fichier refuse",
-            temporary,
-            path,
-            std::error_code(static_cast<int>(error), std::system_category()));
-    }
-#else
-    std::filesystem::rename(temporary, path);
-#endif
 }
 } // namespace bts_editor

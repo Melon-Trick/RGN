@@ -16,7 +16,10 @@ RULES = {
     "timeline": ("include/bts_editor/timeline/", "src/timeline/"),
     "collision": ("include/bts_editor/body_audit.h", "src/body_audit.cpp"),
     "action-geometry": ("include/bts_editor/action_trajectory.h", "src/action_trajectory.cpp"),
+    "report-values": ("include/bts_editor/reporting/run_report.h", "src/reporting/run_report.cpp"),
+    "file-transport": ("include/bts_editor/framework/io/", "src/framework/io/"),
 }
+ISOLATED = {name: RULES[name] for name in ("view", "file-transport")}
 ORCHESTRATORS = {
     "include/bts_editor/document.h",
     "include/bts_editor/runner.h",
@@ -61,12 +64,12 @@ def violations(root=ROOT):
                 relative = dependency.relative_to(root).as_posix()
                 if relative in ORCHESTRATORS:
                     errors.add(f"{rule}: {name} depends on orchestrator {relative}")
-                if rule == "view":
-                    if not any(relative.startswith(prefix) for prefix in RULES["view"]):
-                        errors.add(f"view: {name} depends on non-view contract {relative}")
+                if rule in ISOLATED:
+                    if not any(relative.startswith(prefix) for prefix in ISOLATED[rule]):
+                        errors.add(f"{rule}: {name} depends on another feature contract {relative}")
                     for spelling in external[dependency]:
                         if spelling.startswith(("beyond_the_stars/", "Jolt/", "sokol", "imgui", "ImGuizmo")):
-                            errors.add(f"view: {name} depends on backend {spelling}")
+                            errors.add(f"{rule}: {name} depends on backend {spelling}")
                 pending.extend(edges[dependency])
     return sorted(errors)
 
@@ -79,7 +82,7 @@ def main():
     for error in errors:
         print(error)
     if not errors:
-        print("Studio extracted boundaries: passed (views, actors, timeline, collision, action geometry)")
+        print("Studio extracted boundaries: passed (" + ", ".join(RULES) + ")")
     return int(bool(errors))
 
 

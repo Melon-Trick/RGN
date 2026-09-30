@@ -5,7 +5,7 @@
 #include <imgui.h>
 
 #include <bts_editor/application.h>
-#include <bts_editor/run_report.h>
+#include <bts_editor/reporting/run_report.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/timeline/run_timeline.h>
 

@@ -20,10 +20,12 @@
 #include <bts_editor/actors/dynamics.h>
 #include <bts_editor/behavior.h>
 #include <bts_editor/document.h>
-#include <bts_editor/run_report.h>
+#include <bts_editor/framework/io/json_file.h>
+#include <bts_editor/reporting/report_io.h>
+#include <bts_editor/reporting/run_report.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/scene/scene_json.h>
 #include <bts_editor/scene_job.h>
-#include <bts_editor/scene_json.h>
 #include <nlohmann/json.hpp>
 
 #include "assertions.h"

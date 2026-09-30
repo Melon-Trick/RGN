@@ -1,3 +1,4 @@
+#include <bts_editor/reporting/report_io.h>
 #pragma once
 #include <algorithm>
 #include <filesystem>

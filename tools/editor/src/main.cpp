@@ -18,8 +18,9 @@
 #include <bts_editor/application.h>
 #include <bts_editor/capture.h>
 #include <bts_editor/file_dialog.h>
+#include <bts_editor/reporting/report_io.h>
+#include <bts_editor/reporting/run_report.h>
 #include <bts_editor/run_execution.h>
-#include <bts_editor/run_report.h>
 #include <bts_editor/scene_edit.h>
 #include <util/sokol_gl.h>
 #include <util/sokol_imgui.h>
