@@ -13,10 +13,12 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Besoin | Emplacement actuel | Point d'entrée |
 | --- | --- | --- |
 | Kernel technique sans dépendance métier | [framework](../native/include/beyond_the_stars/framework/readme.md) | Module `bts_framework`, lié et testé sans navigation ni Engine |
-| Identifiants, unités et valeurs de navigation | [navigation/foundation](../native/include/beyond_the_stars/navigation/foundation) | `navigation_identifier.h`, `navigation_types.h` ; générations génériques dans `framework/registry` |
+| Identifiants typés génériques | [framework/identity](../native/include/beyond_the_stars/framework/identity) | `typed_identifier.h` ; identités C++ existantes conservées |
+| Unités et valeurs de navigation | [navigation/foundation](../native/include/beyond_the_stars/navigation/foundation) | `navigation_types.h` ; significations métier hors kernel |
 | Budgets mémoire et ownership des allocations | [framework/memory](../native/include/beyond_the_stars/framework/memory), [helpers privés](../native/internal/beyond_the_stars/framework/memory) | `RetainedMemoryBudget`, `OwnedBudgetMemoryResource` |
 | Catalogue immuable de stratégies | [static_algorithm_table.h](../native/internal/beyond_the_stars/framework/dispatch/static_algorithm_table.h) | `StaticAlgorithmTable` ; partagé par les stratégies natives et Studio |
-| Workers, ordonnancement et retrait des tâches | [engine/scheduling](../native/internal/beyond_the_stars/engine/scheduling), [contrat public](../native/include/beyond_the_stars/engine/scheduling) | `PriorityWorkQueue`, `NavigationQueryScheduler` |
+| File prioritaire stable et retrait des tâches | [framework/scheduling](../native/internal/beyond_the_stars/framework/scheduling) | `PriorityWorkQueue`, indépendante de la navigation |
+| Ordonnancement des requêtes | [engine/scheduling](../native/internal/beyond_the_stars/engine/scheduling), [contrat public](../native/include/beyond_the_stars/engine/scheduling) | `NavigationQueryScheduler`, admission et cycle de vie métier |
 | Registres typés et handles à génération | [engine/registry](../native/include/beyond_the_stars/engine/registry), [mécanismes génériques](../native/internal/beyond_the_stars/framework/registry) | `SlotRegistry` technique ; registres de providers/politiques/modèles dans leur domaine |
 | Configuration chaînée | [engine/configuration](../native/include/beyond_the_stars/engine/configuration) | Setups typés ; valeurs par défaut dans [config](../config/navigation.schema.json) |
 | Contrats de requête et contrôle d'exécution | [planning/core](../native/include/beyond_the_stars/planning/core) | Providers, planners, budgets et interruption |
@@ -55,9 +57,9 @@ transport. Les services partagés exposent un contrat et possèdent une responsa
 nommée. Aucun répertoire `helpers` ou `framework` universel ne remplace ces propriétaires.
 
 Le module technique sépare maintenant mémoire, dispatch, concurrence, hashing
-et registres. Ses dépendances sont vérifiées et ses headers publics compatibles.
-Restent la file de priorité et les identifiants génériques, ainsi que la revue
-du contrôle d'exécution mêlé aux observateurs métier ; les déplacer en bloc
+et registres, ainsi que les identifiants et la file prioritaire. Ses dépendances
+sont vérifiées et ses headers publics compatibles. Reste la revue du contrôle
+d'exécution mêlé aux observateurs métier ; les déplacer en bloc
 introduirait une dépendance de navigation dans le kernel.
 
 Le header interne FFI central est supprimé : 24 handles répartis par famille,

@@ -15,7 +15,9 @@ Kernel natif : `bts_framework` ne dépend d'aucune fonctionnalité. Les registre
 de providers, les observateurs de requête et les réservations de navigation
 restent dans leurs domaines ; seuls leurs mécanismes réellement génériques sont
 partagés. Les anciens includes publics réexportent les contrats canoniques sans
-dupliquer leurs définitions ni changer leurs types C++.
+dupliquer leurs définitions ni changer leurs types C++. Les identifiants typés
+et la file prioritaire appartiennent au kernel ; le scheduler de requêtes
+conserve ses politiques, ses annulations et ses transitions dans Engine.
 
 Projection physique, 30 septembre : une marge de recherche n'est pas une
 contrainte corporelle. Si son intérieur disparaît, réessayer les contraintes

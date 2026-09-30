@@ -16,7 +16,9 @@ et Java/publication passent en 31,97 s. [Preuves](test/benchmarks/reports/java-c
 Premier kernel natif isolé : mémoire, dispatch, concurrence, hashing et stockage
 de registres ; 14 implémentations et 162 consommateurs équivalents. 15 contrôles
 et Java passent en builds complet et minimal ; [preuves](test/benchmarks/reports/native-framework-20260930/README.md).
-Prochaine action : file de priorité et identifiants génériques, puis frontières Studio.
+Identifiants et file prioritaire extraits : ordre stable, retrait atomique et
+réentrance vérifiés ; [preuves](test/benchmarks/reports/kernel-scheduling-20260930/README.md).
+Prochaine action : frontières Studio et contrôle d’exécution générique.
 Le refus des 128 agents ci-dessous reste conservé, sans prendre la priorité.
 
 30 septembre, PLAN-001 : domaine admissible étroit corrigé sans élargir le

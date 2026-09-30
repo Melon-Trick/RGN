@@ -52,6 +52,7 @@
 #include <beyond_the_stars/engine/world/navigation_reference_frame_system.h>
 #include <beyond_the_stars/engine/world/navigation_snapshot.h>
 #include <beyond_the_stars/engine/world/volume_registry.h>
+#include <beyond_the_stars/framework/identity/typed_identifier.h>
 #include <beyond_the_stars/framework/registry/generational_handle.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
@@ -67,7 +68,6 @@
 #include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_identifier.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>

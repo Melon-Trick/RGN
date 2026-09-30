@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/foundation/navigation_identifier.h>
+#include <beyond_the_stars/framework/identity/typed_identifier.h>
 
 namespace beyond_the_stars {
 

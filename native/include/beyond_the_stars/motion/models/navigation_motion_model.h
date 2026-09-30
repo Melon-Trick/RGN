@@ -1,7 +1,7 @@
 #pragma once
 
+#include <beyond_the_stars/framework/identity/typed_identifier.h>
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
-#include <beyond_the_stars/navigation/foundation/navigation_identifier.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 
 #include <string_view>

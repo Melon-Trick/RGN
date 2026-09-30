@@ -1,8 +1,8 @@
 #pragma once
 
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/scheduling/priority_work_queue.h>
 #include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
+#include <beyond_the_stars/framework/scheduling/priority_work_queue.h>
 
 #include <atomic>
 #include <chrono>

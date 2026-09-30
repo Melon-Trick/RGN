@@ -3,8 +3,8 @@
 #include <beyond_the_stars/engine/navigation_engine_scheduler.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
-#include <beyond_the_stars/engine/scheduling/priority_work_queue.h>
 #include <beyond_the_stars/framework/memory/retained_memory_budget.h>
+#include <beyond_the_stars/framework/scheduling/priority_work_queue.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 

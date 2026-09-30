@@ -5,8 +5,8 @@ seul et par tranches validées, avant de reprendre les quatre lots PLAN-001 un p
 un. Les codecs métier Java sont séparés du framework mémoire et les adaptateurs
 `internal` ont leurs propriétaires contrôlés. Les appels FFM sont séparés en
 46 familles avec contexte commun. Le kernel technique mémoire/dispatch/concurrence/
-registres est isolé et testé sans Engine ; restent file de priorité, identifiants,
-contrôle d'exécution, fonctionnalités, Engine et Studio selon leurs
+registres/identités/ordonnancement est isolé et testé sans Engine ; restent le
+contrôle d'exécution, les fonctionnalités, Engine et Studio selon leurs
 dépendances. Les limites fonctionnelles ci-dessous restent ouvertes.
 
 Reprise **29 septembre** : [tickets.md](tickets.md) décrit les checkpoints du lot

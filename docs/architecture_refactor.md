@@ -7,7 +7,8 @@ de [CODE_REVIEW.md](../CODE_REVIEW.md) ; il ne déclare pas leur réalisation.
 
 Checkpoints du 30 septembre : transport Java séparé en propriétaires et 46 familles
 d'appels ; mécanisme FFM et contexte ABI partagés, gardes/parité/publication validés.
-Premier kernel technique natif isolé, lié sans Engine et validé en complet/minimal.
+Kernel technique natif isolé, identifiants et file prioritaire inclus, lié sans
+Engine et validé en complet/minimal.
 Les étapes Studio, contrôle d'exécution et revue globale ci-dessous restent ouvertes.
 
 ## Contrat d'une fonctionnalité

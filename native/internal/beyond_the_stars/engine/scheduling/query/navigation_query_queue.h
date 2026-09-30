@@ -1,7 +1,7 @@
 #pragma once
 
-#include <beyond_the_stars/engine/scheduling/priority_work_queue.h>
 #include <beyond_the_stars/engine/scheduling/query/scheduled_navigation_query.h>
+#include <beyond_the_stars/framework/scheduling/priority_work_queue.h>
 
 #include <cstddef>
 #include <unordered_map>

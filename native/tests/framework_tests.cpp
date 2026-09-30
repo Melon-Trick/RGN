@@ -1,12 +1,14 @@
 #include <beyond_the_stars/framework/concurrency/atomic_shared_ptr.h>
 #include <beyond_the_stars/framework/concurrency/scoped_workers.h>
 #include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
+#include <beyond_the_stars/framework/identity/typed_identifier.h>
 #include <beyond_the_stars/framework/memory/budget_memory_resource.h>
 #include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/framework/registry/generational_handle.h>
 #include <beyond_the_stars/framework/registry/slot_generation.h>
 #include <beyond_the_stars/framework/registry/slot_registry.h>
+#include <beyond_the_stars/framework/scheduling/priority_work_queue.h>
 
 #include <array>
 #include <atomic>
@@ -20,6 +22,7 @@
 #include <new>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 namespace {
 using namespace beyond_the_stars;
@@ -76,6 +79,33 @@ void workerContracts() {
 }
 
 struct TestOwner {};
+using Identifier = NavigationIdentifier<TestOwner>;
+static_assert(Identifier::fromValue(42).value() == 42);
+static_assert(!Identifier::fromName("").valid());
+
+struct Work {
+    int priority{};
+    std::uint64_t sequence{};
+};
+
+void schedulingContracts() {
+    runtime_detail::PriorityWorkQueue<Work> queue;
+    queue.push({1, 0});
+    queue.push({3, 2});
+    queue.push({3, 1});
+    std::vector<Work> retired;
+    const auto lowerPriority = [](const Work& work) noexcept { return work.priority == 1; };
+    require(!queue.extractIf(lowerPriority, retired) && queue.size() == 3 && retired.empty(),
+            "retirement refusal preserves queued work");
+    retired.reserve(1);
+    require(queue.extractIf(lowerPriority, retired) && retired.front().sequence == 0,
+            "preadmitted retirement transfers selected work");
+    require(queue.pop().sequence == 1, "equal priorities preserve submission order");
+    const auto remaining = queue.takeAll();
+    require(queue.empty() && remaining.size() == 1 && remaining.front().sequence == 2,
+            "shutdown transfers remaining ownership");
+}
+
 void registryContracts() {
     using Handle = GenerationalHandle<TestOwner>;
     registry_detail::SlotRegistry<std::shared_ptr<int>, Handle> registry;
@@ -104,6 +134,7 @@ int main() {
     try {
         memoryContracts();
         workerContracts();
+        schedulingContracts();
         registryContracts();
         foundation_detail::AtomicSharedPtr<const int> snapshot(std::make_shared<const int>(3));
         auto old = snapshot.load();

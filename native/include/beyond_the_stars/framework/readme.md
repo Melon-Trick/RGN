@@ -6,6 +6,8 @@ dépendance est ajoutée au registre CMake.
 
 | Propriétaire | Contrat et consommateurs |
 | --- | --- |
+| `identity` | Identifiants typés et ensembles ; les noms et significations restent propres aux fonctionnalités. |
+| `scheduling` (interne) | File prioritaire stable, retrait transactionnel et capacité réservée ; Engine possède admission, annulation et exécution. |
 | `memory` | Admission partagée, réservations RAII, allocateurs et ressources PMR. Les algorithmes gardent leurs quotas et leurs décisions de repli. |
 | `registry` | Handles à génération, retrait sans rebouclage et stockage transactionnel générique. Les registres typés de providers/modèles restent dans Engine. |
 | `dispatch` (interne) | Table de stratégies immuable avec clés explicites ; chaque fonctionnalité possède son catalogue et ses implémentations. |
@@ -17,7 +19,7 @@ ou interfaces standard (`std::pmr::memory_resource`) selon le mécanisme. Aucun
 service locator ni registre global de fonctionnalités n'est introduit.
 
 Les namespaces C++ existants sont conservés pour la compatibilité des symboles.
-Les trois anciens headers publics mémoire/handle réexportent les headers
+Les quatre anciens headers publics mémoire/handle/identifiant réexportent les headers
 canoniques ; les consommateurs internes utilisent directement `framework`.
 Les anciens headers privés sont retirés.
 
@@ -27,5 +29,5 @@ distincte compile les anciens points d'entrée publics. Le profil de développem
 `framework` ajoute les consommateurs historiques et les contrats C/Java.
 
 Cette première extraction ne déplace pas aveuglément `QueryControl` et ses
-observateurs métier. La file générique de priorité et les identifiants typés
-restent encore à extraire de leurs packages historiques.
+observateurs métier. Les identifiants et la file prioritaire sont également
+validés sans Engine, avec les anciens consommateurs et leurs tests de réentrance.
