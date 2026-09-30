@@ -13,7 +13,8 @@
       "framework.abi",
       "framework.memory",
       "framework.ownership",
-      "geometry"
+      "geometry",
+      "framework.invocation"
     ],
     "configuration": [],
     "coordination.catalog": [
@@ -328,6 +329,7 @@
       "framework.abi",
       "framework.ownership",
       "geometry"
-    ]
+    ],
+    "framework.invocation": []
   }
 }

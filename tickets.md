@@ -7,7 +7,8 @@ framework mémoire isolé, six contrôles CTest et Java/publication passent.
 [Preuves](test/benchmarks/reports/java-codec-boundaries-20260930/README.md).
 Les 69 autres adaptateurs sont répartis par propriétaire ; leurs dépendances sont
 contrôlées et les packages techniques isolés. Prochaine tranche : séparer le
-bootstrap et les appels FFM par responsabilité.
+bootstrap et les appels FFM par responsabilité. Le mécanisme d'invocation est
+extrait et validé séparément ; [preuves](test/benchmarks/reports/java-invocation-20260930/README.md).
 Le refus des 128 agents ci-dessous reste conservé, sans prendre la priorité.
 
 30 septembre, PLAN-001 : domaine admissible étroit corrigé sans élargir le

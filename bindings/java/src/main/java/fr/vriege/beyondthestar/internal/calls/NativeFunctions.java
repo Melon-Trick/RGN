@@ -1,5 +1,12 @@
 package fr.vriege.beyondthestar.internal.calls;
 
+import static fr.vriege.beyondthestar.internal.framework.invocation.NativeDowncalls.bind;
+import static fr.vriege.beyondthestar.internal.framework.invocation.NativeDowncalls.intCall;
+import static fr.vriege.beyondthestar.internal.framework.invocation.NativeDowncalls.longCall;
+import static fr.vriege.beyondthestar.internal.framework.invocation.NativeDowncalls.ofInt;
+import static fr.vriege.beyondthestar.internal.framework.invocation.NativeDowncalls.ofLong;
+import static fr.vriege.beyondthestar.internal.framework.invocation.NativeDowncalls.ofVoid;
+import static fr.vriege.beyondthestar.internal.framework.invocation.NativeDowncalls.voidCall;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
@@ -18,7 +25,6 @@ import fr.vriege.beyondthestar.runtime.NativeVersion;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
-import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.invoke.MethodHandle;
@@ -5096,61 +5102,6 @@ public final class NativeFunctions {
             throw new IllegalStateException("native call returned a null " + kind + " handle");
         }
         return handle;
-    }
-
-    @SuppressWarnings("restricted")
-    private static MethodHandle bind(Linker linker, SymbolLookup symbols, String name, FunctionDescriptor descriptor) {
-        MemorySegment symbol =
-                symbols.find(name).orElseThrow(() -> new UnsatisfiedLinkError("missing native symbol: " + name));
-        return linker.downcallHandle(symbol, descriptor);
-    }
-
-    @SuppressWarnings("restricted")
-    private static MethodHandle bind(
-            Linker linker, MemorySegment dispatch, long offset, FunctionDescriptor descriptor) {
-        MemorySegment function = dispatch.get(ADDRESS, offset);
-        if (function.address() == 0L) {
-            throw new UnsatisfiedLinkError("native ABI dispatch function is missing at offset " + offset);
-        }
-        return linker.downcallHandle(function, descriptor);
-    }
-
-    private static FunctionDescriptor ofInt(MemoryLayout... arguments) {
-        return FunctionDescriptor.of(JAVA_INT, arguments);
-    }
-
-    private static FunctionDescriptor ofLong(MemoryLayout... arguments) {
-        return FunctionDescriptor.of(JAVA_LONG, arguments);
-    }
-
-    private static FunctionDescriptor ofVoid(MemoryLayout... arguments) {
-        return FunctionDescriptor.ofVoid(arguments);
-    }
-
-    private static int intCall(MethodHandle method, Object... arguments) {
-        return (int) invoke(method, arguments);
-    }
-
-    private static long longCall(MethodHandle method, Object... arguments) {
-        return (long) invoke(method, arguments);
-    }
-
-    private static void voidCall(MethodHandle method, Object... arguments) {
-        invoke(method, arguments);
-    }
-
-    private static Object invoke(MethodHandle method, Object... arguments) {
-        try {
-            return method.invokeWithArguments(arguments);
-        } catch (Throwable throwable) {
-            if (throwable instanceof Error error) {
-                throw error;
-            }
-            if (throwable instanceof RuntimeException exception) {
-                throw exception;
-            }
-            throw new IllegalStateException("native invocation failed", throwable);
-        }
     }
 
     private static long capabilityMask(NativeVersion.Capability capability) {

@@ -16,6 +16,7 @@ BOUNDARIES = {
     "internal/framework/abi": (),
     "internal/framework/ownership": (),
     "internal/framework/loading": (),
+    "internal/framework/invocation": (),
     "internal/geometry": ("internal.framework.abi.", "internal.framework.memory.", "geometry."),
 }
 

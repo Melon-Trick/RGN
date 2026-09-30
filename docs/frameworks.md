@@ -34,6 +34,7 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Java : conversions des valeurs métier | Codecs dans `internal/{query,world,ground,surface,engine,motion/{profile,trajectory,control,steering}}` ; géométrie partagée dans `NativeGeometry`. L'ancienne façade `NativeMemory` est supprimée |
 | Java : chargement, layouts et ownership des callbacks | [framework](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/framework) : `loading`, `abi`, `ownership`, `memory`, sans dépendance métier |
 | Java : appels FFM | [calls](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/calls) ; séparation du bootstrap et des familles encore ouverte |
+| Java : mécanisme d'invocation FFM | [framework/invocation](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/framework/invocation) : `NativeDowncalls`, signatures et invocation sans dépendance SDK ; erreurs hôtes conservées |
 | Java : adaptateurs par fonctionnalité | [internal](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal) : `query`, `planning`, `coordination`, `motion`, `world`, `ground`, `surface`, `engine`, `inspection`, `archive` ; [dépendances autorisées](../bindings/java/internal-packages.json) |
 | Studio : jobs de scène et runner GUI/headless | [scene_job.cpp](../tools/editor/src/scene_job.cpp), [sources Studio](../tools/editor/src) |
 | Studio : stratégies de comportement et géométrie | [behavior](../tools/editor/src/behavior), [scene_geometry](../tools/editor/src/scene_geometry) |

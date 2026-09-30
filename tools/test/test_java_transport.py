@@ -50,7 +50,7 @@ class JavaTransportTests(unittest.TestCase):
         self.assertTrue(check({}, {"first": ["second"], "second": ["first"]}))
 
     def test_ownership_and_loading_do_not_depend_on_native_resources(self):
-        for owner in ("ownership", "loading", "abi"):
+        for owner in ("ownership", "loading", "abi", "invocation"):
             self.assertTrue(check({f"internal/framework/{owner}/Helper.java":
                                    "import fr.vriege.beyondthestar.runtime.NativeResource;"}))
 
