@@ -1,0 +1,68 @@
+{
+  "scope": [
+    "native/src/motion/avoidance/intents/intent_forecast_collision.cpp",
+    "native/src/motion/avoidance/intents/motion_intent_forecast.cpp",
+    "native/tests/physical_intent_tests.cpp"
+  ],
+  "files": [
+    {
+      "file": "native/src/motion/avoidance/intents/intent_forecast_collision.cpp",
+      "language": "cpp",
+      "scope": "production",
+      "methods": 1,
+      "parse_error": false,
+      "sha256": "3cd22f23d1e23597393fe8696414c7b363f4ddafb0c274f8f9eceb7911d9e77a"
+    },
+    {
+      "file": "native/src/motion/avoidance/intents/motion_intent_forecast.cpp",
+      "language": "cpp",
+      "scope": "production",
+      "methods": 6,
+      "parse_error": false,
+      "sha256": "848b4b30010e00de743b1e57d047dca8401f35ffac4f3eb48e6090eeb594f328"
+    },
+    {
+      "file": "native/tests/physical_intent_tests.cpp",
+      "language": "cpp",
+      "scope": "verification",
+      "methods": 11,
+      "parse_error": false,
+      "sha256": "0fc25dccb2f1b846649e61dd577058a540580612c52b3766ebad9abae94bb3eb"
+    }
+  ],
+  "candidates": {
+    "exact": [],
+    "normalized": [
+      {
+        "scope": "production",
+        "language": "cpp",
+        "size": "substantial",
+        "hash": "78aaeb12a2f20e8e92be1b212fdd827790130e4d47314c06d783c25516b2c45e",
+        "occurrences": [
+          {
+            "file": "native/src/engine/plugins/plugin_motion_model.cpp",
+            "line": 129,
+            "end_line": 131,
+            "name": "convert(const BtsMotionControl& c) noexcept",
+            "tokens": 33,
+            "body_parse_error": false
+          },
+          {
+            "file": "native/src/motion/avoidance/intents/motion_intent_forecast.cpp",
+            "line": 75,
+            "end_line": 83,
+            "name": "intentKinematicProfile(const NavigationAgentProfile& p)",
+            "tokens": 33,
+            "body_parse_error": false
+          }
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    "Bodies exclude signatures, comments and whitespace; matching bodies can implement distinct contracts.",
+    "Normalized identifiers/literals are lossy candidates, not semantic equivalence.",
+    "Preprocessor branches and macros are not compiler-expanded; parse errors are reported, not silently accepted.",
+    "C and C++ use the C++ grammar; only listed source roots/extensions are covered."
+  ]
+}

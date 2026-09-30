@@ -1,12 +1,16 @@
 #include <array>
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <iostream>
 #include <memory>
+#include <memory_resource>
 #include <utility>
 
 #include "beyond_the_stars/framework/memory/retained_memory_budget.h"
+#include "beyond_the_stars/motion/avoidance/intents/intent_forecast_collision.h"
+#include "beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h"
 #include "beyond_the_stars/motion/avoidance/intents/motion_intent_runtime.h"
 #include "beyond_the_stars/motion/avoidance/physical_avoidance_intents.h"
 #include "physical_intent_fixture.h"
@@ -244,6 +248,61 @@ void stationaryConflictAndCapability() {
                 && !unsupported.applied(),
             "moving participant without a retained intent is not silently assumed stopped");
 }
+void conflictPrecedesUnrelatedForecastWork() {
+    Fixture f;
+    AvoidanceIntentSettings settings;
+    settings.steps(2);
+    MotionIntentCache cache(settings, f.runtime.timeStep());
+    cache.actors.reserve(3);
+    for (std::uint64_t id = 1; id <= 3; ++id) {
+        auto& actor = cache.actors.emplace_back(&cache.resource);
+        actor.id = id;
+        actor.observation = f.runtime.agents[0];
+    }
+    cache.actors[0].observation.preferred = {};
+    cache.actors[1].observation.preferred = {};
+    cache.actors[1].observation.state.position = {.1F, 0, 0};
+    std::array<AvoidanceMotionIntent, 3> sources{
+        {{1, nullptr, 1}, {2, nullptr, 1}, {3, &f.controller, 1}}};
+    const auto result = forecastIntents(cache, sources, settings);
+    require(result.status == AvoidanceIntentStatus::conflict && result.agent == 2
+                && result.otherAgent == 1 && result.conflictSeconds == 0
+                && result.forecastSteps == 0 && result.pairChecks == 1,
+            "known pair conflict precedes unrelated exhausted forecast work");
+}
+void terminalPairCertificate() {
+    IntentForecast early(std::pmr::get_default_resource());
+    IntentForecast late(std::pmr::get_default_resource());
+    early.id = 1;
+    late.id = 2;
+    early.observation.radius = late.observation.radius = .2F;
+    early.points = {{{0, 0, 0}, 0}, {{3, 0, 0}, 1}};
+    late.points = {{{5, 0, 0}, 0}, {{3, 0, 0}, 4}};
+    for (const bool reverse : {false, true}) {
+        AvoidanceIntentResult result;
+        require(!certifyIntentPair(reverse ? late : early, reverse ? early : late, .1F, {}, result)
+                    && result.status == AvoidanceIntentStatus::conflict
+                    && result.conflictSeconds > 3.19 && result.conflictSeconds < 3.21,
+                "late arrival collides with early terminal rest in either actor order");
+    }
+    late.points.back().position = {4, 0, 0};
+    AvoidanceIntentResult clear;
+    require(certifyIntentPair(early, late, .1F, {}, clear) && clear.pairChecks == 3,
+            "unequal horizons share one terminal hold without extending retained storage");
+    require(early.points.size() == 2 && late.points.size() == 2,
+            "pair certificate does not mutate cached paths");
+    AvoidanceIntentSettings settings;
+    settings.maximumPairChecks = 1;
+    AvoidanceIntentResult budget;
+    require(!certifyIntentPair(early, late, .1F, settings, budget)
+                && budget.status == AvoidanceIntentStatus::budgetExhausted
+                && budget.pairChecks == 1,
+            "terminal occupancy consumes the shared exact pair budget");
+    settings.execution.cancellationFlag = std::make_shared<const std::atomic_bool>(true);
+    require(!certifyIntentPair(early, late, .1F, settings, budget)
+                && budget.status == AvoidanceIntentStatus::interrupted && budget.pairChecks == 1,
+            "interruption precedes an exhausted pair budget");
+}
 } // namespace
 int main() {
     try {
@@ -253,6 +312,8 @@ int main() {
         overwrittenCandidateExceptionIsAtomic();
         atomicRefusals();
         stationaryConflictAndCapability();
+        conflictPrecedesUnrelatedForecastWork();
+        terminalPairCertificate();
         optionalBudgetAndPacing();
         cancellationAtPublicationBoundary();
         std::cout << "Physical retained intent contracts passed\n";

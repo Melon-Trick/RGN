@@ -9,6 +9,13 @@
 Le mandat d’architecture continue de s’appliquer à chaque changement ; ARCH-001
 reste ouvert. Cet ordre remplace les anciennes priorités de refonte préalable.
 
+30 septembre, premier lot : les conflits de prévision sont maintenant vérifiés
+progressivement. La reproduction 128 agents consomme 1 219 pas de prévision au
+lieu de 24 576, sans relâcher les certificats. Le refus physique à 2,5167 s reste
+ouvert ; prochaine action : continuation réactive et occupation de destination.
+30 contrats + Java, six consommateurs Studio et sept contrôles de session/corpus
+passent. [Preuves](test/benchmarks/reports/intent-early-conflict-20260930/README.md).
+
 
 Studio : certification/publication du mouvement d’acteur isolées du Runner,
 avec contrats natifs et module sans scène/Jolt. Cinq contrôles ciblés, six replays
