@@ -20,8 +20,6 @@ acteurs plafonnent à 10. [Preuves](test/benchmarks/reports/studio-actor-codec-2
 Le chargement de scène est maintenant composé de huit étapes : complexité 9 pour
 le chargeur, 20 maximum pour le décodage. Édition et persistance sont liées sans
 Runner/Jolt ; [preuves](test/benchmarks/reports/studio-scene-codec-20260930/README.md).
-Prochaine action : propriétaires restants et frontières Studio, puis
-contrôle d'exécution générique et revue des fonctionnalités/Engine.
 La dépendance de lien cachée acteurs → scène est corrigée par une cible géométrie
 partagée ; contrats autonomes et consommateurs passent.
 [Preuves](test/benchmarks/reports/studio-geometry-20260930/README.md).
@@ -30,8 +28,12 @@ Les pinceaux ont leur contrat et leurs stratégies indépendantes ; 288 configur
 Document/édition/historique et programmes d’acteurs ont leurs souspackages ; tous
 les consommateurs Studio compilent, 14 contrats passent en 103,88 s compilation
 comprise. [Preuves](test/benchmarks/reports/studio-packages-20260930/README.md).
-Prochaine tranche : mécanisme générique d’annulation/échéance, sans déplacer les
-observateurs métier dans le kernel ; Runner, GUI/rendu et revue globale restent ouverts.
+Le mécanisme générique d’annulation/échéance est extrait sans déplacer les
+observateurs métier : 28 contrôles, Java, cinq consommateurs et kernel minimal
+passent. [Preuves](test/benchmarks/reports/kernel-execution-20260930/README.md).
+Prochaine tranche : responsabilités des transitions de session Engine ; Runner,
+GUI/rendu et revue globale restent ouverts. Le garde de parité du codec Studio
+a également été réparé après découverte de son ancien chemin.
 Le refus des 128 agents ci-dessous reste conservé, sans prendre la priorité.
 
 30 septembre, PLAN-001 : domaine admissible étroit corrigé sans élargir le

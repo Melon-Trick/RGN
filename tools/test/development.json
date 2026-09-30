@@ -352,7 +352,37 @@
         "editor-domains",
         "editor-reports",
         "editor-boundaries",
-        "editor-boundaries-guard"
+        "editor-boundaries-guard",
+        "java-api-parity",
+        "java-parity-guard"
+      ],
+      "java": false,
+      "python": false
+    },
+    "query-execution": {
+      "targets": [
+        "beyond-the-stars.path-batch",
+        "beyond-the-stars.query-policy",
+        "beyond-the-stars.multi-domain",
+        "beyond-the-stars.navigation-service",
+        "beyond-the-stars.surface-navigation"
+      ],
+      "tests": [
+        "path-batch",
+        "query-policy",
+        "multi-domain",
+        "navigation-service",
+        "surface-navigation"
+      ],
+      "java": false,
+      "python": false
+    },
+    "framework-core": {
+      "targets": [
+        "beyond-the-stars.framework"
+      ],
+      "tests": [
+        "framework"
       ],
       "java": false,
       "python": false

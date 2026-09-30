@@ -18,6 +18,10 @@ partagés. Les anciens includes publics réexportent les contrats canoniques san
 dupliquer leurs définitions ni changer leurs types C++. Les identifiants typés
 et la file prioritaire appartiennent au kernel ; le scheduler de requêtes
 conserve ses politiques, ses annulations et ses transitions dans Engine.
+Le polling coopératif et l’assemblage des signaux appartiennent au kernel.
+La vue emprunte les propriétaires existants, sans allocation ni copie de `shared_ptr` ;
+planning conserve observateurs, diagnostics et traduction des statuts. L’annulation
+garde priorité sur l’échéance et les champs publics de `QueryControl` restent identiques.
 
 Studio : la scène agrège une configuration d’acteurs et des options de vue ;
 elle ne définit plus ces contrats. Les captures temporelles consomment l’état
@@ -54,8 +58,8 @@ C suit des souspackages métier ; seuls ses mécanismes partagés de cycle de vi
 copie bornée et exécution appartiennent à `ffi/framework`. Cette couche adapte
 le moteur et ne peut pas servir de fondation aux algorithmes natifs. Le transport
 ABI de version/dispatch n'inclut aucun handle métier ; chaque adaptateur importe
-ses handles et conversions propres, sans header central de réexportation. Le futur
-kernel technique doit être extrait depuis ses responsabilités réelles avec
+ses handles et conversions propres, sans header central de réexportation. Le
+kernel technique est extrait depuis ses responsabilités réelles avec
 compatibilité des headers publics ; aucun package universel `helpers`.
 
 Les contrats privés synchrones des stratégies doivent emprunter leurs entrées

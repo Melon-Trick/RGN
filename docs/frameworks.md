@@ -18,6 +18,7 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Budgets mémoire et ownership des allocations | [framework/memory](../native/include/beyond_the_stars/framework/memory), [helpers privés](../native/internal/beyond_the_stars/framework/memory) | `RetainedMemoryBudget`, `OwnedBudgetMemoryResource` |
 | Catalogue immuable de stratégies | [static_algorithm_table.h](../native/internal/beyond_the_stars/framework/dispatch/static_algorithm_table.h) | `StaticAlgorithmTable` ; partagé par les stratégies natives et Studio |
 | File prioritaire stable et retrait des tâches | [framework/scheduling](../native/internal/beyond_the_stars/framework/scheduling) | `PriorityWorkQueue`, indépendante de la navigation |
+| Annulation composée et échéance | [framework/execution](../native/include/beyond_the_stars/framework/execution) | Vue empruntée et polling sans allocation ; `QueryControl` conserve ownership/observateur, planning traduit les statuts |
 | Ordonnancement des requêtes | [engine/scheduling](../native/internal/beyond_the_stars/engine/scheduling), [contrat public](../native/include/beyond_the_stars/engine/scheduling) | `NavigationQueryScheduler`, admission et cycle de vie métier |
 | Registres typés et handles à génération | [engine/registry](../native/include/beyond_the_stars/engine/registry), [mécanismes génériques](../native/internal/beyond_the_stars/framework/registry) | `SlotRegistry` technique ; registres de providers/politiques/modèles dans leur domaine |
 | Configuration chaînée | [engine/configuration](../native/include/beyond_the_stars/engine/configuration) | Setups typés ; valeurs par défaut dans [config](../config/navigation.schema.json) |
@@ -67,9 +68,9 @@ nommée. Aucun répertoire `helpers` ou `framework` universel ne remplace ces pr
 
 Le module technique sépare maintenant mémoire, dispatch, concurrence, hashing
 et registres, ainsi que les identifiants et la file prioritaire. Ses dépendances
-sont vérifiées et ses headers publics compatibles. Reste la revue du contrôle
-d'exécution mêlé aux observateurs métier ; les déplacer en bloc
-introduirait une dépendance de navigation dans le kernel.
+sont vérifiées et ses headers publics compatibles. Le contrôle coopératif partage
+maintenant son mécanisme d’annulation/échéance ; observateurs et statuts restent
+dans planning. Les autres responsabilités d’exécution d’Engine restent en revue.
 
 Le header interne FFI central est supprimé : 24 handles répartis par famille,
 conversions déclarées dans leurs contrats propres, version et dispatch isolés
@@ -90,6 +91,6 @@ y compris les includes locaux indirects. Ces gardes ciblés ne constituent pas
 encore une politique de dépendances de tous les packages Studio.
 
 ARCH-001 reste ouvert pour les fichiers Studio encore
-à plat, l'extraction du kernel technique
-et l'audit des dépendances/complexités. Un fichier déplacé ne compte pas comme une
+à plat, les responsabilités d’Engine et la revue de couverture du kernel
+et des dépendances/complexités. Un fichier déplacé ne compte pas comme une
 responsabilité découplée ni comme une interface testée.

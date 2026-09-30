@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/framework/execution/cooperative_control.h>
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -214,21 +215,12 @@ struct QueryControl {
 
     /// Adds one owning-runtime signal without replacing signals installed by an outer layer.
     void addRuntimeCancellationFlag(std::shared_ptr<const std::atomic_bool> flag) {
-        if (!flag)
-            return;
-        for (const auto& existing : runtimeCancellationFlags)
-            if (existing == flag)
-                return;
-        runtimeCancellationFlags.push_back(std::move(flag));
+        execution_detail::retainCancellationSignal(runtimeCancellationFlags, std::move(flag));
     }
 
     [[nodiscard]] bool cancellationRequested() const noexcept {
-        if (cancellationFlag && cancellationFlag->load(std::memory_order_relaxed))
-            return true;
-        for (const auto& flag : runtimeCancellationFlags)
-            if (flag && flag->load(std::memory_order_relaxed))
-                return true;
-        return false;
+        return execution_detail::CancellationView{cancellationFlag.get(), runtimeCancellationFlags}
+            .requested();
     }
 };
 

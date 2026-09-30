@@ -251,7 +251,8 @@ Engine n'est revendiquée. [Preuves](../test/benchmarks/reports/formation-observ
 
 | Fondation | Propriétaire / contrat | Consommateurs concrets | Dépendances permises / tests |
 | --- | --- | --- | --- |
-| Catalogue statique | `navigation/foundation/StaticAlgorithmTable` | Formations, avoidance, batch backend | Types C++ ; clés invalides/dupliquées refusées en évaluation constante, parité publique séparée |
+| Catalogue statique | `framework/dispatch/StaticAlgorithmTable` | Formations, avoidance, batch backend, stratégies Studio | Types C++ ; clés invalides/dupliquées refusées en évaluation constante, parité publique séparée |
+| Contrôle coopératif | `framework/execution/cooperative_control.h` | QueryControl et adaptateur d’interruption de planning | Aucun observateur métier ; ownership conservé, polling emprunté sans allocation, priorité de l’annulation testée |
 | Admission batch | `planning/incremental/compute/IBatchBackend` et façade `BatchField` | Incremental batch CPU/Vulkan | Fondation et contrat de planning ; mêmes cas exacts/coûts/quotas/refus sur chaque backend |
 | Résolution des includes | CMake `include_resolution` + propriétaire existant | Toutes frontières et headers publics | Filesystem/configuration CMake ; fixtures positives/négatives autonomes |
 | Capacité physique locale | `IPhysicalAvoidance`, aucune logique de résolution dans le port | Runner, transport C, extensions hôtes | Contrats de mouvement/état ; absence explicite et substitution réelle |

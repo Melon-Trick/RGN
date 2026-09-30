@@ -1,6 +1,7 @@
 #include <beyond_the_stars/framework/concurrency/atomic_shared_ptr.h>
 #include <beyond_the_stars/framework/concurrency/scoped_workers.h>
 #include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
+#include <beyond_the_stars/framework/execution/cooperative_control.h>
 #include <beyond_the_stars/framework/identity/typed_identifier.h>
 #include <beyond_the_stars/framework/memory/budget_memory_resource.h>
 #include <beyond_the_stars/framework/memory/retained_memory_budget.h>
@@ -12,6 +13,7 @@
 
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -83,6 +85,38 @@ using Identifier = NavigationIdentifier<TestOwner>;
 static_assert(Identifier::fromValue(42).value() == 42);
 static_assert(!Identifier::fromName("").valid());
 
+void executionContracts() {
+    using namespace execution_detail;
+    using Clock = std::chrono::steady_clock;
+    auto caller = std::make_shared<std::atomic_bool>(false);
+    auto outer = std::make_shared<std::atomic_bool>(false);
+    auto inner = std::make_shared<std::atomic_bool>(false);
+    std::vector<CancellationSignal> signals;
+    retainCancellationSignal(signals, {});
+    retainCancellationSignal(signals, outer);
+    retainCancellationSignal(signals, outer);
+    retainCancellationSignal(signals, inner);
+    require(signals.size() == 2 && signals[0] == outer && signals[1] == inner,
+            "nested runtimes preserve distinct signals and insertion order");
+    signals.push_back({}); // Public owners may contain null slots; polling tolerates them.
+    const CancellationView view{caller.get(), signals};
+    require(caller.use_count() == 1 && outer.use_count() == 2 && inner.use_count() == 2,
+            "polling view must not acquire signal ownership");
+    require(interruption(view, Clock::time_point::max()) == Interruption::none,
+            "inactive sources and unlimited deadline keep execution active");
+    require(interruption(view, Clock::time_point::min()) == Interruption::timedOut,
+            "an expired deadline interrupts active work");
+    for (const auto& signal : {caller, outer, inner}) {
+        signal->store(true, std::memory_order_relaxed);
+        require(view.requested()
+                    && interruption(view, Clock::time_point::min()) == Interruption::cancelled,
+                "every source cancels and cancellation wins over the deadline");
+        signal->store(false, std::memory_order_relaxed);
+    }
+    require(!view.requested() && !CancellationView{}.requested(),
+            "polling reads current values and accepts an empty view");
+}
+
 struct Work {
     int priority{};
     std::uint64_t sequence{};
@@ -135,6 +169,7 @@ int main() {
         memoryContracts();
         workerContracts();
         schedulingContracts();
+        executionContracts();
         registryContracts();
         foundation_detail::AtomicSharedPtr<const int> snapshot(std::make_shared<const int>(3));
         auto old = snapshot.load();

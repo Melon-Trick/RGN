@@ -20,8 +20,10 @@ un. Les codecs métier Java sont séparés du framework mémoire et les adaptate
 `internal` ont leurs propriétaires contrôlés. Les appels FFM sont séparés en
 46 familles avec contexte commun. Le kernel technique mémoire/dispatch/concurrence/
 registres/identités/ordonnancement est isolé et testé sans Engine ; restent le
-contrôle d'exécution, les fonctionnalités, Engine et Studio selon leurs
+contrôle d'exécution métier, les fonctionnalités, Engine et Studio selon leurs
 dépendances. Les limites fonctionnelles ci-dessous restent ouvertes.
+Le mécanisme coopératif d’annulation/échéance appartient désormais au kernel ;
+[preuves](test/benchmarks/reports/kernel-execution-20260930/README.md).
 
 Reprise **29 septembre** : [tickets.md](tickets.md) décrit les checkpoints du lot
 courant et [la revue d'architecture](docs/architecture_review_findings.md) les

@@ -24,6 +24,10 @@ Il n'est donc pas nécessaire de relancer `run_tests.ps1` après ce passage.
 consommateurs historiques : budgets des graphes, registres réentrants, mémoire
 temporaire des requêtes et scheduler, ABI et Java. Il ne certifie pas les routes
 ni les performances de navigation ; ces campagnes restent distinctes.
+`framework-core` ne compile et ne teste que le kernel isolé ; utile pour un premier
+retour ou le build minimal, il ne remplace pas les consommateurs et bindings.
+`query-execution` ajoute les lots, politiques, providers Surface, multi-domaine et
+service de navigation. Après `framework`, Java n’est pas recompilé dans ce profil.
 
 `formations` couvre le matcher, les alternatives physiques rapides, C/Java et
 leurs contrats de configuration. Le cas historique `formation-navigation`
@@ -69,7 +73,8 @@ les interactions et les replays synchrones/différés sur scènes éditées. Six
 GUI compilé et aucune fenêtre lancée.
 
 `editor-packages` compile tous les consommateurs Studio configurés via
-`bts_editor_owned`, puis exécute quatorze contrats de composants et de scènes.
+`bts_editor_owned`, puis exécute seize contrats de composants/scènes et gardes de
+parité C++/C/Java, y compris la persistance des politiques Studio.
 Cette portée sert aux migrations d’includes et de propriétaires : compiler tous
 les exécutables ne signifie pas exécuter toutes leurs campagnes de navigation.
 

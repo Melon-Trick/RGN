@@ -16,6 +16,9 @@ Les codecs d’acteurs et de scène composent des étapes nommées ; la scène e
 édition sont liées sans Runner/Jolt. Les autres responsabilités Studio restent
 à traiter ; [preuves](../test/benchmarks/reports/studio-scene-codec-20260930/README.md).
 Les autres étapes Studio, contrôle d'exécution et revue globale restent ouvertes.
+Le mécanisme coopératif d’annulation/échéance est désormais dans le kernel ;
+`QueryControl` garde ses champs et observateurs métier. Contrats autonomes, 28
+contrôles, Java et cinq consommateurs passent ; [preuves](../test/benchmarks/reports/kernel-execution-20260930/README.md).
 La géométrie des corps/objets possède désormais sa cible commune : le test d’un
 acteur seul révélait deux symboles dépendant de la scène. La boîte est extraite
 du terrain du laboratoire, sans recopier sa génération ni importer sa persistance.
