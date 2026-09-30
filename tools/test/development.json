@@ -223,7 +223,8 @@
         "beyond-the-stars.editor-navigation-build-tests",
         "beyond-the-stars.editor-task-tests",
         "beyond-the-stars.editor-rendering-tests",
-        "beyond-the-stars.editor-camera-tests"
+        "beyond-the-stars.editor-camera-tests",
+        "beyond-the-stars.editor-viewport-input-tests"
       ],
       "tests": [
         "editor-view",
@@ -244,7 +245,8 @@
         "editor-navigation-build",
         "editor-tasks",
         "editor-rendering",
-        "editor-camera"
+        "editor-camera",
+        "editor-viewport-input"
       ],
       "java": false,
       "python": false
@@ -352,7 +354,8 @@
         "beyond-the-stars.editor-navigation-build-tests",
         "beyond-the-stars.editor-task-tests",
         "beyond-the-stars.editor-rendering-tests",
-        "beyond-the-stars.editor-camera-tests"
+        "beyond-the-stars.editor-camera-tests",
+        "beyond-the-stars.editor-viewport-input-tests"
       ],
       "tests": [
         "editor-view",
@@ -376,7 +379,8 @@
         "editor-navigation-build",
         "editor-tasks",
         "editor-rendering",
-        "editor-camera"
+        "editor-camera",
+        "editor-viewport-input"
       ],
       "java": false,
       "python": false
@@ -500,14 +504,16 @@
         "beyond-the-stars.editor-rendering-tests",
         "beyond-the-stars.editor-input-tests",
         "beyond-the-stars.editor-domain-tests",
-        "beyond-the-stars.editor"
+        "beyond-the-stars.editor",
+        "beyond-the-stars.editor-viewport-input-tests"
       ],
       "tests": [
         "editor-rendering",
         "editor-input",
         "editor-domains",
         "editor-boundaries",
-        "editor-boundaries-guard"
+        "editor-boundaries-guard",
+        "editor-viewport-input"
       ],
       "java": false,
       "python": false

@@ -29,4 +29,4 @@ index valide et des dimensions positives ; les handles restent empruntés jusqu�
 redimensionnement/destruction. `render` reçoit caméra et scène synchrones.
 Le backend Sokol possède deux surfaces (navigation/terrain), sous
 `src/viewport/sokol`, sans dépendre d'Application ou du Runner. Le contrôleur
-`viewport.cpp` ne contient plus de ressources ni d'appels Sokol.
+`viewport/window.cpp` ne contient plus de ressources ni d'appels Sokol.

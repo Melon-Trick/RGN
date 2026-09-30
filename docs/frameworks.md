@@ -52,6 +52,7 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Studio : composition du runtime avoidance | [avoidance](../tools/editor/include/bts_editor/avoidance/README.md), contrat `IAvoidanceRuntime` ; seul l’adaptateur possède le solveur concret |
 | Studio : construction de navigation | [navigation](../tools/editor/include/bts_editor/navigation/README.md) : `INavigationBuilder`, cible sans Document/Runner/Jolt ; Ground, variantes et Volume séparés |
 | Studio : caméra | [presentation/camera.h](../tools/editor/include/bts_editor/presentation/camera.h) : valeurs orbitales et matrices Z-up, sans fenêtre/backend |
+| Studio : contrôles de viewport | [viewport](../tools/editor/src/viewport/README.md) : étapes UI, contrôles de caméra, gizmo, palette et gestes, sans backend Sokol |
 | Studio : backend de viewport | [IViewportRenderer](../tools/editor/include/bts_editor/rendering/viewport_renderer.h), implémentation [Sokol](../tools/editor/src/viewport/sokol) ; textures empruntées, ressources RAII possédées par Application |
 | Studio : recettes de rendu | [rendering](../tools/editor/include/bts_editor/rendering/README.md) : vues empruntées `ISceneView`, sortie `IRenderSink`, budget/primitives partagés ; sans orchestrateurs ni backend graphique |
 | Studio : jobs de préparation | [jobs](../tools/editor/include/bts_editor/jobs/README.md) : `IScenePreparer`, candidat propriétaire ; publication dans Application |

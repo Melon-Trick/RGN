@@ -1,5 +1,10 @@
 # Dette technique suivie
 
+Contrôles du viewport répartis en étapes UI cohérentes, cible autonome de
+contrôleurs ; six tests, sept unités tidy et trois captures identiques passent.
+[Preuves](test/benchmarks/reports/studio-viewport-input-20260930/README.md).
+Restent les commandes de sélection/édition et l’admission des agents du Runner.
+
 Ressources graphiques Studio possédées par `IViewportRenderer` : contextes,
 pipelines et cibles sont libérés par RAII avant la fermeture du backend.
 Le viewport ne dépend plus de Sokol. Captures natives Ground/Volume identiques

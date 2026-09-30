@@ -103,7 +103,7 @@ class StudioBoundaryTests(unittest.TestCase):
                 self.assertTrue(any(e.startswith("rendering:") for e in errors), errors)
 
     def test_viewport_uses_the_renderer_port(self):
-        errors = self.check({"src/viewport.cpp": '#include <util/sokol_gl.h>\n'})
+        errors = self.check({"src/viewport/window.cpp": '#include <util/sokol_gl.h>\n'})
         self.assertTrue(any(e.startswith("viewport:") for e in errors), errors)
 
     def test_graphics_backend_cannot_own_simulation(self):

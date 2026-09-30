@@ -54,7 +54,9 @@ la compilation du GUI (quatre contrôles).
 
 `editor-rendering` lie les recettes sans GUI/Runner/Jolt, vérifie les budgets,
 primitives, filtres et vues périmées par substitution de la sortie, puis domaines,
-interactions et gardes (cinq contrôles). Le GUI compile ; les captures graphiques
+interactions et gardes, avec gestes du viewport (six contrôles). Peinture/undo,
+placement aimanté, lecture seule et zoom sont rejoués avec de vrais événements
+ImGui sans fenêtre. Le GUI compile ; les captures graphiques
 réelles sont des preuves complémentaires, distinctes des contrats sans fenêtre.
 
 `editor-jobs` vérifie le mécanisme de tâche lié sans domaine, la substitution du

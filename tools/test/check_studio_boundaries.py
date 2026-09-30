@@ -58,7 +58,7 @@ def violations(root=ROOT):
                 errors.add(f"runner: {name} depends on concrete ORCA implementation")
         edges[source], external[source] = [], []
         for spelling in INCLUDE.findall(text):
-            if name == "src/viewport.cpp" and spelling.startswith(("sokol", "util/sokol")):
+            if (name == "src/viewport/window.cpp" or name.startswith("src/viewport/input/")) and spelling.startswith(("sokol", "util/sokol")):
                 errors.add(f"viewport: window controller imports backend {spelling}")
             candidates = (source.parent / spelling, root / "include" / spelling,
                           root / "src" / spelling)
