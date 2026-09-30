@@ -17,3 +17,10 @@ vivante. `actors/runtime/admission` partage sa restauration et l'admission des
 modèles, sans scène, fenêtre ni backend physique. Les étapes de groupe restent
 avec Runner : elles possèdent ses transitions, elles ne réimplémentent pas les
 algorithmes de formation, trafic ou réservation. Seuil cognitif 25.
+
+La reconstruction est composée dans `build.cpp` : contrôle des continuations,
+réinitialisation propriétaire, service `INavigationBuilder`, collision et reset.
+`build_state.cpp` joint d'abord le travail de trafic, reprend un budget de routage
+compatible et invalide les anciens états dans leur ordre historique. Il ne
+construit aucune géométrie. La publication atomique d'une reprise réussie reste
+dans `Runner::rebuild` ; un refus ne remplace pas le runner vivant.

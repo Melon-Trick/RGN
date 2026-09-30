@@ -3,7 +3,8 @@
 Admission Runner séparée : reset 51 → 9, observations et admission de modèles
 sous `actors/runtime`. Six contrats, six replays, 144 rapports équivalents et
 sept unités tidy ; [preuves](../test/benchmarks/reports/studio-admission-20260930/README.md).
-Suite : composition de reconstruction, responsabilités de session et revue globale.
+Reconstruction depuis validée : 21 contrats Studio, 144 rapports équivalents.
+Suite : autres responsabilités de session, découplage Application et revue globale.
 
 Commandes de sélection/édition séparées de la lecture ImGui, observation explicite,
 picking/drag/placement sous leur propriétaire. Six contrôles et six unités tidy

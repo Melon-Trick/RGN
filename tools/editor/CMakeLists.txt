@@ -177,7 +177,7 @@ target_sources(bts_editor_simulation PRIVATE src/ground_motion.cpp src/runner_dy
 target_sources(bts_editor_simulation PRIVATE src/runner_reservations.cpp src/runner_continuation.cpp)
 target_sources(bts_editor_simulation PRIVATE src/runner_formation.cpp)
 target_sources(bts_editor_simulation PRIVATE src/runner_avoidance.cpp src/runner_intent_preparation.cpp)
-target_sources(bts_editor_simulation PRIVATE src/runner/preparation/reset.cpp src/runner/preparation/actors.cpp src/runner/preparation/group.cpp src/runner/frame_publication.cpp src/runner/intent_step.cpp)
+target_sources(bts_editor_simulation PRIVATE src/runner/preparation/build.cpp src/runner/preparation/build_state.cpp src/runner/preparation/reset.cpp src/runner/preparation/actors.cpp src/runner/preparation/group.cpp src/runner/frame_publication.cpp src/runner/intent_step.cpp)
 target_sources(bts_editor_simulation PRIVATE src/runner_moving_formation.cpp)
 target_sources(bts_editor_simulation PRIVATE src/runner_reservation_catalog.cpp)
 target_include_directories(bts_editor_simulation SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")

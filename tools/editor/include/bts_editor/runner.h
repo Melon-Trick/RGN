@@ -150,6 +150,7 @@ private:
     bool continuationSupported_{};
     RunnerRoutingCache routingSeeds_;
     std::shared_ptr<beyond_the_stars::RetainedMemoryBudget> routingBudget_;
+    void resetBuildState(const Document& document);
     bool rebuildPrepared(const Document& document, const RunnerContinuation* continuation);
     bool reset(const Document& document, const RunnerContinuation* continuation);
     void initializeActors(const Document& document, const RunnerContinuation* continuation);

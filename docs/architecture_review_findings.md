@@ -3,7 +3,8 @@
 Admission Runner séparée : reset 51 → 9, observations et admission de modèles
 sous `actors/runtime`. Six contrats, six replays, 144 rapports équivalents et
 sept unités tidy ; [preuves](../test/benchmarks/reports/studio-admission-20260930/README.md).
-Suite : composition de reconstruction, responsabilités de session et revue globale.
+Reconstruction depuis validée : 21 contrats Studio, 144 rapports équivalents.
+Suite : autres responsabilités de session, découplage Application et revue globale.
 
 Commandes de sélection/édition séparées de la lecture ImGui, observation explicite,
 picking/drag/placement sous leur propriétaire. Six contrôles et six unités tidy
@@ -305,7 +306,7 @@ Engine n'est revendiquée. [Preuves](../test/benchmarks/reports/formation-observ
 | Engine | session/routing/transactions | Réutilisation des forecasts/publications existants observée | Inventaire des responsabilités de `NavigationService` et de son état ; ordre des verrous |
 | C ABI | transports, dispatch, préfixes et layouts | Parité ABI117 existante ; A4 consommateurs | Revue systématique conversions/admission/ownership, sans migration aveugle de structs imbriqués |
 | Java | FFM, configs, propriétaires natifs | Aucun algorithme CBS/GPU ajouté en Java | Ports substituables, durée de vie callbacks, contrats de fermeture et exceptions |
-| Studio | GUI/headless, génération, runner, rapports | A5/A6 ; phases Runner et préparation des commandes extraites avec caractérisation | Persistance, jobs, construction, rendu et admission séparés/testés ; composition de reconstruction et autres responsabilités de session à revoir |
+| Studio | GUI/headless, génération, runner, rapports | A5/A6 ; phases Runner et préparation des commandes extraites avec caractérisation | Persistance, jobs, construction, rendu et admission séparés/testés ; composition de reconstruction validée ; autres responsabilités de session à revoir |
 | Tests/outils | development, régression, architecture | A2 et runners existants réutilisés | Mesures AST, garde imports Java et audit anti-duplication sémantique |
 
 ## Fondations internes à consolider
@@ -338,7 +339,7 @@ et logs : `build/plan-team/architecture-review/complexity/`.
 | `Runner::prepareActorCommands` | 100→27 | Sélection native 6, action 14, acceptation 32 ; 107 rapports exacts hors chronométrage et checkpoint commun 9/9 ; [preuve](../test/benchmarks/reports/runner-command-responsibilities-20260929/README.md) |
 | `NavigationService::updateImpl` | 113 → 13 | Étapes action/suivi/départ, contexte de frame commun ; [preuves](../test/benchmarks/reports/session-movement-phases-20260930/README.md) |
 | CBS `preview` avant extraction des domaines | 105 | Extraction des domaines relue ; mesure finale à actualiser |
-| `Runner::reset` / `rebuildPrepared` | 51 → 9 / mesure à actualiser | Admission séparée et 144 rapports équivalents ; composition de reconstruction à terminer |
+| `Runner::reset` / `rebuildPrepared` | 51 → 9 / 32 → 5 | Admission et composition séparées ; 144 rapports équivalents et 21 contrats Studio ; [preuves](../test/benchmarks/reports/studio-reconstruction-20260930/README.md) |
 | `MovementController::followIntent` / `followTrajectory` | 30 / 29 | Revoir invariants du kernel avant découpage ; ne pas dupliquer les gardes |
 | `BatchField::solve` après extraction CPU | 7 | Admission/orchestration distinctes de la relaxation |
 

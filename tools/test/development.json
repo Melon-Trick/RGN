@@ -224,7 +224,8 @@
         "beyond-the-stars.editor-task-tests",
         "beyond-the-stars.editor-rendering-tests",
         "beyond-the-stars.editor-camera-tests",
-        "beyond-the-stars.editor-viewport-input-tests"
+        "beyond-the-stars.editor-viewport-input-tests",
+        "beyond-the-stars.editor-actor-admission-tests"
       ],
       "tests": [
         "editor-view",
@@ -246,7 +247,8 @@
         "editor-tasks",
         "editor-rendering",
         "editor-camera",
-        "editor-viewport-input"
+        "editor-viewport-input",
+        "editor-actor-admission"
       ],
       "java": false,
       "python": false
