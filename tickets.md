@@ -1,5 +1,10 @@
 # État des tickets
 
+Caméra Studio extraite dans `presentation`, sans fenêtre ni backend :
+144 configurations et quatre contrôles passent. Les ressources graphiques et
+les interactions restent la prochaine frontière de présentation.
+[Preuves](test/benchmarks/reports/studio-camera-20260930/README.md).
+
 Rendu des couches Studio séparé derrière `ISceneView` / `IRenderSink`, sans
 Application/Runner/ImGui/Sokol dans les recettes. Cinq contrats et neuf unités
 tidy passent ; captures Ground/Volume identiques pixel par pixel.

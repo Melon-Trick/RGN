@@ -133,6 +133,17 @@ bts_enable_clang_tidy(beyond-the-stars.editor-scene-edit-tests)
 add_test(NAME beyond-the-stars.editor-scene-edit COMMAND beyond-the-stars.editor-scene-edit-tests)
 set_tests_properties(beyond-the-stars.editor-scene-edit PROPERTIES LABELS "editor;architecture;regression" TIMEOUT 30)
 
+# Camera math is usable without a window or graphics backend.
+add_library(bts_editor_camera STATIC src/presentation/camera.cpp)
+target_include_directories(bts_editor_camera PUBLIC include)
+target_link_libraries(bts_editor_camera PUBLIC BeyondTheStars::Native)
+bts_enable_clang_tidy(bts_editor_camera)
+add_executable(beyond-the-stars.editor-camera-tests tests/camera_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-camera-tests PRIVATE bts_editor_camera)
+bts_enable_clang_tidy(beyond-the-stars.editor-camera-tests)
+add_test(NAME beyond-the-stars.editor-camera COMMAND beyond-the-stars.editor-camera-tests)
+set_tests_properties(beyond-the-stars.editor-camera PROPERTIES LABELS "editor;architecture" TIMEOUT 30)
+
 # Draw recipes consume a read-only scene port and an immediate sink, without GUI/Runner.
 add_library(bts_editor_rendering STATIC src/rendering/scene_renderer.cpp src/rendering/primitives.cpp
     src/rendering/terrain.cpp src/rendering/navigation.cpp src/rendering/actors.cpp src/rendering/coordination.cpp)
@@ -212,7 +223,7 @@ endif()
 add_library(bts_editor_interaction STATIC src/application_state.cpp src/application_jobs.cpp src/scene_input.cpp src/file_dialog.cpp src/agent_capability_panel.cpp src/dynamics_panel.cpp src/runner_panel.cpp src/timeline_panel.cpp)
 target_sources(bts_editor_interaction PRIVATE src/formation_panel.cpp)
 target_sources(bts_editor_interaction PRIVATE src/avoidance_panel.cpp)
-target_link_libraries(bts_editor_interaction PUBLIC bts_editor_model bts_editor_graphics)
+target_link_libraries(bts_editor_interaction PUBLIC bts_editor_model bts_editor_graphics bts_editor_camera)
 target_include_directories(bts_editor_interaction SYSTEM PRIVATE vendor/portable-file-dialogs)
 if(WIN32)
     target_link_libraries(bts_editor_interaction PUBLIC comdlg32)

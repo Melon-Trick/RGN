@@ -2,20 +2,15 @@
 #include <array>
 #include <string>
 
-#include <bts_editor/scene/document.h>
 #include <bts_editor/file_dialog.h>
-#include <bts_editor/runner.h>
-#include <bts_editor/scene/editing/scene_edit.h>
+#include <bts_editor/presentation/camera.h>
 #include <bts_editor/jobs/scene_job.h>
+#include <bts_editor/runner.h>
+#include <bts_editor/scene/document.h>
+#include <bts_editor/scene/editing/scene_edit.h>
 
 namespace bts_editor {
-struct Camera {
-    Vec3 target{};
-    float distance{60}, yaw{-.8F}, pitch{.8F};
-    void frame(Aabb bounds);
-    [[nodiscard]] Vec3 eye() const;
-    void matrices(float aspect, Matrix& view, Matrix& projection) const;
-};
+
 struct Application {
     Document document{InitialScene::empty};
     Runner runner;

@@ -35,7 +35,6 @@ namespace {
 std::array<sgl_pipeline, 2> opaque{}, overlay{}, translucent{}, translucentOverlay{};
 std::array<sgl_context, 2> contexts;
 std::array<RenderTarget, 2> targets;
-constexpr float fieldOfView = .8F;
 Vec3 placement(const Application& app, Vec3 point) {
     if (app.snapEnabled) {
         point.x = std::round(point.x / app.gridSize) * app.gridSize;
@@ -104,50 +103,7 @@ void drawScene(Application& app, bool terrainEditor) {
     app.hiddenPrimitives = statistics.hiddenPrimitives;
 }
 } // namespace
-Vec3 Camera::eye() const {
-    return target
-           + Vec3{std::cos(yaw) * std::cos(pitch), std::sin(yaw) * std::cos(pitch), std::sin(pitch)}
-                 * distance;
-}
-void Camera::matrices(float aspect, Matrix& view, Matrix& projection) const {
-    const auto origin = eye(), f = (target - origin).normalized(),
-               r = beyond_the_stars::cross(f, Vec3{0, 0, 1}).normalized(),
-               u = beyond_the_stars::cross(r, f);
-    view = {r.x,
-            u.x,
-            -f.x,
-            0,
-            r.y,
-            u.y,
-            -f.y,
-            0,
-            r.z,
-            u.z,
-            -f.z,
-            0,
-            -beyond_the_stars::dot(r, origin),
-            -beyond_the_stars::dot(u, origin),
-            beyond_the_stars::dot(f, origin),
-            1};
-    const float nearPlane = distance * .01F, farPlane = distance * 100,
-                t = 1 / std::tan(fieldOfView * .5F);
-    projection = {t / aspect,
-                  0,
-                  0,
-                  0,
-                  0,
-                  t,
-                  0,
-                  0,
-                  0,
-                  0,
-                  -(farPlane + nearPlane) / (farPlane - nearPlane),
-                  -1,
-                  0,
-                  0,
-                  -2 * farPlane * nearPlane / (farPlane - nearPlane),
-                  0};
-}
+
 void initializeRenderer() {
     sgl_desc_t descriptor{};
     descriptor.max_vertices = 1'000'000;

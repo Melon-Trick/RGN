@@ -102,6 +102,10 @@ class StudioBoundaryTests(unittest.TestCase):
                 errors = self.check(fixture)
                 self.assertTrue(any(e.startswith("rendering:") for e in errors), errors)
 
+    def test_camera_has_no_window_dependency(self):
+        errors = self.check({"src/presentation/camera.cpp": '#include <imgui.h>\n'})
+        self.assertTrue(any(e.startswith("camera:") for e in errors), errors)
+
     def test_task_lifetime_has_no_domain_dependency(self):
         errors = self.check({
             "include/bts_editor/framework/tasks/task.h": '#include <bts_editor/jobs/preparation.h>\n',

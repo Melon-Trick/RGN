@@ -48,6 +48,10 @@ les routes, continuations/réservations Studio et le corpus Recast de déformati
 avec le garde de packages. Sept tests sans recompilation Java ; compléter avec
 `coordination` pour les contrats Engine et C/Java.
 
+`editor-camera` vérifie 144 combinaisons d’échelle, aspect et orientation, la
+projection de l’œil/cible et les gardes sans fenêtre, puis les interactions et
+la compilation du GUI (quatre contrôles).
+
 `editor-rendering` lie les recettes sans GUI/Runner/Jolt, vérifie les budgets,
 primitives, filtres et vues périmées par substitution de la sortie, puis domaines,
 interactions et gardes (cinq contrôles). Le GUI compile ; les captures graphiques
