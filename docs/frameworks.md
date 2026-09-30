@@ -39,6 +39,7 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Java : appels FFM | [Carte des 46 familles](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/calls/README.md) ; bootstrap/statuts/handles partagés dans `calls/runtime/NativeCallContext`, composition typée dans `NativeFunctions` |
 | Java : mécanisme d'invocation FFM | [framework/invocation](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/framework/invocation) : `NativeDowncalls`, signatures et invocation sans dépendance SDK ; erreurs hôtes conservées |
 | Java : adaptateurs par fonctionnalité | [internal](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal) : `query`, `planning`, `coordination`, `motion`, `world`, `ground`, `surface`, `engine`, `inspection`, `archive` ; [dépendances autorisées](../bindings/java/internal-packages.json) |
+| Studio : options de vue et catalogue visuel | [view](../tools/editor/include/bts_editor/view) ; cible `bts_editor_view` sans Engine/physique/backend graphique |
 | Studio : jobs de scène et runner GUI/headless | [scene_job.cpp](../tools/editor/src/scene_job.cpp), [sources Studio](../tools/editor/src) |
 | Studio : stratégies de comportement et géométrie | [behavior](../tools/editor/src/behavior), [scene_geometry](../tools/editor/src/scene_geometry) |
 | Tests et régressions partagés | [development](../tools/test/DEVELOPMENT.md), [framework de régression](../tools/test/NATIVE_REGRESSION.md) |

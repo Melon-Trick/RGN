@@ -1,5 +1,9 @@
 # État des tickets
 
+Studio : contrats de vue et légende séparés du document ; cible sans Engine ni
+backend graphique, cinq contrôles GUI/headless passent.
+[Preuves](test/benchmarks/reports/studio-view-20260930/README.md).
+
 Priorité utilisateur du **30 septembre : ARCH-001 d'abord**, avec la
 [refonte transversale](docs/architecture_refactor.md), seul, puis les quatre lots
 PLAN-001 successivement. Première tranche validée : 36 conversions Java extraites,

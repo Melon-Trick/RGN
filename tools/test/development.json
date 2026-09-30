@@ -203,6 +203,25 @@
       ],
       "java": false,
       "python": false
+    },
+    "editor-architecture": {
+      "targets": [
+        "beyond-the-stars.editor-view-tests",
+        "beyond-the-stars.editor-tests",
+        "beyond-the-stars.editor-input-tests",
+        "beyond-the-stars.editor-intent-step-tests",
+        "beyond-the-stars.editor-report",
+        "beyond-the-stars.editor"
+      ],
+      "tests": [
+        "editor-view",
+        "editor-contracts",
+        "editor-input",
+        "editor-intent-step",
+        "editor-headless-launcher"
+      ],
+      "java": false,
+      "python": false
     }
   }
 }

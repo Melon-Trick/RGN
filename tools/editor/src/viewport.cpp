@@ -12,6 +12,7 @@
 #include <bts_editor/retained_routing.h>
 #include <bts_editor/scene_object.h>
 #include <bts_editor/terrain_brush.h>
+#include <bts_editor/view/layer_catalog.h>
 #include <bts_editor/viewport_annotations.h>
 // ImGuizmo requires the ImGui declarations first.
 // clang-format off

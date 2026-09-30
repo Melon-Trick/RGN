@@ -18,6 +18,7 @@
 #include <bts_editor/behavior.h>
 #include <bts_editor/scene_json.h>
 #include <bts_editor/scene_object.h>
+#include <bts_editor/view/layer_catalog.h>
 #include <nlohmann/json_fwd.hpp>
 
 #include "avoidance_intents_json.h"

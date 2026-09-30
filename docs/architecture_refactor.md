@@ -9,7 +9,8 @@ Checkpoints du 30 septembre : transport Java séparé en propriétaires et 46 fa
 d'appels ; mécanisme FFM et contexte ABI partagés, gardes/parité/publication validés.
 Kernel technique natif isolé, identifiants et file prioritaire inclus, lié sans
 Engine et validé en complet/minimal.
-Les étapes Studio, contrôle d'exécution et revue globale ci-dessous restent ouvertes.
+Options de vue Studio isolées du document et liées sans Engine/physique/graphique.
+Les autres étapes Studio, contrôle d'exécution et revue globale restent ouvertes.
 
 ## Contrat d'une fonctionnalité
 
