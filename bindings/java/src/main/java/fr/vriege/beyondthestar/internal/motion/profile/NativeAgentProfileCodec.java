@@ -5,7 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.framework.abi.NativeAbi;
 import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import java.lang.foreign.Arena;

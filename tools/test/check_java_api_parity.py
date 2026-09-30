@@ -52,7 +52,7 @@ def audit() -> dict:
 def _audit(source) -> dict:
     failures: list[str] = algorithm_parity.audit(ROOT, source)
     header = source(NATIVE / "native_api.h")
-    functions = source(JAVA / "internal/NativeFunctions.java")
+    functions = source(JAVA / "internal/calls/NativeFunctions.java")
     dispatch = block(header, "typedef struct BtsNativeApi {", "} BtsNativeApi;")
     entries = set(re.findall(r"BTS_NATIVE_CALL\s*\*\s*(\w+)\)", dispatch))
     bindings = set(re.findall(r"NativeAbi\.Api\.([A-Z_]+)", functions))

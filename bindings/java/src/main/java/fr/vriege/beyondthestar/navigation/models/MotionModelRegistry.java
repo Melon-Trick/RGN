@@ -3,7 +3,7 @@ package fr.vriege.beyondthestar.navigation.models;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.lang.foreign.Arena;

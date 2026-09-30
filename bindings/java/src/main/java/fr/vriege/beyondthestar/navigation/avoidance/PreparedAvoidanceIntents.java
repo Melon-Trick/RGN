@@ -1,8 +1,8 @@
 package fr.vriege.beyondthestar.navigation.avoidance;
 
-import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativePreparedAvoidanceIntents;
-import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
+import fr.vriege.beyondthestar.internal.motion.avoidance.NativePreparedAvoidanceIntents;
+import fr.vriege.beyondthestar.internal.motion.constraints.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.MemorySegment;
 import java.util.List;

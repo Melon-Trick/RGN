@@ -1,13 +1,13 @@
 package fr.vriege.beyondthestar.navigation.ground;
 
-import fr.vriege.beyondthestar.internal.NativeAbi;
-import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeGroundDebug;
-import fr.vriege.beyondthestar.internal.NativeGroundInfo;
-import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeInspection;
-import fr.vriege.beyondthestar.internal.NativeQueries;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
+import fr.vriege.beyondthestar.internal.framework.abi.NativeAbi;
 import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.framework.ownership.NativeHandles;
+import fr.vriege.beyondthestar.internal.ground.NativeGroundDebug;
+import fr.vriege.beyondthestar.internal.ground.NativeGroundInfo;
+import fr.vriege.beyondthestar.internal.inspection.NativeInspection;
+import fr.vriege.beyondthestar.internal.query.NativeQueries;
 import fr.vriege.beyondthestar.navigation.inspection.InspectableNavigation;
 import fr.vriege.beyondthestar.navigation.inspection.InspectionConfig;
 import fr.vriege.beyondthestar.navigation.inspection.NavigationInspection;

@@ -1,7 +1,7 @@
 package fr.vriege.beyondthestar.navigation.models;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
-import fr.vriege.beyondthestar.internal.NavigationDefaults.Motion.SixDof;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults.Motion.SixDof;
 
 /** Immutable motion values in world distance units, seconds and radians.
  *

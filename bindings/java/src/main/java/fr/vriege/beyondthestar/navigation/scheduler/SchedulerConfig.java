@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.scheduler;
 
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 
 /**
  * Worker and queue limits for asynchronous pathfinding.

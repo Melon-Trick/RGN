@@ -1,7 +1,7 @@
 package fr.vriege.beyondthestar.navigation.world;
 
-import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeNavigator;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
+import fr.vriege.beyondthestar.internal.planning.navigator.NativeNavigator;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.navigator.NavigationNavigator;

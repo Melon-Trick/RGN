@@ -4,12 +4,12 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
-import fr.vriege.beyondthestar.internal.NativeAbi;
-import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeGeometry;
-import fr.vriege.beyondthestar.internal.NativeNavigator;
-import fr.vriege.beyondthestar.internal.NativeQueries;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
+import fr.vriege.beyondthestar.internal.framework.abi.NativeAbi;
 import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.geometry.NativeGeometry;
+import fr.vriege.beyondthestar.internal.planning.navigator.NativeNavigator;
+import fr.vriege.beyondthestar.internal.query.NativeQueries;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;

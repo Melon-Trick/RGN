@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.world;
 
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 
 /** Native regional admission and stitching policy.
  * @param maximumRegions positive region budget

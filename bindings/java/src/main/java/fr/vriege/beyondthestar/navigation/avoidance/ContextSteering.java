@@ -4,9 +4,9 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.NavigationShape;
 import fr.vriege.beyondthestar.geometry.Vec3;
-import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
-import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeGeometry;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
+import fr.vriege.beyondthestar.internal.geometry.NativeGeometry;
+import fr.vriege.beyondthestar.internal.motion.avoidance.NativeAvoidanceMemory;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;

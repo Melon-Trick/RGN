@@ -30,6 +30,7 @@ OUTPUTS = {
     / "vriege"
     / "beyondthestar"
     / "internal"
+    / "configuration"
     / "NavigationDefaults.java": "java",
     ROOT / "docs" / "configuration_reference.md": "docs",
 }
@@ -164,7 +165,7 @@ def render_cpp(schema: dict[str, object]) -> str:
 
 def render_java(schema: dict[str, object]) -> str:
     lines = [
-        "package fr.vriege.beyondthestar.internal;",
+        "package fr.vriege.beyondthestar.internal.configuration;",
         "",
         "/** Generated cross-language navigation defaults. Do not edit directly. */",
         "public final class NavigationDefaults {",

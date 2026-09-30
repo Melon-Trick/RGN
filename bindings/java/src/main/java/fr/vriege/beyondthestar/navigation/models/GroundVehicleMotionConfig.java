@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.models;
 
-import fr.vriege.beyondthestar.internal.NavigationDefaults.Motion.GroundVehicle;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults.Motion.GroundVehicle;
 import java.util.List;
 
 /** Immutable motion values in world distance units, seconds and radians.

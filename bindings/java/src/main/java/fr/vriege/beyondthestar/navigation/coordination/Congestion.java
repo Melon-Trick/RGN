@@ -7,11 +7,11 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
-import fr.vriege.beyondthestar.internal.NativeAbi;
-import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeGeometry;
-import fr.vriege.beyondthestar.internal.NativeHandles;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
+import fr.vriege.beyondthestar.internal.framework.abi.NativeAbi;
 import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.framework.ownership.NativeHandles;
+import fr.vriege.beyondthestar.internal.geometry.NativeGeometry;
 import fr.vriege.beyondthestar.navigation.query.QueryPolicyOperation;
 import fr.vriege.beyondthestar.navigation.query.RetainedQueryPolicy;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;

@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.ground;
 
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 
 /**
  * Rasterization, agent and polygonization policy for a ground navigation mesh.

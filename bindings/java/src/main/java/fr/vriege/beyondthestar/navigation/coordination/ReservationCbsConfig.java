@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.coordination;
 
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 import fr.vriege.beyondthestar.runtime.ExecutionControl;
 import fr.vriege.beyondthestar.runtime.RetainedMemoryBudget;
 import java.util.Objects;

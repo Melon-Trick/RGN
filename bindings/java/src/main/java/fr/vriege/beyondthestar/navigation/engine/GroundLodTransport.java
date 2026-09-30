@@ -6,10 +6,10 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
-import fr.vriege.beyondthestar.internal.NativeAbi;
-import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeGeometry;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
+import fr.vriege.beyondthestar.internal.framework.abi.NativeAbi;
 import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.geometry.NativeGeometry;
 import fr.vriege.beyondthestar.internal.ground.NativeGroundCodec;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingUpdate;
 import fr.vriege.beyondthestar.runtime.NativeException;

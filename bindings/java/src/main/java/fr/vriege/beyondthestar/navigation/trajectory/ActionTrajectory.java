@@ -2,13 +2,13 @@ package fr.vriege.beyondthestar.navigation.trajectory;
 
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 
-import fr.vriege.beyondthestar.internal.NativeAbi;
-import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeGeometry;
-import fr.vriege.beyondthestar.internal.NativeMotionSchedules;
-import fr.vriege.beyondthestar.internal.NativeReservation;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
+import fr.vriege.beyondthestar.internal.coordination.reservation.NativeReservation;
+import fr.vriege.beyondthestar.internal.framework.abi.NativeAbi;
 import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.geometry.NativeGeometry;
 import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
+import fr.vriege.beyondthestar.internal.motion.schedule.NativeMotionSchedules;
 import fr.vriege.beyondthestar.navigation.coordination.MotionSchedule;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleSetup;

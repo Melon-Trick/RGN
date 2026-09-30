@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.runtime;
 
-import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
 import java.lang.foreign.MemorySegment;
 
 /** Monotonic native cancellation. Calling cancel concurrently with an executing borrowed call is

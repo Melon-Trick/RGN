@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.engine;
 
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 
 /** Host-observed route policy, independent of physical execution.
  * @param noLocomotion suppress movement commands, fitting and action executors

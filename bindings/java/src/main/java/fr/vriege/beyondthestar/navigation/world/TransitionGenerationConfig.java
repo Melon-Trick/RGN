@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.world;
 
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 
 /** Automatic inter-provider topology policy. An action labels a link; execution is host-owned.
  * @param maximumGap native maximumGap policy

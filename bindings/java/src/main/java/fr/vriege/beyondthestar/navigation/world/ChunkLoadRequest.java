@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.world;
 
-import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
 

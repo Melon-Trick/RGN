@@ -1,11 +1,11 @@
 package fr.vriege.beyondthestar.navigation.movement;
 
-import fr.vriege.beyondthestar.internal.NativeAbi;
-import fr.vriege.beyondthestar.internal.NativeDrivenMotion;
-import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeSmoothingStrategy;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
+import fr.vriege.beyondthestar.internal.framework.abi.NativeAbi;
 import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
+import fr.vriege.beyondthestar.internal.motion.execution.NativeDrivenMotion;
+import fr.vriege.beyondthestar.internal.motion.trajectory.NativeSmoothingStrategy;
 import fr.vriege.beyondthestar.internal.motion.trajectory.NativeTrajectoryCodec;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;
 import fr.vriege.beyondthestar.navigation.coordination.ReservationExecution;

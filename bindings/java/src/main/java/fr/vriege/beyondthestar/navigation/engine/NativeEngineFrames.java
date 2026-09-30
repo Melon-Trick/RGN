@@ -3,8 +3,8 @@ package fr.vriege.beyondthestar.navigation.engine;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-import fr.vriege.beyondthestar.internal.NativeAbi;
-import fr.vriege.beyondthestar.internal.NativeGeometry;
+import fr.vriege.beyondthestar.internal.framework.abi.NativeAbi;
+import fr.vriege.beyondthestar.internal.geometry.NativeGeometry;
 import fr.vriege.beyondthestar.internal.motion.control.NativeControllerCodec;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.lang.foreign.MemorySegment;

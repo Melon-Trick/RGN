@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.models;
 
-import fr.vriege.beyondthestar.internal.NavigationDefaults.Motion.Driver;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults.Motion.Driver;
 import java.util.Objects;
 import java.util.function.Consumer;
 

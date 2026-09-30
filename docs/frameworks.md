@@ -32,7 +32,9 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Java : cycle de vie, emprunts, contrôles d'exécution | [runtime](../bindings/java/src/main/java/fr/vriege/beyondthestar/runtime) ; notamment `NativeResource` et `ExecutionControl` |
 | Java : allocation et en-têtes ABI | [framework/memory](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/framework/memory) : `NativeStructures`, sans dépendance aux politiques métier ; garde `java-transport-boundaries` |
 | Java : conversions des valeurs métier | Codecs dans `internal/{query,world,ground,surface,engine,motion/{profile,trajectory,control,steering}}` ; géométrie partagée dans `NativeGeometry`. L'ancienne façade `NativeMemory` est supprimée |
-| Java : chargement de bibliothèque, layouts et appels FFM | [internal](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal) ; encore trop plat, migration ouverte |
+| Java : chargement, layouts et ownership des callbacks | [framework](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/framework) : `loading`, `abi`, `ownership`, `memory`, sans dépendance métier |
+| Java : appels FFM | [calls](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/calls) ; séparation du bootstrap et des familles encore ouverte |
+| Java : adaptateurs par fonctionnalité | [internal](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal) : `query`, `planning`, `coordination`, `motion`, `world`, `ground`, `surface`, `engine`, `inspection`, `archive` ; [dépendances autorisées](../bindings/java/internal-packages.json) |
 | Studio : jobs de scène et runner GUI/headless | [scene_job.cpp](../tools/editor/src/scene_job.cpp), [sources Studio](../tools/editor/src) |
 | Studio : stratégies de comportement et géométrie | [behavior](../tools/editor/src/behavior), [scene_geometry](../tools/editor/src/scene_geometry) |
 | Tests et régressions partagés | [development](../tools/test/DEVELOPMENT.md), [framework de régression](../tools/test/NATIVE_REGRESSION.md) |
@@ -60,7 +62,13 @@ Le header interne FFI central est supprimé : 24 handles répartis par famille,
 conversions déclarées dans leurs contrats propres, version et dispatch isolés
 des détails métier. Aucun header de remplacement ne réexporte toutes ces familles.
 
-ARCH-001 reste ouvert pour le package Java `internal`, les fichiers Studio encore
+Les 69 anciennes classes à la racine de `internal` ont des propriétaires explicites.
+La garde Java refuse les packages non déclarés, les nouvelles dépendances entre
+propriétaires et les cycles du graphe autorisé. Ces packages restent non exportés
+par JPMS. Les callbacks de requête dépendent du codec géométrique partagé, plus
+d'une implémentation de vue de volume.
+
+ARCH-001 reste ouvert pour le découpage des appels Java, les fichiers Studio encore
 à plat, l'extraction du kernel technique
 et l'audit des dépendances/complexités. Un fichier déplacé ne compte pas comme une
 responsabilité découplée ni comme une interface testée.

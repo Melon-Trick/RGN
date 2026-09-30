@@ -1,7 +1,7 @@
 package fr.vriege.beyondthestar.navigation.steering;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 import java.util.Objects;
 
 /**

@@ -1,7 +1,7 @@
 package fr.vriege.beyondthestar.navigation.navigator;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.world.UsagePolicy;
 import java.util.Objects;

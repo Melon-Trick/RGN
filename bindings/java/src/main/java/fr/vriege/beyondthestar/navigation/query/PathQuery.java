@@ -1,7 +1,7 @@
 package fr.vriege.beyondthestar.navigation.query;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
 import fr.vriege.beyondthestar.navigation.query.policy.PathPolicy;
 import fr.vriege.beyondthestar.navigation.query.policy.TraversalPolicy;

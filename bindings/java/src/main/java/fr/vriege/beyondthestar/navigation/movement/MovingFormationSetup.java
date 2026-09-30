@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.movement;
 
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 import fr.vriege.beyondthestar.navigation.coordination.FormationConfig;
 import fr.vriege.beyondthestar.navigation.coordination.FormationSetup;
 import fr.vriege.beyondthestar.navigation.coordination.MotionScheduleConfig;

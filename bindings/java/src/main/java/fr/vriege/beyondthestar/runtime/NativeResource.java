@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.runtime;
 
-import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
 import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
 import java.util.List;

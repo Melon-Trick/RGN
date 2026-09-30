@@ -6,6 +6,11 @@ tranches intégrables. Puis terminer successivement congestion/réservations,
 incrémental/flow fields, formations/CBS et GPU. Cette décision remplace les
 anciennes priorités qui faisaient avancer les quatre intégrations en parallèle.
 
+Java `internal` : propriétaires par fonctionnalité, dépendances explicites et
+acycliques dans `bindings/java/internal-packages.json`. Le framework technique
+ne dépend pas de l'API métier ; les codecs géométriques communs évitent de coupler
+les callbacks à une vue concrète de terrain. Les packages restent non exportés.
+
 Projection physique, 30 septembre : une marge de recherche n'est pas une
 contrainte corporelle. Si son intérieur disparaît, réessayer les contraintes
 originales avec le budget restant et le même certificat strict. Une passe

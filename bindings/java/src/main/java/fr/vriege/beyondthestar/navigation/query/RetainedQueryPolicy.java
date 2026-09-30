@@ -2,11 +2,11 @@ package fr.vriege.beyondthestar.navigation.query;
 
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 
-import fr.vriege.beyondthestar.internal.NativeAbi;
-import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeQueryPolicyMemory;
-import fr.vriege.beyondthestar.internal.NativeTrafficForecasts;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
+import fr.vriege.beyondthestar.internal.coordination.traffic.NativeTrafficForecasts;
+import fr.vriege.beyondthestar.internal.framework.abi.NativeAbi;
 import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.query.policy.NativeQueryPolicyMemory;
 import fr.vriege.beyondthestar.navigation.engine.TrafficConfig;
 import fr.vriege.beyondthestar.navigation.engine.TrafficForecast;
 import fr.vriege.beyondthestar.navigation.engine.TrafficResult;

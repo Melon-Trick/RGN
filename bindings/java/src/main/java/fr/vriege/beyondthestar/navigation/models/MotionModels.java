@@ -1,11 +1,11 @@
 package fr.vriege.beyondthestar.navigation.models;
 
-import fr.vriege.beyondthestar.internal.NativeAbi;
-import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMotionMemory;
-import fr.vriege.beyondthestar.internal.NativeMotionStrategy;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
+import fr.vriege.beyondthestar.internal.framework.abi.NativeAbi;
 import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.framework.ownership.NativeHandles;
+import fr.vriege.beyondthestar.internal.motion.model.NativeMotionMemory;
+import fr.vriege.beyondthestar.internal.motion.model.NativeMotionStrategy;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;

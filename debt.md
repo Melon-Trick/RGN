@@ -1517,7 +1517,8 @@ Priorité transversale du 30 septembre : [plan de refonte](docs/architecture_ref
 La façade Java `NativeMemory` est retirée : conversions par propriétaire,
 framework mémoire sans dépendance métier et gardes négatifs validés.
 [Preuves](test/benchmarks/reports/java-codec-boundaries-20260930/README.md).
-Restent l'organisation des autres adaptateurs, les responsabilités du dispatch,
+Les autres adaptateurs ont leurs packages propriétaires et un graphe de dépendances
+contrôlé. Restent les responsabilités du dispatch,
 le kernel natif, Studio et la revue de couverture de chaque fonctionnalité.
 
 Le framework FFI de transport est extrait et validé sans dépendance de ses

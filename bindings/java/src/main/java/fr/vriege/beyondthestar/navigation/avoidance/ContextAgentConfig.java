@@ -1,7 +1,7 @@
 package fr.vriege.beyondthestar.navigation.avoidance;
 
 import fr.vriege.beyondthestar.geometry.NavigationShape;
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 import java.util.Objects;
 import java.util.function.Consumer;
 

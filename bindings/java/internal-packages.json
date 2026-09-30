@@ -1,0 +1,333 @@
+{
+  "schema": 1,
+  "description": "Allowed direct dependencies between owned Java transport packages. Public value contracts are checked separately for foundation packages.",
+  "packages": {
+    "archive": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry"
+    ],
+    "calls": [
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry"
+    ],
+    "configuration": [],
+    "coordination.catalog": [
+      "calls",
+      "coordination.playback",
+      "coordination.reservation",
+      "framework.abi",
+      "framework.memory",
+      "geometry"
+    ],
+    "coordination.formation": [
+      "calls",
+      "coordination.playback",
+      "coordination.reservation",
+      "execution",
+      "framework.abi",
+      "framework.memory",
+      "geometry",
+      "motion.constraints",
+      "motion.control",
+      "motion.profile",
+      "motion.schedule",
+      "motion.trajectory"
+    ],
+    "coordination.playback": [
+      "calls",
+      "coordination.reservation",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "motion.action",
+      "motion.control",
+      "motion.schedule"
+    ],
+    "coordination.reservation": [
+      "calls",
+      "execution",
+      "framework.abi",
+      "framework.memory",
+      "geometry",
+      "motion.control",
+      "motion.schedule"
+    ],
+    "coordination.traffic": [
+      "calls",
+      "coordination.playback",
+      "coordination.reservation",
+      "execution",
+      "framework.abi",
+      "framework.memory",
+      "geometry",
+      "motion.control",
+      "motion.schedule"
+    ],
+    "engine": [
+      "framework.abi",
+      "framework.memory",
+      "geometry"
+    ],
+    "execution": [
+      "calls",
+      "framework.abi",
+      "framework.memory"
+    ],
+    "framework.abi": [],
+    "framework.loading": [],
+    "framework.memory": [
+      "framework.abi"
+    ],
+    "framework.ownership": [],
+    "geometry": [
+      "framework.abi",
+      "framework.memory"
+    ],
+    "ground": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "geometry"
+    ],
+    "inspection": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "geometry"
+    ],
+    "motion.action": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry",
+      "motion.control"
+    ],
+    "motion.avoidance": [
+      "calls",
+      "execution",
+      "framework.abi",
+      "framework.memory",
+      "geometry",
+      "motion.constraints",
+      "motion.control",
+      "motion.profile",
+      "motion.schedule"
+    ],
+    "motion.constraints": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry"
+    ],
+    "motion.control": [
+      "framework.abi",
+      "framework.memory",
+      "geometry",
+      "motion.trajectory"
+    ],
+    "motion.execution": [
+      "calls",
+      "coordination.reservation",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry",
+      "motion.action",
+      "motion.control",
+      "motion.model",
+      "motion.schedule"
+    ],
+    "motion.model": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry"
+    ],
+    "motion.profile": [
+      "framework.abi",
+      "framework.memory"
+    ],
+    "motion.schedule": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "geometry",
+      "motion.control"
+    ],
+    "motion.steering": [
+      "framework.abi",
+      "framework.memory",
+      "geometry"
+    ],
+    "motion.tracking": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry"
+    ],
+    "motion.trajectory": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry"
+    ],
+    "planning.compute": [
+      "calls",
+      "framework.abi",
+      "framework.memory"
+    ],
+    "planning.incremental": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "geometry"
+    ],
+    "planning.modifiers": [
+      "framework.abi",
+      "framework.memory",
+      "geometry"
+    ],
+    "planning.navigator": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry",
+      "motion.control",
+      "motion.profile",
+      "motion.trajectory",
+      "planning.modifiers"
+    ],
+    "planning.tactical": [
+      "framework.abi",
+      "framework.memory",
+      "geometry"
+    ],
+    "query": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "geometry",
+      "query.policy"
+    ],
+    "query.observer": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry",
+      "world.volume"
+    ],
+    "query.path": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry",
+      "query",
+      "query.services",
+      "query.topology",
+      "world.volume"
+    ],
+    "query.planner": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "query.path",
+      "query.services"
+    ],
+    "query.policy": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry"
+    ],
+    "query.provider": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry",
+      "inspection",
+      "motion.constraints",
+      "query.path",
+      "query.services"
+    ],
+    "query.resolution": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "world"
+    ],
+    "query.services": [
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry",
+      "query.policy",
+      "world.volume"
+    ],
+    "query.topology": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "geometry"
+    ],
+    "surface": [
+      "framework.abi",
+      "framework.memory"
+    ],
+    "surface.streaming": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry",
+      "surface"
+    ],
+    "world": [
+      "framework.abi",
+      "framework.memory",
+      "geometry"
+    ],
+    "world.residency": [
+      "framework.abi",
+      "framework.memory"
+    ],
+    "world.semantic": [
+      "framework.abi",
+      "framework.memory",
+      "geometry"
+    ],
+    "world.spatial": [
+      "framework.abi",
+      "framework.memory",
+      "geometry"
+    ],
+    "world.streaming": [
+      "calls",
+      "framework.abi",
+      "framework.memory",
+      "framework.ownership",
+      "geometry"
+    ],
+    "world.volume": [
+      "framework.abi",
+      "framework.ownership",
+      "geometry"
+    ]
+  }
+}

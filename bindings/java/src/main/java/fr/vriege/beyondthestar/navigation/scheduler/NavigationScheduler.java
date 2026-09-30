@@ -3,12 +3,12 @@ package fr.vriege.beyondthestar.navigation.scheduler;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-import fr.vriege.beyondthestar.internal.NativeAbi;
-import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeQueries;
-import fr.vriege.beyondthestar.internal.NativeQueryPolicy;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
+import fr.vriege.beyondthestar.internal.framework.abi.NativeAbi;
 import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.query.NativeQueries;
 import fr.vriege.beyondthestar.internal.query.NativeQueryCodec;
+import fr.vriege.beyondthestar.internal.query.policy.NativeQueryPolicy;
 import fr.vriege.beyondthestar.navigation.query.AsyncPathQuery;
 import fr.vriege.beyondthestar.navigation.query.NavigationQuery;
 import fr.vriege.beyondthestar.navigation.world.NavigationSnapshot;

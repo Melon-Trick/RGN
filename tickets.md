@@ -5,7 +5,9 @@ Priorité utilisateur du **30 septembre : ARCH-001 d'abord**, avec la
 PLAN-001 successivement. Première tranche validée : 36 conversions Java extraites,
 framework mémoire isolé, six contrôles CTest et Java/publication passent.
 [Preuves](test/benchmarks/reports/java-codec-boundaries-20260930/README.md).
-Prochaine tranche : propriétaires et dépendances des autres adaptateurs `internal`.
+Les 69 autres adaptateurs sont répartis par propriétaire ; leurs dépendances sont
+contrôlées et les packages techniques isolés. Prochaine tranche : séparer le
+bootstrap et les appels FFM par responsabilité.
 Le refus des 128 agents ci-dessous reste conservé, sans prendre la priorité.
 
 30 septembre, PLAN-001 : domaine admissible étroit corrigé sans élargir le

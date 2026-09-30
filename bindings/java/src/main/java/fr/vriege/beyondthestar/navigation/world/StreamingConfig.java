@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.world;
 
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 
 /** Native residency limits. Byte budget is the sum of host estimates, not total process memory.
  * @param maximumLoadedChunks positive chunk count

@@ -1,5 +1,6 @@
 package fr.vriege.beyondthestar.internal;
 
+import fr.vriege.beyondthestar.internal.framework.abi.NativeAbi;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

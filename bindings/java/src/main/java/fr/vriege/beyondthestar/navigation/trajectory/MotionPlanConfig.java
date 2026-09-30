@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.trajectory;
 
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 import java.util.Objects;
 
 /**

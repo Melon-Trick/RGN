@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.query.policy;
 
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 
 /**
  * Coarse-to-fine hierarchy guidance and its independent work budget.

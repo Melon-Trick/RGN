@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.ground;
 
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 
 /**
  * Native-owned Ground tiling, defensive budgets and progressive refinement policy.

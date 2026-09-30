@@ -1,7 +1,7 @@
 package fr.vriege.beyondthestar.navigation.world;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 import fr.vriege.beyondthestar.navigation.engine.NavigationVolumeSetup;
 import java.util.Objects;
 import java.util.function.Consumer;

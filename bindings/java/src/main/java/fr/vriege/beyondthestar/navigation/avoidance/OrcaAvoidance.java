@@ -1,10 +1,10 @@
 package fr.vriege.beyondthestar.navigation.avoidance;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
-import fr.vriege.beyondthestar.internal.NativeAvoidanceMemory;
-import fr.vriege.beyondthestar.internal.NativeAvoidanceMotion;
-import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
+import fr.vriege.beyondthestar.internal.motion.avoidance.NativeAvoidanceMemory;
+import fr.vriege.beyondthestar.internal.motion.avoidance.NativeAvoidanceMotion;
+import fr.vriege.beyondthestar.internal.motion.constraints.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;

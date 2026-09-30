@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.engine;
 
-import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.internal.configuration.NavigationDefaults;
 
 /**
  * Bounded process-local policy for one high-level navigation engine.

@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.coordination;
 
-import static fr.vriege.beyondthestar.internal.NativeReservation.readConflict;
+import static fr.vriege.beyondthestar.internal.coordination.reservation.NativeReservation.readConflict;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
@@ -8,17 +8,17 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.NavigationTransform;
-import fr.vriege.beyondthestar.internal.NativeAbi;
-import fr.vriege.beyondthestar.internal.NativeDrivenMotion;
-import fr.vriege.beyondthestar.internal.NativeFunctions;
-import fr.vriege.beyondthestar.internal.NativeGeometry;
-import fr.vriege.beyondthestar.internal.NativeHandles;
-import fr.vriege.beyondthestar.internal.NativeMovingFormation;
-import fr.vriege.beyondthestar.internal.NativePreparedReservations;
-import fr.vriege.beyondthestar.internal.NativePreparedTraffic;
-import fr.vriege.beyondthestar.internal.NativeReservationCatalog;
-import fr.vriege.beyondthestar.internal.NativeTimedPoints;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
+import fr.vriege.beyondthestar.internal.coordination.catalog.NativeReservationCatalog;
+import fr.vriege.beyondthestar.internal.coordination.formation.NativeMovingFormation;
+import fr.vriege.beyondthestar.internal.coordination.reservation.NativePreparedReservations;
+import fr.vriege.beyondthestar.internal.coordination.traffic.NativePreparedTraffic;
+import fr.vriege.beyondthestar.internal.framework.abi.NativeAbi;
 import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
+import fr.vriege.beyondthestar.internal.framework.ownership.NativeHandles;
+import fr.vriege.beyondthestar.internal.geometry.NativeGeometry;
+import fr.vriege.beyondthestar.internal.motion.execution.NativeDrivenMotion;
+import fr.vriege.beyondthestar.internal.motion.schedule.NativeTimedPoints;
 import fr.vriege.beyondthestar.navigation.engine.TrafficConfig;
 import fr.vriege.beyondthestar.navigation.engine.TrafficSetup;
 import fr.vriege.beyondthestar.navigation.models.DrivenReservationObservation;

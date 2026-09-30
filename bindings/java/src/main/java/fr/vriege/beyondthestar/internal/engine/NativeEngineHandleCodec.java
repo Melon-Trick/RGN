@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal.engine;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
-import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.framework.abi.NativeAbi;
 import fr.vriege.beyondthestar.internal.framework.memory.NativeStructures;
 import java.lang.foreign.MemorySegment;
 

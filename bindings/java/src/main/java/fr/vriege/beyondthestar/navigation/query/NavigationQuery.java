@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.navigation.query;
 
-import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.calls.NativeFunctions;
 import fr.vriege.beyondthestar.navigation.world.NavigationSnapshot;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeResource;
