@@ -1,0 +1,1929 @@
+{
+  "schema": 1,
+  "date": "2026-09-30",
+  "scope": "Local generated reports only; source directories removed after verified lossless archival",
+  "directories": 212,
+  "source_bytes": 51914699048,
+  "archive_bytes": 6129893040,
+  "saved_bytes": 45784806008,
+  "entries": [
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-0bolofic",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-0bolofic.zip",
+      "sha256": "a5af473961a79fbf53188c944569f711a873ebb7b3a09fcab17c40845bdcc6b4",
+      "files": 49,
+      "source_bytes": 245527219,
+      "archive_bytes": 28331459
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-0d6pmzu7",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-0d6pmzu7.zip",
+      "sha256": "d9e790d90e75cc78a6da29e23f436b2e2af7da90dfa0be092898611362470254",
+      "files": 49,
+      "source_bytes": 245526745,
+      "archive_bytes": 28343769
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-0eqrz_ka",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-0eqrz_ka.zip",
+      "sha256": "5cb9d64edfe649c038da8ac5c1db320145d92381068df07317cd0669d954d1e4",
+      "files": 49,
+      "source_bytes": 245511807,
+      "archive_bytes": 28325331
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-0gotpjb2",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-0gotpjb2.zip",
+      "sha256": "32e3e1d1bbe2332ade33d5155e7dbf14beec176570518316ad4957979cd42071",
+      "files": 49,
+      "source_bytes": 245602141,
+      "archive_bytes": 28358061
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-0xon_oq4",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-0xon_oq4.zip",
+      "sha256": "dbbc65c61238c16bd6d2158353f72519b49db07cc89bd7ef56128f88b520e97a",
+      "files": 49,
+      "source_bytes": 245526726,
+      "archive_bytes": 28342533
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-14by0qdk",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-14by0qdk.zip",
+      "sha256": "7ade40daffe7df8fe708778a11a47094b6a4790de2bdffdae26a20b0c350f639",
+      "files": 49,
+      "source_bytes": 245334338,
+      "archive_bytes": 28284894
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-163mtexp",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-163mtexp.zip",
+      "sha256": "9dd6cb3b6e6b414f6bd66892b8720cf857f361bcef0676ecfe3f44b4aa78a0ac",
+      "files": 49,
+      "source_bytes": 245334321,
+      "archive_bytes": 28287784
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-18ia5gbx",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-18ia5gbx.zip",
+      "sha256": "3e198b16d3b76eff73017031698cce541f63ca3773ea6fefa5b6883aad088b0e",
+      "files": 49,
+      "source_bytes": 245334331,
+      "archive_bytes": 28286448
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-1jxt2y_a",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-1jxt2y_a.zip",
+      "sha256": "258678f12aa7185961a1db1a5dfae802a0a2a80b72f9ad378907941bca015c74",
+      "files": 49,
+      "source_bytes": 245637256,
+      "archive_bytes": 28368683
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-1ouoye3i",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-1ouoye3i.zip",
+      "sha256": "616b21aadab37792d820e3f3e8749c815835f6e105c463646416fd14f74dfa74",
+      "files": 49,
+      "source_bytes": 245511804,
+      "archive_bytes": 28326598
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-1s_3con6",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-1s_3con6.zip",
+      "sha256": "2fa0138b16d932c6dad01d7a34bc00642502aafddf5e5ea4c52bd1547544ae20",
+      "files": 49,
+      "source_bytes": 245539387,
+      "archive_bytes": 28335763
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-1uiwf8u7",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-1uiwf8u7.zip",
+      "sha256": "7fdb66e5081f7335d1687adc32edb54eeb387e01380c72b719a93a9cc4a6ee1d",
+      "files": 49,
+      "source_bytes": 245581353,
+      "archive_bytes": 28352652
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-1y2wz7ei",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-1y2wz7ei.zip",
+      "sha256": "549a0cd52c87cee15cf268f07dd1dfe43b7cc799a897a83d84f84fb9dfdd03ac",
+      "files": 49,
+      "source_bytes": 245526731,
+      "archive_bytes": 28342499
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-243rlc2r",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-243rlc2r.zip",
+      "sha256": "dfa7e0dcbec9c068e2c79573fa350ffd47f96e4008db7a6394274c0b4f7ea410",
+      "files": 49,
+      "source_bytes": 245557117,
+      "archive_bytes": 28345962
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-2j_dq97f",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-2j_dq97f.zip",
+      "sha256": "926ec590ebee3cff4ba08926067ff3e37eee42a20d3d81fa136bd394e9e245a9",
+      "files": 49,
+      "source_bytes": 245511808,
+      "archive_bytes": 28327476
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-31wmqc68",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-31wmqc68.zip",
+      "sha256": "0b86564870c4f3694822fd470ad19b8063d1f50af7ae85a72b974249a0fff92f",
+      "files": 49,
+      "source_bytes": 245569167,
+      "archive_bytes": 28343046
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-3nxzfhcg",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-3nxzfhcg.zip",
+      "sha256": "cb46a0e767e23933b0e09832bbd7e88a04a81c2412da372859f4bc76f9c9bbb2",
+      "files": 49,
+      "source_bytes": 245540097,
+      "archive_bytes": 28340176
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-3trly5q5",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-3trly5q5.zip",
+      "sha256": "ccb1dc6410a6c875769c669d0deee45f2e74cb64fd4d8f05fdd66ed7e33bf9f2",
+      "files": 49,
+      "source_bytes": 245334326,
+      "archive_bytes": 28288625
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-5kkekj19",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-5kkekj19.zip",
+      "sha256": "bf9c0935c8106b51228b016e91d356da6d279d73ba48872281e6e53602abc4dc",
+      "files": 49,
+      "source_bytes": 245519554,
+      "archive_bytes": 28328528
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-62l8c4l4",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-62l8c4l4.zip",
+      "sha256": "b3a837a94e62ab61126324a4cb0ce03b338d5d61041926a4be27748467f88ef7",
+      "files": 49,
+      "source_bytes": 245511805,
+      "archive_bytes": 28324426
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-6jtw0x09",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-6jtw0x09.zip",
+      "sha256": "ff4067cd3226317bed77308abd1c12a8e01387b55c22c763a979ee3de8a83cef",
+      "files": 49,
+      "source_bytes": 245526734,
+      "archive_bytes": 28342605
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-6s3viu9f",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-6s3viu9f.zip",
+      "sha256": "06b05fd3d6a21b542f031a767f9105bfd78b68204ced0078527d7615e3c5e4c6",
+      "files": 49,
+      "source_bytes": 245637626,
+      "archive_bytes": 28370883
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-6wbkeibw",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-6wbkeibw.zip",
+      "sha256": "7620b5bb5817fa2ef56d1f39721be321225c1fe55ccdefc11d6a33ec23ae0a94",
+      "files": 49,
+      "source_bytes": 245526726,
+      "archive_bytes": 28345803
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-74tx2e91",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-74tx2e91.zip",
+      "sha256": "dcfefcc7cf4b4474b250f891d68c606ac3be588d149130c194a2b07be69fb79f",
+      "files": 49,
+      "source_bytes": 245526737,
+      "archive_bytes": 28340781
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-7mkj702d",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-7mkj702d.zip",
+      "sha256": "f43bfa4aced6e97736048b6df40663af61ed9bfd5063ae7104c88865fb41a3b8",
+      "files": 49,
+      "source_bytes": 245666070,
+      "archive_bytes": 28380187
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-88l774qh",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-88l774qh.zip",
+      "sha256": "8ecc80b6c9995322f9196d09051c71ba62084038f8308fab4ad801828e3ad035",
+      "files": 49,
+      "source_bytes": 245542710,
+      "archive_bytes": 28335187
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-8ccg7tcs",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-8ccg7tcs.zip",
+      "sha256": "9b286d428b6e18764e04cbf3ad0d8db7f4e14ad35afe222ba16890d38530d114",
+      "files": 49,
+      "source_bytes": 245544219,
+      "archive_bytes": 28336004
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-90ux3jlf",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-90ux3jlf.zip",
+      "sha256": "b713564859648aa3eceef5807f85836f44a689013c9f8055fce14132aec85b5c",
+      "files": 49,
+      "source_bytes": 245666053,
+      "archive_bytes": 28378637
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-987651y9",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-987651y9.zip",
+      "sha256": "7f9154cb40e53029c157e5bc6a10225fa0b5fc79611cebb2caaa59653a1b0f9a",
+      "files": 49,
+      "source_bytes": 245334320,
+      "archive_bytes": 28290698
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-98pxj0qb",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-98pxj0qb.zip",
+      "sha256": "6c882209e2c66fe4da149986bf81658743dbee69b8d60d51a0feb86221b7e7f2",
+      "files": 49,
+      "source_bytes": 245637269,
+      "archive_bytes": 28367002
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-9v3s1kl5",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-9v3s1kl5.zip",
+      "sha256": "60cf3705ba868a68a1954512cdea5d09fefbb3796f6f8df54ca13b7f2c1921b7",
+      "files": 49,
+      "source_bytes": 245599502,
+      "archive_bytes": 28359541
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-_481uzqr",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-_481uzqr.zip",
+      "sha256": "a34a2a6e08d50628f8876d7bf91f49c15194769d880c1cbc5e4af3a5ab5d6dbc",
+      "files": 49,
+      "source_bytes": 245649367,
+      "archive_bytes": 28366317
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-_ey2yltl",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-_ey2yltl.zip",
+      "sha256": "8b10682c6ab8349adce2b273bd5048a22ba35f0e8b1aa287421dab36d3a15d17",
+      "files": 49,
+      "source_bytes": 245526727,
+      "archive_bytes": 28342350
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-_njs5502",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-_njs5502.zip",
+      "sha256": "db3b4d95fc317598964a6d44544da8ced8184ee293d0226bfa0082d657cfce0d",
+      "files": 49,
+      "source_bytes": 245539355,
+      "archive_bytes": 28332181
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-_u6xix4w",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-_u6xix4w.zip",
+      "sha256": "083056920833c3209d67bb042430e5055ce7a3a18e460301222149d7bd500144",
+      "files": 49,
+      "source_bytes": 245511827,
+      "archive_bytes": 28325046
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-_xwwumse",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-_xwwumse.zip",
+      "sha256": "aea5ead6b65a950c95ffc3b276f6011a115ca8da0c31bd09189fadee9672b985",
+      "files": 49,
+      "source_bytes": 245602139,
+      "archive_bytes": 28357392
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-a1kth3yn",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-a1kth3yn.zip",
+      "sha256": "10e2ba68376a60e7ed7bbfaaec3c0f040921b6fe4ba5203f77d2ad8fbbfaa5db",
+      "files": 49,
+      "source_bytes": 245511830,
+      "archive_bytes": 28323851
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-a8rl73aw",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-a8rl73aw.zip",
+      "sha256": "146894bebb60a65bcacf5ccc305d8374c0045ca9f52136ebba97b597f53d7713",
+      "files": 49,
+      "source_bytes": 245519557,
+      "archive_bytes": 28331639
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-ankmvlbm",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-ankmvlbm.zip",
+      "sha256": "c5e1484529d1ff43daabe76285d428e3e866eec137afe1c04136364b1984e7ec",
+      "files": 49,
+      "source_bytes": 245494109,
+      "archive_bytes": 28342209
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-apqd42r4",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-apqd42r4.zip",
+      "sha256": "a957ce87fc283e3ca67f20a7a899b1022e7067ae69a285ba7d84cfa7b7902ec8",
+      "files": 49,
+      "source_bytes": 245542145,
+      "archive_bytes": 28337180
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-asc4b26t",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-asc4b26t.zip",
+      "sha256": "21f24d92e2366a3e3c19fc948505d97ab03c625214f040d5e04fc82b42880bdd",
+      "files": 49,
+      "source_bytes": 245334330,
+      "archive_bytes": 28287550
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-b0mvzam4",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-b0mvzam4.zip",
+      "sha256": "967795f4e8e65afc831988c5a527e2aeba1c822f1a7be372973864bf0886e92d",
+      "files": 49,
+      "source_bytes": 245569184,
+      "archive_bytes": 28340698
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-b7agzgvp",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-b7agzgvp.zip",
+      "sha256": "c717967aed7690f80487d02d0bde146af8b7b57b792d23502adc0fa33ddbf176",
+      "files": 49,
+      "source_bytes": 245334343,
+      "archive_bytes": 28286959
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-bu90qqde",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-bu90qqde.zip",
+      "sha256": "6a70850c070edc04b94a900d1ca66a25c4fbeed1cade0b328313f875f2440cf9",
+      "files": 49,
+      "source_bytes": 245543320,
+      "archive_bytes": 28336939
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-bvyie_7h",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-bvyie_7h.zip",
+      "sha256": "bec62ba233fda662224960e562665959776943b26e5c1e3945d1b6641f0677e5",
+      "files": 49,
+      "source_bytes": 245599493,
+      "archive_bytes": 28359694
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-bxm1kh5j",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-bxm1kh5j.zip",
+      "sha256": "2437c33f0889f9601dbdd5653679a78919c3656efe6e7b01f8f55b7aa2be71c4",
+      "files": 49,
+      "source_bytes": 245538230,
+      "archive_bytes": 28335439
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-c0gfts1_",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-c0gfts1_.zip",
+      "sha256": "68a3cbbc80cd372ff6a064fe21afdc9b03772f0de608f80c6206902d2f96a59c",
+      "files": 49,
+      "source_bytes": 245542698,
+      "archive_bytes": 28333124
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-c8xlbbjy",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-c8xlbbjy.zip",
+      "sha256": "d62cedc6eb237200c143ac31f37ec62c7be94f418fe850d0b7082dd07649432a",
+      "files": 49,
+      "source_bytes": 245635923,
+      "archive_bytes": 28365208
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-cb9jowwx",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-cb9jowwx.zip",
+      "sha256": "24fc939ad52063ef75b00c61ce0936c81906a3bf154914d876b04fb7ddfe930d",
+      "files": 49,
+      "source_bytes": 245540236,
+      "archive_bytes": 28335963
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-cg1my716",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-cg1my716.zip",
+      "sha256": "83e7717762304557a580a832fb58a1ad57125e579c6eea717c877b395d510bb6",
+      "files": 49,
+      "source_bytes": 245539386,
+      "archive_bytes": 28334361
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-co6gixkr",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-co6gixkr.zip",
+      "sha256": "13e9efb12a90ea7d9566732e9811cc324f59bbbc04487f669e045051873d20c2",
+      "files": 49,
+      "source_bytes": 245666063,
+      "archive_bytes": 28377681
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-cvfuo23u",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-cvfuo23u.zip",
+      "sha256": "3f15f249b83399bd48c8051fe3565644a075af5b60861345a4292dca6aa17ad8",
+      "files": 49,
+      "source_bytes": 245511800,
+      "archive_bytes": 28323708
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-d3x5i2v0",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-d3x5i2v0.zip",
+      "sha256": "fd87ea19d6d2563678b530dc7041f2be8959b544400b8c86d7ef5344f6c1c016",
+      "files": 49,
+      "source_bytes": 245334334,
+      "archive_bytes": 28286309
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-dnzjo958",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-dnzjo958.zip",
+      "sha256": "87be19ddbe721a2effaec43c98cd74381d28836b3b8b509c3c885d8a4ec09962",
+      "files": 49,
+      "source_bytes": 245636999,
+      "archive_bytes": 28366969
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-dpsh0tpq",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-dpsh0tpq.zip",
+      "sha256": "71601118eda6decd0f0f3234e0b22d5db646961d07f0a1c36980dee1e39fdba4",
+      "files": 49,
+      "source_bytes": 245526723,
+      "archive_bytes": 28341405
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-drle5nzo",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-drle5nzo.zip",
+      "sha256": "8e1ad70e0e13c579c520963b99f64e960c2bb9198982058081e6438480d74ad3",
+      "files": 49,
+      "source_bytes": 245637253,
+      "archive_bytes": 28369534
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-e1esfcxo",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-e1esfcxo.zip",
+      "sha256": "8496764a5a544da3f35620d915864fdbc9c163812dc582136b192137e1c67d9a",
+      "files": 49,
+      "source_bytes": 245511815,
+      "archive_bytes": 28325227
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-e6oa191q",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-e6oa191q.zip",
+      "sha256": "08890830719e8782002b5e01f30690180a55a69c048b3b4c97ac267e595de930",
+      "files": 49,
+      "source_bytes": 245511800,
+      "archive_bytes": 28325471
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-ebcx0y7c",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-ebcx0y7c.zip",
+      "sha256": "ebf3c33e71e032280de8ed43836965dc3dd26aaf403295a3b6260593a1615a10",
+      "files": 49,
+      "source_bytes": 245635905,
+      "archive_bytes": 28366381
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-ejbvar8s",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-ejbvar8s.zip",
+      "sha256": "f8385586226801996066e7f0cb5bebf5db13f433e247cde8c683c1572d499693",
+      "files": 49,
+      "source_bytes": 245666075,
+      "archive_bytes": 28381531
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-fn9jjlvc",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-fn9jjlvc.zip",
+      "sha256": "a1a4ba1c3199fa979fc9d7d54f65784f02cac3c5c729938e98b8d1626799c0f8",
+      "files": 49,
+      "source_bytes": 245526726,
+      "archive_bytes": 28345089
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-gcat1wik",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-gcat1wik.zip",
+      "sha256": "46796cd4538b7ae74d380418e0dafad1560c0f5e58b2476c398549d7d920cba7",
+      "files": 49,
+      "source_bytes": 245556881,
+      "archive_bytes": 28339978
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-gew71k3y",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-gew71k3y.zip",
+      "sha256": "8a1cb63514bd30874a033bbb2a46422844ec2bf022f68fff9a49c0428675ad21",
+      "files": 49,
+      "source_bytes": 245511801,
+      "archive_bytes": 28323933
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-gfobpl9e",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-gfobpl9e.zip",
+      "sha256": "8325a3fdb3feca0dfe42c1e5041b96b4e0337e03e5587f641293558eb4c8dfbf",
+      "files": 49,
+      "source_bytes": 245511818,
+      "archive_bytes": 28321701
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-gy6_z07d",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-gy6_z07d.zip",
+      "sha256": "c0ab4657d04c64a834ba332de3821d00d947f92095480a26ccb74bc435257084",
+      "files": 49,
+      "source_bytes": 245510499,
+      "archive_bytes": 28326876
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-h0w1hzze",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-h0w1hzze.zip",
+      "sha256": "a423c1b558efa05f3a4118c9b4d5d5dde3e8abfaaf7b51fea1c67276a0a9de2c",
+      "files": 49,
+      "source_bytes": 245591750,
+      "archive_bytes": 28354141
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-h82zjmmv",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-h82zjmmv.zip",
+      "sha256": "1ffade25ac5c10adac7a7276ef3d746bdafca1076a15f793b8550e9c7cc6c21e",
+      "files": 49,
+      "source_bytes": 245519576,
+      "archive_bytes": 28329315
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-ha1z89oq",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-ha1z89oq.zip",
+      "sha256": "ce36135e90603c2f8e974c737b9d65932eb8f39dd64d88a33eaa10624549cd5e",
+      "files": 49,
+      "source_bytes": 245641056,
+      "archive_bytes": 28367565
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-hs1lpgv9",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-hs1lpgv9.zip",
+      "sha256": "f998eac58513f861b07a32e1548d3ce144060c0247cf099b21d44323bf099714",
+      "files": 49,
+      "source_bytes": 245511798,
+      "archive_bytes": 28326644
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-hvsfki5o",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-hvsfki5o.zip",
+      "sha256": "aa9343281504b36117cf3f810789b84987a8e3d05d93200990d5629e7aca8c33",
+      "files": 49,
+      "source_bytes": 245538227,
+      "archive_bytes": 28335120
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-j8qoxze7",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-j8qoxze7.zip",
+      "sha256": "a2e8b2b70f6fa4003682e85811a35921dfd38428a3add4af68a1140dca7b23ab",
+      "files": 49,
+      "source_bytes": 245334320,
+      "archive_bytes": 28285712
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-jo1exb6m",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-jo1exb6m.zip",
+      "sha256": "1d3b63a999db6137a17f6509157777cf3cc49919cdeff5c6f804093fba3163ad",
+      "files": 49,
+      "source_bytes": 245511802,
+      "archive_bytes": 28324836
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-js2hci7q",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-js2hci7q.zip",
+      "sha256": "cc9c5d835b25834c0b852b78b020756836ada04f262ce941e72572bbce87ce88",
+      "files": 49,
+      "source_bytes": 245511801,
+      "archive_bytes": 28325403
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-json5k4y",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-json5k4y.zip",
+      "sha256": "2c60400b63796570d2b334f502a5191a66e4bfbd4891cdd4b34df2bd7faad5b7",
+      "files": 49,
+      "source_bytes": 245511809,
+      "archive_bytes": 28324080
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-jwkuzp79",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-jwkuzp79.zip",
+      "sha256": "f691cab3325f3a71b1494dd98c9a76ed467895206b56d2d7e0d6341f3baebdb2",
+      "files": 49,
+      "source_bytes": 245581359,
+      "archive_bytes": 28355586
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-k282vdyv",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-k282vdyv.zip",
+      "sha256": "dec7a6662e5b2b4b20e394e51f3abb92a6e9bda94c236b73e507808b94d72e68",
+      "files": 49,
+      "source_bytes": 245526732,
+      "archive_bytes": 28342315
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-knetvbrq",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-knetvbrq.zip",
+      "sha256": "8550d70adfdebc4c729b2c8bfe59977ea68209044459a9010584271e2e34d0a1",
+      "files": 49,
+      "source_bytes": 245334328,
+      "archive_bytes": 28287473
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-kq15l5ay",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-kq15l5ay.zip",
+      "sha256": "a6acbc51861f1726354a4c321e69ad68ebed3c9d530cf75faa8d2682fc126e19",
+      "files": 49,
+      "source_bytes": 245602151,
+      "archive_bytes": 28357510
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-kx08j2rg",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-kx08j2rg.zip",
+      "sha256": "37be980d8af8e58c08a2e813ae380dbc3e3f26b240c04327aebb7f42301ae16d",
+      "files": 49,
+      "source_bytes": 245526731,
+      "archive_bytes": 28341922
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-kx913o1w",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-kx913o1w.zip",
+      "sha256": "0108e49ec8aa4de8c9030ab2783965e67b59b88541a0f24670be578cfc052de1",
+      "files": 49,
+      "source_bytes": 245542673,
+      "archive_bytes": 28338678
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-kzkgwl90",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-kzkgwl90.zip",
+      "sha256": "6a45f93b861e3f76e125a5340279eaf287e22b6ebdb5d547088761e1893f5096",
+      "files": 49,
+      "source_bytes": 245747379,
+      "archive_bytes": 28406620
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-l4d7lw5s",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-l4d7lw5s.zip",
+      "sha256": "8ee4fdee821d534ffeb0b94418588242d8a05706806ed09c9956e1f0445d0764",
+      "files": 49,
+      "source_bytes": 245526746,
+      "archive_bytes": 28343601
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-l7jfq94x",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-l7jfq94x.zip",
+      "sha256": "c95c1d869283faab736c76b2d65d6730fa008d5be8dd79d3db0af37134223d58",
+      "files": 49,
+      "source_bytes": 245599492,
+      "archive_bytes": 28354363
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-lwpg4t2n",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-lwpg4t2n.zip",
+      "sha256": "50e0412590ef737fdb40c7d9aa66a4e19c4c836baf439046043a46af254a3cc3",
+      "files": 49,
+      "source_bytes": 245526727,
+      "archive_bytes": 28342399
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-m2mif1xr",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-m2mif1xr.zip",
+      "sha256": "f7073668313ac8774b01f76667681f672f246aa4c6ad59ff827795fb7f17777b",
+      "files": 49,
+      "source_bytes": 245334324,
+      "archive_bytes": 28288950
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-m7ys9jiu",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-m7ys9jiu.zip",
+      "sha256": "e794fd1b92934505a2f17b09002dd2fda8dcf94514f33f61f68fbe98a23c104b",
+      "files": 49,
+      "source_bytes": 245526736,
+      "archive_bytes": 28344029
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-mtz_afej",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-mtz_afej.zip",
+      "sha256": "92365da0dd74915744ca5f918980867fb018cd8e104efe124ed21472a57748a7",
+      "files": 49,
+      "source_bytes": 245527207,
+      "archive_bytes": 28334037
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-n4pmx4er",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-n4pmx4er.zip",
+      "sha256": "ba350d27d567a5efb6579d668353e5dbbd2ff7b283828691883bd1b205ac835a",
+      "files": 49,
+      "source_bytes": 245510469,
+      "archive_bytes": 28324734
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-n7ufobtg",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-n7ufobtg.zip",
+      "sha256": "252a9737394cfb97f84868e6a9b7293afeae276096922d6c90bb06e182d4ec0b",
+      "files": 49,
+      "source_bytes": 245635885,
+      "archive_bytes": 28367761
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-oi_yu5e9",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-oi_yu5e9.zip",
+      "sha256": "95c5bce6d8ba7412ecc491b0138bc0885fd8fc5981a9a1c7e4c038eac7da672b",
+      "files": 49,
+      "source_bytes": 245602142,
+      "archive_bytes": 28357503
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-ojrzuadk",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-ojrzuadk.zip",
+      "sha256": "1560823e6a5e3bdfbfd2124cb9835148be5384c8ad9e5a8688c8cdf580e1f5d5",
+      "files": 49,
+      "source_bytes": 245602136,
+      "archive_bytes": 28359349
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-pckl31ft",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-pckl31ft.zip",
+      "sha256": "69c4c15f9af27884721742793ad71b77d5b5a6d839247b94ebef587b39963502",
+      "files": 49,
+      "source_bytes": 245666078,
+      "archive_bytes": 28378078
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-phtgvxq8",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-phtgvxq8.zip",
+      "sha256": "2fa11318d895b96d2011109cf622b36e324ceefe9f79ea5d29341a12b092d89c",
+      "files": 49,
+      "source_bytes": 245602136,
+      "archive_bytes": 28359620
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-pi0edifx",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-pi0edifx.zip",
+      "sha256": "3b01ad980e15979842d3ab9baade4a944dbff5fd3fd507ed748c9bd0b18f0b9b",
+      "files": 49,
+      "source_bytes": 245511836,
+      "archive_bytes": 28325357
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-pmz94f9v",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-pmz94f9v.zip",
+      "sha256": "41397e3d814af83188f5d8b7d6bfa0ba618c8f5108deef324b6432202d75a5fd",
+      "files": 49,
+      "source_bytes": 245541584,
+      "archive_bytes": 28335343
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-qc_rda3v",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-qc_rda3v.zip",
+      "sha256": "ddc1b4501365aae0781e55842811cc409286d9c87749847984bd32d568aa6fa6",
+      "files": 49,
+      "source_bytes": 245334322,
+      "archive_bytes": 28288844
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-qin9hj_7",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-qin9hj_7.zip",
+      "sha256": "35dea17d200af431a090726c5173f4c89772bb5d630d6539c577467b3ddec780",
+      "files": 49,
+      "source_bytes": 245544914,
+      "archive_bytes": 28336014
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-rabs6abu",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-rabs6abu.zip",
+      "sha256": "d07a73b171bad1509004f44e1de4c1f683baefeed722655bf377ef71826e5c81",
+      "files": 49,
+      "source_bytes": 245519560,
+      "archive_bytes": 28325370
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-rb0h5cr2",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-rb0h5cr2.zip",
+      "sha256": "80a9498fc608f5b8c2266c19c5db2e8fe74a8997aa0e681f368cecdf28888342",
+      "files": 49,
+      "source_bytes": 245329477,
+      "archive_bytes": 28272156
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-rv3thr3c",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-rv3thr3c.zip",
+      "sha256": "f1aaa361809aeb73880d7e6a77f6586e5cf5952411f1a81831aba3aa9d60ed92",
+      "files": 49,
+      "source_bytes": 245510482,
+      "archive_bytes": 28321321
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-s7amvqm4",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-s7amvqm4.zip",
+      "sha256": "8c75da184bc336fcac43f8c87e660f0b6e10ba86655b431adbc7605a5ece606d",
+      "files": 49,
+      "source_bytes": 245511796,
+      "archive_bytes": 28321739
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-sbdba_28",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-sbdba_28.zip",
+      "sha256": "da1953049421a565cb84a5bf8b3b352466497c0e906c9692dee580bf0989b1c2",
+      "files": 49,
+      "source_bytes": 245336830,
+      "archive_bytes": 28274737
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-snjyauo9",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-snjyauo9.zip",
+      "sha256": "d04c397b21369582f2eba845440e1abbd18740300f7f27586f19d447b5158618",
+      "files": 49,
+      "source_bytes": 245334329,
+      "archive_bytes": 28288028
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-sq9jl56a",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-sq9jl56a.zip",
+      "sha256": "cd22d558a7f9cc595773fdb2981182597c4d5554cb77c41f015495a67f158c1f",
+      "files": 49,
+      "source_bytes": 245542698,
+      "archive_bytes": 28333453
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-teys50ho",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-teys50ho.zip",
+      "sha256": "160ad99bd3d64439b57e382c63f9ec3b7719af249fb7f1c331e211fe37914a1e",
+      "files": 49,
+      "source_bytes": 245581352,
+      "archive_bytes": 28353774
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-ti6scp_l",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-ti6scp_l.zip",
+      "sha256": "745d77d2b72070615d43ad7ed822075f2b220d73241427654d6cee19a7bb0635",
+      "files": 49,
+      "source_bytes": 245666065,
+      "archive_bytes": 28381250
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-tlpq381b",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-tlpq381b.zip",
+      "sha256": "6eacd76a828224238600ebdeb7d8f6358cbded783ea93f01c034b2426e63a07f",
+      "files": 49,
+      "source_bytes": 245526726,
+      "archive_bytes": 28339381
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-trbf3dgu",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-trbf3dgu.zip",
+      "sha256": "d83716e03fb36e09be19e07cc0ee7fffb005677c90b2bf93cd08bcc87df97af0",
+      "files": 49,
+      "source_bytes": 245557938,
+      "archive_bytes": 28343652
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-tvt_g9j5",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-tvt_g9j5.zip",
+      "sha256": "c5c4a291bcf71a1f04b368a3cb0b7ba7a01fdde456a4f0adf9a0426c477621a4",
+      "files": 49,
+      "source_bytes": 245334302,
+      "archive_bytes": 28284599
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-ty4zu4or",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-ty4zu4or.zip",
+      "sha256": "8cf332bcad252d05248a843df79870bd62bfe6c2709926b1804e28d278af82f7",
+      "files": 49,
+      "source_bytes": 245599530,
+      "archive_bytes": 28358865
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-uu3ydiq1",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-uu3ydiq1.zip",
+      "sha256": "c05a30dde8189f6713925dac541aa40dab2896e4b47295cf9c34c02f54acf27a",
+      "files": 49,
+      "source_bytes": 245542700,
+      "archive_bytes": 28332855
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-v_eodp9u",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-v_eodp9u.zip",
+      "sha256": "44f21614b76e6d08825f74f99b803ce7868e8347b2ff68f484f39b8db1e5f05f",
+      "files": 49,
+      "source_bytes": 245519554,
+      "archive_bytes": 28325970
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-vbbhrsls",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-vbbhrsls.zip",
+      "sha256": "41d4ed4ab5a5a31e065926874335bd1a6bfc3dca6480d7a090d91821f57e92ac",
+      "files": 49,
+      "source_bytes": 245334334,
+      "archive_bytes": 28288283
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-vvwkvdbn",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-vvwkvdbn.zip",
+      "sha256": "dd5649eeb9accd6b5877f740dd9c88b8b2bde8045a29336bf7afebce03d3f7ea",
+      "files": 49,
+      "source_bytes": 245526722,
+      "archive_bytes": 28343835
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-vzkew8of",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-vzkew8of.zip",
+      "sha256": "da134a58908d602c6b0866659f683f2e7a6b5a9ecc4fd2bb4247f9ba8b488be0",
+      "files": 49,
+      "source_bytes": 245511798,
+      "archive_bytes": 28325081
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-w1rfjgz_",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-w1rfjgz_.zip",
+      "sha256": "86de94874459e08c3f8298810cbb32f45c3a1ebae73c537d2648a21729074489",
+      "files": 49,
+      "source_bytes": 245666073,
+      "archive_bytes": 28381301
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-w4juqqv0",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-w4juqqv0.zip",
+      "sha256": "20a2759226c23a8e121e8d72eddbaf7cb1624cd450ff4487a67f84e682b4ca6a",
+      "files": 49,
+      "source_bytes": 245511796,
+      "archive_bytes": 28326820
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-wf93ojsr",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-wf93ojsr.zip",
+      "sha256": "ca86f021d0280cde0c82956ed439d1f8185187ed75bc552b54c7714a299e13a7",
+      "files": 49,
+      "source_bytes": 245666066,
+      "archive_bytes": 28379469
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-wfuc9xbm",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-wfuc9xbm.zip",
+      "sha256": "6fa47c5015962a1634aac2ae70de98333ccd56379c48d5926c3519c607d86f36",
+      "files": 49,
+      "source_bytes": 245552061,
+      "archive_bytes": 28340691
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-xushzbv0",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-xushzbv0.zip",
+      "sha256": "8f1dd61ff93ceafff74d48105cb7113fb56c3a1f16bb37ca01f44fbf30a4c9a7",
+      "files": 49,
+      "source_bytes": 245666056,
+      "archive_bytes": 28382049
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-y7m23if2",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-y7m23if2.zip",
+      "sha256": "1712f06da26544f05df53ebd340fd76f117059d6266fb5714e6742c33d4f6466",
+      "files": 49,
+      "source_bytes": 245639912,
+      "archive_bytes": 28370748
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-yb8r9bl5",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-yb8r9bl5.zip",
+      "sha256": "41b8a42022c018760bf5d4f9e9e3a29ed49c956790ae391a49f78d61e5e22877",
+      "files": 49,
+      "source_bytes": 245526719,
+      "archive_bytes": 28344836
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-yn2hrc6l",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-yn2hrc6l.zip",
+      "sha256": "e5cadf29cb4f4a3486e16aa831c948d07c9916840707f0f3b4547b01a6738ad0",
+      "files": 49,
+      "source_bytes": 245599498,
+      "archive_bytes": 28360564
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-z_2ue_zh",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-z_2ue_zh.zip",
+      "sha256": "0df5c554d3bef5eeb5985fe33b2d093a9afc17abda7fcc1e7c8739245d6d9340",
+      "files": 49,
+      "source_bytes": 245542698,
+      "archive_bytes": 28336982
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-zeyvjr7i",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-zeyvjr7i.zip",
+      "sha256": "6e27f107f9ec24f2b92d41d9c5d05b3e97d3b924900790953203b5ba699d0f88",
+      "files": 49,
+      "source_bytes": 245541569,
+      "archive_bytes": 28335562
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-zl35udxi",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-zl35udxi.zip",
+      "sha256": "c5854fabb14cafc1dd9c14943ffcdf2d922697d0d7d2ba42eb4e65ca22b2cd16",
+      "files": 49,
+      "source_bytes": 245511820,
+      "archive_bytes": 28324142
+    },
+    {
+      "category": "campaigns",
+      "source": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-zqywxsg2",
+      "archive": "build/Windows/native-dev/tools/editor/campaign-contracts/bts-campaign-zqywxsg2.zip",
+      "sha256": "9a333fce4d110b34a3e976c134fc3fa208919663b9d696aa6d9b2a4f94b435ce",
+      "files": 49,
+      "source_bytes": 245510486,
+      "archive_bytes": 28321703
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/after-slalom",
+      "archive": "build/smoothing-rework/after-slalom.zip",
+      "sha256": "60f988d5d93ef03525aceb86bdab52964158063046858eca7cf9ec663f218b7b",
+      "files": 4,
+      "source_bytes": 12642864,
+      "archive_bytes": 1261131
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/before-slalom",
+      "archive": "build/smoothing-rework/before-slalom.zip",
+      "sha256": "dbf4388d69c3351b302580e4d6a280a582e7a1d0b03739023851032eb5629e5c",
+      "files": 4,
+      "source_bytes": 12649141,
+      "archive_bytes": 1263218
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/campaign-catmull-rom",
+      "archive": "build/smoothing-rework/campaign-catmull-rom.zip",
+      "sha256": "c7f7fb2c5f08770c687f45529f721997f7e11f5b75c49340efb204846fd22a08",
+      "files": 73,
+      "source_bytes": 245454689,
+      "archive_bytes": 28294147
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/campaign-coordinate-catmull-rom",
+      "archive": "build/smoothing-rework/campaign-coordinate-catmull-rom.zip",
+      "sha256": "e1959f75070c54666974056da2752b9023e30d9ccc9b541c23223cdb07a1d39f",
+      "files": 73,
+      "source_bytes": 245427097,
+      "archive_bytes": 28284060
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/campaign-coordinate-natural-spline",
+      "archive": "build/smoothing-rework/campaign-coordinate-natural-spline.zip",
+      "sha256": "4a318c1d4a2cc80512673e7d0c4d041af2d890d75dd06d7c373ca86e7b1f7648",
+      "files": 73,
+      "source_bytes": 245466832,
+      "archive_bytes": 28298822
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/campaign-gradient-catmull-rom",
+      "archive": "build/smoothing-rework/campaign-gradient-catmull-rom.zip",
+      "sha256": "5c04c43bebbe42ccbcb2681b4dded4b7317830330045653eae5867c3b85e30b5",
+      "files": 73,
+      "source_bytes": 245420494,
+      "archive_bytes": 28281658
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/campaign-gradient-natural-spline",
+      "archive": "build/smoothing-rework/campaign-gradient-natural-spline.zip",
+      "sha256": "d495774889c410973861a785e44be897cf647a6c1096bde95f387a330fe699a7",
+      "files": 73,
+      "source_bytes": 245452686,
+      "archive_bytes": 28293443
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/campaign-natural-spline",
+      "archive": "build/smoothing-rework/campaign-natural-spline.zip",
+      "sha256": "840a3777b0b50ad318271d0622a541b26133f883db86c5680fcecdd1fec7ea03",
+      "files": 73,
+      "source_bytes": 245477207,
+      "archive_bytes": 28303471
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/catmull-slalom",
+      "archive": "build/smoothing-rework/catmull-slalom.zip",
+      "sha256": "094d4488e31b6ac095a2940734e8af67b89b8f02b6c8d79ec87dba8e8688e0ab",
+      "files": 4,
+      "source_bytes": 12670487,
+      "archive_bytes": 1270187
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/compact-catmull-slalom",
+      "archive": "build/smoothing-rework/compact-catmull-slalom.zip",
+      "sha256": "50d8ab0b8d938d7aeb88bd627cd5674adc38790918d2e5954b621b4958c8a9f1",
+      "files": 4,
+      "source_bytes": 12644603,
+      "archive_bytes": 1262120
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/compact-hermite-slalom",
+      "archive": "build/smoothing-rework/compact-hermite-slalom.zip",
+      "sha256": "8d304560cee3ec4077c6e873e65bc88460905d38a54cce999afb88177ddef17a",
+      "files": 4,
+      "source_bytes": 12648798,
+      "archive_bytes": 1263153
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/coordinate-slalom",
+      "archive": "build/smoothing-rework/coordinate-slalom.zip",
+      "sha256": "a6b3bfae3f24dc41ef7105ae279f2eeff44e22c0be28ecd654765c0959fc15de",
+      "files": 4,
+      "source_bytes": 12643188,
+      "archive_bytes": 1261390
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/corpus-red",
+      "archive": "build/smoothing-rework/corpus-red.zip",
+      "sha256": "472b93cc7b379a9abbe24d44f8a87600ed957f1c27436c7170917d2409dde359",
+      "files": 57,
+      "source_bytes": 63016763,
+      "archive_bytes": 9155548
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/corpus-terminal",
+      "archive": "build/smoothing-rework/corpus-terminal.zip",
+      "sha256": "7ecc92d7e320c9b251bc1443bec4aabfe6e817ff90627c44eeed77d282480591",
+      "files": 57,
+      "source_bytes": 63025569,
+      "archive_bytes": 9159883
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/envelope-warehouse",
+      "archive": "build/smoothing-rework/envelope-warehouse.zip",
+      "sha256": "48b4294d8cb069b1d66e5d879e32177e4b529f75e66175836756612cad04381c",
+      "files": 4,
+      "source_bytes": 12685573,
+      "archive_bytes": 1271707
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/chord-campaigns",
+      "archive": "build/smoothing-rework/chord-campaigns.zip",
+      "sha256": "fc4c17d77be12e372d64c51885b7fe5e267ee15e8d510753682573938e35f669",
+      "files": 223,
+      "source_bytes": 736253192,
+      "archive_bytes": 84862137
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/finite-serpentine",
+      "archive": "build/smoothing-rework/finite-serpentine.zip",
+      "sha256": "61c32dfa30eb73b87c05b634e385321265222c1a2a607ba3355678b89db6e312",
+      "files": 4,
+      "source_bytes": 12719555,
+      "archive_bytes": 1281559
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/gradient-slalom",
+      "archive": "build/smoothing-rework/gradient-slalom.zip",
+      "sha256": "1a1d6180776297f0dd3a108991847374dca7f483b5f927e8f40f6bcbe9308fdd",
+      "files": 4,
+      "source_bytes": 12643335,
+      "archive_bytes": 1261436
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/peak-serpentine",
+      "archive": "build/smoothing-rework/peak-serpentine.zip",
+      "sha256": "6a447fd15fcab154cdff036ebf85e5f055be083df04bffb5eac6654ef1eac872",
+      "files": 4,
+      "source_bytes": 12721635,
+      "archive_bytes": 1281498
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/peak-slalom",
+      "archive": "build/smoothing-rework/peak-slalom.zip",
+      "sha256": "deab1799d42d166a46f8dfd5df1da5dc4e9de6dad95c825bb1c509db15b96d37",
+      "files": 4,
+      "source_bytes": 12646506,
+      "archive_bytes": 1262660
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/repair-city",
+      "archive": "build/smoothing-rework/repair-city.zip",
+      "sha256": "1fe8e9ae00282240cc615786f4574dbe09bf67db4133655c982e3f61eba9aa7f",
+      "files": 4,
+      "source_bytes": 12326550,
+      "archive_bytes": 1269300
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/repair-serpentine",
+      "archive": "build/smoothing-rework/repair-serpentine.zip",
+      "sha256": "cacab641a58774ed94481557375ac6c32858600ac6552e737604430c86b3ca83",
+      "files": 4,
+      "source_bytes": 12725871,
+      "archive_bytes": 1281547
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/repair-slalom",
+      "archive": "build/smoothing-rework/repair-slalom.zip",
+      "sha256": "68fb5600a2e3f2f02e6393cf5ff8ee67fd7989269c9e751a9a09c7520307a85f",
+      "files": 4,
+      "source_bytes": 12653463,
+      "archive_bytes": 1265037
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/repair-warehouse",
+      "archive": "build/smoothing-rework/repair-warehouse.zip",
+      "sha256": "681522eea0e9940d33f34c939fe25a2c9c96d64c855b973e416c97b66a3453ab",
+      "files": 4,
+      "source_bytes": 12686472,
+      "archive_bytes": 1271752
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/final-campaigns",
+      "archive": "build/smoothing-rework/final-campaigns.zip",
+      "sha256": "ef03017125302de1d21f074cc8bdabc9d595f9d3e3b8743af3f93dc759a830a3",
+      "files": 630,
+      "source_bytes": 2074761211,
+      "archive_bytes": 234694070
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/envelope-campaigns",
+      "archive": "build/smoothing-rework/envelope-campaigns.zip",
+      "sha256": "3be0bc47d331f0bd2c40191e1cf207770244cb27f0dfbe48b60b9721b22ddaf4",
+      "files": 667,
+      "source_bytes": 2209007683,
+      "archive_bytes": 254655071
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/compatible-capture-evidence",
+      "archive": "build/plan-team/formation-groups/compatible-capture-evidence.zip",
+      "sha256": "835d324cd6e44fe22f553ebaf3ca9f073b5a78f805044c4295b65ed4d9e1c069",
+      "files": 29,
+      "source_bytes": 284275920,
+      "archive_bytes": 30208182
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/compatible-evidence",
+      "archive": "build/plan-team/formation-groups/compatible-evidence.zip",
+      "sha256": "364d3deff58b5ee90b01ee5c0a8db8d5ab688066b869ae59d787ac9c39d60a1c",
+      "files": 21,
+      "source_bytes": 120343780,
+      "archive_bytes": 14582316
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/curved-before-evidence",
+      "archive": "build/plan-team/formation-groups/curved-before-evidence.zip",
+      "sha256": "9a50e41583dc3e0f48fc8cc1763ecec0ddf69671cb737756d4136ab609856ce5",
+      "files": 27,
+      "source_bytes": 117340740,
+      "archive_bytes": 14988473
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/curved-leading-assembly-evidence",
+      "archive": "build/plan-team/formation-groups/curved-leading-assembly-evidence.zip",
+      "sha256": "a69eef870509587dcc44bf309a2f0faa0eac712b1f1c9036e15842b2fc71af97",
+      "files": 31,
+      "source_bytes": 119496429,
+      "archive_bytes": 15333170
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/curved-leading-evidence",
+      "archive": "build/plan-team/formation-groups/curved-leading-evidence.zip",
+      "sha256": "a2bef220c7cd354da844b1484b6b34561a0bc3fa41e622b21f0ff8c0805e6fec",
+      "files": 17,
+      "source_bytes": 27071725,
+      "archive_bytes": 5260652
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/terminal-campaigns",
+      "archive": "build/smoothing-rework/terminal-campaigns.zip",
+      "sha256": "a2c6ec33780a74d2a790a2f0404b6d52a52281a9d29f7ba1d57baea05be06351",
+      "files": 667,
+      "source_bytes": 2209011474,
+      "archive_bytes": 254667578
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/deformation-compact-evidence",
+      "archive": "build/plan-team/formation-groups/deformation-compact-evidence.zip",
+      "sha256": "9051c151bb5111624d84f0e5bb4980fa2f2743a5fbc5453299a0db7dacb4fcf2",
+      "files": 11,
+      "source_bytes": 11200269,
+      "archive_bytes": 2722414
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/deformation-assembly-evidence",
+      "archive": "build/plan-team/formation-groups/deformation-assembly-evidence.zip",
+      "sha256": "fa427a8541b8240c95b0b1d30e16278dbee9f35aa6aab62fd34f539199bb4e61",
+      "files": 23,
+      "source_bytes": 116743533,
+      "archive_bytes": 14437024
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/deformation-envelope-evidence",
+      "archive": "build/plan-team/formation-groups/deformation-envelope-evidence.zip",
+      "sha256": "764b26394f5e562d7722aa0eca776d0d95a7795c781164a6bc971a13d2b93596",
+      "files": 14,
+      "source_bytes": 21590398,
+      "archive_bytes": 4523915
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/deformation-diagnostic-evidence",
+      "archive": "build/plan-team/formation-groups/deformation-diagnostic-evidence.zip",
+      "sha256": "515d517a5c0628638802693e0ea3c3a7af41126ac6dfe3d7b5428d4d2fa000a5",
+      "files": 25,
+      "source_bytes": 150671919,
+      "archive_bytes": 19613333
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/deformation-focused-evidence",
+      "archive": "build/plan-team/formation-groups/deformation-focused-evidence.zip",
+      "sha256": "dee1e2a3077c7f9ab02ddb9466310e80c73f87ed405a015062c7683ef8a25003",
+      "files": 11,
+      "source_bytes": 11217472,
+      "archive_bytes": 2752950
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/deformation-evidence",
+      "archive": "build/plan-team/formation-groups/deformation-evidence.zip",
+      "sha256": "19024a11f4980be53f16bb3f82570b4513b26cdde35a808dbb5bef952a507bbc",
+      "files": 41,
+      "source_bytes": 230451534,
+      "archive_bytes": 27512863
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/deformation-metric-evidence",
+      "archive": "build/plan-team/formation-groups/deformation-metric-evidence.zip",
+      "sha256": "5d61c5accc6bda6bc11b9927af4ca790543018d18d7f3354dcdf6001c47080d4",
+      "files": 14,
+      "source_bytes": 16230132,
+      "archive_bytes": 3789086
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/deformation-matrix-evidence",
+      "archive": "build/plan-team/formation-groups/deformation-matrix-evidence.zip",
+      "sha256": "36628c5909b09b9726fa97ca49924af65d19bcbcf79a36fb527d98362aa532c2",
+      "files": 25,
+      "source_bytes": 150651050,
+      "archive_bytes": 19607000
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/evidence",
+      "archive": "build/plan-team/formation-groups/evidence.zip",
+      "sha256": "a649e0aa27d60583798e0822496139415eb521632aa3627cbda0b303e5cd1c61",
+      "files": 29,
+      "source_bytes": 215672388,
+      "archive_bytes": 24840375
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/morph-candidates-evidence",
+      "archive": "build/plan-team/formation-groups/morph-candidates-evidence.zip",
+      "sha256": "5a15dd196055f86d76164efe9778fa8177d349fcb587df5c6a26dea24f0e0653",
+      "files": 25,
+      "source_bytes": 117380684,
+      "archive_bytes": 14505566
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/final-validation",
+      "archive": "build/plan-team/formation-groups/final-validation.zip",
+      "sha256": "308bb14ed31c332d6bbf5ff0cb3662b714e33ecc4cf85d43b52d15ca370294ef",
+      "files": 99,
+      "source_bytes": 477097755,
+      "archive_bytes": 55939179
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/morph-fine-capture-evidence",
+      "archive": "build/plan-team/formation-groups/morph-fine-capture-evidence.zip",
+      "sha256": "974dc99dda8d02ba139b1a997c6cc826b222694adf133dcb8ea58f9a7db98ca9",
+      "files": 23,
+      "source_bytes": 280627393,
+      "archive_bytes": 28631563
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/morph-fine-volume-evidence",
+      "archive": "build/plan-team/formation-groups/morph-fine-volume-evidence.zip",
+      "sha256": "25f0f6b28b22b662cca0147f6ebf03010c115cebab3c7a2bad67ef9396445a6a",
+      "files": 19,
+      "source_bytes": 255973706,
+      "archive_bytes": 24707871
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/morph-final-evidence",
+      "archive": "build/plan-team/formation-groups/morph-final-evidence.zip",
+      "sha256": "abb5bcca400a2decaac2ef2d40cdc586f6c4c6c4ef14eaa76e623935568a9164",
+      "files": 143,
+      "source_bytes": 664302071,
+      "archive_bytes": 83472849
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/morph-ground-current-evidence",
+      "archive": "build/plan-team/formation-groups/morph-ground-current-evidence.zip",
+      "sha256": "a527532af238fcdae74ea66c6e8e6ccbf11ad82f0e605dab6d2e487a9871a0c3",
+      "files": 25,
+      "source_bytes": 61316000,
+      "archive_bytes": 10560006
+    },
+    {
+      "category": "historical",
+      "source": "build/smoothing-rework/validated-campaigns",
+      "archive": "build/smoothing-rework/validated-campaigns.zip",
+      "sha256": "547506727bf2fe1fb0ad5a212dc9a4847ba3b00e39fab254c806ce0b0fc3e332",
+      "files": 667,
+      "source_bytes": 2209158482,
+      "archive_bytes": 254695123
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/morph-stationary-evidence",
+      "archive": "build/plan-team/formation-groups/morph-stationary-evidence.zip",
+      "sha256": "95c8c99196877ff7dd8dc1bd46fc700346eb3a2e1929a14e4a0a0b2aeab3b64d",
+      "files": 15,
+      "source_bytes": 138889138,
+      "archive_bytes": 14649796
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/straight-leading-evidence",
+      "archive": "build/plan-team/formation-groups/straight-leading-evidence.zip",
+      "sha256": "7fdb9ee90ea9a7976a6cb04c4fab14c61d04cc976db41c3cf9017cc13f435b29",
+      "files": 31,
+      "source_bytes": 120161908,
+      "archive_bytes": 15190760
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-groups/reserved-envelope",
+      "archive": "build/plan-team/formation-groups/reserved-envelope.zip",
+      "sha256": "62e4e55c5e680435fbe874e1a70785980a012f0a0f8b9fc159f6edb44f23ace5",
+      "files": 37,
+      "source_bytes": 230368699,
+      "archive_bytes": 27486167
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-continuous/intent-prediction-profile",
+      "archive": "build/plan-team/formation-continuous/intent-prediction-profile.zip",
+      "sha256": "4a54b6b463db7d6b0c985bc0aed61a0cc56ea25cfda3f4d5e3db297edafb3f13",
+      "files": 14,
+      "source_bytes": 31721742,
+      "archive_bytes": 6935203
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-continuous/avoidance-stage",
+      "archive": "build/plan-team/formation-continuous/avoidance-stage.zip",
+      "sha256": "7213a811c618fe051f5d955af9cbb7668ea1443d16357ec27afd96d8f9e0a409",
+      "files": 193,
+      "source_bytes": 135669926,
+      "archive_bytes": 30353636
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-continuous/intent-profile",
+      "archive": "build/plan-team/formation-continuous/intent-profile.zip",
+      "sha256": "08ead54b29ff82f2af604080f1ec94f9274af0c50bdafa23a40d3ec3a27a4110",
+      "files": 12,
+      "source_bytes": 31716659,
+      "archive_bytes": 6934410
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-continuous/intent-profile-detail",
+      "archive": "build/plan-team/formation-continuous/intent-profile-detail.zip",
+      "sha256": "0ba1aad8df0bf1f6885de03761f9f47c96cb40e3b2aca0730052d5b994093bd7",
+      "files": 12,
+      "source_bytes": 31735022,
+      "archive_bytes": 6938699
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-continuous/intent-stop-profile",
+      "archive": "build/plan-team/formation-continuous/intent-stop-profile.zip",
+      "sha256": "3fc12a5623286bb75014cfd81fb732ee7155a3fc7c3a9f52ef92ad82d17bb942",
+      "files": 14,
+      "source_bytes": 31723280,
+      "archive_bytes": 6937047
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-continuous/intent-terminal-profile",
+      "archive": "build/plan-team/formation-continuous/intent-terminal-profile.zip",
+      "sha256": "421a5296b889645cf4e5458913ce94c7a0a538d03ed435c35d5694bef86ebec3",
+      "files": 12,
+      "source_bytes": 31706033,
+      "archive_bytes": 6930340
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-continuous/intent-timing",
+      "archive": "build/plan-team/formation-continuous/intent-timing.zip",
+      "sha256": "b8da5c6b279ff6fd5356163997b5a7000c64874e9fbf8d6933c7dce4419f13c8",
+      "files": 18,
+      "source_bytes": 83862074,
+      "archive_bytes": 12101449
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-continuous/continuation-probe",
+      "archive": "build/plan-team/formation-continuous/continuation-probe.zip",
+      "sha256": "5b13d344d51fedf11643ac465ac023923adaaf5968588545b4ef750ca0b2ee4d",
+      "files": 163,
+      "source_bytes": 438758380,
+      "archive_bytes": 81666803
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-continuous/intent-probe",
+      "archive": "build/plan-team/formation-continuous/intent-probe.zip",
+      "sha256": "1df708bc3bf693a04a733ea49ac2b04fa59c7f2cde8d4b585a246e6f15478c4e",
+      "files": 146,
+      "source_bytes": 409845310,
+      "archive_bytes": 62455262
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-continuous/next",
+      "archive": "build/plan-team/formation-continuous/next.zip",
+      "sha256": "6f8ec2801a5ad1b2a5fe9dff0e0a7cd9536d468599fbf0e861a8d3cd3452cc64",
+      "files": 92,
+      "source_bytes": 150361784,
+      "archive_bytes": 20495551
+    },
+    {
+      "category": "historical",
+      "source": "build/plan-team/formation-continuous/regressions",
+      "archive": "build/plan-team/formation-continuous/regressions.zip",
+      "sha256": "dc1512873c4f30da1012ae592256613b5e6ec791723346727e246f70dbec0a53",
+      "files": 298,
+      "source_bytes": 1181011056,
+      "archive_bytes": 162373050
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/crowd-routes-tests",
+      "archive": "build/Windows/native-dev/tools/editor/crowd-routes-tests.zip",
+      "sha256": "b73d14447db5a9c82f974152da1a7c6c53f937c8d62b439731a5bb3e0733949d",
+      "files": 24,
+      "source_bytes": 47383655,
+      "archive_bytes": 12479201
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/braking-corpus",
+      "archive": "build/Windows/native-dev/tools/editor/braking-corpus.zip",
+      "sha256": "0e8e5959982a9fbb3f6a4d2debc8c98d40c0cf16661805d20646ae9e75812cf4",
+      "files": 57,
+      "source_bytes": 66134970,
+      "archive_bytes": 10217563
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/domain-contracts",
+      "archive": "build/Windows/native-dev/tools/editor/domain-contracts.zip",
+      "sha256": "e730454abe890ca213138f400a98058695691ac2b33c76ab201fb54aef77decd",
+      "files": 11,
+      "source_bytes": 43073824,
+      "archive_bytes": 4877668
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/dynamics-contracts",
+      "archive": "build/Windows/native-dev/tools/editor/dynamics-contracts.zip",
+      "sha256": "81abb14509a441b7532ad315f421de4fdac246d18eba46ea6779d17b45907df0",
+      "files": 25,
+      "source_bytes": 22769209,
+      "archive_bytes": 2198823
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/formation-corpus",
+      "archive": "build/Windows/native-dev/tools/editor/formation-corpus.zip",
+      "sha256": "dc8c656a0b9d48b6f94261c91a5a07e7cd72a99661284533639382d80a0ccccc",
+      "files": 57,
+      "source_bytes": 66138684,
+      "archive_bytes": 10214841
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/comfort-contracts",
+      "archive": "build/Windows/native-dev/tools/editor/comfort-contracts.zip",
+      "sha256": "32d5cd5d83d7ba02ec9124751cbc91f36b9e6b866c953738a9a8af56a68f6403",
+      "files": 24,
+      "source_bytes": 261143151,
+      "archive_bytes": 30145539
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/formation-tests",
+      "archive": "build/Windows/native-dev/tools/editor/formation-tests.zip",
+      "sha256": "58f62aa3aa3451f0d5dd384abf344c83e4e7d9a582a54bee757da523343cfd67",
+      "files": 116,
+      "source_bytes": 28905066,
+      "archive_bytes": 6529784
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/fluidity-contracts",
+      "archive": "build/Windows/native-dev/tools/editor/fluidity-contracts.zip",
+      "sha256": "49510c9eee84a759ca21bdb2d1365ccec276d6ff5a8a557ed0586bc1d08b9891",
+      "files": 24,
+      "source_bytes": 261427792,
+      "archive_bytes": 30176833
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/incremental-gpu-contracts",
+      "archive": "build/Windows/native-dev/tools/editor/incremental-gpu-contracts.zip",
+      "sha256": "ed31dd0d38090da0366c7bf01480d5440551fcb00c6751c99392428c45abdad8",
+      "files": 44,
+      "source_bytes": 107434481,
+      "archive_bytes": 10722043
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/moving-deformation-corpus",
+      "archive": "build/Windows/native-dev/tools/editor/moving-deformation-corpus.zip",
+      "sha256": "b90104b001bfd18dcc67290877797f499d363f39837a2eda556ff9584f1c1df1",
+      "files": 26,
+      "source_bytes": 81290547,
+      "archive_bytes": 12691823
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/incremental-contracts",
+      "archive": "build/Windows/native-dev/tools/editor/incremental-contracts.zip",
+      "sha256": "547627604d7d56200345e0696007904f526ea1f067bf0affca96a6ca831b10cf",
+      "files": 108,
+      "source_bytes": 243337936,
+      "archive_bytes": 24422756
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/intent-step-contracts",
+      "archive": "build/Windows/native-dev/tools/editor/intent-step-contracts.zip",
+      "sha256": "7f8eae5f2a0d7091543e80083433c44761a6d73ac92f64c6757d6edc0d7ddcd7",
+      "files": 16,
+      "source_bytes": 158023359,
+      "archive_bytes": 20216699
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/recovery-corpus",
+      "archive": "build/Windows/native-dev/tools/editor/recovery-corpus.zip",
+      "sha256": "d08f2d53e9b557b87d305b49dd066f4769639071d08a0df4e1cd85ccdd736cfa",
+      "files": 57,
+      "source_bytes": 66104347,
+      "archive_bytes": 10204163
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/moving-formation-corpus",
+      "archive": "build/Windows/native-dev/tools/editor/moving-formation-corpus.zip",
+      "sha256": "049641eda0aa8aa37b68e94156fb5bb30646efaf3712d7c76c181fdb6e5ab299",
+      "files": 36,
+      "source_bytes": 171696910,
+      "archive_bytes": 19804221
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/replan-corpus",
+      "archive": "build/Windows/native-dev/tools/editor/replan-corpus.zip",
+      "sha256": "9a7ad6476c6362dfd8a37757732fb32d2dbe1704e1bd29661866960c9e5f3b8c",
+      "files": 57,
+      "source_bytes": 66072420,
+      "archive_bytes": 10193398
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/report-contracts",
+      "archive": "build/Windows/native-dev/tools/editor/report-contracts.zip",
+      "sha256": "cb37867b54113bd579e921de5fdeebcf23e12dce195230b9864324c2da127f58",
+      "files": 57,
+      "source_bytes": 63378351,
+      "archive_bytes": 9277972
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/moving-formation-groups",
+      "archive": "build/Windows/native-dev/tools/editor/moving-formation-groups.zip",
+      "sha256": "91fbb7ed3e6cc8898ad275210b365d7d7078e7d86a70f8e046df6b8d40beff49",
+      "files": 24,
+      "source_bytes": 279401580,
+      "archive_bytes": 28205435
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/reservation-corpus",
+      "archive": "build/Windows/native-dev/tools/editor/reservation-corpus.zip",
+      "sha256": "99e90d91ebf04d5f273919a36c994cd985afd30107cf14f0f5e7871cfa7dbbe2",
+      "files": 57,
+      "source_bytes": 66125938,
+      "archive_bytes": 10211125
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/reserved-traffic-corpus",
+      "archive": "build/Windows/native-dev/tools/editor/reserved-traffic-corpus.zip",
+      "sha256": "7430071d14382762662e1edc52548f3b09d62fd5175f2f73e973bf3e342fb9d7",
+      "files": 57,
+      "source_bytes": 66133384,
+      "archive_bytes": 10216809
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/temporal-corpus",
+      "archive": "build/Windows/native-dev/tools/editor/temporal-corpus.zip",
+      "sha256": "1615e0516697f9ddce4d89aa8a0f64e1c2f041211164dfdef1acb23b5faccd74",
+      "files": 57,
+      "source_bytes": 66134942,
+      "archive_bytes": 10217724
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/traffic-corpus",
+      "archive": "build/Windows/native-dev/tools/editor/traffic-corpus.zip",
+      "sha256": "ef38985545bdc34b4797f516d69e98c9ea7ae4fe25a3e302f51fcfc35f18a719",
+      "files": 57,
+      "source_bytes": 63273003,
+      "archive_bytes": 9240271
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/traffic-tests",
+      "archive": "build/Windows/native-dev/tools/editor/traffic-tests.zip",
+      "sha256": "63f3ecb178c13638e4f8b6cf64a743154a5732ccc5252f7ce528ec79bbe8d267",
+      "files": 4,
+      "source_bytes": 107896384,
+      "archive_bytes": 8362189
+    },
+    {
+      "category": "studio",
+      "source": "build/Windows/native-dev/tools/editor/smoothing-contracts",
+      "archive": "build/Windows/native-dev/tools/editor/smoothing-contracts.zip",
+      "sha256": "d83127cb124bbc61831a2ce3f501ba43b9e90a5bb180db58a42cad319e27ef22",
+      "files": 48,
+      "source_bytes": 605167923,
+      "archive_bytes": 60166442
+    }
+  ],
+  "verification": {
+    "all_archive_sha256_rechecked": true,
+    "all_raw_directories_absent": true
+  },
+  "inventory": {
+    "before_bytes": 85384049195,
+    "after_bytes": 39661313741,
+    "free_after_bytes": 49369411584,
+    "unreadable_entries_excluded": 293
+  }
+}

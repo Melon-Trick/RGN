@@ -40,3 +40,26 @@ python -m zipfile -e <archive.zip> build/evidence-review/<id>
 Les scènes utilisateur, sources, arbres de compilation et références Git de
 validation sont conservés. Les sorties explicites de `headless.py --output`
 restent des JSON. Ce lot ne clôture aucun des chantiers de navigation ouverts.
+
+## Nettoyage local terminé
+
+`cleanup.json` inventorie les **212 répertoires** archivés, leurs tailles et les
+SHA-256 des ZIP locaux. Toutes les empreintes ont été revérifiées après le
+nettoyage ; les copies brutes correspondantes sont absentes.
+
+| Résultats générés | Dossiers | Espace libéré |
+| --- | ---: | ---: |
+| Anciennes campagnes Studio | 127 | 25,69 Gio |
+| Essais de lissage et formations | 62 | 14,49 Gio |
+| Autres replays Studio terminés | 23 | 2,47 Gio |
+| Total | 212 | **42,64 Gio** |
+
+Les résultats passent de **48,35 à 5,71 Gio**. L'inventaire local du dépôt passe
+d'environ **79,52 à 36,94 Gio** ; le disque dispose de **45,98 Gio libres** à la
+fin du nettoyage. Ces mesures excluent les liens et fichiers non accessibles
+depuis Windows, notamment les liens d'environnements Linux.
+
+Les archives de nettoyage restent dans `build/`, à côté de l'ancien chemin de
+chaque dossier ; elles ne sont pas ajoutées à Git. Les preuves suivies existantes
+et les scènes utilisateur sont intactes. Les exécutables, objets de compilation,
+toolchains et références de benchmark restent disponibles pour la suite.
