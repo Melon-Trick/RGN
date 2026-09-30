@@ -386,6 +386,27 @@
       ],
       "java": false,
       "python": false
+    },
+    "session-actions": {
+      "targets": [
+        "beyond-the-stars.navigation-service",
+        "beyond-the-stars.action-lifecycle",
+        "beyond-the-stars.motion-route",
+        "beyond-the-stars.editor-action-reservation-tests",
+        "beyond-the-stars.editor-action-continuation-tests",
+        "beyond-the-stars.editor-moving-deformation-corpus-tests"
+      ],
+      "tests": [
+        "navigation-service",
+        "action-lifecycle",
+        "motion-route",
+        "editor-action-reservations",
+        "editor-action-continuation",
+        "editor-moving-deformation-corpus",
+        "package-ownership"
+      ],
+      "java": false,
+      "python": false
     }
   }
 }

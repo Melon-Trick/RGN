@@ -43,6 +43,11 @@ Les replays Studio, les corpus externes, les grands groupes et les comparaisons
 de performance restent dans les campagnes élargies ; ce profil sert à corriger
 rapidement un contrat entre deux campagnes.
 
+`session-actions` vérifie le service de navigation, le cycle de vie des actions,
+les routes, continuations/réservations Studio et le corpus Recast de déformation,
+avec le garde de packages. Sept tests sans recompilation Java ; compléter avec
+`coordination` pour les contrats Engine et C/Java.
+
 `full` construit toutes les cibles, lance tout le catalogue CTest du build, les
 tests Python des outils et Java. CTest conserve les timeouts, fixtures et
 `RUN_SERIAL` des benchmarks. Ne pas lancer plusieurs campagnes sur le même build.

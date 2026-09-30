@@ -32,6 +32,11 @@ conservés et tous les consommateurs Studio compilés. Les responsabilités rest
 du Runner et du rendu ne sont pas considérées comme réglées par ce rangement.
 [Preuves](../test/benchmarks/reports/studio-packages-20260930/README.md).
 
+Les étapes privées d’action Engine sont séparées avec contexte emprunté et garde
+cognitif à 25 ; `updateImpl` passe de 113 à 57, étapes ≤ 20. 30 contrats/Java puis
+sept consommateurs passent. Suivi/départs restent ouverts.
+[Preuves](../test/benchmarks/reports/session-action-phases-20260930/README.md).
+
 ## Contrat d'une fonctionnalité
 
 Chaque comportement possède un propriétaire identifiable : contrat, configuration,

@@ -31,7 +31,10 @@ comprise. [Preuves](test/benchmarks/reports/studio-packages-20260930/README.md).
 Le mécanisme générique d’annulation/échéance est extrait sans déplacer les
 observateurs métier : 28 contrôles, Java, cinq consommateurs et kernel minimal
 passent. [Preuves](test/benchmarks/reports/kernel-execution-20260930/README.md).
-Prochaine tranche : responsabilités des transitions de session Engine ; Runner,
+Les étapes d’action Engine sont séparées : 30 contrats et Java, puis sept
+consommateurs passent ; complexité de `updateImpl` 113 → 57, étapes ≤ 20.
+[Preuves](test/benchmarks/reports/session-action-phases-20260930/README.md).
+Prochaine tranche : suivi et départs de session Engine ; Runner,
 GUI/rendu et revue globale restent ouverts. Le garde de parité du codec Studio
 a également été réparé après découverte de son ancien chemin.
 Le refus des 128 agents ci-dessous reste conservé, sans prendre la priorité.

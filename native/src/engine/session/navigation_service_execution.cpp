@@ -1,4 +1,5 @@
 #include <beyond_the_stars/engine/agents/navigation_observation_settings.h>
+#include <beyond_the_stars/engine/session/execution/action_step.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
 #include <beyond_the_stars/framework/memory/budget_allocator.h>
@@ -209,116 +210,10 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
         return output;
     };
     if (selected->state == NavigationServiceState::executingTransition) {
-        if (!selected->actionExecution || !selected->plan
-            || !selected->plan->departure(selected->segmentIndex)) {
-            implementation_->fail(*selected,
-                                  PathStatus::invalidRequest,
-                                  "transition execution state is inconsistent");
-            return finish();
-        }
-        MovementCommand admitted;
-        if (selected->reservationExecution || actionProposal) {
-            if (!actionProposal) {
-                auto output = finish();
-                output.message = "external action requires an observed-state movement proposal";
-                return output;
-            }
-            const bool unchanged = actionProposal->position == state.position
-                                   && actionProposal->velocity == state.velocity
-                                   && actionProposal->acceleration == state.acceleration;
-            if (!implementation_->actions.acceptsExternalProposal(*selected->actionExecution,
-                                                                  unchanged))
-                return finish();
-            // Physical acknowledgement validates the resumed model sweep below. Requiring
-            // an extra stationary hold here would reject its exact published trajectory.
-            if (selected->reservationExecution && !dynamics) {
-                const auto& gate = *selected->reservationExecution;
-                const double seconds = gate.table->info().seconds;
-                selected->reservationResult =
-                    gate.table->checkStep(gate.revision,
-                                          gate.identity,
-                                          gate.radius,
-                                          {state.position + gate.centerOffset, seconds},
-                                          {actionProposal->position + gate.centerOffset,
-                                           seconds + static_cast<double>(deltaTime)});
-                if (selected->reservationResult->status != ReservationStatus::success)
-                    return finish();
-            }
-            admitted.valid = true;
-            admitted.target = actionProposal->position;
-            admitted.desiredVelocity = actionProposal->velocity;
-            admitted.desiredAcceleration = actionProposal->acceleration;
-            admitted.desiredForward = actionProposal->forward;
-            admitted.desiredUp = actionProposal->up;
-            admitted.desiredSpeed = actionProposal->velocity.length();
-            admitted.desiredDirection = actionProposal->velocity.normalized(0);
-            admitted.desiredJerk = (actionProposal->acceleration - state.acceleration) / deltaTime;
-        }
-        const NavigationActionStatus actionStatus = implementation_->actions.update(
-            *selected->actionExecution, state.position, deltaTime, state.support);
-        if (actionStatus == NavigationActionStatus::running)
-            return finish(std::move(admitted));
-        static_cast<void>(implementation_->actions.release(*selected->actionExecution));
-        selected->actionExecution.reset();
-        if (actionStatus == NavigationActionStatus::interrupted) {
-            selected->controller.clear();
-            selected->state = NavigationServiceState::cancelled;
-            selected->pathStatus = PathStatus::cancelled;
-            selected->reservationRecoverable = false;
-            selected->message = "physical action interrupted; replan from the observed state";
-            if (dynamics && selected->reservationExecution) {
-                const auto& gate = *selected->reservationExecution;
-                const double seconds = gate.table->info().seconds;
-                selected->reservationResult = gate.table->checkStep(
-                    gate.revision,
-                    gate.identity,
-                    gate.radius,
-                    {state.position + gate.centerOffset, seconds},
-                    {state.position + gate.centerOffset, seconds + static_cast<double>(deltaTime)});
-                if (selected->reservationResult->status != ReservationStatus::success)
-                    return finish();
-            }
-            return finish(std::move(admitted));
-        }
-        if (actionStatus != NavigationActionStatus::succeeded) {
-            const bool timedOut = actionStatus == NavigationActionStatus::timedOut;
-            // Preserve the execution failure: an expired physical action is not a missing route.
-            implementation_->fail(*selected,
-                                  timedOut ? PathStatus::timedOut : PathStatus::noPath,
-                                  actionStatus == NavigationActionStatus::invalidLanding
-                                      ? "action succeeded without required observed landing support"
-                                  : timedOut ? "semantic transition execution timed out"
-                                             : "semantic transition execution failed");
-            return finish();
-        }
-        if (!implementation_->activateSegment(*selected, selected->segmentIndex + 1)) {
-            implementation_->fail(
-                *selected, PathStatus::invalidRequest, "next provider segment is not executable");
-        } else if (const auto* plan = selected->controller.motionPlan();
-                   plan && plan->constraint()
-                   && (!plan->constraint()->contains(state.position)
-                       || (plan->clearanceRadius() > 0.0F
-                           && !plan->constraint()->permitsSegment(
-                               state.position, state.position, plan->clearanceRadius())))) {
-            // Host success confirms the physical action. It does not permit resuming motion on
-            // a different floor or outside the destination's certified support surface.
-            implementation_->fail(*selected,
-                                  PathStatus::noPath,
-                                  "action succeeded outside the destination certified support");
-        } else if (!implementation_->remainingRouteCurrent(*selected, selected->segmentIndex)) {
-            // Validate the acknowledged landing against the original contract first. A newer
-            // mesh must not turn a wrong-floor acknowledgement into an automatic recovery.
-            implementation_->fail(*selected,
-                                  PathStatus::staleVolume,
-                                  "remaining route publication changed during action execution");
-        }
-        if (!dynamics && selected->state == NavigationServiceState::followingPath && actionProposal
-            && actionProposal->position == state.position
-            && actionProposal->velocity == state.velocity
-            && actionProposal->acceleration == state.acceleration)
-            return finish(std::move(admitted));
-        if (!dynamics || selected->state != NavigationServiceState::followingPath)
-            return finish();
+        Implementation::ActionStep step{
+            *implementation_, *selected, agent, state, deltaTime, dynamics, actionProposal};
+        if (auto result = step.advance())
+            return std::move(*result);
     }
 
     if (selected->state != NavigationServiceState::followingPath)

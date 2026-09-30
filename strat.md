@@ -1,5 +1,9 @@
 # Stratégie de navigation
 
+Exécution Engine : admission, interruption et réception d’action ont leurs étapes
+privées et leur contexte emprunté ; aucun contrat public modifié. Suivi et départs
+restent à séparer. [Preuves](test/benchmarks/reports/session-action-phases-20260930/README.md).
+
 Ordre fixé le 30 septembre : [refonte transversale ARCH-001](docs/architecture_refactor.md)
 en premier, avec contrats et propriétaires de fonctionnalités, seul et par
 tranches intégrables. Puis terminer successivement congestion/réservations,

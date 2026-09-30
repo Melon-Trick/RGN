@@ -5,6 +5,11 @@ Cette matrice décrit la couverture de revue, pas une conformité globale. Les s
 vendored, les sorties générées et les fixtures Foxglove sont exclues des corrections.
 Le coordinateur conserve l'intégration Git et les validations partagées.
 
+Les étapes privées d’action Engine sont séparées avec contexte emprunté et garde
+cognitif à 25 ; `updateImpl` passe de 113 à 57, étapes ≤ 20. 30 contrats/Java puis
+sept consommateurs passent. Suivi/départs restent ouverts.
+[Preuves](../test/benchmarks/reports/session-action-phases-20260930/README.md).
+
 ## Constats confirmés et corrections
 
 Le 30 septembre, Java sépare les 36 conversions de `NativeMemory` en 12

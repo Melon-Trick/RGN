@@ -54,6 +54,10 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Tests et régressions partagés | [development](../tools/test/DEVELOPMENT.md), [framework de régression](../tools/test/NATIVE_REGRESSION.md) |
 | Règles de packages et dépendances CMake | [modules](../native/cmake/modules.cmake), [validation](../native/cmake/validate_architecture.cmake) |
 
+Étapes privées de session : [execution](../native/src/engine/session/execution/readme.md).
+Le contexte emprunté exprime l'ordre d'admission/réception ; les actions, modèles,
+contrôleurs et réservations restent les contrats de fonctionnalités existants.
+
 ## Rangement et travail restant
 
 Le framework FFI de transport expose `error_boundary.h` et `structure_access.h`.

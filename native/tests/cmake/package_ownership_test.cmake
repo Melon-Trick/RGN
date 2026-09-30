@@ -29,7 +29,7 @@ endforeach()
 
 # Configure isolated trees through the production validator. Negative cases must fail for the
 # intended boundary reason, not merely because the generated project is malformed.
-foreach(case IN ITEMS allowed unknown unknown_package wrong_owner reverse quoted_reverse
+foreach(case IN ITEMS allowed lint_configuration invalid_lint_name unknown unknown_package wrong_owner reverse quoted_reverse
         private_leak quoted_private_leak reverse_motion reverse_planning retired_motion retired_planning retired_engine
         nested_allowed nested_reverse compatibility_bypass retired_runtime retired_events
         retired_registry retired_plugins retired_observability retired_pipeline_forward
@@ -52,7 +52,14 @@ foreach(case IN ITEMS allowed unknown unknown_package wrong_owner reverse quoted
     set(compiling_owner world)
     set(expected "")
     set(nested_setup "")
-    if(case MATCHES "^(flat_ffi_source|flat_ffi_header|ffi_nested_allowed|ffi_framework_feature_leak|ffi_central_header|ffi_abi_feature_leak)$")
+    if(case STREQUAL "lint_configuration" OR case STREQUAL "invalid_lint_name")
+        if(case STREQUAL "lint_configuration")
+            file(WRITE "${root}/src/world/geometry/.clang-tidy" "InheritParentConfig: true\n")
+        else()
+            file(WRITE "${root}/src/world/geometry/.clang-tidy.extra" "Invalid tooling filename\n")
+            set(expected "Naming violation")
+        endif()
+    elseif(case MATCHES "^(flat_ffi_source|flat_ffi_header|ffi_nested_allowed|ffi_framework_feature_leak|ffi_central_header|ffi_abi_feature_leak)$")
         set(nested_setup [=[
 set_property(GLOBAL PROPERTY BTS_NATIVE_NAMESPACE_ffi engine)
 set_property(TARGET engine PROPERTY BTS_NATIVE_MODULE_OWNS engine/session ffi)
