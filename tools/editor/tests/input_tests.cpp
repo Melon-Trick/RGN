@@ -99,7 +99,7 @@ void selectionCommands() {
     app.terrainWorkspace = true;
     app.tool = EditTool::agent;
     selection::PointerInput click{{0, 0, 10}, {0, 0, -1}, Vec3{2, 3, 0}, true};
-    selection::apply(app, click);
+    sceneViewportInput(app, click);
     require(app.document.actors.size() == 1 && app.document.actors[0].start == Vec3{2, 3, 0}
                 && app.popup == EditTarget::agent && app.tool == EditTool::select,
             "agent placement command must select its new start pose");
@@ -107,7 +107,7 @@ void selectionCommands() {
     actor.navigationDomain = beyond_the_stars::navigation_domains::volume;
     app.tool = EditTool::waypoint;
     app.popup = EditTarget::none;
-    selection::apply(app, click);
+    sceneViewportInput(app, click);
     const float height =
         bodyClearanceRadius(actor.body, actor.profile.radius, actor.profile.height, false)
         + app.document.voxelSize;
@@ -116,20 +116,20 @@ void selectionCommands() {
             "flight placement must lift points and keep continuous waypoint admission");
     app.pointToPlace = 0;
     click.hit = Vec3{5, 6, 0};
-    selection::apply(app, click);
+    sceneViewportInput(app, click);
     require(actor.behavior.points.size() == 1 && actor.behavior.points[0] == Vec3{5, 6, height}
                 && app.pointToPlace == -1 && app.tool == EditTool::select,
             "replacing a waypoint must not append a new one");
     actor.behavior.points.resize(256);
     app.tool = EditTool::waypoint;
     const auto revision = app.document.revision;
-    selection::apply(app, click);
+    sceneViewportInput(app, click);
     require(actor.behavior.points.size() == 256 && app.document.revision == revision
                 && app.error == "Maximum 256 points",
             "waypoint refusal must preserve the scene");
     app.document.actors.resize(128);
     app.tool = EditTool::agent;
-    selection::apply(app, click);
+    sceneViewportInput(app, click);
     require(app.document.actors.size() == 128 && app.document.revision == revision
                 && app.error == "Maximum 128 agents",
             "agent refusal must preserve the scene");
@@ -140,10 +140,10 @@ void selectionOcclusion() {
     app.document.actors[0].start = {};
     app.document.view.selectedActor = -1;
     selection::PointerInput input{{0, 0, 10}, {0, 0, -1}, Vec3{0, 0, 9}, true};
-    selection::apply(app, input);
+    sceneViewportInput(app, input);
     require(app.document.view.selectedActor == -1, "opaque terrain must occlude actor selection");
     app.document.view.xray = true;
-    selection::apply(app, input);
+    sceneViewportInput(app, input);
     require(app.document.view.selectedActor == 0 && app.popup == EditTarget::none,
             "xray permits inspection without editing the navigation scene");
     app.terrainWorkspace = true;
@@ -151,11 +151,11 @@ void selectionOcclusion() {
     app.selection = EditTarget::none;
     input.leftClicked = false;
     input.rightReleased = true;
-    selection::apply(app, input);
+    sceneViewportInput(app, input);
     require(app.selection == EditTarget::none && app.popup == EditTarget::none,
             "orbit release must not select or open a popup in the terrain editor");
     app.rightOrbit = false;
-    selection::apply(app, input);
+    sceneViewportInput(app, input);
     require(app.selection == EditTarget::agent && app.popup == EditTarget::agent,
             "right-click selection must open the actor popup after orbit has ended");
 }

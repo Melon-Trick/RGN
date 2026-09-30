@@ -12,6 +12,9 @@
 
 namespace bts_editor {
 
+namespace selection {
+struct PointerInput;
+}
 struct Application {
     std::unique_ptr<rendering::IViewportRenderer> renderer;
     Document document{InitialScene::empty};
@@ -74,6 +77,7 @@ void drawActorList(Application& app);
 void drawActorInspector(Application& app);
 void drawActorDynamics(Application& app, ActorDefinition& actor);
 void drawAgentCapabilities(Application& app, ActorDefinition& actor);
+void sceneViewportInput(Application& app, const selection::PointerInput& input);
 void sceneViewportInput(Application& app, Vec3 origin, Vec3 direction, std::optional<Vec3> hit);
 void drawActorContext(Application& app);
 } // namespace bts_editor

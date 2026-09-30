@@ -54,10 +54,11 @@ la compilation du GUI (quatre contrôles).
 
 `editor-rendering` lie les recettes sans GUI/Runner/Jolt, vérifie les budgets,
 primitives, filtres et vues périmées par substitution de la sortie, puis domaines,
-interactions et gardes, avec gestes du viewport (six contrôles). Peinture/undo,
+interactions et gardes, avec gestes du viewport (sept contrôles). Peinture/undo,
 placement aimanté, lecture seule et zoom sont rejoués avec de vrais événements
 ImGui sans fenêtre. Les commandes de sélection vérifient aussi occlusion/xray,
-orbite/popup, points de vol et refus des limites d’édition. Le GUI compile ; les captures graphiques
+orbite/popup, points de vol et refus des limites d’édition. Un hôte substitué
+valide les commandes liées sans Application/Runner/GUI. Le GUI compile ; les captures graphiques
 réelles sont des preuves complémentaires, distinctes des contrats sans fenêtre.
 
 `editor-jobs` vérifie le mécanisme de tâche lié sans domaine, la substitution du
@@ -92,7 +93,7 @@ pas comme des pas simulés. Cette portée ne recompile pas Java et ne lance pas
 de fenêtre graphique ; compiler la cible `beyond-the-stars.editor` en complément
 après une modification des contrôles GUI.
 `editor-architecture` compile aussi le GUI et les bibliothèques de vue/timeline
-isolées, les valeurs de rapport et les remplacements de fichiers ; 21 contrôles
+isolées, les valeurs de rapport et les remplacements de fichiers ; 22 contrôles
 couvrent ces contrats, corps, admission, pinceaux, édition, caméra, rendu, tâches,
 construction, interactions et replays
 synchrones/différés et les frontières d’includes transitives. Aucun GUI n’est

@@ -26,6 +26,14 @@ class StudioBoundaryTests(unittest.TestCase):
                 })
                 self.assertTrue(any(e.startswith("selection:") for e in errors), errors)
 
+    def test_selection_cannot_reintroduce_application_or_runner(self):
+        for owner in ("application.h", "runner.h"):
+            errors = self.check({
+                "src/viewport/selection/controller.cpp": f'#include <bts_editor/{owner}>\n',
+                f"include/bts_editor/{owner}": "#pragma once\n",
+            })
+            self.assertTrue(any(e.startswith("selection:") for e in errors), errors)
+
     def test_empty_inventory_cannot_pass(self):
         self.assertTrue(self.check({}))
 

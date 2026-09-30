@@ -231,8 +231,13 @@ target_link_libraries(bts_editor_viewport_backend PUBLIC bts_editor_rendering bt
 bts_enable_clang_tidy(bts_editor_viewport_backend)
 
 add_library(bts_editor_selection STATIC src/viewport/selection/controller.cpp src/viewport/selection/picking.cpp src/viewport/selection/selection.cpp src/viewport/selection/placement.cpp)
-target_link_libraries(bts_editor_selection PUBLIC bts_editor_model bts_editor_camera)
+target_link_libraries(bts_editor_selection PUBLIC bts_editor_scene)
 bts_enable_clang_tidy(bts_editor_selection)
+
+add_executable(beyond-the-stars.editor-selection-tests tests/selection_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-selection-tests PRIVATE bts_editor_selection)
+bts_enable_clang_tidy(beyond-the-stars.editor-selection-tests)
+add_test(NAME beyond-the-stars.editor-selection COMMAND beyond-the-stars.editor-selection-tests)
 
 add_library(bts_editor_interaction STATIC src/application_state.cpp src/application_jobs.cpp src/viewport/input/selection.cpp src/file_dialog.cpp src/agent_capability_panel.cpp src/dynamics_panel.cpp src/runner_panel.cpp src/timeline_panel.cpp)
 target_sources(bts_editor_interaction PRIVATE src/formation_panel.cpp)

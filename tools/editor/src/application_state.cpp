@@ -5,6 +5,7 @@
 #include <bts_editor/actors/dynamics.h>
 #include <bts_editor/application.h>
 #include <bts_editor/scene/document.h>
+#include <bts_editor/viewport/selection.h>
 
 #include "bts_editor/actors/definition.h"
 namespace bts_editor {
@@ -17,10 +18,7 @@ void Application::changed() {
     replaying = false;
 }
 ActorDefinition* Application::selectedActor() {
-    const int index = document.view.selectedActor;
-    return index >= 0 && static_cast<std::size_t>(index) < document.actors.size()
-               ? &document.actors[static_cast<std::size_t>(index)]
-               : nullptr;
+    return selection::selectedActor(document);
 }
 Vec3 Application::actorPosition(std::size_t index) const {
     if (!terrainWorkspace && runner.current(document))

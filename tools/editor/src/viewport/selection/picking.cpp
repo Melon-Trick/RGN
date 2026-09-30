@@ -3,18 +3,18 @@
 #include <cstddef>
 
 #include <bts_editor/actors/body.h>
-#include <bts_editor/application.h>
 
 #include "bts_editor/actors/definition.h"
+#include "bts_editor/viewport/selection.h"
 #include "commands.h"
 namespace bts_editor::selection {
-int pickActor(const Application& app, Vec3 origin, Vec3 direction, float limit) {
+int pickActor(const SelectionContext& context, Vec3 origin, Vec3 direction, float limit) {
     int selectedActor = -1;
-    for (std::size_t i = 0; i < app.document.actors.size(); ++i) {
-        const auto& actor = app.document.actors[i];
+    for (std::size_t i = 0; i < context.document.actors.size(); ++i) {
+        const auto& actor = context.document.actors[i];
         if (!actor.enabled)
             continue;
-        const auto position = app.actorPosition(i);
+        const auto position = context.host.actorPosition(i);
         const auto hit = beyond_the_stars::rayBoxIntersection(
             actorBounds(position, actor.profile.radius, actor.profile.height),
             origin,

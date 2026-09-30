@@ -16,7 +16,12 @@ pinceau restent sous `scene/terrain`, pas dans ces contrôleurs. Les commandes d
 sélection et placement vivent sous `selection`, sans lecture globale ImGui.
 `PointerInput` porte une observation ; `input/selection.cpp` la capture. Picking,
 drag, sélection et placement ont leur unité ; leur ordre est fixé par le contrôleur.
-Ils restent des adaptateurs de l'état Application, sans prétention à un service métier.
+`SelectionContext` emprunte document et état d'édition pendant le geste.
+`ISelectionHost` expose pose affichée, pause, publication et erreur. Seul
+`input/selection.cpp` adapte Application à ce port ; les commandes n'importent
+ni Application, ni Runner, ni ImGui. `bts_editor_selection` se lie à Scene seule,
+avec contrat autonome de substitution et gardes transitifs négatifs.
+La recherche de l'acteur sélectionné est partagée avec les panneaux Application.
 
 La cible `bts_editor_viewport_controls` permet de rejouer de vrais événements
 ImGui sans fenêtre ni contexte graphique. La fenêtre choisit l'ordre : toolbar,

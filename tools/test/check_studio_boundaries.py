@@ -89,7 +89,7 @@ def violations(root=ROOT):
                 if rule == "jobs":
                     forbidden = {"include/bts_editor/application.h"}
                 if rule == "selection":
-                    forbidden = set()  # UI command adapter consumes Application intentionally.
+                    forbidden = {"include/bts_editor/runner.h", "include/bts_editor/application.h"}
                 if relative in forbidden:
                     errors.add(f"{rule}: {name} depends on orchestrator {relative}")
                 if rule == "geometry" and relative.startswith((

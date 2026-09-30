@@ -15,7 +15,7 @@ certifient pas toutes les familles du projet. Le passage élargi final couvre
 | Caméra | Projection/orbite sans fenêtre, 144 combinaisons | [Caméra](../test/benchmarks/reports/studio-camera-20260930/README.md) |
 | Ressources graphiques | `IViewportRenderer`, cibles/contextes/pipelines Sokol par RAII | [Backend](../test/benchmarks/reports/studio-viewport-backend-20260930/README.md) |
 | Gestes UI | Étapes viewport, peinture/undo, placement et gizmo | [Contrôles](../test/benchmarks/reports/studio-viewport-input-20260930/README.md) |
-| Sélection | `PointerInput`, picking/drag/placement sans lecture globale ImGui | [Commandes](../test/benchmarks/reports/studio-selection-20260930/README.md) |
+| Sélection | `PointerInput` / `ISelectionHost`, contexte emprunté, commandes sans Application/Runner/GUI | [Port et substitution](../test/benchmarks/reports/studio-selection-port-20260930/README.md) |
 | Admission | `ActorObservation`, modèles par registre natif, étapes individuelles/de groupe | [Admission](../test/benchmarks/reports/studio-admission-20260930/README.md) |
 | Reconstruction | Cycle de vie séparé de la composition, publication de continuation conservée | [21 contrats et replays](../test/benchmarks/reports/studio-reconstruction-20260930/README.md) |
 
@@ -23,8 +23,9 @@ Les captures natives Ground/Volume/terrain des tranches de rendu sont identiques
 pixel par pixel. Les derniers refactors de préparation reposent sur les contrats
 et replays ; ils ne revendiquent pas de nouvelles captures ni de gain de vitesse.
 
-Restent notamment : commandes encore couplées à l’état Application, autres
-responsabilités de session et inventaire transversal. L’annulation d’un job peut
+Les commandes ont ensuite été découplées d’Application : sept contrôles ciblés
+passent, dont une substitution liée sans Runner/GUI. Restent notamment les autres
+responsabilités de session et l’inventaire transversal. L’annulation d’un job peut
 empêcher sa publication, mais n’interrompt pas le calcul natif de construction.
 Les comptes locaux de tests ne valent pas certification globale C++/C/Java.
 

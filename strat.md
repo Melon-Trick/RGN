@@ -3,8 +3,8 @@
 **ARCH-001 reste ouvert.** Jobs, construction, rendu et admission Studio ont des
 frontières séparées et testées. Dernier contrôle : **21/21**, 144 rapports natifs
 équivalents hors durées ; [preuves](test/benchmarks/reports/studio-reconstruction-20260930/README.md).
-Suite : découpler les commandes d’Application, puis poursuivre les responsabilités
-de session et l’audit transversal. [Carte et portée des tranches](docs/architecture_refactor.md).
+Commandes depuis découplées d’Application via `ISelectionHost` : sept contrôles
+ciblés supplémentaires passent. Suite : responsabilités de session et audit transversal. [Carte et portée des tranches](docs/architecture_refactor.md).
 
 Ordre fixé le 30 septembre : [refonte transversale ARCH-001](docs/architecture_refactor.md)
 en premier, avec contrats et propriétaires de fonctionnalités, seul et par
