@@ -1,5 +1,13 @@
 # Travail restant — BeyondTheStars
 
+30 septembre, arrivée explicite : projection affinée uniquement pour accepter
+une position déjà dans la région cible, en conservant les préfixes des boucles
+et l’approche des liens. Régression négative, 32 contrats/Java, trois contrats
+mouvement/courbes, sept sessions/Recast, six consommateurs Studio, tidy et deux
+comparatifs historiques conformes. La continuation collective reste en cours ;
+aucun lot fermé. [Preuves](test/benchmarks/reports/arrival-projection-20260930/README.md).
+
+
 **Priorité utilisateur actualisée : PLAN-001, un lot à la fois.**
 1. Congestion/réservations : traiter le refus reproduit des 128 agents à 2,5167 s,
    puis vérifier les critères de clôture du lot.

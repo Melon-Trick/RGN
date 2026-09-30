@@ -8,6 +8,7 @@
 #include <beyond_the_stars/motion/following/navigation_path_follower.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/motion/following/steering_visibility.h>
+#include <beyond_the_stars/motion/following/trajectory_projection.h>
 #include <beyond_the_stars/motion/models/navigation_support_state.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
@@ -21,7 +22,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <limits>
 #include <utility>
 
 #include "beyond_the_stars/motion/constraints/kinematic_velocity_bounds.h"
@@ -161,23 +161,9 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
     const float searchEnd = std::min(
         length, cursor + settings.lookAheadDistance * 2.0F + currentVelocity.length() * deltaTime);
     const float searchStep = std::max(0.025F, settings.lookAheadDistance / 24.0F);
-    float closestDistance = cursor;
-    float closestSquared = std::numeric_limits<float>::infinity();
-    const auto searchStepCount =
-        static_cast<std::size_t>(std::ceil((searchEnd - searchStart) / searchStep));
-    for (std::size_t index = 0; index <= searchStepCount; ++index) {
-        const float selected =
-            std::min(searchEnd, searchStart + static_cast<float>(index) * searchStep);
-        const auto sample = trajectory.sample(selected);
-        if (!sample)
-            continue;
-        const float squared = distanceSquared(position, sample->position);
-        if (squared < closestSquared) {
-            closestSquared = squared;
-            closestDistance = selected;
-        }
-    }
-    cursor = std::max(cursor, closestDistance);
+    cursor = std::max(cursor,
+                      motion_detail::projectTrajectory(
+                          trajectory, position, searchStart, searchEnd, searchStep, cursor, false));
     const auto endpoint = trajectory.sample(length);
     if (!endpoint)
         return result;
@@ -186,7 +172,16 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
     // ordered arc before accepting arrival; a nearby endpoint cannot skip its prefix.
     const float finalRadius = finalDestination ? settings.arrivalTolerance : 0.F;
     const float arrivalRadius = finalRadius > 0 ? finalRadius : settings.waypointTolerance;
-    if (length - cursor <= arrivalRadius && endpointDistance <= arrivalRadius) {
+    // Refine only the arrival decision: the coarse steering cursor keeps its
+    // established look-ahead behavior, while a host already in the final region
+    // is no longer held outside by the phase of the projection samples.
+    const float arrivalCursor =
+        finalRadius > 0 && endpointDistance <= arrivalRadius && length - cursor > arrivalRadius
+            ? std::max(cursor,
+                       motion_detail::projectTrajectory(
+                           trajectory, position, searchStart, searchEnd, searchStep, cursor, true))
+            : cursor;
+    if (length - arrivalCursor <= arrivalRadius && endpointDistance <= arrivalRadius) {
         cursor = length;
         result.target = endpoint->position;
         result.facingDirection = endpoint->facing;

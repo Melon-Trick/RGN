@@ -55,6 +55,40 @@ bool finalArrivalRegion() {
     return first.valid && !first.reachedPathEnd && first.remainingDistance > 20;
 }
 
+bool subSampleArrival() {
+    using namespace beyond_the_stars;
+    const auto world = Volume::empty({{-40, -40, -40}, {40, 40, 40}}, {1.F, 0});
+    if (!world)
+        return false;
+    for (const Vec3 axis : {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}})
+        for (const float sign : {-1.F, 1.F}) {
+            const Vec3 direction = axis * sign;
+            Path path;
+            path.points = {{{0, 0, 0}}, {direction * 20.03F}};
+            auto curve = NavigationTrajectory::build(path, *world.volume);
+            MovementControllerSettings settings;
+            settings.arrivalRadius(10.F);
+            settings.lookAheadDistance = 2.F;
+            MovementController controller({}, settings);
+            if (!curve || !controller.setTrajectory(std::move(*curve.trajectory)))
+                return false;
+            MovementState state;
+            // Observe ordered progress, then stop between the old projection samples,
+            // just inside the host's acceptance region. Repeated rest must not be needed.
+            for (int step = 0; step <= 90; ++step) {
+                state.position = direction * (static_cast<float>(step) * .1F);
+                const auto command = controller.update(state, 1.F / 60);
+                if (!command.valid || command.reachedPathEnd)
+                    return false;
+            }
+            state.position = direction * 10.031F;
+            const auto command = controller.update(state, 1.F / 60);
+            if (!command.valid || !command.reachedPathEnd)
+                return false;
+        }
+    return true;
+}
+
 bool tinyResidualStop() {
     using namespace beyond_the_stars;
     const auto world = Volume::empty({{-2, -2, -2}, {2, 2, 2}}, {.5F, 0});
@@ -312,6 +346,8 @@ bool translatedMotion() {
 } // namespace
 
 int main() {
+    if (!require(subSampleArrival(), "arrival must not depend on the projection sampling phase"))
+        return EXIT_FAILURE;
     if (!require(finalArrivalRegion(),
                  "final arrival region must preserve intermediate endpoints and loops"))
         return EXIT_FAILURE;
