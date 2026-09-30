@@ -44,7 +44,7 @@ public final class NativeChunkLoader {
             settings.set(ADDRESS, NativeAbi.ChunkLoaderSettings.LOAD, LOAD);
             settings.set(ADDRESS, NativeAbi.ChunkLoaderSettings.RETAIN, NativeCallbackOwner.RETAIN);
             settings.set(ADDRESS, NativeAbi.ChunkLoaderSettings.RELEASE, NativeCallbackOwner.RELEASE);
-            runtime.streamingRegisterChunk(stream, settings);
+            runtime.streaming().streamingRegisterChunk(stream, settings);
         }
     }
 

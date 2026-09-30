@@ -26,7 +26,7 @@ public final class NavigationEngineRequest extends NativeResource {
      * @return nonzero request identity
      */
     public long id() {
-        return nativeFunctions().engineRequestId(handle());
+        return nativeFunctions().engineQueries().engineRequestId(handle());
     }
 
     /**
@@ -35,7 +35,8 @@ public final class NavigationEngineRequest extends NativeResource {
      * @return current native state
      */
     public NavigationEngineRequestState state() {
-        return NavigationEngineRequestState.fromNative(nativeFunctions().engineRequestState(handle()));
+        return NavigationEngineRequestState.fromNative(
+                nativeFunctions().engineQueries().engineRequestState(handle()));
     }
 
     /**
@@ -44,7 +45,7 @@ public final class NavigationEngineRequest extends NativeResource {
      * @return whether cancellation was accepted
      */
     public boolean cancel() {
-        int status = nativeFunctions().engineRequestCancel(handle());
+        int status = nativeFunctions().engineQueries().engineRequestCancel(handle());
         if (status == NativeStatus.NOT_READY.nativeValue()) {
             return false;
         }
@@ -69,7 +70,7 @@ public final class NavigationEngineRequest extends NativeResource {
         } catch (ArithmeticException exception) {
             throw new IllegalArgumentException("timeout does not fit the native ABI", exception);
         }
-        int status = nativeFunctions().engineRequestWait(handle(), milliseconds);
+        int status = nativeFunctions().engineQueries().engineRequestWait(handle(), milliseconds);
         if (status == NativeStatus.NOT_READY.nativeValue()) {
             return false;
         }
@@ -85,7 +86,7 @@ public final class NavigationEngineRequest extends NativeResource {
     public NavigationEngineStart result() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment result = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_START_INFO);
-            nativeFunctions().engineRequestResult(handle(), result);
+            nativeFunctions().engineQueries().engineRequestResult(handle(), result);
             return new NavigationEngineStart(
                     result.get(JAVA_LONG, NativeAbi.EngineStartInfo.REQUEST_ID),
                     NativeStatus.fromNative(result.get(JAVA_INT, NativeAbi.EngineStartInfo.PATH_STATUS)));
@@ -94,6 +95,6 @@ public final class NavigationEngineRequest extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().engineRequestDestroy(current);
+        nativeFunctions().engineQueries().engineRequestDestroy(current);
     }
 }

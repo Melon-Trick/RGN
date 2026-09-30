@@ -32,7 +32,7 @@ public final class IncrementalRoutes extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().incrementalDestroy(current);
+        nativeFunctions().incremental().incrementalDestroy(current);
     }
     /**
      * Captures the current graph generation for the requested destination.
@@ -44,7 +44,7 @@ public final class IncrementalRoutes extends NativeResource {
     public IncrementalInfo refresh(long goal) {
         try (var arena = Arena.ofConfined()) {
             var info = NativeStructures.structure(arena, NativeAbi.IncrementalInfo.SIZE);
-            nativeFunctions().incrementalRefresh(handle(), goal, info);
+            nativeFunctions().incremental().incrementalRefresh(handle(), goal, info);
             return NativeIncremental.info(info);
         }
     }
@@ -59,7 +59,7 @@ public final class IncrementalRoutes extends NativeResource {
         try (var arena = Arena.ofConfined()) {
             var info = NativeStructures.structure(arena, NativeAbi.IncrementalInfo.SIZE);
             var out = arena.allocate(ADDRESS);
-            nativeFunctions().incrementalFind(handle(), start, out, info);
+            nativeFunctions().incremental().incrementalFind(handle(), start, out, info);
             var route = out.get(ADDRESS, 0);
             var result = route.address() == 0
                     ? Optional.<CoarseRoute>empty()
@@ -75,7 +75,7 @@ public final class IncrementalRoutes extends NativeResource {
     public IncrementalInfo info() {
         try (var arena = Arena.ofConfined()) {
             var info = NativeStructures.structure(arena, NativeAbi.IncrementalInfo.SIZE);
-            nativeFunctions().incrementalInfo(handle(), info);
+            nativeFunctions().incremental().incrementalInfo(handle(), info);
             return NativeIncremental.info(info);
         }
     }
@@ -87,7 +87,7 @@ public final class IncrementalRoutes extends NativeResource {
     public FlowField flowField() {
         try (var arena = Arena.ofConfined()) {
             var out = arena.allocate(ADDRESS);
-            nativeFunctions().incrementalFlow(handle(), out);
+            nativeFunctions().incremental().incrementalFlow(handle(), out);
             var field = out.get(ADDRESS, 0);
             return NativeIncremental.flow(nativeFunctions(), field, arena);
         }

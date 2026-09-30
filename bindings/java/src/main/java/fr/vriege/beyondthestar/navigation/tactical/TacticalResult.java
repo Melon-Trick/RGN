@@ -62,7 +62,7 @@ public final class TacticalResult extends NativeResource {
     public Info info() {
         try (var arena = Arena.ofConfined()) {
             var out = NativeStructures.structure(arena, NativeAbi.TacticalInfo.SIZE);
-            nativeFunctions().tacticalInfo(handle(), out);
+            nativeFunctions().tactical().tacticalInfo(handle(), out);
             return new Info(
                     TacticalBuildStatus.values()[out.get(JAVA_INT, NativeAbi.TacticalInfo.STATUS)],
                     out.get(JAVA_LONG, NativeAbi.TacticalInfo.VOLUME),
@@ -73,7 +73,7 @@ public final class TacticalResult extends NativeResource {
     /** Reads construction diagnostics.
      * @return native message */
     public String message() {
-        return NativeHandles.name(handle(), nativeFunctions()::tacticalMessage);
+        return NativeHandles.name(handle(), nativeFunctions().tactical()::tacticalMessage);
     }
     /** Reads one retained region.
      * @param index ordered region index
@@ -82,7 +82,7 @@ public final class TacticalResult extends NativeResource {
         if (index < 0) throw new IndexOutOfBoundsException("negative region index");
         try (var arena = Arena.ofConfined()) {
             var out = NativeStructures.structure(arena, NativeAbi.TacticalRegion.SIZE);
-            nativeFunctions().tacticalRegion(handle(), index, out);
+            nativeFunctions().tactical().tacticalRegion(handle(), index, out);
             var bounds = NativeGeometry.readBounds(out, NativeAbi.TacticalRegion.BOUNDS);
             return new Region(
                     Integer.toUnsignedLong(out.get(JAVA_INT, NativeAbi.TacticalRegion.ID)),
@@ -105,7 +105,7 @@ public final class TacticalResult extends NativeResource {
     private List<Long> indices(Arena arena, long index, boolean visible, long count) {
         int size = Math.toIntExact(count);
         var data = arena.allocate(count * JAVA_INT.byteSize(), JAVA_INT.byteAlignment());
-        nativeFunctions().tacticalRegionIndices(handle(), index, visible ? 1 : 0, 0, count, data);
+        nativeFunctions().tactical().tacticalRegionIndices(handle(), index, visible ? 1 : 0, 0, count, data);
         var out = new ArrayList<Long>(size);
         for (int i = 0; i < size; ++i)
             out.add(Integer.toUnsignedLong(data.get(JAVA_INT, (long) i * JAVA_INT.byteSize())));
@@ -119,7 +119,9 @@ public final class TacticalResult extends NativeResource {
             long capacity = Math.min(info().regionCount(), query.maximumResults());
             var out = arena.allocate(Math.multiplyExact(capacity, NativeAbi.TacticalCandidate.SIZE), 8);
             var actual = arena.allocate(JAVA_LONG);
-            nativeFunctions().tacticalFindBest(handle(), NativeTactical.query(arena, query), out, capacity, actual);
+            nativeFunctions()
+                    .tactical()
+                    .tacticalFindBest(handle(), NativeTactical.query(arena, query), out, capacity, actual);
             int size = Math.toIntExact(actual.get(JAVA_LONG, 0));
             var result = new ArrayList<Candidate>(size);
             for (int i = 0; i < size; ++i) {
@@ -142,6 +144,6 @@ public final class TacticalResult extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().tacticalDestroy(value);
+        nativeFunctions().tactical().tacticalDestroy(value);
     }
 }

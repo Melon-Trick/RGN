@@ -23,7 +23,7 @@ public final class NativeCompute {
         Objects.requireNonNull(algorithm);
         try (var arena = Arena.ofConfined()) {
             var result = NativeStructures.structure(arena, NativeAbi.ComputeCapabilities.SIZE);
-            runtime.computeCapabilities(backend.ordinal(), algorithm.ordinal(), result);
+            runtime.compute().computeCapabilities(backend.ordinal(), algorithm.ordinal(), result);
             int flags = result.get(JAVA_INT, NativeAbi.ComputeCapabilities.FLAGS);
             return new ComputeCapabilities(
                     backend,

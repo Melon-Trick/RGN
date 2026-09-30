@@ -28,7 +28,7 @@ public final class PreparedAvoidanceIntents extends NativeResource {
      * Native refusal is retained in diagnostic(); this publishes no movement. */
     public void execute() {
         withBorrowedHandle(value -> NativeTrajectoryConstraint.checked(() -> {
-            nativeFunctions().preparedAvoidanceIntentsExecute(value);
+            nativeFunctions().avoidance().preparedAvoidanceIntentsExecute(value);
             return null;
         }));
     }
@@ -96,6 +96,6 @@ public final class PreparedAvoidanceIntents extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().preparedAvoidanceIntentsDestroy(current);
+        nativeFunctions().avoidance().preparedAvoidanceIntentsDestroy(current);
     }
 }

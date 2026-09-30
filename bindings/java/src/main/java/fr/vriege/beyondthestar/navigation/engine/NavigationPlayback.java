@@ -42,7 +42,7 @@ public final class NavigationPlayback extends NativeResource {
                 var input = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
                 var output = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_FRAME);
                 NativeControllerCodec.writeMovementState(input, state);
-                nativeFunctions().playbackUpdate(current, input, deltaTime, output);
+                nativeFunctions().playback().playbackUpdate(current, input, deltaTime, output);
                 return NativeEngineFrames.read(output);
             }
         });
@@ -53,7 +53,7 @@ public final class NavigationPlayback extends NativeResource {
     public NavigationEngineFrame status() {
         try (var arena = Arena.ofConfined()) {
             var output = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_FRAME);
-            nativeFunctions().playbackStatus(handle(), output);
+            nativeFunctions().playback().playbackStatus(handle(), output);
             return NativeEngineFrames.read(output);
         }
     }
@@ -62,7 +62,8 @@ public final class NavigationPlayback extends NativeResource {
      */
     public MotionPlan motionPlan() {
         try (var arena = Arena.ofConfined()) {
-            return new MotionPlan(nativeFunctions(), nativeFunctions().playbackMotionPlan(handle(), arena));
+            return new MotionPlan(
+                    nativeFunctions(), nativeFunctions().playback().playbackMotionPlan(handle(), arena));
         }
     }
     /** Reads the external action request without advancing time.
@@ -72,7 +73,7 @@ public final class NavigationPlayback extends NativeResource {
         try (var arena = Arena.ofConfined()) {
             return NativeActionCodec.readCapture(
                     nativeFunctions(),
-                    nativeFunctions().playbackCaptureAction(handle(), arena),
+                    nativeFunctions().playback().playbackCaptureAction(handle(), arena),
                     arena,
                     (execution, request, segment, elapsed, timeout, traversal, support, braking) -> new PlaybackAction(
                             this, execution, request, segment, elapsed, timeout, traversal, support, braking));
@@ -86,6 +87,7 @@ public final class NavigationPlayback extends NativeResource {
         if (Objects.requireNonNull(action, "action").playback() != this)
             throw new IllegalArgumentException("action belongs to another playback");
         nativeFunctions()
+                .playback()
                 .playbackCompleteAction(
                         handle(),
                         action.executionId(),
@@ -119,6 +121,6 @@ public final class NavigationPlayback extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().playbackDestroy(current);
+        nativeFunctions().playback().playbackDestroy(current);
     }
 }

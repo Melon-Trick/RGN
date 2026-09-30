@@ -26,7 +26,7 @@ public final class NavigationModifiers extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().modifiersDestroy(value);
+        nativeFunctions().modifiers().modifiersDestroy(value);
     }
     /** Adds a region, assigning a fresh identity.
      * @param value region
@@ -34,7 +34,7 @@ public final class NavigationModifiers extends NativeResource {
     public long add(ModifierVolume value) {
         try (var arena = Arena.ofConfined()) {
             var out = arena.allocate(JAVA_LONG);
-            nativeFunctions().modifiersAdd(handle(), NativeModifiers.write(arena, value), out);
+            nativeFunctions().modifiers().modifiersAdd(handle(), NativeModifiers.write(arena, value), out);
             return out.get(JAVA_LONG, 0);
         }
     }
@@ -42,24 +42,24 @@ public final class NavigationModifiers extends NativeResource {
      * @param value replacement */
     public void update(ModifierVolume value) {
         try (var arena = Arena.ofConfined()) {
-            nativeFunctions().modifiersUpdate(handle(), NativeModifiers.write(arena, value));
+            nativeFunctions().modifiers().modifiersUpdate(handle(), NativeModifiers.write(arena, value));
         }
     }
     /** Removes an existing identity; absent identities report NOT_READY.
      * @param id identity */
     public void remove(long id) {
-        nativeFunctions().modifiersRemove(handle(), id);
+        nativeFunctions().modifiers().modifiersRemove(handle(), id);
     }
     /** Removes all regions. */
     public void clear() {
-        nativeFunctions().modifiersClear(handle());
+        nativeFunctions().modifiers().modifiersClear(handle());
     }
     /** Current invalidation revision.
      * @return revision */
     public long revision() {
         try (var arena = Arena.ofConfined()) {
             var out = arena.allocate(JAVA_LONG);
-            nativeFunctions().modifiersRevision(handle(), out);
+            nativeFunctions().modifiers().modifiersRevision(handle(), out);
             return out.get(JAVA_LONG, 0);
         }
     }
@@ -71,7 +71,7 @@ public final class NavigationModifiers extends NativeResource {
         return path.borrow(nativeFunctions(), route -> {
             try (var arena = Arena.ofConfined()) {
                 var out = arena.allocate(JAVA_INT);
-                nativeFunctions().modifiersPathAffected(handle(), route, sinceRevision, out);
+                nativeFunctions().modifiers().modifiersPathAffected(handle(), route, sinceRevision, out);
                 return out.get(JAVA_INT, 0) != 0;
             }
         });
@@ -80,9 +80,9 @@ public final class NavigationModifiers extends NativeResource {
      * @return snapshot */
     public ModifierSnapshot snapshot() {
         return NativeHandles.create(
-                arena -> nativeFunctions().modifiersSnapshot(handle(), arena),
+                arena -> nativeFunctions().modifiers().modifiersSnapshot(handle(), arena),
                 value -> new ModifierSnapshot(nativeFunctions(), value),
-                nativeFunctions()::modifierSnapshotDestroy);
+                nativeFunctions().modifiers()::modifierSnapshotDestroy);
     }
     /** Captures all current regions.
      * @return regions */

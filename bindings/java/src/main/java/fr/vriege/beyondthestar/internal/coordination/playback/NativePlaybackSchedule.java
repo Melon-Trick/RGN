@@ -52,18 +52,20 @@ public final class NativePlaybackSchedule {
                     config, (arena, settings, points, capacity, count, terminal, steps, status) -> {
                         var observed = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
                         NativeControllerCodec.writeMovementState(observed, initial);
-                        functions.playbackSchedule(
-                                playback,
-                                observed,
-                                settings,
-                                predictor == null ? MemorySegment.NULL : NativeActionPrediction.STUB,
-                                owner.token(),
-                                points,
-                                capacity,
-                                count,
-                                terminal,
-                                steps,
-                                status);
+                        functions
+                                .playback()
+                                .playbackSchedule(
+                                        playback,
+                                        observed,
+                                        settings,
+                                        predictor == null ? MemorySegment.NULL : NativeActionPrediction.STUB,
+                                        owner.token(),
+                                        points,
+                                        capacity,
+                                        count,
+                                        terminal,
+                                        steps,
+                                        status);
                     }));
         }
     }
@@ -85,26 +87,30 @@ public final class NativePlaybackSchedule {
                     config,
                     () -> {
                         if (replan)
-                            functions.engineReplanPlayback(
-                                    engine,
-                                    table,
-                                    observations,
-                                    predictors.size(),
-                                    callbacks,
-                                    contexts,
-                                    goals,
-                                    buffers.settings(),
-                                    output);
+                            functions
+                                    .enginePlayback()
+                                    .engineReplanPlayback(
+                                            engine,
+                                            table,
+                                            observations,
+                                            predictors.size(),
+                                            callbacks,
+                                            contexts,
+                                            goals,
+                                            buffers.settings(),
+                                            output);
                         else
-                            functions.engineRecoverPlayback(
-                                    engine,
-                                    table,
-                                    observations,
-                                    predictors.size(),
-                                    callbacks,
-                                    contexts,
-                                    buffers.settings(),
-                                    output);
+                            functions
+                                    .enginePlayback()
+                                    .engineRecoverPlayback(
+                                            engine,
+                                            table,
+                                            observations,
+                                            predictors.size(),
+                                            callbacks,
+                                            contexts,
+                                            buffers.settings(),
+                                            output);
                         return NativeReservationRecovery.read(buffers, predictors.size());
                     },
                     buffers);

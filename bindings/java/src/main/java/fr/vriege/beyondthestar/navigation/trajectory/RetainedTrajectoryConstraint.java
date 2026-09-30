@@ -29,7 +29,7 @@ public final class RetainedTrajectoryConstraint extends NativeResource implement
         return withBorrowedHandle(owner -> NativeTrajectoryConstraint.checked(() -> {
             try (var arena = Arena.ofConfined()) {
                 var out = arena.allocate(NativeAbi.Size.TRAJECTORY_CONSTRAINT_STAMP, 8);
-                nativeFunctions().constraintStamp(owner, out);
+                nativeFunctions().constraints().constraintStamp(owner, out);
                 return new TrajectoryConstraintStamp(
                         out.get(JAVA_LONG, NativeAbi.CollisionStamp.DOMAIN),
                         out.get(JAVA_LONG, NativeAbi.CollisionStamp.SOURCE),
@@ -43,7 +43,7 @@ public final class RetainedTrajectoryConstraint extends NativeResource implement
         return withBorrowedHandle(owner -> NativeTrajectoryConstraint.checked(() -> {
             try (var arena = Arena.ofConfined()) {
                 var out = arena.allocate(JAVA_INT);
-                nativeFunctions().constraintContains(owner, NativeTopology.point(arena, point), out);
+                nativeFunctions().constraints().constraintContains(owner, NativeTopology.point(arena, point), out);
                 return out.get(JAVA_INT, 0) != 0;
             }
         }));
@@ -55,6 +55,7 @@ public final class RetainedTrajectoryConstraint extends NativeResource implement
             try (var arena = Arena.ofConfined()) {
                 var out = arena.allocate(JAVA_INT);
                 nativeFunctions()
+                        .constraints()
                         .constraintPermitsSegment(
                                 owner,
                                 NativeTopology.point(arena, start),
@@ -75,6 +76,7 @@ public final class RetainedTrajectoryConstraint extends NativeResource implement
             try (var arena = Arena.ofConfined()) {
                 var out = arena.allocate(JAVA_FLOAT);
                 nativeFunctions()
+                        .constraints()
                         .constraintPreferredRoom(owner, NativeTopology.point(arena, point), radius, horizon, out);
                 return out.get(JAVA_FLOAT, 0);
             }
@@ -83,6 +85,6 @@ public final class RetainedTrajectoryConstraint extends NativeResource implement
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().constraintDestroy(value);
+        nativeFunctions().constraints().constraintDestroy(value);
     }
 }

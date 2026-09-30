@@ -42,42 +42,46 @@ public final class NativeFormationExecution {
                     recovery,
                     () -> {
                         if (predictors.stream().allMatch(Objects::isNull))
-                            functions.engineNavigateFormation(
-                                    observations.models(),
-                                    engine,
-                                    table,
-                                    observations.storage(),
-                                    count,
-                                    NativeGeometry.writeTransform(arena, frame),
-                                    NativeFormation.writeSettings(arena, formation),
-                                    NativeFormation.writeSlots(arena, slots),
-                                    slots.size(),
-                                    buffers.settings(),
-                                    info,
-                                    assignments,
-                                    count,
-                                    buffers.schedules(),
-                                    count,
-                                    buffers.points(),
-                                    recovery.maximumPoints(),
-                                    buffers.info());
+                            functions
+                                    .engineCoordination()
+                                    .engineNavigateFormation(
+                                            observations.models(),
+                                            engine,
+                                            table,
+                                            observations.storage(),
+                                            count,
+                                            NativeGeometry.writeTransform(arena, frame),
+                                            NativeFormation.writeSettings(arena, formation),
+                                            NativeFormation.writeSlots(arena, slots),
+                                            slots.size(),
+                                            buffers.settings(),
+                                            info,
+                                            assignments,
+                                            count,
+                                            buffers.schedules(),
+                                            count,
+                                            buffers.points(),
+                                            recovery.maximumPoints(),
+                                            buffers.info());
                         else
-                            functions.engineFormationPlayback(
-                                    engine,
-                                    table,
-                                    observations.storage(),
-                                    count,
-                                    callbacks,
-                                    contexts,
-                                    NativeGeometry.writeTransform(arena, frame),
-                                    NativeFormation.writeSettings(arena, formation),
-                                    NativeFormation.writeSlots(arena, slots),
-                                    slots.size(),
-                                    buffers.settings(),
-                                    info,
-                                    assignments,
-                                    count,
-                                    NativeReservationRecovery.descriptor(arena, buffers, count));
+                            functions
+                                    .enginePlayback()
+                                    .engineFormationPlayback(
+                                            engine,
+                                            table,
+                                            observations.storage(),
+                                            count,
+                                            callbacks,
+                                            contexts,
+                                            NativeGeometry.writeTransform(arena, frame),
+                                            NativeFormation.writeSettings(arena, formation),
+                                            NativeFormation.writeSlots(arena, slots),
+                                            slots.size(),
+                                            buffers.settings(),
+                                            info,
+                                            assignments,
+                                            count,
+                                            NativeReservationRecovery.descriptor(arena, buffers, count));
                         var placement = NativeFormation.readInfo(info);
                         if (placement.assignmentCount() < 0 || placement.assignmentCount() > count)
                             throw new IllegalStateException("invalid native formation assignment count");

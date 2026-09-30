@@ -38,15 +38,15 @@ public final class QueryPipeline extends NativeResource {
                 NativeGeometry.writeVec3(from, 0, start);
                 NativeGeometry.writeVec3(to, 0, goal);
                 return NativeHandles.adopt(
-                        nativeFunctions().pipelineFindPath(owner, world, from, to, arena),
+                        nativeFunctions().planner().pipelineFindPath(owner, world, from, to, arena),
                         value -> new NavigationPath(nativeFunctions(), value),
-                        nativeFunctions()::pathDestroy);
+                        nativeFunctions().path()::pathDestroy);
             }
         });
     }
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().pipelineDestroy(value);
+        nativeFunctions().planner().pipelineDestroy(value);
     }
 }

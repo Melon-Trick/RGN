@@ -10,8 +10,10 @@ contrôlées et les packages techniques isolés. Prochaine tranche : séparer le
 bootstrap et les appels FFM par responsabilité. Le mécanisme d'invocation est
 extrait et validé séparément ; [preuves](test/benchmarks/reports/java-invocation-20260930/README.md).
 Le bootstrap/statut partagé est également extrait ; 551 entrées restent couvertes,
-six contrôles et Java/publication passent en 33,95 s. La séparation des familles
-d'appels reste la prochaine action.
+six contrôles et Java/publication passent en 33,95 s. Les appels sont désormais
+séparés en 46 familles ; 541 méthodes et 548 signatures préservées, six contrôles
+et Java/publication passent en 31,97 s. [Preuves](test/benchmarks/reports/java-call-families-20260930/README.md).
+Prochaine action : isoler les primitives techniques du kernel natif.
 Le refus des 128 agents ci-dessous reste conservé, sans prendre la priorité.
 
 30 septembre, PLAN-001 : domaine admissible étroit corrigé sans élargir le

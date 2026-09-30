@@ -51,7 +51,7 @@ public final class RaycastResult extends NativeResource {
     public Info info() {
         try (var arena = Arena.ofConfined()) {
             var data = NativeStructures.structure(arena, NativeAbi.RaycastInfo.SIZE);
-            nativeFunctions().raycastInfo(handle(), data);
+            nativeFunctions().spatial().raycastInfo(handle(), data);
             return new Info(
                     data.get(JAVA_INT, NativeAbi.RaycastInfo.BLOCKED) != 0,
                     data.get(JAVA_FLOAT, NativeAbi.RaycastInfo.FRACTION),
@@ -79,11 +79,11 @@ public final class RaycastResult extends NativeResource {
         var info = info();
         long count = hitOnly ? info.hitTraversalCount() : info.traversalCount();
         return NativeRaycasts.voxels(
-                count, out -> nativeFunctions().raycastTraversal(handle(), hitOnly ? 1 : 0, 0, count, out));
+                count, out -> nativeFunctions().spatial().raycastTraversal(handle(), hitOnly ? 1 : 0, 0, count, out));
     }
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().raycastDestroy(value);
+        nativeFunctions().spatial().raycastDestroy(value);
     }
 }

@@ -34,7 +34,7 @@ public final class NativeAvoidanceIntents {
             List<AvoidanceMotionIntent> sources,
             AvoidanceIntentConfig config) {
         return withInputs(functions, system, sources, config, List.of(), (handles, members, policy, out, arena) -> {
-            functions.avoidanceStepIntents(handles.getFirst(), members, sources.size(), policy, out);
+            functions.avoidance().avoidanceStepIntents(handles.getFirst(), members, sources.size(), policy, out);
             return readResult(out);
         });
     }

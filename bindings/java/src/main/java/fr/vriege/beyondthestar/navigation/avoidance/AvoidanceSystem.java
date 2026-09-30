@@ -154,13 +154,13 @@ public abstract sealed class AvoidanceSystem extends NativeResource permits Orca
     /** Removes a native participant.
      * @param agent participant to remove */
     public final void removeAgent(long agent) {
-        nativeFunctions().avoidanceRemoveAgent(handle(), agent);
+        nativeFunctions().avoidance().avoidanceRemoveAgent(handle(), agent);
     }
 
     /** Counts native participants.
      * @return number of active agents and obstacles */
     public final long agentCount() {
-        nativeFunctions().avoidanceGetAgentCount(handle(), count);
+        nativeFunctions().avoidance().avoidanceGetAgentCount(handle(), count);
         return count.get(JAVA_LONG, 0);
     }
 
@@ -170,7 +170,7 @@ public abstract sealed class AvoidanceSystem extends NativeResource permits Orca
      */
     public final void setPosition(long agent, Vec3 position) {
         requireOpenVector(position);
-        nativeFunctions().avoidanceSetPosition(handle(), agent, vector);
+        nativeFunctions().avoidance().avoidanceSetPosition(handle(), agent, vector);
     }
 
     /** Updates the velocity requested before avoidance.
@@ -179,7 +179,7 @@ public abstract sealed class AvoidanceSystem extends NativeResource permits Orca
      */
     public final void setPreferredVelocity(long agent, Vec3 velocity) {
         requireOpenVector(velocity);
-        nativeFunctions().avoidanceSetPreferredVelocity(handle(), agent, vector);
+        nativeFunctions().avoidance().avoidanceSetPreferredVelocity(handle(), agent, vector);
     }
 
     /** Changes the native collision geometry.
@@ -189,7 +189,9 @@ public abstract sealed class AvoidanceSystem extends NativeResource permits Orca
     public final void setShape(long agent, NavigationShape shape) {
         Objects.requireNonNull(shape);
         try (Arena arena = Arena.ofConfined()) {
-            nativeFunctions().avoidanceSetShape(handle(), agent, NativeGeometry.writeNavigationShape(arena, shape));
+            nativeFunctions()
+                    .avoidance()
+                    .avoidanceSetShape(handle(), agent, NativeGeometry.writeNavigationShape(arena, shape));
         }
     }
 
@@ -198,7 +200,7 @@ public abstract sealed class AvoidanceSystem extends NativeResource permits Orca
      * @return native state snapshot
      */
     public final AvoidanceAgentState state(long agent) {
-        nativeFunctions().avoidanceGetAgentState(handle(), agent, state);
+        nativeFunctions().avoidance().avoidanceGetAgentState(handle(), agent, state);
         return NativeAvoidanceMemory.readState(state);
     }
 
@@ -210,7 +212,7 @@ public abstract sealed class AvoidanceSystem extends NativeResource permits Orca
     public final void setIntent(long agent, SteeringConfig config, Vec3 forward) {
         requireOpenVector(forward);
         NativeSteeringCodec.writeSteering(intent, Objects.requireNonNull(config));
-        nativeFunctions().avoidanceSetIntent(handle(), agent, intent, vector);
+        nativeFunctions().avoidance().avoidanceSetIntent(handle(), agent, intent, vector);
     }
 
     /** Configures and installs a native movement intent.
@@ -233,7 +235,7 @@ public abstract sealed class AvoidanceSystem extends NativeResource permits Orca
                 nativeFunctions(),
                 List.of(this, Objects.requireNonNull(volume)),
                 handles -> NativeTrajectoryConstraint.checked(() -> {
-                    nativeFunctions().avoidanceStep(handles.get(0), handles.get(1), padding);
+                    nativeFunctions().avoidance().avoidanceStep(handles.get(0), handles.get(1), padding);
                     return null;
                 }));
     }
@@ -246,7 +248,7 @@ public abstract sealed class AvoidanceSystem extends NativeResource permits Orca
 
     @Override
     protected final void destroy(MemorySegment current) {
-        nativeFunctions().avoidanceDestroy(current);
+        nativeFunctions().avoidance().avoidanceDestroy(current);
     }
 
     @Override

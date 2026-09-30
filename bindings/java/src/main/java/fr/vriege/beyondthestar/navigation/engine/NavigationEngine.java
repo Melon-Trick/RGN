@@ -120,10 +120,11 @@ public final class NavigationEngine extends NativeResource {
      */
     public NavigationEngine congestion(Congestion congestion) {
         return withBorrowedHandle(engine -> {
-            if (congestion == null) nativeFunctions().engineSetCongestion(engine, MemorySegment.NULL);
+            if (congestion == null)
+                nativeFunctions().engineCoordination().engineSetCongestion(engine, MemorySegment.NULL);
             else
                 congestion.borrow(nativeFunctions(), source -> {
-                    nativeFunctions().engineSetCongestion(engine, source);
+                    nativeFunctions().engineCoordination().engineSetCongestion(engine, source);
                     return null;
                 });
             return this;
@@ -145,6 +146,7 @@ public final class NavigationEngine extends NativeResource {
         Objects.requireNonNull(stamp);
         return withBorrowedHandle(engine -> source.borrow(nativeFunctions(), congestion -> {
             nativeFunctions()
+                    .engineCoordination()
                     .engineCollectCongestion(
                             engine,
                             congestion,
@@ -247,7 +249,7 @@ public final class NavigationEngine extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment bounds = arena.allocate(NativeAbi.Size.AABB, Float.BYTES);
             NativeGeometry.writeBounds(bounds, 0, changedBounds);
-            nativeFunctions().engineNotifyChanged(handle(), bounds);
+            nativeFunctions().engineWorld().engineNotifyChanged(handle(), bounds);
         }
     }
 
@@ -259,7 +261,7 @@ public final class NavigationEngine extends NativeResource {
     public NavigationEngineRuntimeStats runtimeStats() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment stats = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_RUNTIME_STATS);
-            nativeFunctions().engineRuntimeStats(handle(), stats);
+            nativeFunctions().engine().engineRuntimeStats(handle(), stats);
             return new NavigationEngineRuntimeStats(
                     stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.QUEUED_JOBS),
                     stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.RUNNING_JOBS),
@@ -301,8 +303,9 @@ public final class NavigationEngine extends NativeResource {
             nativeObservation.set(
                     JAVA_INT, NativeAbi.TemporaryObstacleObservation.ENABLED, observation.enabled() ? 1 : 0);
             MemorySegment output = arena.allocate(JAVA_INT);
-            return TemporaryObstacleState.fromNative(
-                    nativeFunctions().engineObserveTemporaryObstacle(handle(), nativeObservation, output));
+            return TemporaryObstacleState.fromNative(nativeFunctions()
+                    .engineWorld()
+                    .engineObserveTemporaryObstacle(handle(), nativeObservation, output));
         }
     }
 
@@ -315,7 +318,7 @@ public final class NavigationEngine extends NativeResource {
         if (obstacleId == 0L) {
             throw new IllegalArgumentException("obstacleId must be non-zero");
         }
-        nativeFunctions().engineRemoveTemporaryObstacle(handle(), obstacleId);
+        nativeFunctions().engineWorld().engineRemoveTemporaryObstacle(handle(), obstacleId);
     }
 
     /**
@@ -328,7 +331,7 @@ public final class NavigationEngine extends NativeResource {
         Objects.requireNonNull(volume, "volume");
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment result = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_REGION_INFO);
-            nativeFunctions().engineAddVolume(handle(), handleOf(volume), result);
+            nativeFunctions().engineWorld().engineAddVolume(handle(), handleOf(volume), result);
             return readRegion(result);
         }
     }
@@ -342,7 +345,7 @@ public final class NavigationEngine extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             var result = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_REGION_INFO);
             return withBorrowedHandle(owner -> {
-                nativeFunctions().engineAddProvider(owner, handleOf(provider), result);
+                nativeFunctions().engineWorld().engineAddProvider(owner, handleOf(provider), result);
                 return readRegion(result);
             });
         }
@@ -363,7 +366,9 @@ public final class NavigationEngine extends NativeResource {
             MemorySegment settings = NativeStructures.structure(arena, NativeAbi.Size.VOLUME_CONFIG);
             MemorySegment result = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_REGION_INFO);
             NativeVolumeCodec.writeVolumeConfig(settings, config);
-            nativeFunctions().engineBuildVolume(handle(), triangles, geometry.triangleCount(), settings, result);
+            nativeFunctions()
+                    .engineWorld()
+                    .engineBuildVolume(handle(), triangles, geometry.triangleCount(), settings, result);
             return readRegion(result);
         }
     }
@@ -383,7 +388,9 @@ public final class NavigationEngine extends NativeResource {
             MemorySegment settings = NativeStructures.structure(arena, NativeAbi.Size.SURFACE_SETTINGS);
             MemorySegment result = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_REGION_INFO);
             NativeSurfaceCodec.writeSurfaceConfig(settings, config);
-            nativeFunctions().engineBuildSurface(handle(), triangles, geometry.triangleCount(), settings, result);
+            nativeFunctions()
+                    .engineWorld()
+                    .engineBuildSurface(handle(), triangles, geometry.triangleCount(), settings, result);
             return readRegion(result);
         }
     }
@@ -408,6 +415,7 @@ public final class NavigationEngine extends NativeResource {
             NativeGeometry.writeBounds(nativeBounds, 0, bounds);
             NativeGroundCodec.writeGroundConfig(settings, config);
             nativeFunctions()
+                    .engineWorld()
                     .engineBuildGround(handle(), triangles, geometry.triangleCount(), nativeBounds, settings, result);
             return readRegion(result);
         }
@@ -464,6 +472,7 @@ public final class NavigationEngine extends NativeResource {
             NativeGroundCodec.writeGroundConfig(groundSettings, groundConfig);
             NativeGroundCodec.writeGroundStreamingConfig(streamingSettings, streamingConfig, lodPolicy);
             nativeFunctions()
+                    .engineWorld()
                     .engineBuildGroundStream(
                             handle(),
                             triangles,
@@ -493,7 +502,9 @@ public final class NavigationEngine extends NativeResource {
         requireOwned(region);
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment output = NativeStructures.structure(arena, NativeAbi.Size.GROUND_STREAMING_STATE);
-            nativeFunctions().engineGetGroundStreamState(handle(), writeRegionHandle(arena, region), output);
+            nativeFunctions()
+                    .engineWorld()
+                    .engineGetGroundStreamState(handle(), writeRegionHandle(arena, region), output);
             return NativeGroundCodec.readGroundStreamingState(output);
         }
     }
@@ -519,6 +530,7 @@ public final class NavigationEngine extends NativeResource {
             NativeGroundCodec.writeGroundConfig(groundSettings, groundConfig);
             NativeGroundCodec.writeGroundStreamingConfig(streamingSettings, streamingConfig);
             nativeFunctions()
+                    .engineWorld()
                     .engineSynchronizeGroundStream(
                             handle(),
                             writeRegionHandle(arena, region),
@@ -542,7 +554,7 @@ public final class NavigationEngine extends NativeResource {
     public void removeRegion(NavigationRegion region) {
         Objects.requireNonNull(region, "region");
         try (Arena arena = Arena.ofConfined()) {
-            nativeFunctions().engineRemoveRegion(handle(), writeRegionHandle(arena, region));
+            nativeFunctions().engineWorld().engineRemoveRegion(handle(), writeRegionHandle(arena, region));
         }
     }
 
@@ -577,11 +589,12 @@ public final class NavigationEngine extends NativeResource {
             MemorySegment output = arena.allocate(JAVA_LONG);
             NativeLinkCodec.writeNavigationLink(arena, connection, link);
             if (collision == null) {
-                nativeFunctions().engineConnectRegions(handle(), connection, output);
+                nativeFunctions().engineWorld().engineConnectRegions(handle(), connection, output);
             } else {
                 withBorrowedHandle(current ->
                         NativeTrajectoryConstraint.execute(nativeFunctions(), arena, collision, descriptor -> {
                             nativeFunctions()
+                                    .engineWorld()
                                     .engineConnectGuidedRegions(current, connection, descriptor, radius, output);
                             return null;
                         }));
@@ -620,7 +633,7 @@ public final class NavigationEngine extends NativeResource {
             NativeControllerCodec.writeControllerConfig(nativeMovement, movement);
             strategy.attachController(nativeMovement);
             if (observation.equals(NavigationObservationConfig.defaults())) {
-                nativeFunctions().engineAgentCreate(handle(), nativeAgent, nativeMovement, output);
+                nativeFunctions().engineAgents().engineAgentCreate(handle(), nativeAgent, nativeMovement, output);
             } else {
                 var nativeObservation = arena.allocate(NativeAbi.ObservationSettings.SIZE, Integer.BYTES);
                 nativeObservation.set(
@@ -639,6 +652,7 @@ public final class NavigationEngine extends NativeResource {
                         NativeAbi.ObservationSettings.REPLAN_INTERVAL_SECONDS,
                         observation.replanIntervalSeconds());
                 nativeFunctions()
+                        .engineAgents()
                         .engineAgentCreateConfigured(handle(), nativeAgent, nativeMovement, nativeObservation, output);
             }
             return new NavigationEngineAgent(
@@ -655,8 +669,9 @@ public final class NavigationEngine extends NativeResource {
      */
     public QueryCapabilities queryCapabilities(NavigationRegion region) {
         Objects.requireNonNull(region, "region");
-        return NativeQueryCapabilities.read((output, arena) ->
-                nativeFunctions().engineQueryCapabilities(handle(), writeRegionHandle(arena, region), output));
+        return NativeQueryCapabilities.read((output, arena) -> nativeFunctions()
+                .engineQueries()
+                .engineQueryCapabilities(handle(), writeRegionHandle(arena, region), output));
     }
 
     /**
@@ -670,8 +685,9 @@ public final class NavigationEngine extends NativeResource {
         return NativeInspection.capture(
                 nativeFunctions(),
                 Objects.requireNonNull(config, "config"),
-                (request, arena) ->
-                        nativeFunctions().engineInspect(handle(), writeRegionHandle(arena, region), request, arena));
+                (request, arena) -> nativeFunctions()
+                        .engineQueries()
+                        .engineInspect(handle(), writeRegionHandle(arena, region), request, arena));
     }
 
     /**
@@ -702,12 +718,13 @@ public final class NavigationEngine extends NativeResource {
     public GroundDebugSnapshot captureGroundDebug(NavigationRegion region) {
         Objects.requireNonNull(region, "region");
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment snapshot =
-                    nativeFunctions().engineGroundDebug(handle(), writeRegionHandle(arena, region), arena);
+            MemorySegment snapshot = nativeFunctions()
+                    .engineWorld()
+                    .engineGroundDebug(handle(), writeRegionHandle(arena, region), arena);
             try {
                 return NativeGroundDebug.read(nativeFunctions(), snapshot, arena);
             } finally {
-                nativeFunctions().groundDebugDestroy(snapshot);
+                nativeFunctions().ground().groundDebugDestroy(snapshot);
             }
         }
     }
@@ -722,7 +739,7 @@ public final class NavigationEngine extends NativeResource {
         Objects.requireNonNull(region, "region");
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.GROUND_INFO);
-            nativeFunctions().engineGroundInfo(handle(), writeRegionHandle(arena, region), info);
+            nativeFunctions().engineWorld().engineGroundInfo(handle(), writeRegionHandle(arena, region), info);
             return NativeGroundInfo.read(info);
         }
     }
@@ -736,7 +753,9 @@ public final class NavigationEngine extends NativeResource {
             MemorySegment result = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_START_INFO);
             NativeGeometry.writeVec3(current, 0, currentPosition);
             NativeGeometry.writeVec3(goal, 0, destination);
-            nativeFunctions().engineNavigate(handle(), writeHandle(arena, index, generation), current, goal, result);
+            nativeFunctions()
+                    .engineQueries()
+                    .engineNavigate(handle(), writeHandle(arena, index, generation), current, goal, result);
             return new NavigationEngineStart(
                     result.get(JAVA_LONG, NativeAbi.EngineStartInfo.REQUEST_ID),
                     NativeStatus.fromNative(result.get(JAVA_INT, NativeAbi.EngineStartInfo.PATH_STATUS)));
@@ -754,6 +773,7 @@ public final class NavigationEngine extends NativeResource {
             return new NavigationEngineRequest(
                     nativeFunctions(),
                     nativeFunctions()
+                            .engineQueries()
                             .engineNavigateAsync(
                                     handle(), writeHandle(arena, index, generation), current, goal, arena));
         }
@@ -776,6 +796,7 @@ public final class NavigationEngine extends NativeResource {
                         nativeDestinations, (long) indexValue * NativeAbi.Size.VEC3, destinations.get(indexValue));
             }
             nativeFunctions()
+                    .engineQueries()
                     .engineNavigateThrough(
                             handle(),
                             writeHandle(arena, index, generation),
@@ -795,6 +816,7 @@ public final class NavigationEngine extends NativeResource {
             MemorySegment nativeDestination = arena.allocate(NativeAbi.Size.VEC3, Float.BYTES);
             NativeGeometry.writeVec3(nativeDestination, 0, destination);
             nativeFunctions()
+                    .engineQueries()
                     .engineAppendDestination(handle(), writeHandle(arena, index, generation), nativeDestination);
         }
     }
@@ -802,7 +824,9 @@ public final class NavigationEngine extends NativeResource {
     NavigationEngineStart navigate(int index, int generation, PathQuery query) {
         return NativeQueries.execute(nativeFunctions(), query, (nativeQuery, arena) -> {
             MemorySegment result = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_START_INFO);
-            nativeFunctions().engineNavigateQuery(handle(), writeHandle(arena, index, generation), nativeQuery, result);
+            nativeFunctions()
+                    .engineQueries()
+                    .engineNavigateQuery(handle(), writeHandle(arena, index, generation), nativeQuery, result);
             return new NavigationEngineStart(
                     result.get(JAVA_LONG, NativeAbi.EngineStartInfo.REQUEST_ID),
                     NativeStatus.fromNative(result.get(JAVA_INT, NativeAbi.EngineStartInfo.PATH_STATUS)));
@@ -813,6 +837,7 @@ public final class NavigationEngine extends NativeResource {
         withBorrowedHandle(engine -> {
             try (var arena = Arena.ofConfined()) {
                 nativeFunctions()
+                        .engineWorld()
                         .engineSetDomainRoutes(
                                 engine,
                                 writeHandle(arena, index, generation),
@@ -834,6 +859,7 @@ public final class NavigationEngine extends NativeResource {
                 var agent = writeHandle(arena, index, generation);
                 if (execution == null) {
                     nativeFunctions()
+                            .engineCoordination()
                             .engineSetReservationExecution(
                                     engine, agent, MemorySegment.NULL, 0, 0, 0, MemorySegment.NULL);
                 } else {
@@ -841,6 +867,7 @@ public final class NavigationEngine extends NativeResource {
                     NativeGeometry.writeVec3(offset, 0, execution.centerOffset());
                     execution.table().borrow(nativeFunctions(), table -> {
                         nativeFunctions()
+                                .engineCoordination()
                                 .engineSetReservationExecution(
                                         engine,
                                         agent,
@@ -860,7 +887,7 @@ public final class NavigationEngine extends NativeResource {
     void braking(int index, int generation, boolean value) {
         withBorrowedHandle(engine -> {
             try (var arena = Arena.ofConfined()) {
-                nativeFunctions().engineSetBraking(engine, writeHandle(arena, index, generation), value);
+                nativeFunctions().engineAgents().engineSetBraking(engine, writeHandle(arena, index, generation), value);
                 return null;
             }
         });
@@ -870,6 +897,7 @@ public final class NavigationEngine extends NativeResource {
         withBorrowedHandle(engine -> {
             try (var arena = Arena.ofConfined()) {
                 nativeFunctions()
+                        .engineCoordination()
                         .engineSetTraffic(
                                 engine, writeHandle(arena, index, generation), NativeTraffic.write(arena, config));
                 return null;
@@ -881,7 +909,9 @@ public final class NavigationEngine extends NativeResource {
         return withBorrowedHandle(engine -> {
             try (var arena = Arena.ofConfined()) {
                 var info = NativeStructures.structure(arena, NativeAbi.TrafficInfo.SIZE);
-                nativeFunctions().engineGetTraffic(engine, writeHandle(arena, index, generation), info);
+                nativeFunctions()
+                        .engineCoordination()
+                        .engineGetTraffic(engine, writeHandle(arena, index, generation), info);
                 return NativeTraffic.read(info);
             }
         });
@@ -892,6 +922,7 @@ public final class NavigationEngine extends NativeResource {
             try (var arena = Arena.ofConfined()) {
                 var output = NativeStructures.structure(arena, NativeAbi.ReservationConflict.SIZE);
                 nativeFunctions()
+                        .engineCoordination()
                         .engineReservationExecutionStatus(engine, writeHandle(arena, index, generation), output);
                 return readConflict(output);
             }
@@ -1324,6 +1355,7 @@ public final class NavigationEngine extends NativeResource {
                 var frame = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_FRAME);
                 var movement = NativeStructures.structure(arena, NativeAbi.DrivenMovement.SIZE);
                 nativeFunctions()
+                        .engineModels()
                         .engineDrivenStep(
                                 handles.get(0),
                                 writeHandle(arena, index, generation),
@@ -1354,6 +1386,7 @@ public final class NavigationEngine extends NativeResource {
                 var points = arena.allocate(Math.multiplyExact(capacity, NativeAbi.TimedPoint.SIZE), 8);
                 var out = NativeStructures.structure(arena, NativeAbi.DrivenScheduleInfo.SIZE);
                 nativeFunctions()
+                        .engineModels()
                         .engineDrivenSchedule(
                                 handles.get(0),
                                 writeHandle(arena, index, generation),
@@ -1375,6 +1408,7 @@ public final class NavigationEngine extends NativeResource {
             MemorySegment result = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_FRAME);
             NativeControllerCodec.writeMovementState(nativeState, state);
             nativeFunctions()
+                    .engineAgents()
                     .engineUpdate(handle(), writeHandle(arena, index, generation), nativeState, deltaTime, result);
             return NativeEngineFrames.read(result);
         }
@@ -1397,6 +1431,7 @@ public final class NavigationEngine extends NativeResource {
                 NativeControllerCodec.writeMovementState(state, observed);
                 NativeControllerCodec.writeMovementState(next, proposed);
                 nativeFunctions()
+                        .engineActions()
                         .engineUpdateAction(
                                 current,
                                 writeHandle(arena, index, generation),
@@ -1416,7 +1451,9 @@ public final class NavigationEngine extends NativeResource {
             try (var arena = Arena.ofConfined()) {
                 return new NavigationPlayback(
                         nativeFunctions(),
-                        nativeFunctions().engineCapturePlayback(current, writeHandle(arena, index, generation), arena));
+                        nativeFunctions()
+                                .enginePlayback()
+                                .engineCapturePlayback(current, writeHandle(arena, index, generation), arena));
             }
         });
     }
@@ -1424,7 +1461,7 @@ public final class NavigationEngine extends NativeResource {
     NavigationEngineFrame status(int index, int generation) {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment result = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_FRAME);
-            nativeFunctions().engineStatus(handle(), writeHandle(arena, index, generation), result);
+            nativeFunctions().engineAgents().engineStatus(handle(), writeHandle(arena, index, generation), result);
             return NativeEngineFrames.read(result);
         }
     }
@@ -1433,20 +1470,23 @@ public final class NavigationEngine extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             return new NavigationPath(
                     nativeFunctions(),
-                    nativeFunctions().engineRoute(handle(), writeHandle(arena, index, generation), arena));
+                    nativeFunctions()
+                            .engineAgents()
+                            .engineRoute(handle(), writeHandle(arena, index, generation), arena));
         }
     }
 
     void registerExternalAction(NavigationActionTarget target, long identity, NavigationActionPolicy policy) {
         try (Arena arena = Arena.ofConfined()) {
             nativeFunctions()
+                    .engineActions()
                     .engineRegisterExternalAction(
                             handle(), target.nativeValue(), identity, NativeActionCodec.writePolicy(arena, policy));
         }
     }
 
     void unregisterExternalAction(NavigationActionTarget target, long identity) {
-        nativeFunctions().engineUnregisterExternalAction(handle(), target.nativeValue(), identity);
+        nativeFunctions().engineActions().engineUnregisterExternalAction(handle(), target.nativeValue(), identity);
     }
 
     Optional<PendingNavigationAction> pendingAction(NavigationEngineAgent owner, int index, int generation) {
@@ -1461,6 +1501,7 @@ public final class NavigationEngine extends NativeResource {
         Objects.requireNonNull(outcome, "outcome");
         try (Arena arena = Arena.ofConfined()) {
             nativeFunctions()
+                    .engineActions()
                     .engineCompleteAction(
                             handle(),
                             writeHandle(arena, index, generation),
@@ -1474,25 +1515,27 @@ public final class NavigationEngine extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             return new MotionPlan(
                     nativeFunctions(),
-                    nativeFunctions().engineMotionPlan(handle(), writeHandle(arena, index, generation), arena));
+                    nativeFunctions()
+                            .engineAgents()
+                            .engineMotionPlan(handle(), writeHandle(arena, index, generation), arena));
         }
     }
 
     void cancel(int index, int generation) {
         try (Arena arena = Arena.ofConfined()) {
-            nativeFunctions().engineCancel(handle(), writeHandle(arena, index, generation));
+            nativeFunctions().engineAgents().engineCancel(handle(), writeHandle(arena, index, generation));
         }
     }
 
     void destroyAgent(int index, int generation) {
         try (Arena arena = Arena.ofConfined()) {
-            nativeFunctions().engineAgentDestroy(handle(), writeHandle(arena, index, generation));
+            nativeFunctions().engineAgents().engineAgentDestroy(handle(), writeHandle(arena, index, generation));
         }
     }
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().engineDestroy(current);
+        nativeFunctions().engine().engineDestroy(current);
     }
 
     private static MemorySegment writeHandle(Arena arena, int index, int generation) {
@@ -1568,6 +1611,7 @@ public final class NavigationEngine extends NativeResource {
                         try {
                             NativeTrajectoryConstraint.checked(() -> {
                                 nativeFunctions()
+                                        .engineCoordination()
                                         .enginePrepareMovingFormation(
                                                 engine,
                                                 source,
@@ -1584,7 +1628,7 @@ public final class NavigationEngine extends NativeResource {
                             return program;
                         } finally {
                             if (out.get(ADDRESS, 0).address() != 0)
-                                nativeFunctions().movingFormationDestroy(out.get(ADDRESS, 0));
+                                nativeFunctions().formation().movingFormationDestroy(out.get(ADDRESS, 0));
                         }
                     }
                 }));
@@ -1624,6 +1668,7 @@ public final class NavigationEngine extends NativeResource {
                         var out = NativeMovingFormation.stepBuffers(arena, group.size());
                         NativeTrajectoryConstraint.checked(() -> {
                             nativeFunctions()
+                                    .engineCoordination()
                                     .engineUpdateMovingFormation(
                                             handles.get(0),
                                             handles.get(1),

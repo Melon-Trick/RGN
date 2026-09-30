@@ -50,10 +50,12 @@ public final class NativeNavigator {
                         NativeAgentProfileCodec.writeAgentProfile(arena, profile, agent);
                         NativeControllerCodec.writeControllerConfig(config, controller);
                         strategy.attachController(config);
-                        return functions.navigatorCreate(world, scheduler, modifiers, profile, config, arena);
+                        return functions
+                                .navigator()
+                                .navigatorCreate(world, scheduler, modifiers, profile, config, arena);
                     },
                     handle -> new NavigationNavigator(functions, handle),
-                    functions::navigatorDestroy);
+                    functions.navigator()::navigatorDestroy);
         }
     }
 
@@ -81,7 +83,7 @@ public final class NativeNavigator {
                 var observation = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
                 NativeControllerCodec.writeMovementState(observation, state);
                 var output = NativeStructures.structure(arena, NativeAbi.NavigatorOutput.SIZE);
-                functions.navigatorUpdate(owner, observation, deltaTime, output);
+                functions.navigator().navigatorUpdate(owner, observation, deltaTime, output);
                 return new NavigatorOutput(
                         NavigationMoveState.values()[output.get(JAVA_INT, NativeAbi.NavigatorOutput.STATE)],
                         output.get(JAVA_LONG, NativeAbi.NavigatorOutput.REQUEST),
@@ -95,19 +97,20 @@ public final class NativeNavigator {
 
     public static List<NavigationMoveEvent> drain(NativeFunctions functions, MemorySegment owner) {
         try (var arena = Arena.ofConfined()) {
-            var events = functions.navigatorDrainEvents(owner, arena);
+            var events = functions.navigator().navigatorDrainEvents(owner, arena);
             try {
                 var count = arena.allocate(JAVA_LONG);
-                functions.navigatorEventsCount(events, count);
+                functions.navigator().navigatorEventsCount(events, count);
                 int size = Math.toIntExact(count.get(JAVA_LONG, 0));
                 var list = new ArrayList<NavigationMoveEvent>(size);
                 var event = arena.allocate(NativeAbi.NavigationMoveEvent.SIZE, JAVA_LONG.byteAlignment());
                 for (int i = 0; i < size; ++i) {
-                    functions.navigatorEvent(events, i, event);
+                    functions.navigator().navigatorEvent(events, i, event);
                     final int index = i;
                     String message = NativeHandles.name(
                             events,
-                            (h, out, capacity, n) -> functions.navigatorEventMessage(h, index, out, capacity, n));
+                            (h, out, capacity, n) ->
+                                    functions.navigator().navigatorEventMessage(h, index, out, capacity, n));
                     list.add(new NavigationMoveEvent(
                             NavigationMoveEventType.values()[event.get(JAVA_INT, NativeAbi.NavigationMoveEvent.TYPE)],
                             event.get(JAVA_LONG, NativeAbi.NavigationMoveEvent.REQUEST),
@@ -117,7 +120,7 @@ public final class NativeNavigator {
                 }
                 return List.copyOf(list);
             } finally {
-                functions.navigatorEventsDestroy(events);
+                functions.navigator().navigatorEventsDestroy(events);
             }
         }
     }

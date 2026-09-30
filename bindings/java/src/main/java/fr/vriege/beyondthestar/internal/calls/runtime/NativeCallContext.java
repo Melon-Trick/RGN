@@ -160,4 +160,10 @@ public final class NativeCallContext {
     public MemorySegment dispatch() {
         return dispatch;
     }
+
+    public long readCount(MethodHandle getter, MemorySegment resource, Arena arena) {
+        MemorySegment count = arena.allocate(JAVA_LONG);
+        check(intCall(getter, resource, count));
+        return count.get(JAVA_LONG, 0);
+    }
 }

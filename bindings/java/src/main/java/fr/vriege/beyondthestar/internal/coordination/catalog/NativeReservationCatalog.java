@@ -81,13 +81,15 @@ public final class NativeReservationCatalog {
                         functions,
                         config,
                         () -> {
-                            functions.reservationsCatalog(
-                                    preview,
-                                    handles.getFirst(),
-                                    agents,
-                                    count,
-                                    recovery.settings(),
-                                    output.descriptor());
+                            functions
+                                    .reservation()
+                                    .reservationsCatalog(
+                                            preview,
+                                            handles.getFirst(),
+                                            agents,
+                                            count,
+                                            recovery.settings(),
+                                            output.descriptor());
                             return read(recovery, output, count);
                         },
                         recovery);
@@ -121,17 +123,19 @@ public final class NativeReservationCatalog {
                     functions,
                     config,
                     () -> {
-                        functions.engineReservationCatalog(
-                                engine,
-                                table,
-                                observations,
-                                count,
-                                destinations,
-                                settings,
-                                recovery.settings(),
-                                output.descriptor(),
-                                callbacks,
-                                contexts);
+                        functions
+                                .engineCoordination()
+                                .engineReservationCatalog(
+                                        engine,
+                                        table,
+                                        observations,
+                                        count,
+                                        destinations,
+                                        settings,
+                                        recovery.settings(),
+                                        output.descriptor(),
+                                        callbacks,
+                                        contexts);
                         return read(recovery, output, count);
                     },
                     recovery);

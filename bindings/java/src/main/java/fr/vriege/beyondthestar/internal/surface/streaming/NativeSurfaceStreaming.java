@@ -93,7 +93,7 @@ public final class NativeSurfaceStreaming {
             settings.set(ADDRESS, NativeAbi.SurfaceTileSettings.LOAD, LOAD);
             settings.set(ADDRESS, NativeAbi.SurfaceTileSettings.RETAIN, NativeCallbackOwner.RETAIN);
             settings.set(ADDRESS, NativeAbi.SurfaceTileSettings.RELEASE, NativeCallbackOwner.RELEASE);
-            runtime.surfaceStreamingRegister(stream, settings);
+            runtime.surface().surfaceStreamingRegister(stream, settings);
         }
     }
 
@@ -104,6 +104,7 @@ public final class NativeSurfaceStreaming {
             if (geometry != null)
                 try (var arena = Arena.ofConfined()) {
                     binding.runtime()
+                            .surface()
                             .surfaceLoadComplete(
                                     request, NativeGeometry.writeTriangles(arena, geometry), geometry.triangleCount());
                 }

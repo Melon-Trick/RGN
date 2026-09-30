@@ -243,7 +243,7 @@ public final class BeyondTheStars {
         return NativeHandles.create(
                 arena -> NativeTrajectoryConstraint.retain(nativeFunctions, constraint, arena),
                 value -> new RetainedTrajectoryConstraint(nativeFunctions, value),
-                nativeFunctions::constraintDestroy);
+                nativeFunctions.constraints()::constraintDestroy);
     }
 
     /** Creates retained routing for fine provider paths, shareable by compatible agents.
@@ -266,18 +266,18 @@ public final class BeyondTheStars {
      * @return owned graph */
     public NavigationConnectivity connectivity() {
         return NativeHandles.create(
-                nativeFunctions::connectivityCreate,
+                nativeFunctions.topology()::connectivityCreate,
                 h -> new NavigationConnectivity(nativeFunctions, h),
-                nativeFunctions::connectivityDestroy);
+                nativeFunctions.topology()::connectivityDestroy);
     }
 
     /** Returns owned empty native archive.
      * @return owned empty native archive */
     public NavigationWorldArchive worldArchive() {
         return NativeHandles.create(
-                nativeFunctions::worldArchiveCreate,
+                nativeFunctions.archive()::worldArchiveCreate,
                 h -> new NavigationWorldArchive(nativeFunctions, h),
-                nativeFunctions::worldArchiveDestroy);
+                nativeFunctions.archive()::worldArchiveDestroy);
     }
     /** Reads the existing native binary format.
      * @param input bytes or borrowed host stream
@@ -286,10 +286,12 @@ public final class BeyondTheStars {
      */
     public NavigationChunk readChunk(byte[] input, ChunkLimits limits) {
         return NativeHandles.create(
-                arena -> nativeFunctions.chunkRead(
-                        NativeArchiveIO.input(input, arena), NativeArchiveMemory.limits(arena, limits), arena),
+                arena -> nativeFunctions
+                        .archive()
+                        .chunkRead(
+                                NativeArchiveIO.input(input, arena), NativeArchiveMemory.limits(arena, limits), arena),
                 h -> new NavigationChunk(nativeFunctions, h),
-                nativeFunctions::chunkDestroy);
+                nativeFunctions.archive()::chunkDestroy);
     }
     /** Reads the existing native binary format.
      * @param input bytes or borrowed host stream
@@ -302,10 +304,11 @@ public final class BeyondTheStars {
                 arena -> NativeArchiveIO.input(
                         input,
                         arena,
-                        descriptor -> nativeFunctions.chunkRead(
-                                descriptor, NativeArchiveMemory.limits(arena, limits), arena)),
+                        descriptor -> nativeFunctions
+                                .archive()
+                                .chunkRead(descriptor, NativeArchiveMemory.limits(arena, limits), arena)),
                 h -> new NavigationChunk(nativeFunctions, h),
-                nativeFunctions::chunkDestroy));
+                nativeFunctions.archive()::chunkDestroy));
     }
     /** Reads the existing native binary format.
      * @param input bytes or borrowed host stream
@@ -314,10 +317,12 @@ public final class BeyondTheStars {
      */
     public NavigationWorldArchive readWorldArchive(byte[] input, WorldArchiveLimits limits) {
         return NativeHandles.create(
-                arena -> nativeFunctions.worldArchiveRead(
-                        NativeArchiveIO.input(input, arena), NativeArchiveMemory.limits(arena, limits), arena),
+                arena -> nativeFunctions
+                        .archive()
+                        .worldArchiveRead(
+                                NativeArchiveIO.input(input, arena), NativeArchiveMemory.limits(arena, limits), arena),
                 h -> new NavigationWorldArchive(nativeFunctions, h),
-                nativeFunctions::worldArchiveDestroy);
+                nativeFunctions.archive()::worldArchiveDestroy);
     }
     /** Reads the existing native binary format.
      * @param input bytes or borrowed host stream
@@ -330,10 +335,11 @@ public final class BeyondTheStars {
                 arena -> NativeArchiveIO.input(
                         input,
                         arena,
-                        descriptor -> nativeFunctions.worldArchiveRead(
-                                descriptor, NativeArchiveMemory.limits(arena, limits), arena)),
+                        descriptor -> nativeFunctions
+                                .archive()
+                                .worldArchiveRead(descriptor, NativeArchiveMemory.limits(arena, limits), arena)),
                 h -> new NavigationWorldArchive(nativeFunctions, h),
-                nativeFunctions::worldArchiveDestroy));
+                nativeFunctions.archive()::worldArchiveDestroy));
     }
 
     /** Retains volumes as a streamable native chunk.
@@ -353,10 +359,10 @@ public final class BeyondTheStars {
                             return null;
                         });
                     }
-                    return nativeFunctions.chunkCreate(handles, selected.size(), arena);
+                    return nativeFunctions.archive().chunkCreate(handles, selected.size(), arena);
                 },
                 handle -> new NavigationChunk(nativeFunctions, handle),
-                nativeFunctions::chunkDestroy);
+                nativeFunctions.archive()::chunkDestroy);
     }
     /** Creates a shared retained-storage admission ledger.
      * @param maximumBytes nonnegative limit
@@ -364,17 +370,17 @@ public final class BeyondTheStars {
     public RetainedMemoryBudget retainedMemoryBudget(long maximumBytes) {
         if (maximumBytes < 0) throw new IllegalArgumentException("negative memory budget");
         return NativeHandles.create(
-                arena -> nativeFunctions.retainedBudgetCreate(maximumBytes, arena),
+                arena -> nativeFunctions.execution().retainedBudgetCreate(maximumBytes, arena),
                 value -> new RetainedMemoryBudget(nativeFunctions, value),
-                nativeFunctions::retainedBudgetDestroy);
+                nativeFunctions.execution()::retainedBudgetDestroy);
     }
     /** Creates a native area store with retained semantic policies.
      * @return owned store */
     public NavigationSemantics semantics() {
         return NativeHandles.create(
-                nativeFunctions::semanticCreate,
+                nativeFunctions.semantics()::semanticCreate,
                 value -> new NavigationSemantics(nativeFunctions, value),
-                nativeFunctions::semanticDestroy);
+                nativeFunctions.semantics()::semanticDestroy);
     }
     /** Creates a semantic store with bounded path-invalidation history.
      * @param maximumHistory record budget; zero invalidates conservatively
@@ -382,17 +388,17 @@ public final class BeyondTheStars {
     public NavigationModifiers modifiers(long maximumHistory) {
         if (maximumHistory < 0) throw new IllegalArgumentException("negative history capacity");
         return NativeHandles.create(
-                arena -> nativeFunctions.modifiersCreate(maximumHistory, arena),
+                arena -> nativeFunctions.modifiers().modifiersCreate(maximumHistory, arena),
                 value -> new NavigationModifiers(nativeFunctions, value),
-                nativeFunctions::modifiersDestroy);
+                nativeFunctions.modifiers()::modifiersDestroy);
     }
     /** Creates an empty native variable-resolution world.
      * @return owned runtime */
     public NavigationResolution resolution() {
         return NativeHandles.create(
-                nativeFunctions::resolutionCreate,
+                nativeFunctions.resolution()::resolutionCreate,
                 value -> new NavigationResolution(nativeFunctions, value),
-                nativeFunctions::resolutionDestroy);
+                nativeFunctions.resolution()::resolutionDestroy);
     }
     /** Configures the retained Surface runtime.
      * @param configure settings
@@ -407,9 +413,11 @@ public final class BeyondTheStars {
      * @return owned runtime */
     public SurfaceStreaming createSurfaceStreaming(SurfaceStreamingConfig config) {
         return NativeHandles.create(
-                arena -> nativeFunctions.surfaceStreamingCreate(NativeSurfaceStreaming.settings(arena, config), arena),
+                arena -> nativeFunctions
+                        .surface()
+                        .surfaceStreamingCreate(NativeSurfaceStreaming.settings(arena, config), arena),
                 owner -> new SurfaceStreaming(nativeFunctions, owner),
-                nativeFunctions::surfaceStreamingDestroy);
+                nativeFunctions.surface()::surfaceStreamingDestroy);
     }
     /** Configures native Volume streaming without a terminal builder call.
      * @param configure synchronous setup
@@ -443,10 +451,10 @@ public final class BeyondTheStars {
                             NativeAbi.StreamingSettings.MAXIMUM_CONNECTION_GAP,
                             config.maximumConnectionGap());
                     settings.set(ADDRESS, NativeAbi.StreamingSettings.EVENTS, eventHandle);
-                    return nativeFunctions.streamingCreate(settings, arena);
+                    return nativeFunctions.streaming().streamingCreate(settings, arena);
                 },
                 handle -> new NavigationStreaming(nativeFunctions, handle),
-                nativeFunctions::streamingDestroy);
+                nativeFunctions.streaming()::streamingDestroy);
         return events == null ? create.apply(MemorySegment.NULL) : events.borrow(nativeFunctions, create);
     }
     /** Copies complete host-authored path data into native ownership. No collision certification.
@@ -455,9 +463,9 @@ public final class BeyondTheStars {
     public NavigationPath createPath(PathData data) {
         Objects.requireNonNull(data);
         return NativeHandles.create(
-                arena -> nativeFunctions.pathCreateData(NativePathData.write(arena, data), arena),
+                arena -> nativeFunctions.path().pathCreateData(NativePathData.write(arena, data), arena),
                 handle -> new NavigationPath(nativeFunctions, handle),
-                nativeFunctions::pathDestroy);
+                nativeFunctions.path()::pathDestroy);
     }
     /** Configures a complete path without a terminal builder call.
      * @param configure synchronous setup
@@ -472,9 +480,9 @@ public final class BeyondTheStars {
     public NavigationEvents events(long maximumBuffered) {
         if (maximumBuffered <= 0) throw new IllegalArgumentException("event capacity must be positive");
         return NativeHandles.create(
-                arena -> nativeFunctions.eventsCreate(maximumBuffered, arena),
+                arena -> nativeFunctions.events().eventsCreate(maximumBuffered, arena),
                 handle -> new NavigationEvents(nativeFunctions, handle),
-                nativeFunctions::eventsDestroy);
+                nativeFunctions.events()::eventsDestroy);
     }
 
     /** Retains a thread-safe search expansion listener.
@@ -502,7 +510,7 @@ public final class BeyondTheStars {
         try {
             return new NavigationProvider(nativeFunctions, handle);
         } catch (RuntimeException | Error failure) {
-            nativeFunctions.providerDestroy(handle);
+            nativeFunctions.provider().providerDestroy(handle);
             throw failure;
         }
     }
@@ -513,7 +521,10 @@ public final class BeyondTheStars {
      */
     public OrcaAvoidance createOrcaAvoidance(OrcaConfig config) {
         return createAvoidance(
-                config, NativeAvoidanceMemory::writeOrcaConfig, nativeFunctions::orcaCreate, OrcaAvoidance::new);
+                config,
+                NativeAvoidanceMemory::writeOrcaConfig,
+                nativeFunctions.avoidance()::orcaCreate,
+                OrcaAvoidance::new);
     }
 
     /** Creates a native ORCA simulation.
@@ -536,7 +547,7 @@ public final class BeyondTheStars {
         return createAvoidance(
                 config,
                 NativeAvoidanceMemory::writeContextConfig,
-                nativeFunctions::contextSteeringCreate,
+                nativeFunctions.avoidance()::contextSteeringCreate,
                 ContextSteering::new);
     }
 
@@ -566,7 +577,7 @@ public final class BeyondTheStars {
             try {
                 return wrap.apply(nativeFunctions, handle);
             } catch (RuntimeException | Error failure) {
-                nativeFunctions.avoidanceDestroy(handle);
+                nativeFunctions.avoidance().avoidanceDestroy(handle);
                 throw failure;
             }
         }
@@ -578,7 +589,8 @@ public final class BeyondTheStars {
      * @return native feature and algorithm applicability
      */
     public QueryCapabilities queryCapabilities(long domain) {
-        return NativeQueryCapabilities.read((output, arena) -> nativeFunctions.queryCapabilities(domain, output));
+        return NativeQueryCapabilities.read(
+                (output, arena) -> nativeFunctions.provider().queryCapabilities(domain, output));
     }
 
     /** Returns model factories and registries backed by this runtime.
@@ -720,7 +732,8 @@ public final class BeyondTheStars {
                     JAVA_FLOAT,
                     NativeAbi.EngineCreateInfo.TEMPORARY_OBSTACLE_PADDING,
                     config.temporaryObstaclePadding());
-            return new NavigationEngine(nativeFunctions, nativeFunctions.engineCreate(nativeConfig, arena));
+            return new NavigationEngine(
+                    nativeFunctions, nativeFunctions.engine().engineCreate(nativeConfig, arena));
         }
     }
 
@@ -750,7 +763,8 @@ public final class BeyondTheStars {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nativeConfig = NativeStructures.structure(arena, NativeAbi.Size.VOLUME_CONFIG);
             NativeVolumeCodec.writeVolumeConfig(nativeConfig, config);
-            return new NavigationVolume(nativeFunctions, nativeFunctions.volumeCreate(nativeConfig, arena));
+            return new NavigationVolume(
+                    nativeFunctions, nativeFunctions.volume().volumeCreate(nativeConfig, arena));
         }
     }
 
@@ -763,7 +777,7 @@ public final class BeyondTheStars {
     public NavigationWorld createWorld() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment config = NativeStructures.structure(arena, NativeAbi.Size.WORLD_CONFIG);
-            return new NavigationWorld(nativeFunctions, nativeFunctions.worldCreate(config, arena));
+            return new NavigationWorld(nativeFunctions, nativeFunctions.world().worldCreate(config, arena));
         }
     }
 
@@ -799,7 +813,8 @@ public final class BeyondTheStars {
             nativeConfig.set(JAVA_INT, NativeAbi.SchedulerConfig.WORKER_COUNT, config.workerCount());
             nativeConfig.set(
                     JAVA_LONG, NativeAbi.SchedulerConfig.MAXIMUM_QUEUED_QUERIES, config.maximumQueuedQueries());
-            return new NavigationScheduler(nativeFunctions, nativeFunctions.schedulerCreate(nativeConfig, arena));
+            return new NavigationScheduler(
+                    nativeFunctions, nativeFunctions.scheduler().schedulerCreate(nativeConfig, arena));
         }
     }
 
@@ -819,7 +834,7 @@ public final class BeyondTheStars {
             NativeGeometry.writeVec3(input, NativeAbi.SteeringObservation.VELOCITY, observation.velocity());
             NativeGeometry.writeVec3(input, NativeAbi.SteeringObservation.FORWARD, observation.forward());
             NativeSteeringCodec.writeSteering(policy, config);
-            nativeFunctions.steeringEvaluate(input, policy, output);
+            nativeFunctions.steering().steeringEvaluate(input, policy, output);
             return NativeGeometry.readVec3(output, 0);
         }
     }
@@ -856,7 +871,7 @@ public final class BeyondTheStars {
             NativeControllerCodec.writeControllerConfig(nativeConfig, config);
             strategy.attachController(nativeConfig);
             return new MovementController(
-                    nativeFunctions, nativeFunctions.movementCreate(nativeAgent, nativeConfig, arena));
+                    nativeFunctions, nativeFunctions.movement().movementCreate(nativeAgent, nativeConfig, arena));
         }
     }
 
@@ -895,8 +910,9 @@ public final class BeyondTheStars {
             NativeGroundCodec.writeGroundConfig(nativeConfig, config);
             return new GroundNavigation(
                     nativeFunctions,
-                    nativeFunctions.groundCreate(
-                            triangles, geometry.triangleCount(), nativeBounds, nativeConfig, arena));
+                    nativeFunctions
+                            .ground()
+                            .groundCreate(triangles, geometry.triangleCount(), nativeBounds, nativeConfig, arena));
         }
     }
     /** Creates a monotonic cancellation token for shared native execution control.
@@ -904,7 +920,7 @@ public final class BeyondTheStars {
     public CancellationToken cancellationToken() {
         try (var arena = Arena.ofConfined()) {
             var output = arena.allocate(ADDRESS);
-            nativeFunctions.cancellationCreate(output);
+            nativeFunctions.execution().cancellationCreate(output);
             return new CancellationToken(nativeFunctions, output.get(ADDRESS, 0));
         }
     }

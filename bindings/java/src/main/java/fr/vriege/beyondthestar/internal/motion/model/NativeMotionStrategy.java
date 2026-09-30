@@ -47,7 +47,7 @@ public final class NativeMotionStrategy {
             settings.set(ADDRESS, NativeAbi.MotionModelSettings.STEP, STEP);
             settings.set(ADDRESS, NativeAbi.MotionModelSettings.RETAIN, NativeCallbackOwner.RETAIN);
             settings.set(ADDRESS, NativeAbi.MotionModelSettings.RELEASE, NativeCallbackOwner.RELEASE);
-            return functions.motionModelCustom(settings, arena);
+            return functions.model().motionModelCustom(settings, arena);
         }
     }
 

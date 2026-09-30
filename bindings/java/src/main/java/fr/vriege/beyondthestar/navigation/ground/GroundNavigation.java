@@ -34,9 +34,9 @@ public final class GroundNavigation extends NativeResource implements Inspectabl
      * @return independently owned provider */
     public NavigationProvider captureProvider() {
         return withBorrowedHandle(source -> NativeHandles.create(
-                arena -> nativeFunctions().groundCaptureProvider(source, arena),
+                arena -> nativeFunctions().ground().groundCaptureProvider(source, arena),
                 value -> new NavigationProvider(nativeFunctions(), value),
-                nativeFunctions()::providerDestroy));
+                nativeFunctions().provider()::providerDestroy));
     }
 
     @Override
@@ -44,7 +44,7 @@ public final class GroundNavigation extends NativeResource implements Inspectabl
         return NativeInspection.capture(
                 nativeFunctions(),
                 Objects.requireNonNull(config, "config"),
-                (request, arena) -> nativeFunctions().groundInspect(handle(), request, arena));
+                (request, arena) -> nativeFunctions().inspection().groundInspect(handle(), request, arena));
     }
 
     /**
@@ -66,7 +66,7 @@ public final class GroundNavigation extends NativeResource implements Inspectabl
     public GroundNavigationInfo info() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.GROUND_INFO);
-            nativeFunctions().groundInfo(handle(), info);
+            nativeFunctions().ground().groundInfo(handle(), info);
             return NativeGroundInfo.read(info);
         }
     }
@@ -82,7 +82,7 @@ public final class GroundNavigation extends NativeResource implements Inspectabl
         return NativeQueries.findPath(
                 nativeFunctions(),
                 query,
-                (request, arena) -> nativeFunctions().groundFindPath(handle(), request, arena));
+                (request, arena) -> nativeFunctions().ground().groundFindPath(handle(), request, arena));
     }
 
     /**
@@ -95,17 +95,17 @@ public final class GroundNavigation extends NativeResource implements Inspectabl
      */
     public GroundDebugSnapshot debugSnapshot() {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment snapshot = nativeFunctions().groundCaptureDebug(handle(), arena);
+            MemorySegment snapshot = nativeFunctions().ground().groundCaptureDebug(handle(), arena);
             try {
                 return NativeGroundDebug.read(nativeFunctions(), snapshot, arena);
             } finally {
-                nativeFunctions().groundDebugDestroy(snapshot);
+                nativeFunctions().ground().groundDebugDestroy(snapshot);
             }
         }
     }
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().groundDestroy(current);
+        nativeFunctions().ground().groundDestroy(current);
     }
 }

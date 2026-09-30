@@ -62,13 +62,16 @@ public final class OrcaAvoidance extends AvoidanceSystem {
 
     private long addNative(Vec3 position, OrcaAgentConfig config) {
         return addConfiguredAgent(
-                position, config, NativeAvoidanceMemory::writeOrcaAgentConfig, nativeFunctions()::orcaAddAgent);
+                position,
+                config,
+                NativeAvoidanceMemory::writeOrcaAgentConfig,
+                nativeFunctions().avoidance()::orcaAddAgent);
     }
 
     /** Advances reciprocal avoidance in free space, without navigation-volume constraints. */
     public void step() {
         withBorrowedHandle(handle -> NativeTrajectoryConstraint.checked(() -> {
-            nativeFunctions().avoidanceStep(handle, MemorySegment.NULL, 0);
+            nativeFunctions().avoidance().avoidanceStep(handle, MemorySegment.NULL, 0);
             return null;
         }));
     }
@@ -119,7 +122,7 @@ public final class OrcaAvoidance extends AvoidanceSystem {
     /** Restores historical unbounded avoidance for this participant.
      * @param agent participant */
     public void clearMotion(long agent) {
-        nativeFunctions().avoidanceClearMotion(handle(), agent);
+        nativeFunctions().avoidance().avoidanceClearMotion(handle(), agent);
     }
     /** Returns diagnostics from the last atomic native tick.
      * @return admission report */

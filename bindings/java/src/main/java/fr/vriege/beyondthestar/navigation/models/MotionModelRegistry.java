@@ -25,13 +25,13 @@ public final class MotionModelRegistry extends NativeResource {
      * @param id identity
      * @param model retained model */
     public void register(long id, MotionModel model) {
-        nativeFunctions().motionModelRegistryRegister(handle(), id, handleOf(model));
+        nativeFunctions().model().motionModelRegistryRegister(handle(), id, handleOf(model));
     }
     /** Removes a registration.
      * @param id identity
      * @return whether it existed */
     public boolean unregister(long id) {
-        int status = nativeFunctions().motionModelRegistryUnregister(handle(), id);
+        int status = nativeFunctions().model().motionModelRegistryUnregister(handle(), id);
         if (status == NativeStatus.NOT_READY.nativeValue()) return false;
         nativeFunctions().check(status);
         return true;
@@ -42,7 +42,7 @@ public final class MotionModelRegistry extends NativeResource {
     public Optional<MotionModel> resolve(long id) {
         try (Arena arena = Arena.ofConfined()) {
             var output = arena.allocate(ADDRESS);
-            int status = nativeFunctions().motionModelRegistryResolve(handle(), id, output);
+            int status = nativeFunctions().model().motionModelRegistryResolve(handle(), id, output);
             if (status == NativeStatus.NOT_READY.nativeValue()) return Optional.empty();
             nativeFunctions().check(status);
             return Optional.of(MotionModels.wrap(nativeFunctions(), output.get(ADDRESS, 0)));
@@ -53,10 +53,10 @@ public final class MotionModelRegistry extends NativeResource {
     public long[] ids() {
         try (Arena arena = Arena.ofConfined()) {
             var count = arena.allocate(JAVA_LONG);
-            nativeFunctions().motionModelRegistryCopyIds(handle(), MemorySegment.NULL, 0, count);
+            nativeFunctions().model().motionModelRegistryCopyIds(handle(), MemorySegment.NULL, 0, count);
             int size = Math.toIntExact(count.get(JAVA_LONG, 0));
             var values = arena.allocate(Math.max(1, size) * 8L, 8);
-            nativeFunctions().motionModelRegistryCopyIds(handle(), values, size, count);
+            nativeFunctions().model().motionModelRegistryCopyIds(handle(), values, size, count);
             long[] result = new long[Math.toIntExact(count.get(JAVA_LONG, 0))];
             for (int i = 0; i < result.length; i++) result[i] = values.get(JAVA_LONG, i * 8L);
             return result;
@@ -64,11 +64,11 @@ public final class MotionModelRegistry extends NativeResource {
     }
     /** Removes registrations; previously resolved handles remain usable. */
     public void clear() {
-        nativeFunctions().motionModelRegistryClear(handle());
+        nativeFunctions().model().motionModelRegistryClear(handle());
     }
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().motionModelRegistryDestroy(value);
+        nativeFunctions().model().motionModelRegistryDestroy(value);
     }
 }

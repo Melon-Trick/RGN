@@ -43,17 +43,17 @@ public final class TrajectoryTracker extends NativeResource {
     public TrajectoryTrackingInfo info() {
         try (var arena = Arena.ofConfined()) {
             var info = NativeStructures.structure(arena, NativeAbi.TrajectoryTrackingInfo.SIZE);
-            nativeFunctions().trackerInfo(handle(), info);
+            nativeFunctions().tracking().trackerInfo(handle(), info);
             return NativeTracking.read(info);
         }
     }
     /** Clears the target anchor and projection; does not modify the trajectory. */
     public void reset() {
-        nativeFunctions().trackerReset(handle());
+        nativeFunctions().tracking().trackerReset(handle());
     }
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().trackerDestroy(current);
+        nativeFunctions().tracking().trackerDestroy(current);
     }
 }

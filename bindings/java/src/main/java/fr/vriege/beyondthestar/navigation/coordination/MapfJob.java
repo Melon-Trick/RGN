@@ -65,16 +65,16 @@ public final class MapfJob extends SerializedNativeJob {
                             settings.set(
                                     JAVA_DOUBLE, NativeAbi.MapfSettings.TIME_STEP_SECONDS, config.timeStepSeconds());
                             var output = arena.allocate(ADDRESS);
-                            functions.mapfCreate(source, settings, output);
+                            functions.mapf().mapfCreate(source, settings, output);
                             return output.get(ADDRESS, 0);
                         },
                         value -> new MapfJob(functions, value),
-                        functions::mapfDestroy));
+                        functions.mapf()::mapfDestroy));
     }
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().mapfDestroy(value);
+        nativeFunctions().mapf().mapfDestroy(value);
     }
 
     /**
@@ -93,7 +93,7 @@ public final class MapfJob extends SerializedNativeJob {
                 input.set(JAVA_LONG, NativeAbi.MapfAgent.GOAL, agent.goal());
                 input.set(JAVA_FLOAT, NativeAbi.MapfAgent.RADIUS, agent.radius());
                 input.set(JAVA_FLOAT, NativeAbi.MapfAgent.MAXIMUM_SPEED, agent.maximumSpeed());
-                nativeFunctions().mapfAdd(value, input);
+                nativeFunctions().mapf().mapfAdd(value, input);
                 return this;
             }
         });
@@ -106,14 +106,14 @@ public final class MapfJob extends SerializedNativeJob {
         if (!Double.isFinite(timeoutSeconds) || timeoutSeconds < 0)
             throw new IllegalArgumentException("invalid timeout");
         return exclusive(value -> {
-            nativeFunctions().mapfExecute(value, timeoutSeconds);
+            nativeFunctions().mapf().mapfExecute(value, timeoutSeconds);
             return readInfo(value);
         });
     }
     /** Cooperatively interrupts native search; safe while execute is running. */
     public void cancel() {
         withBorrowedHandle(value -> {
-            nativeFunctions().mapfCancel(value);
+            nativeFunctions().mapf().mapfCancel(value);
             return null;
         });
     }
@@ -129,7 +129,7 @@ public final class MapfJob extends SerializedNativeJob {
     private MapfInfo readInfo(MemorySegment value) {
         try (var arena = Arena.ofConfined()) {
             var data = NativeStructures.structure(arena, NativeAbi.MapfInfo.SIZE);
-            nativeFunctions().mapfInfo(value, data);
+            nativeFunctions().mapf().mapfInfo(value, data);
             return new MapfInfo(
                     PathResultStatus.values()[data.get(JAVA_INT, NativeAbi.MapfInfo.STATUS)],
                     data.get(JAVA_LONG, NativeAbi.MapfInfo.GENERATION),
@@ -149,14 +149,14 @@ public final class MapfJob extends SerializedNativeJob {
             try (var arena = Arena.ofConfined()) {
                 for (long i = 0; i < info.routeCount(); ++i) {
                     var data = NativeStructures.structure(arena, NativeAbi.MapfRouteInfo.SIZE);
-                    nativeFunctions().mapfRouteInfo(value, i, data);
+                    nativeFunctions().mapf().mapfRouteInfo(value, i, data);
                     long count = data.get(JAVA_LONG, NativeAbi.MapfRouteInfo.POINT_COUNT);
                     var points = arena.allocate(Math.multiplyExact(count, NativeAbi.TimedPoint.SIZE), 8);
-                    nativeFunctions().mapfCopyPoints(value, i, 0, count, points);
+                    nativeFunctions().mapf().mapfCopyPoints(value, i, 0, count, points);
                     var copy = NativeTimedPoints.read(points, count);
                     long stepCount = data.get(JAVA_LONG, NativeAbi.MapfRouteInfo.STEP_COUNT);
                     var steps = arena.allocate(Math.multiplyExact(stepCount, NativeAbi.MapfStep.SIZE), 8);
-                    nativeFunctions().mapfCopySteps(value, i, 0, stepCount, steps);
+                    nativeFunctions().mapf().mapfCopySteps(value, i, 0, stepCount, steps);
                     var schedule = new ArrayList<MapfStep>(Math.toIntExact(stepCount));
                     for (long j = 0; j < stepCount; ++j) {
                         var step = steps.asSlice(j * NativeAbi.MapfStep.SIZE, NativeAbi.MapfStep.SIZE);

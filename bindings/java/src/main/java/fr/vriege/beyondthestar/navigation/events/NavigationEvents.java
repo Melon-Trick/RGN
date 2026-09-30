@@ -32,7 +32,7 @@ public final class NavigationEvents extends NativeResource {
         return withBorrowedHandle(owner -> {
             try (var arena = Arena.ofConfined()) {
                 var output = NativeStructures.structure(arena, NativeAbi.EventStats.SIZE);
-                nativeFunctions().eventsGetStats(owner, output);
+                nativeFunctions().events().eventsGetStats(owner, output);
                 return new EventStreamStats(
                         output.get(JAVA_LONG, NativeAbi.EventStats.BUFFERED),
                         output.get(JAVA_LONG, NativeAbi.EventStats.PUBLISHED),
@@ -49,7 +49,7 @@ public final class NavigationEvents extends NativeResource {
             try (var arena = Arena.ofConfined()) {
                 var data = arena.allocate((long) maximum * NativeAbi.Event.SIZE, 8);
                 var count = arena.allocate(JAVA_LONG);
-                nativeFunctions().eventsDrain(owner, data, maximum, count);
+                nativeFunctions().events().eventsDrain(owner, data, maximum, count);
                 int size = Math.toIntExact(count.get(JAVA_LONG, 0));
                 var result = new ArrayList<NavigationEvent>(size);
                 for (int i = 0; i < size; ++i)
@@ -88,6 +88,6 @@ public final class NavigationEvents extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment handle) {
-        nativeFunctions().eventsDestroy(handle);
+        nativeFunctions().events().eventsDestroy(handle);
     }
 }

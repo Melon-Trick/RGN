@@ -39,7 +39,7 @@ public final class NavigationCorridor extends NativeResource {
     public NavigationCorridorInfo info() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.CORRIDOR_INFO);
-            nativeFunctions().corridorInfo(handle(), info);
+            nativeFunctions().path().corridorInfo(handle(), info);
             return new NavigationCorridorInfo(
                     info.get(JAVA_LONG, NativeAbi.CorridorInfo.DOMAIN),
                     info.get(JAVA_LONG, NativeAbi.CorridorInfo.SOURCE),
@@ -70,7 +70,7 @@ public final class NavigationCorridor extends NativeResource {
         Math.multiplyExact(count, 3);
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment data = arena.allocate((long) count * NativeAbi.Size.VEC3, JAVA_FLOAT.byteAlignment());
-            nativeFunctions().corridorCopyVertices(handle(), first, count, data);
+            nativeFunctions().path().corridorCopyVertices(handle(), first, count, data);
             return data.toArray(JAVA_FLOAT);
         }
     }
@@ -87,7 +87,7 @@ public final class NavigationCorridor extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment data =
                     arena.allocate((long) count * NativeAbi.Size.CORRIDOR_TRIANGLE, JAVA_LONG.byteAlignment());
-            nativeFunctions().corridorCopyTriangles(handle(), first, count, data);
+            nativeFunctions().path().corridorCopyTriangles(handle(), first, count, data);
             return data.toArray(JAVA_LONG);
         }
     }
@@ -102,7 +102,7 @@ public final class NavigationCorridor extends NativeResource {
         requirePage(first, count);
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment data = arena.allocate((long) count * NativeAbi.Size.CORRIDOR_CELL, JAVA_LONG.byteAlignment());
-            nativeFunctions().corridorCopyCells(handle(), first, count, data);
+            nativeFunctions().path().corridorCopyCells(handle(), first, count, data);
             ArrayList<NavigationCorridorCell> result = new ArrayList<>(count);
             for (int index = 0; index < count; ++index) {
                 long base = (long) index * NativeAbi.Size.CORRIDOR_CELL;
@@ -127,6 +127,6 @@ public final class NavigationCorridor extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().corridorDestroy(current);
+        nativeFunctions().path().corridorDestroy(current);
     }
 }

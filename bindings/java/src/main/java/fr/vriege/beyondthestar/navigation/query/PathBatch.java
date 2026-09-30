@@ -55,13 +55,13 @@ public final class PathBatch extends NativeResource {
             settings.set(JAVA_LONG, NativeAbi.PathBatchSettings.MAXIMUM_RESULT_BYTES, config.maximumResultBytes());
             settings.set(JAVA_LONG, NativeAbi.PathBatchSettings.WORKER_COUNT, config.workerCount());
             var batch = NativeHandles.adopt(
-                    functions.batchCreate(provider, settings, arena),
+                    functions.batch().batchCreate(provider, settings, arena),
                     value -> new PathBatch(functions, value),
-                    functions::batchDestroy);
+                    functions.batch()::batchDestroy);
             try {
                 for (var query : inputs)
                     NativeQueries.submit(functions, query, (request, temporary) -> {
-                        functions.batchAdd(batch.handle(), request);
+                        functions.batch().batchAdd(batch.handle(), request);
                         return null;
                     });
                 return batch;
@@ -83,14 +83,14 @@ public final class PathBatch extends NativeResource {
     /** Executes the admitted queries once. Backend errors remain individual outcomes. */
     public void execute() {
         operation(owner -> {
-            nativeFunctions().batchExecute(owner);
+            nativeFunctions().batch().batchExecute(owner);
             return null;
         });
     }
     /** Requests cancellation before or during execution, without replacing per-query cancellation. */
     public void cancel() {
         withBorrowedHandle(owner -> {
-            nativeFunctions().batchCancel(owner);
+            nativeFunctions().batch().batchCancel(owner);
             return null;
         });
     }
@@ -100,7 +100,7 @@ public final class PathBatch extends NativeResource {
         return operation(owner -> {
             try (var arena = Arena.ofConfined()) {
                 var out = arena.allocate(JAVA_LONG);
-                nativeFunctions().batchCount(owner, out);
+                nativeFunctions().batch().batchCount(owner, out);
                 return out.get(JAVA_LONG, 0);
             }
         });
@@ -114,7 +114,7 @@ public final class PathBatch extends NativeResource {
             try (var arena = Arena.ofConfined()) {
                 var status = arena.allocate(JAVA_INT);
                 var path = arena.allocate(ADDRESS);
-                nativeFunctions().batchResult(owner, index, status, path);
+                nativeFunctions().batch().batchResult(owner, index, status, path);
                 var raw = path.get(ADDRESS, 0);
                 if (raw.address() == 0)
                     return new Entry(PathResultStatus.values()[status.get(JAVA_INT, 0)], Optional.empty());
@@ -123,13 +123,13 @@ public final class PathBatch extends NativeResource {
                         value -> new Entry(
                                 PathResultStatus.values()[status.get(JAVA_INT, 0)],
                                 Optional.of(new NavigationPath(nativeFunctions(), value))),
-                        nativeFunctions()::pathDestroy);
+                        nativeFunctions().path()::pathDestroy);
             }
         });
     }
 
     @Override
     protected void destroy(MemorySegment handle) {
-        nativeFunctions().batchDestroy(handle);
+        nativeFunctions().batch().batchDestroy(handle);
     }
 }

@@ -48,7 +48,7 @@ public final class SpatialQueries extends NativeResource {
     public SegmentEvaluation evaluateSegment(PathQuery query) {
         return withBorrowedHandle(source -> NativeQueries.execute(nativeFunctions(), query, (request, arena) -> {
             var output = NativeStructures.structure(arena, NativeAbi.SegmentEvaluation.SIZE);
-            nativeFunctions().spatialEvaluateSegment(source, request, output);
+            nativeFunctions().spatial().spatialEvaluateSegment(source, request, output);
             return new SegmentEvaluation(
                     output.get(JAVA_INT, NativeAbi.SegmentEvaluation.VALID) != 0,
                     output.get(JAVA_FLOAT, NativeAbi.SegmentEvaluation.COST),
@@ -73,7 +73,7 @@ public final class SpatialQueries extends NativeResource {
                 nativeFunctions(),
                 route -> NativeQueries.execute(nativeFunctions(), query, (request, arena) -> {
                     var output = NativeStructures.structure(arena, NativeAbi.PathValidation.SIZE);
-                    nativeFunctions().spatialValidatePath(source, route, request, output);
+                    nativeFunctions().spatial().spatialValidatePath(source, route, request, output);
                     return new PathValidation(
                             output.get(JAVA_INT, NativeAbi.PathValidation.VALID) != 0,
                             output.get(JAVA_LONG, NativeAbi.PathValidation.VALIDATION_SAMPLES));
@@ -97,9 +97,9 @@ public final class SpatialQueries extends NativeResource {
                         nativeFunctions(),
                         query,
                         (request, arena) -> NativeHandles.adopt(
-                                nativeFunctions().spatialProcessPath(source, route, request, arena),
+                                nativeFunctions().spatial().spatialProcessPath(source, route, request, arena),
                                 value -> new NavigationPath(nativeFunctions(), value),
-                                nativeFunctions()::pathDestroy))));
+                                nativeFunctions().path()::pathDestroy))));
     }
     /** Configures post-processing of existing geometry.
      * @param path unchanged input
@@ -114,9 +114,11 @@ public final class SpatialQueries extends NativeResource {
      * @return native tracker */
     public TrajectoryTracker tracker(TrajectoryTrackingConfig config) {
         return NativeHandles.create(
-                arena -> nativeFunctions().trackerCreate(handle(), NativeTracking.settings(arena, config), arena),
+                arena -> nativeFunctions()
+                        .tracking()
+                        .trackerCreate(handle(), NativeTracking.settings(arena, config), arena),
                 value -> new TrajectoryTracker(nativeFunctions(), value),
-                nativeFunctions()::trackerDestroy);
+                nativeFunctions().tracking()::trackerDestroy);
     }
     /** Creates a tracker with native defaults.
      * @return native tracker */
@@ -135,9 +137,11 @@ public final class SpatialQueries extends NativeResource {
      * @return owned graph and outcome */
     public TacticalResult tactical(TacticalConfig config) {
         return NativeHandles.create(
-                arena -> nativeFunctions().tacticalCreate(handle(), NativeTactical.settings(arena, config), arena),
+                arena -> nativeFunctions()
+                        .tactical()
+                        .tacticalCreate(handle(), NativeTactical.settings(arena, config), arena),
                 value -> new TacticalResult(nativeFunctions(), value),
-                nativeFunctions()::tacticalDestroy);
+                nativeFunctions().tactical()::tacticalDestroy);
     }
     /** Builds tactical data with native defaults.
      * @return owned graph and outcome */
@@ -157,7 +161,7 @@ public final class SpatialQueries extends NativeResource {
     public Optional<Float> pathLength(PathQuery query) {
         return withBorrowedHandle(source -> NativeQueries.execute(nativeFunctions(), query, (request, arena) -> {
             var output = arena.allocate(NativeAbi.ReachabilityDistance.SIZE, JAVA_FLOAT.byteAlignment());
-            nativeFunctions().spatialPathLength(source, request, output);
+            nativeFunctions().spatial().spatialPathLength(source, request, output);
             return distance(output);
         }));
     }
@@ -178,6 +182,7 @@ public final class SpatialQueries extends NativeResource {
             var output = arena.allocate(
                     (long) goals.size() * NativeAbi.ReachabilityDistance.SIZE, JAVA_FLOAT.byteAlignment());
             nativeFunctions()
+                    .spatial()
                     .spatialPathLengths(
                             source, request, NativeGeometry.writeVec3List(arena, goals), goals.size(), output);
             var result = new ArrayList<Optional<Float>>(goals.size());
@@ -213,6 +218,7 @@ public final class SpatialQueries extends NativeResource {
                             arena.allocate((long) count * NativeAbi.ReachablePoint.SIZE, JAVA_FLOAT.byteAlignment());
                     var actual = arena.allocate(JAVA_LONG);
                     nativeFunctions()
+                            .spatial()
                             .spatialRandomReachable(handle(), request, bounds, count, settings, output, actual);
                     int size = Math.toIntExact(actual.get(JAVA_LONG, 0));
                     var result = new ArrayList<ReachablePoint>(size);
@@ -256,9 +262,9 @@ public final class SpatialQueries extends NativeResource {
      * @return independently owned hit and traversal */
     public RaycastResult trace(RaycastQuery query) {
         return NativeHandles.create(
-                arena -> nativeFunctions().spatialTrace(handle(), NativeRaycasts.query(arena, query), arena),
+                arena -> nativeFunctions().spatial().spatialTrace(handle(), NativeRaycasts.query(arena, query), arena),
                 value -> new RaycastResult(nativeFunctions(), value),
-                nativeFunctions()::raycastDestroy);
+                nativeFunctions().spatial()::raycastDestroy);
     }
     /** Configures and runs a segment query.
      * @param start start position
@@ -276,22 +282,23 @@ public final class SpatialQueries extends NativeResource {
     public RaycastResult traceAcross(List<SpatialQueries> additional, RaycastQuery query) {
         return NativeHandles.create(
                 arena -> nativeFunctions()
+                        .spatial()
                         .spatialTraceMany(
                                 sourceArray(arena, additional),
                                 (long) additional.size() + 1,
                                 NativeRaycasts.query(arena, query),
                                 arena),
                 value -> new RaycastResult(nativeFunctions(), value),
-                nativeFunctions()::raycastDestroy);
+                nativeFunctions().spatial()::raycastDestroy);
     }
     /** Enumerates native cone occupancy in this source.
      * @param query geometry and output quota
      * @return owned result */
     public ConeCastResult castCone(ConeCastQuery query) {
         return NativeHandles.create(
-                arena -> nativeFunctions().spatialCone(handle(), NativeRaycasts.query(arena, query), arena),
+                arena -> nativeFunctions().spatial().spatialCone(handle(), NativeRaycasts.query(arena, query), arena),
                 value -> new ConeCastResult(nativeFunctions(), value),
-                nativeFunctions()::coneDestroy);
+                nativeFunctions().spatial()::coneDestroy);
     }
     /** Configures native cone enumeration.
      * @param configure synchronous setup
@@ -306,13 +313,14 @@ public final class SpatialQueries extends NativeResource {
     public ConeCastResult castConeAcross(List<SpatialQueries> additional, ConeCastQuery query) {
         return NativeHandles.create(
                 arena -> nativeFunctions()
+                        .spatial()
                         .spatialConeMany(
                                 sourceArray(arena, additional),
                                 (long) additional.size() + 1,
                                 NativeRaycasts.query(arena, query),
                                 arena),
                 value -> new ConeCastResult(nativeFunctions(), value),
-                nativeFunctions()::coneDestroy);
+                nativeFunctions().spatial()::coneDestroy);
     }
 
     private MemorySegment sourceArray(Arena arena, List<SpatialQueries> additional) {
@@ -331,6 +339,7 @@ public final class SpatialQueries extends NativeResource {
         try (var arena = Arena.ofConfined()) {
             var output = arena.allocate(JAVA_INT);
             nativeFunctions()
+                    .spatial()
                     .spatialNavigable(handle(), NativeGeometry.writeVec3List(arena, List.of(point)), radius, output);
             return output.get(JAVA_INT, 0) != 0;
         }
@@ -350,7 +359,7 @@ public final class SpatialQueries extends NativeResource {
         try (var arena = Arena.ofConfined()) {
             var input = NativeGeometry.writeVec3List(arena, inputs);
             var output = arena.allocate(JAVA_INT, inputs.size());
-            nativeFunctions().spatialNavigableBatch(handle(), input, inputs.size(), radius, output);
+            nativeFunctions().spatial().spatialNavigableBatch(handle(), input, inputs.size(), radius, output);
             var result = new ArrayList<Boolean>(inputs.size());
             for (int i = 0; i < inputs.size(); i++) result.add(output.getAtIndex(JAVA_INT, i) != 0);
             return List.copyOf(result);
@@ -371,6 +380,7 @@ public final class SpatialQueries extends NativeResource {
             var output = NativeStructures.structure(arena, NativeAbi.SpatialProjection.SIZE);
             try {
                 nativeFunctions()
+                        .spatial()
                         .spatialProject(
                                 handle(), NativeGeometry.writeVec3List(arena, List.of(point)), settings, output);
             } catch (NativeException failure) {
@@ -401,7 +411,7 @@ public final class SpatialQueries extends NativeResource {
         return withSettings(config, (arena, settings) -> {
             var input = NativeGeometry.writeVec3List(arena, inputs);
             var output = arena.allocate((long) inputs.size() * NativeAbi.SpatialProjection.SIZE, 8);
-            nativeFunctions().spatialProjectBatch(handle(), input, inputs.size(), settings, output);
+            nativeFunctions().spatial().spatialProjectBatch(handle(), input, inputs.size(), settings, output);
             var result = new ArrayList<Optional<SpatialProjection>>(inputs.size());
             for (int i = 0; i < inputs.size(); i++)
                 result.add(projection(
@@ -434,7 +444,7 @@ public final class SpatialQueries extends NativeResource {
             NativeGeometry.writeBounds(bounds, 0, region);
             var output = arena.allocate((long) count * NativeAbi.Size.VEC3, JAVA_FLOAT.byteAlignment());
             var actual = arena.allocate(JAVA_LONG);
-            nativeFunctions().spatialRandom(handle(), bounds, count, settings, output, actual);
+            nativeFunctions().spatial().spatialRandom(handle(), bounds, count, settings, output, actual);
             int size = Math.toIntExact(actual.get(JAVA_LONG, 0));
             return NativeGeometry.readVec3List(output, size);
         });
@@ -491,6 +501,6 @@ public final class SpatialQueries extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().spatialDestroy(value);
+        nativeFunctions().spatial().spatialDestroy(value);
     }
 }

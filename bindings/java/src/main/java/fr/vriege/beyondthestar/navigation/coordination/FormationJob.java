@@ -44,16 +44,16 @@ public final class FormationJob extends SerializedNativeJob {
                 arena -> {
                     var settings = NativeFormation.writeSettings(arena, config);
                     var output = arena.allocate(ADDRESS);
-                    functions.formationCreate(settings, output);
+                    functions.formation().formationCreate(settings, output);
                     return output.get(ADDRESS, 0);
                 },
                 value -> new FormationJob(functions, value, config),
-                functions::formationDestroy);
+                functions.formation()::formationDestroy);
     }
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().formationDestroy(value);
+        nativeFunctions().formation().formationDestroy(value);
     }
 
     /**
@@ -66,7 +66,7 @@ public final class FormationJob extends SerializedNativeJob {
         Objects.requireNonNull(frame);
         return exclusive(value -> {
             try (var arena = Arena.ofConfined()) {
-                nativeFunctions().formationFrame(value, NativeGeometry.writeTransform(arena, frame));
+                nativeFunctions().formation().formationFrame(value, NativeGeometry.writeTransform(arena, frame));
                 return this;
             }
         });
@@ -88,7 +88,7 @@ public final class FormationJob extends SerializedNativeJob {
                 data.set(JAVA_FLOAT, NativeAbi.FormationAgent.RADIUS, agent.radius());
                 data.set(JAVA_FLOAT, NativeAbi.FormationAgent.MAXIMUM_SPEED, agent.maximumSpeed());
                 data.set(JAVA_LONG, NativeAbi.FormationAgent.PREVIOUS_SLOT, agent.previousSlot());
-                nativeFunctions().formationAdd(value, data);
+                nativeFunctions().formation().formationAdd(value, data);
                 return this;
             }
         });
@@ -107,7 +107,7 @@ public final class FormationJob extends SerializedNativeJob {
         return exclusive(value -> {
             try (var arena = Arena.ofConfined()) {
                 var data = NativeFormation.writeSlots(arena, copy);
-                nativeFunctions().formationSlots(value, data, copy.size());
+                nativeFunctions().formation().formationSlots(value, data, copy.size());
                 return this;
             }
         });
@@ -126,7 +126,7 @@ public final class FormationJob extends SerializedNativeJob {
         return exclusive(value -> {
             try (var arena = Arena.ofConfined()) {
                 var data = arena.allocateFrom(JAVA_DOUBLE, copy);
-                nativeFunctions().formationCosts(value, data, copy.length);
+                nativeFunctions().formation().formationCosts(value, data, copy.length);
                 return this;
             }
         });
@@ -142,7 +142,7 @@ public final class FormationJob extends SerializedNativeJob {
         if (!Double.isFinite(timeoutSeconds) || timeoutSeconds < 0)
             throw new IllegalArgumentException("invalid timeout");
         return exclusive(value -> {
-            nativeFunctions().formationExecute(value, timeoutSeconds);
+            nativeFunctions().formation().formationExecute(value, timeoutSeconds);
             return readInfo(value);
         });
     }
@@ -154,7 +154,7 @@ public final class FormationJob extends SerializedNativeJob {
      */
     public FormationInfo next() {
         return exclusive(value -> {
-            nativeFunctions().formationNext(value);
+            nativeFunctions().formation().formationNext(value);
             return readInfo(value);
         });
     }
@@ -164,7 +164,7 @@ public final class FormationJob extends SerializedNativeJob {
      */
     public void cancel() {
         withBorrowedHandle(value -> {
-            nativeFunctions().formationCancel(value);
+            nativeFunctions().formation().formationCancel(value);
             return null;
         });
     }
@@ -181,7 +181,7 @@ public final class FormationJob extends SerializedNativeJob {
     private FormationInfo readInfo(MemorySegment value) {
         try (var arena = Arena.ofConfined()) {
             var data = NativeStructures.structure(arena, NativeAbi.FormationInfo.SIZE);
-            nativeFunctions().formationInfo(value, data);
+            nativeFunctions().formation().formationInfo(value, data);
             return NativeFormation.readInfo(data);
         }
     }
@@ -197,7 +197,7 @@ public final class FormationJob extends SerializedNativeJob {
             try (var arena = Arena.ofConfined()) {
                 var data = arena.allocate(
                         Math.multiplyExact(info.assignmentCount(), NativeAbi.FormationAssignment.SIZE), 8);
-                nativeFunctions().formationCopyAssignments(value, 0, info.assignmentCount(), data);
+                nativeFunctions().formation().formationCopyAssignments(value, 0, info.assignmentCount(), data);
                 return new FormationResult(info, NativeFormation.readAssignments(data, info.assignmentCount()));
             }
         });

@@ -49,6 +49,11 @@ class JavaTransportTests(unittest.TestCase):
     def test_policy_cannot_admit_a_cycle(self):
         self.assertTrue(check({}, {"first": ["second"], "second": ["first"]}))
 
+    def test_composition_root_cannot_reacquire_downcalls(self):
+        for source in ("private MethodHandle newAlgorithm;", "NativeAbi.Api.NEW_FEATURE",
+                       "NativeDowncalls.intCall(handle)"):
+            self.assertTrue(check({"internal/calls/NativeFunctions.java": source}))
+
     def test_ownership_and_loading_do_not_depend_on_native_resources(self):
         for owner in ("ownership", "loading", "abi", "invocation"):
             self.assertTrue(check({f"internal/framework/{owner}/Helper.java":

@@ -51,7 +51,7 @@ public final class NativeTracking {
                 NativeGeometry.writeVec3(position, 0, agent);
                 NativeGeometry.writeVec3(destination, 0, target);
                 var info = NativeStructures.structure(arena, NativeAbi.TrajectoryTrackingInfo.SIZE);
-                functions.trackerUpdate(tracker, trajectory, position, destination, info);
+                functions.tracking().trackerUpdate(tracker, trajectory, position, destination, info);
                 return read(info);
             }
         });

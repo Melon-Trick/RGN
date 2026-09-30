@@ -38,7 +38,7 @@ public final class NativeQueryPolicy implements AutoCloseable {
         if (policy == null) return;
         try (Arena arena = Arena.ofConfined()) {
             if (policy instanceof RetainedQueryPolicy retained) {
-                handle = retained.borrow(functions, value -> functions.queryPolicyRetain(value, arena));
+                handle = retained.borrow(functions, value -> functions.policy().queryPolicyRetain(value, arena));
                 return;
             }
             int operations = 0;
@@ -49,7 +49,7 @@ public final class NativeQueryPolicy implements AutoCloseable {
             settings.set(ADDRESS, NativeAbi.QueryPolicySettings.EVALUATE, EVALUATE);
             settings.set(ADDRESS, NativeAbi.QueryPolicySettings.RETAIN, NativeCallbackOwner.RETAIN);
             settings.set(ADDRESS, NativeAbi.QueryPolicySettings.RELEASE, NativeCallbackOwner.RELEASE);
-            handle = functions.queryPolicyCreate(settings, arena);
+            handle = functions.policy().queryPolicyCreate(settings, arena);
         } catch (RuntimeException | Error failure) {
             owner.close();
             throw failure;
@@ -69,7 +69,7 @@ public final class NativeQueryPolicy implements AutoCloseable {
         if (closed) return;
         closed = true;
         if (!handle.equals(MemorySegment.NULL)) {
-            functions.queryPolicyDestroy(handle);
+            functions.policy().queryPolicyDestroy(handle);
         }
         owner.close();
     }

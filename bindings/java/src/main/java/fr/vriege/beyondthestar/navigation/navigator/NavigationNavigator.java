@@ -92,6 +92,7 @@ public final class NavigationNavigator extends NativeResource {
         return withBorrowedHandle(owner -> NativeQueries.submit(nativeFunctions(), config.query(), (query, arena) -> {
             var output = arena.allocate(JAVA_LONG);
             nativeFunctions()
+                    .navigator()
                     .navigatorRequest(
                             owner,
                             kind,
@@ -107,19 +108,19 @@ public final class NavigationNavigator extends NativeResource {
      * @param target desired goal
      * @return native acceptance */
     public boolean updateTrackedTarget(Vec3 target) {
-        return point(Objects.requireNonNull(target), nativeFunctions()::navigatorUpdateTarget);
+        return point(Objects.requireNonNull(target), nativeFunctions().navigator()::navigatorUpdateTarget);
     }
     /** Appends to an active itinerary.
      * @param destination next goal
      * @return native acceptance */
     public boolean appendDestination(Vec3 destination) {
-        return point(Objects.requireNonNull(destination), nativeFunctions()::navigatorAppendDestination);
+        return point(Objects.requireNonNull(destination), nativeFunctions().navigator()::navigatorAppendDestination);
     }
     /** Sets or clears independent look steering.
      * @param target look position, null clears it
      * @return native acceptance */
     public boolean setLookTarget(Vec3 target) {
-        return point(target, nativeFunctions()::navigatorLookTarget);
+        return point(target, nativeFunctions().navigator()::navigatorLookTarget);
     }
 
     @FunctionalInterface
@@ -146,16 +147,16 @@ public final class NavigationNavigator extends NativeResource {
     /** Stops movement as completed.
      * @return native acceptance */
     public boolean stop() {
-        return decision(nativeFunctions()::navigatorStop);
+        return decision(nativeFunctions().navigator()::navigatorStop);
     }
     /** Cancels active movement.
      * @return whether cancellation was accepted */
     public boolean cancel() {
-        return decision(nativeFunctions()::navigatorCancel);
+        return decision(nativeFunctions().navigator()::navigatorCancel);
     }
     /** Returns to idle and clears queued events/destinations. */
     public void reset() {
-        nativeFunctions().navigatorReset(handle());
+        nativeFunctions().navigator().navigatorReset(handle());
     }
     /** Advances orchestration with observed host motion; does not integrate a body.
      * @param state observed state
@@ -169,7 +170,7 @@ public final class NavigationNavigator extends NativeResource {
     public NavigatorInfo info() {
         try (var arena = Arena.ofConfined()) {
             var output = NativeStructures.structure(arena, NativeAbi.NavigatorInfo.SIZE);
-            nativeFunctions().navigatorInfo(handle(), output);
+            nativeFunctions().navigator().navigatorInfo(handle(), output);
             return new NavigatorInfo(
                     NavigationMoveState.values()[output.get(JAVA_INT, NativeAbi.NavigatorInfo.STATE)],
                     output.get(JAVA_LONG, NativeAbi.NavigatorInfo.REQUEST));
@@ -183,6 +184,6 @@ public final class NavigationNavigator extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().navigatorDestroy(current);
+        nativeFunctions().navigator().navigatorDestroy(current);
     }
 }

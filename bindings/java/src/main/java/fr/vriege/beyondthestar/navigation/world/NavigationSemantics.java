@@ -25,25 +25,25 @@ public final class NavigationSemantics extends NativeResource {
     public long put(SemanticArea area) {
         try (var arena = Arena.ofConfined()) {
             var out = arena.allocate(JAVA_LONG);
-            nativeFunctions().semanticPut(handle(), NativeSemantics.write(arena, area), out);
+            nativeFunctions().semantics().semanticPut(handle(), NativeSemantics.write(arena, area), out);
             return out.get(JAVA_LONG, 0);
         }
     }
     /** Removes an existing identity; absent identities report NOT_READY.
      * @param id area identity */
     public void remove(long id) {
-        nativeFunctions().semanticRemove(handle(), id);
+        nativeFunctions().semantics().semanticRemove(handle(), id);
     }
     /** Clears current areas without invalidating captures. */
     public void clear() {
-        nativeFunctions().semanticClear(handle());
+        nativeFunctions().semantics().semanticClear(handle());
     }
     /** Reads the current generation.
      * @return current native revision */
     public long revision() {
         try (var arena = Arena.ofConfined()) {
             var out = arena.allocate(JAVA_LONG);
-            nativeFunctions().semanticRevision(handle(), out);
+            nativeFunctions().semantics().semanticRevision(handle(), out);
             return out.get(JAVA_LONG, 0);
         }
     }
@@ -51,13 +51,13 @@ public final class NavigationSemantics extends NativeResource {
      * @return independently owned immutable generation */
     public SemanticSnapshot snapshot() {
         return NativeHandles.create(
-                arena -> nativeFunctions().semanticSnapshot(handle(), arena),
+                arena -> nativeFunctions().semantics().semanticSnapshot(handle(), arena),
                 value -> new SemanticSnapshot(nativeFunctions(), value),
-                nativeFunctions()::semanticSnapshotDestroy);
+                nativeFunctions().semantics()::semanticSnapshotDestroy);
     }
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().semanticDestroy(value);
+        nativeFunctions().semantics().semanticDestroy(value);
     }
 }

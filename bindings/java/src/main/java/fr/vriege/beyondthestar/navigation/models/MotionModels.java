@@ -23,13 +23,14 @@ public final class MotionModels {
     }
 
     static MotionModel wrap(NativeFunctions functions, MemorySegment handle) {
-        return NativeHandles.adopt(handle, value -> new MotionModel(functions, value), functions::motionModelDestroy);
+        return NativeHandles.adopt(
+                handle, value -> new MotionModel(functions, value), functions.model()::motionModelDestroy);
     }
     /** Creates native default wheeled dynamics.
      * @return owned model */
     public MotionModel groundVehicle() {
         try (Arena arena = Arena.ofConfined()) {
-            return wrap(functions, functions.motionModelGroundVehicle(MemorySegment.NULL, arena));
+            return wrap(functions, functions.model().motionModelGroundVehicle(MemorySegment.NULL, arena));
         }
     }
     /** Configures and creates wheeled dynamics.
@@ -47,14 +48,14 @@ public final class MotionModels {
         try (Arena arena = Arena.ofConfined()) {
             var settings = NativeStructures.structure(arena, NativeAbi.GroundVehicleMotionSettings.SIZE);
             NativeMotionMemory.writeGroundVehicleMotion(settings, config, arena);
-            return wrap(functions, functions.motionModelGroundVehicle(settings, arena));
+            return wrap(functions, functions.model().motionModelGroundVehicle(settings, arena));
         }
     }
     /** Creates native default six-degree-of-freedom dynamics.
      * @return owned model */
     public MotionModel sixDof() {
         try (Arena arena = Arena.ofConfined()) {
-            return wrap(functions, functions.motionModelSixDof(MemorySegment.NULL, arena));
+            return wrap(functions, functions.model().motionModelSixDof(MemorySegment.NULL, arena));
         }
     }
     /** Configures and creates six-degree-of-freedom dynamics.
@@ -72,7 +73,7 @@ public final class MotionModels {
         try (Arena arena = Arena.ofConfined()) {
             var settings = NativeStructures.structure(arena, NativeAbi.SixDofMotionSettings.SIZE);
             NativeMotionMemory.writeSixDofMotion(settings, config);
-            return wrap(functions, functions.motionModelSixDof(settings, arena));
+            return wrap(functions, functions.model().motionModelSixDof(settings, arena));
         }
     }
     /** Retains custom stateless dynamics.
@@ -86,8 +87,8 @@ public final class MotionModels {
      * @return owned registry */
     public MotionModelRegistry registry() {
         return NativeHandles.create(
-                functions::motionModelRegistryCreate,
+                functions.model()::motionModelRegistryCreate,
                 value -> new MotionModelRegistry(functions, value),
-                functions::motionModelRegistryDestroy);
+                functions.model()::motionModelRegistryDestroy);
     }
 }

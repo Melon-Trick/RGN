@@ -56,7 +56,7 @@ public final class NativeMotionDriver {
             var output = NativeStructures.structure(arena, NativeAbi.MotionDriverResult.SIZE);
             output.set(JAVA_INT, 0, NativeAbi.MotionDriverResult.SIZE);
             output.set(JAVA_INT, 4, 1);
-            functions.motionModelDrive(model, settings, e, s, c, v, dt, output);
+            functions.model().motionModelDrive(model, settings, e, s, c, v, dt, output);
             return new MotionDriverResult(
                     NativeMotionMemory.readStep(
                             output.asSlice(NativeAbi.MotionDriverResult.MOTION, NativeAbi.MotionStep.SIZE)),

@@ -33,7 +33,7 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Java : allocation et en-têtes ABI | [framework/memory](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/framework/memory) : `NativeStructures`, sans dépendance aux politiques métier ; garde `java-transport-boundaries` |
 | Java : conversions des valeurs métier | Codecs dans `internal/{query,world,ground,surface,engine,motion/{profile,trajectory,control,steering}}` ; géométrie partagée dans `NativeGeometry`. L'ancienne façade `NativeMemory` est supprimée |
 | Java : chargement, layouts et ownership des callbacks | [framework](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/framework) : `loading`, `abi`, `ownership`, `memory`, sans dépendance métier |
-| Java : appels FFM | [calls](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/calls) ; bootstrap/statuts/handles partagés dans `calls/runtime/NativeCallContext`, familles encore à séparer |
+| Java : appels FFM | [Carte des 46 familles](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/calls/README.md) ; bootstrap/statuts/handles partagés dans `calls/runtime/NativeCallContext`, composition typée dans `NativeFunctions` |
 | Java : mécanisme d'invocation FFM | [framework/invocation](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/framework/invocation) : `NativeDowncalls`, signatures et invocation sans dépendance SDK ; erreurs hôtes conservées |
 | Java : adaptateurs par fonctionnalité | [internal](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal) : `query`, `planning`, `coordination`, `motion`, `world`, `ground`, `surface`, `engine`, `inspection`, `archive` ; [dépendances autorisées](../bindings/java/internal-packages.json) |
 | Studio : jobs de scène et runner GUI/headless | [scene_job.cpp](../tools/editor/src/scene_job.cpp), [sources Studio](../tools/editor/src) |
@@ -69,7 +69,11 @@ propriétaires et les cycles du graphe autorisé. Ces packages restent non expor
 par JPMS. Les callbacks de requête dépendent du codec géométrique partagé, plus
 d'une implémentation de vue de volume.
 
-ARCH-001 reste ouvert pour le découpage des appels Java, les fichiers Studio encore
+Les appels Java sont répartis dans 46 familles sans dépendances mutuelles. La
+composition ne possède plus de downcalls ; les signatures et handles appartiennent
+à leur fonctionnalité. Les gardes de parité parcourent toutes ces unités.
+
+ARCH-001 reste ouvert pour les fichiers Studio encore
 à plat, l'extraction du kernel technique
 et l'audit des dépendances/complexités. Un fichier déplacé ne compte pas comme une
 responsabilité découplée ni comme une interface testée.

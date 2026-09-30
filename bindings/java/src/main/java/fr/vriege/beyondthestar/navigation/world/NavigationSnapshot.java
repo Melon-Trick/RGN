@@ -45,7 +45,7 @@ public final class NavigationSnapshot extends NativeResource implements Queryabl
     public SnapshotInfo info() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.SNAPSHOT_INFO);
-            nativeFunctions().snapshotInfo(handle(), info);
+            nativeFunctions().world().snapshotInfo(handle(), info);
             return new SnapshotInfo(
                     info.get(JAVA_LONG, NativeAbi.SnapshotInfo.GENERATION),
                     info.get(JAVA_LONG, NativeAbi.SnapshotInfo.VOLUME_COUNT));
@@ -66,12 +66,12 @@ public final class NavigationSnapshot extends NativeResource implements Queryabl
         return NativeQueries.findPath(
                 nativeFunctions(),
                 query,
-                (request, arena) -> nativeFunctions().snapshotFindPath(handle(), request, arena));
+                (request, arena) -> nativeFunctions().world().snapshotFindPath(handle(), request, arena));
     }
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().snapshotDestroy(current);
+        nativeFunctions().world().snapshotDestroy(current);
     }
 
     @Override

@@ -44,7 +44,7 @@ public final class PlannerRegistry extends NativeResource {
     public Registration register(NavigationPlanner planner) {
         try (Arena arena = Arena.ofConfined()) {
             var output = arena.allocate(JAVA_LONG);
-            nativeFunctions().plannerRegistryRegister(handle(), handleOf(planner), output);
+            nativeFunctions().planner().plannerRegistryRegister(handle(), handleOf(planner), output);
             return new Registration(this, output.get(JAVA_LONG, 0));
         }
     }
@@ -52,7 +52,7 @@ public final class PlannerRegistry extends NativeResource {
      * @param registration token
      * @return whether removed */
     public boolean unregister(Registration registration) {
-        int status = nativeFunctions().plannerRegistryUnregister(handle(), id(registration));
+        int status = nativeFunctions().planner().plannerRegistryUnregister(handle(), id(registration));
         if (status == NativeStatus.NOT_READY.nativeValue()) return false;
         nativeFunctions().check(status);
         return true;
@@ -63,7 +63,7 @@ public final class PlannerRegistry extends NativeResource {
     public Optional<NavigationPlanner> resolve(Registration registration) {
         try (Arena arena = Arena.ofConfined()) {
             var output = arena.allocate(ADDRESS);
-            int status = nativeFunctions().plannerRegistryResolve(handle(), id(registration), output);
+            int status = nativeFunctions().planner().plannerRegistryResolve(handle(), id(registration), output);
             if (status == NativeStatus.NOT_READY.nativeValue()) return Optional.empty();
             nativeFunctions().check(status);
             return Optional.of(NavigationPlanners.wrap(nativeFunctions(), output.get(ADDRESS, 0)));
@@ -75,7 +75,7 @@ public final class PlannerRegistry extends NativeResource {
     public boolean contains(Registration registration) {
         try (Arena arena = Arena.ofConfined()) {
             var output = arena.allocate(JAVA_INT);
-            nativeFunctions().plannerRegistryContains(handle(), id(registration), output);
+            nativeFunctions().planner().plannerRegistryContains(handle(), id(registration), output);
             return output.get(JAVA_INT, 0) != 0;
         }
     }
@@ -84,17 +84,17 @@ public final class PlannerRegistry extends NativeResource {
     public long size() {
         try (Arena arena = Arena.ofConfined()) {
             var output = arena.allocate(JAVA_LONG);
-            nativeFunctions().plannerRegistryGetCount(handle(), output);
+            nativeFunctions().planner().plannerRegistryGetCount(handle(), output);
             return output.get(JAVA_LONG, 0);
         }
     }
     /** Removes all registrations; resolved planners remain usable. */
     public void clear() {
-        nativeFunctions().plannerRegistryClear(handle());
+        nativeFunctions().planner().plannerRegistryClear(handle());
     }
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().plannerRegistryDestroy(value);
+        nativeFunctions().planner().plannerRegistryDestroy(value);
     }
 }

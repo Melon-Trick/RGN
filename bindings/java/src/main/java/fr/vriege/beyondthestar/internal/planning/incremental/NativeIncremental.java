@@ -63,13 +63,13 @@ public final class NativeIncremental {
     public static FlowField flow(NativeFunctions functions, MemorySegment field, Arena arena) {
         try {
             var data = NativeStructures.structure(arena, NativeAbi.IncrementalInfo.SIZE);
-            functions.flowInfo(field, data);
+            functions.incremental().flowInfo(field, data);
             var info = NativeIncremental.info(data);
             long count = info.status() == PathResultStatus.SUCCESS ? info.nodeCount() : 0;
             var buffer = arena.allocate(Math.multiplyExact(count, NativeAbi.FlowEntry.SIZE), 8);
-            functions.flowCopyEntries(field, 0, count, buffer);
+            functions.incremental().flowCopyEntries(field, 0, count, buffer);
             var positions = arena.allocate(Math.multiplyExact(count, NativeAbi.Size.VEC3), 4);
-            functions.flowCopyPositions(field, 0, count, positions);
+            functions.incremental().flowCopyPositions(field, 0, count, positions);
             var entries = new ArrayList<FlowEntry>(Math.toIntExact(count));
             for (long i = 0; i < count; i++) {
                 var row = buffer.asSlice(i * NativeAbi.FlowEntry.SIZE, NativeAbi.FlowEntry.SIZE);
@@ -84,7 +84,7 @@ public final class NativeIncremental {
             }
             return new FlowField(info, entries);
         } finally {
-            functions.flowDestroy(field);
+            functions.incremental().flowDestroy(field);
         }
     }
 }

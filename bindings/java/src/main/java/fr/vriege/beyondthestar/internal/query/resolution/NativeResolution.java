@@ -51,7 +51,7 @@ public final class NativeResolution {
         try (var arena = Arena.ofConfined()) {
             var data = NativeStructures.structure(arena, NativeAbi.ResolutionRegion.SIZE);
             var name = NativeHandles.name(owner, (handle, buffer, capacity, count) -> {
-                runtime.resolutionRegion(handle, index, data, buffer, capacity);
+                runtime.resolution().resolutionRegion(handle, index, data, buffer, capacity);
                 count.set(JAVA_LONG, 0, data.get(JAVA_LONG, NativeAbi.ResolutionRegion.NAME_LENGTH));
             });
             return new ResolutionRegion(

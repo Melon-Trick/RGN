@@ -29,7 +29,7 @@ public final class DomainRoutes extends NativeResource {
         try (var arena = Arena.ofConfined()) {
             var out = arena.allocate(ADDRESS);
             NativeIncremental.settings(runtime, arena, config, settings -> {
-                runtime.domainRoutesCreate(settings, flow ? 1 : 0, out);
+                runtime.incremental().domainRoutesCreate(settings, flow ? 1 : 0, out);
                 return null;
             });
             return new DomainRoutes(runtime, out.get(ADDRESS, 0));
@@ -38,12 +38,12 @@ public final class DomainRoutes extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().domainRoutesDestroy(value);
+        nativeFunctions().incremental().domainRoutesDestroy(value);
     }
 
     /** Discards cached fine costs and retained search state. Attached agents keep this context. */
     public void clear() {
-        nativeFunctions().domainRoutesClear(handle());
+        nativeFunctions().incremental().domainRoutesClear(handle());
     }
 
     /** Returns the last repair within a terrain provider.
@@ -52,7 +52,7 @@ public final class DomainRoutes extends NativeResource {
     public IncrementalInfo providerInfo(long provider) {
         try (var arena = Arena.ofConfined()) {
             var data = NativeStructures.structure(arena, NativeAbi.IncrementalInfo.SIZE);
-            nativeFunctions().domainRoutesProviderInfo(handle(), provider, data);
+            nativeFunctions().incremental().domainRoutesProviderInfo(handle(), provider, data);
             return NativeIncremental.info(data);
         }
     }
@@ -62,7 +62,7 @@ public final class DomainRoutes extends NativeResource {
     public IncrementalInfo info() {
         try (var arena = Arena.ofConfined()) {
             var data = NativeStructures.structure(arena, NativeAbi.IncrementalInfo.SIZE);
-            nativeFunctions().domainRoutesInfo(handle(), data);
+            nativeFunctions().incremental().domainRoutesInfo(handle(), data);
             return NativeIncremental.info(data);
         }
     }

@@ -22,7 +22,8 @@ public final class NavigationPlanners {
     }
 
     static NavigationPlanner wrap(NativeFunctions functions, MemorySegment handle) {
-        return NativeHandles.adopt(handle, value -> new NavigationPlanner(functions, value), functions::plannerDestroy);
+        return NativeHandles.adopt(
+                handle, value -> new NavigationPlanner(functions, value), functions.planner()::plannerDestroy);
     }
     /** Creates a built-in search implementation. Its algorithm overrides the query's algorithm.
      *
@@ -32,7 +33,9 @@ public final class NavigationPlanners {
         try (Arena arena = Arena.ofConfined()) {
             return wrap(
                     functions,
-                    functions.plannerBuiltin((Objects.requireNonNull(algorithm).ordinal() + 1), arena));
+                    functions
+                            .planner()
+                            .plannerBuiltin((Objects.requireNonNull(algorithm).ordinal() + 1), arena));
         }
     }
     /** Configures and retains a host planner.
@@ -51,16 +54,16 @@ public final class NavigationPlanners {
                 .borrow(
                         functions,
                         owner -> NativeHandles.create(
-                                arena -> functions.plannerRegistryCreateWithEvents(owner, arena),
+                                arena -> functions.planner().plannerRegistryCreateWithEvents(owner, arena),
                                 value -> new PlannerRegistry(functions, value),
-                                functions::plannerRegistryDestroy));
+                                functions.planner()::plannerRegistryDestroy));
     }
     /** Creates an empty registry.
      * @return owned registry */
     public PlannerRegistry registry() {
         return NativeHandles.create(
-                functions::plannerRegistryCreate,
+                functions.planner()::plannerRegistryCreate,
                 value -> new PlannerRegistry(functions, value),
-                functions::plannerRegistryDestroy);
+                functions.planner()::plannerRegistryDestroy);
     }
 }

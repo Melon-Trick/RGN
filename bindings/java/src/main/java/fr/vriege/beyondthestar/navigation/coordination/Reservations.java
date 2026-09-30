@@ -163,11 +163,11 @@ public final class Reservations extends NativeResource {
                     settings.set(
                             JAVA_LONG, NativeAbi.ReservationSettings.MAXIMUM_DELAY_STEPS, config.maximumDelaySteps());
                     var output = arena.allocate(ADDRESS);
-                    functions.reservationsCreate(settings, output);
+                    functions.reservation().reservationsCreate(settings, output);
                     return output.get(ADDRESS, 0);
                 },
                 handle -> new Reservations(functions, handle, config.maximumPoints(), config.maximumAgents()),
-                functions::reservationsDestroy);
+                functions.reservation()::reservationsDestroy);
     }
 
     /** Previews finite physical route alternatives without publishing or moving any body.
@@ -192,7 +192,7 @@ public final class Reservations extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().reservationsDestroy(value);
+        nativeFunctions().reservation().reservationsDestroy(value);
     }
     /** Advances time; a newer revision invalidates all prior reservations.
      *
@@ -200,7 +200,8 @@ public final class Reservations extends NativeResource {
      * @param seconds simulation clock
      * @return status */
     public ReservationStatus advance(long revision, double seconds) {
-        return statusCall((value, result) -> nativeFunctions().reservationsAdvance(value, revision, seconds, result));
+        return statusCall((value, result) ->
+                nativeFunctions().reservation().reservationsAdvance(value, revision, seconds, result));
     }
     /**
      * Removes an owner in the expected generation.
@@ -209,7 +210,8 @@ public final class Reservations extends NativeResource {
      * @return status
      */
     public ReservationStatus release(long revision, long agent) {
-        return statusCall((value, result) -> nativeFunctions().reservationsRelease(value, revision, agent, result));
+        return statusCall(
+                (value, result) -> nativeFunctions().reservation().reservationsRelease(value, revision, agent, result));
     }
 
     private ReservationStatus statusCall(BiConsumer<MemorySegment, MemorySegment> operation) {
@@ -268,7 +270,7 @@ public final class Reservations extends NativeResource {
                     }
                 }
                 var output = NativeStructures.structure(arena, NativeAbi.ReservationConflict.SIZE);
-                nativeFunctions().reservationsReserveAll(value, revision, input, copy.size(), output);
+                nativeFunctions().reservation().reservationsReserveAll(value, revision, input, copy.size(), output);
                 return readConflict(output);
             }
         });
@@ -284,7 +286,7 @@ public final class Reservations extends NativeResource {
         return withBorrowedHandle(value -> {
             try (var arena = Arena.ofConfined()) {
                 var output = NativeStructures.structure(arena, NativeAbi.ReservationSample.SIZE);
-                nativeFunctions().reservationsSample(value, revision, agent, seconds, output);
+                nativeFunctions().reservation().reservationsSample(value, revision, agent, seconds, output);
                 return new ReservationSample(
                         ReservationStatus.fromNative(output.get(JAVA_INT, NativeAbi.ReservationSample.STATUS)),
                         NativeGeometry.readVec3(output, NativeAbi.ReservationSample.POSITION),
@@ -309,6 +311,7 @@ public final class Reservations extends NativeResource {
                 var points = NativeTimedPoints.write(arena, List.of(from, to));
                 var output = NativeStructures.structure(arena, NativeAbi.ReservationConflict.SIZE);
                 nativeFunctions()
+                        .reservation()
                         .reservationsCheckStep(
                                 value,
                                 revision,
@@ -366,6 +369,7 @@ public final class Reservations extends NativeResource {
                     var delaySeconds = arena.allocate(JAVA_DOUBLE);
                     var tried = arena.allocate(JAVA_LONG);
                     nativeFunctions()
+                            .reservation()
                             .reservationsSchedule(
                                     value,
                                     revision,
@@ -383,8 +387,13 @@ public final class Reservations extends NativeResource {
                     attempts = tried.get(JAVA_LONG, 0);
                     schedule = NativeTimedPoints.read(scheduled, scheduledCount.get(JAVA_LONG, 0));
                 } else if (operation == 1)
-                    nativeFunctions().reservationsReserve(value, revision, agent, radius, input, count, output);
-                else nativeFunctions().reservationsCheck(value, revision, agent, radius, input, count, output);
+                    nativeFunctions()
+                            .reservation()
+                            .reservationsReserve(value, revision, agent, radius, input, count, output);
+                else
+                    nativeFunctions()
+                            .reservation()
+                            .reservationsCheck(value, revision, agent, radius, input, count, output);
                 var conflict = readConflict(output);
                 return new ReservationSchedule(conflict, delay, attempts, schedule);
             }
@@ -398,7 +407,7 @@ public final class Reservations extends NativeResource {
         return withBorrowedHandle(value -> {
             try (var arena = Arena.ofConfined()) {
                 var output = NativeStructures.structure(arena, NativeAbi.ReservationInfo.SIZE);
-                nativeFunctions().reservationsInfo(value, output);
+                nativeFunctions().reservation().reservationsInfo(value, output);
                 return new ReservationInfo(
                         output.get(JAVA_LONG, NativeAbi.ReservationInfo.REVISION),
                         output.get(JAVA_DOUBLE, NativeAbi.ReservationInfo.SECONDS),

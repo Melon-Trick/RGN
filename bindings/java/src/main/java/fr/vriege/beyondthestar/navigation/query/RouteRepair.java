@@ -45,7 +45,7 @@ public final class RouteRepair extends NativeResource {
     public Info info() {
         try (var arena = Arena.ofConfined()) {
             var out = NativeStructures.structure(arena, NativeAbi.ReplanInfo.SIZE);
-            nativeFunctions().replanInfo(handle(), out);
+            nativeFunctions().provider().replanInfo(handle(), out);
             return new Info(
                     ReplanLevel.values()[out.get(JAVA_INT, NativeAbi.ReplanInfo.LEVEL)],
                     PathResultStatus.values()[out.get(JAVA_INT, NativeAbi.ReplanInfo.STATUS)],
@@ -60,7 +60,7 @@ public final class RouteRepair extends NativeResource {
     /** Reads the native diagnostic.
      * @return text */
     public String message() {
-        return NativeHandles.name(handle(), nativeFunctions()::replanMessage);
+        return NativeHandles.name(handle(), nativeFunctions().provider()::replanMessage);
     }
     /** Copies the retained route independently of this result.
      * @return optional owned path, to close explicitly */
@@ -68,14 +68,14 @@ public final class RouteRepair extends NativeResource {
         return withBorrowedHandle(owner -> {
             if (!info().hasPath()) return Optional.empty();
             return Optional.of(NativeHandles.create(
-                    arena -> nativeFunctions().replanPath(owner, arena),
+                    arena -> nativeFunctions().provider().replanPath(owner, arena),
                     value -> new NavigationPath(nativeFunctions(), value),
-                    nativeFunctions()::pathDestroy));
+                    nativeFunctions().path()::pathDestroy));
         });
     }
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().replanDestroy(value);
+        nativeFunctions().provider().replanDestroy(value);
     }
 }

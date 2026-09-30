@@ -58,7 +58,7 @@ public final class NativeAvoidanceMotion {
                 NativeGeometry.writeVec3(
                         settings, NativeAbi.AvoidanceMotionSettings.CENTER_OFFSET, config.centerOffset());
                 return NativeTrajectoryConstraint.checked(() -> {
-                    functions.avoidanceObserveMotion(handles.getFirst(), agent, p, observed, settings);
+                    functions.avoidance().avoidanceObserveMotion(handles.getFirst(), agent, p, observed, settings);
                     return null;
                 });
             }
@@ -69,14 +69,14 @@ public final class NativeAvoidanceMotion {
         try (var arena = Arena.ofConfined()) {
             var observed = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
             NativeControllerCodec.writeMovementState(observed, state);
-            functions.avoidanceUpdateMotion(system, agent, observed);
+            functions.avoidance().avoidanceUpdateMotion(system, agent, observed);
         }
     }
 
     public static MovementState state(NativeFunctions functions, MemorySegment system, long agent) {
         try (var arena = Arena.ofConfined()) {
             var output = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
-            functions.avoidanceMotionState(system, agent, output);
+            functions.avoidance().avoidanceMotionState(system, agent, output);
             return NativeMotionSchedules.readState(output);
         }
     }
@@ -84,7 +84,7 @@ public final class NativeAvoidanceMotion {
     public static AvoidanceStepResult last(NativeFunctions functions, MemorySegment system) {
         try (var arena = Arena.ofConfined()) {
             var output = NativeStructures.structure(arena, NativeAbi.AvoidanceStepInfo.SIZE);
-            functions.avoidanceLastStep(system, output);
+            functions.avoidance().avoidanceLastStep(system, output);
             return new AvoidanceStepResult(
                     AvoidanceStepStatus.fromNative(output.get(JAVA_INT, NativeAbi.AvoidanceStepInfo.STATUS)),
                     output.get(JAVA_LONG, NativeAbi.AvoidanceStepInfo.AGENT),

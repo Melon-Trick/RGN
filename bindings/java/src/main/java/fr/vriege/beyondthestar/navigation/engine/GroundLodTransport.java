@@ -59,8 +59,16 @@ final class GroundLodTransport {
                 pointers.setAtIndex(ADDRESS, index, request);
             }
             try {
-                functions.engineBuildGroundLod(
-                        handle, triangles, geometry.triangleCount(), nativeBounds, pointers, levels.size(), info);
+                functions
+                        .engineWorld()
+                        .engineBuildGroundLod(
+                                handle,
+                                triangles,
+                                geometry.triangleCount(),
+                                nativeBounds,
+                                pointers,
+                                levels.size(),
+                                info);
             } catch (NativeException failure) {
                 long count = info.get(JAVA_LONG, NativeAbi.GroundLodResultInfo.ATTEMPTED_LEVEL_COUNT);
                 if (count < 0 || count > levels.size())

@@ -10,12 +10,53 @@
       "geometry"
     ],
     "calls": [
-      "framework.abi",
-      "framework.memory",
-      "framework.ownership",
-      "geometry",
-      "framework.invocation",
-      "calls.runtime"
+      "calls.runtime",
+      "calls.actions",
+      "calls.archive",
+      "calls.avoidance",
+      "calls.batch",
+      "calls.compute",
+      "calls.congestion",
+      "calls.constraints",
+      "calls.engine",
+      "calls.engine.actions",
+      "calls.engine.agents",
+      "calls.engine.coordination",
+      "calls.engine.models",
+      "calls.engine.playback",
+      "calls.engine.queries",
+      "calls.engine.world",
+      "calls.events",
+      "calls.execution",
+      "calls.formation",
+      "calls.ground",
+      "calls.incremental",
+      "calls.inspection",
+      "calls.mapf",
+      "calls.model",
+      "calls.modifiers",
+      "calls.movement",
+      "calls.navigator",
+      "calls.observer",
+      "calls.path",
+      "calls.planner",
+      "calls.playback",
+      "calls.policy",
+      "calls.provider",
+      "calls.reservation",
+      "calls.resolution",
+      "calls.scheduler",
+      "calls.semantics",
+      "calls.spatial",
+      "calls.steering",
+      "calls.streaming",
+      "calls.surface",
+      "calls.tactical",
+      "calls.topology",
+      "calls.tracking",
+      "calls.trajectory",
+      "calls.volume",
+      "calls.world"
     ],
     "configuration": [],
     "coordination.catalog": [
@@ -335,6 +376,250 @@
     "calls.runtime": [
       "framework.abi",
       "framework.memory",
+      "framework.invocation"
+    ],
+    "calls.actions": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation",
+      "framework.ownership"
+    ],
+    "calls.archive": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.avoidance": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.batch": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.compute": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.congestion": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.constraints": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.engine": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.engine.actions": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.engine.agents": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.engine.coordination": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation",
+      "framework.ownership"
+    ],
+    "calls.engine.models": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation",
+      "framework.ownership"
+    ],
+    "calls.engine.playback": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation",
+      "framework.ownership"
+    ],
+    "calls.engine.queries": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.engine.world": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation",
+      "framework.ownership"
+    ],
+    "calls.events": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.execution": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.formation": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.ground": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.incremental": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.inspection": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.mapf": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.model": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation",
+      "framework.ownership"
+    ],
+    "calls.modifiers": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.movement": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.navigator": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.observer": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.path": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.planner": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation",
+      "framework.ownership"
+    ],
+    "calls.playback": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation",
+      "framework.ownership"
+    ],
+    "calls.policy": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.provider": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation",
+      "framework.ownership"
+    ],
+    "calls.reservation": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation",
+      "framework.ownership"
+    ],
+    "calls.resolution": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation",
+      "framework.ownership"
+    ],
+    "calls.scheduler": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.semantics": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.spatial": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.steering": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.streaming": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation",
+      "framework.ownership"
+    ],
+    "calls.surface": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation",
+      "framework.ownership"
+    ],
+    "calls.tactical": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.topology": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.tracking": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.trajectory": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation"
+    ],
+    "calls.volume": [
+      "calls.runtime",
+      "framework.abi",
+      "framework.invocation",
+      "geometry"
+    ],
+    "calls.world": [
+      "calls.runtime",
+      "framework.abi",
       "framework.invocation"
     ]
   }

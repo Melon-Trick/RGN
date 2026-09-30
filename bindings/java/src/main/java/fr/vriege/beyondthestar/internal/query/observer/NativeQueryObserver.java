@@ -40,7 +40,7 @@ public final class NativeQueryObserver {
             settings.set(ADDRESS, NativeAbi.QueryObserverSettings.EXPANDED, EXPANDED);
             settings.set(ADDRESS, NativeAbi.QueryObserverSettings.RETAIN, NativeCallbackOwner.RETAIN);
             settings.set(ADDRESS, NativeAbi.QueryObserverSettings.RELEASE, NativeCallbackOwner.RELEASE);
-            var handle = functions.queryObserverCreate(settings, arena);
+            var handle = functions.observer().queryObserverCreate(settings, arena);
             return NativeHandles.adopt(
                     handle,
                     value -> new QueryObserver(
@@ -48,7 +48,7 @@ public final class NativeQueryObserver {
                             value,
                             () -> owner.rethrowFailure("query observer callback failed"),
                             owner::close),
-                    functions::queryObserverDestroy);
+                    functions.observer()::queryObserverDestroy);
         } catch (RuntimeException | Error failure) {
             owner.close();
             throw failure;

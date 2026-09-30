@@ -55,13 +55,13 @@ public final class NavigationProvider extends NativeResource implements Queryabl
                 arena -> {
                     var out = arena.allocate(ADDRESS);
                     NativeIncremental.settings(nativeFunctions(), arena, config, settings -> {
-                        nativeFunctions().providerRoutesCreate(source, settings, flow ? 1 : 0, out);
+                        nativeFunctions().incremental().providerRoutesCreate(source, settings, flow ? 1 : 0, out);
                         return null;
                     });
                     return out.get(ADDRESS, 0);
                 },
                 value -> new ProviderRoutes(nativeFunctions(), value),
-                nativeFunctions()::providerRoutesDestroy));
+                nativeFunctions().incremental()::providerRoutesDestroy));
     }
     /** Creates retained fine routing with demand-driven repair.
      * @param configure native quotas and algorithm
@@ -81,9 +81,9 @@ public final class NavigationProvider extends NativeResource implements Queryabl
      * @return independently owned service */
     public SpatialQueries spatialQueries() {
         return withBorrowedHandle(source -> NativeHandles.create(
-                arena -> nativeFunctions().providerSpatialQueries(source, arena),
+                arena -> nativeFunctions().spatial().providerSpatialQueries(source, arena),
                 value -> new SpatialQueries(nativeFunctions(), value),
-                nativeFunctions()::spatialDestroy));
+                nativeFunctions().spatial()::spatialDestroy));
     }
     /** Provider declaration. Revision fields are coherence tokens, not route certificates.
      * @param domain domain identity
@@ -99,7 +99,7 @@ public final class NavigationProvider extends NativeResource implements Queryabl
         return withBorrowedHandle(owner -> {
             try (var arena = Arena.ofConfined()) {
                 var out = NativeStructures.structure(arena, NativeAbi.ProviderInfo.SIZE);
-                nativeFunctions().providerInfo(owner, out);
+                nativeFunctions().provider().providerInfo(owner, out);
                 return new Info(
                         out.get(JAVA_LONG, NativeAbi.ProviderInfo.DOMAIN),
                         new Bounds3(
@@ -116,8 +116,8 @@ public final class NavigationProvider extends NativeResource implements Queryabl
     /** Reads effective query capabilities.
      * @return native declaration */
     public QueryCapabilities queryCapabilities() {
-        return withBorrowedHandle(owner ->
-                NativeQueryCapabilities.read((out, arena) -> nativeFunctions().providerQueryCapabilities(owner, out)));
+        return withBorrowedHandle(owner -> NativeQueryCapabilities.read(
+                (out, arena) -> nativeFunctions().provider().providerQueryCapabilities(owner, out)));
     }
     /** Captures common debug primitives with explicit budgets and availability.
      * @param config layers and budgets
@@ -126,7 +126,7 @@ public final class NavigationProvider extends NativeResource implements Queryabl
         return NativeTrajectoryConstraint.call(() -> withBorrowedHandle(owner -> NativeInspection.capture(
                 nativeFunctions(),
                 config,
-                (request, arena) -> nativeFunctions().providerInspect(owner, request, arena))));
+                (request, arena) -> nativeFunctions().provider().providerInspect(owner, request, arena))));
     }
     /** Retains a matching geometric oracle; unsupported or stale paths report NOT_SUPPORTED.
      * @param path route whose exact source generation is required
@@ -135,9 +135,9 @@ public final class NavigationProvider extends NativeResource implements Queryabl
         return NativeTrajectoryConstraint.call(() -> withBorrowedHandle(owner -> path.borrow(
                 nativeFunctions(),
                 route -> NativeHandles.create(
-                        arena -> nativeFunctions().providerCaptureConstraint(owner, route, arena),
+                        arena -> nativeFunctions().provider().providerCaptureConstraint(owner, route, arena),
                         value -> new RetainedTrajectoryConstraint(nativeFunctions(), value),
-                        nativeFunctions()::constraintDestroy))));
+                        nativeFunctions().constraints()::constraintDestroy))));
     }
     /** Estimates a route through the provider's native estimator.
      * @param query endpoints and complete query policy
@@ -147,9 +147,9 @@ public final class NavigationProvider extends NativeResource implements Queryabl
                 nativeFunctions(),
                 query,
                 (request, arena) -> NativeHandles.adopt(
-                        nativeFunctions().providerEstimate(owner, request, arena),
+                        nativeFunctions().provider().providerEstimate(owner, request, arena),
                         value -> new PathEstimate(nativeFunctions(), value),
-                        nativeFunctions()::estimateDestroy)));
+                        nativeFunctions().provider()::estimateDestroy)));
     }
     /** Infrastructure constructor.
      * @param functions native runtime
@@ -169,7 +169,7 @@ public final class NavigationProvider extends NativeResource implements Queryabl
         return withBorrowedHandle(owner -> {
             try (Arena arena = Arena.ofConfined()) {
                 var data = NativeStructures.structure(arena, NativeAbi.PluginVolumeView.SIZE);
-                nativeFunctions().providerVolumeView(owner, data);
+                nativeFunctions().provider().providerVolumeView(owner, data);
                 var thread = Thread.currentThread();
                 Runnable guard = () -> {
                     if (!arena.scope().isAlive() || Thread.currentThread() != thread)
@@ -195,11 +195,11 @@ public final class NavigationProvider extends NativeResource implements Queryabl
         return withBorrowedHandle(owner -> NativeQueries.findPath(
                 nativeFunctions(),
                 query,
-                (request, arena) -> nativeFunctions().providerFindPath(owner, request, arena)));
+                (request, arena) -> nativeFunctions().provider().providerFindPath(owner, request, arena)));
     }
 
     @Override
     protected void destroy(MemorySegment handle) {
-        nativeFunctions().providerDestroy(handle);
+        nativeFunctions().provider().providerDestroy(handle);
     }
 }

@@ -42,11 +42,11 @@ public final class NativeActionTrajectoryStrategy {
             callbacks.set(ADDRESS, NativeAbi.ActionTrajectoryCallbacks.RETAIN, NativeCallbackOwner.RETAIN);
             callbacks.set(ADDRESS, NativeAbi.ActionTrajectoryCallbacks.RELEASE, NativeCallbackOwner.RELEASE);
             var output = arena.allocate(ADDRESS);
-            functions.actionTrajectoryCustom(callbacks, output);
+            functions.actions().actionTrajectoryCustom(callbacks, output);
             return NativeHandles.adopt(
                     output.get(ADDRESS, 0),
                     h -> new ActionTrajectory(functions, h, duration),
-                    functions::actionTrajectoryDestroy);
+                    functions.actions()::actionTrajectoryDestroy);
         }
     }
 

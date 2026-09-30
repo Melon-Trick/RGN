@@ -55,7 +55,7 @@ public final class ContextSteering extends AvoidanceSystem {
                 position,
                 config,
                 NativeAvoidanceMemory::writeContextAgentConfig,
-                nativeFunctions()::contextSteeringAddAgent);
+                nativeFunctions().avoidance()::contextSteeringAddAgent);
     }
 
     /** Registers an externally controlled obstacle; update its observed pose and velocity as needed.
@@ -70,6 +70,7 @@ public final class ContextSteering extends AvoidanceSystem {
             var motion = arena.allocate(12, 4);
             NativeGeometry.writeVec3(motion, 0, Objects.requireNonNull(velocity));
             nativeFunctions()
+                    .avoidance()
                     .contextSteeringAddObstacle(
                             handle(),
                             requireOpenVector(position),
@@ -85,7 +86,7 @@ public final class ContextSteering extends AvoidanceSystem {
      * @param velocity observed velocity, including host-controlled motion
      */
     public void setVelocity(long agent, Vec3 velocity) {
-        nativeFunctions().contextSteeringSetVelocity(handle(), agent, requireOpenVector(velocity));
+        nativeFunctions().avoidance().contextSteeringSetVelocity(handle(), agent, requireOpenVector(velocity));
     }
 
     /** Sets a directed pair override; reversing observer and neighbour is a separate policy.
@@ -96,6 +97,7 @@ public final class ContextSteering extends AvoidanceSystem {
     public void setPairParameters(long observer, long neighbour, PairParameters parameters) {
         try (Arena arena = Arena.ofConfined()) {
             nativeFunctions()
+                    .avoidance()
                     .contextSteeringSetPair(
                             handle(),
                             observer,
@@ -118,6 +120,6 @@ public final class ContextSteering extends AvoidanceSystem {
      * @param neighbour observed participant
      */
     public void clearPairParameters(long observer, long neighbour) {
-        nativeFunctions().contextSteeringClearPair(handle(), observer, neighbour);
+        nativeFunctions().avoidance().contextSteeringClearPair(handle(), observer, neighbour);
     }
 }

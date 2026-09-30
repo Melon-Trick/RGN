@@ -36,14 +36,16 @@ public final class NativeFormation {
         try (var arena = Arena.ofConfined()) {
             var info = NativeStructures.structure(arena, NativeAbi.FormationLayoutInfo.SIZE);
             var slots = arena.allocate(Math.multiplyExact((long) count, NativeAbi.FormationSlot.SIZE), 8);
-            functions.formationLayout(
-                    writeSettings(arena, config),
-                    NativeGeometry.writeTransform(arena, frame),
-                    count,
-                    radius,
-                    info,
-                    slots,
-                    count);
+            functions
+                    .formation()
+                    .formationLayout(
+                            writeSettings(arena, config),
+                            NativeGeometry.writeTransform(arena, frame),
+                            count,
+                            radius,
+                            info,
+                            slots,
+                            count);
             long size = info.get(JAVA_LONG, NativeAbi.FormationLayoutInfo.SLOT_COUNT);
             if (size < 0 || size > count) throw new IllegalStateException("invalid native layout size");
             var targets = new ArrayList<FormationSlot>(Math.toIntExact(size));

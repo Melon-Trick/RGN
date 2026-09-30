@@ -58,7 +58,7 @@ public final class NavigationTrajectory extends NativeResource {
     public TrajectoryInfo info() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_INFO);
-            nativeFunctions().trajectoryInfo(handle(), info);
+            nativeFunctions().trajectory().trajectoryInfo(handle(), info);
             return TrajectoryCodec.readInfo(info);
         }
     }
@@ -80,14 +80,14 @@ public final class NavigationTrajectory extends NativeResource {
         TrajectoryCodec.requireDistance(distance);
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment sample = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_SAMPLE);
-            nativeFunctions().trajectorySample(handle(), distance, sample);
+            nativeFunctions().trajectory().trajectorySample(handle(), distance, sample);
             return TrajectoryCodec.readSample(sample);
         }
     }
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().trajectoryDestroy(current);
+        nativeFunctions().trajectory().trajectoryDestroy(current);
     }
 
     @Override
@@ -104,7 +104,7 @@ public final class NavigationTrajectory extends NativeResource {
             throw new IllegalArgumentException("invalid span sample");
         try (var arena = Arena.ofConfined()) {
             var sample = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_SAMPLE);
-            nativeFunctions().trajectorySampleSpan(handle(), span, parameter, sample);
+            nativeFunctions().trajectory().trajectorySampleSpan(handle(), span, parameter, sample);
             return TrajectoryCodec.readSample(sample);
         }
     }

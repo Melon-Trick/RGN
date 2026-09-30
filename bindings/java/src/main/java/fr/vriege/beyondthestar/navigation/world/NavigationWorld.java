@@ -89,7 +89,7 @@ public final class NavigationWorld extends NativeResource {
     public void addVolume(NavigationVolume volume) {
         Objects.requireNonNull(volume, "volume");
         long id = volume.id();
-        nativeFunctions().worldAddVolume(handle(), handleOf(volume));
+        nativeFunctions().world().worldAddVolume(handle(), handleOf(volume));
         volumes.put(id, volume);
     }
 
@@ -101,7 +101,7 @@ public final class NavigationWorld extends NativeResource {
      * @throws NativeException if the identifier is unknown or removal fails
      */
     public void removeVolume(long volumeId) {
-        nativeFunctions().worldRemoveVolume(handle(), volumeId);
+        nativeFunctions().world().worldRemoveVolume(handle(), volumeId);
         volumes.remove(volumeId);
     }
 
@@ -117,14 +117,14 @@ public final class NavigationWorld extends NativeResource {
      */
     public NavigationSnapshot captureSnapshot() {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment snapshot = nativeFunctions().worldCaptureSnapshot(handle(), arena);
+            MemorySegment snapshot = nativeFunctions().world().worldCaptureSnapshot(handle(), arena);
             return new NavigationSnapshot(nativeFunctions(), snapshot, List.copyOf(volumes.values()));
         }
     }
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().worldDestroy(current);
+        nativeFunctions().world().worldDestroy(current);
     }
 
     @Override

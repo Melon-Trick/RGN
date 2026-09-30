@@ -40,8 +40,17 @@ public final class NativePreparedAvoidanceIntents {
                 system,
                 intents,
                 config,
-                (solver, members, policy, output, info) -> functions.avoidanceCaptureIntents(
-                        solver, members, intents.size(), policy, start.ordinal(), thread.ordinal(), output, info));
+                (solver, members, policy, output, info) -> functions
+                        .avoidance()
+                        .avoidanceCaptureIntents(
+                                solver,
+                                members,
+                                intents.size(),
+                                policy,
+                                start.ordinal(),
+                                thread.ordinal(),
+                                output,
+                                info));
     }
 
     public static AvoidanceIntentCapture begin(
@@ -56,8 +65,10 @@ public final class NativePreparedAvoidanceIntents {
                 system,
                 intents,
                 config,
-                (solver, members, policy, output, info) -> functions.avoidanceBeginIntentStep(
-                        solver, members, intents.size(), policy, thread.ordinal(), output, info));
+                (solver, members, policy, output, info) -> functions
+                        .avoidance()
+                        .avoidanceBeginIntentStep(
+                                solver, members, intents.size(), policy, thread.ordinal(), output, info));
     }
 
     @FunctionalInterface
@@ -88,7 +99,7 @@ public final class NativePreparedAvoidanceIntents {
                         return new AvoidanceIntentCapture(
                                 handle.address() == 0 ? null : new PreparedAvoidanceIntents(functions, handle), result);
                     } catch (RuntimeException | Error failure) {
-                        if (handle.address() != 0) functions.preparedAvoidanceIntentsDestroy(handle);
+                        if (handle.address() != 0) functions.avoidance().preparedAvoidanceIntentsDestroy(handle);
                         throw failure;
                     }
                 });
@@ -98,7 +109,7 @@ public final class NativePreparedAvoidanceIntents {
         try (var arena = Arena.ofConfined()) {
             var ready = arena.allocate(JAVA_INT);
             var info = NativeStructures.structure(arena, NativeAbi.AvoidanceIntentInfo.SIZE);
-            functions.preparedAvoidanceIntentsInfo(work, ready, info);
+            functions.avoidance().preparedAvoidanceIntentsInfo(work, ready, info);
             return ready.get(JAVA_INT, 0) == 0
                     ? Optional.empty()
                     : Optional.of(NativeAvoidanceIntents.readResult(info));
@@ -110,7 +121,7 @@ public final class NativePreparedAvoidanceIntents {
             try (var arena = Arena.ofConfined()) {
                 var output = arena.allocate(JAVA_INT);
                 return NativeTrajectoryConstraint.checked(() -> {
-                    functions.avoidanceRetainPreparedIntents(handles.getFirst(), handles.getLast(), output);
+                    functions.avoidance().avoidanceRetainPreparedIntents(handles.getFirst(), handles.getLast(), output);
                     return output.get(JAVA_INT, 0) != 0;
                 });
             }
@@ -127,8 +138,16 @@ public final class NativePreparedAvoidanceIntents {
         if (elapsedSteps < 0) throw new IllegalArgumentException("negative forecast index");
         return NativeAvoidanceIntents.withInputs(
                 functions, system, intents, config, List.of(work), (handles, members, policy, info, arena) -> {
-                    functions.avoidanceAdmitPreparedIntents(
-                            handles.getFirst(), handles.getLast(), members, intents.size(), policy, elapsedSteps, info);
+                    functions
+                            .avoidance()
+                            .avoidanceAdmitPreparedIntents(
+                                    handles.getFirst(),
+                                    handles.getLast(),
+                                    members,
+                                    intents.size(),
+                                    policy,
+                                    elapsedSteps,
+                                    info);
                     return NativeAvoidanceIntents.readResult(info);
                 });
     }
@@ -141,8 +160,10 @@ public final class NativePreparedAvoidanceIntents {
             AvoidanceIntentConfig config) {
         return NativeAvoidanceIntents.withInputs(
                 functions, system, intents, config, List.of(work), (handles, members, policy, info, arena) -> {
-                    functions.avoidanceFinishIntentStep(
-                            handles.getFirst(), handles.getLast(), members, intents.size(), policy, info);
+                    functions
+                            .avoidance()
+                            .avoidanceFinishIntentStep(
+                                    handles.getFirst(), handles.getLast(), members, intents.size(), policy, info);
                     return NativeAvoidanceIntents.readResult(info);
                 });
     }

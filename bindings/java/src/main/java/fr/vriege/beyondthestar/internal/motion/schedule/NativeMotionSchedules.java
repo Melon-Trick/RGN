@@ -50,8 +50,10 @@ public final class NativeMotionSchedules {
         return preview(config, (arena, settings, points, capacity, count, terminal, steps, status) -> {
             var initial = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
             NativeControllerCodec.writeMovementState(initial, state);
-            functions.engineReservationTrajectory(
-                    engine, agent, initial, settings, points, capacity, count, terminal, steps, status);
+            functions
+                    .engineCoordination()
+                    .engineReservationTrajectory(
+                            engine, agent, initial, settings, points, capacity, count, terminal, steps, status);
         });
     }
 
@@ -59,8 +61,9 @@ public final class NativeMotionSchedules {
             NativeFunctions functions, MemorySegment curve, float elapsed, MotionScheduleConfig config) {
         return preview(
                 config,
-                (arena, settings, points, capacity, count, terminal, steps, status) ->
-                        functions.actionTrajectorySchedule(
+                (arena, settings, points, capacity, count, terminal, steps, status) -> functions
+                        .actions()
+                        .actionTrajectorySchedule(
                                 curve, elapsed, settings, points, capacity, count, terminal, steps, status));
     }
 

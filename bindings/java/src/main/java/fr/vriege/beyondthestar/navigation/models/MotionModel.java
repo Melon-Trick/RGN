@@ -42,7 +42,7 @@ public final class MotionModel extends NativeResource {
                 NativeMotionMemory.writeState(s, state);
                 NativeMotionMemory.writeControl(c, control);
                 NativeMotionMemory.writeEnvironment(e, environment);
-                nativeFunctions().motionModelStep(model, s, c, e, deltaTime, output);
+                nativeFunctions().model().motionModelStep(model, s, c, e, deltaTime, output);
                 return NativeMotionMemory.readStep(output);
             }
         });
@@ -90,11 +90,11 @@ public final class MotionModel extends NativeResource {
      * @return model name
      */
     public String name() {
-        return NativeHandles.name(handle(), nativeFunctions()::motionModelCopyName);
+        return NativeHandles.name(handle(), nativeFunctions().model()::motionModelCopyName);
     }
 
     @Override
     protected void destroy(MemorySegment handle) {
-        nativeFunctions().motionModelDestroy(handle);
+        nativeFunctions().model().motionModelDestroy(handle);
     }
 }

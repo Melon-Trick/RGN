@@ -71,7 +71,7 @@ public final class MovementController extends NativeResource {
     public void setMotionPlan(MotionPlan plan) {
         Objects.requireNonNull(plan);
         requireSameLibrary(plan);
-        nativeFunctions().movementSetMotionPlan(handle(), handleOf(plan));
+        nativeFunctions().movement().movementSetMotionPlan(handle(), handleOf(plan));
         retainedPath = null;
         retainedVolume = null;
         latestProgress = initialProgress();
@@ -84,8 +84,8 @@ public final class MovementController extends NativeResource {
      */
     public MovementController snapshot() {
         try (var arena = Arena.ofConfined()) {
-            var copy =
-                    new MovementController(nativeFunctions(), nativeFunctions().movementSnapshot(handle(), arena));
+            var copy = new MovementController(
+                    nativeFunctions(), nativeFunctions().movement().movementSnapshot(handle(), arena));
             copy.retainedPath = retainedPath;
             copy.retainedVolume = retainedVolume;
             copy.latestProgress = latestProgress;
@@ -109,7 +109,7 @@ public final class MovementController extends NativeResource {
     public void setPath(NavigationPath path) {
         Objects.requireNonNull(path, "path");
         requireSameLibrary(path);
-        nativeFunctions().movementSetPath(handle(), handleOf(path));
+        nativeFunctions().movement().movementSetPath(handle(), handleOf(path));
         retainedPath = path;
         retainedVolume = null;
         latestProgress = initialProgress();
@@ -151,17 +151,21 @@ public final class MovementController extends NativeResource {
             MemorySegment nativeConfig = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_CONFIG);
             NativeTrajectoryCodec.writeTrajectoryConfig(nativeConfig, config);
             if (smoothing == null) {
-                nativeFunctions().movementSetTrajectory(handle(), handleOf(path), handleOf(volume), nativeConfig);
+                nativeFunctions()
+                        .movement()
+                        .movementSetTrajectory(handle(), handleOf(path), handleOf(volume), nativeConfig);
             } else {
                 MemorySegment nativeSmoothing = arena.allocate(24, 4);
                 NativeTrajectoryCodec.writeSmoothingConfig(nativeSmoothing, smoothing);
                 strategy.invoke(() -> {
                     if (smoothing.strategy() == null)
                         nativeFunctions()
+                                .movement()
                                 .movementSetTrajectory(
                                         handle(), handleOf(path), handleOf(volume), nativeConfig, nativeSmoothing);
                     else
                         nativeFunctions()
+                                .movement()
                                 .movementSetTrajectoryCustom(
                                         handle(),
                                         handleOf(path),
@@ -205,8 +209,8 @@ public final class MovementController extends NativeResource {
             MemorySegment command = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_COMMAND);
             MemorySegment progress = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_PROGRESS);
             NativeControllerCodec.writeMovementState(nativeState, state);
-            nativeFunctions().movementUpdate(handle(), nativeState, deltaTime, command);
-            nativeFunctions().movementProgress(handle(), progress);
+            nativeFunctions().movement().movementUpdate(handle(), nativeState, deltaTime, command);
+            nativeFunctions().movement().movementProgress(handle(), progress);
             latestProgress = NativeControllerCodec.readMovementProgress(progress);
             return NativeControllerCodec.readMovementCommand(command, 0);
         }
@@ -293,7 +297,7 @@ public final class MovementController extends NativeResource {
     private void refreshProgress() {
         try (var arena = Arena.ofConfined()) {
             var output = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_PROGRESS);
-            nativeFunctions().movementProgress(handle(), output);
+            nativeFunctions().movement().movementProgress(handle(), output);
             latestProgress = NativeControllerCodec.readMovementProgress(output);
         }
     }
@@ -324,7 +328,7 @@ public final class MovementController extends NativeResource {
      * @throws IllegalStateException if this controller is closed
      */
     public void clear() {
-        nativeFunctions().movementClear(handle());
+        nativeFunctions().movement().movementClear(handle());
         retainedPath = null;
         retainedVolume = null;
         latestProgress = initialProgress();
@@ -332,7 +336,7 @@ public final class MovementController extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().movementDestroy(current);
+        nativeFunctions().movement().movementDestroy(current);
     }
 
     @Override
@@ -350,13 +354,13 @@ public final class MovementController extends NativeResource {
      * @param value true to brake, false to resume
      * @return this controller */
     public MovementController braking(boolean value) {
-        nativeFunctions().movementSetBraking(handle(), value);
+        nativeFunctions().movement().movementSetBraking(handle(), value);
         return this;
     }
 
     /** Reports the native controller's requested motion mode.
      * @return true while braking or holding the resulting stop */
     public boolean isBraking() {
-        return nativeFunctions().movementGetBraking(handle());
+        return nativeFunctions().movement().movementGetBraking(handle());
     }
 }

@@ -33,7 +33,7 @@ public final class QueryObserver extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().queryObserverDestroy(current);
+        nativeFunctions().observer().queryObserverDestroy(current);
     }
 
     @Override

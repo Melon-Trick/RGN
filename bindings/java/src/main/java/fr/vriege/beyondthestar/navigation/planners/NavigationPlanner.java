@@ -38,7 +38,7 @@ public final class NavigationPlanner extends NativeResource {
         return withBorrowedHandle(owner -> NativeQueries.findPath(
                 nativeFunctions(),
                 query,
-                (request, arena) -> nativeFunctions().plannerFindPath(owner, world, request, arena)));
+                (request, arena) -> nativeFunctions().planner().plannerFindPath(owner, world, request, arena)));
     }
     /** Compiles and independently retains the planner, policy and observer.
      * @param configure complete immutable query policy selection
@@ -56,16 +56,16 @@ public final class NavigationPlanner extends NativeResource {
                 nativeFunctions(),
                 query,
                 (request, arena) -> NativeHandles.adopt(
-                        nativeFunctions().pipelineCreate(owner, request, arena),
+                        nativeFunctions().planner().pipelineCreate(owner, request, arena),
                         value -> new QueryPipeline(nativeFunctions(), value),
-                        nativeFunctions()::pipelineDestroy)));
+                        nativeFunctions().planner()::pipelineDestroy)));
     }
     /** Returns built-in identity, empty for host algorithms.
      * @return algorithm */
     public Optional<SearchAlgorithm> algorithm() {
         try (Arena arena = Arena.ofConfined()) {
             var output = arena.allocate(JAVA_INT);
-            nativeFunctions().plannerGetAlgorithm(handle(), output);
+            nativeFunctions().planner().plannerGetAlgorithm(handle(), output);
             int value = output.get(JAVA_INT, 0);
             return value == 0 ? Optional.empty() : Optional.of(SearchAlgorithm.values()[value - 1]);
         }
@@ -73,11 +73,11 @@ public final class NavigationPlanner extends NativeResource {
     /** Returns copied diagnostic name.
      * @return name */
     public String name() {
-        return NativeHandles.name(handle(), nativeFunctions()::plannerCopyName);
+        return NativeHandles.name(handle(), nativeFunctions().planner()::plannerCopyName);
     }
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().plannerDestroy(value);
+        nativeFunctions().planner().plannerDestroy(value);
     }
 }

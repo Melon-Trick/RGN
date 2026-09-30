@@ -36,7 +36,7 @@ public final class NavigationOcclusion extends NativeResource {
     public Info info() {
         try (var arena = Arena.ofConfined()) {
             var out = NativeStructures.structure(arena, NativeAbi.OcclusionInfo.SIZE);
-            nativeFunctions().occlusionInfo(handle(), out);
+            nativeFunctions().modifiers().occlusionInfo(handle(), out);
             return new Info(
                     out.get(JAVA_LONG, NativeAbi.OcclusionInfo.VOLUME_ID),
                     out.get(JAVA_LONG, NativeAbi.OcclusionInfo.VOXEL_COUNT));
@@ -47,7 +47,9 @@ public final class NavigationOcclusion extends NativeResource {
     public void update(List<VoxelCoordinate> voxels) {
         var copy = List.copyOf(voxels);
         try (var arena = Arena.ofConfined()) {
-            nativeFunctions().occlusionUpdate(handle(), NativeGeometry.writeVoxelCoordinates(arena, copy), copy.size());
+            nativeFunctions()
+                    .modifiers()
+                    .occlusionUpdate(handle(), NativeGeometry.writeVoxelCoordinates(arena, copy), copy.size());
         }
     }
     /** Rasterizes a native primitive with explicit work admission.
@@ -58,6 +60,7 @@ public final class NavigationOcclusion extends NativeResource {
         if (maximumVoxelTests <= 0) throw new IllegalArgumentException("positive raster budget required");
         try (var arena = Arena.ofConfined()) {
             nativeFunctions()
+                    .modifiers()
                     .occlusionUpdateShape(
                             handle(),
                             NativeGeometry.writeNavigationShape(arena, shape),
@@ -67,23 +70,23 @@ public final class NavigationOcclusion extends NativeResource {
     }
     /** Removes owned occupancy, or throws while retaining it for retry. */
     public void clear() {
-        nativeFunctions().occlusionClear(handle());
+        nativeFunctions().modifiers().occlusionClear(handle());
     }
     /** Copies the current cell set; iteration order is unspecified.
      * @return cells */
     public List<VoxelCoordinate> voxels() {
         try (var arena = Arena.ofConfined()) {
             var count = arena.allocate(JAVA_LONG);
-            nativeFunctions().occlusionCopyVoxels(handle(), MemorySegment.NULL, 0, count);
+            nativeFunctions().modifiers().occlusionCopyVoxels(handle(), MemorySegment.NULL, 0, count);
             long size = count.get(JAVA_LONG, 0);
             var out = arena.allocate(Math.max(1, Math.multiplyExact(size, NativeAbi.Size.INT3)), 4);
-            nativeFunctions().occlusionCopyVoxels(handle(), out, size, count);
+            nativeFunctions().modifiers().occlusionCopyVoxels(handle(), out, size, count);
             return NativeGeometry.readVoxelCoordinates(out, count.get(JAVA_LONG, 0));
         }
     }
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().occlusionDestroy(value);
+        nativeFunctions().modifiers().occlusionDestroy(value);
     }
 }

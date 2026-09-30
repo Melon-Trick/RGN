@@ -59,9 +59,9 @@ public final class NavigationVolume extends NativeResource implements Inspectabl
      * @return independently owned service */
     public SpatialQueries spatialQueries() {
         return withBorrowedHandle(source -> NativeHandles.create(
-                arena -> nativeFunctions().volumeSpatialQueries(source, arena),
+                arena -> nativeFunctions().spatial().volumeSpatialQueries(source, arena),
                 value -> new SpatialQueries(nativeFunctions(), value),
-                nativeFunctions()::spatialDestroy));
+                nativeFunctions().spatial()::spatialDestroy));
     }
     /** Repairs a single-volume route through the native bounded replanner.
      * Provider topology and action boundaries are refused in the returned diagnostic.
@@ -88,9 +88,9 @@ public final class NavigationVolume extends NativeResource implements Inspectabl
                             NativeAbi.ReplanSettings.ENABLE_PARTIAL_REPLAN,
                             config.enablePartialReplan() ? 1 : 0);
                     return NativeHandles.adopt(
-                            nativeFunctions().volumeRepair(volume, path, request, limits, arena),
+                            nativeFunctions().volume().volumeRepair(volume, path, request, limits, arena),
                             value -> new RouteRepair(nativeFunctions(), value),
-                            nativeFunctions()::replanDestroy);
+                            nativeFunctions().provider()::replanDestroy);
                 })));
     }
     /** Repairs with shared defaults.
@@ -119,11 +119,12 @@ public final class NavigationVolume extends NativeResource implements Inspectabl
     public NavigationOcclusion occlusion(RetainedMemoryBudget budget) {
         return withBorrowedHandle(volume -> NativeHandles.create(
                 arena -> budget == null
-                        ? nativeFunctions().occlusionCreate(volume, MemorySegment.NULL, arena)
+                        ? nativeFunctions().modifiers().occlusionCreate(volume, MemorySegment.NULL, arena)
                         : budget.borrow(
-                                nativeFunctions(), value -> nativeFunctions().occlusionCreate(volume, value, arena)),
+                                nativeFunctions(),
+                                value -> nativeFunctions().modifiers().occlusionCreate(volume, value, arena)),
                 value -> new NavigationOcclusion(nativeFunctions(), value),
-                nativeFunctions()::occlusionDestroy));
+                nativeFunctions().modifiers()::occlusionDestroy));
     }
     /** Captures immutable query data that survives mutations and close.
      * @return independently owned provider */
@@ -131,7 +132,7 @@ public final class NavigationVolume extends NativeResource implements Inspectabl
         return withBorrowedHandle(volume -> {
             try (Arena arena = Arena.ofConfined()) {
                 return new NavigationProvider(
-                        nativeFunctions(), nativeFunctions().volumeCaptureProvider(volume, arena));
+                        nativeFunctions(), nativeFunctions().volume().volumeCaptureProvider(volume, arena));
             }
         });
     }
@@ -141,7 +142,7 @@ public final class NavigationVolume extends NativeResource implements Inspectabl
         return NativeInspection.capture(
                 nativeFunctions(),
                 Objects.requireNonNull(config, "config"),
-                (request, arena) -> nativeFunctions().volumeInspect(handle(), request, arena));
+                (request, arena) -> nativeFunctions().inspection().volumeInspect(handle(), request, arena));
     }
 
     /**
@@ -165,7 +166,7 @@ public final class NavigationVolume extends NativeResource implements Inspectabl
      * @throws IllegalStateException if this volume is closed
      */
     public long id() {
-        return nativeFunctions().volumeId(handle());
+        return nativeFunctions().volume().volumeId(handle());
     }
 
     /**
@@ -179,7 +180,7 @@ public final class NavigationVolume extends NativeResource implements Inspectabl
      * @throws NativeException if an index is outside the volume or the incremental update fails
      */
     public void setOccupied(int x, int y, int z, boolean occupied) {
-        nativeFunctions().volumeSetOccupied(handle(), x, y, z, occupied);
+        nativeFunctions().volume().volumeSetOccupied(handle(), x, y, z, occupied);
     }
 
     /**
@@ -196,7 +197,7 @@ public final class NavigationVolume extends NativeResource implements Inspectabl
     public long replaceOccupied(Bounds3 area, List<VoxelCoordinate> occupiedCoordinates) {
         Objects.requireNonNull(area, "area");
         Objects.requireNonNull(occupiedCoordinates, "occupiedCoordinates");
-        return nativeFunctions().volumeReplaceOccupied(handle(), area, List.copyOf(occupiedCoordinates));
+        return nativeFunctions().volume().volumeReplaceOccupied(handle(), area, List.copyOf(occupiedCoordinates));
     }
 
     /**
@@ -215,7 +216,9 @@ public final class NavigationVolume extends NativeResource implements Inspectabl
     @Override
     public NavigationPath findPath(PathQuery query) {
         return NativeQueries.findPath(
-                nativeFunctions(), query, (request, arena) -> nativeFunctions().pathFind(handle(), request, arena));
+                nativeFunctions(),
+                query,
+                (request, arena) -> nativeFunctions().path().pathFind(handle(), request, arena));
     }
 
     /**
@@ -251,11 +254,13 @@ public final class NavigationVolume extends NativeResource implements Inspectabl
             MemorySegment nativeSmoothing = arena.allocate(24, 4);
             if (smoothing != null) NativeTrajectoryCodec.writeSmoothingConfig(nativeSmoothing, smoothing);
             MemorySegment trajectory = strategy.invoke(() -> smoothing == null
-                    ? nativeFunctions().trajectoryCreate(handleOf(path), handle(), nativeConfig, arena)
+                    ? nativeFunctions().trajectory().trajectoryCreate(handleOf(path), handle(), nativeConfig, arena)
                     : smoothing.strategy() == null
                             ? nativeFunctions()
+                                    .trajectory()
                                     .trajectoryCreate(handleOf(path), handle(), nativeConfig, nativeSmoothing, arena)
                             : nativeFunctions()
+                                    .trajectory()
                                     .trajectoryCreateCustom(
                                             handleOf(path),
                                             handle(),
@@ -269,6 +274,6 @@ public final class NavigationVolume extends NativeResource implements Inspectabl
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().volumeDestroy(current);
+        nativeFunctions().volume().volumeDestroy(current);
     }
 }

@@ -45,7 +45,7 @@ public final class NavigationStreaming extends NativeResource {
     /** Removes a registration and its resident payload.
      * @param id registered chunk */
     public void unregister(long id) {
-        nativeFunctions().streamingUnregisterChunk(handle(), id);
+        nativeFunctions().streaming().streamingUnregisterChunk(handle(), id);
     }
     /** Adds a moving residency source.
      * @param position observed position
@@ -58,7 +58,7 @@ public final class NavigationStreaming extends NativeResource {
                 position,
                 loadRadius,
                 unloadRadius,
-                (data, arena) -> nativeFunctions().streamingAddInvoker(handle(), data, arena));
+                (data, arena) -> nativeFunctions().streaming().streamingAddInvoker(handle(), data, arena));
     }
     /** Moves or configures a residency source.
      * @param id native identity
@@ -67,32 +67,32 @@ public final class NavigationStreaming extends NativeResource {
      * @param unloadRadius unload distance */
     public void updateInvoker(long id, Vec3 position, float loadRadius, float unloadRadius) {
         NativeInvoker.invoke(id, position, loadRadius, unloadRadius, (data, arena) -> {
-            nativeFunctions().streamingUpdateInvoker(handle(), data);
+            nativeFunctions().streaming().streamingUpdateInvoker(handle(), data);
             return null;
         });
     }
     /** Removes a residency source.
      * @param id native identity */
     public void removeInvoker(long id) {
-        nativeFunctions().streamingRemoveInvoker(handle(), id);
+        nativeFunctions().streaming().streamingRemoveInvoker(handle(), id);
     }
     /** Advances native loads/unloads and publication. Does not imply every requested load succeeded. */
     public void update() {
         withBorrowedHandle(stream -> {
-            nativeFunctions().streamingUpdate(stream);
+            nativeFunctions().streaming().streamingUpdate(stream);
             return null;
         });
     }
     /** Clears registrations, invokers and resident data; cumulative native counters are preserved. */
     public void clear() {
-        nativeFunctions().streamingClear(handle());
+        nativeFunctions().streaming().streamingClear(handle());
     }
     /** Reads native residency diagnostics.
      * @return copied counters */
     public StreamingStats stats() {
         try (var arena = Arena.ofConfined()) {
             var data = NativeStructures.structure(arena, NativeAbi.StreamingStats.SIZE);
-            nativeFunctions().streamingGetStats(handle(), data);
+            nativeFunctions().streaming().streamingGetStats(handle(), data);
             return new StreamingStats(
                     data.get(JAVA_LONG, NativeAbi.StreamingStats.REGISTERED_CHUNKS),
                     data.get(JAVA_LONG, NativeAbi.StreamingStats.LOADED_CHUNKS),
@@ -108,10 +108,10 @@ public final class NavigationStreaming extends NativeResource {
     public long[] loadedChunks() {
         try (var arena = Arena.ofConfined()) {
             var count = arena.allocate(JAVA_LONG);
-            nativeFunctions().streamingLoadedChunks(handle(), MemorySegment.NULL, 0, count);
+            nativeFunctions().streaming().streamingLoadedChunks(handle(), MemorySegment.NULL, 0, count);
             long size = count.get(JAVA_LONG, 0);
             var ids = arena.allocate(Math.multiplyExact(size, 8), 8);
-            nativeFunctions().streamingLoadedChunks(handle(), ids, size, count);
+            nativeFunctions().streaming().streamingLoadedChunks(handle(), ids, size, count);
             return ids.toArray(JAVA_LONG);
         }
     }
@@ -119,9 +119,9 @@ public final class NavigationStreaming extends NativeResource {
      * @return independently owned immutable snapshot */
     public NavigationSnapshot captureSnapshot() {
         return NativeHandles.create(
-                arena -> nativeFunctions().streamingCaptureSnapshot(handle(), arena),
+                arena -> nativeFunctions().streaming().streamingCaptureSnapshot(handle(), arena),
                 value -> new NavigationSnapshot(nativeFunctions(), value, List.of()),
-                nativeFunctions()::snapshotDestroy);
+                nativeFunctions().world()::snapshotDestroy);
     }
 
     /** Routes through registered bounds, without invoking loaders or validating a fine path.
@@ -132,6 +132,7 @@ public final class NavigationStreaming extends NativeResource {
         return NativeTopology.route(
                 nativeFunctions(),
                 arena -> nativeFunctions()
+                        .streaming()
                         .streamingRoute(
                                 handle(),
                                 NativeTopology.point(arena, start),
@@ -143,7 +144,8 @@ public final class NavigationStreaming extends NativeResource {
      * @param configure fluent options */
     public void residency(Consumer<ResidencySetup> configure) {
         NativeResidency.configure(
-                ResidencyConfig.configure(configure), data -> nativeFunctions().streamingResidency(handle(), data));
+                ResidencyConfig.configure(configure),
+                data -> nativeFunctions().streaming().streamingResidency(handle(), data));
     }
     /** Sets corridor pinning and host rebuild cost for a registered terrain.
      * @param id terrain identity
@@ -151,19 +153,19 @@ public final class NavigationStreaming extends NativeResource {
     public void residencyHint(long id, Consumer<ResidencyHintSetup> configure) {
         NativeResidency.hint(
                 ResidencyHint.configure(configure),
-                data -> nativeFunctions().streamingResidencyHint(handle(), id, data));
+                data -> nativeFunctions().streaming().streamingResidencyHint(handle(), id, data));
     }
     /** Sets linear prediction velocity; updateInvoker resets it to zero.
      * @param id invoker identity
      * @param velocity world units per second */
     public void invokerVelocity(long id, Vec3 velocity) {
         try (var arena = Arena.ofConfined()) {
-            nativeFunctions().streamingInvokerVelocity(handle(), id, NativeTopology.point(arena, velocity));
+            nativeFunctions().streaming().streamingInvokerVelocity(handle(), id, NativeTopology.point(arena, velocity));
         }
     }
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().streamingDestroy(current);
+        nativeFunctions().streaming().streamingDestroy(current);
     }
 }

@@ -104,7 +104,7 @@ public final class NativeDrivenMotion {
         try (var actions = new NativeDrivenActions(functions);
                 var arena = Arena.ofShared()) {
             var out = NativeStructures.structure(arena, NativeAbi.DrivenMovement.SIZE);
-            functions.drivenStep(input(arena, actions, controller, model, config, state), dt, out);
+            functions.model().drivenStep(input(arena, actions, controller, model, config, state), dt, out);
             return readMovement(out);
         }
     }
@@ -123,8 +123,10 @@ public final class NativeDrivenMotion {
             long capacity = Math.addExact(schedule.maximumSteps(), 2);
             var points = arena.allocate(Math.multiplyExact(capacity, NativeAbi.TimedPoint.SIZE), 8);
             var out = NativeStructures.structure(arena, NativeAbi.DrivenScheduleInfo.SIZE);
-            functions.drivenSchedule(
-                    input(arena, actions, controller, model, config, state), settings, points, capacity, out);
+            functions
+                    .model()
+                    .drivenSchedule(
+                            input(arena, actions, controller, model, config, state), settings, points, capacity, out);
             return readSchedule(out, points);
         }
     }
@@ -152,8 +154,10 @@ public final class NativeDrivenMotion {
             var sphere = arena.allocate(NativeAbi.DrivenReservationBody.SIZE, 8);
             NativeReservation.writeBody(sphere, binding);
             var out = NativeStructures.structure(arena, NativeAbi.ReservedDrivenMovement.SIZE);
-            functions.drivenReservedStep(
-                    input(arena, actions, controller, model, config, state), table, sphere, dt, out);
+            functions
+                    .model()
+                    .drivenReservedStep(
+                            input(arena, actions, controller, model, config, state), table, sphere, dt, out);
             return new ReservedDrivenMovement(
                     readMovement(out.asSlice(NativeAbi.ReservedDrivenMovement.DRIVEN)),
                     NativeReservation.readConflict(out.asSlice(NativeAbi.ReservedDrivenMovement.RESERVATION)),
@@ -199,12 +203,14 @@ public final class NativeDrivenMotion {
                         functions,
                         config,
                         () -> {
-                            functions.drivenRecover(
-                                    handles.getFirst(),
-                                    agents,
-                                    observations.size(),
-                                    buffers.settings(),
-                                    NativeReservationRecovery.descriptor(arena, buffers, observations.size()));
+                            functions
+                                    .model()
+                                    .drivenRecover(
+                                            handles.getFirst(),
+                                            agents,
+                                            observations.size(),
+                                            buffers.settings(),
+                                            NativeReservationRecovery.descriptor(arena, buffers, observations.size()));
                             return NativeReservationRecovery.read(buffers, observations.size());
                         },
                         buffers);

@@ -43,7 +43,7 @@ public final class MotionPlan extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment status = arena.allocate(JAVA_INT);
             MemorySegment curve = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_INFO);
-            nativeFunctions().motionPlanInfo(handle(), status, curve);
+            nativeFunctions().trajectory().motionPlanInfo(handle(), status, curve);
             return new MotionPlanInfo(
                     MotionPlanStatus.fromNative(status.get(JAVA_INT, 0)), TrajectoryCodec.readInfo(curve));
         }
@@ -56,7 +56,7 @@ public final class MotionPlan extends NativeResource {
     public MotionPlanDiagnostics diagnostics() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment output = NativeStructures.structure(arena, NativeAbi.Size.MOTION_PLAN_DIAGNOSTICS);
-            nativeFunctions().motionPlanDiagnostics(handle(), output);
+            nativeFunctions().trajectory().motionPlanDiagnostics(handle(), output);
             return TrajectoryCodec.readDiagnostics(output);
         }
     }
@@ -67,7 +67,7 @@ public final class MotionPlan extends NativeResource {
      */
     public long segmentCount() {
         try (Arena arena = Arena.ofConfined()) {
-            return nativeFunctions().motionPlanSegmentCount(handle(), arena);
+            return nativeFunctions().trajectory().motionPlanSegmentCount(handle(), arena);
         }
     }
 
@@ -83,7 +83,7 @@ public final class MotionPlan extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.MOTION_PLAN_SEGMENT_INFO);
             MotionPlan leaf = new MotionPlan(
-                    nativeFunctions(), nativeFunctions().motionPlanSegment(handle(), index, info, arena));
+                    nativeFunctions(), nativeFunctions().trajectory().motionPlanSegment(handle(), index, info, arena));
             try {
                 return new MotionPlanSegment(TrajectoryCodec.readSegmentInfo(info), leaf);
             } catch (RuntimeException | Error failure) {
@@ -104,14 +104,14 @@ public final class MotionPlan extends NativeResource {
         }
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.MOTION_PLAN_ACTION_INFO);
-            if (!nativeFunctions().motionPlanDeparture(handle(), index, info)) {
+            if (!nativeFunctions().trajectory().motionPlanDeparture(handle(), index, info)) {
                 return Optional.empty();
             }
             int count = Math.toIntExact(info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.GUIDE_POINT_COUNT));
             ArrayList<Vec3> guide = new ArrayList<>(count);
             MemorySegment point = arena.allocate(NativeAbi.Size.VEC3);
             for (int i = 0; i < count; i++) {
-                nativeFunctions().motionPlanDepartureGuidePoint(handle(), index, i, point);
+                nativeFunctions().trajectory().motionPlanDepartureGuidePoint(handle(), index, i, point);
                 guide.add(NativeGeometry.readVec3(point, 0));
             }
             return Optional.of(NativeActionCodec.readAction(info, guide));
@@ -127,7 +127,7 @@ public final class MotionPlan extends NativeResource {
         TrajectoryCodec.requireDistance(distance);
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment sample = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_SAMPLE);
-            nativeFunctions().motionPlanSample(handle(), distance, sample);
+            nativeFunctions().trajectory().motionPlanSample(handle(), distance, sample);
             return TrajectoryCodec.readSample(sample);
         }
     }
@@ -139,12 +139,13 @@ public final class MotionPlan extends NativeResource {
      */
     public NavigationPath sourcePath() {
         try (Arena arena = Arena.ofConfined()) {
-            return new NavigationPath(nativeFunctions(), nativeFunctions().motionPlanPath(handle(), arena));
+            return new NavigationPath(
+                    nativeFunctions(), nativeFunctions().trajectory().motionPlanPath(handle(), arena));
         }
     }
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().motionPlanDestroy(current);
+        nativeFunctions().trajectory().motionPlanDestroy(current);
     }
 }

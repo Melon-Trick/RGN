@@ -34,20 +34,20 @@ public final class NavigationChunk extends NativeResource {
     /** Returns independent native-format bytes.
      * @return independent native-format bytes */
     public byte[] toBytes() {
-        return NativeArchiveIO.bytes(this, nativeFunctions(), nativeFunctions()::chunkWrite);
+        return NativeArchiveIO.bytes(this, nativeFunctions(), nativeFunctions().archive()::chunkWrite);
     }
     /** Writes without closing or flushing the host stream.
      * @param output destination
      * @throws IOException host I/O failure */
     public void writeTo(OutputStream output) throws IOException {
-        NativeArchiveIO.write(this, nativeFunctions(), output, nativeFunctions()::chunkWrite);
+        NativeArchiveIO.write(this, nativeFunctions(), output, nativeFunctions().archive()::chunkWrite);
     }
     /** Returns copied metadata.
      * @return copied metadata */
     public ChunkInfo info() {
         try (var arena = Arena.ofConfined()) {
             var data = NativeStructures.structure(arena, NativeAbi.ChunkInfo.SIZE);
-            nativeFunctions().chunkGetInfo(handle(), data);
+            nativeFunctions().archive().chunkGetInfo(handle(), data);
             return new ChunkInfo(
                     data.get(JAVA_LONG, NativeAbi.ChunkInfo.VOLUME_COUNT),
                     data.get(JAVA_LONG, NativeAbi.ChunkInfo.BOUNDARY_COUNT),
@@ -61,25 +61,27 @@ public final class NavigationChunk extends NativeResource {
      * @return independently owned volume handle; shared native payload */
     public NavigationVolume volume(long index) {
         return NativeHandles.create(
-                arena -> nativeFunctions().chunkGetVolume(handle(), index, arena),
+                arena -> nativeFunctions().archive().chunkGetVolume(handle(), index, arena),
                 h -> new NavigationVolume(nativeFunctions(), h),
-                nativeFunctions()::volumeDestroy);
+                nativeFunctions().volume()::volumeDestroy);
     }
     /** Retains another volume owner.
      * @param volume unique native volume */
     public void addVolume(NavigationVolume volume) {
-        nativeFunctions().chunkAddVolume(handle(), handleOf(volume));
+        nativeFunctions().archive().chunkAddVolume(handle(), handleOf(volume));
     }
     /** Removes volumes and dependent boundary data. */
     public void clearVolumes() {
-        nativeFunctions().chunkClearVolumes(handle());
+        nativeFunctions().archive().chunkClearVolumes(handle());
     }
     /** Replaces boundary metadata after native structural validation.
      * @param boundaries native boundary list */
     public void boundaries(List<ChunkBoundary> boundaries) {
         var items = List.copyOf(boundaries);
         try (var arena = Arena.ofConfined()) {
-            nativeFunctions().chunkSetBoundaries(handle(), NativeArchiveMemory.boundaries(arena, items), items.size());
+            nativeFunctions()
+                    .archive()
+                    .chunkSetBoundaries(handle(), NativeArchiveMemory.boundaries(arena, items), items.size());
         }
     }
     /** Reads the indexed native entry.
@@ -88,10 +90,10 @@ public final class NavigationChunk extends NativeResource {
     public ChunkBoundary boundary(long index) {
         try (var arena = Arena.ofConfined()) {
             var data = arena.allocate(NativeAbi.ChunkBoundaryVoxel.SIZE, 8);
-            nativeFunctions().chunkGetBoundary(handle(), index, data, MemorySegment.NULL, 0);
+            nativeFunctions().archive().chunkGetBoundary(handle(), index, data, MemorySegment.NULL, 0);
             long count = data.get(JAVA_LONG, NativeAbi.ChunkBoundaryVoxel.ADJACENCY_COUNT);
             var adjacent = arena.allocate(Math.multiplyExact(count, NativeAbi.ChunkAdjacentVoxel.SIZE), 8);
-            nativeFunctions().chunkGetBoundary(handle(), index, data, adjacent, count);
+            nativeFunctions().archive().chunkGetBoundary(handle(), index, data, adjacent, count);
             return NativeArchiveMemory.boundary(data, adjacent);
         }
     }
@@ -106,6 +108,7 @@ public final class NavigationChunk extends NativeResource {
             NativeGeometry.writeBounds(bounds, 0, area);
             var stats = NativeStructures.structure(arena, NativeAbi.ChunkUpdateStats.SIZE);
             nativeFunctions()
+                    .archive()
                     .chunkReplaceOccupied(
                             handle(),
                             bounds,
@@ -121,6 +124,6 @@ public final class NavigationChunk extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().chunkDestroy(current);
+        nativeFunctions().archive().chunkDestroy(current);
     }
 }

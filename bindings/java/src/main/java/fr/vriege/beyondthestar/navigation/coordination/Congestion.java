@@ -56,16 +56,16 @@ public final class Congestion extends NativeResource {
                             NativeAbi.CongestionSettings.SCOPE,
                             config.scope().ordinal());
                     var output = arena.allocate(ADDRESS);
-                    functions.congestionCreate(settings, output);
+                    functions.congestion().congestionCreate(settings, output);
                     return output.get(ADDRESS, 0);
                 },
                 handle -> new Congestion(functions, handle, config.maximumObservations()),
-                functions::congestionDestroy);
+                functions.congestion()::congestionDestroy);
     }
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().congestionDestroy(value);
+        nativeFunctions().congestion().congestionDestroy(value);
     }
     /** Advances the clock; a different provider stamp invalidates observations.
      *
@@ -74,7 +74,9 @@ public final class Congestion extends NativeResource {
     public void advance(TrajectoryConstraintStamp stamp, double seconds) {
         Objects.requireNonNull(stamp);
         withBorrowedHandle(value -> {
-            nativeFunctions().congestionAdvance(value, stamp.domain(), stamp.source(), stamp.revision(), seconds);
+            nativeFunctions()
+                    .congestion()
+                    .congestionAdvance(value, stamp.domain(), stamp.source(), stamp.revision(), seconds);
             return null;
         });
     }
@@ -90,7 +92,7 @@ public final class Congestion extends NativeResource {
             try (var arena = Arena.ofConfined()) {
                 var box = arena.allocate(NativeAbi.Size.AABB, 4);
                 NativeGeometry.writeBounds(box, 0, bounds);
-                nativeFunctions().congestionObserve(value, id, box, pressure);
+                nativeFunctions().congestion().congestionObserve(value, id, box, pressure);
                 return null;
             }
         });
@@ -121,6 +123,7 @@ public final class Congestion extends NativeResource {
                     data.set(JAVA_DOUBLE, at + NativeAbi.CongestionObservation.SECONDS, row.seconds());
                 }
                 nativeFunctions()
+                        .congestion()
                         .congestionCollect(
                                 value, stamp.domain(), stamp.source(), stamp.revision(), seconds, data, rows.size());
                 return this;
@@ -145,16 +148,17 @@ public final class Congestion extends NativeResource {
             return NativeHandles.create(
                     arena -> {
                         var output = arena.allocate(ADDRESS);
-                        if (base == null) nativeFunctions().congestionCapture(value, MemorySegment.NULL, output);
+                        if (base == null)
+                            nativeFunctions().congestion().congestionCapture(value, MemorySegment.NULL, output);
                         else
                             base.borrow(nativeFunctions(), handle -> {
-                                nativeFunctions().congestionCapture(value, handle, output);
+                                nativeFunctions().congestion().congestionCapture(value, handle, output);
                                 return null;
                             });
                         return output.get(ADDRESS, 0);
                     },
                     handle -> new RetainedQueryPolicy(nativeFunctions(), handle, operations),
-                    nativeFunctions()::queryPolicyDestroy);
+                    nativeFunctions().policy()::queryPolicyDestroy);
         });
     }
     /**
@@ -167,7 +171,7 @@ public final class Congestion extends NativeResource {
                 // Allocate the configured bound once; no count/copy race with concurrent updates.
                 var output = arena.allocate(Math.multiplyExact(capacity, NativeAbi.CongestionObservation.SIZE), 8);
                 var count = arena.allocate(JAVA_LONG);
-                nativeFunctions().congestionObservations(value, output, capacity, count);
+                nativeFunctions().congestion().congestionObservations(value, output, capacity, count);
                 var rows = new ArrayList<CongestionObservation>();
                 for (long i = 0; i < count.get(JAVA_LONG, 0); ++i) {
                     long at = i * NativeAbi.CongestionObservation.SIZE;

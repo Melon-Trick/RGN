@@ -41,7 +41,7 @@ public final class NavigationResolution extends NativeResource implements Querya
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().resolutionDestroy(value);
+        nativeFunctions().resolution().resolutionDestroy(value);
     }
     /** Builds with default admission settings.
      * @param geometry world triangles
@@ -74,6 +74,7 @@ public final class NavigationResolution extends NativeResource implements Querya
             try (var arena = Arena.ofConfined()) {
                 var result = NativeStructures.structure(arena, NativeAbi.ResolutionBuildResult.SIZE);
                 nativeFunctions()
+                        .resolution()
                         .resolutionBuild(
                                 owner,
                                 NativeGeometry.writeTriangles(arena, geometry),
@@ -95,18 +96,18 @@ public final class NavigationResolution extends NativeResource implements Querya
         return withBorrowedHandle(owner -> NativeQueries.findPath(
                 nativeFunctions(),
                 query,
-                (request, arena) -> nativeFunctions().resolutionFindPath(owner, request, arena)));
+                (request, arena) -> nativeFunctions().resolution().resolutionFindPath(owner, request, arena)));
     }
     /** Clears the world and advances its generation. Retained providers remain usable. */
     public void clear() {
-        nativeFunctions().resolutionClear(handle());
+        nativeFunctions().resolution().resolutionClear(handle());
     }
     /** Reads publication metadata.
      * @return generation and count */
     public ResolutionInfo info() {
         try (var arena = Arena.ofConfined()) {
             var output = NativeStructures.structure(arena, NativeAbi.ResolutionInfo.SIZE);
-            nativeFunctions().resolutionInfo(handle(), output);
+            nativeFunctions().resolution().resolutionInfo(handle(), output);
             return new ResolutionInfo(
                     output.get(JAVA_LONG, NativeAbi.ResolutionInfo.REGION_COUNT),
                     output.get(JAVA_LONG, NativeAbi.ResolutionInfo.GENERATION));
@@ -131,9 +132,9 @@ public final class NavigationResolution extends NativeResource implements Querya
      * @return independently owned provider */
     public NavigationProvider provider(long index) {
         return withBorrowedHandle(owner -> NativeHandles.create(
-                arena -> nativeFunctions().resolutionProvider(owner, index, arena),
+                arena -> nativeFunctions().resolution().resolutionProvider(owner, index, arena),
                 value -> new NavigationProvider(nativeFunctions(), value),
-                nativeFunctions()::providerDestroy));
+                nativeFunctions().provider()::providerDestroy));
     }
     /** Retains the volume containing a point, if present.
      * @param point world coordinate
@@ -146,10 +147,10 @@ public final class NavigationResolution extends NativeResource implements Querya
                         arena -> {
                             var input = arena.allocate(NativeAbi.Size.VEC3, 4);
                             NativeGeometry.writeVec3(input, 0, point);
-                            return nativeFunctions().resolutionProviderAt(owner, input, arena);
+                            return nativeFunctions().resolution().resolutionProviderAt(owner, input, arena);
                         },
                         value -> new NavigationProvider(nativeFunctions(), value),
-                        nativeFunctions()::providerDestroy));
+                        nativeFunctions().provider()::providerDestroy));
             } catch (NativeException failure) {
                 if (failure.status() == NativeStatus.NOT_READY) return Optional.empty();
                 throw failure;

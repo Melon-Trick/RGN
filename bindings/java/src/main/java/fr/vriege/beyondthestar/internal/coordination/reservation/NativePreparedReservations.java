@@ -55,19 +55,23 @@ public final class NativePreparedReservations {
                         config,
                         () -> {
                             if (preview)
-                                functions.reservationsPreviewCbs(
-                                        handles.getFirst(),
-                                        agents,
-                                        count,
-                                        buffers.settings(),
-                                        NativeReservationRecovery.descriptor(arena, buffers, count));
+                                functions
+                                        .reservation()
+                                        .reservationsPreviewCbs(
+                                                handles.getFirst(),
+                                                agents,
+                                                count,
+                                                buffers.settings(),
+                                                NativeReservationRecovery.descriptor(arena, buffers, count));
                             else
-                                functions.reservationsPublishPrepared(
-                                        handles.getFirst(),
-                                        agents,
-                                        count,
-                                        buffers.settings(),
-                                        NativeReservationRecovery.descriptor(arena, buffers, count));
+                                functions
+                                        .reservation()
+                                        .reservationsPublishPrepared(
+                                                handles.getFirst(),
+                                                agents,
+                                                count,
+                                                buffers.settings(),
+                                                NativeReservationRecovery.descriptor(arena, buffers, count));
                             return NativeReservationRecovery.read(buffers, count);
                         },
                         buffers);

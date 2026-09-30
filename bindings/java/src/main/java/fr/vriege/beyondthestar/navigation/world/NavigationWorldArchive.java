@@ -32,14 +32,14 @@ public final class NavigationWorldArchive extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().worldArchiveDestroy(current);
+        nativeFunctions().archive().worldArchiveDestroy(current);
     }
     /** Returns copied counters.
      * @return copied counters */
     public WorldArchiveInfo info() {
         try (var arena = Arena.ofConfined()) {
             var data = NativeStructures.structure(arena, NativeAbi.WorldArchiveInfo.SIZE);
-            nativeFunctions().worldArchiveGetInfo(handle(), data);
+            nativeFunctions().archive().worldArchiveGetInfo(handle(), data);
             return new WorldArchiveInfo(
                     data.get(JAVA_LONG, NativeAbi.WorldArchiveInfo.CHUNK_COUNT),
                     data.get(JAVA_LONG, NativeAbi.WorldArchiveInfo.DELTA_COUNT));
@@ -50,6 +50,7 @@ public final class NavigationWorldArchive extends NativeResource {
     public void addChunk(WorldChunk chunk) {
         try (var arena = Arena.ofConfined()) {
             nativeFunctions()
+                    .archive()
                     .worldArchiveAddChunk(
                             handle(), NativeArchiveMemory.records(arena, nativeFunctions(), List.of(chunk)));
         }
@@ -78,6 +79,7 @@ public final class NavigationWorldArchive extends NativeResource {
         try (var arena = Arena.ofConfined()) {
             var stats = NativeStructures.structure(arena, NativeAbi.ChunkBuildStats.SIZE);
             nativeFunctions()
+                    .archive()
                     .worldArchivePrepare(
                             handle(),
                             NativeArchiveMemory.records(arena, nativeFunctions(), records),
@@ -104,21 +106,21 @@ public final class NavigationWorldArchive extends NativeResource {
     public WorldChunk chunk(long index) {
         try (var arena = Arena.ofConfined()) {
             var data = arena.allocate(NativeAbi.WorldChunkRecord.SIZE, 8);
-            nativeFunctions().worldArchiveGetChunk(handle(), index, data);
+            nativeFunctions().archive().worldArchiveGetChunk(handle(), index, data);
             return NativeHandles.adopt(
                     data.get(ADDRESS, NativeAbi.WorldChunkRecord.DATA),
                     h -> new WorldChunk(
                             data.get(JAVA_LONG, NativeAbi.WorldChunkRecord.ID),
                             data.get(JAVA_LONG, NativeAbi.WorldChunkRecord.ESTIMATED_BYTES),
                             new NavigationChunk(nativeFunctions(), h)),
-                    nativeFunctions()::chunkDestroy);
+                    nativeFunctions().archive()::chunkDestroy);
         }
     }
     /** Queues an ordered occupancy update.
      * @param delta ordered native update */
     public void addDelta(WorldDelta delta) {
         try (var arena = Arena.ofConfined()) {
-            nativeFunctions().worldArchiveAddDelta(handle(), NativeArchiveMemory.delta(arena, delta));
+            nativeFunctions().archive().worldArchiveAddDelta(handle(), NativeArchiveMemory.delta(arena, delta));
         }
     }
     /** Reads the indexed native entry.
@@ -127,10 +129,10 @@ public final class NavigationWorldArchive extends NativeResource {
     public WorldDelta delta(long index) {
         try (var arena = Arena.ofConfined()) {
             var data = arena.allocate(NativeAbi.WorldDelta.SIZE, 8);
-            nativeFunctions().worldArchiveGetDelta(handle(), index, data, MemorySegment.NULL, 0);
+            nativeFunctions().archive().worldArchiveGetDelta(handle(), index, data, MemorySegment.NULL, 0);
             long count = data.get(JAVA_LONG, NativeAbi.WorldDelta.OCCUPIED_COUNT);
             var points = arena.allocate(Math.multiplyExact(count, NativeAbi.Size.INT3), 4);
-            nativeFunctions().worldArchiveGetDelta(handle(), index, data, points, count);
+            nativeFunctions().archive().worldArchiveGetDelta(handle(), index, data, points, count);
             return new WorldDelta(
                     data.get(JAVA_LONG, NativeAbi.WorldDelta.SEQUENCE),
                     data.get(JAVA_LONG, NativeAbi.WorldDelta.CHUNK),
@@ -143,7 +145,7 @@ public final class NavigationWorldArchive extends NativeResource {
     public WorldDeltaStats applyDeltas() {
         try (var arena = Arena.ofConfined()) {
             var data = NativeStructures.structure(arena, NativeAbi.WorldDeltaStats.SIZE);
-            nativeFunctions().worldArchiveApplyDeltas(handle(), data);
+            nativeFunctions().archive().worldArchiveApplyDeltas(handle(), data);
             return new WorldDeltaStats(
                     data.get(JAVA_LONG, NativeAbi.WorldDeltaStats.DELTAS_APPLIED),
                     data.get(JAVA_LONG, NativeAbi.WorldDeltaStats.VOLUMES_TOUCHED),
@@ -154,21 +156,21 @@ public final class NavigationWorldArchive extends NativeResource {
     /** Installs retained native loaders.
      * @param streaming target system */
     public void install(NavigationStreaming streaming) {
-        nativeFunctions().worldArchiveInstall(handle(), handleOf(streaming));
+        nativeFunctions().archive().worldArchiveInstall(handle(), handleOf(streaming));
     }
     /** Clears records and deltas; existing independent owners remain alive. */
     public void clear() {
-        nativeFunctions().worldArchiveClear(handle());
+        nativeFunctions().archive().worldArchiveClear(handle());
     }
     /** Returns native-format bytes with checksum.
      * @return native-format bytes with checksum */
     public byte[] toBytes() {
-        return NativeArchiveIO.bytes(this, nativeFunctions(), nativeFunctions()::worldArchiveWrite);
+        return NativeArchiveIO.bytes(this, nativeFunctions(), nativeFunctions().archive()::worldArchiveWrite);
     }
     /** Writes without closing or flushing the host stream.
      * @param output destination
      * @throws IOException host I/O failure */
     public void writeTo(OutputStream output) throws IOException {
-        NativeArchiveIO.write(this, nativeFunctions(), output, nativeFunctions()::worldArchiveWrite);
+        NativeArchiveIO.write(this, nativeFunctions(), output, nativeFunctions().archive()::worldArchiveWrite);
     }
 }

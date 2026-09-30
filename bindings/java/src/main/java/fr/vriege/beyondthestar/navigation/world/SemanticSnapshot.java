@@ -49,7 +49,7 @@ public final class SemanticSnapshot extends NativeResource {
         try (var arena = Arena.ofConfined()) {
             var revision = arena.allocate(JAVA_LONG);
             var count = arena.allocate(JAVA_LONG);
-            nativeFunctions().semanticSnapshotInfo(handle(), revision, count);
+            nativeFunctions().semantics().semanticSnapshotInfo(handle(), revision, count);
             return new Info(revision.get(JAVA_LONG, 0), count.get(JAVA_LONG, 0));
         }
     }
@@ -61,7 +61,7 @@ public final class SemanticSnapshot extends NativeResource {
         try (var arena = Arena.ofConfined()) {
             var out = NativeStructures.structure(arena, NativeAbi.SemanticArea.SIZE);
             for (int i = 0; i < count; i++) {
-                nativeFunctions().semanticSnapshotArea(handle(), i, out);
+                nativeFunctions().semantics().semanticSnapshotArea(handle(), i, out);
                 result.add(NativeSemantics.read(out));
             }
         }
@@ -71,7 +71,7 @@ public final class SemanticSnapshot extends NativeResource {
      * @param id area identity
      * @return matching area */
     public Optional<SemanticArea> area(long id) {
-        return readMatch((arena, out) -> nativeFunctions().semanticSnapshotFind(handle(), id, out));
+        return readMatch((arena, out) -> nativeFunctions().semantics().semanticSnapshotFind(handle(), id, out));
     }
     /** Resolves overlapping regions at a position.
      * @param point provider-frame position
@@ -80,7 +80,7 @@ public final class SemanticSnapshot extends NativeResource {
         return readMatch((arena, out) -> {
             var p = arena.allocate(NativeAbi.Size.VEC3, JAVA_FLOAT.byteAlignment());
             NativeGeometry.writeVec3(p, 0, point);
-            nativeFunctions().semanticSnapshotResolve(handle(), p, out);
+            nativeFunctions().semantics().semanticSnapshotResolve(handle(), p, out);
         });
     }
 
@@ -101,10 +101,10 @@ public final class SemanticSnapshot extends NativeResource {
         return path.borrow(nativeFunctions(), route -> {
             try (var arena = Arena.ofConfined()) {
                 var count = arena.allocate(JAVA_LONG);
-                nativeFunctions().semanticSnapshotAnnotate(handle(), route, MemorySegment.NULL, 0, count);
+                nativeFunctions().semantics().semanticSnapshotAnnotate(handle(), route, MemorySegment.NULL, 0, count);
                 int size = Math.toIntExact(count.get(JAVA_LONG, 0));
                 var data = arena.allocate(Math.multiplyExact((long) size, NativeAbi.SemanticAnnotation.SIZE), 8);
-                nativeFunctions().semanticSnapshotAnnotate(handle(), route, data, size, count);
+                nativeFunctions().semantics().semanticSnapshotAnnotate(handle(), route, data, size, count);
                 var result = new ArrayList<Annotation>(size);
                 for (int i = 0; i < size; i++) {
                     var item = data.asSlice(
@@ -129,12 +129,13 @@ public final class SemanticSnapshot extends NativeResource {
     public RetainedQueryPolicy policy(SemanticPolicyConfig config) {
         return NativeHandles.create(
                 arena -> nativeFunctions()
+                        .semantics()
                         .semanticSnapshotPolicy(handle(), NativeSemantics.policy(arena, config), arena),
                 value -> new RetainedQueryPolicy(
                         nativeFunctions(),
                         value,
                         Set.of(QueryPolicyOperation.FILTER, QueryPolicyOperation.TRAVERSAL_COST)),
-                nativeFunctions()::queryPolicyDestroy);
+                nativeFunctions().policy()::queryPolicyDestroy);
     }
     /** Configures and retains a native policy.
      * @param configure admission setup
@@ -145,6 +146,6 @@ public final class SemanticSnapshot extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().semanticSnapshotDestroy(value);
+        nativeFunctions().semantics().semanticSnapshotDestroy(value);
     }
 }

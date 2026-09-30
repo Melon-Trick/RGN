@@ -59,7 +59,7 @@ public final class NativeActionCodec {
             MemorySegment agent,
             NavigationEngineAgent owner,
             Arena arena) {
-        MemorySegment action = functions.engineCapturePendingAction(engine, agent, arena);
+        MemorySegment action = functions.engineActions().engineCapturePendingAction(engine, agent, arena);
         return readCapture(
                 functions,
                 action,
@@ -88,7 +88,7 @@ public final class NativeActionCodec {
         try {
             return readBorrowedCapture(functions, action, arena, factory);
         } finally {
-            functions.actionDestroy(action);
+            functions.actions().actionDestroy(action);
         }
     }
 
@@ -98,10 +98,10 @@ public final class NativeActionCodec {
         if (action.equals(MemorySegment.NULL)) return Optional.empty();
         MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.ACTION_INFO);
         MemorySegment traversal = NativeStructures.structure(arena, NativeAbi.Size.MOTION_PLAN_ACTION_INFO);
-        functions.actionInfo(action, info, traversal);
+        functions.actions().actionInfo(action, info, traversal);
         int count = Math.toIntExact(traversal.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.GUIDE_POINT_COUNT));
         MemorySegment points = arena.allocate(Math.multiplyExact((long) count, NativeAbi.Size.VEC3), Float.BYTES);
-        functions.actionCopyGuidePoints(action, 0, count, points);
+        functions.actions().actionCopyGuidePoints(action, 0, count, points);
         List<Vec3> guide = new ArrayList<>(count);
         for (int i = 0; i < count; ++i) guide.add(NativeGeometry.readVec3(points, (long) i * NativeAbi.Size.VEC3));
         return Optional.of(factory.create(

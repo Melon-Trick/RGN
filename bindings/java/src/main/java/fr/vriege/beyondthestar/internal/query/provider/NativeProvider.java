@@ -130,7 +130,7 @@ public final class NativeProvider {
             if (setup.inspection() != null) settings.set(ADDRESS, NativeAbi.ProviderSettings.INSPECT, INSPECT);
             if (setup.constraint() != null)
                 settings.set(ADDRESS, NativeAbi.ProviderSettings.CAPTURE_CONSTRAINT, CONSTRAINT);
-            return functions.providerCreate(settings, arena);
+            return functions.provider().providerCreate(settings, arena);
         }
     }
 

@@ -39,7 +39,7 @@ public final class NativePlanner {
             settings.set(ADDRESS, NativeAbi.PlannerSettings.USER_DATA, owner.token());
             settings.set(ADDRESS, NativeAbi.PlannerSettings.RETAIN, NativeCallbackOwner.RETAIN);
             settings.set(ADDRESS, NativeAbi.PlannerSettings.RELEASE, NativeCallbackOwner.RELEASE);
-            return functions.plannerCreate(settings, arena);
+            return functions.planner().plannerCreate(settings, arena);
         }
     }
 }

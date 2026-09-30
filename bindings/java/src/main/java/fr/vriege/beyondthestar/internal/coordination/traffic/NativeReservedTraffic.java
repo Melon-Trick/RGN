@@ -36,30 +36,34 @@ public final class NativeReservedTraffic {
                     recovery,
                     () -> {
                         if (predictors.stream().anyMatch(Objects::nonNull))
-                            functions.engineTrafficPlayback(
-                                    engine,
-                                    table,
-                                    observations.storage(),
-                                    count,
-                                    callbacks,
-                                    contexts,
-                                    NativeTraffic.write(arena, traffic),
-                                    current.settings(),
-                                    NativeReservationRecovery.descriptor(arena, current, count),
-                                    NativeReservationRecovery.descriptor(arena, candidate, count),
-                                    info);
+                            functions
+                                    .enginePlayback()
+                                    .engineTrafficPlayback(
+                                            engine,
+                                            table,
+                                            observations.storage(),
+                                            count,
+                                            callbacks,
+                                            contexts,
+                                            NativeTraffic.write(arena, traffic),
+                                            current.settings(),
+                                            NativeReservationRecovery.descriptor(arena, current, count),
+                                            NativeReservationRecovery.descriptor(arena, candidate, count),
+                                            info);
                         else
-                            functions.engineReconsiderReservations(
-                                    observations.models(),
-                                    engine,
-                                    table,
-                                    observations.storage(),
-                                    count,
-                                    NativeTraffic.write(arena, traffic),
-                                    current.settings(),
-                                    NativeReservationRecovery.descriptor(arena, current, count),
-                                    NativeReservationRecovery.descriptor(arena, candidate, count),
-                                    info);
+                            functions
+                                    .engineCoordination()
+                                    .engineReconsiderReservations(
+                                            observations.models(),
+                                            engine,
+                                            table,
+                                            observations.storage(),
+                                            count,
+                                            NativeTraffic.write(arena, traffic),
+                                            current.settings(),
+                                            NativeReservationRecovery.descriptor(arena, current, count),
+                                            NativeReservationRecovery.descriptor(arena, candidate, count),
+                                            info);
                         return new ReservedTrafficResult(
                                 NativeTraffic.read(info),
                                 NativeReservationRecovery.read(current, count),

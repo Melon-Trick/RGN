@@ -45,45 +45,51 @@ public final class NativeReservationRecovery {
                     config,
                     () -> {
                         if (!destinations.equals(MemorySegment.NULL)) {
-                            functions.engineNavigateReservations(
-                                    observations.models(),
-                                    engine,
-                                    table,
-                                    observations.storage(),
-                                    count,
-                                    destinations,
-                                    settings,
-                                    schedules,
-                                    count,
-                                    points,
-                                    config.maximumPoints(),
-                                    info);
+                            functions
+                                    .engineCoordination()
+                                    .engineNavigateReservations(
+                                            observations.models(),
+                                            engine,
+                                            table,
+                                            observations.storage(),
+                                            count,
+                                            destinations,
+                                            settings,
+                                            schedules,
+                                            count,
+                                            points,
+                                            config.maximumPoints(),
+                                            info);
                         } else if (replan) {
-                            functions.engineReplanReservations(
-                                    observations.models(),
-                                    engine,
-                                    table,
-                                    observations.storage(),
-                                    count,
-                                    settings,
-                                    schedules,
-                                    count,
-                                    points,
-                                    config.maximumPoints(),
-                                    info);
+                            functions
+                                    .engineCoordination()
+                                    .engineReplanReservations(
+                                            observations.models(),
+                                            engine,
+                                            table,
+                                            observations.storage(),
+                                            count,
+                                            settings,
+                                            schedules,
+                                            count,
+                                            points,
+                                            config.maximumPoints(),
+                                            info);
                         } else {
-                            functions.engineRecoverReservations(
-                                    observations.models(),
-                                    engine,
-                                    table,
-                                    observations.storage(),
-                                    count,
-                                    settings,
-                                    schedules,
-                                    count,
-                                    points,
-                                    config.maximumPoints(),
-                                    info);
+                            functions
+                                    .engineCoordination()
+                                    .engineRecoverReservations(
+                                            observations.models(),
+                                            engine,
+                                            table,
+                                            observations.storage(),
+                                            count,
+                                            settings,
+                                            schedules,
+                                            count,
+                                            points,
+                                            config.maximumPoints(),
+                                            info);
                         }
                         return read(buffers, count);
                     },

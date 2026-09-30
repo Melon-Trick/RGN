@@ -266,7 +266,7 @@ public final class NativePathData {
     public static PathData capture(NativeFunctions runtime, MemorySegment path) {
         try (var arena = Arena.ofConfined()) {
             var memory = NativeStructures.structure(arena, NativeAbi.PathData.SIZE);
-            var owner = runtime.pathCaptureData(path, memory, arena);
+            var owner = runtime.path().pathCaptureData(path, memory, arena);
             try {
                 var c = new Cursor(memory, new Context(arena));
                 c.offset = 8;
@@ -280,7 +280,7 @@ public final class NativePathData {
                         c.array(SPAN),
                         c.array(LINK));
             } finally {
-                runtime.pathDataDestroy(owner);
+                runtime.path().pathDataDestroy(owner);
             }
         }
     }

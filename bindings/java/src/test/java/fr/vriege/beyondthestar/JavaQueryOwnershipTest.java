@@ -36,12 +36,14 @@ final class JavaQueryOwnershipTest {
                 context.set(JAVA_LONG, NativeAbi.QueryPolicyContext.DOMAIN, NavigationDomains.VOLUME);
                 context.set(JAVA_FLOAT, NativeAbi.QueryPolicyContext.DEFAULT_VALUE, 1);
                 var evaluation = arena.allocate(JAVA_FLOAT);
-                runtime.queryPolicyEvaluate(
-                        request.get(ADDRESS, NativeAbi.PathQuery.CUSTOM_POLICY), context, evaluation);
+                runtime.policy()
+                        .queryPolicyEvaluate(
+                                request.get(ADDRESS, NativeAbi.PathQuery.CUSTOM_POLICY), context, evaluation);
                 if (!Float.isNaN(evaluation.get(JAVA_FLOAT, 0)))
                     throw new AssertionError("native callback failure did not reject evaluation");
                 // Result-bearing native services encode query failure in their owned result.
-                var owner = new RetainedMemoryBudget(runtime, runtime.retainedBudgetCreate(4096, arena));
+                var owner =
+                        new RetainedMemoryBudget(runtime, runtime.execution().retainedBudgetCreate(4096, arena));
                 result.set(owner);
                 return owner;
             });

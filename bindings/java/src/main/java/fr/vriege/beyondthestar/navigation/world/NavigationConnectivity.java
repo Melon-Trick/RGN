@@ -53,7 +53,7 @@ public final class NavigationConnectivity extends NativeResource {
         try (var arena = Arena.ofConfined()) {
             var out = arena.allocate(ADDRESS);
             withBorrowedHandle(source -> NativeIncremental.settings(nativeFunctions(), arena, config, settings -> {
-                nativeFunctions().incrementalCreate(source, settings, out);
+                nativeFunctions().incremental().incrementalCreate(source, settings, out);
                 return null;
             }));
             return new IncrementalRoutes(nativeFunctions(), out.get(ADDRESS, 0));
@@ -79,7 +79,7 @@ public final class NavigationConnectivity extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().connectivityDestroy(current);
+        nativeFunctions().topology().connectivityDestroy(current);
     }
     /** Rebuilds geometric adjacency from bounds, without loading chunk payloads.
      * @param nodes regions
@@ -116,19 +116,19 @@ public final class NavigationConnectivity extends NativeResource {
                 data.set(JAVA_LONG, NativeAbi.ConnectivityInput.PORTAL_COUNT, portals.size());
                 data.set(ADDRESS, NativeAbi.ConnectivityInput.PORTALS, NativeTopology.portals(arena, portals));
             }
-            nativeFunctions().connectivityRebuild(handle(), data);
+            nativeFunctions().topology().connectivityRebuild(handle(), data);
         }
     }
     /** Clears native topology and advances its generation. */
     public void clear() {
-        nativeFunctions().connectivityClear(handle());
+        nativeFunctions().topology().connectivityClear(handle());
     }
     /** Reads counters without copying geometry.
      * @return one generation's metadata */
     public TopologyInfo info() {
         try (var arena = Arena.ofConfined()) {
             var data = NativeStructures.structure(arena, NativeAbi.TopologyInfo.SIZE);
-            nativeFunctions().connectivityGetInfo(handle(), data);
+            nativeFunctions().topology().connectivityGetInfo(handle(), data);
             return new TopologyInfo(
                     data.get(JAVA_LONG, NativeAbi.TopologyInfo.NODE_COUNT),
                     data.get(JAVA_LONG, NativeAbi.TopologyInfo.PORTAL_COUNT),
@@ -141,7 +141,7 @@ public final class NavigationConnectivity extends NativeResource {
         long count = info().nodeCount();
         try (var arena = Arena.ofConfined()) {
             var data = arena.allocate(Math.multiplyExact(count, NativeAbi.TopologyNode.SIZE), 8);
-            nativeFunctions().connectivityCopyNodes(handle(), 0, count, data);
+            nativeFunctions().topology().connectivityCopyNodes(handle(), 0, count, data);
             var result = new ArrayList<TopologyNode>(Math.toIntExact(count));
             for (long i = 0; i < count; i++) {
                 long offset = i * NativeAbi.TopologyNode.SIZE;
@@ -158,7 +158,7 @@ public final class NavigationConnectivity extends NativeResource {
         long count = info().portalCount();
         try (var arena = Arena.ofConfined()) {
             var data = arena.allocate(Math.multiplyExact(count, NativeAbi.TopologyPortal.SIZE), 8);
-            nativeFunctions().connectivityCopyPortals(handle(), 0, count, data);
+            nativeFunctions().topology().connectivityCopyPortals(handle(), 0, count, data);
             return NativeTopology.portals(data, count);
         }
     }
@@ -168,7 +168,8 @@ public final class NavigationConnectivity extends NativeResource {
      * @return independent coarse route */
     public CoarseRoute route(long start, long goal) {
         return NativeTopology.route(
-                nativeFunctions(), arena -> nativeFunctions().connectivityRouteNodes(handle(), start, goal, arena));
+                nativeFunctions(),
+                arena -> nativeFunctions().topology().connectivityRouteNodes(handle(), start, goal, arena));
     }
     /** Routes between positions using the native containing-region selection.
      * @param start source point
@@ -178,6 +179,7 @@ public final class NavigationConnectivity extends NativeResource {
         return NativeTopology.route(
                 nativeFunctions(),
                 arena -> nativeFunctions()
+                        .topology()
                         .connectivityRoutePoints(
                                 handle(),
                                 NativeTopology.point(arena, start),

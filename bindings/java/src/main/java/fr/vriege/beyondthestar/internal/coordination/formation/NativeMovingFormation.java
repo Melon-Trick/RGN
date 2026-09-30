@@ -125,15 +125,17 @@ public final class NativeMovingFormation {
                         var out = arena.allocate(ADDRESS);
                         try {
                             NativeTrajectoryConstraint.checked(() -> {
-                                functions.movingFormationBuild(
-                                        policy,
-                                        members,
-                                        agents.size(),
-                                        frames,
-                                        guide.size(),
-                                        table == null ? MemorySegment.NULL : handles.getLast(),
-                                        revision,
-                                        out);
+                                functions
+                                        .formation()
+                                        .movingFormationBuild(
+                                                policy,
+                                                members,
+                                                agents.size(),
+                                                frames,
+                                                guide.size(),
+                                                table == null ? MemorySegment.NULL : handles.getLast(),
+                                                revision,
+                                                out);
                                 return null;
                             });
                             var result = new MovingFormationProgram(functions, out.get(ADDRESS, 0));
@@ -141,7 +143,7 @@ public final class NativeMovingFormation {
                             return result;
                         } finally {
                             var result = out.get(ADDRESS, 0);
-                            if (result.address() != 0) functions.movingFormationDestroy(result);
+                            if (result.address() != 0) functions.formation().movingFormationDestroy(result);
                         }
                     }
                 }));
@@ -185,14 +187,14 @@ public final class NativeMovingFormation {
 
     private static MovingFormationResult read(NativeFunctions functions, Arena arena, MemorySegment owner) {
         var info = NativeStructures.structure(arena, NativeAbi.MovingFormationInfo.SIZE);
-        functions.movingFormationInfo(owner, info);
+        functions.formation().movingFormationInfo(owner, info);
         int frameCount = Math.toIntExact(info.get(JAVA_LONG, NativeAbi.MovingFormationInfo.FRAME_COUNT));
         int trackCount = Math.toIntExact(info.get(JAVA_LONG, NativeAbi.MovingFormationInfo.TRACK_COUNT));
         var frames = new ArrayList<MovingFormationResult.Frame>(frameCount);
         var tracks = new ArrayList<MovingFormationResult.Track>(trackCount);
         var nativeFrames = arena.allocate(
                 Math.max(1, Math.multiplyExact((long) frameCount, NativeAbi.MovingFormationFrame.SIZE)), 8);
-        functions.movingFormationCopyFrames(owner, 0, frameCount, nativeFrames);
+        functions.formation().movingFormationCopyFrames(owner, 0, frameCount, nativeFrames);
         for (int i = 0; i < frameCount; ++i) {
             var frame = nativeFrames.asSlice(
                     (long) i * NativeAbi.MovingFormationFrame.SIZE, NativeAbi.MovingFormationFrame.SIZE);
@@ -210,16 +212,16 @@ public final class NativeMovingFormation {
         }
         var nativeTracks = arena.allocate(
                 Math.max(1, Math.multiplyExact((long) trackCount, NativeAbi.MovingFormationTrack.SIZE)), 8);
-        functions.movingFormationCopyTracks(owner, 0, trackCount, nativeTracks);
+        functions.formation().movingFormationCopyTracks(owner, 0, trackCount, nativeTracks);
         var offsets = arena.allocate(Math.max(1L, Math.multiplyExact((long) trackCount, 12L)), 4);
-        functions.movingFormationCopyOffsets(owner, 0, trackCount, offsets);
+        functions.formation().movingFormationCopyOffsets(owner, 0, trackCount, offsets);
         for (int i = 0; i < trackCount; ++i) {
             var track = nativeTracks.asSlice(
                     (long) i * NativeAbi.MovingFormationTrack.SIZE, NativeAbi.MovingFormationTrack.SIZE);
             int pointCount = Math.toIntExact(track.get(JAVA_LONG, NativeAbi.MovingFormationTrack.POINT_COUNT));
             var points =
                     arena.allocate(Math.max(1, Math.multiplyExact((long) pointCount, NativeAbi.TimedPoint.SIZE)), 8);
-            functions.movingFormationCopyPoints(owner, i, 0, pointCount, points);
+            functions.formation().movingFormationCopyPoints(owner, i, 0, pointCount, points);
             tracks.add(new MovingFormationResult.Track(
                     track.get(JAVA_LONG, NativeAbi.MovingFormationTrack.AGENT),
                     track.get(JAVA_FLOAT, NativeAbi.MovingFormationTrack.RADIUS),
@@ -315,17 +317,19 @@ public final class NativeMovingFormation {
                         }
                         var out = stepBuffers(arena, observations.size());
                         NativeTrajectoryConstraint.checked(() -> {
-                            functions.movingFormationStep(
-                                    handles.get(0),
-                                    point,
-                                    source,
-                                    observations.size(),
-                                    table == null ? MemorySegment.NULL : handles.get(1),
-                                    revision,
-                                    execution,
-                                    out.info(),
-                                    out.statePointers(),
-                                    out.commandPointers());
+                            functions
+                                    .formation()
+                                    .movingFormationStep(
+                                            handles.get(0),
+                                            point,
+                                            source,
+                                            observations.size(),
+                                            table == null ? MemorySegment.NULL : handles.get(1),
+                                            revision,
+                                            execution,
+                                            out.info(),
+                                            out.statePointers(),
+                                            out.commandPointers());
                             return null;
                         });
                         return readStep(out);

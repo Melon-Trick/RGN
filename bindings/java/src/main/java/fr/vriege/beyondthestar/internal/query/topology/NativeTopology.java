@@ -78,13 +78,13 @@ public final class NativeTopology {
             var handle = create.apply(arena);
             try {
                 var info = NativeStructures.structure(arena, NativeAbi.CoarseRouteInfo.SIZE);
-                runtime.coarseRouteGetInfo(handle, info);
+                runtime.topology().coarseRouteGetInfo(handle, info);
                 long nodeCount = info.get(JAVA_LONG, NativeAbi.CoarseRouteInfo.NODE_COUNT),
                         portalCount = info.get(JAVA_LONG, NativeAbi.CoarseRouteInfo.PORTAL_COUNT);
                 var nodes = arena.allocate(Math.multiplyExact(nodeCount, Long.BYTES), 8);
                 var portals = arena.allocate(Math.multiplyExact(portalCount, NativeAbi.TopologyPortal.SIZE), 8);
-                runtime.coarseRouteCopyNodes(handle, 0, nodeCount, nodes);
-                runtime.coarseRouteCopyPortals(handle, 0, portalCount, portals);
+                runtime.topology().coarseRouteCopyNodes(handle, 0, nodeCount, nodes);
+                runtime.topology().coarseRouteCopyPortals(handle, 0, portalCount, portals);
                 var ids = new ArrayList<Long>(Math.toIntExact(nodeCount));
                 for (long i = 0; i < nodeCount; i++) ids.add(nodes.get(JAVA_LONG, i * Long.BYTES));
                 return new CoarseRoute(
@@ -93,7 +93,7 @@ public final class NativeTopology {
                         info.get(JAVA_FLOAT, NativeAbi.CoarseRouteInfo.ESTIMATED_COST),
                         info.get(JAVA_LONG, NativeAbi.CoarseRouteInfo.GENERATION));
             } finally {
-                runtime.coarseRouteDestroy(handle);
+                runtime.topology().coarseRouteDestroy(handle);
             }
         }
     }

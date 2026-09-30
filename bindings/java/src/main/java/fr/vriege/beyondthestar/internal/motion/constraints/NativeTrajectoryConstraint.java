@@ -38,7 +38,7 @@ public final class NativeTrajectoryConstraint {
         if (constraint instanceof RetainedTrajectoryConstraint nativeConstraint) {
             return checked(() -> nativeConstraint.borrow(runtime, owner -> {
                 var view = NativeStructures.structure(arena, NativeAbi.Size.TRAJECTORY_CONSTRAINT);
-                runtime.constraintCallbacks(owner, view);
+                runtime.constraints().constraintCallbacks(owner, view);
                 return operation.apply(view);
             }));
         }
@@ -102,14 +102,15 @@ public final class NativeTrajectoryConstraint {
 
     public static MemorySegment retain(NativeFunctions runtime, TrajectoryConstraint constraint, Arena arena) {
         if (constraint instanceof RetainedTrajectoryConstraint nativeConstraint)
-            return nativeConstraint.borrow(runtime, value -> runtime.constraintRetain(value, arena));
+            return nativeConstraint.borrow(
+                    runtime, value -> runtime.constraints().constraintRetain(value, arena));
         try (var owner = new NativeCallbackOwner(Objects.requireNonNull(constraint))) {
             var settings = NativeStructures.structure(arena, NativeAbi.RetainedConstraintSettings.SIZE);
             settings.set(ADDRESS, NativeAbi.RetainedConstraintSettings.CALLBACKS, descriptor(arena, owner, constraint));
             settings.set(ADDRESS, NativeAbi.RetainedConstraintSettings.USER_DATA, owner.token());
             settings.set(ADDRESS, NativeAbi.RetainedConstraintSettings.RETAIN, NativeCallbackOwner.RETAIN);
             settings.set(ADDRESS, NativeAbi.RetainedConstraintSettings.RELEASE, NativeCallbackOwner.RELEASE);
-            return runtime.constraintCreate(settings, arena);
+            return runtime.constraints().constraintCreate(settings, arena);
         }
     }
 

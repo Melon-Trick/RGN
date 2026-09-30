@@ -42,16 +42,16 @@ public final class NavigationPath extends NativeResource {
             throw new IllegalArgumentException("invalid sampling limits");
         return withBorrowedHandle(path -> {
             try (var arena = Arena.ofConfined()) {
-                var samples = nativeFunctions().pathSample(path, spacing, maximumSamples, arena);
+                var samples = nativeFunctions().path().pathSample(path, spacing, maximumSamples, arena);
                 try {
                     var count = arena.allocate(JAVA_LONG);
-                    nativeFunctions().pathSamplesCount(samples, count);
+                    nativeFunctions().path().pathSamplesCount(samples, count);
                     int size = Math.toIntExact(count.get(JAVA_LONG, 0));
                     var output = arena.allocate((long) size * NativeAbi.Size.VEC3, JAVA_FLOAT.byteAlignment());
-                    nativeFunctions().pathSamplesCopy(samples, 0, size, output);
+                    nativeFunctions().path().pathSamplesCopy(samples, 0, size, output);
                     return NativeGeometry.readVec3List(output, size);
                 } finally {
-                    nativeFunctions().pathSamplesDestroy(samples);
+                    nativeFunctions().path().pathSamplesDestroy(samples);
                 }
             }
         });
@@ -81,7 +81,7 @@ public final class NavigationPath extends NativeResource {
     public void writeHostResult(NativeFunctions runtime, MemorySegment request) {
         if (runtime != nativeFunctions()) throw new IllegalArgumentException("path belongs to another native runtime");
         withBorrowedHandle(value -> {
-            runtime.pathWriteResult(value, request);
+            runtime.path().pathWriteResult(value, request);
             return null;
         });
     }
@@ -95,7 +95,7 @@ public final class NavigationPath extends NativeResource {
      */
     public long pointCount() {
         try (Arena arena = Arena.ofConfined()) {
-            return nativeFunctions().pathCount(handle(), arena);
+            return nativeFunctions().path().pathCount(handle(), arena);
         }
     }
 
@@ -105,7 +105,7 @@ public final class NavigationPath extends NativeResource {
      */
     public long corridorCount() {
         try (Arena arena = Arena.ofConfined()) {
-            return nativeFunctions().pathCorridorCount(handle(), arena);
+            return nativeFunctions().path().pathCorridorCount(handle(), arena);
         }
     }
 
@@ -120,7 +120,7 @@ public final class NavigationPath extends NativeResource {
         }
         try (Arena arena = Arena.ofConfined()) {
             return new NavigationCorridor(
-                    nativeFunctions(), nativeFunctions().pathCaptureCorridor(handle(), index, arena));
+                    nativeFunctions(), nativeFunctions().path().pathCaptureCorridor(handle(), index, arena));
         }
     }
 
@@ -139,7 +139,7 @@ public final class NavigationPath extends NativeResource {
         }
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment point = NativeStructures.structure(arena, NativeAbi.Size.PATH_POINT_INFO);
-            nativeFunctions().pathPoint(handle(), index, point);
+            nativeFunctions().path().pathPoint(handle(), index, point);
             return new PathPoint(
                     NativeGeometry.readVec3(point, NativeAbi.PathPointInfo.POINT + NativeAbi.PathPoint.POSITION),
                     NativeGeometry.readVec3(point, NativeAbi.PathPointInfo.POINT + NativeAbi.PathPoint.DIRECTION),
@@ -182,7 +182,7 @@ public final class NavigationPath extends NativeResource {
     public PathInfo info() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.PATH_INFO);
-            nativeFunctions().pathInfo(handle(), info);
+            nativeFunctions().path().pathInfo(handle(), info);
             return new PathInfo(
                     info.get(JAVA_LONG, NativeAbi.PathInfo.POINT_COUNT),
                     info.get(JAVA_FLOAT, NativeAbi.PathInfo.COST),
@@ -195,6 +195,6 @@ public final class NavigationPath extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().pathDestroy(current);
+        nativeFunctions().path().pathDestroy(current);
     }
 }

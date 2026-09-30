@@ -57,7 +57,7 @@ public final class SurfaceStreaming extends NativeResource implements QueryableN
     /** Removes descriptor and resident provider.
      * @param id tile identity */
     public void unregister(long id) {
-        nativeFunctions().surfaceStreamingUnregister(handle(), id);
+        nativeFunctions().surface().surfaceStreamingUnregister(handle(), id);
     }
     /** Adds a moving residency source.
      * @param position observed position
@@ -70,7 +70,7 @@ public final class SurfaceStreaming extends NativeResource implements QueryableN
                 position,
                 loadRadius,
                 unloadRadius,
-                (data, arena) -> nativeFunctions().surfaceStreamingAddInvoker(handle(), data, arena));
+                (data, arena) -> nativeFunctions().surface().surfaceStreamingAddInvoker(handle(), data, arena));
     }
     /** Updates a residency source.
      * @param id invoker identity
@@ -79,25 +79,25 @@ public final class SurfaceStreaming extends NativeResource implements QueryableN
      * @param unloadRadius unload distance */
     public void updateInvoker(long id, Vec3 position, float loadRadius, float unloadRadius) {
         NativeInvoker.invoke(id, position, loadRadius, unloadRadius, (data, arena) -> {
-            nativeFunctions().surfaceStreamingUpdateInvoker(handle(), data);
+            nativeFunctions().surface().surfaceStreamingUpdateInvoker(handle(), data);
             return null;
         });
     }
     /** Removes a residency source.
      * @param id invoker identity */
     public void removeInvoker(long id) {
-        nativeFunctions().surfaceStreamingRemoveInvoker(handle(), id);
+        nativeFunctions().surface().surfaceStreamingRemoveInvoker(handle(), id);
     }
     /** Loads and unloads tiles. Per-tile failures increment stats; callback exceptions are rethrown afterwards. */
     public void update() {
         withBorrowedHandle(stream -> {
-            nativeFunctions().surfaceStreamingUpdate(stream);
+            nativeFunctions().surface().surfaceStreamingUpdate(stream);
             return null;
         });
     }
     /** Clears descriptors, invokers and residency; cumulative counters survive. */
     public void clear() {
-        nativeFunctions().surfaceStreamingClear(handle());
+        nativeFunctions().surface().surfaceStreamingClear(handle());
     }
     /** Transactionally replaces a resident tile; failed builds preserve its old generation.
      * @param id resident tile
@@ -106,6 +106,7 @@ public final class SurfaceStreaming extends NativeResource implements QueryableN
         Objects.requireNonNull(geometry);
         try (var arena = Arena.ofConfined()) {
             nativeFunctions()
+                    .surface()
                     .surfaceStreamingRebuild(
                             handle(), id, NativeGeometry.writeTriangles(arena, geometry), geometry.triangleCount());
         }
@@ -116,9 +117,9 @@ public final class SurfaceStreaming extends NativeResource implements QueryableN
      * @throws fr.vriege.beyondthestar.runtime.NativeException if the tile is not resident */
     public NavigationProvider tile(long id) {
         return NativeHandles.create(
-                arena -> nativeFunctions().surfaceStreamingTile(handle(), id, arena),
+                arena -> nativeFunctions().surface().surfaceStreamingTile(handle(), id, arena),
                 owner -> new NavigationProvider(nativeFunctions(), owner),
-                nativeFunctions()::providerDestroy);
+                nativeFunctions().provider()::providerDestroy);
     }
     /** Projects onto currently loaded surfaces.
      * @param point source point
@@ -128,7 +129,7 @@ public final class SurfaceStreaming extends NativeResource implements QueryableN
             var input = arena.allocate(NativeAbi.Size.VEC3, 4);
             NativeGeometry.writeVec3(input, 0, Objects.requireNonNull(point));
             var output = NativeStructures.structure(arena, NativeAbi.SurfaceProjection.SIZE);
-            nativeFunctions().surfaceStreamingProject(handle(), input, output);
+            nativeFunctions().surface().surfaceStreamingProject(handle(), input, output);
             return output.get(JAVA_INT, NativeAbi.SurfaceProjection.FOUND) == 0
                     ? Optional.empty()
                     : Optional.of(new SurfaceProjection(
@@ -143,7 +144,7 @@ public final class SurfaceStreaming extends NativeResource implements QueryableN
     public SurfaceStreamingStats stats() {
         try (var arena = Arena.ofConfined()) {
             var output = NativeStructures.structure(arena, NativeAbi.SurfaceStreamingStats.SIZE);
-            nativeFunctions().surfaceStreamingStats(handle(), output);
+            nativeFunctions().surface().surfaceStreamingStats(handle(), output);
             return new SurfaceStreamingStats(
                     output.get(JAVA_LONG, NativeAbi.SurfaceStreamingStats.REGISTERED_TILES),
                     output.get(JAVA_LONG, NativeAbi.SurfaceStreamingStats.LOADED_TILES),
@@ -160,7 +161,7 @@ public final class SurfaceStreaming extends NativeResource implements QueryableN
         return withBorrowedHandle(stream -> NativeQueries.findPath(
                 nativeFunctions(),
                 query,
-                (request, arena) -> nativeFunctions().surfaceStreamingFindPath(stream, request, arena)));
+                (request, arena) -> nativeFunctions().surface().surfaceStreamingFindPath(stream, request, arena)));
     }
 
     /** Configures shared residency policy; takes effect on the next update.
@@ -168,7 +169,7 @@ public final class SurfaceStreaming extends NativeResource implements QueryableN
     public void residency(Consumer<ResidencySetup> configure) {
         NativeResidency.configure(
                 ResidencyConfig.configure(configure),
-                data -> nativeFunctions().surfaceStreamingResidency(handle(), data));
+                data -> nativeFunctions().surface().surfaceStreamingResidency(handle(), data));
     }
     /** Sets corridor pinning and host rebuild cost for a registered terrain.
      * @param id terrain identity
@@ -176,19 +177,21 @@ public final class SurfaceStreaming extends NativeResource implements QueryableN
     public void residencyHint(long id, Consumer<ResidencyHintSetup> configure) {
         NativeResidency.hint(
                 ResidencyHint.configure(configure),
-                data -> nativeFunctions().surfaceStreamingResidencyHint(handle(), id, data));
+                data -> nativeFunctions().surface().surfaceStreamingResidencyHint(handle(), id, data));
     }
     /** Sets linear prediction velocity; updateInvoker resets it to zero.
      * @param id invoker identity
      * @param velocity world units per second */
     public void invokerVelocity(long id, Vec3 velocity) {
         try (var arena = Arena.ofConfined()) {
-            nativeFunctions().surfaceStreamingInvokerVelocity(handle(), id, NativeTopology.point(arena, velocity));
+            nativeFunctions()
+                    .surface()
+                    .surfaceStreamingInvokerVelocity(handle(), id, NativeTopology.point(arena, velocity));
         }
     }
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().surfaceStreamingDestroy(current);
+        nativeFunctions().surface().surfaceStreamingDestroy(current);
     }
 }

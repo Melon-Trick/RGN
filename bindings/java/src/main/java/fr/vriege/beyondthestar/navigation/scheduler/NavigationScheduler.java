@@ -70,7 +70,8 @@ public final class NavigationScheduler extends NativeResource {
             NativeQueryCodec.writeAsyncQuery(nativeQuery, query);
             policy.attach(nativeQuery, NativeAbi.AsyncQuery.PATH);
             nativeQuery.set(ADDRESS, NativeAbi.AsyncQuery.OBSERVER, observer);
-            MemorySegment result = nativeFunctions().schedulerSubmit(handle(), handleOf(snapshot), nativeQuery, arena);
+            MemorySegment result =
+                    nativeFunctions().scheduler().schedulerSubmit(handle(), handleOf(snapshot), nativeQuery, arena);
             return new NavigationQuery(nativeFunctions(), result, snapshot);
         }
     }
@@ -88,7 +89,7 @@ public final class NavigationScheduler extends NativeResource {
     public SchedulerStats stats() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment stats = NativeStructures.structure(arena, NativeAbi.Size.SCHEDULER_STATS);
-            nativeFunctions().schedulerStats(handle(), stats);
+            nativeFunctions().scheduler().schedulerStats(handle(), stats);
             return new SchedulerStats(
                     stats.get(JAVA_LONG, NativeAbi.SchedulerStats.QUEUED),
                     stats.get(JAVA_LONG, NativeAbi.SchedulerStats.RUNNING),
@@ -105,6 +106,6 @@ public final class NavigationScheduler extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().schedulerDestroy(current);
+        nativeFunctions().scheduler().schedulerDestroy(current);
     }
 }

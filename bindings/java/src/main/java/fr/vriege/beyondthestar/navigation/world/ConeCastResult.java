@@ -32,7 +32,7 @@ public final class ConeCastResult extends NativeResource {
     public Info info() {
         try (var arena = Arena.ofConfined()) {
             var data = NativeStructures.structure(arena, NativeAbi.ConeCastInfo.SIZE);
-            nativeFunctions().coneInfo(handle(), data);
+            nativeFunctions().spatial().coneInfo(handle(), data);
             return new Info(
                     data.get(JAVA_LONG, NativeAbi.ConeCastInfo.TESTED_VOXEL_COUNT),
                     data.get(JAVA_LONG, NativeAbi.ConeCastInfo.VOXEL_COUNT),
@@ -43,11 +43,11 @@ public final class ConeCastResult extends NativeResource {
      * @return immutable cells */
     public List<VolumeVoxel> voxels() {
         long count = info().voxelCount();
-        return NativeRaycasts.voxels(count, out -> nativeFunctions().coneVoxels(handle(), 0, count, out));
+        return NativeRaycasts.voxels(count, out -> nativeFunctions().spatial().coneVoxels(handle(), 0, count, out));
     }
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().coneDestroy(value);
+        nativeFunctions().spatial().coneDestroy(value);
     }
 }

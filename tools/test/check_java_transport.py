@@ -53,6 +53,9 @@ def check(sources, packages=None):
         clean = re.sub(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"', " ", source)
         if path == "module-info.java" and re.search(r"\bexports\s+[\w.]*\.internal(?:[.;\s])", clean):
             failures.append("Internal transport packages must not be exported")
+        if path == "internal/calls/NativeFunctions.java" and re.search(
+                r"\b(?:MethodHandle|NativeAbi|NativeDowncalls)\b", clean):
+            failures.append("NativeFunctions composes feature adapters; it must not own downcalls")
         if packages is not None and path.startswith("internal/") and path.endswith(".java"):
             owner = ".".join(path.split("/")[1:-1])
             if owner not in packages:

@@ -42,7 +42,7 @@ public final class NativeInspection {
             try {
                 return read(functions, snapshot, arena, config.maximumPrimitives());
             } finally {
-                functions.inspectionDestroy(snapshot);
+                functions.inspection().inspectionDestroy(snapshot);
             }
         }
     }
@@ -50,13 +50,13 @@ public final class NativeInspection {
     private static NavigationInspection read(
             NativeFunctions functions, MemorySegment snapshot, Arena arena, int maximum) {
         MemorySegment info = NativeStructures.structure(arena, NativeAbi.InspectionInfo.SIZE);
-        functions.inspectionInfo(snapshot, info);
+        functions.inspection().inspectionInfo(snapshot, info);
         int count = Math.toIntExact(info.get(JAVA_LONG, NativeAbi.InspectionInfo.PRIMITIVE_COUNT));
         if (count < 0 || count > maximum) throw new IllegalStateException("native inspection budget");
         List<InspectionPrimitive> primitives = new ArrayList<>(count);
         MemorySegment data = NativeStructures.structure(arena, NativeAbi.InspectionPrimitive.SIZE);
         for (int index = 0; index < count; ++index) {
-            functions.inspectionPrimitive(snapshot, index, data);
+            functions.inspection().inspectionPrimitive(snapshot, index, data);
             InspectionPrimitive.Kind kind = KINDS[data.get(JAVA_INT, NativeAbi.InspectionPrimitive.KIND)];
             int vertices = kind == InspectionPrimitive.Kind.BOX ? 8 : kind.ordinal() + 1;
             List<Vec3> points = new ArrayList<>(vertices);
@@ -132,7 +132,8 @@ public final class NativeInspection {
                         NativeAbi.InspectionPrimitive.POINTS + (long) v * NativeAbi.Size.VEC3,
                         p.points().get(v));
         }
-        return runtime.inspectionCreate(info, primitives, value.primitives().size(), arena);
+        return runtime.inspection()
+                .inspectionCreate(info, primitives, value.primitives().size(), arena);
     }
 
     private static Set<InspectionLayer> layers(int mask) {

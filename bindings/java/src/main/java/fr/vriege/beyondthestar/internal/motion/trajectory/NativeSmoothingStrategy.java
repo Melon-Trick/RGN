@@ -49,7 +49,7 @@ public final class NativeSmoothingStrategy implements AutoCloseable {
             settings.set(ADDRESS, NativeAbi.SmoothingStrategySettings.PROPOSE, PROPOSE);
             settings.set(ADDRESS, NativeAbi.SmoothingStrategySettings.RETAIN, NativeCallbackOwner.RETAIN);
             settings.set(ADDRESS, NativeAbi.SmoothingStrategySettings.RELEASE, NativeCallbackOwner.RELEASE);
-            handle = functions.smoothingStrategyCreate(settings, arena);
+            handle = functions.trajectory().smoothingStrategyCreate(settings, arena);
         } catch (RuntimeException | Error failure) {
             owner.close();
             throw failure;
@@ -78,7 +78,7 @@ public final class NativeSmoothingStrategy implements AutoCloseable {
         if (closed) return;
         closed = true;
         try {
-            if (!handle.equals(MemorySegment.NULL)) functions.smoothingStrategyDestroy(handle);
+            if (!handle.equals(MemorySegment.NULL)) functions.trajectory().smoothingStrategyDestroy(handle);
         } finally {
             owner.close();
         }

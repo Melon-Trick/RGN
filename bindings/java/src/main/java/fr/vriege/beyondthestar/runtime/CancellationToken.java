@@ -17,13 +17,13 @@ public final class CancellationToken extends NativeResource {
     /** Requests cancellation of every native operation borrowing this token. */
     public void cancel() {
         withBorrowedHandle(value -> {
-            nativeFunctions().cancellationCancel(value);
+            nativeFunctions().execution().cancellationCancel(value);
             return null;
         });
     }
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().cancellationDestroy(value);
+        nativeFunctions().execution().cancellationDestroy(value);
     }
 }

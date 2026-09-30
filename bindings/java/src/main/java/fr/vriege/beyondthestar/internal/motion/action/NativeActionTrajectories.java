@@ -29,12 +29,12 @@ public final class NativeActionTrajectories {
                         points, (long) i * NativeAbi.Size.VEC3, c.guidePoints().get(i));
             var handle = arena.allocate(ADDRESS);
             var duration = arena.allocate(JAVA_FLOAT);
-            functions.actionTrajectoryCreate(input, points, maximumGuidePoints, handle, duration);
+            functions.actions().actionTrajectoryCreate(input, points, maximumGuidePoints, handle, duration);
             final float seconds = duration.get(JAVA_FLOAT, 0);
             return NativeHandles.adopt(
                     handle.get(ADDRESS, 0),
                     value -> new ActionTrajectory(functions, value, seconds),
-                    functions::actionTrajectoryDestroy);
+                    functions.actions()::actionTrajectoryDestroy);
         }
     }
 }

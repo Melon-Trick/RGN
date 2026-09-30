@@ -28,7 +28,7 @@ public final class RetainedMemoryBudget extends NativeResource {
     public Info info() {
         try (var arena = Arena.ofConfined()) {
             var out = NativeStructures.structure(arena, NativeAbi.RetainedBudgetInfo.SIZE);
-            nativeFunctions().retainedBudgetInfo(handle(), out);
+            nativeFunctions().execution().retainedBudgetInfo(handle(), out);
             return new Info(
                     out.get(JAVA_LONG, NativeAbi.RetainedBudgetInfo.MAXIMUM_BYTES),
                     out.get(JAVA_LONG, NativeAbi.RetainedBudgetInfo.USED_BYTES));
@@ -37,6 +37,6 @@ public final class RetainedMemoryBudget extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().retainedBudgetDestroy(value);
+        nativeFunctions().execution().retainedBudgetDestroy(value);
     }
 }

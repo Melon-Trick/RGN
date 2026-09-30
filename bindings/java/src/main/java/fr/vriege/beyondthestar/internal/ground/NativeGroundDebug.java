@@ -27,7 +27,7 @@ public final class NativeGroundDebug {
 
     public static GroundDebugSnapshot read(NativeFunctions functions, MemorySegment snapshot, Arena arena) {
         MemorySegment info = NativeStructures.structure(arena, NativeAbi.Size.GROUND_DEBUG_INFO);
-        functions.groundDebugInfo(snapshot, info);
+        functions.ground().groundDebugInfo(snapshot, info);
         int tileCount = collectionSize(info.get(JAVA_LONG, NativeAbi.GroundDebugInfo.TILE_COUNT), "tile");
         int polygonCount = collectionSize(info.get(JAVA_LONG, NativeAbi.GroundDebugInfo.POLYGON_COUNT), "polygon");
         int linkCount = collectionSize(info.get(JAVA_LONG, NativeAbi.GroundDebugInfo.LINK_COUNT), "link");
@@ -35,7 +35,7 @@ public final class NativeGroundDebug {
         List<GroundDebugTile> tiles = new ArrayList<>(tileCount);
         MemorySegment tile = NativeStructures.structure(arena, NativeAbi.Size.GROUND_DEBUG_TILE);
         for (int index = 0; index < tileCount; index++) {
-            functions.groundDebugTile(snapshot, index, tile);
+            functions.ground().groundDebugTile(snapshot, index, tile);
             tiles.add(new GroundDebugTile(
                     NativeGeometry.readBounds(tile, NativeAbi.GroundDebugTile.BOUNDS),
                     tile.get(JAVA_INT, NativeAbi.GroundDebugTile.GRID_X),
@@ -48,7 +48,7 @@ public final class NativeGroundDebug {
         List<GroundDebugPolygon> polygons = new ArrayList<>(polygonCount);
         MemorySegment polygon = NativeStructures.structure(arena, NativeAbi.Size.GROUND_DEBUG_POLYGON);
         for (int index = 0; index < polygonCount; index++) {
-            functions.groundDebugPolygon(snapshot, index, polygon);
+            functions.ground().groundDebugPolygon(snapshot, index, polygon);
             int vertexCount = polygon.get(JAVA_INT, NativeAbi.GroundDebugPolygon.VERTEX_COUNT);
             List<Vec3> vertices = new ArrayList<>(vertexCount);
             for (int vertex = 0; vertex < vertexCount; vertex++) {
@@ -70,7 +70,7 @@ public final class NativeGroundDebug {
         List<GroundDebugLink> links = new ArrayList<>(linkCount);
         MemorySegment link = NativeStructures.structure(arena, NativeAbi.Size.GROUND_DEBUG_LINK);
         for (int index = 0; index < linkCount; index++) {
-            functions.groundDebugLink(snapshot, index, link);
+            functions.ground().groundDebugLink(snapshot, index, link);
             int flags = link.get(JAVA_INT, NativeAbi.GroundDebugLink.FLAGS);
             links.add(new GroundDebugLink(
                     NativeGeometry.readVec3(link, NativeAbi.GroundDebugLink.START),

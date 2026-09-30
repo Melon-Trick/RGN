@@ -33,7 +33,7 @@ public final class ModifierSnapshot extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().modifierSnapshotDestroy(value);
+        nativeFunctions().modifiers().modifierSnapshotDestroy(value);
     }
     /** Snapshot counters.
      * @param revision captured revision
@@ -48,7 +48,7 @@ public final class ModifierSnapshot extends NativeResource {
     public Info info() {
         try (var arena = Arena.ofConfined()) {
             var out = NativeStructures.structure(arena, NativeAbi.ModifierSnapshotInfo.SIZE);
-            nativeFunctions().modifierSnapshotInfo(handle(), out);
+            nativeFunctions().modifiers().modifierSnapshotInfo(handle(), out);
             return new Info(
                     out.get(JAVA_LONG, NativeAbi.ModifierSnapshotInfo.REVISION),
                     out.get(JAVA_LONG, NativeAbi.ModifierSnapshotInfo.COUNT));
@@ -60,7 +60,7 @@ public final class ModifierSnapshot extends NativeResource {
     public ModifierVolume volume(long index) {
         try (var arena = Arena.ofConfined()) {
             var out = NativeStructures.structure(arena, NativeAbi.ModifierVolume.SIZE);
-            nativeFunctions().modifierSnapshotVolume(handle(), index, out);
+            nativeFunctions().modifiers().modifierSnapshotVolume(handle(), index, out);
             return NativeModifiers.read(out);
         }
     }
@@ -81,7 +81,7 @@ public final class ModifierSnapshot extends NativeResource {
             NativeGeometry.writeVec3(p, 0, point);
             var usage = arena.allocate(JAVA_INT);
             var cost = arena.allocate(JAVA_FLOAT);
-            nativeFunctions().modifierSnapshotSample(handle(), p, usage, cost);
+            nativeFunctions().modifiers().modifierSnapshotSample(handle(), p, usage, cost);
             return new Sample(usage.get(JAVA_INT, 0), cost.get(JAVA_FLOAT, 0));
         }
     }
@@ -95,11 +95,13 @@ public final class ModifierSnapshot extends NativeResource {
      * @return policy */
     public RetainedQueryPolicy policy(UsagePolicy usage) {
         return NativeHandles.create(
-                arena -> nativeFunctions().modifierSnapshotPolicy(handle(), NativeModifiers.usage(arena, usage), arena),
+                arena -> nativeFunctions()
+                        .modifiers()
+                        .modifierSnapshotPolicy(handle(), NativeModifiers.usage(arena, usage), arena),
                 value -> new RetainedQueryPolicy(
                         nativeFunctions(),
                         value,
                         Set.of(QueryPolicyOperation.FILTER, QueryPolicyOperation.TRAVERSAL_COST)),
-                nativeFunctions()::queryPolicyDestroy);
+                nativeFunctions().policy()::queryPolicyDestroy);
     }
 }

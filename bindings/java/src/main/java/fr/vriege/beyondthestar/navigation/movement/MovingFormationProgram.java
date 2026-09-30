@@ -46,6 +46,6 @@ public final class MovingFormationProgram extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().movingFormationDestroy(value);
+        nativeFunctions().formation().movingFormationDestroy(value);
     }
 }

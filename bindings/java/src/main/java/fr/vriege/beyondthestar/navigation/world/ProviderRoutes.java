@@ -35,14 +35,14 @@ public final class ProviderRoutes extends NativeResource implements QueryableNav
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().providerRoutesDestroy(value);
+        nativeFunctions().incremental().providerRoutesDestroy(value);
     }
 
     @Override
     public NavigationPath findPath(PathQuery query) {
         return withBorrowedHandle(owner -> NativeQueries.findPath(nativeFunctions(), query, (request, arena) -> {
             var out = arena.allocate(ADDRESS);
-            nativeFunctions().providerRoutesFind(owner, request, out);
+            nativeFunctions().incremental().providerRoutesFind(owner, request, out);
             return out.get(ADDRESS, 0);
         }));
     }
@@ -54,7 +54,7 @@ public final class ProviderRoutes extends NativeResource implements QueryableNav
     public FlowField flowField(PathQuery query) {
         return withBorrowedHandle(owner -> NativeQueries.execute(nativeFunctions(), query, (request, arena) -> {
             var out = arena.allocate(ADDRESS);
-            nativeFunctions().providerRoutesField(owner, request, out);
+            nativeFunctions().incremental().providerRoutesField(owner, request, out);
             return NativeIncremental.flow(nativeFunctions(), out.get(ADDRESS, 0), arena);
         }));
     }
@@ -73,7 +73,7 @@ public final class ProviderRoutes extends NativeResource implements QueryableNav
         return withBorrowedHandle(owner -> {
             try (var arena = Arena.ofConfined()) {
                 var data = NativeStructures.structure(arena, NativeAbi.IncrementalInfo.SIZE);
-                nativeFunctions().providerRoutesInfo(owner, data);
+                nativeFunctions().incremental().providerRoutesInfo(owner, data);
                 return NativeIncremental.info(data);
             }
         });
@@ -88,7 +88,7 @@ public final class ProviderRoutes extends NativeResource implements QueryableNav
                 .borrow(
                         nativeFunctions(),
                         next -> withBorrowedHandle(owner -> {
-                            nativeFunctions().providerRoutesSource(owner, next);
+                            nativeFunctions().incremental().providerRoutesSource(owner, next);
                             return null;
                         }));
         return this;
@@ -102,7 +102,7 @@ public final class ProviderRoutes extends NativeResource implements QueryableNav
         return withBorrowedHandle(owner -> {
             try (var arena = Arena.ofConfined()) {
                 var output = arena.allocate(ADDRESS);
-                nativeFunctions().providerRoutesCopy(owner, output);
+                nativeFunctions().incremental().providerRoutesCopy(owner, output);
                 return new ProviderRoutes(nativeFunctions(), output.get(ADDRESS, 0));
             }
         });
@@ -111,7 +111,7 @@ public final class ProviderRoutes extends NativeResource implements QueryableNav
     /** Releases the captured graph and solver state; the source remains retained. */
     public void clear() {
         withBorrowedHandle(owner -> {
-            nativeFunctions().providerRoutesClear(owner);
+            nativeFunctions().incremental().providerRoutesClear(owner);
             return null;
         });
     }

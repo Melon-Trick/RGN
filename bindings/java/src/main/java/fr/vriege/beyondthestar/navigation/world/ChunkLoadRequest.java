@@ -26,7 +26,7 @@ public final class ChunkLoadRequest implements AutoCloseable {
         if (closed || Thread.currentThread() != thread)
             throw new IllegalStateException("chunk request escaped its callback");
         Objects.requireNonNull(chunk).borrow(runtime, value -> {
-            runtime.chunkLoadComplete(request, value);
+            runtime.archive().chunkLoadComplete(request, value);
             return null;
         });
     }

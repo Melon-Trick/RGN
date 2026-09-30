@@ -33,13 +33,15 @@ public final class NativeTrafficForecasts {
         return NativeExecutionControl.withControl(functions, execution, control -> {
             try (var arena = Arena.ofConfined()) {
                 var info = NativeStructures.structure(arena, NativeAbi.TrafficInfo.SIZE);
-                functions.trafficCompareForecasts(
-                        write(arena, current, settings),
-                        write(arena, candidate, settings),
-                        policy,
-                        NativeTraffic.write(arena, settings),
-                        control,
-                        info);
+                functions
+                        .congestion()
+                        .trafficCompareForecasts(
+                                write(arena, current, settings),
+                                write(arena, candidate, settings),
+                                policy,
+                                NativeTraffic.write(arena, settings),
+                                control,
+                                info);
                 return NativeTraffic.read(info);
             }
         });

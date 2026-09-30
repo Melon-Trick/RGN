@@ -90,16 +90,18 @@ public final class NativePreparedTraffic {
                         functions,
                         recovery,
                         () -> {
-                            functions.reservationsComparePrepared(
-                                    handles.get(0),
-                                    inputArray,
-                                    agents.size(),
-                                    handles.get(1),
-                                    NativeTraffic.write(arena, traffic),
-                                    current.settings(),
-                                    NativeReservationRecovery.descriptor(arena, current, agents.size()),
-                                    NativeReservationRecovery.descriptor(arena, candidate, agents.size()),
-                                    info);
+                            functions
+                                    .reservation()
+                                    .reservationsComparePrepared(
+                                            handles.get(0),
+                                            inputArray,
+                                            agents.size(),
+                                            handles.get(1),
+                                            NativeTraffic.write(arena, traffic),
+                                            current.settings(),
+                                            NativeReservationRecovery.descriptor(arena, current, agents.size()),
+                                            NativeReservationRecovery.descriptor(arena, candidate, agents.size()),
+                                            info);
                             return new ReservedTrafficResult(
                                     NativeTraffic.read(info),
                                     NativeReservationRecovery.read(current, agents.size()),

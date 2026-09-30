@@ -47,7 +47,7 @@ public final class ActionTrajectory extends NativeResource {
         return withBorrowedHandle(value -> {
             try (var arena = Arena.ofConfined()) {
                 var out = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
-                nativeFunctions().actionTrajectorySample(value, seconds, out);
+                nativeFunctions().actions().actionTrajectorySample(value, seconds, out);
                 return NativeMotionSchedules.readState(out);
             }
         });
@@ -62,7 +62,7 @@ public final class ActionTrajectory extends NativeResource {
             try (var arena = Arena.ofConfined()) {
                 var out = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_STATE);
                 var next = arena.allocate(JAVA_FLOAT);
-                nativeFunctions().actionTrajectoryAdvance(value, elapsedSeconds, deltaTime, out, next);
+                nativeFunctions().actions().actionTrajectoryAdvance(value, elapsedSeconds, deltaTime, out, next);
                 float seconds = next.get(JAVA_FLOAT, 0);
                 return new ActionStep(NativeMotionSchedules.readState(out), seconds, seconds == duration);
             }
@@ -88,6 +88,7 @@ public final class ActionTrajectory extends NativeResource {
                 var next = arena.allocate(JAVA_FLOAT);
                 var conflict = NativeStructures.structure(arena, NativeAbi.ReservationConflict.SIZE);
                 nativeFunctions()
+                        .actions()
                         .actionTrajectoryReservedStep(
                                 handles.get(0),
                                 elapsedSeconds,
@@ -136,6 +137,6 @@ public final class ActionTrajectory extends NativeResource {
 
     @Override
     protected void destroy(MemorySegment handle) {
-        nativeFunctions().actionTrajectoryDestroy(handle);
+        nativeFunctions().actions().actionTrajectoryDestroy(handle);
     }
 }

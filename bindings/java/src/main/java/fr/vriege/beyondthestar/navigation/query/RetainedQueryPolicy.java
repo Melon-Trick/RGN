@@ -32,7 +32,7 @@ public final class RetainedQueryPolicy extends NativeResource implements QueryPo
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().queryPolicyDestroy(value);
+        nativeFunctions().policy().queryPolicyDestroy(value);
     }
 
     @Override
@@ -47,7 +47,7 @@ public final class RetainedQueryPolicy extends NativeResource implements QueryPo
                 var input = NativeStructures.structure(arena, NativeAbi.QueryPolicyContext.SIZE);
                 NativeQueryPolicyMemory.write(input, context);
                 var output = arena.allocate(JAVA_FLOAT);
-                nativeFunctions().queryPolicyEvaluate(value, input, output);
+                nativeFunctions().policy().queryPolicyEvaluate(value, input, output);
                 return output.get(JAVA_FLOAT, 0);
             }
         });

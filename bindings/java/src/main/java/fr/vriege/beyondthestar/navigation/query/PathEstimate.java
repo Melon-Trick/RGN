@@ -39,7 +39,7 @@ public final class PathEstimate extends NativeResource {
     public Info info() {
         try (var arena = Arena.ofConfined()) {
             var out = NativeStructures.structure(arena, NativeAbi.EstimateInfo.SIZE);
-            nativeFunctions().estimateInfo(handle(), out);
+            nativeFunctions().provider().estimateInfo(handle(), out);
             return new Info(
                     PathResultStatus.values()[out.get(JAVA_INT, NativeAbi.EstimateInfo.STATUS)],
                     out.get(JAVA_FLOAT, NativeAbi.EstimateInfo.COST),
@@ -51,7 +51,7 @@ public final class PathEstimate extends NativeResource {
     /** Copies the diagnostic text.
      * @return native diagnostic */
     public String message() {
-        return NativeHandles.name(handle(), nativeFunctions()::estimateMessage);
+        return NativeHandles.name(handle(), nativeFunctions().provider()::estimateMessage);
     }
 
     /** Copies a retained path independently; never searches again.
@@ -60,14 +60,14 @@ public final class PathEstimate extends NativeResource {
         return withBorrowedHandle(owner -> {
             if (!info().hasPath()) return Optional.empty();
             return Optional.of(NativeHandles.create(
-                    arena -> nativeFunctions().estimatePath(owner, arena),
+                    arena -> nativeFunctions().provider().estimatePath(owner, arena),
                     value -> new NavigationPath(nativeFunctions(), value),
-                    nativeFunctions()::pathDestroy));
+                    nativeFunctions().path()::pathDestroy));
         });
     }
 
     @Override
     protected void destroy(MemorySegment value) {
-        nativeFunctions().estimateDestroy(value);
+        nativeFunctions().provider().estimateDestroy(value);
     }
 }

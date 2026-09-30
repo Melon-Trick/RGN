@@ -46,7 +46,7 @@ public final class NavigationQuery extends NativeResource {
      * @throws IllegalStateException if this handle is closed
      */
     public long id() {
-        return nativeFunctions().queryId(handle());
+        return nativeFunctions().scheduler().queryId(handle());
     }
 
     /**
@@ -56,7 +56,7 @@ public final class NavigationQuery extends NativeResource {
      * @throws IllegalStateException if this handle is closed
      */
     public QueryState state() {
-        return QueryState.fromNative(nativeFunctions().queryState(handle()));
+        return QueryState.fromNative(nativeFunctions().scheduler().queryState(handle()));
     }
 
     /**
@@ -68,7 +68,7 @@ public final class NavigationQuery extends NativeResource {
      * @throws NativeException for native failures other than a non-cancellable state
      */
     public boolean cancel() {
-        int status = nativeFunctions().queryCancel(handle());
+        int status = nativeFunctions().scheduler().queryCancel(handle());
         if (status == NativeStatus.NOT_READY.nativeValue()) {
             return false;
         }
@@ -101,7 +101,7 @@ public final class NavigationQuery extends NativeResource {
         } catch (ArithmeticException exception) {
             throw new IllegalArgumentException("timeout does not fit the native ABI", exception);
         }
-        int status = nativeFunctions().queryWait(handle(), milliseconds);
+        int status = nativeFunctions().scheduler().queryWait(handle(), milliseconds);
         if (status == NativeStatus.NOT_READY.nativeValue()) {
             return false;
         }
@@ -122,13 +122,14 @@ public final class NavigationQuery extends NativeResource {
      */
     public NavigationPath result() {
         try (Arena arena = Arena.ofConfined()) {
-            return new NavigationPath(nativeFunctions(), nativeFunctions().queryResult(handle(), arena));
+            return new NavigationPath(
+                    nativeFunctions(), nativeFunctions().scheduler().queryResult(handle(), arena));
         }
     }
 
     @Override
     protected void destroy(MemorySegment current) {
-        nativeFunctions().queryDestroy(current);
+        nativeFunctions().scheduler().queryDestroy(current);
     }
 
     @Override
