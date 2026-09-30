@@ -1,5 +1,10 @@
 # État des tickets
 
+Priorité utilisateur du **30 septembre : ARCH-001 d'abord**, avec la
+[refonte transversale](docs/architecture_refactor.md), seul, puis les quatre lots
+PLAN-001 successivement. Première tranche : transport Java et codecs métier.
+Le refus des 128 agents ci-dessous reste conservé, sans prendre la priorité.
+
 30 septembre, PLAN-001 : domaine admissible étroit corrigé sans élargir le
 certificat physique ni les budgets ; 14 contrats et Java, quatre unités tidy
 et deux comparatifs passent. Prochaine action : continuation anticipée des

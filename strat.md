@@ -1,5 +1,11 @@
 # Stratégie de navigation
 
+Ordre fixé le 30 septembre : [refonte transversale ARCH-001](docs/architecture_refactor.md)
+en premier, avec contrats et propriétaires de fonctionnalités, seul et par
+tranches intégrables. Puis terminer successivement congestion/réservations,
+incrémental/flow fields, formations/CBS et GPU. Cette décision remplace les
+anciennes priorités qui faisaient avancer les quatre intégrations en parallèle.
+
 Projection physique, 30 septembre : une marge de recherche n'est pas une
 contrainte corporelle. Si son intérieur disparaît, réessayer les contraintes
 originales avec le budget restant et le même certificat strict. Une passe

@@ -32,10 +32,12 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 - Communicate briefly in French. Continue authorized work without repeatedly asking to proceed.
 - Work with a single agent. Do not restart delegation or parallel agents unless the user
   explicitly asks again. Prefer small, validated commits and bounded validation scopes.
-- Deliver each remaining PLAN-001 feature end to end with its interface, modular
-  implementations, shared foundations and repository coding style. Architecture work
-  accompanies delivery; it must not become an unbounded prerequisite that postpones
-  integration into C++, C, Java and Studio.
+- Priority set on 30 September: complete the transverse ARCH-001 refactor first,
+  according to [docs/architecture_refactor.md](docs/architecture_refactor.md).
+  Work alone, one validated slice at a time. Then finish PLAN-001 sequentially:
+  congestion/reservations, incremental routing/flow fields, formations/CBS, GPU.
+  Each feature must retain its contracts, shared foundations, C++/C/Java/Studio
+  consumers and validation throughout migration; do not postpone broken consumers.
 - Use [docs/frameworks.md](docs/frameworks.md) to find shared services and their
   owning helpers. Keep that map current when moving a framework. C transport code
   belongs to the feature subpackages documented in [native/src/ffi/readme.md](native/src/ffi/readme.md);
