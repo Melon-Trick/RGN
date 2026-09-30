@@ -13,6 +13,7 @@
 #include <bts_editor/reporting/run_report.h>
 #include <bts_editor/run_execution.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/scene/scene_io.h>
 
 int main(int argc, char* argv[]) {
     const bool debug = argc == 5 && std::string(argv[4]) == "--debug";

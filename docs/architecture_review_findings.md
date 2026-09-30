@@ -18,9 +18,11 @@ partagés et mécanisme FFM indépendant. 541 corps et 548 signatures métier so
 préservés ; [preuves](../test/benchmarks/reports/java-call-families-20260930/README.md).
 Studio : vues, acteurs, timeline, verdicts et transport de fichiers ont des
 contrats séparés et des cibles isolées. Le codec d’acteurs possède sa composition
-ordonnée ; `loadDocument` passe de 127 à 70 en complexité cognitive, chaque
-étape extraite est au plus à 10. Le reste du chargement et le Runner sont encore
-en revue. [Preuves](../test/benchmarks/reports/studio-actor-codec-20260930/README.md).
+ordonnée. Après extraction des codecs d’acteurs puis de scène, `loadDocument`
+passe de 127 à 70 puis 9 ; les étapes de scène plafonnent à 20. Édition et
+persistance sont liées sans Runner/Jolt. Le seuil clang-tidy standard de 25 est
+activé dans ces deux souspackages. Les autres responsabilités Studio restent
+en revue. [Preuves](../test/benchmarks/reports/studio-scene-codec-20260930/README.md).
 
 Le premier kernel natif possède aussi son module indépendant, avec équivalence
 des 14 implémentations extraites, tests sans Engine et builds complet/minimal ;

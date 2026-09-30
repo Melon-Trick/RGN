@@ -1,5 +1,5 @@
-#include <bts_editor/reporting/report_io.h>
 #pragma once
+#include <bts_editor/reporting/report_io.h>
 #include <filesystem>
 #include <string>
 #include <utility>

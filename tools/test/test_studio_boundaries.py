@@ -74,6 +74,18 @@ class StudioBoundaryTests(unittest.TestCase):
         })
         self.assertTrue(any(e.startswith("file-transport:") for e in errors), errors)
 
+    def test_scene_can_own_a_document_without_importing_simulation(self):
+        self.assertEqual(self.check({
+            "src/scene/load.cpp": '#include <bts_editor/document.h>\n',
+            "include/bts_editor/document.h": "#pragma once\n",
+        }), [])
+        errors = self.check({
+            "src/scene/load.cpp": '#include <bts_editor/document.h>\n',
+            "include/bts_editor/document.h": '#include <bts_editor/runner.h>\n',
+            "include/bts_editor/runner.h": "#pragma once\n",
+        })
+        self.assertTrue(any(e.startswith("scene:") for e in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()

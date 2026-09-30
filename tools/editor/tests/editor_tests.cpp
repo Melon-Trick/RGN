@@ -13,13 +13,13 @@
 
 #include <bts_editor/document.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/scene/scene_io.h>
 #include <nlohmann/json.hpp>
 
 #include "assertions.h"
 #include "behavior_contracts.h"
 #include "object_contracts.h"
 #include "region_surface_contracts.h"
-#include "scene_edit_contracts.h"
 
 using editor_tests::require;
 int main(int argc, char* argv[]) {
@@ -232,7 +232,6 @@ int main(int argc, char* argv[]) {
             editor_tests::regionSurfaceContracts();
             editor_tests::behaviorContracts();
         }
-        editor_tests::sceneEditContracts();
         std::cout << "Editor contracts passed\n";
         return EXIT_SUCCESS;
     } catch (const std::exception& error) {

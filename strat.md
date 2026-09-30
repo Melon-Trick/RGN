@@ -23,6 +23,9 @@ Studio : la scène agrège une configuration d’acteurs et des options de vue ;
 elle ne définit plus ces contrats. Les captures temporelles consomment l’état
 des acteurs sans importer le Runner. Collisions et géométrie des actions ne
 dépendent plus du document ; les gardes suivent aussi leurs includes indirects.
+Édition et persistance de scène appartiennent à `bts_editor_scene`, sans Runner
+ni Jolt. Le chargeur possède le document non publié pendant le décodage : une
+erreur détruit le candidat, sans publier une scène partiellement décodée.
 
 Projection physique, 30 septembre : une marge de recherche n'est pas une
 contrainte corporelle. Si son intérieur disparaît, réessayer les contraintes

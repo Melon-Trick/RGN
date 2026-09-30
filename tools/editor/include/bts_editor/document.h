@@ -11,7 +11,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <optional>
 #include <string>
 #include <utility>
@@ -111,6 +110,4 @@ private:
     bool restore(std::vector<GeometryState>& from, std::vector<GeometryState>& to);
 };
 
-[[nodiscard]] Document loadDocument(const std::filesystem::path& path);
-void saveDocument(const Document& document, const std::filesystem::path& path);
 } // namespace bts_editor

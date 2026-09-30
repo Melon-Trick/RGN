@@ -1,4 +1,5 @@
 #pragma once
+#include <bts_editor/scene/scene_io.h>
 #include <cmath>
 #include <filesystem>
 #include <stdexcept>

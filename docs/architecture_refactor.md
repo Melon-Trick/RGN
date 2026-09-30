@@ -12,7 +12,9 @@ Engine et validé en complet/minimal.
 Options de vue Studio isolées du document et liées sans Engine/physique/graphique.
 Contrats d’acteurs et timeline séparés des orchestrateurs, avec gardes transitifs.
 Verdicts de rapports et écriture atomique isolés des adaptateurs scène/runner.
-Le découpage fin des codecs et des autres responsabilités Studio reste à traiter.
+Les codecs d’acteurs et de scène composent des étapes nommées ; la scène et son
+édition sont liées sans Runner/Jolt. Les autres responsabilités Studio restent
+à traiter ; [preuves](../test/benchmarks/reports/studio-scene-codec-20260930/README.md).
 Les autres étapes Studio, contrôle d'exécution et revue globale restent ouvertes.
 
 ## Contrat d'une fonctionnalité

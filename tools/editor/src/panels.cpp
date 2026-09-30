@@ -14,6 +14,7 @@
 #include <bts_editor/inspection_view.h>
 #include <bts_editor/reporting/report_io.h>
 #include <bts_editor/reporting/run_report.h>
+#include <bts_editor/scene/scene_io.h>
 #include <bts_editor/view/layer_catalog.h>
 
 #include "bts_editor/document.h"

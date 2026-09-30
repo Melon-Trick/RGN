@@ -6,6 +6,7 @@
 #include <bts_editor/document.h>
 #include <bts_editor/reporting/report_io.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/scene/scene_io.h>
 #include <bts_editor/scene/scene_json.h>
 #include <nlohmann/json.hpp>
 

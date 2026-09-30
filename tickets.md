@@ -17,7 +17,10 @@ Verdicts et transport de fichiers sont également isolés ;
 [preuves](test/benchmarks/reports/studio-persistence-20260930/README.md).
 Codec d’acteurs isolé et testé ; complexité du chargeur 127 → 70, ses étapes
 acteurs plafonnent à 10. [Preuves](test/benchmarks/reports/studio-actor-codec-20260930/README.md).
-Prochaine action : découpage restant du chargement de scène et frontières Studio, puis
+Le chargement de scène est maintenant composé de huit étapes : complexité 9 pour
+le chargeur, 20 maximum pour le décodage. Édition et persistance sont liées sans
+Runner/Jolt ; [preuves](test/benchmarks/reports/studio-scene-codec-20260930/README.md).
+Prochaine action : propriétaires restants et frontières Studio, puis
 contrôle d'exécution générique et revue des fonctionnalités/Engine.
 Le refus des 128 agents ci-dessous reste conservé, sans prendre la priorité.
 

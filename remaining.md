@@ -4,6 +4,10 @@ Studio : vues et contrats d’acteurs séparés des orchestrateurs ; timeline li
 sans Runner/Jolt, gardes transitifs et 14 contrôles passent.
 [Preuves](test/benchmarks/reports/studio-actors-20260930/README.md).
 
+Scène : édition et codecs compilés sans simulation/Jolt ; chargeur et huit étapes
+de décodage séparés, avec contrôle de complexité. Les autres responsabilités Studio
+restent ouvertes ; [preuves](test/benchmarks/reports/studio-scene-codec-20260930/README.md).
+
 Priorité du **30 septembre** : terminer la [refonte transversale ARCH-001](docs/architecture_refactor.md)
 seul et par tranches validées, avant de reprendre les quatre lots PLAN-001 un par
 un. Les codecs métier Java sont séparés du framework mémoire et les adaptateurs

@@ -214,7 +214,8 @@
         "beyond-the-stars.editor-input-tests",
         "beyond-the-stars.editor-intent-step-tests",
         "beyond-the-stars.editor-report",
-        "beyond-the-stars.editor"
+        "beyond-the-stars.editor",
+        "beyond-the-stars.editor-scene-edit-tests"
       ],
       "tests": [
         "editor-view",
@@ -226,7 +227,8 @@
         "editor-intent-step",
         "editor-headless-launcher",
         "editor-boundaries",
-        "editor-boundaries-guard"
+        "editor-boundaries-guard",
+        "editor-scene-edit"
       ],
       "java": false,
       "python": false
@@ -268,14 +270,18 @@
         "beyond-the-stars.editor-tests",
         "beyond-the-stars.editor-report-tests",
         "beyond-the-stars.editor-domain-tests",
-        "beyond-the-stars.editor-report"
+        "beyond-the-stars.editor-report",
+        "beyond-the-stars.editor-scene-geometry-tests",
+        "beyond-the-stars.editor-scene-edit-tests"
       ],
       "tests": [
         "editor-actor-codec",
         "editor-contracts",
         "editor-reports",
         "editor-domains",
-        "editor-headless-launcher"
+        "editor-headless-launcher",
+        "editor-scene-geometry",
+        "editor-scene-edit"
       ],
       "java": false,
       "python": false

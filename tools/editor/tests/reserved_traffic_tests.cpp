@@ -10,6 +10,7 @@
 #include <bts_editor/reporting/report_io.h>
 #include <bts_editor/run_execution.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/scene/scene_io.h>
 #include <bts_editor/scene/scene_json.h>
 #include <bts_editor/scene_object.h>
 

@@ -15,6 +15,7 @@
 #include <bts_editor/runner.h>
 #include <bts_editor/runner_continuation.h>
 #include <bts_editor/runner_intent_preparation.h>
+#include <bts_editor/scene/scene_io.h>
 #include <bts_editor/scene_job.h>
 #include <bts_editor/timing.h>
 

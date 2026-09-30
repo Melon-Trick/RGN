@@ -12,6 +12,7 @@
 #include <utility>
 
 #include <bts_editor/reporting/run_report.h>
+#include <bts_editor/scene/scene_io.h>
 #include <bts_editor/scene/scene_json.h>
 
 #include "beyond_the_stars/motion/control/navigation_moving_formation.h"

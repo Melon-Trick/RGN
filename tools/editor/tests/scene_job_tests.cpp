@@ -14,6 +14,7 @@
 #include <bts_editor/reporting/report_io.h>
 #include <bts_editor/reporting/run_report.h>
 #include <bts_editor/run_execution.h>
+#include <bts_editor/scene/scene_io.h>
 #include <bts_editor/scene_job.h>
 #include <bts_editor/scene_object.h>
 

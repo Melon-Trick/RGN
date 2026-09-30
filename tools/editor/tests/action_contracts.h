@@ -1,5 +1,6 @@
-#include <bts_editor/reporting/report_io.h>
 #pragma once
+#include <bts_editor/reporting/report_io.h>
+#include <bts_editor/scene/scene_io.h>
 #include <algorithm>
 #include <filesystem>
 #include <iostream>

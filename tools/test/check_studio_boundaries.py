@@ -18,6 +18,11 @@ RULES = {
     "action-geometry": ("include/bts_editor/action_trajectory.h", "src/action_trajectory.cpp"),
     "report-values": ("include/bts_editor/reporting/run_report.h", "src/reporting/run_report.cpp"),
     "file-transport": ("include/bts_editor/framework/io/", "src/framework/io/"),
+    "scene": ("include/bts_editor/scene/", "src/scene/", "src/scene_geometry/",
+              "include/bts_editor/document.h", "src/document.cpp",
+              "include/bts_editor/scene_edit.h", "src/scene_edit.cpp",
+              "include/bts_editor/scene_object.h", "src/scene_object.cpp",
+              "include/bts_editor/terrain_brush.h", "src/terrain_brush.cpp", "src/scene_history.cpp"),
 }
 ISOLATED = {name: RULES[name] for name in ("view", "file-transport")}
 ORCHESTRATORS = {
@@ -62,8 +67,14 @@ def violations(root=ROOT):
                     continue
                 visited.add(dependency)
                 relative = dependency.relative_to(root).as_posix()
-                if relative in ORCHESTRATORS:
+                forbidden = ORCHESTRATORS if rule != "scene" else {
+                    "include/bts_editor/runner.h", "include/bts_editor/application.h",
+                    "include/bts_editor/body_audit.h",
+                }
+                if relative in forbidden:
                     errors.add(f"{rule}: {name} depends on orchestrator {relative}")
+                if rule == "scene" and any(s.startswith("Jolt/") for s in external[dependency]):
+                    errors.add(f"scene: {name} depends on the physics backend")
                 if rule in ISOLATED:
                     if not any(relative.startswith(prefix) for prefix in ISOLATED[rule]):
                         errors.add(f"{rule}: {name} depends on another feature contract {relative}")

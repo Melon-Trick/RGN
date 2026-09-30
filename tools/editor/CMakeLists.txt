@@ -57,19 +57,34 @@ bts_enable_clang_tidy(beyond-the-stars.editor-actor-codec-tests)
 add_test(NAME beyond-the-stars.editor-actor-codec COMMAND beyond-the-stars.editor-actor-codec-tests)
 set_tests_properties(beyond-the-stars.editor-actor-codec PROPERTIES LABELS "editor;architecture" TIMEOUT 30)
 
-include("${PROJECT_SOURCE_DIR}/cmake/jolt.cmake")
-add_library(bts_editor_model STATIC src/action_session.cpp src/action_session_preview.cpp src/action_session_driven.cpp src/action_trajectory.cpp src/runner_capabilities.cpp src/body_audit.cpp src/reporting/report_io.cpp src/runner_audit.cpp src/document.cpp src/runner.cpp src/runner_commands.cpp src/runner_action_commands.cpp src/runner_command_admission.cpp src/runner_frame.cpp src/runner_behavior.cpp src/runner_routing.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
+# Scene editing and serialization do not link the runner or physics world.
+add_library(bts_editor_scene STATIC
+    src/document.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
+    src/scene/serialization/scene_decode.cpp src/scene/serialization/scene_encode.cpp
     "${PROJECT_SOURCE_DIR}/test/lab/src/terrain.cpp"
     "${PROJECT_SOURCE_DIR}/test/lab/src/scenario.cpp")
+target_include_directories(bts_editor_scene PUBLIC include "${PROJECT_SOURCE_DIR}/test/lab/include"
+    PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_link_libraries(bts_editor_scene PUBLIC bts_editor_actor_codec bts_editor_view bts_editor_io)
+bts_enable_clang_tidy(bts_editor_scene)
+add_executable(beyond-the-stars.editor-scene-edit-tests tests/scene_edit_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-scene-edit-tests PRIVATE bts_editor_scene)
+bts_enable_clang_tidy(beyond-the-stars.editor-scene-edit-tests)
+add_test(NAME beyond-the-stars.editor-scene-edit COMMAND beyond-the-stars.editor-scene-edit-tests)
+set_tests_properties(beyond-the-stars.editor-scene-edit PROPERTIES LABELS "editor;architecture;regression" TIMEOUT 30)
+
+include("${PROJECT_SOURCE_DIR}/cmake/jolt.cmake")
+add_library(bts_editor_model STATIC src/action_session.cpp src/action_session_preview.cpp src/action_session_driven.cpp src/action_trajectory.cpp src/runner_capabilities.cpp src/body_audit.cpp src/reporting/report_io.cpp src/runner_audit.cpp src/runner.cpp src/runner_commands.cpp src/runner_action_commands.cpp src/runner_command_admission.cpp src/runner_frame.cpp src/runner_behavior.cpp src/runner_routing.cpp
+)
 target_include_directories(bts_editor_model PUBLIC include
     "${PROJECT_SOURCE_DIR}/test/lab/include")
 target_include_directories(bts_editor_model SYSTEM PUBLIC
     "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
-target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native bts_editor_view bts_editor_timeline bts_editor_reporting bts_editor_io bts_editor_actor_codec PRIVATE Jolt)
+target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native bts_editor_view bts_editor_timeline bts_editor_reporting bts_editor_io bts_editor_actor_codec bts_editor_scene PRIVATE Jolt)
 target_sources(bts_editor_actors PRIVATE
     src/behavior/registry.cpp src/behavior/once.cpp src/behavior/ping_pong.cpp
     src/behavior/patrol.cpp src/behavior/loop.cpp src/behavior/circle.cpp src/behavior/idle.cpp)
-target_sources(bts_editor_model PRIVATE
+target_sources(bts_editor_scene PRIVATE
     src/scene_geometry/registry.cpp src/scene_geometry/box.cpp src/scene_geometry/ramp.cpp
     src/scene_geometry/stairs.cpp src/scene_geometry/ladder.cpp src/scene_geometry/column.cpp
     src/scene_geometry/bridge.cpp)
@@ -134,7 +149,7 @@ bts_enable_clang_tidy(beyond-the-stars.editor-behavior-tests)
 add_test(NAME beyond-the-stars.editor-behavior COMMAND beyond-the-stars.editor-behavior-tests)
 set_tests_properties(beyond-the-stars.editor-behavior PROPERTIES LABELS "editor;architecture;regression" TIMEOUT 30)
 add_executable(beyond-the-stars.editor-scene-geometry-tests tests/scene_geometry_tests.cpp)
-target_link_libraries(beyond-the-stars.editor-scene-geometry-tests PRIVATE bts_editor_model)
+target_link_libraries(beyond-the-stars.editor-scene-geometry-tests PRIVATE bts_editor_scene)
 bts_enable_clang_tidy(beyond-the-stars.editor-scene-geometry-tests)
 add_test(NAME beyond-the-stars.editor-scene-geometry COMMAND beyond-the-stars.editor-scene-geometry-tests)
 set_tests_properties(beyond-the-stars.editor-scene-geometry PROPERTIES LABELS "editor;architecture;regression" TIMEOUT 30)

@@ -1,0 +1,5 @@
+InheritParentConfig: true
+# Use clang-tidy's standard review threshold for the separated scene pipeline.
+Checks: readability-function-cognitive-complexity
+CheckOptions:
+  readability-function-cognitive-complexity.Threshold: 25

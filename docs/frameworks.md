@@ -41,7 +41,7 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Java : adaptateurs par fonctionnalité | [internal](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal) : `query`, `planning`, `coordination`, `motion`, `world`, `ground`, `surface`, `engine`, `inspection`, `archive` ; [dépendances autorisées](../bindings/java/internal-packages.json) |
 | Studio : écriture atomique JSON | [framework/io](../tools/editor/include/bts_editor/framework/io), cible `bts_editor_io` sans modèle ni SDK natif |
 | Studio : verdicts et export des rapports | [reporting](../tools/editor/include/bts_editor/reporting) : valeurs liées sans scène/runner, export séparé comme adaptateur |
-| Studio : persistance des scènes | [scene/scene_json.h](../tools/editor/include/bts_editor/scene/scene_json.h), codecs privés sous `serialization` |
+| Studio : édition et persistance des scènes | `bts_editor_scene`, sans Runner/Jolt ; [scene/scene_io.h](../tools/editor/include/bts_editor/scene/scene_io.h) et codecs privés sous `src/scene/serialization` |
 | Studio : propriétés et états des agents | [actors](../tools/editor/include/bts_editor/actors) : configuration indépendante de Document ; état sous `runtime` indépendant du Runner |
 | Studio : codec et identité canonique des acteurs | [actors/serialization](../tools/editor/include/bts_editor/actors/serialization) ; partagé entre scènes et continuation, sans dépendance Document/Runner/Jolt |
 | Studio : capture de l’historique | [timeline](../tools/editor/include/bts_editor/timeline) ; `bts_editor_timeline` lié sans runner, Jolt ni GUI, ownership des snapshots testé |
