@@ -9,6 +9,22 @@ class ConfigurationParityTest(unittest.TestCase):
     def test_current_contracts(self):
         self.assertTrue(parity.audit()["passed"])
 
+    def test_editor_policy_codec_remains_covered_after_package_moves(self):
+        read = parity.source
+
+        def changed(path):
+            text = read(path)
+            if path.name == "settings_json.h":
+                self.assertIn("fixedTraversalCost", text)
+                return text.replace("fixedTraversalCost", "removedTraversalCost")
+            return text
+
+        with patch.object(parity, "source", changed):
+            report = parity.audit()
+            self.assertFalse(report["passed"])
+            self.assertTrue(any("Editor TraversalPolicy persistence differs" in failure
+                                for failure in report["failures"]))
+
     def test_shared_context_remains_part_of_dispatch_coverage(self):
         read = parity.source
 
