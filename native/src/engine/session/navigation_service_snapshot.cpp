@@ -1,9 +1,9 @@
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
+#include <beyond_the_stars/framework/memory/budget_allocator.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 
 #include <cstddef>

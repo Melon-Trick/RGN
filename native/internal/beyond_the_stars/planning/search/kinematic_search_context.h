@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
+#include <beyond_the_stars/framework/memory/budget_allocator.h>
 #include <beyond_the_stars/planning/search/kinematic_state.h>
 #include <beyond_the_stars/planning/search/path_query.h>
 #include <beyond_the_stars/planning/search/search_frontier_order.h>

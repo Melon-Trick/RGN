@@ -3,10 +3,10 @@
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
 #include <beyond_the_stars/engine/session/service_planning.h>
+#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>

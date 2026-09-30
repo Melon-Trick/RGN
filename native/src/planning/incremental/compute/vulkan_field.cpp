@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-#include "beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h"
+#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
 #include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"
 #if defined(BEYONDTHESTARS_NATIVE_ENABLE_VULKAN) && BEYONDTHESTARS_NATIVE_ENABLE_VULKAN
     #include <beyond_the_stars/planning/incremental/compute_shader.h>

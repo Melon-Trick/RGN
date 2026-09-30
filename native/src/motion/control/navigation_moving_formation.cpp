@@ -1,3 +1,5 @@
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
+#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/formation_motion_validation.h>
 #include <beyond_the_stars/motion/control/motion_schedule_rollout.h>
@@ -9,8 +11,6 @@
 #include <beyond_the_stars/motion/control/navigation_moving_formation.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>

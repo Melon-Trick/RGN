@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/foundation/static_algorithm_table.h>
+#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/search/search_strategy.h>

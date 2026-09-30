@@ -1,9 +1,9 @@
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/motion/control/moving_deformation_candidates.h>
 #include <beyond_the_stars/motion/control/moving_formation_deformation.h>
 #include <beyond_the_stars/motion/control/moving_formation_work.h>
 #include <beyond_the_stars/motion/control/navigation_moving_formation.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>

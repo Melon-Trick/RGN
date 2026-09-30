@@ -1,7 +1,7 @@
 #pragma once
 
+#include <beyond_the_stars/framework/hashing/hash_mix.h>
 #include <beyond_the_stars/motion/avoidance/context_steering.h>
-#include <beyond_the_stars/navigation/foundation/hash_mix.h>
 
 #include <cstddef>
 #include <functional>

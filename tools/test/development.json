@@ -29,6 +29,36 @@
       "java": true,
       "python": false
     },
+    "framework": {
+      "targets": [
+        "beyond-the-stars.framework",
+        "beyond-the-stars.graph-metadata-memory",
+        "beyond-the-stars.slot-registry-reentrance",
+        "beyond-the-stars.query-scratch-memory",
+        "beyond-the-stars.engine-scheduler-memory",
+        "beyond_the_stars_c",
+        "beyond-the-stars.java-abi-layout"
+      ],
+      "tests": [
+        "framework",
+        "graph-metadata-memory",
+        "slot-registry-reentrance",
+        "slot-registry-reentrance.replace",
+        "slot-registry-reentrance.clear",
+        "slot-registry-reentrance.rollback",
+        "slot-registry-reentrance.allocation",
+        "query-scratch-memory",
+        "engine-scheduler-memory",
+        "java-abi-layout",
+        "c-api-v1-7-layout",
+        "java-api-parity",
+        "java-parity-guard",
+        "java-transport-boundaries",
+        "configuration-contract"
+      ],
+      "java": true,
+      "python": false
+    },
     "actions": {
       "targets": [
         "beyond-the-stars.action-trajectory",

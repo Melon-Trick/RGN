@@ -1,9 +1,9 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
-#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
-#include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
-#include <beyond_the_stars/navigation/foundation/slot_generation.h>
+#include <beyond_the_stars/framework/memory/budget_allocator.h>
+#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
+#include <beyond_the_stars/framework/memory/reserve_capacity.h>
+#include <beyond_the_stars/framework/registry/slot_generation.h>
 
 #include <algorithm>
 #include <cassert>

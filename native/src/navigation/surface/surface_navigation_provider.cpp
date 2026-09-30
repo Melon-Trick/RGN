@@ -1,7 +1,7 @@
+#include <beyond_the_stars/framework/memory/budget_allocator.h>
+#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/inspection_writer.h>
-#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
-#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_inspection.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/surface/surface_geometry.h>

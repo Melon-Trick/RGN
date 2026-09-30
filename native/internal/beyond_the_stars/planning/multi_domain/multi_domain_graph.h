@@ -1,7 +1,7 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
-#include <beyond_the_stars/navigation/foundation/memory/owned_budget_memory_resource.h>
+#include <beyond_the_stars/framework/memory/budget_allocator.h>
+#include <beyond_the_stars/framework/memory/owned_budget_memory_resource.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 
 #include <cstdint>

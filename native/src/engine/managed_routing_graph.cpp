@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h"
+#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
 #include "beyond_the_stars/navigation/foundation/navigation_topology.h"
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
 #include "beyond_the_stars/planning/core/i_navigation_provider.h"

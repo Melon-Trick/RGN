@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-#include "beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h"
+#include "beyond_the_stars/framework/memory/shared_budget_allocator.h"
 #include "beyond_the_stars/navigation/foundation/navigation_topology.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
+#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
 #include <algorithm>

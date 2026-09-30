@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/foundation/static_algorithm_table.h>
+#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
 #include <beyond_the_stars/planning/coordination/formation_layout.h>
 
 #include <array>

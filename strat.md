@@ -11,6 +11,12 @@ acycliques dans `bindings/java/internal-packages.json`. Le framework technique
 ne dépend pas de l'API métier ; les codecs géométriques communs évitent de coupler
 les callbacks à une vue concrète de terrain. Les packages restent non exportés.
 
+Kernel natif : `bts_framework` ne dépend d'aucune fonctionnalité. Les registres
+de providers, les observateurs de requête et les réservations de navigation
+restent dans leurs domaines ; seuls leurs mécanismes réellement génériques sont
+partagés. Les anciens includes publics réexportent les contrats canoniques sans
+dupliquer leurs définitions ni changer leurs types C++.
+
 Projection physique, 30 septembre : une marge de recherche n'est pas une
 contrainte corporelle. Si son intérieur disparaît, réessayer les contraintes
 originales avec le budget restant et le même certificat strict. Une passe

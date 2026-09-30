@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
+#include <beyond_the_stars/framework/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/planning/core/volume_corridor_capture.h>
 #include <beyond_the_stars/planning/core/volume_query_policy.h>
@@ -17,8 +17,8 @@
 #include <span>
 #include <utility>
 
-#include "beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h"
-#include "beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h"
+#include "beyond_the_stars/framework/memory/budget_memory_resource.h"
+#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
 #include "beyond_the_stars/navigation/foundation/navigation_domain.h"
 #include "beyond_the_stars/navigation/foundation/navigation_topology.h"
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"

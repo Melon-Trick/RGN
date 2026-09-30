@@ -5,6 +5,7 @@ Depuis la racine, avec Python et JDK 25, réutiliser un arbre CMake déjà confi
 ```sh
 python tools/test/development.py --scope actions
 python tools/test/development.py --scope bindings
+python tools/test/development.py --scope framework
 python tools/test/development.py --scope formations
 python tools/test/development.py --scope coordination
 python tools/test/development.py --scope editor-intents
@@ -16,6 +17,11 @@ puis **toute la suite Java FFM**, les contrats Java, Spotless et Javadoc.
 Gradle compile une seule fois ; il réutilise ses classes pour `nativeTest`.
 Il n'est donc pas nécessaire de relancer `run_tests.ps1` après ce passage.
 `--publication` ajoute les artefacts et leur vérification Maven au même graphe.
+
+`framework` vérifie le kernel technique lié sans navigation/Engine, puis ses
+consommateurs historiques : budgets des graphes, registres réentrants, mémoire
+temporaire des requêtes et scheduler, ABI et Java. Il ne certifie pas les routes
+ni les performances de navigation ; ces campagnes restent distinctes.
 
 `formations` couvre le matcher, les alternatives physiques rapides, C/Java et
 leurs contrats de configuration. Le cas historique `formation-navigation`

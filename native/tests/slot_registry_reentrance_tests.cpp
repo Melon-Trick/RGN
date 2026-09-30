@@ -1,5 +1,5 @@
 #include <beyond_the_stars/engine/registry/navigation_registry_handles.h>
-#include <beyond_the_stars/engine/registry/slot_registry.h>
+#include <beyond_the_stars/framework/registry/slot_registry.h>
 
 #include <array>
 #include <exception>

@@ -28,6 +28,10 @@ function(beyond_the_stars_kernel_test name source)
     set_tests_properties(${name} PROPERTIES LABELS "architecture;kernel")
 endfunction()
 
+beyond_the_stars_kernel_test(beyond-the-stars.framework framework_tests.cpp bts_framework)
+target_sources(beyond-the-stars.framework PRIVATE framework_compatibility_tests.cpp)
+target_include_directories(beyond-the-stars.framework PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+
 beyond_the_stars_native_test(beyond-the-stars.inspection inspection_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.playback-schedule playback_schedule_tests.cpp "${PROJECT_BINARY_DIR}")
 beyond_the_stars_native_test(beyond-the-stars.multi-domain-cost multi_domain_cost_tests.cpp)
@@ -234,10 +238,10 @@ beyond_the_stars_native_test(beyond-the-stars.path-following path_following_test
 beyond_the_stars_native_test(beyond-the-stars.dynamic-navigation dynamic_navigation_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.semantic-navigation semantic_navigation_tests.cpp)
 beyond_the_stars_kernel_test(beyond-the-stars.multi-domain multi_domain_tests.cpp
-    bts_foundation bts_world bts_planning)
+    bts_framework bts_foundation bts_world bts_planning)
 beyond_the_stars_native_test(beyond-the-stars.continuous-portals continuous_portals_tests.cpp)
 beyond_the_stars_kernel_test(beyond-the-stars.multi-domain-publication multi_domain_publication_tests.cpp
-    bts_foundation bts_world bts_planning)
+    bts_framework bts_foundation bts_world bts_planning)
 target_sources(beyond-the-stars.multi-domain-publication PRIVATE src/allocation_failure.cpp)
 target_include_directories(beyond-the-stars.multi-domain-publication PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 beyond_the_stars_native_test(beyond-the-stars.engine-region-publication engine_region_publication_tests.cpp)
@@ -257,7 +261,7 @@ target_sources(beyond-the-stars.engine-region-publication PRIVATE src/allocation
 target_include_directories(beyond-the-stars.engine-region-publication PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 set_tests_properties(beyond-the-stars.engine-region-publication PROPERTIES TIMEOUT 60)
 beyond_the_stars_kernel_test(beyond-the-stars.graph-metadata-memory graph_metadata_memory_tests.cpp
-    bts_foundation bts_world bts_planning)
+    bts_framework bts_foundation bts_world bts_planning)
 target_include_directories(beyond-the-stars.graph-metadata-memory PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.agent-route agent_route_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.movement-controller movement_controller_tests.cpp)
@@ -286,7 +290,7 @@ beyond_the_stars_native_test(beyond-the-stars.navigation-service navigation_serv
 target_sources(beyond-the-stars.navigation-service PRIVATE src/allocation_failure.cpp)
 target_include_directories(beyond-the-stars.navigation-service PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_kernel_test(beyond-the-stars.action-lifecycle action_lifecycle_tests.cpp
-    bts_foundation bts_world bts_planning bts_motion)
+    bts_framework bts_foundation bts_world bts_planning bts_motion)
 set_tests_properties(beyond-the-stars.action-lifecycle PROPERTIES TIMEOUT 15)
 beyond_the_stars_native_test(beyond-the-stars.action-registry-reentrance action_registry_reentrance_tests.cpp action_duplicate)
 set_tests_properties(beyond-the-stars.action-registry-reentrance PROPERTIES TIMEOUT 10 LABELS "architecture;registry;regression")
@@ -296,7 +300,7 @@ foreach(case IN ITEMS transition_duplicate provider_duplicate action_remove tran
     set_tests_properties(beyond-the-stars.action-registry-reentrance.${case} PROPERTIES TIMEOUT 10 LABELS "architecture;registry;regression")
 endforeach()
 beyond_the_stars_kernel_test(beyond-the-stars.motion-route motion_route_tests.cpp
-    bts_foundation bts_world bts_planning bts_motion)
+    bts_framework bts_foundation bts_world bts_planning bts_motion)
 beyond_the_stars_native_test(beyond-the-stars.provider-link-motion provider_link_motion_tests.cpp)
 target_include_directories(beyond-the-stars.provider-link-motion PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_link_libraries(beyond-the-stars.provider-link-motion PRIVATE BeyondTheStars::CAPI)
@@ -353,7 +357,7 @@ target_sources(beyond-the-stars.engine-scheduler-memory PRIVATE src/allocation_f
 target_include_directories(beyond-the-stars.engine-scheduler-memory PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 set_tests_properties(beyond-the-stars.engine-scheduler-memory PROPERTIES TIMEOUT 30)
 beyond_the_stars_kernel_test(beyond-the-stars.kinematic-link-builder kinematic_link_builder_tests.cpp
-    bts_foundation bts_world bts_planning bts_providers)
+    bts_framework bts_foundation bts_world bts_planning bts_providers)
 beyond_the_stars_native_test(beyond-the-stars.path-composition path_composition_tests.cpp)
 target_include_directories(beyond-the-stars.path-composition PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_include_directories(beyond-the-stars.managed-cache PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
@@ -704,7 +708,7 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     target_include_directories(beyond-the-stars.ground-refinement-cache PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
     set_tests_properties(beyond-the-stars.ground-refinement-cache PROPERTIES TIMEOUT 30)
     beyond_the_stars_kernel_test(beyond-the-stars.ground-portals ground_portal_tests.cpp
-        bts_foundation bts_world bts_planning bts_ground bts_ground_detail)
+        bts_framework bts_foundation bts_world bts_planning bts_ground bts_ground_detail)
     target_include_directories(beyond-the-stars.ground-portals PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
     beyond_the_stars_native_test(beyond-the-stars.ground-contours ground_contour_tests.cpp)
     beyond_the_stars_native_test(beyond-the-stars.ground-vectors ground_vector_tests.cpp)

@@ -1,4 +1,5 @@
 #pragma once
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
 #include <beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h>
@@ -8,7 +9,6 @@
 #include <beyond_the_stars/motion/control/kinematic_position.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>

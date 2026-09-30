@@ -1,6 +1,6 @@
 #include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
+#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>

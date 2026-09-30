@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
+#include <beyond_the_stars/framework/memory/budget_allocator.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
 #include <beyond_the_stars/planning/multi_domain/provider_query_read_set.h>
 

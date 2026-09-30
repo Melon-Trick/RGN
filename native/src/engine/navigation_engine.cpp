@@ -21,7 +21,7 @@
 
 #include <cstdint>
 
-#include "beyond_the_stars/navigation/foundation/memory/budget_allocator.h"
+#include "beyond_the_stars/framework/memory/budget_allocator.h"
 #include "beyond_the_stars/world/geometry/trajectory_constraint.h"
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/ground/ground_query_capabilities.h>

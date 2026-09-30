@@ -2,7 +2,7 @@
 #include <beyond_the_stars/engine/registry/navigation_policy_registries.h>
 #include <beyond_the_stars/engine/registry/navigation_registry_handles.h>
 #include <beyond_the_stars/engine/registry/registry_event_emitter.h>
-#include <beyond_the_stars/engine/registry/slot_registry.h>
+#include <beyond_the_stars/framework/registry/slot_registry.h>
 #include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>
 #include <beyond_the_stars/planning/search/navigation_path_traversal_cost_calculator.h>
 #include <beyond_the_stars/planning/search/navigation_query_filter.h>

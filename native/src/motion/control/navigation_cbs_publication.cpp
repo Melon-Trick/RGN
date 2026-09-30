@@ -1,3 +1,4 @@
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/motion/control/navigation_cbs_reservations.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_catalog.h>
@@ -8,7 +9,6 @@
 #include <beyond_the_stars/motion/control/reservation_cbs_control.h>
 #include <beyond_the_stars/motion/control/reservation_cbs_scheduler.h>
 #include <beyond_the_stars/motion/control/reservation_recovery_validation.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_failure.h>

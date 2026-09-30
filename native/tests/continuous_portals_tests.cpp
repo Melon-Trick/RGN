@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/navigation.h>
 #include <beyond_the_stars/world/topology/navigation_transition_portal.h>
 

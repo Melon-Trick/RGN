@@ -8,9 +8,9 @@
 #include <beyond_the_stars/ffi/world/native_volume_source.h>
 #include <beyond_the_stars/ffi/world/vector_conversion.h>
 #include <beyond_the_stars/ffi/world/volume_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/queries/navigation_reachability_query.h>
 #include <beyond_the_stars/world/query/navigation_spatial_query.h>

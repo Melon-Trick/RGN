@@ -138,22 +138,26 @@ endfunction()
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
+bts_add_native_module(bts_framework PRODUCT
+    OWNS framework
+    SOURCES ${BEYONDTHESTARS_NATIVE_FRAMEWORK_SOURCES})
 bts_add_native_module(bts_foundation PRODUCT
     OWNS navigation/configuration navigation/foundation
+    DEPENDS framework
     SOURCES ${BEYONDTHESTARS_NATIVE_FOUNDATION_SOURCES})
 bts_add_native_module(bts_world PRODUCT
     OWNS world/geometry world/spatial
          world/clearance world/hierarchy world/occupancy world/persistence
          world/query world/raycasting world/streaming world/topology world/volume
-    DEPENDS foundation
+    DEPENDS framework foundation
     SOURCES ${BEYONDTHESTARS_NATIVE_WORLD_SOURCES})
 bts_add_native_module(bts_planning PRODUCT
     OWNS planning
-    DEPENDS foundation world
+    DEPENDS framework foundation world
     SOURCES ${BEYONDTHESTARS_NATIVE_PLANNING_SOURCES})
 bts_add_native_module(bts_providers PRODUCT
     OWNS navigation/providers navigation/surface
-    DEPENDS foundation world planning
+    DEPENDS framework foundation world planning
     SOURCES ${BEYONDTHESTARS_NATIVE_PROVIDER_SOURCES})
 bts_add_native_module(bts_observability PRODUCT
     OWNS engine/diagnostics
@@ -161,26 +165,26 @@ bts_add_native_module(bts_observability PRODUCT
     SOURCES ${BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES})
 bts_add_native_module(bts_motion PRODUCT
     OWNS motion/trajectory motion/following motion/control motion/agent motion/actions motion/models motion/intent motion/constraints
-    DEPENDS foundation world planning
+    DEPENDS framework foundation world planning
     SOURCES ${BEYONDTHESTARS_NATIVE_MOTION_SOURCES})
 bts_add_native_module(bts_runtime PRODUCT
     OWNS engine/events engine/agents engine/session engine/routing engine/scheduling
          engine/streaming engine/persistence engine/world
-    DEPENDS foundation world planning providers observability motion
+    DEPENDS framework foundation world planning providers observability motion
     SOURCES ${BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES})
 bts_add_native_module(bts_registry PRODUCT
     OWNS engine/registry
-    DEPENDS foundation world planning providers runtime motion
+    DEPENDS framework foundation world planning providers runtime motion
     SOURCES ${BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES})
 bts_add_native_module(bts_plugins PRODUCT
     OWNS engine/plugins
-    DEPENDS foundation world planning providers runtime registry motion
+    DEPENDS framework foundation world planning providers runtime registry motion
     SOURCES ${BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES})
 
 bts_add_native_module(bts_avoidance PRODUCT
     FEATURE BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE
     OWNS motion/avoidance
-    DEPENDS foundation world motion planning
+    DEPENDS framework foundation world motion planning
     SOURCES ${BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES}
     SYSTEM_INCLUDES
         "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/motion/avoidance/reciprocal")
@@ -194,7 +198,7 @@ bts_add_native_module(bts_avoidance_reciprocal PRODUCT
 bts_add_native_module(bts_ground PRODUCT
     FEATURE BEYONDTHESTARS_NATIVE_ENABLE_GROUND
     OWNS navigation/ground
-    DEPENDS foundation world planning
+    DEPENDS framework foundation world planning
     SOURCES ${BEYONDTHESTARS_NATIVE_GROUND_SOURCES}
     SYSTEM_INCLUDES
         "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/ground/build"
@@ -217,13 +221,13 @@ bts_add_native_module(bts_ground_streaming PRODUCT
 
 bts_add_native_module(bts_engine PRODUCT
     OWNS engine
-    DEPENDS foundation world planning providers observability runtime registry motion
+    DEPENDS framework foundation world planning providers observability runtime registry motion
     OPTIONAL_DEPENDS ground ground_streaming
     SOURCES ${BEYONDTHESTARS_NATIVE_ENGINE_SOURCES})
 bts_add_native_module(bts_c_api
     BOUNDARY c_api
     OWNS ffi
-    DEPENDS foundation world planning providers observability runtime registry engine motion plugins
+    DEPENDS framework foundation world planning providers observability runtime registry engine motion plugins
     OPTIONAL_DEPENDS ground ground_streaming avoidance
     SOURCES ${BEYONDTHESTARS_NATIVE_C_API_SOURCES})
 target_compile_definitions(bts_c_api PRIVATE

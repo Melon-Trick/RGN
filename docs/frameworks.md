@@ -12,11 +12,12 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 
 | Besoin | Emplacement actuel | Point d'entrée |
 | --- | --- | --- |
-| Identifiants, générations, unités et valeurs communes | [navigation/foundation](../native/include/beyond_the_stars/navigation/foundation) | `navigation_identifier.h`, `navigation_types.h`, `generational_handle.h` |
-| Budgets mémoire et ownership des allocations | [foundation/memory](../native/include/beyond_the_stars/navigation/foundation/memory), [helpers privés](../native/internal/beyond_the_stars/navigation/foundation/memory) | `RetainedMemoryBudget`, `OwnedBudgetMemoryResource` |
-| Catalogue immuable de stratégies | [static_algorithm_table.h](../native/internal/beyond_the_stars/navigation/foundation/static_algorithm_table.h) | `StaticAlgorithmTable` ; partagé par les stratégies natives et Studio |
+| Kernel technique sans dépendance métier | [framework](../native/include/beyond_the_stars/framework/readme.md) | Module `bts_framework`, lié et testé sans navigation ni Engine |
+| Identifiants, unités et valeurs de navigation | [navigation/foundation](../native/include/beyond_the_stars/navigation/foundation) | `navigation_identifier.h`, `navigation_types.h` ; générations génériques dans `framework/registry` |
+| Budgets mémoire et ownership des allocations | [framework/memory](../native/include/beyond_the_stars/framework/memory), [helpers privés](../native/internal/beyond_the_stars/framework/memory) | `RetainedMemoryBudget`, `OwnedBudgetMemoryResource` |
+| Catalogue immuable de stratégies | [static_algorithm_table.h](../native/internal/beyond_the_stars/framework/dispatch/static_algorithm_table.h) | `StaticAlgorithmTable` ; partagé par les stratégies natives et Studio |
 | Workers, ordonnancement et retrait des tâches | [engine/scheduling](../native/internal/beyond_the_stars/engine/scheduling), [contrat public](../native/include/beyond_the_stars/engine/scheduling) | `PriorityWorkQueue`, `NavigationQueryScheduler` |
-| Registres typés et handles à génération | [engine/registry](../native/include/beyond_the_stars/engine/registry), [mécanismes privés](../native/internal/beyond_the_stars/engine/registry) | `SlotRegistry`, registres de providers/politiques/modèles |
+| Registres typés et handles à génération | [engine/registry](../native/include/beyond_the_stars/engine/registry), [mécanismes génériques](../native/internal/beyond_the_stars/framework/registry) | `SlotRegistry` technique ; registres de providers/politiques/modèles dans leur domaine |
 | Configuration chaînée | [engine/configuration](../native/include/beyond_the_stars/engine/configuration) | Setups typés ; valeurs par défaut dans [config](../config/navigation.schema.json) |
 | Contrats de requête et contrôle d'exécution | [planning/core](../native/include/beyond_the_stars/planning/core) | Providers, planners, budgets et interruption |
 | Réservations et coordination | [planning/coordination](../native/include/beyond_the_stars/planning/coordination), [motion/control](../native/include/beyond_the_stars/motion/control) | Planification, certification puis exécution physiques |
@@ -53,11 +54,11 @@ Un helper de géométrie reste avec la géométrie ; un helper FFI reste avec le
 transport. Les services partagés exposent un contrat et possèdent une responsabilité
 nommée. Aucun répertoire `helpers` ou `framework` universel ne remplace ces propriétaires.
 
-Le futur regroupement des primitives techniques natives sous `framework` doit
-séparer mémoire, dispatch, concurrence et registres, avec dépendances vérifiées.
-Il faut auparavant distinguer les primitives génériques des types de navigation
-encore mêlés à `navigation/foundation`, et traiter la compatibilité des headers publics.
-Cette extraction n'est pas livrée par le rangement FFI.
+Le module technique sépare maintenant mémoire, dispatch, concurrence, hashing
+et registres. Ses dépendances sont vérifiées et ses headers publics compatibles.
+Restent la file de priorité et les identifiants génériques, ainsi que la revue
+du contrôle d'exécution mêlé aux observateurs métier ; les déplacer en bloc
+introduirait une dépendance de navigation dans le kernel.
 
 Le header interne FFI central est supprimé : 24 handles répartis par famille,
 conversions déclarées dans leurs contrats propres, version et dispatch isolés

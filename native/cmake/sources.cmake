@@ -159,7 +159,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/surface_navigation_runtime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/world/volume/volume_build_settings.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_types.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/memory/retained_memory_budget.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/framework/memory/retained_memory_budget.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_shape.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_transform.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/world/spatial/spatial_math.cpp"
@@ -332,6 +332,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
 # An unclassified source is an architecture error rather than an implicit
 # addition to the product facade.
 set(BEYONDTHESTARS_NATIVE_FOUNDATION_SOURCES)
+set(BEYONDTHESTARS_NATIVE_FRAMEWORK_SOURCES)
 set(BEYONDTHESTARS_NATIVE_WORLD_SOURCES)
 set(BEYONDTHESTARS_NATIVE_PLANNING_SOURCES)
 set(BEYONDTHESTARS_NATIVE_MOTION_SOURCES)
@@ -350,6 +351,8 @@ foreach(source IN LISTS BEYONDTHESTARS_NATIVE_CORE_SOURCES)
         list(APPEND BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES "${source}")
     elseif(source MATCHES "/src/engine/")
         list(APPEND BEYONDTHESTARS_NATIVE_ENGINE_SOURCES "${source}")
+    elseif(source MATCHES "/src/framework/")
+        list(APPEND BEYONDTHESTARS_NATIVE_FRAMEWORK_SOURCES "${source}")
     elseif(source MATCHES "/src/navigation/foundation/")
         list(APPEND BEYONDTHESTARS_NATIVE_FOUNDATION_SOURCES "${source}")
     elseif(source MATCHES "/src/world/")

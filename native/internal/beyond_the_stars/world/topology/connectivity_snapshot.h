@@ -1,5 +1,5 @@
 #pragma once
-#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
+#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
 
 #include <memory>

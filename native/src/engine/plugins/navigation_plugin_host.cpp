@@ -9,10 +9,10 @@
 #include <beyond_the_stars/engine/plugins/plugin_query_services.h>
 #include <beyond_the_stars/engine/plugins/plugin_volume_view.h>
 #include <beyond_the_stars/engine/registry/navigation_planner_registry.h>
+#include <beyond_the_stars/framework/memory/reserve_capacity.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>

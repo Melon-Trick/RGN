@@ -1,8 +1,8 @@
 #pragma once
 
+#include <beyond_the_stars/framework/memory/owned_budget_memory_resource.h>
 #include <beyond_the_stars/motion/avoidance/intents/motion_intent_runtime.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/navigation/foundation/memory/owned_budget_memory_resource.h>
 
 #include <memory_resource>
 #include <optional>

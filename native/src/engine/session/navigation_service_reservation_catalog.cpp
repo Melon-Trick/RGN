@@ -1,7 +1,7 @@
 #include <beyond_the_stars/engine/session/reservation_replacement.h>
+#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
 #include <beyond_the_stars/motion/control/reservation_catalog_publication.h>
 #include <beyond_the_stars/motion/control/reservation_recovery_forecast.h>
-#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/query_interruption.h>
 

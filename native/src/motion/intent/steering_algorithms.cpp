@@ -1,5 +1,5 @@
+#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
 #include <beyond_the_stars/motion/intent/steering_algorithms.h>
-#include <beyond_the_stars/navigation/foundation/static_algorithm_table.h>
 
 #include <algorithm>
 #include <array>

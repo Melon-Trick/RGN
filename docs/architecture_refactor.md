@@ -5,6 +5,11 @@ avant de poursuivre les quatre chantiers fonctionnels PLAN-001. Travail avec un
 seul agent, par tranches intégrables sur `main`. Ce plan complète les obligations
 de [CODE_REVIEW.md](../CODE_REVIEW.md) ; il ne déclare pas leur réalisation.
 
+Checkpoints du 30 septembre : transport Java séparé en propriétaires et 46 familles
+d'appels ; mécanisme FFM et contexte ABI partagés, gardes/parité/publication validés.
+Premier kernel technique natif isolé, lié sans Engine et validé en complet/minimal.
+Les étapes Studio, contrôle d'exécution et revue globale ci-dessous restent ouvertes.
+
 ## Contrat d'une fonctionnalité
 
 Chaque comportement possède un propriétaire identifiable : contrat, configuration,

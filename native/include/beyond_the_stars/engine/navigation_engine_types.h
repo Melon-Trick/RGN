@@ -1,10 +1,10 @@
 #pragma once
 
+#include <beyond_the_stars/framework/registry/generational_handle.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
-#include <beyond_the_stars/navigation/foundation/generational_handle.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 

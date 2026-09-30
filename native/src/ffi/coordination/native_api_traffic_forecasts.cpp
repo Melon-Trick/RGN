@@ -1,8 +1,8 @@
 #include <beyond_the_stars/ffi/abi/structure_sizes.h>
 #include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
 #include <beyond_the_stars/ffi/framework/transport/structure_access.h>
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #endif

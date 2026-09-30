@@ -5,13 +5,13 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_scheduler.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
-#include <beyond_the_stars/engine/registry/slot_registry.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
-#include <beyond_the_stars/navigation/foundation/atomic_shared_ptr.h>
-#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
-#include <beyond_the_stars/navigation/foundation/memory/owned_budget_memory_resource.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#include <beyond_the_stars/framework/concurrency/atomic_shared_ptr.h>
+#include <beyond_the_stars/framework/memory/budget_allocator.h>
+#include <beyond_the_stars/framework/memory/owned_budget_memory_resource.h>
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
+#include <beyond_the_stars/framework/registry/slot_registry.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)

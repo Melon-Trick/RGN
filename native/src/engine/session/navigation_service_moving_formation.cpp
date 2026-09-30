@@ -1,6 +1,6 @@
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
+#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/planning/core/query_interruption.h>
 
 #include <cstddef>

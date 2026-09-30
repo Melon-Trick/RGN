@@ -9,7 +9,7 @@ from development import ROOT, resolve_tool
 
 
 class NativeIncludeArchitectureTests(unittest.TestCase):
-    def configure(self, spelling, *, public=False, allowed=False, bare_root=False):
+    def configure(self, spelling, *, public=False, allowed=False, bare_root=False, framework=False):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             cmake_root = Path(os.environ.get("BTS_ARCHITECTURE_CMAKE", ROOT / "native/cmake"))
@@ -44,6 +44,13 @@ set_property(TARGET first PROPERTY INCLUDE_DIRECTORIES {includes} "{vendor.as_po
 {dependency}
 include("${{CMAKE_CURRENT_SOURCE_DIR}}/validate_architecture.cmake")
 ''', encoding="utf-8")
+            if framework:
+                project = root / "CMakeLists.txt"
+                text = project.read_text(encoding="utf-8")
+                text = text.replace("BTS_NATIVE_BOUNDARIES first second", "BTS_NATIVE_BOUNDARIES framework second")
+                text = text.replace("BTS_NATIVE_BOUNDARY_first first", "BTS_NATIVE_BOUNDARY_framework first")
+                text = text.replace("BTS_NATIVE_NAMESPACE_first first", "BTS_NATIVE_NAMESPACE_first framework")
+                project.write_text(text, encoding="utf-8")
             cmake = resolve_tool("cmake", os.environ.get("CMAKE"))
             ninja = shutil.which("ninja") or str(ROOT / "build/toolchains/editor-build-tools/bin/ninja.exe")
             result = subprocess.run([cmake, "-G", "Ninja", f"-DCMAKE_MAKE_PROGRAM={ninja}",
@@ -82,6 +89,12 @@ include("${{CMAKE_CURRENT_SOURCE_DIR}}/validate_architecture.cmake")
             with self.subTest(spelling=spelling):
                 code, output = self.configure(spelling)
                 self.assertEqual(code, 0, output)
+
+    def test_framework_cannot_acquire_even_a_declared_feature_dependency(self):
+        code, output = self.configure("../../internal/beyond_the_stars/second/private.h",
+                                      allowed=True, framework=True)
+        self.assertNotEqual(code, 0, output)
+        self.assertIn("Technical framework depends on feature details", output)
 
 
 if __name__ == "__main__":

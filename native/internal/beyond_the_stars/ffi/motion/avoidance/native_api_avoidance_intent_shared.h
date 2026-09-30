@@ -2,8 +2,8 @@
 #include <beyond_the_stars/ffi/framework/transport/error_boundary.h>
 #include <beyond_the_stars/ffi/framework/transport/structure_access.h>
 #include <beyond_the_stars/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/native_api.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <span>
@@ -12,11 +12,11 @@
 #endif
 #include <beyond_the_stars/ffi/framework/execution/native_api_execution_control.h>
 #include <beyond_the_stars/ffi/framework/transport/copy_range.h>
+#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
+#include <beyond_the_stars/framework/memory/owned_budget_memory_resource.h>
 #include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
-#include <beyond_the_stars/navigation/foundation/memory/owned_budget_memory_resource.h>
 #include <beyond_the_stars/planning/core/query_interruption.h>
 
 #include <cstddef>

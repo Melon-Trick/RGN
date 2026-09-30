@@ -1,0 +1,117 @@
+#include <beyond_the_stars/framework/concurrency/atomic_shared_ptr.h>
+#include <beyond_the_stars/framework/concurrency/scoped_workers.h>
+#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
+#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
+#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
+#include <beyond_the_stars/framework/registry/generational_handle.h>
+#include <beyond_the_stars/framework/registry/slot_generation.h>
+#include <beyond_the_stars/framework/registry/slot_registry.h>
+
+#include <array>
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <iostream>
+#include <limits>
+#include <memory>
+#include <memory_resource>
+#include <new>
+#include <stdexcept>
+#include <utility>
+
+namespace {
+using namespace beyond_the_stars;
+
+void require(bool value, const char* message) {
+    if (!value)
+        throw std::runtime_error(message);
+}
+
+class RefusingResource final : public std::pmr::memory_resource {
+    void* do_allocate(std::size_t, std::size_t) override {
+        throw std::bad_alloc{};
+    }
+    void do_deallocate(void*, std::size_t, std::size_t) override {}
+    bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override {
+        return this == &other;
+    }
+};
+
+void memoryContracts() {
+    RetainedMemoryBudget budget(4096);
+    RefusingResource upstream;
+    foundation_detail::BudgetMemoryResource resource(
+        budget, foundation_detail::BudgetMemoryResource::Reclamation::forbidden, &upstream);
+    bool refused = false;
+    try {
+        static_cast<void>(resource.allocate(64));
+    } catch (const std::bad_alloc&) {
+        refused = true;
+    }
+    require(refused && budget.used() == 0, "upstream refusal rolls admission back");
+    auto retained =
+        std::allocate_shared<int>(foundation_detail::SharedBudgetAllocator<int>(&budget), 7);
+    std::weak_ptr<int> weak = retained;
+    retained.reset();
+    require(weak.expired() && budget.used() > 0, "weak owner retains the control-block charge");
+    weak.reset();
+    require(budget.used() == 0, "last owner releases every retained byte");
+}
+
+void workerContracts() {
+    std::atomic_size_t cursor{};
+    std::array<std::atomic_uint, 100> visits{};
+    foundation_detail::consumeWithWorkers(4, [&]() noexcept {
+        for (;;) {
+            const auto index = cursor.fetch_add(1);
+            if (index >= visits.size())
+                return;
+            visits[index].fetch_add(1);
+        }
+    });
+    for (const auto& count : visits)
+        require(count.load() == 1, "workers join and consume each task exactly once");
+}
+
+struct TestOwner {};
+void registryContracts() {
+    using Handle = GenerationalHandle<TestOwner>;
+    registry_detail::SlotRegistry<std::shared_ptr<int>, Handle> registry;
+    auto old = registry.insert(std::make_shared<int>(1));
+    require(old && registry.erase(*old), "generic registry accepts a host-owned tag");
+    auto current = registry.insert(std::make_shared<int>(2));
+    require(current && !registry.contains(*old) && registry.contains(*current),
+            "reused slots reject stale handles");
+    auto generation = std::numeric_limits<std::uint32_t>::max();
+    require(!foundation_detail::retireSlotGeneration(generation) && generation == 0,
+            "saturated generations retire without wrapping");
+    require(!foundation_detail::retireSlotGeneration(generation), "retirement is permanent");
+}
+
+enum class Choice {
+    first,
+    second
+};
+constexpr foundation_detail::StaticAlgorithmTable<Choice, int, 2> strategies(std::array{
+    std::pair{Choice::second, 2}, std::pair{Choice::first, 1}});
+static_assert(*strategies.find(Choice::first) == 1);
+static_assert(strategies.find(static_cast<Choice>(2)) == nullptr);
+} // namespace
+
+int main() {
+    try {
+        memoryContracts();
+        workerContracts();
+        registryContracts();
+        foundation_detail::AtomicSharedPtr<const int> snapshot(std::make_shared<const int>(3));
+        auto old = snapshot.load();
+        snapshot.store(std::make_shared<const int>(4));
+        require(*old == 3 && *snapshot.load() == 4, "publication preserves retained snapshots");
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

@@ -1,6 +1,6 @@
 #pragma once
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/incremental/navigation_compute_backend.h>
 #include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>

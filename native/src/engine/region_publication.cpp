@@ -3,8 +3,8 @@
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/engine/region_publication.h>
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#include <beyond_the_stars/framework/memory/reserve_capacity.h>
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 
 #include <memory>
 #include <mutex>

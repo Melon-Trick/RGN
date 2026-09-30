@@ -19,8 +19,8 @@
 #include <utility>
 #include <vector>
 
+#include "beyond_the_stars/framework/memory/shared_budget_allocator.h"
 #include "beyond_the_stars/motion/trajectory/smoothing_settings.h"
-#include "beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h"
 
 namespace beyond_the_stars {
 namespace {

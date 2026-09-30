@@ -4,8 +4,9 @@ Priorité du **30 septembre** : terminer la [refonte transversale ARCH-001](docs
 seul et par tranches validées, avant de reprendre les quatre lots PLAN-001 un par
 un. Les codecs métier Java sont séparés du framework mémoire et les adaptateurs
 `internal` ont leurs propriétaires contrôlés. Les appels FFM sont séparés en
-46 familles avec contexte commun ; restent kernel/runtime, fonctionnalités,
-Engine et Studio selon leurs
+46 familles avec contexte commun. Le kernel technique mémoire/dispatch/concurrence/
+registres est isolé et testé sans Engine ; restent file de priorité, identifiants,
+contrôle d'exécution, fonctionnalités, Engine et Studio selon leurs
 dépendances. Les limites fonctionnelles ci-dessous restent ouvertes.
 
 Reprise **29 septembre** : [tickets.md](tickets.md) décrit les checkpoints du lot

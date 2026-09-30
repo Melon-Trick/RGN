@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/planning/incremental/batch_field.h>
 #include <beyond_the_stars/planning/incremental/compute/backend_registry.h>
 #include <beyond_the_stars/planning/incremental/compute/batch_types.h>

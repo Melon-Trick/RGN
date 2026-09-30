@@ -6,9 +6,9 @@
 #include <memory>
 #include <utility>
 
+#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
 #include "beyond_the_stars/motion/avoidance/intents/motion_intent_runtime.h"
 #include "beyond_the_stars/motion/avoidance/physical_avoidance_intents.h"
-#include "beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h"
 #include "physical_intent_fixture.h"
 using namespace physical_intent_test;
 namespace {

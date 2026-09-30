@@ -1,5 +1,5 @@
+#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/motion/control/navigation_moving_formation.h>
-#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 
 #include <algorithm>
 #include <chrono>

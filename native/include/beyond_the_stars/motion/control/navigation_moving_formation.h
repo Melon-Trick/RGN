@@ -1,7 +1,7 @@
 #pragma once
 
+#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
-#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/planning/coordination/navigation_formation.h>
 
 #include <memory>

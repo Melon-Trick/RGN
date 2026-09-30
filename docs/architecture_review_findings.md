@@ -12,7 +12,13 @@ propriétaires. `NativeStructures` ne dépend que du protocole ABI et de FFM ; l
 codecs métier et tous leurs consommateurs sont migrés sans façade centrale.
 Équivalence des corps, six contrats CTest, suite FFM/publication et garde négatif
 des frontières passent. [Preuves](../test/benchmarks/reports/java-codec-boundaries-20260930/README.md).
-Le reste des adaptateurs `internal` et leurs dépendances reste à organiser.
+Les 69 autres adaptateurs ont ensuite leurs packages propriétaires et un graphe
+acyclique contrôlé. Le dispatch Java est séparé en 46 familles, bootstrap/statuts
+partagés et mécanisme FFM indépendant. 541 corps et 548 signatures métier sont
+préservés ; [preuves](../test/benchmarks/reports/java-call-families-20260930/README.md).
+Le premier kernel natif possède aussi son module indépendant, avec équivalence
+des 14 implémentations extraites, tests sans Engine et builds complet/minimal ;
+[preuves](../test/benchmarks/reports/native-framework-20260930/README.md).
 
 L'admission des intentions physiques sépare maintenant validation/orchestration,
 réutilisation des caches, préparation et publication. `IntentStep` est une

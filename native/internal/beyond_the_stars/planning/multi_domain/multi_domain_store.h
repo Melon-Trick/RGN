@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/foundation/atomic_shared_ptr.h>
+#include <beyond_the_stars/framework/concurrency/atomic_shared_ptr.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
 
 #include <memory>

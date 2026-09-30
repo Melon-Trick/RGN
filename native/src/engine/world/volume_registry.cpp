@@ -1,7 +1,7 @@
 #include <beyond_the_stars/engine/world/navigation_snapshot.h>
 #include <beyond_the_stars/engine/world/volume_registry.h>
 #include <beyond_the_stars/engine/world/world_state.h>
-#include <beyond_the_stars/navigation/foundation/atomic_shared_ptr.h>
+#include <beyond_the_stars/framework/concurrency/atomic_shared_ptr.h>
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>

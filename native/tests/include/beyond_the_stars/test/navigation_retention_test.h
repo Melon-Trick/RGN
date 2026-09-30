@@ -1,7 +1,7 @@
 #pragma once
 #include <beyond_the_stars/engine/agents/destination_queue.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
+#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
 
 #include <atomic>
 #include <cstddef>

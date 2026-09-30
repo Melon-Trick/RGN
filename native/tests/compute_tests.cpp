@@ -17,7 +17,7 @@
 #include <string_view>
 #include <vector>
 
-#include "beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h"
+#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
 #include "beyond_the_stars/navigation/foundation/navigation_topology.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"

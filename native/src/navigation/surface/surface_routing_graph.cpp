@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/foundation/hash_mix.h>
-#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
-#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
+#include <beyond_the_stars/framework/hashing/hash_mix.h>
+#include <beyond_the_stars/framework/memory/budget_allocator.h>
+#include <beyond_the_stars/framework/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/surface/surface_geometry.h>
 #include <beyond_the_stars/navigation/surface/surface_query_capabilities.h>
 #include <beyond_the_stars/navigation/surface/surface_route_cost.h>
@@ -22,7 +22,7 @@
 #include <span>
 #include <utility>
 
-#include "beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h"
+#include "beyond_the_stars/framework/memory/retained_memory_budget.h"
 #include "beyond_the_stars/navigation/foundation/navigation_domain.h"
 #include "beyond_the_stars/navigation/foundation/navigation_topology.h"
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"

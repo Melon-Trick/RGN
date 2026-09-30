@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/foundation/hash_mix.h>
+#include <beyond_the_stars/framework/hashing/hash_mix.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/world/spatial/spatial_math.h>
 #include <beyond_the_stars/world/streaming/chunk_boundary_geometry.h>

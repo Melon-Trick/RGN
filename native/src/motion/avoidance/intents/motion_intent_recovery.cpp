@@ -1,4 +1,5 @@
 
+#include <beyond_the_stars/framework/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
 #include <beyond_the_stars/motion/avoidance/intents/intent_admission_policy.h>
 #include <beyond_the_stars/motion/avoidance/intents/intent_step.h>
@@ -6,7 +7,6 @@
 #include <beyond_the_stars/motion/avoidance/intents/motion_intent_runtime.h>
 #include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <cstddef>

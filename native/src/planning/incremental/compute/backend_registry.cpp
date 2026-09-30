@@ -1,5 +1,5 @@
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/static_algorithm_table.h>
+#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/planning/incremental/compute/backend_registry.h>
 #include <beyond_the_stars/planning/incremental/compute/batch_backend.h>
 #include <beyond_the_stars/planning/incremental/compute/vulkan_field.h>

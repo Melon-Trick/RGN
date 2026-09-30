@@ -1,7 +1,7 @@
 #pragma once
 
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
 namespace beyond_the_stars {

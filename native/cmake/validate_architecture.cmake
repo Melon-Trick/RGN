@@ -131,6 +131,11 @@ function(bts_assert_declared_module_dependencies)
                     spelling "${include_directive}")
                 bts_native_include_namespace(namespace access "${CMAKE_CURRENT_SOURCE_DIR}"
                     "${source}" "${spelling}" ${include_roots})
+                if(boundary STREQUAL "framework"
+                        AND NOT namespace STREQUAL ""
+                        AND NOT namespace MATCHES "^framework(/|$)")
+                    message(FATAL_ERROR "Technical framework depends on feature details: ${source} includes ${spelling}")
+                endif()
                 if(normalized_source MATCHES "/src/ffi/abi/"
                         AND NOT namespace STREQUAL ""
                         AND NOT namespace MATCHES "^ffi/(abi|framework)(/|$)")

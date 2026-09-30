@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/foundation/generational_handle.h>
+#include <beyond_the_stars/framework/registry/generational_handle.h>
 
 namespace beyond_the_stars {
 

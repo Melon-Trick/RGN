@@ -1,6 +1,6 @@
+#include <beyond_the_stars/framework/dispatch/static_algorithm_table.h>
 #include <beyond_the_stars/motion/constraints/velocity_projection.h>
 #include <beyond_the_stars/motion/constraints/velocity_projection_internal.h>
-#include <beyond_the_stars/navigation/foundation/static_algorithm_table.h>
 
 #include <array>
 #include <cmath>

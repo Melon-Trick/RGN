@@ -1,5 +1,5 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
