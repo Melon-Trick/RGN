@@ -48,6 +48,11 @@ les routes, continuations/réservations Studio et le corpus Recast de déformati
 avec le garde de packages. Sept tests sans recompilation Java ; compléter avec
 `coordination` pour les contrats Engine et C/Java.
 
+`editor-jobs` vérifie le mécanisme de tâche lié sans domaine, la substitution du
+préparateur, les imports/builds refusés, révisions périmées, continuations et
+prévisions natives. Six tests avec interaction et gardes ; le GUI compile.
+L'annulation du calcul natif de construction reste une limitation distincte.
+
 `editor-build` compile le service de construction sans Document/Runner/Jolt, puis
 le GUI. Cinq contrôles couvrent domaines mixtes, partage des variantes par
 capacité, refus, rapports, continuations et frontières ; `editor-actors` ajoute

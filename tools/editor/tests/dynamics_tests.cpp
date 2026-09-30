@@ -26,7 +26,7 @@
 #include <bts_editor/runner.h>
 #include <bts_editor/scene/scene_io.h>
 #include <bts_editor/scene/scene_json.h>
-#include <bts_editor/scene_job.h>
+#include <bts_editor/jobs/scene_job.h>
 #include <nlohmann/json.hpp>
 
 #include "assertions.h"

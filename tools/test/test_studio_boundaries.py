@@ -93,6 +93,20 @@ class StudioBoundaryTests(unittest.TestCase):
                 })
                 self.assertTrue(any(e.startswith("navigation-build:") for e in errors), errors)
 
+    def test_task_lifetime_has_no_domain_dependency(self):
+        errors = self.check({
+            "include/bts_editor/framework/tasks/task.h": '#include <bts_editor/jobs/preparation.h>\n',
+            "include/bts_editor/jobs/preparation.h": "#pragma once\n",
+        })
+        self.assertTrue(any(e.startswith("tasks:") for e in errors), errors)
+
+    def test_jobs_cannot_publish_into_application(self):
+        errors = self.check({
+            "src/jobs/prepare.cpp": '#include <bts_editor/application.h>\n',
+            "include/bts_editor/application.h": "#pragma once\n",
+        })
+        self.assertTrue(any(e.startswith("jobs:") for e in errors), errors)
+
     def test_file_transport_cannot_import_scene_contracts(self):
         errors = self.check({
             "include/bts_editor/framework/io/json_file.h": '#include <bts_editor/scene/scene_json.h>\n',

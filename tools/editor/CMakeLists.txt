@@ -134,26 +134,44 @@ add_test(NAME beyond-the-stars.editor-scene-edit COMMAND beyond-the-stars.editor
 set_tests_properties(beyond-the-stars.editor-scene-edit PROPERTIES LABELS "editor;architecture;regression" TIMEOUT 30)
 
 include("${PROJECT_SOURCE_DIR}/cmake/jolt.cmake")
-add_library(bts_editor_model STATIC src/action_session.cpp src/action_session_preview.cpp src/action_session_driven.cpp src/action_trajectory.cpp src/runner_capabilities.cpp src/body_audit.cpp src/reporting/report_io.cpp src/runner_audit.cpp src/runner.cpp src/runner_commands.cpp src/runner_action_commands.cpp src/runner_command_admission.cpp src/runner_frame.cpp src/runner_behavior.cpp src/runner_routing.cpp
+add_library(bts_editor_simulation STATIC src/action_session.cpp src/action_session_preview.cpp src/action_session_driven.cpp src/action_trajectory.cpp src/runner_capabilities.cpp src/body_audit.cpp src/reporting/report_io.cpp src/runner_audit.cpp src/runner.cpp src/runner_commands.cpp src/runner_action_commands.cpp src/runner_command_admission.cpp src/runner_frame.cpp src/runner_behavior.cpp src/runner_routing.cpp
 )
-target_include_directories(bts_editor_model PUBLIC include
+target_include_directories(bts_editor_simulation PUBLIC include
     "${PROJECT_SOURCE_DIR}/test/lab/include")
-target_include_directories(bts_editor_model SYSTEM PUBLIC
+target_include_directories(bts_editor_simulation SYSTEM PUBLIC
     "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
-target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native bts_editor_view bts_editor_timeline bts_editor_reporting bts_editor_io bts_editor_actor_codec bts_editor_scene bts_editor_actor_motion bts_editor_avoidance_runtime bts_editor_navigation_build PRIVATE Jolt)
+target_link_libraries(bts_editor_simulation PUBLIC BeyondTheStars::Native bts_editor_view bts_editor_timeline bts_editor_reporting bts_editor_io bts_editor_actor_codec bts_editor_scene bts_editor_actor_motion bts_editor_avoidance_runtime bts_editor_navigation_build PRIVATE Jolt)
 target_sources(bts_editor_actors PRIVATE
     src/actors/behavior/registry.cpp src/actors/behavior/once.cpp src/actors/behavior/ping_pong.cpp
     src/actors/behavior/patrol.cpp src/actors/behavior/loop.cpp src/actors/behavior/circle.cpp src/actors/behavior/idle.cpp)
-target_include_directories(bts_editor_model PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
-target_sources(bts_editor_model PRIVATE src/scene_job.cpp src/ground_motion.cpp src/runner_dynamics.cpp src/runner_traffic.cpp src/runner_reserved_traffic.cpp)
-target_sources(bts_editor_model PRIVATE src/runner_reservations.cpp src/runner_continuation.cpp)
-target_sources(bts_editor_model PRIVATE src/runner_formation.cpp)
-target_sources(bts_editor_model PRIVATE src/runner_avoidance.cpp src/runner_intent_preparation.cpp)
-target_sources(bts_editor_model PRIVATE src/runner/frame_publication.cpp src/runner/intent_step.cpp)
-target_sources(bts_editor_model PRIVATE src/runner_moving_formation.cpp)
-target_sources(bts_editor_model PRIVATE src/runner_reservation_catalog.cpp)
-target_include_directories(bts_editor_model SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
-bts_enable_clang_tidy(bts_editor_model)
+target_include_directories(bts_editor_simulation PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_sources(bts_editor_simulation PRIVATE src/ground_motion.cpp src/runner_dynamics.cpp src/runner_traffic.cpp src/runner_reserved_traffic.cpp)
+target_sources(bts_editor_simulation PRIVATE src/runner_reservations.cpp src/runner_continuation.cpp)
+target_sources(bts_editor_simulation PRIVATE src/runner_formation.cpp)
+target_sources(bts_editor_simulation PRIVATE src/runner_avoidance.cpp src/runner_intent_preparation.cpp)
+target_sources(bts_editor_simulation PRIVATE src/runner/frame_publication.cpp src/runner/intent_step.cpp)
+target_sources(bts_editor_simulation PRIVATE src/runner_moving_formation.cpp)
+target_sources(bts_editor_simulation PRIVATE src/runner_reservation_catalog.cpp)
+target_include_directories(bts_editor_simulation SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
+bts_enable_clang_tidy(bts_editor_simulation)
+
+# Async lifetime is independent of simulation; scene preparation is its consumer.
+find_package(Threads REQUIRED)
+add_library(bts_editor_tasks INTERFACE)
+target_include_directories(bts_editor_tasks INTERFACE include)
+target_compile_features(bts_editor_tasks INTERFACE cxx_std_20)
+target_link_libraries(bts_editor_tasks INTERFACE Threads::Threads)
+add_library(bts_editor_jobs STATIC src/jobs/scene_job.cpp src/jobs/scene_preparation.cpp)
+target_include_directories(bts_editor_jobs PUBLIC include)
+target_link_libraries(bts_editor_jobs PUBLIC bts_editor_simulation bts_editor_tasks)
+bts_enable_clang_tidy(bts_editor_jobs)
+add_library(bts_editor_model INTERFACE)
+target_link_libraries(bts_editor_model INTERFACE bts_editor_simulation bts_editor_jobs)
+add_executable(beyond-the-stars.editor-task-tests tests/single_task_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-task-tests PRIVATE bts_editor_tasks)
+bts_enable_clang_tidy(beyond-the-stars.editor-task-tests)
+add_test(NAME beyond-the-stars.editor-tasks COMMAND beyond-the-stars.editor-task-tests)
+set_tests_properties(beyond-the-stars.editor-tasks PROPERTIES LABELS "editor;architecture" TIMEOUT 30)
 
 if(BEYONDTHESTARS_BUILD_EDITOR)
 add_library(bts_editor_graphics STATIC src/graphics_backend.cpp

@@ -1,5 +1,12 @@
 # Refonte transversale — ARCH-001
 
+Jobs Studio séparés : `IScenePreparer` et candidat propriétaire, durée de vie
+asynchrone partagée dans `framework/tasks`. Six contrats passent, dont les
+anciens imports/refus/continuations et la substitution du préparateur ; quatre
+unités tidy passent. [Preuves](../test/benchmarks/reports/studio-jobs-20260930/README.md).
+Le rendu et les autres responsabilités Runner restent à traiter ; l’annulation
+du calcul natif de construction n’est pas ajoutée par cette extraction.
+
 Construction Studio séparée sous `navigation/build` : port `INavigationBuilder`,
 étapes Ground/Volume et cache de variantes sans Document/Runner/Jolt. Cinq
 contrôles ciblés, six replays et 144 rapports identiques hors chronométrages ;

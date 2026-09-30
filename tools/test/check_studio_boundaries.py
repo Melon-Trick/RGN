@@ -11,6 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2] / "tools/editor"
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"\n]+)[>"]', re.MULTILINE)
 RULES = {
+    "tasks": ("include/bts_editor/framework/tasks/",),
+    "jobs": ("include/bts_editor/jobs/", "src/jobs/"),
     "view": ("include/bts_editor/view/", "src/view/"),
     "actors": ("include/bts_editor/actors/", "src/actors/"),
     "avoidance-runtime": ("include/bts_editor/avoidance/", "src/avoidance/"),
@@ -24,7 +26,7 @@ RULES = {
     "file-transport": ("include/bts_editor/framework/io/", "src/framework/io/"),
     "scene": ("include/bts_editor/scene/", "src/scene/"),
 }
-ISOLATED = {name: RULES[name] for name in ("view", "file-transport")}
+ISOLATED = {name: RULES[name] for name in ("view", "file-transport", "tasks")}
 ORCHESTRATORS = {
     "include/bts_editor/scene/document.h",
     "include/bts_editor/runner.h",
@@ -78,6 +80,8 @@ def violations(root=ROOT):
                     "include/bts_editor/runner.h", "include/bts_editor/application.h",
                     "include/bts_editor/body_audit.h",
                 }
+                if rule == "jobs":
+                    forbidden = {"include/bts_editor/application.h"}
                 if relative in forbidden:
                     errors.add(f"{rule}: {name} depends on orchestrator {relative}")
                 if rule == "geometry" and relative.startswith((

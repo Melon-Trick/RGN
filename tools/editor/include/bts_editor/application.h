@@ -6,7 +6,7 @@
 #include <bts_editor/file_dialog.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/scene/editing/scene_edit.h>
-#include <bts_editor/scene_job.h>
+#include <bts_editor/jobs/scene_job.h>
 
 namespace bts_editor {
 struct Camera {

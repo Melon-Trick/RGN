@@ -14,7 +14,7 @@
 #include <thread>
 
 #include <bts_editor/runner_intent_preparation.h>
-#include <bts_editor/scene_job.h>
+#include <bts_editor/jobs/scene_job.h>
 
 #include "allocation_failure.h"
 #include "beyond_the_stars/framework/memory/retained_memory_budget.h"

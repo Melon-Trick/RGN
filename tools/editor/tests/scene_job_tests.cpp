@@ -1,24 +1,27 @@
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <memory>
 #include <stdexcept>
 #include <thread>
 #include <utility>
 
-#include <bts_editor/scene/document.h>
+#include <bts_editor/geometry/scene_object.h>
+#include <bts_editor/jobs/scene_job.h>
 #include <bts_editor/reporting/report_io.h>
 #include <bts_editor/reporting/run_report.h>
 #include <bts_editor/run_execution.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/scene/scene_io.h>
-#include <bts_editor/scene_job.h>
-#include <bts_editor/geometry/scene_object.h>
 
 #include "assertions.h"
+#include "bts_editor/jobs/scene_preparation.h"
 using namespace bts_editor;
 using editor_tests::require;
 namespace {
@@ -121,8 +124,35 @@ void continueAfterEdit(const std::filesystem::path& output, bool reverse, bool f
                   true);
 }
 } // namespace
+namespace {
+class SnapshotPreparer final : public IScenePreparer {
+public:
+    PreparedScene
+    prepare(ScenePreparation request,
+            const std::shared_ptr<const std::atomic_bool>& cancellation) const override {
+        require(cancellation && !cancellation->load(), "preparer receives its task signal");
+        PreparedScene result;
+        result.revision = request.revision;
+        result.error = request.document.name;
+        return result;
+    }
+};
+void preparationSubstitution() {
+    SceneJob job(std::make_shared<SnapshotPreparer>());
+    Document scene(InitialScene::empty);
+    scene.name = "captured";
+    scene.revision = 42;
+    require(job.build(scene), "alternate preparer admitted");
+    scene.name = "edited";
+    ++scene.revision;
+    const auto result = wait(job);
+    require(result.revision == 42 && result.error == "captured" && !result.runner,
+            "strategy consumes owned snapshot without publishing a runner");
+}
+} // namespace
 int main(int argc, char** argv) {
     try {
+        preparationSubstitution();
         require(argc == 2, "scene job output directory");
         const std::filesystem::path output = argv[1];
         std::filesystem::create_directories(output);
