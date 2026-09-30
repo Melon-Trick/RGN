@@ -17,14 +17,15 @@
 
 #include <bts_editor/action_session.h>
 #include <bts_editor/actors/runtime/actor_state.h>
+#include <bts_editor/avoidance/runtime.h>
 #include <bts_editor/body_audit.h>
-#include <bts_editor/scene/document.h>
 #include <bts_editor/motion_preview.h>
 #include <bts_editor/reporting/run_report.h>
 #include <bts_editor/retained_routing.h>
 #include <bts_editor/runner/frame_publication.h>
 #include <bts_editor/runner/intent_step.h>
 #include <bts_editor/runner_continuation.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/timeline/run_timeline.h>
 
 namespace bts_editor {
@@ -225,7 +226,7 @@ private:
     std::shared_ptr<beyond_the_stars::Volume> volume_;
     beyond_the_stars::GroundDebugSnapshot debug_;
     beyond_the_stars::NavigationInspection groundInspection_, volumeInspection_;
-    std::unique_ptr<beyond_the_stars::LocalAvoidanceSystem> avoidance_;
+    std::unique_ptr<IAvoidanceRuntime> avoidanceRuntime_;
     std::vector<ActorState> actors_;
     FramePublication framePublication_;
     bool asynchronousIntents_{};

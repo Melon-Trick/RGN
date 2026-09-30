@@ -22,16 +22,18 @@
 #include <stdexcept>
 #include <utility>
 
+#include <bts_editor/actors/behavior/behavior.h>
 #include <bts_editor/actors/body.h>
 #include <bts_editor/actors/dynamics.h>
 #include <bts_editor/actors/serialization/actor_codec.h>
-#include <bts_editor/actors/behavior/behavior.h>
 #include <bts_editor/body_audit.h>
 #include <bts_editor/reporting/run_report.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/runner_continuation.h>
 #include <bts_editor/timing.h>
 
+#include "bts_editor/actors/runtime/actor_state.h"
+#include "bts_editor/avoidance/runtime.h"
 #include "bts_editor/scene/document.h"
 
 namespace bts_editor {
@@ -168,7 +170,7 @@ bool Runner::reset(const Document& document, const RunnerContinuation* continuat
     intentCancellation_->store(false, std::memory_order_relaxed);
     AvoidanceSettings settings;
     settings.timeStep = timeStep;
-    avoidance_ = std::make_unique<LocalAvoidanceSystem>(settings);
+    avoidanceRuntime_ = createOrcaRuntime(settings);
     actors_.clear();
     seconds = continuation ? continuation->seconds_ : 0;
     actorConfiguration_ = actorConfiguration(document.actors);
@@ -311,7 +313,8 @@ bool Runner::step(const Document& document) {
     return false;
 }
 bool Runner::stepFrame(const Document& document) {
-    if (halted_ || !current(document) || !avoidance_ || actors_.size() != document.actors.size())
+    if (halted_ || !current(document) || !avoidanceRuntime_
+        || actors_.size() != document.actors.size())
         return false;
     const auto started = Clock::now();
     if (intentBusy()) {

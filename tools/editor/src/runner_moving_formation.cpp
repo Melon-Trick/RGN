@@ -21,8 +21,8 @@
 #include "beyond_the_stars/planning/core/query_options.h"
 #include "beyond_the_stars/world/geometry/trajectory_constraint.h"
 #include "bts_editor/actors/behavior/behavior.h"
-#include "bts_editor/scene/document.h"
 #include "bts_editor/reporting/run_report.h"
+#include "bts_editor/scene/document.h"
 
 namespace bts_editor {
 using namespace beyond_the_stars;
@@ -230,8 +230,8 @@ bool Runner::stepMovingFormation(const Document& document) {
         actor.status = proposal.completed ? "Arrive en formation" : "Formation mobile";
         if (proposal.completed)
             actor.completedLegs = 1;
-        static_cast<void>(
-            avoidance_->setPosition(actor.avoidanceId, actor.position + actor.avoidanceOffset));
+        static_cast<void>(avoidanceRuntime_->solver().setPosition(
+            actor.avoidanceId, actor.position + actor.avoidanceOffset));
         if (actor.trail.size() < 10000)
             actor.trail.push_back(actor.position);
     }

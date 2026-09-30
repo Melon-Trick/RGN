@@ -75,6 +75,15 @@ class StudioBoundaryTests(unittest.TestCase):
                 })
                 self.assertTrue(any(e.startswith("actors:") for e in errors), errors)
 
+    def test_runner_cannot_own_the_concrete_avoidance_solver(self):
+        errors = self.check({
+            "include/bts_editor/runner.h": "std::unique_ptr<LocalAvoidanceSystem> solver;\n",
+        })
+        self.assertTrue(any(e.startswith("runner:") for e in errors), errors)
+        self.assertEqual(self.check({
+            "src/avoidance/orca_runtime.cpp": "LocalAvoidanceSystem solver;\n",
+        }), [])
+
     def test_file_transport_cannot_import_scene_contracts(self):
         errors = self.check({
             "include/bts_editor/framework/io/json_file.h": '#include <bts_editor/scene/scene_json.h>\n',

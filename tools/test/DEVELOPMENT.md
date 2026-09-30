@@ -53,6 +53,11 @@ consommateur graphique. Ses cinq contrats couvrent publication, continuations,
 parité des frames différées et frontières de dépendances. `editor-actors`
 complète avec les replays physiques et corpus Recast historiques.
 
+`editor-avoidance-runtime` vérifie le port de composition sans Runner et les
+gardes associés : deux trajectoires opposées, 480 pas bornés et 480 non bornés,
+comparés à chaque pas au solveur natif direct. Compléter avec `editor-motion`
+et `editor-actors` pour les consommateurs physiques/asynchrones.
+
 `full` construit toutes les cibles, lance tout le catalogue CTest du build, les
 tests Python des outils et Java. CTest conserve les timeouts, fixtures et
 `RUN_SERIAL` des benchmarks. Ne pas lancer plusieurs campagnes sur le même build.

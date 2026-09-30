@@ -218,7 +218,8 @@
         "beyond-the-stars.editor-scene-edit-tests",
         "beyond-the-stars.editor-actor-body-tests",
         "beyond-the-stars.editor-terrain-brush-tests",
-        "beyond-the-stars.editor-actor-motion-tests"
+        "beyond-the-stars.editor-actor-motion-tests",
+        "beyond-the-stars.editor-avoidance-runtime-tests"
       ],
       "tests": [
         "editor-view",
@@ -234,7 +235,8 @@
         "editor-scene-edit",
         "editor-actor-body",
         "editor-terrain-brush",
-        "editor-actor-motion"
+        "editor-actor-motion",
+        "editor-avoidance-runtime"
       ],
       "java": false,
       "python": false
@@ -357,7 +359,8 @@
         "editor-boundaries-guard",
         "java-api-parity",
         "java-parity-guard",
-        "editor-actor-motion"
+        "editor-actor-motion",
+        "editor-avoidance-runtime"
       ],
       "java": false,
       "python": false
@@ -422,6 +425,18 @@
         "editor-actor-motion",
         "editor-intent-step",
         "editor-action-continuation",
+        "editor-boundaries",
+        "editor-boundaries-guard"
+      ],
+      "java": false,
+      "python": false
+    },
+    "editor-avoidance-runtime": {
+      "targets": [
+        "beyond-the-stars.editor-avoidance-runtime-tests"
+      ],
+      "tests": [
+        "editor-avoidance-runtime",
         "editor-boundaries",
         "editor-boundaries-guard"
       ],

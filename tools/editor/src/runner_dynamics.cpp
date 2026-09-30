@@ -7,9 +7,9 @@
 
 #include <bts_editor/actors/dynamics.h>
 #include <bts_editor/body_audit.h>
-#include <bts_editor/scene/document.h>
 #include <bts_editor/reporting/run_report.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/scene/document.h>
 namespace bts_editor {
 bool Runner::proposeDynamics(const Document& document) {
     for (std::size_t i = 0; i < actors_.size(); ++i) {
@@ -17,7 +17,7 @@ bool Runner::proposeDynamics(const Document& document) {
         if (!actor.model || !actor.runnable || actor.parked || actor.reservation || actor.actions)
             continue;
         try {
-            const auto target = avoidance_->velocity(actor.avoidanceId);
+            const auto target = avoidanceRuntime_->solver().velocity(actor.avoidanceId);
             if (!target)
                 throw std::runtime_error("Observation avoidance absente");
             actor.proposedDynamics = driveMotionModel(*actor.model,
@@ -62,12 +62,12 @@ bool Runner::validateDrivenBodies(const Document& document) {
                     ? other.proposedDynamics->motion.state.transform.translation
                     : other.actionPosition.value_or(
                           other.position
-                          + (other.runnable
-                                 ? (other.reservation
-                                        ? other.preferred
-                                        : avoidance_->velocity(other.avoidanceId).value_or(Vec3{}))
-                                       * timeStep
-                                 : Vec3{}));
+                          + (other.runnable ? (other.reservation ? other.preferred
+                                                                 : avoidanceRuntime_->solver()
+                                                                       .velocity(other.avoidanceId)
+                                                                       .value_or(Vec3{}))
+                                                  * timeStep
+                                            : Vec3{}));
             hit = BodyAudit::actors(document.actors[i],
                                     actor.position,
                                     next,

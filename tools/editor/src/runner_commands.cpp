@@ -8,9 +8,12 @@
 #include <optional>
 
 #include <bts_editor/actors/dynamics.h>
-#include <bts_editor/scene/document.h>
 #include <bts_editor/reporting/run_report.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/scene/document.h>
+
+#include "bts_editor/actors/definition.h"
+#include "bts_editor/actors/runtime/actor_state.h"
 
 namespace bts_editor {
 using namespace beyond_the_stars;
@@ -65,7 +68,8 @@ bool Runner::prepareActorCommands(const Document& document) {
         if (!actor.runnable || actor.arrived) {
             if (actor.reservation && actor.model)
                 actor.preferred = {};
-            static_cast<void>(avoidance_->setPreferredVelocity(actor.avoidanceId, {}));
+            static_cast<void>(
+                avoidanceRuntime_->solver().setPreferredVelocity(actor.avoidanceId, {}));
             continue;
         }
         reconsiderTraffic(actor, definition, document);

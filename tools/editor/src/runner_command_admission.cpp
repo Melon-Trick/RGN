@@ -5,9 +5,11 @@
 #include <memory>
 
 #include <bts_editor/actors/dynamics.h>
-#include <bts_editor/scene/document.h>
 #include <bts_editor/reporting/run_report.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/scene/document.h>
+
+#include "bts_editor/actors/definition.h"
 
 namespace bts_editor {
 using namespace beyond_the_stars;
@@ -59,7 +61,7 @@ bool Runner::acceptActorCommand(std::size_t index,
             && actor.controller.progress().status == NavigationProgressStatus::stalled)
             actor.status = "Bloque : progression nulle";
     }
-    if (!avoidance_->setPreferredVelocity(
+    if (!avoidanceRuntime_->solver().setPreferredVelocity(
             actor.avoidanceId,
             actor.arrived && (actor.parked || actor.waitRemaining > 0) ? Vec3{} : actor.preferred))
         return false;

@@ -4,6 +4,9 @@ Studio : certification/publication du mouvement d’acteur isolées du Runner,
 avec contrats natifs et module sans scène/Jolt. Cinq contrôles ciblés, six replays
 et 144 rapports équivalents hors temps passent ; autres responsabilités ouvertes.
 [Preuves](test/benchmarks/reports/studio-motion-publication-20260930/README.md).
+Le Runner dépend aussi du port `IAvoidanceRuntime` : ORCA reste dans son adaptateur,
+960 pas natifs équivalents, 144 rapports conformes et onze unités tidy validés.
+[Preuves](test/benchmarks/reports/studio-avoidance-runtime-20260930/README.md).
 
 Exécution Engine : étapes d’action, suivi et départs séparés autour d’un contexte
 emprunté commun ; complexité de `updateImpl` 113 → 13. Les autres responsabilités

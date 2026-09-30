@@ -7,8 +7,8 @@
 #include <bts_editor/runner_intent_preparation.h>
 
 #include "beyond_the_stars/motion/avoidance/physical_avoidance_intents.h"
-#include "bts_editor/scene/document.h"
 #include "bts_editor/runner.h"
+#include "bts_editor/scene/document.h"
 namespace bts_editor {
 using namespace beyond_the_stars;
 AvoidanceIntentResult
@@ -17,7 +17,7 @@ RunnerIntentPreparation::prepare(Runner& runner,
                                  const std::shared_ptr<const std::atomic_bool>& cancellation) {
     AvoidanceIntentResult result;
     result.status = AvoidanceIntentStatus::unsupportedCapability;
-    if (runner.seconds != 0 || !runner.avoidance_
+    if (runner.seconds != 0 || !runner.avoidanceRuntime_
         || document.avoidanceIntents.mode != AvoidanceIntentMode::certifiedRecovery
         || !runner.current(document))
         return result;
@@ -28,7 +28,7 @@ RunnerIntentPreparation::prepare(Runner& runner,
         settings.execution.addRuntimeCancellationFlag(cancellation);
     if (!settings.execution.memoryBudget)
         settings.execution.memoryBudget = runner.routingBudget_;
-    auto* preparation = queryPhysicalAvoidancePreparation(*runner.avoidance_);
+    auto* preparation = queryPhysicalAvoidancePreparation(runner.avoidanceRuntime_->solver());
     if (!preparation)
         return result;
     auto capture = preparation->captureIntents(runner.avoidanceIntents_,

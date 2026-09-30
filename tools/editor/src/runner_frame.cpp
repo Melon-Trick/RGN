@@ -25,7 +25,8 @@ bool Runner::certifyActorFrame(const Document& document,
     for (auto& actor : actors_) {
         if (!actor.runnable)
             continue;
-        const auto support = certifyActorSupport(actor, *avoidance_, physicalAvoidance, timeStep);
+        const auto support =
+            certifyActorSupport(actor, avoidanceRuntime_->solver(), physicalAvoidance, timeStep);
         if (support.status == ActorSupportStatus::missingVelocity)
             return false;
         if (support.status == ActorSupportStatus::outsideSupport) {
@@ -51,14 +52,14 @@ bool Runner::commitActorFrame(const IPhysicalAvoidance& physicalAvoidance) {
     for (auto& actor : actors_) {
         if (!actor.runnable)
             continue;
-        if (!publishActorMotion(actor, *avoidance_, physicalAvoidance, timeStep))
+        if (!publishActorMotion(actor, avoidanceRuntime_->solver(), physicalAvoidance, timeStep))
             return false;
     }
     return true;
 }
 bool Runner::finishActorFrame(const Document& document,
                               std::chrono::steady_clock::time_point started) {
-    const auto* physicalAvoidance = queryPhysicalAvoidance(*avoidance_);
+    const auto* physicalAvoidance = queryPhysicalAvoidance(avoidanceRuntime_->solver());
     if (!physicalAvoidance) {
         message = "Capacite d'evitement physique indisponible";
         return false;

@@ -15,8 +15,10 @@ rejoués. [Preuves du suivi](../test/benchmarks/reports/session-movement-phases-
 Publication corporelle Studio isolée : certification Runner 30 → 14, publication
 41 → 5 ; helpers ≤ 16. Contrat autonome, cinq contrôles ciblés, six replays et
 144 rapports équivalents hors chronométrages. [Preuves](../test/benchmarks/reports/studio-motion-publication-20260930/README.md).
-Le Runner possède encore un solveur ORCA concret pour son overload `step(Volume)` ;
-ce couplage et les responsabilités de rendu restent des points à traiter.
+Le couplage ORCA du Runner est depuis remplacé par `IAvoidanceRuntime` :
+adaptateur borné/non borné, capacités natives conservées, 960 pas directs
+équivalents et 144 rapports Studio conformes. [Preuves](../test/benchmarks/reports/studio-avoidance-runtime-20260930/README.md).
+Les autres responsabilités Runner et le rendu restent en revue.
 
 ## Constats confirmés et corrections
 

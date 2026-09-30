@@ -25,6 +25,15 @@ add_test(NAME beyond-the-stars.editor-timeline COMMAND beyond-the-stars.editor-t
 set_tests_properties(beyond-the-stars.editor-timeline PROPERTIES LABELS "editor;architecture" TIMEOUT 30)
 
 # Actor motion publication consumes solver interfaces without Runner, scene or Jolt.
+add_library(bts_editor_avoidance_runtime STATIC src/avoidance/orca_runtime.cpp)
+target_include_directories(bts_editor_avoidance_runtime PUBLIC include)
+target_link_libraries(bts_editor_avoidance_runtime PUBLIC BeyondTheStars::Native)
+bts_enable_clang_tidy(bts_editor_avoidance_runtime)
+add_executable(beyond-the-stars.editor-avoidance-runtime-tests tests/avoidance_runtime_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-avoidance-runtime-tests PRIVATE bts_editor_avoidance_runtime)
+bts_enable_clang_tidy(beyond-the-stars.editor-avoidance-runtime-tests)
+add_test(NAME beyond-the-stars.editor-avoidance-runtime COMMAND beyond-the-stars.editor-avoidance-runtime-tests)
+set_tests_properties(beyond-the-stars.editor-avoidance-runtime PROPERTIES LABELS "editor;architecture;avoidance" TIMEOUT 30)
 add_library(bts_editor_actor_motion STATIC src/actors/runtime/motion_support.cpp
     src/actors/runtime/motion_publication.cpp)
 target_include_directories(bts_editor_actor_motion PUBLIC include)
@@ -121,7 +130,7 @@ target_include_directories(bts_editor_model PUBLIC include
     "${PROJECT_SOURCE_DIR}/test/lab/include")
 target_include_directories(bts_editor_model SYSTEM PUBLIC
     "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
-target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native bts_editor_view bts_editor_timeline bts_editor_reporting bts_editor_io bts_editor_actor_codec bts_editor_scene bts_editor_actor_motion PRIVATE Jolt)
+target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native bts_editor_view bts_editor_timeline bts_editor_reporting bts_editor_io bts_editor_actor_codec bts_editor_scene bts_editor_actor_motion bts_editor_avoidance_runtime PRIVATE Jolt)
 target_sources(bts_editor_actors PRIVATE
     src/actors/behavior/registry.cpp src/actors/behavior/once.cpp src/actors/behavior/ping_pong.cpp
     src/actors/behavior/patrol.cpp src/actors/behavior/loop.cpp src/actors/behavior/circle.cpp src/actors/behavior/idle.cpp)

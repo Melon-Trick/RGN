@@ -13,6 +13,7 @@ INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"\n]+)[>"]', re.MULTILINE)
 RULES = {
     "view": ("include/bts_editor/view/", "src/view/"),
     "actors": ("include/bts_editor/actors/", "src/actors/"),
+    "avoidance-runtime": ("include/bts_editor/avoidance/", "src/avoidance/"),
     "geometry": ("include/bts_editor/geometry/", "src/geometry/"),
     "terrain-brush": ("include/bts_editor/scene/terrain/", "src/scene/terrain/"),
     "timeline": ("include/bts_editor/timeline/", "src/timeline/"),
@@ -42,6 +43,13 @@ def violations(root=ROOT):
     external = {}
     errors = set()
     for source, text in files.items():
+        name = source.relative_to(root).as_posix()
+        # Composition chooses the implementation in the adapter, not in consumers.
+        if (name == "include/bts_editor/runner.h"
+                or (name.startswith("src/runner") and source.suffix == ".cpp")):
+            code = re.sub(r'//[^\n]*|/\*.*?\*/', '', text, flags=re.DOTALL)
+            if re.search(r'\bLocalAvoidanceSystem\b', code):
+                errors.add(f"runner: {name} depends on concrete ORCA implementation")
         edges[source], external[source] = [], []
         for spelling in INCLUDE.findall(text):
             candidates = (source.parent / spelling, root / "include" / spelling,

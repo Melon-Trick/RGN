@@ -16,8 +16,9 @@
 #include <bts_editor/runner/intent_step.h>
 
 #include "beyond_the_stars/world/geometry/trajectory_constraint.h"
-#include "bts_editor/scene/document.h"
+#include "bts_editor/actors/runtime/actor_state.h"
 #include "bts_editor/reporting/run_report.h"
+#include "bts_editor/scene/document.h"
 namespace bts_editor {
 using namespace beyond_the_stars;
 namespace {
@@ -31,7 +32,7 @@ bool needsPhysicalController(const ActorState& actor) {
 }
 } // namespace
 bool Runner::observeAvoidanceActors(const Document& document) {
-    auto* physical = queryPhysicalAvoidance(*avoidance_);
+    auto* physical = queryPhysicalAvoidance(avoidanceRuntime_->solver());
     if (!physical)
         return false;
     for (auto& actor : actors_)
@@ -67,8 +68,10 @@ bool Runner::collectAvoidanceIntents(const Document& document) {
         if (!moving && (actor.velocity != Vec3{} || actor.acceleration != Vec3{}))
             supported = false;
     }
-    if (supported && avoidance_->agentCount() <= document.avoidanceIntents.settings.maximumAgents) {
-        avoidanceIntents_.reserve(avoidance_->agentCount());
+    if (supported
+        && avoidanceRuntime_->solver().agentCount()
+               <= document.avoidanceIntents.settings.maximumAgents) {
+        avoidanceIntents_.reserve(avoidanceRuntime_->solver().agentCount());
         for (const auto& actor : actors_)
             if (actor.avoidanceId)
                 avoidanceIntents_.push_back(
@@ -79,7 +82,7 @@ bool Runner::collectAvoidanceIntents(const Document& document) {
     return supported;
 }
 bool Runner::stepAvoidance(const Document& document) {
-    auto* physical = queryPhysicalAvoidance(*avoidance_);
+    auto* physical = queryPhysicalAvoidance(avoidanceRuntime_->solver());
     if (!physical) {
         message = "Capacite d'evitement physique indisponible";
         return false;
@@ -102,7 +105,7 @@ bool Runner::stepAvoidance(const Document& document) {
     if (intentStep_) {
         if (!intentStep_->ready())
             return true;
-        auto* capability = queryPhysicalAvoidanceStep(*avoidance_);
+        auto* capability = queryPhysicalAvoidanceStep(avoidanceRuntime_->solver());
         if (!capability)
             return false;
         const auto admission = intentStep_->finish(*capability, avoidanceIntents_);
@@ -113,10 +116,11 @@ bool Runner::stepAvoidance(const Document& document) {
         return reject();
     AvoidanceIntentResult admission;
     if (document.avoidanceIntents.mode == AvoidanceIntentMode::certifiedRecovery) {
-        auto* intents = queryPhysicalAvoidanceStep(*avoidance_);
+        auto* intents = queryPhysicalAvoidanceStep(avoidanceRuntime_->solver());
         bool supported = intents && collectAvoidanceIntents(document);
         if (supported) {
-            if (avoidance_->agentCount() > document.avoidanceIntents.settings.maximumAgents) {
+            if (avoidanceRuntime_->solver().agentCount()
+                > document.avoidanceIntents.settings.maximumAgents) {
                 admission.status = AvoidanceIntentStatus::budgetExhausted;
                 admission.forecastStatus = PathStatus::budgetExceeded;
             } else {
@@ -147,7 +151,7 @@ bool Runner::stepAvoidance(const Document& document) {
         // unsupported capability; it never supplies a fictitious stationary forecast.
         admission.status = AvoidanceIntentStatus::unsupportedCapability;
     }
-    const bool applied = volume_ && !ground_ ? avoidance_->step(*volume_) : avoidance_->step();
+    const bool applied = avoidanceRuntime_->step(volume_ && !ground_ ? volume_.get() : nullptr);
     admission.reactive = physical->lastStep();
     admission.admission = applied ? AvoidanceAdmission::reactive : AvoidanceAdmission::none;
     report_.avoidanceIntents.observe(admission);

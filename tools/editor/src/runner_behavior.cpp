@@ -14,16 +14,18 @@
 #include <memory>
 #include <utility>
 
+#include <bts_editor/actors/behavior/behavior.h>
 #include <bts_editor/actors/body.h>
 #include <bts_editor/actors/capabilities.h>
 #include <bts_editor/actors/dynamics.h>
-#include <bts_editor/actors/behavior/behavior.h>
-#include <bts_editor/scene/document.h>
 #include <bts_editor/ground_motion.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/timing.h>
 
 #include "bts_editor/action_session.h"
+#include "bts_editor/actors/definition.h"
+#include "bts_editor/actors/runtime/actor_state.h"
 #include "bts_editor/motion_preview.h"
 
 namespace bts_editor {
@@ -202,7 +204,7 @@ bool Runner::advanceBehavior(ActorState& state,
 bool Runner::parkActor(ActorState& state, const ActorDefinition& definition) {
     if (state.parked)
         return true;
-    if (!avoidance_->removeAgent(state.avoidanceId))
+    if (!avoidanceRuntime_->solver().removeAgent(state.avoidanceId))
         return false;
     if (!registerAvoidance(state, definition, false))
         return false;
@@ -224,7 +226,8 @@ bool Runner::registerAvoidance(ActorState& state, const ActorDefinition& definit
     if (state.groundProvider)
         settings.velocityPlaneNormal = {0, 0, 1};
     state.avoidanceOffset = {0, 0, definition.profile.height * .5F};
-    const auto id = avoidance_->addAgent(state.position + state.avoidanceOffset, settings);
+    const auto id =
+        avoidanceRuntime_->solver().addAgent(state.position + state.avoidanceOffset, settings);
     if (!id)
         return false;
     state.avoidanceId = *id;
