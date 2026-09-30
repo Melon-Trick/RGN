@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/actor_body.h>
+#include <bts_editor/actors/body.h>
 #include <bts_editor/document.h>
 #include <bts_editor/run_report.h>
 #include <bts_editor/runner.h>

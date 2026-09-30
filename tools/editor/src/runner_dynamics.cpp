@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <string>
 
-#include <bts_editor/actor_dynamics.h>
+#include <bts_editor/actors/dynamics.h>
 #include <bts_editor/body_audit.h>
 #include <bts_editor/document.h>
 #include <bts_editor/run_report.h>

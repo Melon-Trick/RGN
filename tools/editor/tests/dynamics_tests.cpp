@@ -17,7 +17,7 @@
 #include <string_view>
 #include <thread>
 
-#include <bts_editor/actor_dynamics.h>
+#include <bts_editor/actors/dynamics.h>
 #include <bts_editor/behavior.h>
 #include <bts_editor/document.h>
 #include <bts_editor/run_report.h>

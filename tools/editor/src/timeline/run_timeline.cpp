@@ -9,8 +9,8 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/run_timeline.h>
-#include <bts_editor/runner.h>
+#include <bts_editor/actors/runtime/actor_state.h>
+#include <bts_editor/timeline/run_timeline.h>
 
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
 #include "bts_editor/motion_preview.h"

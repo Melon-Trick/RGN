@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/actor_body.h>
+#include <bts_editor/actors/body.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/timing.h>
 

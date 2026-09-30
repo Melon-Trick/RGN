@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 
-#include <bts_editor/actor_dynamics.h>
+#include <bts_editor/actors/dynamics.h>
 #include <bts_editor/application.h>
 #include <bts_editor/document.h>
 namespace bts_editor {

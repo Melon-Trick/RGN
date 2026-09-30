@@ -3,9 +3,10 @@
 #include <optional>
 #include <span>
 
-#include <bts_editor/document.h>
+#include <bts_editor/actors/definition.h>
 
 namespace bts_editor {
+using beyond_the_stars::Triangle;
 struct BodyContact {
     Vec3 position{};
     float penetration{}, fraction{};

@@ -207,6 +207,7 @@
     "editor-architecture": {
       "targets": [
         "beyond-the-stars.editor-view-tests",
+        "beyond-the-stars.editor-timeline-tests",
         "beyond-the-stars.editor-tests",
         "beyond-the-stars.editor-input-tests",
         "beyond-the-stars.editor-intent-step-tests",
@@ -215,10 +216,44 @@
       ],
       "tests": [
         "editor-view",
+        "editor-timeline",
         "editor-contracts",
         "editor-input",
         "editor-intent-step",
-        "editor-headless-launcher"
+        "editor-headless-launcher",
+        "editor-boundaries",
+        "editor-boundaries-guard"
+      ],
+      "java": false,
+      "python": false
+    },
+    "editor-boundaries": {
+      "targets": [
+        "bts_editor_view"
+      ],
+      "tests": [
+        "editor-boundaries",
+        "editor-boundaries-guard"
+      ],
+      "java": false,
+      "python": false
+    },
+    "editor-actors": {
+      "targets": [
+        "beyond-the-stars.editor-report-tests",
+        "beyond-the-stars.editor-dynamics-tests",
+        "beyond-the-stars.editor-composed-dynamics-tests",
+        "beyond-the-stars.editor-moving-deformation-corpus-tests",
+        "beyond-the-stars.editor-moving-formation-groups-tests",
+        "beyond-the-stars.editor-moving-formation-third-tests"
+      ],
+      "tests": [
+        "editor-reports",
+        "editor-dynamics",
+        "editor-composed-dynamics",
+        "editor-moving-deformation-corpus",
+        "editor-moving-formation-groups",
+        "editor-moving-formation-third"
       ],
       "java": false,
       "python": false

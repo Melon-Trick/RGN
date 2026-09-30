@@ -6,7 +6,7 @@
 #include <imgui.h>
 #include <vector>
 
-#include <bts_editor/actor_dynamics.h>
+#include <bts_editor/actors/dynamics.h>
 #include <bts_editor/application.h>
 #include <bts_editor/document.h>
 #include <bts_editor/dynamics_fields.h>

@@ -1,28 +1,20 @@
 # État des tickets
 
-Studio : contrats de vue et légende séparés du document ; cible sans Engine ni
-backend graphique, cinq contrôles GUI/headless passent.
-[Preuves](test/benchmarks/reports/studio-view-20260930/README.md).
+Priorité du **30 septembre : ARCH-001 d'abord**, seul, avec le
+[plan de refonte transversale](docs/architecture_refactor.md), puis les quatre
+lots PLAN-001 successivement. Tranches validées et intégrées sur `main` :
 
-Priorité utilisateur du **30 septembre : ARCH-001 d'abord**, avec la
-[refonte transversale](docs/architecture_refactor.md), seul, puis les quatre lots
-PLAN-001 successivement. Première tranche validée : 36 conversions Java extraites,
-framework mémoire isolé, six contrôles CTest et Java/publication passent.
-[Preuves](test/benchmarks/reports/java-codec-boundaries-20260930/README.md).
-Les 69 autres adaptateurs sont répartis par propriétaire ; leurs dépendances sont
-contrôlées et les packages techniques isolés. Prochaine tranche : séparer le
-bootstrap et les appels FFM par responsabilité. Le mécanisme d'invocation est
-extrait et validé séparément ; [preuves](test/benchmarks/reports/java-invocation-20260930/README.md).
-Le bootstrap/statut partagé est également extrait ; 551 entrées restent couvertes,
-six contrôles et Java/publication passent en 33,95 s. Les appels sont désormais
-séparés en 46 familles ; 541 méthodes et 548 signatures préservées, six contrôles
-et Java/publication passent en 31,97 s. [Preuves](test/benchmarks/reports/java-call-families-20260930/README.md).
-Premier kernel natif isolé : mémoire, dispatch, concurrence, hashing et stockage
-de registres ; 14 implémentations et 162 consommateurs équivalents. 15 contrôles
-et Java passent en builds complet et minimal ; [preuves](test/benchmarks/reports/native-framework-20260930/README.md).
-Identifiants et file prioritaire extraits : ordre stable, retrait atomique et
-réentrance vérifiés ; [preuves](test/benchmarks/reports/kernel-scheduling-20260930/README.md).
-Prochaine action : frontières Studio et contrôle d’exécution générique.
+- Java : codecs et packages propriétaires, bootstrap partagé et 46 familles
+  d'appels FFM ; [preuves](test/benchmarks/reports/java-call-families-20260930/README.md).
+- Kernel natif : mémoire, dispatch, concurrence, registres, identités et file
+  prioritaire sans dépendance métier ; 28 contrats et Java complet/minimal.
+  [Preuves](test/benchmarks/reports/kernel-scheduling-20260930/README.md).
+- Studio : vues isolées, propriétés/états d'acteurs séparés du document/runner,
+  timeline compilée sans orchestration ni Jolt ; 14 contrôles et huit unités tidy.
+  [Preuves](test/benchmarks/reports/studio-actors-20260930/README.md).
+
+Prochaine action : persistance/rapports et autres frontières Studio, puis
+contrôle d'exécution générique et revue des fonctionnalités/Engine.
 Le refus des 128 agents ci-dessous reste conservé, sans prendre la priorité.
 
 30 septembre, PLAN-001 : domaine admissible étroit corrigé sans élargir le

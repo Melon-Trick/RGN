@@ -19,7 +19,7 @@
 #include "beyond_the_stars/motion/control/movement_controller.h"
 #include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
-#include "bts_editor/actor_dynamics.h"
+#include "bts_editor/actors/dynamics.h"
 
 int main(int argc, char** argv) {
     using namespace bts_editor;

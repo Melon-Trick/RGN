@@ -14,9 +14,9 @@
 #include <memory>
 #include <utility>
 
-#include <bts_editor/actor_body.h>
-#include <bts_editor/actor_dynamics.h>
-#include <bts_editor/agent_capabilities.h>
+#include <bts_editor/actors/body.h>
+#include <bts_editor/actors/capabilities.h>
+#include <bts_editor/actors/dynamics.h>
 #include <bts_editor/behavior.h>
 #include <bts_editor/document.h>
 #include <bts_editor/ground_motion.h>

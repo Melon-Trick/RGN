@@ -13,15 +13,26 @@ bts_enable_clang_tidy(beyond-the-stars.editor-view-tests)
 add_test(NAME beyond-the-stars.editor-view COMMAND beyond-the-stars.editor-view-tests)
 set_tests_properties(beyond-the-stars.editor-view PROPERTIES LABELS "editor;architecture" TIMEOUT 30)
 
+# Timeline reads actor snapshots; it does not own a Runner or physics scene.
+add_library(bts_editor_timeline STATIC src/timeline/run_timeline.cpp src/motion_preview.cpp)
+target_include_directories(bts_editor_timeline PUBLIC include)
+target_link_libraries(bts_editor_timeline PUBLIC BeyondTheStars::Native)
+bts_enable_clang_tidy(bts_editor_timeline)
+add_executable(beyond-the-stars.editor-timeline-tests tests/timeline_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-timeline-tests PRIVATE bts_editor_timeline)
+bts_enable_clang_tidy(beyond-the-stars.editor-timeline-tests)
+add_test(NAME beyond-the-stars.editor-timeline COMMAND beyond-the-stars.editor-timeline-tests)
+set_tests_properties(beyond-the-stars.editor-timeline PROPERTIES LABELS "editor;architecture" TIMEOUT 30)
+
 include("${PROJECT_SOURCE_DIR}/cmake/jolt.cmake")
-add_library(bts_editor_model STATIC src/action_session.cpp src/action_session_preview.cpp src/action_session_driven.cpp src/action_trajectory.cpp src/agent_capabilities.cpp src/runner_capabilities.cpp src/body_audit.cpp src/run_report.cpp src/run_timeline.cpp src/runner_audit.cpp src/document.cpp src/runner.cpp src/runner_commands.cpp src/runner_action_commands.cpp src/runner_command_admission.cpp src/runner_frame.cpp src/runner_behavior.cpp src/runner_routing.cpp src/motion_preview.cpp src/behavior.cpp src/actor_body.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
+add_library(bts_editor_model STATIC src/action_session.cpp src/action_session_preview.cpp src/action_session_driven.cpp src/action_trajectory.cpp src/actors/capabilities.cpp src/runner_capabilities.cpp src/body_audit.cpp src/run_report.cpp src/runner_audit.cpp src/document.cpp src/runner.cpp src/runner_commands.cpp src/runner_action_commands.cpp src/runner_command_admission.cpp src/runner_frame.cpp src/runner_behavior.cpp src/runner_routing.cpp src/behavior.cpp src/actors/body.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
     "${PROJECT_SOURCE_DIR}/test/lab/src/terrain.cpp"
     "${PROJECT_SOURCE_DIR}/test/lab/src/scenario.cpp")
 target_include_directories(bts_editor_model PUBLIC include
     "${PROJECT_SOURCE_DIR}/test/lab/include")
 target_include_directories(bts_editor_model SYSTEM PUBLIC
     "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
-target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native bts_editor_view PRIVATE Jolt)
+target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native bts_editor_view bts_editor_timeline PRIVATE Jolt)
 target_sources(bts_editor_model PRIVATE
     src/behavior/registry.cpp src/behavior/once.cpp src/behavior/ping_pong.cpp
     src/behavior/patrol.cpp src/behavior/loop.cpp src/behavior/circle.cpp src/behavior/idle.cpp)
@@ -30,7 +41,7 @@ target_sources(bts_editor_model PRIVATE
     src/scene_geometry/stairs.cpp src/scene_geometry/ladder.cpp src/scene_geometry/column.cpp
     src/scene_geometry/bridge.cpp)
 target_include_directories(bts_editor_model PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
-target_sources(bts_editor_model PRIVATE src/scene_job.cpp src/ground_motion.cpp src/actor_dynamics.cpp src/runner_dynamics.cpp src/runner_traffic.cpp src/runner_reserved_traffic.cpp)
+target_sources(bts_editor_model PRIVATE src/scene_job.cpp src/ground_motion.cpp src/actors/dynamics.cpp src/runner_dynamics.cpp src/runner_traffic.cpp src/runner_reserved_traffic.cpp)
 target_sources(bts_editor_model PRIVATE src/runner_reservations.cpp src/runner_continuation.cpp)
 target_sources(bts_editor_model PRIVATE src/runner_formation.cpp)
 target_sources(bts_editor_model PRIVATE src/runner_avoidance.cpp src/runner_intent_preparation.cpp)
@@ -140,6 +151,12 @@ add_test(NAME beyond-the-stars.editor-contracts COMMAND beyond-the-stars.editor-
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json")
 set_tests_properties(beyond-the-stars.editor-contracts PROPERTIES LABELS "editor;navigation;corpus" TIMEOUT 120)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME beyond-the-stars.editor-boundaries COMMAND "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tools/test/check_studio_boundaries.py")
+    add_test(NAME beyond-the-stars.editor-boundaries-guard COMMAND "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tools/test/test_studio_boundaries.py")
+    set_tests_properties(beyond-the-stars.editor-boundaries beyond-the-stars.editor-boundaries-guard
+        PROPERTIES LABELS "editor;architecture" TIMEOUT 30)
     add_test(NAME beyond-the-stars.editor-vendor COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/verify_vendor.py")
     set_tests_properties(beyond-the-stars.editor-vendor PROPERTIES LABELS "editor;quality")

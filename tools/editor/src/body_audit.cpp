@@ -17,9 +17,9 @@
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/RegisterTypes.h>
-#include <bts_editor/actor_body.h>
+#include <bts_editor/actors/body.h>
+#include <bts_editor/actors/definition.h>
 #include <bts_editor/body_audit.h>
-#include <bts_editor/document.h>
 
 namespace bts_editor {
 namespace {

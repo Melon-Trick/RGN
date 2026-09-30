@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <optional>
 
-#include <bts_editor/actor_body.h>
+#include <bts_editor/actors/body.h>
 #include <bts_editor/behavior.h>
 #include <bts_editor/flow_view.h>
 #include <bts_editor/inspection_view.h>

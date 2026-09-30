@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include <bts_editor/agent_capabilities.h>
+#include <bts_editor/actors/capabilities.h>
 
 namespace bts_editor {
 bool AgentCapabilities::valid() const {

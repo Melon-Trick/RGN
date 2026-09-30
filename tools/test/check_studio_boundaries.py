@@ -1,0 +1,87 @@
+"""Guard the extracted Studio contracts, including transitive local includes.
+
+This is deliberately a scoped boundary guard, not a global architecture score.
+Compilation and shared GUI/headless contracts remain required.
+"""
+
+import argparse
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2] / "tools/editor"
+INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"\n]+)[>"]', re.MULTILINE)
+RULES = {
+    "view": ("include/bts_editor/view/", "src/view/"),
+    "actors": ("include/bts_editor/actors/", "src/actors/"),
+    "timeline": ("include/bts_editor/timeline/", "src/timeline/"),
+    "collision": ("include/bts_editor/body_audit.h", "src/body_audit.cpp"),
+    "action-geometry": ("include/bts_editor/action_trajectory.h", "src/action_trajectory.cpp"),
+}
+ORCHESTRATORS = {
+    "include/bts_editor/document.h",
+    "include/bts_editor/runner.h",
+    "include/bts_editor/application.h",
+}
+
+
+def violations(root=ROOT):
+    root = root.resolve()
+    files = {p.resolve(): p.read_text(encoding="utf-8")
+             for tree in (root / "include", root / "src")
+             for p in tree.rglob("*") if p.suffix in {".h", ".cpp"}}
+    if not files:
+        return [f"No Studio sources found under {root}"]
+    basenames = {p.name for p in files}
+    edges = {}
+    external = {}
+    errors = set()
+    for source, text in files.items():
+        edges[source], external[source] = [], []
+        for spelling in INCLUDE.findall(text):
+            candidates = (source.parent / spelling, root / "include" / spelling,
+                          root / "src" / spelling)
+            resolved = next((p.resolve() for p in candidates if p.resolve() in files), None)
+            if resolved:
+                edges[source].append(resolved)
+            elif spelling.startswith("bts_editor/") or Path(spelling).name in basenames:
+                errors.add(f"Unresolved Studio include {spelling} in {source.relative_to(root)}")
+            else:
+                external[source].append(spelling)
+    for rule, prefixes in RULES.items():
+        for source in files:
+            name = source.relative_to(root).as_posix()
+            if not any(name == prefix or name.startswith(prefix) for prefix in prefixes):
+                continue
+            pending, visited = [source], set()
+            while pending:
+                dependency = pending.pop()
+                if dependency in visited:
+                    continue
+                visited.add(dependency)
+                relative = dependency.relative_to(root).as_posix()
+                if relative in ORCHESTRATORS:
+                    errors.add(f"{rule}: {name} depends on orchestrator {relative}")
+                if rule == "view":
+                    if not any(relative.startswith(prefix) for prefix in RULES["view"]):
+                        errors.add(f"view: {name} depends on non-view contract {relative}")
+                    for spelling in external[dependency]:
+                        if spelling.startswith(("beyond_the_stars/", "Jolt/", "sokol", "imgui", "ImGuizmo")):
+                            errors.add(f"view: {name} depends on backend {spelling}")
+                pending.extend(edges[dependency])
+    return sorted(errors)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=ROOT)
+    args = parser.parse_args()
+    errors = violations(args.root)
+    for error in errors:
+        print(error)
+    if not errors:
+        print("Studio extracted boundaries: passed (views, actors, timeline, collision, action geometry)")
+    return int(bool(errors))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

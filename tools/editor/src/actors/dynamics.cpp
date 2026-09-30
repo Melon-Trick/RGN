@@ -5,7 +5,7 @@
 #include <memory>
 #include <stdexcept>
 
-#include <bts_editor/actor_dynamics.h>
+#include <bts_editor/actors/dynamics.h>
 
 namespace bts_editor {
 using namespace beyond_the_stars;

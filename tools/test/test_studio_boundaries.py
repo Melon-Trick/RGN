@@ -1,0 +1,65 @@
+"""Negative fixtures for the extracted Studio dependency boundaries."""
+
+from pathlib import Path
+import tempfile
+import unittest
+
+from check_studio_boundaries import violations
+
+
+class StudioBoundaryTests(unittest.TestCase):
+    def check(self, sources):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for path, text in sources.items():
+                file = root / path
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(text, encoding="utf-8")
+            return violations(root)
+
+    def test_empty_inventory_cannot_pass(self):
+        self.assertTrue(self.check({}))
+
+    def test_view_contract_is_independent(self):
+        self.assertEqual(self.check({
+            "include/bts_editor/view/options.h": "#include <array>\n",
+            "src/view/options.cpp": "#include <bts_editor/view/options.h>\n",
+        }), [])
+
+    def test_relative_and_transitive_includes_cannot_bypass_boundary(self):
+        for spelling in ("../document.h", "bts_editor/document.h"):
+            with self.subTest(spelling=spelling):
+                errors = self.check({
+                    "include/bts_editor/document.h": "#pragma once\n",
+                    "include/bts_editor/actors/definition.h": f'#include "{spelling}"\n',
+                    "include/bts_editor/timeline/history.h": '#include <bts_editor/actors/definition.h>\n',
+                })
+                self.assertTrue(any(e.startswith("actors:") for e in errors), errors)
+                self.assertTrue(any(e.startswith("timeline:") for e in errors), errors)
+
+    def test_bare_sibling_include_is_resolved(self):
+        errors = self.check({
+            "src/view/options.cpp": '#include "adapter.h"\n',
+            "src/view/adapter.h": '#include <bts_editor/application.h>\n',
+            "include/bts_editor/application.h": "#pragma once\n",
+        })
+        self.assertTrue(any("orchestrator" in e for e in errors), errors)
+
+    def test_unknown_owned_include_is_not_a_system_library(self):
+        self.assertTrue(self.check({
+            "src/view/options.cpp": '#include <bts_editor/missing.h>\n',
+        }))
+
+    def test_native_backend_cannot_enter_view_values(self):
+        self.assertTrue(self.check({
+            "src/view/options.cpp": '#include <beyond_the_stars/navigation/navigation.h>\n',
+        }))
+
+    def test_actor_values_may_use_native_contracts(self):
+        self.assertEqual(self.check({
+            "include/bts_editor/actors/definition.h": '#include <beyond_the_stars/motion/agent/agent_profile.h>\n',
+        }), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

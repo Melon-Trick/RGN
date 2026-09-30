@@ -1537,8 +1537,9 @@ avec mécanismes partagés sous `ffi/framework` et garde CMake anti-retour à pl
 Le [guide des frameworks](docs/frameworks.md) référence aussi les services natifs,
 Java et Studio. Les corps de code déplacés sont identiques après adaptation des
 includes ; ce rangement ne prouve pas un découplage des dépendances.
-Restent 70 fichiers à plat dans Java `internal`, 67 à la racine des sources Studio et les primitives
-techniques natives encore dispersées. Aucun pourcentage global de conformité
+Le constat initial comptait 70 fichiers Java à plat, 67 sources Studio et des
+primitives natives dispersées. Java et les premières fondations sont depuis
+migrés ; Studio reste en cours. Aucun pourcentage global de conformité
 n'est établi : il manque un inventaire exhaustif des contrats et de leurs preuves.
 [Validation de la migration](test/benchmarks/reports/ffi-packages-20260929/README.md).
 

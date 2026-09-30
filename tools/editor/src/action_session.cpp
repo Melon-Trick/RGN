@@ -19,7 +19,7 @@
 #include <vector>
 
 #include <bts_editor/action_session.h>
-#include <bts_editor/actor_body.h>
+#include <bts_editor/actors/body.h>
 
 #include "bts_editor/action_trajectory.h"
 #include "bts_editor/body_audit.h"

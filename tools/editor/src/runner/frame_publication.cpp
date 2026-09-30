@@ -3,7 +3,7 @@
 #include <span>
 #include <utility>
 
-#include <bts_editor/runner.h>
+#include <bts_editor/actors/runtime/actor_state.h>
 #include <bts_editor/runner/frame_publication.h>
 
 namespace bts_editor {

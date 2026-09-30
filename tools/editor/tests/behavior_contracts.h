@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <stdexcept>
 
-#include <bts_editor/actor_body.h>
+#include <bts_editor/actors/body.h>
 #include <bts_editor/behavior.h>
 #include <bts_editor/document.h>
 #include <bts_editor/runner.h>

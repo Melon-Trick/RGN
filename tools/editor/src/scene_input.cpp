@@ -7,7 +7,7 @@
 #include <optional>
 #include <string>
 
-#include <bts_editor/actor_body.h>
+#include <bts_editor/actors/body.h>
 #include <bts_editor/application.h>
 #include <bts_editor/document.h>
 #include <bts_editor/scene_edit.h>

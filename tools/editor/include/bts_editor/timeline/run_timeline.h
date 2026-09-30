@@ -11,7 +11,7 @@
 #include <span>
 #include <vector>
 
-#include <bts_editor/actor_dynamics.h>
+#include <bts_editor/actors/dynamics.h>
 #include <bts_editor/motion_preview.h>
 
 namespace bts_editor {

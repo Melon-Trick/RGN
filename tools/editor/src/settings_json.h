@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <stdexcept>
 
-#include <bts_editor/agent_capabilities.h>
+#include <bts_editor/actors/capabilities.h>
 #include <nlohmann/json.hpp>
 
 #include "value_json.h"

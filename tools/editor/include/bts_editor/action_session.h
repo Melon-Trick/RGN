@@ -7,6 +7,7 @@
 #include <bts_editor/action_trajectory.h>
 
 namespace bts_editor {
+struct Document;
 struct ActionFrame {
     beyond_the_stars::MovementCommand movement;
     std::optional<Vec3> position;

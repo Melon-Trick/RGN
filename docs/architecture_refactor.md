@@ -10,6 +10,8 @@ d'appels ; mécanisme FFM et contexte ABI partagés, gardes/parité/publication 
 Kernel technique natif isolé, identifiants et file prioritaire inclus, lié sans
 Engine et validé en complet/minimal.
 Options de vue Studio isolées du document et liées sans Engine/physique/graphique.
+Contrats d’acteurs et timeline séparés des orchestrateurs, avec gardes transitifs.
+Persistance, rapports et découpage des autres responsabilités Studio restent à traiter.
 Les autres étapes Studio, contrôle d'exécution et revue globale restent ouvertes.
 
 ## Contrat d'une fonctionnalité

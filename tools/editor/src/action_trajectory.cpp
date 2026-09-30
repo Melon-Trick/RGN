@@ -10,9 +10,9 @@
 #include <bts_editor/action_trajectory.h>
 
 #include "beyond_the_stars/planning/core/navigation_domain_route.h"
-#include "bts_editor/agent_capabilities.h"
+#include "bts_editor/actors/capabilities.h"
+#include "bts_editor/actors/definition.h"
 #include "bts_editor/body_audit.h"
-#include "bts_editor/document.h"
 
 namespace bts_editor {
 namespace {

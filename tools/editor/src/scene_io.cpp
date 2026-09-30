@@ -13,8 +13,8 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/actor_body.h>
-#include <bts_editor/agent_capabilities.h>
+#include <bts_editor/actors/body.h>
+#include <bts_editor/actors/capabilities.h>
 #include <bts_editor/behavior.h>
 #include <bts_editor/scene_json.h>
 #include <bts_editor/scene_object.h>

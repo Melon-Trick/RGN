@@ -7,8 +7,8 @@
 #include <string>
 #include <vector>
 
+#include <bts_editor/actors/definition.h>
 #include <bts_editor/body_audit.h>
-#include <bts_editor/document.h>
 
 namespace bts_editor {
 inline constexpr auto climbAction =

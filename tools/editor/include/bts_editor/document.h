@@ -1,15 +1,11 @@
 #pragma once
 #include <beyond_the_stars/engine/routing/navigation_reservation_route_catalog.h>
-#include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/avoidance/avoidance_motion.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_recovery.h>
 #include <beyond_the_stars/motion/control/navigation_traffic_arbitration.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
-#include <beyond_the_stars/planning/core/query_options.h>
-#include <beyond_the_stars/planning/incremental/navigation_incremental_routes.h>
 #include <beyond_the_stars/test_lab/scenario.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
@@ -21,11 +17,8 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/actor_body.h>
-#include <bts_editor/actor_dynamics.h>
-#include <bts_editor/agent_capabilities.h>
+#include <bts_editor/actors/definition.h>
 #include <bts_editor/avoidance_intents.h>
-#include <bts_editor/behavior.h>
 #include <bts_editor/formation_program.h>
 #include <bts_editor/scene_object.h>
 #include <bts_editor/terrain_brush.h>
@@ -36,29 +29,6 @@ using beyond_the_stars::Aabb;
 using beyond_the_stars::Triangle;
 using beyond_the_stars::Vec3;
 
-struct ActorDefinition {
-    beyond_the_stars::NavigationIncrementalSettings incremental;
-    bool incrementalFlow{};
-    beyond_the_stars::NavigationTrafficSettings traffic;
-    /// Requested locomotion for this program; profile.domains independently grants permission.
-    beyond_the_stars::NavDomain navigationDomain{beyond_the_stars::navigation_domains::ground};
-    AgentCapabilities capabilities;
-    ActorDynamics dynamics;
-    BodyKind body{BodyKind::capsule};
-    Behavior behavior;
-    std::string name{"Acteur"};
-    Vec3 start{-12, -12, 1};
-    Vec3 goal{12, 12, 1};
-    beyond_the_stars::NavigationAgentProfile profile;
-    beyond_the_stars::MovementControllerSettings controller;
-    beyond_the_stars::QueryOptions query;
-    ActorDefinition() {
-        query.postProcessing.corridor(4096);
-        profile.radius = .4F;
-        profile.maximumSpeed = 3;
-    }
-    bool enabled{true};
-};
 enum class InitialScene {
     example,
     empty

@@ -19,6 +19,11 @@ dupliquer leurs définitions ni changer leurs types C++. Les identifiants typés
 et la file prioritaire appartiennent au kernel ; le scheduler de requêtes
 conserve ses politiques, ses annulations et ses transitions dans Engine.
 
+Studio : la scène agrège une configuration d’acteurs et des options de vue ;
+elle ne définit plus ces contrats. Les captures temporelles consomment l’état
+des acteurs sans importer le Runner. Collisions et géométrie des actions ne
+dépendent plus du document ; les gardes suivent aussi leurs includes indirects.
+
 Projection physique, 30 septembre : une marge de recherche n'est pas une
 contrainte corporelle. Si son intérieur disparaît, réessayer les contraintes
 originales avec le budget restant et le même certificat strict. Une passe

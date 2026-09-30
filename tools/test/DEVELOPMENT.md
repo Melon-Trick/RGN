@@ -9,6 +9,8 @@ python tools/test/development.py --scope framework
 python tools/test/development.py --scope formations
 python tools/test/development.py --scope coordination
 python tools/test/development.py --scope editor-intents
+python tools/test/development.py --scope editor-architecture
+python tools/test/development.py --scope editor-actors
 python tools/test/development.py --scope full
 ```
 
@@ -48,6 +50,16 @@ péremption et destruction pendant un calcul sont vérifiés. Les polls ne compt
 pas comme des pas simulés. Cette portée ne recompile pas Java et ne lance pas
 de fenêtre graphique ; compiler la cible `beyond-the-stars.editor` en complément
 après une modification des contrôles GUI.
+`editor-architecture` compile aussi le GUI et les bibliothèques de vue/timeline
+isolées ; huit contrôles couvrent leurs contrats, les interactions, les replays
+synchrones/différés et les frontières d’includes transitives. Aucun GUI n’est
+ouvert. `editor-boundaries` rejoue seulement les deux gardes et leurs fixtures
+négatives après une modification de ces règles.
+
+`editor-actors` rejoue six consommateurs historiques des propriétés/états des
+acteurs : rapports corporels, modèles dynamiques composés et formations sur le
+corpus Recast (déformations, groupes et tiers mobiles).
+
 Les comparaisons temporelles référence/candidat restent dans
 [NATIVE_REGRESSION.md](NATIVE_REGRESSION.md), pour les changements de navigation
 ou de performance qui les nécessitent. Elles ne sont pas rejouées à chaque

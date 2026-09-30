@@ -30,7 +30,7 @@ using namespace bts_editor::moving_formation_test;
 
 #include <vector>
 
-#include <bts_editor/actor_body.h>
+#include <bts_editor/actors/body.h>
 #include <bts_editor/body_audit.h>
 namespace {
 NavigationMovingFormationAgent capture(const ActorState& actor,

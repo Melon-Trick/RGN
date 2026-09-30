@@ -1,8 +1,8 @@
 # Travail restant — BeyondTheStars
 
-Studio : contrats de vue et légende séparés du document ; cible sans Engine ni
-backend graphique, cinq contrôles GUI/headless passent.
-[Preuves](test/benchmarks/reports/studio-view-20260930/README.md).
+Studio : vues et contrats d’acteurs séparés des orchestrateurs ; timeline liée
+sans Runner/Jolt, gardes transitifs et 14 contrôles passent.
+[Preuves](test/benchmarks/reports/studio-actors-20260930/README.md).
 
 Priorité du **30 septembre** : terminer la [refonte transversale ARCH-001](docs/architecture_refactor.md)
 seul et par tranches validées, avant de reprendre les quatre lots PLAN-001 un par
@@ -141,7 +141,7 @@ verts (`build/ground-obstacle-padding-{native,java-abi,valgrind,tidy}.log`).
 ## 5. Architecture, configuration et suppression de dette
 
 - [ ] Appliquer le [mandat permanent de revue](CODE_REVIEW.md) (ARCH-001) : corriger l'architecture des lots actifs, cartographier les contrats/dépendances du projet entier, migrer par tranches validées et automatiser les gardes. Document rédigé le 29 septembre ; conformité globale non démontrée.
-- [ ] Poursuivre l'organisation des fondations : découper Java `internal` et les responsabilités Studio encore à plat, puis extraire les primitives techniques génériques de `navigation/foundation` sans casser les contrats publics. [Carte des frameworks et helpers](docs/frameworks.md). Le header FFI central est retiré ; cette tranche ne clôt pas l'audit architectural global.
+- [ ] Terminer les frontières Studio (persistance, rapports, scène, physique, runner et présentation), séparer le contrôle d’exécution générique de l’observation métier puis vérifier chaque famille de fonctionnalités. Java `internal`, mémoire/identités/ordonnancement natifs, vues et contrats d’acteurs/timeline sont séparés et validés ; cette tranche ne clôt pas la revue globale. [Carte des frameworks et helpers](docs/frameworks.md).
 - [ ] Poursuivre les extractions de stratégies identifiées par l'[audit transversal](docs/algorithm_strategies.md) : partitions Ground, orchestration des frames Studio et unités des modèles physiques. Conserver contrats partagés, IDs C/Java, budgets, persistance et validations comportementales ; steering, courbes, optimiseurs, dispositions de formation et dispatch de recherche sont désormais séparés.
 - [ ] Confirmer la validation Linux globale après les anomalies WSL, y compris le correctif du saut de l'éditeur : dernier lot ciblé 5/5 et Java réussi ; le refus antérieur 137/140 reste sous REG-002. Ubuntu a depuis redémarré pour ces tests ciblés ; ils ne remplacent pas la campagne complète. [Preuves](test/benchmarks/reports/postprocess-api-20260921/README.md).
 - [ ] Auditer les chemins de production qui reconstruiraient encore tout le monde ou un Engine par requête ; garder le monolithique comme oracle de test.

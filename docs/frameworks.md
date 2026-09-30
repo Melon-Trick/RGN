@@ -39,6 +39,8 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Java : appels FFM | [Carte des 46 familles](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/calls/README.md) ; bootstrap/statuts/handles partagés dans `calls/runtime/NativeCallContext`, composition typée dans `NativeFunctions` |
 | Java : mécanisme d'invocation FFM | [framework/invocation](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal/framework/invocation) : `NativeDowncalls`, signatures et invocation sans dépendance SDK ; erreurs hôtes conservées |
 | Java : adaptateurs par fonctionnalité | [internal](../bindings/java/src/main/java/fr/vriege/beyondthestar/internal) : `query`, `planning`, `coordination`, `motion`, `world`, `ground`, `surface`, `engine`, `inspection`, `archive` ; [dépendances autorisées](../bindings/java/internal-packages.json) |
+| Studio : propriétés et états des agents | [actors](../tools/editor/include/bts_editor/actors) : configuration indépendante de Document ; état sous `runtime` indépendant du Runner |
+| Studio : capture de l’historique | [timeline](../tools/editor/include/bts_editor/timeline) ; `bts_editor_timeline` lié sans runner, Jolt ni GUI, ownership des snapshots testé |
 | Studio : options de vue et catalogue visuel | [view](../tools/editor/include/bts_editor/view) ; cible `bts_editor_view` sans Engine/physique/backend graphique |
 | Studio : jobs de scène et runner GUI/headless | [scene_job.cpp](../tools/editor/src/scene_job.cpp), [sources Studio](../tools/editor/src) |
 | Studio : stratégies de comportement et géométrie | [behavior](../tools/editor/src/behavior), [scene_geometry](../tools/editor/src/scene_geometry) |
@@ -76,6 +78,10 @@ d'une implémentation de vue de volume.
 Les appels Java sont répartis dans 46 familles sans dépendances mutuelles. La
 composition ne possède plus de downcalls ; les signatures et handles appartiennent
 à leur fonctionnalité. Les gardes de parité parcourent toutes ces unités.
+
+Les frontières extraites de Studio sont contrôlées par `check_studio_boundaries.py`,
+y compris les includes locaux indirects. Ces gardes ciblés ne constituent pas
+encore une politique de dépendances de tous les packages Studio.
 
 ARCH-001 reste ouvert pour les fichiers Studio encore
 à plat, l'extraction du kernel technique

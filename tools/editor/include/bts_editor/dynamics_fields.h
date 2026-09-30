@@ -1,5 +1,5 @@
 #pragma once
-#include <bts_editor/actor_dynamics.h>
+#include <bts_editor/actors/dynamics.h>
 namespace bts_editor {
 template <class T, class Visit>
 void visitVehicle(T& value, Visit visit) {
