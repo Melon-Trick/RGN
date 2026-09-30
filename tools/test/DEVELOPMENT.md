@@ -48,6 +48,11 @@ les routes, continuations/réservations Studio et le corpus Recast de déformati
 avec le garde de packages. Sept tests sans recompilation Java ; compléter avec
 `coordination` pour les contrats Engine et C/Java.
 
+`editor-motion` compile la publication d'acteur sans Runner/scène/Jolt, puis le
+consommateur graphique. Ses cinq contrats couvrent publication, continuations,
+parité des frames différées et frontières de dépendances. `editor-actors`
+complète avec les replays physiques et corpus Recast historiques.
+
 `full` construit toutes les cibles, lance tout le catalogue CTest du build, les
 tests Python des outils et Java. CTest conserve les timeouts, fixtures et
 `RUN_SERIAL` des benchmarks. Ne pas lancer plusieurs campagnes sur le même build.

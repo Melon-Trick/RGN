@@ -1,5 +1,10 @@
 # État des tickets
 
+Studio : certification/publication du mouvement d’acteur isolées du Runner,
+avec contrats natifs et module sans scène/Jolt. Cinq contrôles ciblés, six replays
+et 144 rapports équivalents hors temps passent ; autres responsabilités ouvertes.
+[Preuves](test/benchmarks/reports/studio-motion-publication-20260930/README.md).
+
 Priorité du **30 septembre : ARCH-001 d'abord**, seul, avec le
 [plan de refonte transversale](docs/architecture_refactor.md), puis les quatre
 lots PLAN-001 successivement. Tranches validées et intégrées sur `main` :

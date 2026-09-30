@@ -67,6 +67,14 @@ class StudioBoundaryTests(unittest.TestCase):
         })
         self.assertTrue(any(e.startswith("report-values:") for e in errors), errors)
 
+    def test_actor_runtime_consumes_contracts_without_a_concrete_backend(self):
+        for include in ("Jolt/Jolt.h", "imgui.h", "sokol_gfx.h"):
+            with self.subTest(include=include):
+                errors = self.check({
+                    "src/actors/runtime/publication.cpp": f'#include <{include}>\n',
+                })
+                self.assertTrue(any(e.startswith("actors:") for e in errors), errors)
+
     def test_file_transport_cannot_import_scene_contracts(self):
         errors = self.check({
             "include/bts_editor/framework/io/json_file.h": '#include <bts_editor/scene/scene_json.h>\n',

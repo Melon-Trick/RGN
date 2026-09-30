@@ -10,6 +10,13 @@ Le Runner orchestre ses transitions ; la timeline et la publication de frame
 consomment cet état sans inclure l'orchestrateur. La capture conserve des copies
 de poses et des routes partagées immuables, pas une copie de l'exécuteur.
 
+`runtime/motion_publication.h` certifie le support puis publie un mouvement déjà
+admis à travers `ILocalAvoidance` et `IPhysicalAvoidance`. Le module autonome
+`bts_editor_actor_motion` ne lie ni Runner, ni scène, ni Jolt. La politique de
+réception reste celle de l'hôte Studio ; les algorithmes natifs restent derrière
+leurs interfaces. Un refus de synchronisation est terminal, sans rollback promis.
+Le profil `editor-motion` couvre ce contrat et ses consommateurs GUI/headless.
+
 Ce sont des contrats de données et d'ownership. Les stratégies natives gardent
 leurs interfaces et leur composition ; aucune hiérarchie virtuelle parallèle
 n'est ajoutée pour ces valeurs.

@@ -58,6 +58,10 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 Le contexte de frame partagé exprime admission/réception/suivi/départ ; actions, modèles,
 contrôleurs et réservations restent les contrats de fonctionnalités existants.
 
+Publication corporelle Studio : [contrat acteur](../tools/editor/include/bts_editor/actors/runtime/motion_publication.h),
+cible `bts_editor_actor_motion` sans Runner/scène/Jolt. Les interfaces natives
+portent observation et synchronisation ; la politique de réception reste au Studio.
+
 ## Rangement et travail restant
 
 Le framework FFI de transport expose `error_boundary.h` et `structure_access.h`.

@@ -39,6 +39,12 @@ finale 13, étapes mouvement ≤ 14, neuf comparaisons de corps, mêmes contrats
 rejoués. [Preuves du suivi](../test/benchmarks/reports/session-movement-phases-20260930/README.md).
 [Preuves](../test/benchmarks/reports/session-action-phases-20260930/README.md).
 
+Publication corporelle Studio isolée : certification Runner 30 → 14, publication
+41 → 5 ; helpers ≤ 16. Contrat autonome, cinq contrôles ciblés, six replays et
+144 rapports équivalents hors chronométrages. [Preuves](../test/benchmarks/reports/studio-motion-publication-20260930/README.md).
+Le Runner possède encore un solveur ORCA concret pour son overload `step(Volume)` ;
+ce couplage et les responsabilités de rendu restent des points à traiter.
+
 ## Contrat d'une fonctionnalité
 
 Chaque comportement possède un propriétaire identifiable : contrat, configuration,

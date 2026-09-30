@@ -4,13 +4,12 @@
 #include <chrono>
 #include <cstddef>
 #include <memory>
-#include <optional>
 
 #include <bts_editor/actors/body.h>
-#include <bts_editor/actors/dynamics.h>
-#include <bts_editor/scene/document.h>
+#include <bts_editor/actors/runtime/motion_publication.h>
 #include <bts_editor/reporting/run_report.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/timing.h>
 
 namespace bts_editor {
@@ -26,24 +25,10 @@ bool Runner::certifyActorFrame(const Document& document,
     for (auto& actor : actors_) {
         if (!actor.runnable)
             continue;
-        const auto velocity = actor.reservation ? std::optional<Vec3>{actor.preferred}
-                                                : avoidance_->velocity(actor.avoidanceId);
-        if (!velocity)
+        const auto support = certifyActorSupport(actor, *avoidance_, physicalAvoidance, timeStep);
+        if (support.status == ActorSupportStatus::missingVelocity)
             return false;
-        // Motion certifies feet + velocity * dt. Integrating at the body's centre
-        // and subtracting its offset can round to a different unsupported point.
-        const auto physical = physicalAvoidance.motionState(actor.avoidanceId);
-        const auto next =
-            actor.proposedDynamics
-                ? actor.proposedDynamics->motion.state.transform.translation
-                : actor.actionPosition.value_or(physical ? physical->position
-                                                         : actor.position + *velocity * timeStep);
-        const auto* plan = actor.actions ? (actor.actionSupport ? &*actor.actionSupport : nullptr)
-                                         : actor.controller.motionPlan();
-        const auto* constraint = plan ? plan->constraint() : nullptr;
-        if (!actor.actionPosition
-            && (!constraint
-                || !constraint->permitsSegment(actor.position, next, plan->clearanceRadius()))) {
+        if (support.status == ActorSupportStatus::outsideSupport) {
             for (auto& stopped : actors_)
                 if (!stopped.model)
                     stopped.velocity = {};
@@ -53,7 +38,7 @@ bool Runner::certifyActorFrame(const Document& document,
             message = "Pas refuse hors support : reset necessaire";
             const auto index = static_cast<std::size_t>(&actor - actors_.data());
             report_.agents[index].navigation = RunVerdict::failed;
-            fail(index, "support_exit", actor.status, next);
+            fail(index, "support_exit", actor.status, support.next);
             report_.stopped = true;
             stepMs = elapsedMilliseconds(started);
             return false;
@@ -66,50 +51,8 @@ bool Runner::commitActorFrame(const IPhysicalAvoidance& physicalAvoidance) {
     for (auto& actor : actors_) {
         if (!actor.runnable)
             continue;
-        const auto previousVelocity = actor.velocity;
-        if (actor.actionState)
-            actor.physicalSupport = actor.actionState->support;
-        if (actor.proposedDynamics) {
-            actor.dynamics = *actor.proposedDynamics;
-            actor.position = actor.dynamics.motion.state.transform.translation;
-            actor.velocity = actor.dynamics.motion.state.linearVelocity;
-        } else if (actor.actionState) {
-            actor.position = actor.actionState->position;
-            actor.velocity = actor.actionState->velocity;
-        } else if (actor.actionPosition) {
-            actor.velocity = (*actor.actionPosition - actor.position) / timeStep;
-            actor.position = *actor.actionPosition;
-        } else if (const auto physical = physicalAvoidance.motionState(actor.avoidanceId);
-                   physical && !actor.reservation) {
-            actor.position = physical->position;
-            actor.velocity = physical->velocity;
-        } else {
-            actor.velocity =
-                actor.reservation ? actor.preferred : *avoidance_->velocity(actor.avoidanceId);
-            actor.position += actor.velocity * timeStep;
-        }
-        if (!avoidance_->setPosition(actor.avoidanceId, actor.position + actor.avoidanceOffset))
+        if (!publishActorMotion(actor, *avoidance_, physicalAvoidance, timeStep))
             return false;
-        actor.proposedDynamics.reset();
-        actor.acceleration = actor.actionState ? actor.actionState->acceleration
-                             : actor.reservation && !actor.model
-                                 ? actor.movement.desiredAcceleration
-                                 : (actor.velocity - previousVelocity) / timeStep;
-        if (actor.reservation && !actor.model) {
-            actor.dynamics.motion.state.transform.forward =
-                actor.actionState ? actor.actionState->forward : actor.movement.desiredForward;
-            actor.dynamics.motion.state.transform.up =
-                actor.actionState ? actor.actionState->up : actor.movement.desiredUp;
-        }
-        if (actor.arrived && (actor.parked || actor.waitRemaining > 0))
-            actor.acceleration = {};
-        // The kinematic action ends at a held landing, with no retained airborne
-        // velocity/acceleration for the following ground segment. This is a host
-        // landing policy, not a simulated contact impulse.
-        if (actor.landed && !actor.model)
-            actor.velocity = actor.acceleration = {};
-        if (actor.trail.size() < 10'000)
-            actor.trail.push_back(actor.position);
     }
     return true;
 }

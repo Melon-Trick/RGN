@@ -1,5 +1,10 @@
 # Dette technique suivie
 
+Studio : certification/publication du mouvement d’acteur isolées du Runner,
+avec contrats natifs et module sans scène/Jolt. Cinq contrôles ciblés, six replays
+et 144 rapports équivalents hors temps passent ; autres responsabilités ouvertes.
+[Preuves](test/benchmarks/reports/studio-motion-publication-20260930/README.md).
+
 Exécution Engine : étapes d’action, suivi et départs séparés autour d’un contexte
 emprunté commun ; complexité de `updateImpl` 113 → 13. Les autres responsabilités
 de session et de Studio restent en revue. [Preuves](test/benchmarks/reports/session-movement-phases-20260930/README.md).

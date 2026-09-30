@@ -24,6 +24,18 @@ bts_enable_clang_tidy(beyond-the-stars.editor-timeline-tests)
 add_test(NAME beyond-the-stars.editor-timeline COMMAND beyond-the-stars.editor-timeline-tests)
 set_tests_properties(beyond-the-stars.editor-timeline PROPERTIES LABELS "editor;architecture" TIMEOUT 30)
 
+# Actor motion publication consumes solver interfaces without Runner, scene or Jolt.
+add_library(bts_editor_actor_motion STATIC src/actors/runtime/motion_support.cpp
+    src/actors/runtime/motion_publication.cpp)
+target_include_directories(bts_editor_actor_motion PUBLIC include)
+target_link_libraries(bts_editor_actor_motion PUBLIC BeyondTheStars::Native)
+bts_enable_clang_tidy(bts_editor_actor_motion)
+add_executable(beyond-the-stars.editor-actor-motion-tests tests/actor_motion_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-actor-motion-tests PRIVATE bts_editor_actor_motion)
+bts_enable_clang_tidy(beyond-the-stars.editor-actor-motion-tests)
+add_test(NAME beyond-the-stars.editor-actor-motion COMMAND beyond-the-stars.editor-actor-motion-tests)
+set_tests_properties(beyond-the-stars.editor-actor-motion PROPERTIES LABELS "editor;architecture;motion" TIMEOUT 30)
+
 # File transport has no model dependency; report values have no scene/runner dependency.
 add_library(bts_editor_io STATIC src/framework/io/json_file.cpp)
 target_include_directories(bts_editor_io PUBLIC include)
@@ -109,7 +121,7 @@ target_include_directories(bts_editor_model PUBLIC include
     "${PROJECT_SOURCE_DIR}/test/lab/include")
 target_include_directories(bts_editor_model SYSTEM PUBLIC
     "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
-target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native bts_editor_view bts_editor_timeline bts_editor_reporting bts_editor_io bts_editor_actor_codec bts_editor_scene PRIVATE Jolt)
+target_link_libraries(bts_editor_model PUBLIC BeyondTheStars::Native bts_editor_view bts_editor_timeline bts_editor_reporting bts_editor_io bts_editor_actor_codec bts_editor_scene bts_editor_actor_motion PRIVATE Jolt)
 target_sources(bts_editor_actors PRIVATE
     src/actors/behavior/registry.cpp src/actors/behavior/once.cpp src/actors/behavior/ping_pong.cpp
     src/actors/behavior/patrol.cpp src/actors/behavior/loop.cpp src/actors/behavior/circle.cpp src/actors/behavior/idle.cpp)
