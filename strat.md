@@ -1,5 +1,15 @@
 # Stratégie de navigation
 
+**Priorité utilisateur actualisée : PLAN-001, un lot à la fois.**
+1. Congestion/réservations : traiter le refus reproduit des 128 agents à 2,5167 s,
+   puis vérifier les critères de clôture du lot.
+2. LPA*/D* Lite/flow fields.
+3. Formations/CBS.
+4. GPU.
+Le mandat d’architecture continue de s’appliquer à chaque changement ; ARCH-001
+reste ouvert. Cet ordre remplace les anciennes priorités de refonte préalable.
+
+
 **ARCH-001 reste ouvert.** Jobs, construction, rendu et admission Studio ont des
 frontières séparées et testées. Dernier contrôle : **21/21**, 144 rapports natifs
 équivalents hors durées ; [preuves](test/benchmarks/reports/studio-reconstruction-20260930/README.md).

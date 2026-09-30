@@ -1,5 +1,15 @@
 # Travail restant — BeyondTheStars
 
+**Priorité utilisateur actualisée : PLAN-001, un lot à la fois.**
+1. Congestion/réservations : traiter le refus reproduit des 128 agents à 2,5167 s,
+   puis vérifier les critères de clôture du lot.
+2. LPA*/D* Lite/flow fields.
+3. Formations/CBS.
+4. GPU.
+Le mandat d’architecture continue de s’appliquer à chaque changement ; ARCH-001
+reste ouvert. Cet ordre remplace les anciennes priorités de refonte préalable.
+
+
 Studio : certification/publication du mouvement d’acteur isolées du Runner,
 avec contrats natifs et module sans scène/Jolt. Cinq contrôles ciblés, six replays
 et 144 rapports équivalents hors temps passent ; autres responsabilités ouvertes.
