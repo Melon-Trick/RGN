@@ -12,6 +12,10 @@ namespace beyond_the_stars::avoidance_detail {
 /// One retained forecast. Metadata and both sinks use the cache resource. The two
 /// explicit leases cover the controller's identifier arrays, whose public containers
 /// use their own allocator. The immutable source plan/support are shared inputs.
+struct IntentForecastBounds {
+    Vec3 minimum{}, maximum{};
+    float magnitude{};
+};
 struct IntentForecast {
     explicit IntentForecast(std::pmr::memory_resource* resource)
         : points(resource), states(resource) {}
@@ -21,6 +25,7 @@ struct IntentForecast {
     std::shared_ptr<const Path> plan;
     RetainedMemoryBudget::Reservation localCapture, sharedCapture;
     std::optional<MovementController> snapshot;
+    std::optional<IntentForecastBounds> bounds;
     std::pmr::vector<NavigationTimedPoint> points;
     std::pmr::vector<MovementState> states;
 };
@@ -41,6 +46,7 @@ struct MotionIntentCache {
     std::size_t retrySteps{}, retryRemaining{};
     std::optional<AvoidanceIntentResult> refusal;
     float timeStep{};
+    AvoidanceForecastAlgorithm forecastAlgorithm{};
 };
 
 [[nodiscard]] std::array<float, 7> intentKinematicProfile(const NavigationAgentProfile& profile);

@@ -55,14 +55,21 @@ avoidanceIntentSettings(const BtsAvoidanceIntentSettings* source) {
     AvoidanceIntentSettings result;
     if (!source)
         return result;
-    if (!validStructure(source, sizeof(*source)) || !source->maximum_agents
-        || !source->maximum_forecast_steps || !source->maximum_pair_checks || !source->maximum_bytes
+    if (!validStructure(source, offsetof(BtsAvoidanceIntentSettings, forecast_algorithm))
+        || !source->maximum_agents || !source->maximum_forecast_steps
+        || !source->maximum_pair_checks || !source->maximum_bytes
         || source->maximum_agents > std::numeric_limits<std::size_t>::max()
         || source->maximum_forecast_steps > std::numeric_limits<std::size_t>::max()
         || source->maximum_pair_checks > std::numeric_limits<std::size_t>::max()
         || source->maximum_bytes > std::numeric_limits<std::size_t>::max()
         || source->retry_steps > std::numeric_limits<std::size_t>::max())
         return std::nullopt;
+    if (source->struct_size > offsetof(BtsAvoidanceIntentSettings, forecast_algorithm)) {
+        if (source->struct_size < sizeof(*source)
+            || source->forecast_algorithm > BTS_AVOIDANCE_FORECAST_STOPPING)
+            return std::nullopt;
+        result.forecast(static_cast<AvoidanceForecastAlgorithm>(source->forecast_algorithm));
+    }
     const auto execution = executionControl(source->execution);
     if (!execution)
         return std::nullopt;

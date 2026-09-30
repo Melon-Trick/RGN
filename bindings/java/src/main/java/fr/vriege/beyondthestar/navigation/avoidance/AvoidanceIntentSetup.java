@@ -6,6 +6,7 @@ import fr.vriege.beyondthestar.runtime.ExecutionControl;
 public final class AvoidanceIntentSetup {
     private long maximumAgents, maximumForecastSteps, maximumPairChecks, maximumBytes, retrySteps;
     private ExecutionControl execution;
+    private AvoidanceForecastAlgorithm forecastAlgorithm;
 
     AvoidanceIntentSetup(AvoidanceIntentConfig value) {
         maximumAgents = value.maximumAgents();
@@ -14,6 +15,7 @@ public final class AvoidanceIntentSetup {
         maximumBytes = value.maximumBytes();
         retrySteps = value.retrySteps();
         execution = value.execution();
+        forecastAlgorithm = value.forecastAlgorithm();
     }
     /** Bounds participant count.
      * @param value positive maximum
@@ -58,8 +60,22 @@ public final class AvoidanceIntentSetup {
         return this;
     }
 
+    /** Selects the native terminal forecast strategy.
+     * @param value destination rollout or collective stopping
+     * @return this setup */
+    public AvoidanceIntentSetup forecast(AvoidanceForecastAlgorithm value) {
+        forecastAlgorithm = value;
+        return this;
+    }
+
     AvoidanceIntentConfig snapshot() {
         return new AvoidanceIntentConfig(
-                maximumAgents, maximumForecastSteps, maximumPairChecks, maximumBytes, retrySteps, execution);
+                maximumAgents,
+                maximumForecastSteps,
+                maximumPairChecks,
+                maximumBytes,
+                retrySteps,
+                execution,
+                forecastAlgorithm);
     }
 }

@@ -265,3 +265,10 @@ C++/C/Java exposent les cinq champs, les modèles personnalisés et le nombre r�
 d’évaluations. Les réglages et erreurs restent observables en UI, JSON et rapports.
 Le garde couvre désormais 466 entrées et 45 configurations. Les prévisions
 réservées des modèles et des actions restent ouvertes ; [contrat](motion_driver.md).
+
+30 septembre, ABI 1.121 : la prévision d’intentions possède deux stratégies séparées
+(destination/arrêt collectif), une table immutable et les mêmes capture, rollout,
+budgets, géométrie et publication. Sélection C++/C/Java, invalidation de cache,
+codec/rapport/contrôle Studio, compatibilité de l’ancienne structure C et replays
+synchrones/différés contrôlés. La progression universelle des foules et les
+combinaisons d’actions/modèles restent ouvertes sous PLAN-001.

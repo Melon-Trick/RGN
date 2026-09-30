@@ -1,4 +1,5 @@
 #include <beyond_the_stars/motion/avoidance/avoidance_motion_algorithm.h>
+#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -38,6 +39,12 @@ void drawAvoidanceMotionControls(Application& app) {
         }
     };
     if (intent.mode == AvoidanceIntentMode::certifiedRecovery) {
+        int forecast = static_cast<int>(intent.settings.forecastAlgorithm);
+        if (ImGui::Combo("Prevision", &forecast, "Jusqu a destination\0Arret collectif\0")) {
+            intent.settings.forecast(static_cast<beyond_the_stars::AvoidanceForecastAlgorithm>(
+                std::clamp(forecast, 0, 1)));
+            changed = true;
+        }
         budget("Participants max", intent.settings.maximumAgents);
         budget("Pas prevus max", intent.settings.maximumForecastSteps);
         budget("Comparaisons max", intent.settings.maximumPairChecks);

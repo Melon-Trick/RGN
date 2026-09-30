@@ -107,3 +107,9 @@ Elles ne sont pas déclarées terminées par le découpage steering/lissage/rech
 176 contrats natifs, Java, équivalence numérique exacte sur 6 144 cas et garde
 des identités. La campagne temporelle globale reste inconclusive sur le contrôle
 référence de `snapshot-cow` ; aucune garantie générale de performance n’en est déduite.
+
+Prévisions physiques : `intent_forecast_strategy.h` définit le contrat de stratégie,
+`intent_forecast_strategies.cpp` associe les IDs publics à leurs implémentations
+`strategies/destination_forecast.cpp` et `strategies/stopping_forecast.cpp`.
+Le rollout et le certificat de collision restent partagés. Ajouter un mode exige
+également le registre, les identités C/Java, le cache, le codec Studio et leurs tests.

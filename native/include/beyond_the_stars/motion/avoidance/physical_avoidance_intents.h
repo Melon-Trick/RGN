@@ -18,6 +18,11 @@ struct AvoidanceMotionIntent {
     const MovementController* controller{};
     std::uint64_t revision{};
 };
+/// Terminal forecast strategy; both certify exact rest and collective occupancy.
+enum class AvoidanceForecastAlgorithm : std::uint32_t {
+    destination,
+    stopping
+};
 /// Bounds forecast capture, all rollout steps, pair checks and retained cache payload.
 /// Reactive preparation has the solver's own neighbour/projection budgets; these limits
 /// do not replace them. Shared immutable input plans/support and allocator bookkeeping
@@ -31,6 +36,11 @@ struct AvoidanceIntentSettings {
     /// Certified reactive ticks between optional failed forecasts; zero disables pacing.
     std::size_t retrySteps{configuration::defaults::avoidance::intent::retrySteps};
     QueryControl execution;
+    AvoidanceForecastAlgorithm forecastAlgorithm{AvoidanceForecastAlgorithm::destination};
+    AvoidanceIntentSettings& forecast(AvoidanceForecastAlgorithm value) noexcept {
+        forecastAlgorithm = value;
+        return *this;
+    }
     AvoidanceIntentSettings& agents(std::size_t value) noexcept {
         maximumAgents = value;
         return *this;
@@ -94,7 +104,11 @@ struct AvoidanceIntentResult {
 /// forecasts own their snapshots and states. A valid cache precedes reactive selection; otherwise
 /// reactive selection is attempted first. Refused motion, or a reactive acceleration opposing
 /// the controller's requested change, may be recovered by full physical forecasts.
-/// Forecasts include exact terminal rest and common-horizon occupancy. The same individual and
+/// Destination forecasts follow the requested route to rest. Stopping forecasts first
+/// certify collective braking, then admit requested first steps whose braking tails
+/// remain mutually safe. Exhausting optional improvement work retains the certified stop;
+/// success certifies safety, not eventual arrival. Forecasts include exact terminal rest
+/// and common-horizon occupancy. The same individual and
 /// collective actual-step certificates precede atomic publication. A forecast refusal remains
 /// visible in the result; it is never reported as a successful forecast.
 class IPhysicalAvoidanceIntents {

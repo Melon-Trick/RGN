@@ -85,6 +85,10 @@ public final class NativeAvoidanceIntents {
                             target.set(JAVA_LONG, NativeAbi.AvoidanceMotionIntent.REVISION, source.revision());
                         }
                         var policy = NativeStructures.structure(arena, NativeAbi.AvoidanceIntentSettings.SIZE);
+                        policy.set(
+                                JAVA_INT,
+                                NativeAbi.AvoidanceIntentSettings.FORECAST_ALGORITHM,
+                                config.forecastAlgorithm().nativeValue());
                         policy.set(JAVA_LONG, NativeAbi.AvoidanceIntentSettings.MAXIMUM_AGENTS, config.maximumAgents());
                         policy.set(
                                 JAVA_LONG,

@@ -300,3 +300,41 @@ oracles de foule gardent les balayages des vraies positions et les limites stric
 de vitesse/acceleration/jerk ; la quantification n'est ni un relachement physique
 ni une permission de penetrer un obstacle. La borne est locale a chaque pas,
 pas une promesse de precision globale independante du nombre de pas.
+
+## Prévisions terminales — ABI 1.121
+
+Le réglage chaîné `.forecast(AvoidanceForecastAlgorithm::stopping)` choisit un
+arrêt collectif certifié ; `destination` conserve la prévision historique jusqu’à
+la destination. Chaque stratégie vit dans son fichier, derrière le même contrat
+et une table immutable ; capture, rollout, mémoire, annulation, audit continu et
+publication restent communs.
+
+Le mode `stopping` certifie d’abord le freinage de tous les participants jusqu’au
+repos exact. Il remplace ensuite certains départs par leur commande demandée,
+avec une continuation de freinage, seulement si elle reste compatible avec
+l’ensemble. Les agents les plus lents sont examinés d’abord pour éviter que les
+indices de fin épuisent systématiquement le budget. Le travail d’amélioration
+consomme le quota restant : s’il est épuisé, le groupe déjà certifié reste valide.
+Une prévision initiale incomplète, périmée ou annulée n’est jamais publiée.
+
+```cpp
+AvoidanceIntentSettings policy;
+policy.forecast(AvoidanceForecastAlgorithm::stopping).agents(128).steps(8192);
+auto result = solver.stepWithIntents(intents, policy);
+```
+
+```java
+var result = system.stepWithIntents(intents,
+        c -> c.forecast(AvoidanceForecastAlgorithm.STOPPING).agents(128).steps(8192));
+```
+
+C : `BtsAvoidanceIntentSettings.forecast_algorithm`, valeur
+`BTS_AVOIDANCE_FORECAST_STOPPING`. Un ancien appel avec la structure de 56 octets
+conserve `destination`. Les identités, paramètres et invalidations de cache sont
+contrôlés en C++, C et Java. Studio propose **Prévision → Arrêt collectif** dans
+**Évitement physique** ; le JSON et les rapports conservent `forecastAlgorithm`.
+
+Le succès certifie les commandes et leurs occupations, pas la résolution de tout
+embouteillage. La disposition des destinations occupées et les changements
+importants d’ordre/priorité restent des limites de progression distinctes. Les
+courbes d’actions et modèles non pris en charge restent explicitement refusés.

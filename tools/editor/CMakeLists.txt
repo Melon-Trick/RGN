@@ -340,6 +340,10 @@ add_executable(beyond-the-stars.editor-report src/report_main.cpp)
 target_link_libraries(beyond-the-stars.editor-report PRIVATE bts_editor_model)
 bts_enable_clang_tidy(beyond-the-stars.editor-report)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME beyond-the-stars.editor-crowd-stopping COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/crowd_stopping_contracts.py"
+        "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/crowd-stopping-contracts")
+    set_tests_properties(beyond-the-stars.editor-crowd-stopping PROPERTIES LABELS "editor;headless;avoidance;regression" TIMEOUT 180)
     add_test(NAME beyond-the-stars.editor-headless-launcher COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/headless_contracts.py"
         "$<TARGET_FILE:beyond-the-stars.editor-report>" "${CMAKE_CURRENT_BINARY_DIR}/headless-contracts")
@@ -417,6 +421,10 @@ add_test(NAME beyond-the-stars.editor-intent-step COMMAND beyond-the-stars.edito
     "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
     "${CMAKE_CURRENT_BINARY_DIR}/intent-step-contracts")
 set_tests_properties(beyond-the-stars.editor-intent-step PROPERTIES LABELS "editor;avoidance;async;regression" TIMEOUT 180)
+add_test(NAME beyond-the-stars.editor-intent-step-stopping COMMAND beyond-the-stars.editor-intent-step-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
+    "${CMAKE_CURRENT_BINARY_DIR}/intent-step-stopping-contracts" stopping)
+set_tests_properties(beyond-the-stars.editor-intent-step-stopping PROPERTIES LABELS "editor;avoidance;async;regression" TIMEOUT 180 RUN_SERIAL TRUE)
 add_executable(beyond-the-stars.editor-intent-job-tests tests/scene_job_intents_tests.cpp
     "${PROJECT_SOURCE_DIR}/native/tests/src/allocation_failure.cpp")
 target_link_libraries(beyond-the-stars.editor-intent-job-tests PRIVATE bts_editor_model)

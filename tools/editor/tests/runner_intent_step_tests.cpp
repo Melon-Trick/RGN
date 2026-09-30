@@ -1,3 +1,5 @@
+#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
+
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
@@ -10,10 +12,10 @@
 #include <utility>
 #include <vector>
 
-#include <bts_editor/scene/document.h>
 #include <bts_editor/reporting/report_io.h>
 #include <bts_editor/reporting/run_report.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/scene/scene_io.h>
 
 #include "assertions.h"
@@ -141,12 +143,16 @@ void interruptions(const Document& original) {
 }
 } // namespace
 int main(int argc, char** argv) {
-    if (argc != 3)
+    if (argc != 3 && (argc != 4 || std::string(argv[3]) != "stopping"))
         return 2;
+    const auto algorithm = argc == 4 ? beyond_the_stars::AvoidanceForecastAlgorithm::stopping
+                                     : beyond_the_stars::AvoidanceForecastAlgorithm::destination;
     try {
         const std::filesystem::path scenes(argv[1]), output(argv[2]);
         std::filesystem::create_directories(output);
-        interruptions(loadDocument(scenes / "avoidance-patrols.json"));
+        auto interruptionScene = loadDocument(scenes / "avoidance-patrols.json");
+        interruptionScene.avoidanceIntents.settings.forecast(algorithm);
+        interruptions(interruptionScene);
         for (const auto* name : {"avoidance-patrols", "flight-swarm"})
             for (int edited = 0; edited < 2; ++edited)
                 for (int reverse = 0; reverse < 2; ++reverse) {
@@ -161,10 +167,12 @@ int main(int argc, char** argv) {
                         }
                         ++document.revision;
                     }
+                    document.avoidanceIntents.settings.forecast(algorithm);
                     replay(document,
                            output
                                / (std::string(name) + "-" + std::to_string(edited) + "-"
-                                  + std::to_string(reverse)));
+                                  + std::to_string(reverse) + "-"
+                                  + std::to_string(static_cast<unsigned>(algorithm))));
                 }
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

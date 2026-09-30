@@ -1,42 +1,27 @@
 # Dette technique suivie
 
-30 septembre, arrivée explicite : projection affinée uniquement pour accepter
-une position déjà dans la région cible, en conservant les préfixes des boucles
-et l’approche des liens. Régression négative, 32 contrats/Java, trois contrats
-mouvement/courbes, sept sessions/Recast, six consommateurs Studio, tidy et deux
-comparatifs historiques conformes. La continuation collective reste en cours ;
-aucun lot fermé. [Preuves](test/benchmarks/reports/arrival-projection-20260930/README.md).
+**Priorité : PLAN-001, un lot à la fois, sur main et sans sous-agents.**
 
+30 septembre, ABI **1.121** : le cas initial de 128 agents atteint **128/128**
+avec la stratégie optionnelle **arrêt collectif**, exposée C++/C/Java/Studio.
+Repos exact, corps balayés, dynamique, budgets, cache et publication sont communs
+aux deux stratégies. Le mode historique jusqu’à destination reste disponible.
+Le test `editor-crowd` contrôle toutes les paires : **0,600078 m** au minimum pour
+un diamètre de **0,60 m**, sans agrandir les quotas. Projection continue des
+régions d’arrivée explicites et repli après refus mémoire sont également couverts.
+[Preuves et limites](test/benchmarks/reports/collective-stopping-20260930/README.md).
 
-**Priorité utilisateur actualisée : PLAN-001, un lot à la fois.**
-1. Congestion/réservations : traiter le refus reproduit des 128 agents à 2,5167 s,
-   puis vérifier les critères de clôture du lot.
-2. LPA*/D* Lite/flow fields.
-3. Formations/CBS.
-4. GPU.
-Le mandat d’architecture continue de s’appliquer à chaque changement ; ARCH-001
-reste ouvert. Cet ordre remplace les anciennes priorités de refonte préalable.
-
-30 septembre, participants immobiles : ORCA et le freinage réciproque attribuent
-maintenant la correction au seul mobile. Régression négative puis native/Java
-verte, 32 contrats, six replays Studio, sept contrôles session/corpus et comparatif
-historique conformes. Le refus des 128 mobiles reste ouvert : poursuivre la
-continuation collective et les destinations occupées.
-[Preuves](test/benchmarks/reports/stationary-responsibility-20260930/README.md).
-Le refus des 128 mobiles est précisé : trois contraintes natives sont
-mathématiquement incompatibles, témoin vérifié en arithmétique rationnelle.
-Augmenter les itérations ne suffit pas. Reprendre l'admission/continuation
-collective et la récupération physique ; aucun prototype incomplet n'est livré.
-Huit variantes immobiles et les anciens croisements passent.
-[Diagnostic reproductible](test/benchmarks/reports/crowd-halfspaces-20260930/README.md).
-
-30 septembre, premier lot : les conflits de prévision sont maintenant vérifiés
-progressivement. La reproduction 128 agents consomme 1 219 pas de prévision au
-lieu de 24 576, sans relâcher les certificats. Le refus physique à 2,5167 s reste
-ouvert ; prochaine action : continuation réactive et occupation de destination.
-30 contrats + Java, six consommateurs Studio et sept contrôles de session/corpus
-passent. [Preuves](test/benchmarks/reports/intent-early-conflict-20260930/README.md).
-
+**Les quatre lots restent ouverts.** Prochaine action du premier lot : résoudre
+l’occupation de destination et la sensibilité aux priorités ; l’ordre inversé du
+même groupe bloque encore à 118/128 arrivées (trace conservée). Puis :
+1. Congestion/réservations : observations récentes, grandes foules et combinaisons
+   actions/modèles non encore couvertes.
+2. LPA*/D* Lite/flow fields : progression des foules, destinations occupées,
+   grands volumes fins et mesures.
+3. Formations/CBS : groupes plus grands, capacités mixtes et réorganisation.
+4. GPU : Vulkan de champs en lots livré ; gain non démontré sur Adreno ARM64,
+   autres plateformes/charges à valider. Build et réparation incrémentale restent CPU.
+ARCH-001 reste ouvert ; les contrats et stratégies séparés s’appliquent à chaque lot.
 
 **ARCH-001 reste ouvert.** Jobs, construction, rendu et admission Studio ont des
 frontières séparées et testées. Dernier contrôle : **21/21**, 144 rapports natifs

@@ -60,6 +60,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsAvoidanceIntentSettings, maximum_bytes);
         BTS_EMIT_OFFSET(BtsAvoidanceIntentSettings, retry_steps);
         BTS_EMIT_OFFSET(BtsAvoidanceIntentSettings, execution);
+        BTS_EMIT_OFFSET(BtsAvoidanceIntentSettings, forecast_algorithm);
         BTS_EMIT_SIZE(BtsAvoidanceIntentInfo);
         BTS_EMIT_OFFSET(BtsAvoidanceIntentInfo, admission);
         BTS_EMIT_OFFSET(BtsAvoidanceIntentInfo, status);

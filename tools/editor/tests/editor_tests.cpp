@@ -1,3 +1,4 @@
+#include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
 #include <beyond_the_stars/motion/trajectory/smoothing_mode.h>
 #include <beyond_the_stars/motion/trajectory/smoothing_strategy.h>
 #include <beyond_the_stars/planning/core/query_options.h>
@@ -11,9 +12,10 @@
 #include <memory>
 #include <stdexcept>
 
-#include <bts_editor/scene/document.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/scene/document.h>
 #include <bts_editor/scene/scene_io.h>
+#include <bts_editor/view/view_options.h>
 #include <nlohmann/json.hpp>
 
 #include "assertions.h"
@@ -65,6 +67,15 @@ int main(int argc, char* argv[]) {
             require(bts_editor::loadDocument(path).actors.front().controller.maximumPredictionSteps
                         == mode,
                     "physical prediction budget scene roundtrip, including disabled");
+        }
+        for (const auto algorithm : {beyond_the_stars::AvoidanceForecastAlgorithm::destination,
+                                     beyond_the_stars::AvoidanceForecastAlgorithm::stopping}) {
+            auto configured = document;
+            configured.avoidanceIntents.settings.forecast(algorithm);
+            bts_editor::saveDocument(configured, path);
+            require(bts_editor::loadDocument(path).avoidanceIntents.settings.forecastAlgorithm
+                        == algorithm,
+                    "forecast algorithm survives the same scene codec used by reports");
         }
         bts_editor::saveDocument(document, path);
         require(restored.triangles.size() == document.triangles.size()

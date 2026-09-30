@@ -13,8 +13,9 @@
 #include <stdexcept>
 #include <thread>
 
-#include <bts_editor/runner_intent_preparation.h>
 #include <bts_editor/jobs/scene_job.h>
+#include <bts_editor/jobs/scene_preparation.h>
+#include <bts_editor/runner_intent_preparation.h>
 
 #include "allocation_failure.h"
 #include "beyond_the_stars/framework/memory/retained_memory_budget.h"
@@ -25,8 +26,8 @@
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "beyond_the_stars/world/geometry/trajectory_constraint.h"
-#include "bts_editor/scene/document.h"
 #include "bts_editor/runner.h"
+#include "bts_editor/scene/document.h"
 using namespace beyond_the_stars;
 using namespace bts_editor;
 namespace {
@@ -34,8 +35,9 @@ void require(bool value, const char* why) {
     if (!value)
         throw std::runtime_error(why);
 }
-void replay(bool flight) {
+void replay(bool flight, AvoidanceForecastAlgorithm algorithm) {
     Document document;
+    document.avoidanceIntents.settings.forecast(algorithm);
     document.procedural.terrain.amplitude = 0;
     document.generate();
     document.actors.assign(2, {});
@@ -217,8 +219,11 @@ void publicCaptureAllocationFailures() {
 int main() {
     try {
         publicCaptureAllocationFailures();
-        replay(false);
-        replay(true);
+        for (const auto algorithm :
+             {AvoidanceForecastAlgorithm::destination, AvoidanceForecastAlgorithm::stopping}) {
+            replay(false, algorithm);
+            replay(true, algorithm);
+        }
         cancelledAndStaleJob();
         return 0;
     } catch (const std::exception& e) {

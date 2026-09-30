@@ -257,6 +257,7 @@ def _audit(source) -> dict:
             failures.append(f"SemanticArea.{field}: missing C field")
     configurations["NavAreaMetadata"] = {"java": "SemanticArea", "fields": sorted(area_fields)}
     for native_file, native_enum, java_enum, c_prefix, package in (
+        ("motion/avoidance/physical_avoidance_intents.h", "AvoidanceForecastAlgorithm", "AvoidanceForecastAlgorithm", "BTS_AVOIDANCE_FORECAST_", "avoidance"),
         ("motion/avoidance/physical_avoidance_intents.h", "AvoidanceIntentStatus", "AvoidanceIntentStatus", "BTS_AVOIDANCE_INTENT_", "avoidance"),
         ("motion/avoidance/physical_avoidance_intents.h", "AvoidanceAdmission", "AvoidanceAdmission", "BTS_AVOIDANCE_ADMISSION_", "avoidance"),
         ("motion/control/navigation_traffic_arbitration.h", "NavigationTrafficDecision", "TrafficDecision", "BTS_TRAFFIC_", "engine"),
@@ -363,7 +364,7 @@ def _audit(source) -> dict:
                 if native_setters != setters:
                     failures.append(f"{setup} C++/Java setters differ")
                 covered = {"agents": "maximumAgents", "steps": "maximumForecastSteps",
-                           "checks": "maximumPairChecks", "memory": "maximumBytes", "control": "execution", "retry": "retrySteps"}
+                           "checks": "maximumPairChecks", "memory": "maximumBytes", "control": "execution", "retry": "retrySteps", "forecast": "forecastAlgorithm"}
                 setters = {covered.get(name, name) for name in setters}
             if setup == "AvoidanceMotionSetup":
                 native_setters = set(re.findall(native + r"\s*&\s*(\w+)\s*\(", settings))

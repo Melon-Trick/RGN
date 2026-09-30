@@ -7,6 +7,7 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceAdmission;
+import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceForecastAlgorithm;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceIntentCaptureStart;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceIntentConfig;
 import fr.vriege.beyondthestar.navigation.avoidance.AvoidanceIntentExecutionThread;
@@ -88,6 +89,7 @@ final class JavaIntentPreparationTest {
     static void run() {
         var sdk = BeyondTheStars.loadDefault();
         if (!sdk.version().capabilities().contains(NativeVersion.Capability.AVOIDANCE)) return;
+        forecastStrategies(sdk);
         owningWorker(sdk);
         virtualOwnerIsRefused(sdk);
         callbackAffinityAndBorrow(sdk);
@@ -96,6 +98,25 @@ final class JavaIntentPreparationTest {
         requiredSteps(sdk);
         System.out.println(
                 "Java intent preparation: owning worker, affinity, borrow, cancellation, retain and exact admission passed");
+    }
+
+    private static void forecastStrategies(BeyondTheStars sdk) {
+        long destinationSteps = 0;
+        for (var algorithm : AvoidanceForecastAlgorithm.values()) {
+            var config = AvoidanceIntentConfig.configured(c -> c.forecast(algorithm));
+            require(config.forecastAlgorithm() == algorithm, "fluent forecast selection is retained");
+            try (var fixture = new Fixture(sdk);
+                    var job = fixture.capture(config, AvoidanceIntentExecutionThread.OWNER)) {
+                job.execute();
+                var result = job.diagnostic().orElseThrow();
+                require(result.status() == AvoidanceIntentStatus.SUCCESS, "native forecast strategy succeeds");
+                if (algorithm == AvoidanceForecastAlgorithm.DESTINATION) destinationSteps = result.forecastSteps();
+                else
+                    require(
+                            result.forecastSteps() < destinationSteps,
+                            "Java selects the shorter stopping rollout in native code");
+            }
+        }
     }
 
     private static void requiredSteps(BeyondTheStars sdk) {

@@ -13,22 +13,48 @@ import java.util.function.Consumer;
  * @param maximumPairChecks shared continuous occupancy comparison budget
  * @param maximumBytes native private forecast/cache payload budget
  * @param retrySteps certified reactive ticks between optional failed forecasts; zero disables pacing
- * @param execution shared cancellation, deadline and memory ledger */
+ * @param execution shared cancellation, deadline and memory ledger
+ * @param forecastAlgorithm terminal forecast strategy */
 public record AvoidanceIntentConfig(
         long maximumAgents,
         long maximumForecastSteps,
         long maximumPairChecks,
         long maximumBytes,
         long retrySteps,
-        ExecutionControl execution) {
+        ExecutionControl execution,
+        AvoidanceForecastAlgorithm forecastAlgorithm) {
     /** Validates bounded native work. */
     public AvoidanceIntentConfig {
         Objects.requireNonNull(execution);
+        Objects.requireNonNull(forecastAlgorithm);
         if (maximumAgents <= 0
                 || maximumForecastSteps <= 0
                 || maximumPairChecks <= 0
                 || maximumBytes <= 0
                 || retrySteps < 0) throw new IllegalArgumentException("invalid intent admission budget");
+    }
+    /** Preserves the destination forecast policy of earlier callers.
+     * @param maximumAgents participant bound
+     * @param maximumForecastSteps shared step bound
+     * @param maximumPairChecks shared pair bound
+     * @param maximumBytes private memory bound
+     * @param retrySteps reactive retry spacing
+     * @param execution execution control */
+    public AvoidanceIntentConfig(
+            long maximumAgents,
+            long maximumForecastSteps,
+            long maximumPairChecks,
+            long maximumBytes,
+            long retrySteps,
+            ExecutionControl execution) {
+        this(
+                maximumAgents,
+                maximumForecastSteps,
+                maximumPairChecks,
+                maximumBytes,
+                retrySteps,
+                execution,
+                AvoidanceForecastAlgorithm.DESTINATION);
     }
     /** Returns shared native defaults.
      * @return default complete policy */

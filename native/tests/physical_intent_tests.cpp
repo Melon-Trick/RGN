@@ -1,3 +1,6 @@
+#include <beyond_the_stars/motion/avoidance/intents/intent_preparation.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -270,6 +273,101 @@ void conflictPrecedesUnrelatedForecastWork() {
                 && result.forecastSteps == 0 && result.pairChecks == 1,
             "known pair conflict precedes unrelated exhausted forecast work");
 }
+void stoppingRecovery() {
+    Fixture f;
+    f.runtime.count = 2;
+    f.runtime.agents[1] = f.runtime.agents[0];
+    f.runtime.agents[1].index = 1;
+    f.runtime.agents[1].state.position = {1.5F, 0, 0};
+    f.runtime.agents[1].preferred = {};
+    std::array<AvoidanceMotionIntent, 2> sources{{f.sources[0], {2, nullptr, 1}}};
+    AvoidanceIntentSettings settings;
+    settings.forecast(AvoidanceForecastAlgorithm::stopping);
+    MotionIntentAdmission admission;
+    const auto result = admission.step(f.runtime, sources, settings);
+    require(result.status == AvoidanceIntentStatus::success && result.applied()
+                && result.forecastStatus == PathStatus::success && !result.agent
+                && !result.otherAgent && result.conflictSeconds == 0
+                && result.forecastSteps <= settings.maximumForecastSteps
+                && result.pairChecks <= settings.maximumPairChecks,
+            "stopping admits a certified approach even when the destination route is occupied");
+    f.prefer();
+    settings.forecast(AvoidanceForecastAlgorithm::destination);
+    const auto changed = admission.step(f.runtime, sources, settings);
+    require(changed.admission != AvoidanceAdmission::retainedForecast
+                && changed.status == AvoidanceIntentStatus::conflict,
+            "switching algorithms invalidates the stopping cache and restores full route checking");
+    // Deliberately exercise a host-supplied unsupported identity.
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+    settings.forecast(static_cast<AvoidanceForecastAlgorithm>(99));
+    const auto commits = f.runtime.commits;
+    require(admission.step(f.runtime, sources, settings).status
+                    == AvoidanceIntentStatus::unsupportedCapability
+                && f.runtime.commits == commits,
+            "unknown forecast strategy is refused before publication");
+}
+void stoppingQuotas() {
+    for (const auto steps : {1U, 2U, 3U}) {
+        Fixture f;
+        f.runtime.reactiveAccepted = false;
+        AvoidanceIntentSettings settings;
+        settings.forecast(AvoidanceForecastAlgorithm::stopping).steps(steps);
+        MotionIntentAdmission admission;
+        const auto result = admission.step(f.runtime, f.sources, settings);
+        require(result.forecastSteps <= steps, "stopping proposals share a hard step bound");
+        if (steps == 1)
+            require(!result.applied() && result.status == AvoidanceIntentStatus::budgetExhausted,
+                    "an uncertified baseline cannot be published");
+        else
+            require(result.status == AvoidanceIntentStatus::success && result.applied()
+                        && f.runtime.agents[0].state.position == Vec3{},
+                    "exhausted optional proposals retain a complete certified stop");
+    }
+}
+void stoppingAllocationFallback() {
+    std::size_t refused{};
+    for (std::size_t bytes = 256; bytes <= 8192; bytes += 64) {
+        Fixture f;
+        MotionIntentAdmission admission;
+        AvoidanceIntentSettings settings;
+        settings.forecast(AvoidanceForecastAlgorithm::stopping).memory(bytes);
+        auto captured = admission.begin(f.runtime, f.sources, settings, false);
+        if (!captured.work)
+            continue;
+        executeIntentPreparation(*captured.work);
+        if (captured.work->diagnostic()->status != AvoidanceIntentStatus::budgetExhausted)
+            continue;
+        ++refused;
+        const auto result = admission.finish(*captured.work, f.runtime, f.sources, settings);
+        require(result.status == AvoidanceIntentStatus::budgetExhausted && result.applied()
+                    && result.admission == AvoidanceAdmission::reactive && f.runtime.commits == 1,
+                "an allocation-refused stopping forecast preserves the original observation and "
+                "certified reactive fallback");
+    }
+    require(refused > 0, "memory sweep must exercise refused stopping rollouts");
+}
+void forecastSeparationReserve() {
+    IntentForecast first(std::pmr::get_default_resource()),
+        second(std::pmr::get_default_resource());
+    first.observation.radius = second.observation.radius = .3F;
+    first.points = {{{20, 0, 0}, 0}};
+    second.points = {{{20, .600001F, 0}, 0}};
+    sealIntentBounds(first);
+    sealIntentBounds(second);
+    AvoidanceIntentResult result;
+    require(!certifyIntentPair(first, second, .1F, {}, result),
+            "forecast leaves the same world-coordinate roundoff reserve as the physical audit");
+    second.points.front().position.y = 10;
+    sealIntentBounds(second);
+    result = {};
+    require(certifyIntentPair(first, second, .1F, {}, result) && result.pairChecks == 1,
+            "disjoint sealed bounds consume exactly one pair check");
+    AvoidanceIntentSettings settings;
+    settings.execution.cancellationFlag = std::make_shared<const std::atomic_bool>(true);
+    require(!certifyIntentPair(first, second, .1F, settings, result)
+                && result.status == AvoidanceIntentStatus::interrupted && result.pairChecks == 1,
+            "broad phase respects cancellation before consuming a comparison");
+}
 void terminalPairCertificate() {
     IntentForecast early(std::pmr::get_default_resource());
     IntentForecast late(std::pmr::get_default_resource());
@@ -306,6 +404,10 @@ void terminalPairCertificate() {
 } // namespace
 int main() {
     try {
+        stoppingRecovery();
+        stoppingQuotas();
+        stoppingAllocationFallback();
+        forecastSeparationReserve();
         retainedAndInvalidated();
         terminalReuseAndRemapping();
         terminalMutationRefusesReuse();

@@ -35,6 +35,10 @@ leurs contrats de configuration. Le cas historique `formation-navigation`
 les replays Studio ; il n'est pas réexécuté à chaque correction de transport.
 Ce profil court ne suffit pas à clôturer un changement de navigation.
 
+`editor-crowd` rejoue les 128 agents conservés avec l’arrêt collectif : arrivées,
+limites physiques mesurées et audit indépendant de toutes les paires balayées.
+Il ne certifie pas une simulation physique externe ni toute disposition de foule.
+
 `coordination` regroupe les contrats physiques Engine, les actions avec modèles,
 les réservations, CBS, les formations mobiles et leurs transports C/Java. Il
 inclut les interruptions d'actions et l'arbitrage de trafic des modèles composés.

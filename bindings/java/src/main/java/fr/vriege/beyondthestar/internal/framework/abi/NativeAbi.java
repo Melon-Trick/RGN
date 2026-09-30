@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.120. */
+/** Canonical 64-bit memory contract for native ABI 1.121. */
 public final class NativeAbi {
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
@@ -2123,13 +2123,14 @@ public final class NativeAbi {
     public static final class AvoidanceIntentSettings {
         private AvoidanceIntentSettings() {}
 
-        public static final int SIZE = 56;
+        public static final int SIZE = 64;
         public static final long MAXIMUM_AGENTS = 8;
         public static final long MAXIMUM_FORECAST_STEPS = 16;
         public static final long MAXIMUM_PAIR_CHECKS = 24;
         public static final long MAXIMUM_BYTES = 32;
         public static final long RETRY_STEPS = 40;
         public static final long EXECUTION = 48;
+        public static final long FORECAST_ALGORITHM = 56;
     }
 
     public static final class AvoidanceIntentInfo {
@@ -3595,6 +3596,7 @@ public final class NativeAbi {
                 entry("BtsAvoidanceIntentSettings.maximum_bytes", AvoidanceIntentSettings.MAXIMUM_BYTES),
                 entry("BtsAvoidanceIntentSettings.retry_steps", AvoidanceIntentSettings.RETRY_STEPS),
                 entry("BtsAvoidanceIntentSettings.execution", AvoidanceIntentSettings.EXECUTION),
+                entry("BtsAvoidanceIntentSettings.forecast_algorithm", AvoidanceIntentSettings.FORECAST_ALGORITHM),
                 entry("BtsAvoidanceIntentInfo.size", AvoidanceIntentInfo.SIZE),
                 entry("BtsAvoidanceIntentInfo.admission", AvoidanceIntentInfo.ADMISSION),
                 entry("BtsAvoidanceIntentInfo.status", AvoidanceIntentInfo.STATUS),

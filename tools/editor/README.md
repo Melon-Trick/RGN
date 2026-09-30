@@ -587,6 +587,21 @@ mêmes budgets de fitting et le même support ; le score de confort n'est pas un
 preuve de collision. Les acteurs Ground bornent l'évitement au plan horizontal
 en conservant la vitesse verticale demandée par leur suivi du terrain.
 
+### Prévision d’avoidance
+
+Dans **Évitement physique → Prévision**, **Jusqu’à destination** garde le mode
+historique ; **Arrêt collectif** essaie des avancées dont le freinage reste
+compatible avec les autres agents. Ce choix est conservé par les scènes, rapports
+et le runner headless. Les budgets restent communs et bornés.
+
+```sh
+python tools/test/development.py --scope editor-crowd
+```
+
+Ce contrôle rejoue les 128 agents et audite toutes les paires balayées ; son
+répertoire de résultats contient la scène JSON décompressée, importable dans
+Studio. Voir [le contrat et ses limites](../../docs/physical_avoidance.md).
+
 ### Arbitrage collectif du trafic
 
 Les prévisions froides d'avoidance des trajets continus passent aussi en

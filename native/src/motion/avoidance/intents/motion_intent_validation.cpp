@@ -1,5 +1,6 @@
 
 #include <beyond_the_stars/motion/avoidance/intents/intent_admission_policy.h>
+#include <beyond_the_stars/motion/avoidance/intents/intent_forecast_strategy.h>
 #include <beyond_the_stars/motion/avoidance/intents/motion_intent_runtime.h>
 #include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
@@ -72,6 +73,10 @@ bool validateSources(IntentRuntime& runtime,
                      const AvoidanceIntentSettings& settings,
                      AvoidanceIntentResult& result) {
     result.status = AvoidanceIntentStatus::invalidInput;
+    if (!intentForecastFunction(settings.forecastAlgorithm)) {
+        result.status = AvoidanceIntentStatus::unsupportedCapability;
+        return false;
+    }
     if (sources.empty() || sources.size() != runtime.size() || !settings.maximumAgents
         || !settings.maximumForecastSteps || !settings.maximumPairChecks || !settings.maximumBytes
         || !std::isfinite(runtime.timeStep()) || runtime.timeStep() <= 0) {
@@ -117,6 +122,7 @@ bool sameLimits(const MotionIntentCache& cache,
            && cache.maximumSteps == settings.maximumForecastSteps
            && cache.maximumChecks == settings.maximumPairChecks
            && cache.retrySteps == settings.retrySteps
+           && cache.forecastAlgorithm == settings.forecastAlgorithm
            && cache.outer.budget() == settings.execution.memoryBudget;
 }
 

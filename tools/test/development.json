@@ -203,7 +203,8 @@
         "editor-intent-step",
         "editor-comfort-avoidance-patrols",
         "editor-comfort-flight-swarm",
-        "editor-headless-launcher"
+        "editor-headless-launcher",
+        "editor-intent-step-stopping"
       ],
       "java": false,
       "python": false
@@ -541,6 +542,16 @@
         "editor-input",
         "editor-boundaries",
         "editor-boundaries-guard"
+      ],
+      "java": false,
+      "python": false
+    },
+    "editor-crowd": {
+      "targets": [
+        "beyond-the-stars.editor-report"
+      ],
+      "tests": [
+        "editor-crowd-stopping"
       ],
       "java": false,
       "python": false

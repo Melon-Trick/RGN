@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 120,
+    BTS_NATIVE_ABI_VERSION_MINOR = 121,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -5349,14 +5349,20 @@ typedef struct BtsAvoidanceMotionIntent {
     const BtsMovementController* controller;
     uint64_t revision;
 } BtsAvoidanceMotionIntent;
+typedef enum BtsAvoidanceForecastAlgorithm {
+    BTS_AVOIDANCE_FORECAST_DESTINATION = 0,
+    BTS_AVOIDANCE_FORECAST_STOPPING = 1
+} BtsAvoidanceForecastAlgorithm;
 typedef struct BtsAvoidanceIntentSettings {
     uint32_t struct_size, struct_version;
     uint64_t maximum_agents, maximum_forecast_steps, maximum_pair_checks, maximum_bytes;
     uint64_t retry_steps;
     const BtsExecutionControl* execution;
+    /* ABI 1.121; omitted by an older 56-byte caller: destination. */
+    uint32_t forecast_algorithm;
 } BtsAvoidanceIntentSettings;
 #define BTS_AVOIDANCE_MOTION_INTENT_INIT {sizeof(BtsAvoidanceMotionIntent), BTS_NATIVE_STRUCT_VERSION_1, 0, NULL, 0}
-#define BTS_AVOIDANCE_INTENT_SETTINGS_INIT {sizeof(BtsAvoidanceIntentSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_AGENTS, BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_FORECAST_STEPS, BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_PAIR_CHECKS, BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_BYTES, BTS_CONFIG_AVOIDANCE_INTENT_RETRY_STEPS, NULL}
+#define BTS_AVOIDANCE_INTENT_SETTINGS_INIT {sizeof(BtsAvoidanceIntentSettings), BTS_NATIVE_STRUCT_VERSION_1, BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_AGENTS, BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_FORECAST_STEPS, BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_PAIR_CHECKS, BTS_CONFIG_AVOIDANCE_INTENT_MAXIMUM_BYTES, BTS_CONFIG_AVOIDANCE_INTENT_RETRY_STEPS, NULL, BTS_AVOIDANCE_FORECAST_DESTINATION}
 typedef enum BtsAvoidanceIntentStatus {
     BTS_AVOIDANCE_INTENT_NOT_REQUESTED = 0,
     BTS_AVOIDANCE_INTENT_SUCCESS = 1,

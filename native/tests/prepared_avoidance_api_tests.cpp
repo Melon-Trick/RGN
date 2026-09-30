@@ -137,6 +137,28 @@ bool same(const MovementState& a, const MovementState& b) {
     return a.position == b.position && a.velocity == b.velocity && a.acceleration == b.acceleration
            && a.support == b.support;
 }
+void forecastStrategies() {
+    for (const bool legacy : {false, true}) {
+        Fixture f;
+        f.settings.forecast_algorithm = legacy ? 99 : BTS_AVOIDANCE_FORECAST_STOPPING;
+        if (legacy)
+            f.settings.struct_size = offsetof(BtsAvoidanceIntentSettings, forecast_algorithm);
+        auto* work = f.capture();
+        require(bts_prepared_avoidance_intents_execute(work) == BTS_NAVIGATION_SUCCESS,
+                "C forecast strategy executes");
+        uint32_t ready{};
+        require(bts_prepared_avoidance_intents_info(work, &ready, &f.info) == BTS_NAVIGATION_SUCCESS
+                    && ready && f.info.status == BTS_AVOIDANCE_INTENT_SUCCESS,
+                "new stopping strategy and old destination layout are both supported");
+        require(bts_prepared_avoidance_intents_destroy(work) == BTS_NAVIGATION_SUCCESS,
+                "strategy preparation releases its owner");
+    }
+    Fixture f;
+    f.settings.forecast_algorithm = 99;
+    require(bts_avoidance_step_intents(&f.system, &f.source, 1, &f.settings, &f.info)
+                == BTS_NAVIGATION_INVALID_ARGUMENT,
+            "C rejects an unknown strategy rather than silently selecting a fallback");
+}
 void lifecycle() {
     Fixture f;
     const auto before = f.state();
@@ -366,6 +388,7 @@ void deferredStepTransport() {
 } // namespace
 int main() {
     try {
+        forecastStrategies();
         deferredStepTransport();
         lifecycle();
         quotasAndValidation();

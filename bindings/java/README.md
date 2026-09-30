@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.110. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.121. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -361,3 +361,8 @@ y compris une action externe déjà commencée. Les observations et acquittement
 de cette capture n’avancent pas l’agent réel. Le handle se ferme avec
 `try-with-resources` ; aucun algorithme n’est recopié en Java.
 [Protocole et limites](../../docs/action_trajectories.md#lecture-isolée-dune-route-installée).
+
+Physical intent admission selects the native terminal strategy fluently:
+`c.forecast(AvoidanceForecastAlgorithm.STOPPING)` enables collective stopping;
+`DESTINATION` preserves the previous default. Both share the native work, memory,
+cancellation and publication contracts. See [physical avoidance](../../docs/physical_avoidance.md).

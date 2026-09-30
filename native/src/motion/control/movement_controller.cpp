@@ -161,9 +161,18 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
     const float searchEnd = std::min(
         length, cursor + settings.lookAheadDistance * 2.0F + currentVelocity.length() * deltaTime);
     const float searchStep = std::max(0.025F, settings.lookAheadDistance / 24.0F);
-    cursor = std::max(cursor,
-                      motion_detail::projectTrajectory(
-                          trajectory, position, searchStart, searchEnd, searchStep, cursor, false));
+    // Explicit destination regions use continuous progress all along the approach:
+    // sample-phase jumps otherwise disturb the braking/spacing of converging actors.
+    // Intermediate link endpoints retain their waypoint approach contract.
+    cursor = std::max(
+        cursor,
+        motion_detail::projectTrajectory(trajectory,
+                                         position,
+                                         searchStart,
+                                         searchEnd,
+                                         searchStep,
+                                         cursor,
+                                         finalDestination && settings.arrivalTolerance > 0));
     const auto endpoint = trajectory.sample(length);
     if (!endpoint)
         return result;
@@ -172,16 +181,7 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
     // ordered arc before accepting arrival; a nearby endpoint cannot skip its prefix.
     const float finalRadius = finalDestination ? settings.arrivalTolerance : 0.F;
     const float arrivalRadius = finalRadius > 0 ? finalRadius : settings.waypointTolerance;
-    // Refine only the arrival decision: the coarse steering cursor keeps its
-    // established look-ahead behavior, while a host already in the final region
-    // is no longer held outside by the phase of the projection samples.
-    const float arrivalCursor =
-        finalRadius > 0 && endpointDistance <= arrivalRadius && length - cursor > arrivalRadius
-            ? std::max(cursor,
-                       motion_detail::projectTrajectory(
-                           trajectory, position, searchStart, searchEnd, searchStep, cursor, true))
-            : cursor;
-    if (length - arrivalCursor <= arrivalRadius && endpointDistance <= arrivalRadius) {
+    if (length - cursor <= arrivalRadius && endpointDistance <= arrivalRadius) {
         cursor = length;
         result.target = endpoint->position;
         result.facingDirection = endpoint->facing;

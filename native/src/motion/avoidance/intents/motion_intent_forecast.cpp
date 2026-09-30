@@ -1,6 +1,7 @@
 
 #include <beyond_the_stars/motion/avoidance/intents/intent_admission_policy.h>
 #include <beyond_the_stars/motion/avoidance/intents/intent_forecast_collision.h>
+#include <beyond_the_stars/motion/avoidance/intents/intent_forecast_strategy.h>
 #include <beyond_the_stars/motion/avoidance/intents/intent_preparation.h>
 #include <beyond_the_stars/motion/avoidance/physical_avoidance_intents.h>
 #include <beyond_the_stars/motion/constraints/kinematic_velocity_bounds.h>
@@ -10,6 +11,7 @@
 #include <beyond_the_stars/motion/control/navigation_motion_schedule.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
@@ -19,7 +21,7 @@
 #include <exception>
 #include <limits>
 #include <memory_resource>
-#include <span>
+#include <optional>
 #include <utility>
 
 #include "beyond_the_stars/motion/avoidance/intents/motion_intent_cache.h"
@@ -59,7 +61,8 @@ MotionIntentCache::MotionIntentCache(const AvoidanceIntentSettings& settings, fl
                            : std::pmr::get_default_resource()),
       actors(&resource), commands(&resource), maximumAgents(settings.maximumAgents),
       maximumSteps(settings.maximumForecastSteps), maximumChecks(settings.maximumPairChecks),
-      retrySteps(settings.retrySteps), timeStep(step) {
+      retrySteps(settings.retrySteps), timeStep(step),
+      forecastAlgorithm(settings.forecastAlgorithm) {
     auto reservation = local.tryReserve(sizeof(MotionIntentCache));
     if (!reservation)
         throw foundation_detail::MemoryBudgetExceeded{};
@@ -82,27 +85,31 @@ std::array<float, 7> intentKinematicProfile(const NavigationAgentProfile& p) {
             p.maximumTurnRateRadians};
 }
 
-namespace {
-bool forecastActor(IntentForecast& actor,
-                   const MovementController* source,
-                   MotionIntentCache& cache,
-                   const AvoidanceIntentSettings& settings,
-                   AvoidanceIntentResult& result) {
+bool forecastIntentActor(IntentForecast& actor,
+                         const MovementController* source,
+                         MotionIntentCache& cache,
+                         const AvoidanceIntentSettings& settings,
+                         AvoidanceIntentResult& result,
+                         bool stopping,
+                         std::optional<Vec3> firstCommand) {
     const auto& observation = actor.observation;
     const auto& old = observation.state;
+    const auto preferred = firstCommand.value_or(observation.preferred);
     result.forecastStatus = PathStatus::success;
     result.agent = actor.id;
     actor.points.push_back({old.position + observation.centerOffset, 0.});
     actor.states.push_back(old);
-    if (!source)
+    if (!source) {
+        sealIntentBounds(actor);
         return true;
+    }
     if (result.forecastSteps == settings.maximumForecastSteps) {
         result.status = AvoidanceIntentStatus::budgetExhausted;
         result.forecastStatus = PathStatus::budgetExceeded;
         return false;
     }
     const auto& p = observation.profile;
-    if (!motion_detail::permitsKinematicVelocity(observation.preferred,
+    if (!motion_detail::permitsKinematicVelocity(preferred,
                                                  old.velocity,
                                                  old.acceleration,
                                                  observation.effectiveMaximumSpeed,
@@ -112,8 +119,8 @@ bool forecastActor(IntentForecast& actor,
                                                  cache.timeStep))
         return false;
     auto next = old;
-    next.position = integrateKinematicPosition(old.position, observation.preferred, cache.timeStep);
-    next.velocity = observation.preferred;
+    next.position = integrateKinematicPosition(old.position, preferred, cache.timeStep);
+    next.velocity = preferred;
     next.acceleration = (next.velocity - old.velocity) / cache.timeStep;
     if (observation.support
         && !observation.support->permitsSegment(
@@ -136,7 +143,7 @@ bool forecastActor(IntentForecast& actor,
                               .steps(settings.maximumForecastSteps - result.forecastSteps)
                               .hold(0)
                               .offset(observation.centerOffset)
-                              .brake(source->isBraking());
+                              .brake(stopping || source->isBraking());
     NavigationMotionSchedule forecast;
     try {
         forecast = motion_detail::rolloutMotion(
@@ -180,25 +187,17 @@ bool forecastActor(IntentForecast& actor,
     }
     if (forecast.terminal.velocity != Vec3{} || forecast.terminal.acceleration != Vec3{})
         return false;
+    sealIntentBounds(actor);
     return true;
 }
-} // namespace
 
-AvoidanceIntentResult forecastIntents(MotionIntentCache& cache,
-                                      std::span<const AvoidanceMotionIntent> sources,
-                                      const AvoidanceIntentSettings& settings) {
-    AvoidanceIntentResult result;
-    result.status = AvoidanceIntentStatus::forecastRejected;
+AvoidanceIntentResult completeIntentForecast(MotionIntentCache& cache,
+                                             const AvoidanceIntentSettings& settings,
+                                             AvoidanceIntentResult result) {
     double end = 2. * static_cast<double>(cache.timeStep);
-    for (std::size_t i = 0; i < cache.actors.size(); ++i) {
-        if (intent_admission_detail::interruption(settings, result))
-            return result;
-        auto& actor = cache.actors[i];
-        if (!forecastActor(actor, sources[i].controller, cache, settings, result))
-            return result;
-        for (std::size_t j = 0; j < i; ++j)
-            if (!certifyIntentPair(actor, cache.actors[j], cache.timeStep, settings, result))
-                return result;
+    for (const auto& actor : cache.actors) {
+        cache.commands[actor.observation.index] =
+            actor.states.size() > 1 ? actor.states[1].velocity : Vec3{};
         end = std::max(end, actor.points.back().seconds + static_cast<double>(cache.timeStep));
     }
     for (auto& actor : cache.actors) {
@@ -208,7 +207,8 @@ AvoidanceIntentResult forecastIntents(MotionIntentCache& cache,
     }
     result.status = AvoidanceIntentStatus::success;
     result.forecastStatus = PathStatus::success;
-    result.agent = 0;
+    result.agent = result.otherAgent = 0;
+    result.conflictSeconds = 0;
     return result;
 }
 } // namespace beyond_the_stars::avoidance_detail

@@ -17,7 +17,8 @@ inline nlohmann::json avoidanceIntentsJson(const AvoidanceIntentPolicy& policy) 
             {"maximumForecastSteps", settings.maximumForecastSteps},
             {"maximumPairChecks", settings.maximumPairChecks},
             {"maximumBytes", settings.maximumBytes},
-            {"retrySteps", settings.retrySteps}};
+            {"retrySteps", settings.retrySteps},
+            {"forecastAlgorithm", static_cast<unsigned>(settings.forecastAlgorithm)}};
 }
 inline void readAvoidanceIntents(const nlohmann::json& value, AvoidanceIntentPolicy& target) {
     const auto mode = value.value("mode", std::string("certified_recovery"));
@@ -30,6 +31,11 @@ inline void readAvoidanceIntents(const nlohmann::json& value, AvoidanceIntentPol
     settings.maximumPairChecks = value.value("maximumPairChecks", settings.maximumPairChecks);
     settings.maximumBytes = value.value("maximumBytes", settings.maximumBytes);
     settings.retrySteps = value.value("retrySteps", settings.retrySteps);
+    const auto algorithm =
+        value.value("forecastAlgorithm", static_cast<unsigned>(settings.forecastAlgorithm));
+    if (algorithm > static_cast<unsigned>(beyond_the_stars::AvoidanceForecastAlgorithm::stopping))
+        throw std::invalid_argument("invalid avoidance forecast algorithm");
+    settings.forecast(static_cast<beyond_the_stars::AvoidanceForecastAlgorithm>(algorithm));
     if (!settings.maximumAgents || !settings.maximumForecastSteps || !settings.maximumPairChecks
         || !settings.maximumBytes)
         throw std::invalid_argument("invalid avoidance intent budget");
