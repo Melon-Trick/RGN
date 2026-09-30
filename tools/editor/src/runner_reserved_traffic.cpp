@@ -25,6 +25,7 @@
 #include <bts_editor/runner.h>
 #include <bts_editor/timing.h>
 
+#include "bts_editor/actors/runtime/actor_state.h"
 #include "bts_editor/scene/document.h"
 
 namespace bts_editor {
@@ -62,8 +63,8 @@ bool Runner::reconsiderReservedTraffic(const Document& document, bool asynchrono
     work->traffic = traffic_->capture();
     work->planner = std::make_shared<Runner>(models_);
     auto& planner = *work->planner;
-    planner.ground_ = ground_;
-    planner.volume_ = volume_;
+    planner.navigation_.ground = navigation_.ground;
+    planner.navigation_.volume = navigation_.volume;
     planner.bodyAudit_ = bodyAudit_;
     planner.reservations_ = reservations_;
     planner.seconds = seconds;

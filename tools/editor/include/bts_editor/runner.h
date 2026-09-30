@@ -20,6 +20,7 @@
 #include <bts_editor/avoidance/runtime.h>
 #include <bts_editor/body_audit.h>
 #include <bts_editor/motion_preview.h>
+#include <bts_editor/navigation/build.h>
 #include <bts_editor/reporting/run_report.h>
 #include <bts_editor/retained_routing.h>
 #include <bts_editor/runner/frame_publication.h>
@@ -29,10 +30,6 @@
 #include <bts_editor/timeline/run_timeline.h>
 
 namespace bts_editor {
-struct BuildMetrics {
-    double groundMs{}, volumeMs{}, agentGroundMs{}, debugMs{}, collisionMs{}, planningMs{};
-    beyond_the_stars::GroundBuildTimings groundStages;
-};
 class Runner {
 public:
     explicit Runner(std::shared_ptr<beyond_the_stars::NavigationMotionModelRegistry> models =
@@ -93,7 +90,7 @@ public:
     }
     [[nodiscard]] const beyond_the_stars::GroundDebugSnapshot& groundDebug(int actor = 0) const;
     [[nodiscard]] const std::shared_ptr<beyond_the_stars::Volume>& volume() const {
-        return volume_;
+        return navigation_.volume;
     }
     [[nodiscard]] const beyond_the_stars::NavigationInspection& inspection(int actor = 0) const;
     [[nodiscard]] std::vector<const beyond_the_stars::NavigationInspection*> inspections() const;
@@ -171,15 +168,6 @@ private:
     void reconsiderTraffic(ActorState& state,
                            const ActorDefinition& definition,
                            const Document& document);
-    struct AgentGround {
-        std::shared_ptr<beyond_the_stars::GroundNavigationProvider> provider =
-            std::make_shared<beyond_the_stars::GroundNavigationProvider>();
-        beyond_the_stars::GroundDebugSnapshot debug;
-        beyond_the_stars::NavigationInspection inspection;
-    };
-    std::vector<std::shared_ptr<AgentGround>> agentGround_;
-    bool buildAgentGround(const Document& document,
-                          const beyond_the_stars::GroundBuildSettings& worldSettings);
     bool stepFrame(const Document& document);
     bool prepareActorCommands(const Document& document);
     bool prepareActionCommand(std::size_t index,
@@ -222,10 +210,7 @@ private:
     bool halted_{};
     std::uint64_t reportRevision_{std::numeric_limits<std::uint64_t>::max()};
     std::uint64_t revision_{std::numeric_limits<std::uint64_t>::max()};
-    std::shared_ptr<beyond_the_stars::GroundNavigationProvider> ground_;
-    std::shared_ptr<beyond_the_stars::Volume> volume_;
-    beyond_the_stars::GroundDebugSnapshot debug_;
-    beyond_the_stars::NavigationInspection groundInspection_, volumeInspection_;
+    NavigationBuildState navigation_;
     std::unique_ptr<IAvoidanceRuntime> avoidanceRuntime_;
     std::vector<ActorState> actors_;
     FramePublication framePublication_;

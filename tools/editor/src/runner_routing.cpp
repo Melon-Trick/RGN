@@ -8,14 +8,15 @@
 #include <new>
 #include <utility>
 
-#include <bts_editor/scene/document.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/scene/document.h>
 
 #include "beyond_the_stars/planning/core/i_navigation_provider.h"
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "beyond_the_stars/planning/core/query_options.h"
 #include "beyond_the_stars/planning/incremental/navigation_compute_backend.h"
 #include "beyond_the_stars/planning/incremental/navigation_provider_routes.h"
+#include "bts_editor/actors/definition.h"
 #include "bts_editor/retained_routing.h"
 
 namespace bts_editor {
@@ -37,7 +38,8 @@ PathResult Runner::findRoute(ActorState& state,
         state.retainedRouting.reset();
         return state.groundProvider
                    ? state.groundProvider->findPath(state.position, destination, options)
-                   : NavigationPlanner::findPath(*volume_, state.position, destination, options);
+                   : NavigationPlanner::findPath(
+                         *navigation_.volume, state.position, destination, options);
     }
     auto settings = definition.incremental;
     if (routingBudget_)
@@ -62,8 +64,8 @@ PathResult Runner::findRoute(ActorState& state,
     }
     if (!state.retainedRouting) {
         std::shared_ptr<const INavigationProvider> provider = state.groundProvider;
-        if (!provider && volume_)
-            provider = std::make_shared<VolumeNavigationProvider>(volume_);
+        if (!provider && navigation_.volume)
+            provider = std::make_shared<VolumeNavigationProvider>(navigation_.volume);
         if (!provider
             || provider->queryCapabilities().support(QueryFeature::retainedFineRouting)
                    != QueryFeatureSupport::supported)

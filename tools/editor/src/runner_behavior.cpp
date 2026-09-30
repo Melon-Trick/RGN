@@ -50,7 +50,7 @@ bool Runner::planLeg(ActorState& state,
         || (definition.navigationDomain != navigation_domains::ground
             && definition.navigationDomain != navigation_domains::volume)
         || (!state.groundProvider && definition.navigationDomain == navigation_domains::ground)
-        || (!volume_ && definition.navigationDomain == navigation_domains::volume)) {
+        || (!navigation_.volume && definition.navigationDomain == navigation_domains::volume)) {
         state.route = {};
         state.planningFailure = "domain_denied";
         state.status = "Deplacement non autorise ou domaine indisponible";
@@ -100,14 +100,15 @@ bool Runner::planLeg(ActorState& state,
     }
     state.controller = MovementController(profile, controllerSettings);
     if (state.route) {
-        if (state.groundProvider && state.groundProvider != ground_) {
+        if (state.groundProvider && state.groundProvider != navigation_.ground) {
             // A restrictive bake must not silently move a goal off a forbidden
             // ramp onto the floor beneath it. Compare against the scene's projection.
             const std::array endpoints{
                 std::pair{origin, state.route.path.points.front().position},
                 std::pair{destination, state.route.path.points.back().position}};
             for (const auto& [requested, projected] : endpoints) {
-                const auto reference = ground_->estimatePath(requested, requested, options);
+                const auto reference =
+                    navigation_.ground->estimatePath(requested, requested, options);
                 if (reference
                     && (reference.endpoint - projected).length()
                            > reference.endpointProjectionTolerance) {
@@ -139,7 +140,7 @@ bool Runner::planLeg(ActorState& state,
                           definition.controller.motionPlan)
                     : MotionPlan::buildConstrained(state.route.path,
                                                    std::make_shared<VolumeTrajectoryConstraint>(
-                                                       volume_->immutableSnapshot()),
+                                                       navigation_.volume->immutableSnapshot()),
                                                    profile.radius,
                                                    definition.controller.motionPlan);
             state.runnable = state.controller.setMotionPlan(plan);
@@ -178,8 +179,8 @@ bool Runner::planLeg(ActorState& state,
                        ? "Pret"
                        : (state.route ? "Plan non executable : inspecter les liens/supports"
                                       : state.route.message);
-    if (ground_)
-        debug_ = ground_->debugSnapshot();
+    if (navigation_.ground)
+        navigation_.debug = navigation_.ground->debugSnapshot();
     return state.runnable;
 }
 bool Runner::advanceBehavior(ActorState& state,

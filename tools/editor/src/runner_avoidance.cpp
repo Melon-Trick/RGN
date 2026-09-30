@@ -151,7 +151,8 @@ bool Runner::stepAvoidance(const Document& document) {
         // unsupported capability; it never supplies a fictitious stationary forecast.
         admission.status = AvoidanceIntentStatus::unsupportedCapability;
     }
-    const bool applied = avoidanceRuntime_->step(volume_ && !ground_ ? volume_.get() : nullptr);
+    const bool applied = avoidanceRuntime_->step(
+        navigation_.volume && !navigation_.ground ? navigation_.volume.get() : nullptr);
     admission.reactive = physical->lastStep();
     admission.admission = applied ? AvoidanceAdmission::reactive : AvoidanceAdmission::none;
     report_.avoidanceIntents.observe(admission);

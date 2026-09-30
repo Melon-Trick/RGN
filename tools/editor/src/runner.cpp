@@ -1,16 +1,10 @@
-#include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/planning/coordination/navigation_congestion.h>
-#include <beyond_the_stars/world/geometry/triangle_soup.h>
-#include <beyond_the_stars/world/volume/volume_build_settings.h>
-#include <beyond_the_stars/world/volume/volume_builder.h>
 
-#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstddef>
@@ -23,7 +17,6 @@
 #include <utility>
 
 #include <bts_editor/actors/behavior/behavior.h>
-#include <bts_editor/actors/body.h>
 #include <bts_editor/actors/dynamics.h>
 #include <bts_editor/actors/serialization/actor_codec.h>
 #include <bts_editor/body_audit.h>
@@ -34,6 +27,7 @@
 
 #include "bts_editor/actors/runtime/actor_state.h"
 #include "bts_editor/avoidance/runtime.h"
+#include "bts_editor/navigation/build.h"
 #include "bts_editor/scene/document.h"
 
 namespace bts_editor {
@@ -73,74 +67,32 @@ bool Runner::rebuildPrepared(const Document& document, const RunnerContinuation*
     }
     lastGroupTrafficSwitch_ = -std::numeric_limits<double>::infinity();
     actors_.clear();
-    ground_.reset();
+    navigation_.ground.reset();
     report_ = {};
     timeline_.clear();
     reportRevision_ = document.revision;
     bodyAudit_.reset();
-    volume_.reset();
-    agentGround_.clear();
-    debug_ = {};
-    groundInspection_ = {};
-    volumeInspection_ = {};
+    navigation_.volume.reset();
+    navigation_.agentGround.clear();
+    navigation_.debug = {};
+    navigation_.groundInspection = {};
+    navigation_.volumeInspection = {};
     revision_ = std::numeric_limits<std::uint64_t>::max();
-    const auto uses = [&](NavDomain domain) {
-        return std::ranges::any_of(document.actors, [domain](const auto& actor) {
-            return actor.enabled && actor.navigationDomain == domain;
-        });
-    };
-    if (uses(navigation_domains::ground) || document.actors.empty()) {
-        auto settings = document.ground;
-        for (const auto& actor : document.actors) {
-            if (!actor.enabled || actor.navigationDomain != navigation_domains::ground)
-                continue;
-            settings.agentRadius = std::max(
-                settings.agentRadius,
-                bodyClearanceRadius(actor.body, actor.profile.radius, actor.profile.height, true));
-            settings.agentHeight = std::max(settings.agentHeight, actor.profile.height);
-        }
-        ground_ = std::make_shared<GroundNavigationProvider>();
-        const auto result =
-            ground_->build(TriangleSoup(document.triangles), document.bounds(), settings);
-        buildMetrics.groundMs = elapsedMilliseconds(start);
-        buildMetrics.groundStages = result.field.timings;
-        message = result.message;
-        if (!result) {
-            report_.error = result.message;
-            ground_.reset();
-            buildMs = elapsedMilliseconds(start);
-            return false;
-        }
-        const auto agentsStarted = Clock::now();
-        if (!buildAgentGround(document, settings)) {
-            report_.error = message;
-            buildMs = elapsedMilliseconds(start);
-            return false;
-        }
-        buildMetrics.agentGroundMs = elapsedMilliseconds(agentsStarted);
+    const NavigationBuildInput input{document.triangles,
+                                     document.bounds(),
+                                     document.actors,
+                                     document.ground,
+                                     document.inspection,
+                                     document.voxelSize};
+    auto navigation = nativeNavigationBuilder().build(input, start);
+    navigation_ = std::move(navigation.state);
+    buildMetrics = navigation.metrics;
+    message = std::move(navigation.message);
+    if (!navigation.succeeded) {
+        report_.error = message;
+        buildMs = elapsedMilliseconds(start);
+        return false;
     }
-    if (uses(navigation_domains::volume)) {
-        const auto volumeStarted = Clock::now();
-        VolumeBuildSettings settings;
-        settings.voxelSize = document.voxelSize;
-        const auto result =
-            VolumeBuilder{}.build(document.bounds(), TriangleSoup(document.triangles), settings);
-        buildMetrics.volumeMs = elapsedMilliseconds(volumeStarted);
-        message = result.message;
-        if (!result) {
-            report_.error = result.message;
-            buildMs = elapsedMilliseconds(start);
-            return false;
-        }
-        volume_ = result.volume;
-    }
-    const auto debugStarted = Clock::now();
-    if (volume_)
-        volumeInspection_ = VolumeNavigationProvider(volume_).inspect(document.inspection);
-    if (ground_) {
-        groundInspection_ = ground_->inspect(document.inspection);
-    }
-    buildMetrics.debugMs = elapsedMilliseconds(debugStarted);
     const auto collisionStarted = Clock::now();
     try {
         bodyAudit_ = std::make_shared<BodyAudit>(document.triangles);
@@ -194,9 +146,10 @@ bool Runner::reset(const Document& document, const RunnerContinuation* continuat
     for (const auto& definition : document.actors) {
         ActorState state;
         state.groundProvider =
-            ground_ && definition.navigationDomain == navigation_domains::ground
-                ? (agentGround_.at(actors_.size()) ? agentGround_.at(actors_.size())->provider
-                                                   : ground_)
+            navigation_.ground && definition.navigationDomain == navigation_domains::ground
+                ? (navigation_.agentGround.at(actors_.size())
+                       ? navigation_.agentGround.at(actors_.size())->provider
+                       : navigation_.ground)
                 : nullptr;
         state.position = definition.start;
         if (definition.enabled)
@@ -276,8 +229,8 @@ bool Runner::reset(const Document& document, const RunnerContinuation* continuat
         }
         state.trail.push_back(state.position);
     }
-    if (ground_)
-        debug_ = ground_->debugSnapshot();
+    if (navigation_.ground)
+        navigation_.debug = navigation_.ground->debugSnapshot();
     message = "Navigation reconstruite";
     resetReport(document);
     timeline_.clear();

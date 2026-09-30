@@ -1,5 +1,11 @@
 # État des tickets
 
+Construction Studio séparée sous `navigation/build` : port `INavigationBuilder`,
+étapes Ground/Volume et cache de variantes sans Document/Runner/Jolt. Cinq
+contrôles ciblés, six replays et 144 rapports identiques hors chronométrages ;
+[preuves](test/benchmarks/reports/studio-navigation-build-20260930/README.md).
+Prochaine frontière : jobs, puis rendu ; ARCH-001 reste ouvert.
+
 Studio : certification/publication du mouvement d’acteur isolées du Runner,
 avec contrats natifs et module sans scène/Jolt. Cinq contrôles ciblés, six replays
 et 144 rapports équivalents hors temps passent ; autres responsabilités ouvertes.

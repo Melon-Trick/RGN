@@ -14,6 +14,7 @@ RULES = {
     "view": ("include/bts_editor/view/", "src/view/"),
     "actors": ("include/bts_editor/actors/", "src/actors/"),
     "avoidance-runtime": ("include/bts_editor/avoidance/", "src/avoidance/"),
+    "navigation-build": ("include/bts_editor/navigation/", "src/navigation/"),
     "geometry": ("include/bts_editor/geometry/", "src/geometry/"),
     "terrain-brush": ("include/bts_editor/scene/terrain/", "src/scene/terrain/"),
     "timeline": ("include/bts_editor/timeline/", "src/timeline/"),

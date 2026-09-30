@@ -219,7 +219,8 @@
         "beyond-the-stars.editor-actor-body-tests",
         "beyond-the-stars.editor-terrain-brush-tests",
         "beyond-the-stars.editor-actor-motion-tests",
-        "beyond-the-stars.editor-avoidance-runtime-tests"
+        "beyond-the-stars.editor-avoidance-runtime-tests",
+        "beyond-the-stars.editor-navigation-build-tests"
       ],
       "tests": [
         "editor-view",
@@ -236,7 +237,8 @@
         "editor-actor-body",
         "editor-terrain-brush",
         "editor-actor-motion",
-        "editor-avoidance-runtime"
+        "editor-avoidance-runtime",
+        "editor-navigation-build"
       ],
       "java": false,
       "python": false
@@ -340,7 +342,8 @@
     },
     "editor-packages": {
       "targets": [
-        "bts_editor_owned"
+        "bts_editor_owned",
+        "beyond-the-stars.editor-navigation-build-tests"
       ],
       "tests": [
         "editor-view",
@@ -360,7 +363,8 @@
         "java-api-parity",
         "java-parity-guard",
         "editor-actor-motion",
-        "editor-avoidance-runtime"
+        "editor-avoidance-runtime",
+        "editor-navigation-build"
       ],
       "java": false,
       "python": false
@@ -437,6 +441,23 @@
       ],
       "tests": [
         "editor-avoidance-runtime",
+        "editor-boundaries",
+        "editor-boundaries-guard"
+      ],
+      "java": false,
+      "python": false
+    },
+    "editor-build": {
+      "targets": [
+        "beyond-the-stars.editor-navigation-build-tests",
+        "beyond-the-stars.editor",
+        "beyond-the-stars.editor-report-tests",
+        "beyond-the-stars.editor-action-continuation-tests"
+      ],
+      "tests": [
+        "editor-navigation-build",
+        "editor-reports",
+        "editor-action-continuation",
         "editor-boundaries",
         "editor-boundaries-guard"
       ],

@@ -84,6 +84,15 @@ class StudioBoundaryTests(unittest.TestCase):
             "src/avoidance/orca_runtime.cpp": "LocalAvoidanceSystem solver;\n",
         }), [])
 
+    def test_navigation_builder_cannot_import_document_or_runner(self):
+        for owner in ("scene/document.h", "runner.h"):
+            with self.subTest(owner=owner):
+                errors = self.check({
+                    "src/navigation/build/native.cpp": f'#include <bts_editor/{owner}>\n',
+                    "include/bts_editor/" + owner: "#pragma once\n",
+                })
+                self.assertTrue(any(e.startswith("navigation-build:") for e in errors), errors)
+
     def test_file_transport_cannot_import_scene_contracts(self):
         errors = self.check({
             "include/bts_editor/framework/io/json_file.h": '#include <bts_editor/scene/scene_json.h>\n',

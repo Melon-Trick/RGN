@@ -48,6 +48,11 @@ les routes, continuations/réservations Studio et le corpus Recast de déformati
 avec le garde de packages. Sept tests sans recompilation Java ; compléter avec
 `coordination` pour les contrats Engine et C/Java.
 
+`editor-build` compile le service de construction sans Document/Runner/Jolt, puis
+le GUI. Cinq contrôles couvrent domaines mixtes, partage des variantes par
+capacité, refus, rapports, continuations et frontières ; `editor-actors` ajoute
+les anciens replays physiques et mondes édités.
+
 `editor-motion` compile la publication d'acteur sans Runner/scène/Jolt, puis le
 consommateur graphique. Ses cinq contrats couvrent publication, continuations,
 parité des frames différées et frontières de dépendances. `editor-actors`

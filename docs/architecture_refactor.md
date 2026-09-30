@@ -1,5 +1,11 @@
 # Refonte transversale — ARCH-001
 
+Construction Studio séparée sous `navigation/build` : port `INavigationBuilder`,
+étapes Ground/Volume et cache de variantes sans Document/Runner/Jolt. Cinq
+contrôles ciblés, six replays et 144 rapports identiques hors chronométrages ;
+[preuves](../test/benchmarks/reports/studio-navigation-build-20260930/README.md).
+Prochaine frontière : jobs, puis rendu ; ARCH-001 reste ouvert.
+
 Décision du 30 septembre 2026 : priorité à la structure de tout le projet,
 avant de poursuivre les quatre chantiers fonctionnels PLAN-001. Travail avec un
 seul agent, par tranches intégrables sur `main`. Ce plan complète les obligations

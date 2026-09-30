@@ -1,5 +1,11 @@
 # Revue transversale d'architecture — ARCH-001
 
+Construction Studio séparée sous `navigation/build` : port `INavigationBuilder`,
+étapes Ground/Volume et cache de variantes sans Document/Runner/Jolt. Cinq
+contrôles ciblés, six replays et 144 rapports identiques hors chronométrages ;
+[preuves](../test/benchmarks/reports/studio-navigation-build-20260930/README.md).
+Prochaine frontière : jobs, puis rendu ; ARCH-001 reste ouvert.
+
 État de travail du 29 septembre 2026, selon [CODE_REVIEW.md](../CODE_REVIEW.md).
 Cette matrice décrit la couverture de revue, pas une conformité globale. Les sources
 vendored, les sorties générées et les fixtures Foxglove sont exclues des corrections.
