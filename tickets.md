@@ -15,6 +15,12 @@ verte, 32 contrats, six replays Studio, sept contrôles session/corpus et compar
 historique conformes. Le refus des 128 mobiles reste ouvert : poursuivre la
 continuation collective et les destinations occupées.
 [Preuves](test/benchmarks/reports/stationary-responsibility-20260930/README.md).
+Le refus des 128 mobiles est précisé : trois contraintes natives sont
+mathématiquement incompatibles, témoin vérifié en arithmétique rationnelle.
+Augmenter les itérations ne suffit pas. Reprendre l'admission/continuation
+collective et la récupération physique ; aucun prototype incomplet n'est livré.
+Huit variantes immobiles et les anciens croisements passent.
+[Diagnostic reproductible](test/benchmarks/reports/crowd-halfspaces-20260930/README.md).
 
 30 septembre, premier lot : les conflits de prévision sont maintenant vérifiés
 progressivement. La reproduction 128 agents consomme 1 219 pas de prévision au

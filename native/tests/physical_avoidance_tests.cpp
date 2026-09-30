@@ -128,42 +128,66 @@ void atomicRefusal() {
                     && system.motionState(ids[i])->velocity == Vec3{},
                 "atomic state preservation");
 }
+void stationaryEncounter(AvoidanceMotionAlgorithm algorithm,
+                         Vec3 normal,
+                         Vec3 heading,
+                         bool reverseOrder) {
+    AvoidanceSettings settings;
+    settings.timeStep = 1.F / 60.F;
+    LocalAvoidanceSystem system(settings);
+    const auto p = profile();
+    std::array<MovementState, 2> states;
+    states[0].position = heading * -3;
+    std::array<AgentId, 2> ids;
+    for (std::size_t order = 0; order < states.size(); ++order) {
+        const auto i = reverseOrder ? states.size() - 1 - order : order;
+        AvoidanceAgentSettings agent;
+        agent.maximumSpeed = i == 0 ? p.maximumSpeed : 0;
+        agent.radius = p.radius;
+        agent.velocityPlaneNormal = normal;
+        ids[i] = *system.addAgent(states[i].position, agent);
+        require(system.observeMotion(
+                    ids[i], p, states[i], AvoidanceMotionSettings{}.strategy(algorithm)),
+                "stationary participant observation");
+    }
+    require(system.setPreferredVelocity(ids[0], heading * 3), "approaching preference");
+    double separation = 3;
+    for (unsigned frame = 0; frame < 240; ++frame) {
+        require(system.step(), "immobile participant must not be assigned avoidance motion");
+        const auto previous = states[0].position;
+        for (std::size_t i = 0; i < states.size(); ++i) {
+            const auto next = *system.motionState(ids[i]);
+            check(states[i], next, p, settings.timeStep);
+            states[i] = next;
+        }
+        require(states[1].position == Vec3{} && states[1].velocity == Vec3{}
+                    && states[1].acceleration == Vec3{},
+                "immobile body stays at rest");
+        const auto delta = states[0].position - previous;
+        const auto phase = delta.lengthSquared() > 0
+                               ? std::clamp(-dot(previous, delta) / delta.lengthSquared(), 0.F, 1.F)
+                               : 0.F;
+        separation = std::min(separation, norm(previous + delta * phase));
+        require(separation >= 2 * static_cast<double>(p.radius),
+                "approaching body retains swept separation");
+    }
+    const auto progress = dot(states[0].position, heading);
+    require(progress > -2.8F, "mobile participant makes bounded progress");
+    if (algorithm == AvoidanceMotionAlgorithm::orca)
+        require(progress > 3, "ORCA passes the stationary body instead of creeping");
+    else
+        require(progress < -p.radius, "reciprocal braking stays ahead of the stationary body");
+    std::cout << "stationary encounter algorithm=" << static_cast<unsigned>(algorithm)
+              << " reversed=" << reverseOrder << " planar=" << (normal != Vec3{})
+              << " progress=" << progress + 3 << " separation=" << separation << '\n';
+}
 void stationaryParticipant() {
     for (const auto algorithm :
-         {AvoidanceMotionAlgorithm::orca, AvoidanceMotionAlgorithm::reciprocalBraking}) {
-        AvoidanceSettings settings;
-        settings.timeStep = 1.F / 60.F;
-        LocalAvoidanceSystem system(settings);
-        const auto p = profile();
-        std::array<MovementState, 2> states;
-        states[0].position = {-3, 0, 0};
-        std::array<AgentId, 2> ids;
-        for (std::size_t i = 0; i < states.size(); ++i) {
-            AvoidanceAgentSettings agent;
-            agent.maximumSpeed = i == 0 ? p.maximumSpeed : 0;
-            agent.radius = p.radius;
-            agent.velocityPlaneNormal = {0, 0, 1};
-            ids[i] = *system.addAgent(states[i].position, agent);
-            require(system.observeMotion(
-                        ids[i], p, states[i], AvoidanceMotionSettings{}.strategy(algorithm)),
-                    "stationary participant observation");
+         {AvoidanceMotionAlgorithm::orca, AvoidanceMotionAlgorithm::reciprocalBraking})
+        for (const bool reverseOrder : {false, true}) {
+            stationaryEncounter(algorithm, {0, 0, 1}, {1, 0, 0}, reverseOrder);
+            stationaryEncounter(algorithm, {}, {0, 0, 1}, reverseOrder);
         }
-        require(system.setPreferredVelocity(ids[0], {3, 0, 0}), "approaching preference");
-        for (unsigned frame = 0; frame < 240; ++frame) {
-            require(system.step(), "immobile participant must not be assigned avoidance motion");
-            for (std::size_t i = 0; i < states.size(); ++i) {
-                const auto next = *system.motionState(ids[i]);
-                check(states[i], next, p, settings.timeStep);
-                states[i] = next;
-            }
-            require(states[1].position == Vec3{} && states[1].velocity == Vec3{}
-                        && states[1].acceleration == Vec3{},
-                    "immobile body stays at rest");
-            require(norm(states[0].position) >= 2 * static_cast<double>(p.radius),
-                    "approaching body retains full separation");
-        }
-        require(states[0].position.x > -2.8F, "mobile participant makes bounded progress");
-    }
 }
 void crossing() {
     AvoidanceSettings settings;
