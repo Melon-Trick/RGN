@@ -468,14 +468,16 @@
         "beyond-the-stars.editor-navigation-build-tests",
         "beyond-the-stars.editor",
         "beyond-the-stars.editor-report-tests",
-        "beyond-the-stars.editor-action-continuation-tests"
+        "beyond-the-stars.editor-action-continuation-tests",
+        "beyond-the-stars.editor-actor-admission-tests"
       ],
       "tests": [
         "editor-navigation-build",
         "editor-reports",
         "editor-action-continuation",
         "editor-boundaries",
-        "editor-boundaries-guard"
+        "editor-boundaries-guard",
+        "editor-actor-admission"
       ],
       "java": false,
       "python": false

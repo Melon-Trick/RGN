@@ -152,6 +152,10 @@ private:
     std::shared_ptr<beyond_the_stars::RetainedMemoryBudget> routingBudget_;
     bool rebuildPrepared(const Document& document, const RunnerContinuation* continuation);
     bool reset(const Document& document, const RunnerContinuation* continuation);
+    void initializeActors(const Document& document, const RunnerContinuation* continuation);
+    void planActors(const Document& document, const RunnerContinuation* continuation);
+    bool initializeTraffic(const Document& document);
+    bool admitGroup(const Document& document, bool continued);
     std::shared_ptr<beyond_the_stars::NavigationReservations> reservations_;
     bool reservationRecoveryRequested_{};
     bool reservationBrakeRequested_{};

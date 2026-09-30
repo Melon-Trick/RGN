@@ -43,6 +43,7 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Studio : écriture atomique JSON | [framework/io](../tools/editor/include/bts_editor/framework/io), cible `bts_editor_io` sans modèle ni SDK natif |
 | Studio : verdicts et export des rapports | [reporting](../tools/editor/include/bts_editor/reporting) : valeurs liées sans scène/runner, export séparé comme adaptateur |
 | Studio : édition et persistance des scènes | [scene](../tools/editor/include/bts_editor/scene/README.md), `bts_editor_scene`, sans Runner/Jolt ; document, édition, historique et codecs sous leur propriétaire |
+| Studio : admission des agents | [préparation](../tools/editor/src/runner/preparation/README.md) : orchestration Runner ; observations et admission de modèles sous `actors/runtime`, registre natif partagé |
 | Studio : propriétés et états des agents | [actors](../tools/editor/include/bts_editor/actors) : configuration indépendante de Document ; état sous `runtime` indépendant du Runner |
 | Studio : géométrie partagée des corps et objets | [geometry](../tools/editor/include/bts_editor/geometry), `bts_editor_geometry` ; primitives sans Document/Runner/acteurs, génération de boîte partagée avec le laboratoire |
 | Studio : pinceaux de terrain | [scene/terrain](../tools/editor/include/bts_editor/scene/terrain), `bts_editor_terrain_brush` ; contrat de stratégie, table exhaustive, déformation partagée, aucun document retenu |

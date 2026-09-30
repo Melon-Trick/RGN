@@ -1,23 +1,13 @@
-#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
-#include <beyond_the_stars/motion/control/movement_controller.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/planning/coordination/navigation_congestion.h>
 
-#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <limits>
 #include <memory>
-#include <optional>
-#include <stdexcept>
 #include <utility>
 
-#include <bts_editor/actors/behavior/behavior.h>
-#include <bts_editor/actors/dynamics.h>
 #include <bts_editor/actors/serialization/actor_codec.h>
 #include <bts_editor/body_audit.h>
 #include <bts_editor/reporting/run_report.h>
@@ -25,8 +15,6 @@
 #include <bts_editor/runner_continuation.h>
 #include <bts_editor/timing.h>
 
-#include "bts_editor/actors/runtime/actor_state.h"
-#include "bts_editor/avoidance/runtime.h"
 #include "bts_editor/navigation/build.h"
 #include "bts_editor/scene/document.h"
 
@@ -109,142 +97,6 @@ bool Runner::rebuildPrepared(const Document& document, const RunnerContinuation*
     buildMetrics.planningMs = elapsedMilliseconds(planningStarted);
     buildMs = elapsedMilliseconds(start);
     return result;
-}
-bool Runner::reset(const Document& document) {
-    return reset(document, nullptr);
-}
-bool Runner::reset(const Document& document, const RunnerContinuation* continuation) {
-    cancelIntentStep();
-    if (!current(document)) {
-        return false;
-    }
-    framePublication_ = {};
-    intentCancellation_->store(false, std::memory_order_relaxed);
-    AvoidanceSettings settings;
-    settings.timeStep = timeStep;
-    avoidanceRuntime_ = createOrcaRuntime(settings);
-    actors_.clear();
-    seconds = continuation ? continuation->seconds_ : 0;
-    actorConfiguration_ = actorConfiguration(document.actors);
-    continuationSupported_ = document.reservationsEnabled;
-    for (const auto& actor : document.actors) {
-        const auto& policy = actor.query.policies;
-        if (policy.generic || policy.queryFilter || policy.heuristicCalculator
-            || policy.traversalCostCalculator)
-            continuationSupported_ = false;
-    }
-    if (continuation && !continuationSupported_) {
-        message = "Reprise refusee : politique externe";
-        return false;
-    }
-    minimumSeparation = std::numeric_limits<float>::infinity();
-    blockedSteps = 0;
-    halted_ = false;
-    traffic_.reset();
-    trafficCollections = 0;
-    nextTrafficCollection_ = 0;
-    for (const auto& definition : document.actors) {
-        ActorState state;
-        state.groundProvider =
-            navigation_.ground && definition.navigationDomain == navigation_domains::ground
-                ? (navigation_.agentGround.at(actors_.size())
-                       ? navigation_.agentGround.at(actors_.size())->provider
-                       : navigation_.ground)
-                : nullptr;
-        state.position = definition.start;
-        if (definition.enabled)
-            state.targets = behaviorTargets(definition.behavior, definition.start, definition.goal);
-        if (continuation) {
-            const auto& observed = continuation->actors_[actors_.size()];
-            state.position = observed.movement.position;
-            state.velocity = observed.movement.velocity;
-            state.acceleration = observed.movement.acceleration;
-            state.dynamics.motion.state.transform.forward = observed.movement.forward;
-            state.dynamics.motion.state.transform.up = observed.movement.up;
-            state.physicalSupport = observed.movement.support;
-            if (observed.dynamics)
-                state.dynamics = *observed.dynamics;
-            state.targets = observed.targets;
-            state.targetIndex = observed.targetIndex;
-            state.completedLegs = observed.completedLegs;
-            state.completedCycles = observed.completedCycles;
-            state.previousActions = observed.completedActions;
-            state.waitRemaining = observed.waitRemaining;
-            state.formationSlot = observed.formationSlot;
-        }
-        actors_.push_back(std::move(state));
-    }
-    if (document.trafficEnabled) {
-        if (!document.trafficSettings.valid()) {
-            message = "Configuration de trafic invalide";
-            return false;
-        }
-        traffic_ = std::make_shared<NavigationCongestion>(document.trafficSettings);
-        if (!collectTraffic(document))
-            return false;
-    }
-    for (std::size_t i = 0; i < actors_.size(); ++i) {
-        auto& state = actors_[i];
-        const auto& definition = document.actors[i];
-        if (!definition.enabled) {
-            state.status = "Desactive";
-            continue;
-        }
-        if (state.targets.empty())
-            state.status = "Immobile";
-        else
-            static_cast<void>(planLeg(state, definition, document, continuation == nullptr));
-        try {
-            if (!models_)
-                throw std::invalid_argument("Registre dynamique absent");
-            state.model = resolveModel(definition.dynamics, *models_);
-            state.dynamics.motion.state.transform.translation = state.position;
-            if (!continuation) {
-                state.dynamics.motion.state.transform.forward = definition.dynamics.forward;
-                state.dynamics.motion.state.transform.up = definition.dynamics.up;
-            }
-        } catch (const std::exception& error) {
-            state.runnable = false;
-            state.planningFailure = "dynamics_unavailable";
-            state.status = error.what();
-        }
-        if (continuation) {
-            state.arrived = continuation->actors_[i].arrived;
-            state.parked = continuation->actors_[i].parked;
-        }
-    }
-    if (!prepareFormation(document)) {
-        resetReport(document);
-        halted_ = true;
-        report_.stopped = true;
-        report_.error = message;
-        return false;
-    }
-    for (std::size_t i = 0; i < actors_.size(); ++i) {
-        auto& state = actors_[i];
-        if (document.actors[i].enabled
-            && !registerAvoidance(state, document.actors[i], state.runnable && !state.parked)) {
-            message = "Creation avoidance refusee";
-            return false;
-        }
-        state.trail.push_back(state.position);
-    }
-    if (navigation_.ground)
-        navigation_.debug = navigation_.ground->debugSnapshot();
-    message = "Navigation reconstruite";
-    resetReport(document);
-    timeline_.clear();
-    bool reserved = prepareReservations(document, continuation != nullptr);
-    while (!reserved && nextFormation(document)) {
-        halted_ = false;
-        resetReport(document);
-        reserved = prepareReservations(document, continuation != nullptr);
-    }
-    formationMatching_.reset();
-    if (!reserved && !report_.failed())
-        return false;
-    timeline_.record(actors_, report_.steps, seconds);
-    return true;
 }
 bool Runner::step(const Document& document) {
     if (!current(document)) {

@@ -1,0 +1,56 @@
+#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
+
+#include <atomic>
+#include <cstddef>
+#include <limits>
+#include <memory>
+
+#include <bts_editor/actors/serialization/actor_codec.h>
+#include <bts_editor/runner.h>
+#include <bts_editor/runner_continuation.h>
+
+#include "bts_editor/avoidance/runtime.h"
+#include "bts_editor/scene/document.h"
+
+namespace bts_editor {
+using namespace beyond_the_stars;
+bool Runner::reset(const Document& document) {
+    return reset(document, nullptr);
+}
+bool Runner::reset(const Document& document, const RunnerContinuation* continuation) {
+    cancelIntentStep();
+    if (!current(document)) {
+        return false;
+    }
+    framePublication_ = {};
+    intentCancellation_->store(false, std::memory_order_relaxed);
+    AvoidanceSettings settings;
+    settings.timeStep = timeStep;
+    avoidanceRuntime_ = createOrcaRuntime(settings);
+    actors_.clear();
+    seconds = continuation ? continuation->seconds_ : 0;
+    actorConfiguration_ = actorConfiguration(document.actors);
+    continuationSupported_ = document.reservationsEnabled;
+    for (const auto& actor : document.actors) {
+        const auto& policy = actor.query.policies;
+        if (policy.generic || policy.queryFilter || policy.heuristicCalculator
+            || policy.traversalCostCalculator)
+            continuationSupported_ = false;
+    }
+    if (continuation && !continuationSupported_) {
+        message = "Reprise refusee : politique externe";
+        return false;
+    }
+    minimumSeparation = std::numeric_limits<float>::infinity();
+    blockedSteps = 0;
+    halted_ = false;
+    traffic_.reset();
+    trafficCollections = 0;
+    nextTrafficCollection_ = 0;
+    initializeActors(document, continuation);
+    if (!initializeTraffic(document))
+        return false;
+    planActors(document, continuation);
+    return admitGroup(document, continuation != nullptr);
+}
+} // namespace bts_editor

@@ -1,15 +1,20 @@
 # Dette technique suivie
 
+Admission Runner séparée : reset 51 → 9, observations et admission de modèles
+sous `actors/runtime`. Six contrats, six replays, 144 rapports équivalents et
+sept unités tidy ; [preuves](test/benchmarks/reports/studio-admission-20260930/README.md).
+Suite : composition de reconstruction, responsabilités de session et revue globale.
+
 Commandes de sélection/édition séparées de la lecture ImGui, observation explicite,
 picking/drag/placement sous leur propriétaire. Six contrôles et six unités tidy
 passent ; [preuves](test/benchmarks/reports/studio-selection-20260930/README.md).
-Prochaine tranche : admission/initialisation Runner, puis audit transversal.
+Admission/initialisation Runner validée dans la tranche suivante ; audit transversal ouvert.
 
 Contrôles du viewport répartis en étapes UI cohérentes, cible autonome de
 contrôleurs ; six tests, sept unités tidy et trois captures identiques passent.
 [Preuves](test/benchmarks/reports/studio-viewport-input-20260930/README.md).
 Les commandes de sélection/édition sont depuis séparées (voir la tranche ci-dessus) ;
-l’admission des agents du Runner reste ouverte.
+l’admission Runner est traitée dans la tranche ci-dessus.
 
 Ressources graphiques Studio possédées par `IViewportRenderer` : contextes,
 pipelines et cibles sont libérés par RAII avant la fermeture du backend.

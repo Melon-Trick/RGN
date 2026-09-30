@@ -66,7 +66,7 @@ prévisions natives. Six tests avec interaction et gardes ; le GUI compile.
 L'annulation du calcul natif de construction reste une limitation distincte.
 
 `editor-build` compile le service de construction sans Document/Runner/Jolt, puis
-le GUI. Cinq contrôles couvrent domaines mixtes, partage des variantes par
+le GUI. Six contrôles couvrent admission des modèles/restauration, domaines mixtes, partage des variantes par
 capacité, refus, rapports, continuations et frontières ; `editor-actors` ajoute
 les anciens replays physiques et mondes édités.
 

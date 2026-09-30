@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include <bts_editor/actors/runtime/observation.h>
 #include <bts_editor/retained_routing.h>
 
 namespace bts_editor {
@@ -16,17 +17,7 @@ class Runner;
 /// Identity is the complete ordered actor configuration, never the (non-unique) display name.
 class RunnerContinuation {
     friend class Runner;
-    struct Actor {
-        beyond_the_stars::MovementState movement;
-        std::vector<beyond_the_stars::Vec3> targets;
-        std::size_t targetIndex{}, completedLegs{}, completedCycles{};
-        float waitRemaining{};
-        bool arrived{}, parked{};
-        std::uint64_t formationSlot{};
-        std::optional<beyond_the_stars::NavigationMotionDriverResult> dynamics{};
-        std::size_t completedActions{};
-    };
-    std::vector<Actor> actors_;
+    std::vector<ActorObservation> actors_;
     std::string configuration_;
     double seconds_{};
     RunnerRoutingCache routing_;
