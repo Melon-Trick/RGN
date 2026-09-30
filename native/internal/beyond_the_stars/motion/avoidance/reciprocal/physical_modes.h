@@ -14,6 +14,9 @@ struct ReciprocalPair {
     const Vector3& relativeVelocity;
     const Vector3& velocity;
     float combinedRadius{}, timeHorizon{}, timeStep{};
+    /// Share of the pair correction borne by this participant. A body whose
+    /// effective speed is zero cannot accept a reciprocal share of movement.
+    float responsibility{.5F};
 };
 using ReciprocalPlaneFunction = Plane (*)(const ReciprocalPair&);
 /// Nominal heading is separate from the already acceleration-limited velocity.

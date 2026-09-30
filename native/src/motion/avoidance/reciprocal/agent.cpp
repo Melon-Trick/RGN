@@ -401,7 +401,10 @@ void Agent::computeNewVelocity() {
           std::min(maxSpeed_,motion_->maximumSpeed),
           other->motion_?std::min(other->maxSpeed_,other->motion_->maximumSpeed):other->maxSpeed_,
           combinedRadius,timeHorizon_,sim_->timeStep_});
-    const auto plane=strategy->plane({relativePosition,relativeVelocity,velocity_,combinedRadius,timeHorizon_,sim_->timeStep_});
+    const float effectiveSpeed=motion_?std::min(maxSpeed_,motion_->maximumSpeed):maxSpeed_;
+    const float otherSpeed=other->motion_?std::min(other->maxSpeed_,other->motion_->maximumSpeed):other->maxSpeed_;
+    const float responsibility=effectiveSpeed==0?0.F:otherSpeed==0?1.F:.5F;
+    const auto plane=strategy->plane({relativePosition,relativeVelocity,velocity_,combinedRadius,timeHorizon_,sim_->timeStep_,responsibility});
     orcaPlanes_.push_back(plane);
     if(motion_)continuationPlanes.push_back(plane);
   }

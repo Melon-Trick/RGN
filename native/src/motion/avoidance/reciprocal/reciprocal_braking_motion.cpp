@@ -9,7 +9,7 @@ Plane reciprocalBrakingPlane(const ReciprocalPair& pair){
     Plane plane;
     plane.normal=-pair.relativePosition/distance;
     const float minimum=-(distance-pair.combinedRadius)/pair.timeHorizon;
-    const float correction=.5F*(minimum-plane.normal*pair.relativeVelocity);
+    const float correction=pair.responsibility*(minimum-plane.normal*pair.relativeVelocity);
     plane.point=pair.velocity+correction*plane.normal;
     return plane;
 }

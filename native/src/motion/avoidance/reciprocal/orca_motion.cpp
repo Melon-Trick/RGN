@@ -58,7 +58,7 @@ Plane orcaMotionPlane(const ReciprocalPair& pair){
       u = (combinedRadius * invTimeStep - wLength) * unitW;
     }
 
-    plane.point = pair.velocity + 0.5F * u;
+    plane.point = pair.velocity + pair.responsibility * u;
     return plane;
 }
 Vector3 orcaIntentCorrection(const ReciprocalIntent& intent) {

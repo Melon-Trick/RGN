@@ -128,6 +128,43 @@ void atomicRefusal() {
                     && system.motionState(ids[i])->velocity == Vec3{},
                 "atomic state preservation");
 }
+void stationaryParticipant() {
+    for (const auto algorithm :
+         {AvoidanceMotionAlgorithm::orca, AvoidanceMotionAlgorithm::reciprocalBraking}) {
+        AvoidanceSettings settings;
+        settings.timeStep = 1.F / 60.F;
+        LocalAvoidanceSystem system(settings);
+        const auto p = profile();
+        std::array<MovementState, 2> states;
+        states[0].position = {-3, 0, 0};
+        std::array<AgentId, 2> ids;
+        for (std::size_t i = 0; i < states.size(); ++i) {
+            AvoidanceAgentSettings agent;
+            agent.maximumSpeed = i == 0 ? p.maximumSpeed : 0;
+            agent.radius = p.radius;
+            agent.velocityPlaneNormal = {0, 0, 1};
+            ids[i] = *system.addAgent(states[i].position, agent);
+            require(system.observeMotion(
+                        ids[i], p, states[i], AvoidanceMotionSettings{}.strategy(algorithm)),
+                    "stationary participant observation");
+        }
+        require(system.setPreferredVelocity(ids[0], {3, 0, 0}), "approaching preference");
+        for (unsigned frame = 0; frame < 240; ++frame) {
+            require(system.step(), "immobile participant must not be assigned avoidance motion");
+            for (std::size_t i = 0; i < states.size(); ++i) {
+                const auto next = *system.motionState(ids[i]);
+                check(states[i], next, p, settings.timeStep);
+                states[i] = next;
+            }
+            require(states[1].position == Vec3{} && states[1].velocity == Vec3{}
+                        && states[1].acceleration == Vec3{},
+                    "immobile body stays at rest");
+            require(norm(states[0].position) >= 2 * static_cast<double>(p.radius),
+                    "approaching body retains full separation");
+        }
+        require(states[0].position.x > -2.8F, "mobile participant makes bounded progress");
+    }
+}
 void crossing() {
     AvoidanceSettings settings;
     settings.timeStep = 1.F / 60.F;
@@ -299,6 +336,7 @@ int main() {
         for (float origin : {100.F, 5000.F, -5000.F})
             retainedObservation(origin);
         atomicRefusal();
+        stationaryParticipant();
         crossing();
         tangentRoundoff();
         symmetricPhysicalCrossing();

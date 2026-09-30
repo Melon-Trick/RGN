@@ -38,6 +38,8 @@ Ce profil court ne suffit pas à clôturer un changement de navigation.
 `coordination` regroupe les contrats physiques Engine, les actions avec modèles,
 les réservations, CBS, les formations mobiles et leurs transports C/Java. Il
 inclut les interruptions d'actions et l'arbitrage de trafic des modèles composés.
+La projection physique, les domaines de vitesse étroits et les participants
+immobiles sont également rejoués dans cette portée.
 Il rejoue les anciens contrats voisins et les gardes de parité sur le même build.
 Les replays Studio, les corpus externes, les grands groupes et les comparaisons
 de performance restent dans les campagnes élargies ; ce profil sert à corriger

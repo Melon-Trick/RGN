@@ -141,6 +141,8 @@
         "beyond-the-stars.moving-restoration",
         "beyond-the-stars.moving-formation-extent",
         "beyond-the-stars.physical-intents",
+        "beyond-the-stars.physical-avoidance",
+        "beyond-the-stars.reachable-velocity",
         "beyond-the-stars.intent-preparation",
         "beyond-the-stars.prepared-avoidance-api"
       ],
@@ -173,6 +175,8 @@
         "moving-restoration",
         "moving-formation-extent",
         "physical-intents",
+        "physical-avoidance",
+        "reachable-velocity",
         "intent-preparation",
         "prepared-avoidance-api"
       ],

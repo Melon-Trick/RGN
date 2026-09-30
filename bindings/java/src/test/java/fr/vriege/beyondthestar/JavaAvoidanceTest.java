@@ -38,6 +38,7 @@ final class JavaAvoidanceTest {
             return;
         }
         physicalMotion(sdk);
+        stationaryParticipant(sdk);
         retainedIntents(sdk);
         velocityPlane(sdk);
         var bounds = new Bounds3(new Vec3(-16, -16, -16), new Vec3(16, 16, 16));
@@ -235,6 +236,39 @@ final class JavaAvoidanceTest {
 
     private static double magnitude(Vec3 v) {
         return Math.sqrt((double) v.x() * v.x() + (double) v.y() * v.y() + (double) v.z() * v.z());
+    }
+
+    private static void stationaryParticipant(BeyondTheStars sdk) {
+        final float dt = 1f / 60f;
+        var profile = new AgentProfile(List.of(NavigationDomains.VOLUME), List.of(), .3f, .6f, 3, 8, 12, 64, 3, false);
+        for (var algorithm : AvoidanceMotionAlgorithm.values()) {
+            try (var system = sdk.createOrcaAvoidance(c -> c.timeStep(dt))) {
+                var moving = MovementState.stationaryAt(new Vec3(-3, 0, 0));
+                var stopped = MovementState.stationaryAt(Vec3.ZERO);
+                long mobile = system.addAgent(
+                        moving.position(), c -> c.maximumSpeed(3).shape(NavigationShape.sphere(.3f)));
+                long immobile =
+                        system.addAgent(Vec3.ZERO, c -> c.maximumSpeed(0).shape(NavigationShape.sphere(.3f)));
+                system.observeMotion(mobile, profile, moving, c -> c.strategy(algorithm));
+                system.observeMotion(immobile, profile, stopped, c -> c.strategy(algorithm));
+                system.setPreferredVelocity(mobile, new Vec3(3, 0, 0));
+                for (int step = 0; step < 240; ++step) {
+                    system.step();
+                    var next = system.motionState(mobile);
+                    check(
+                            system.motionState(immobile).equals(stopped),
+                            "zero-speed body remains stationary through FFM");
+                    check(magnitude(next.position()) >= .6f, "stationary body keeps full separation through FFM");
+                    check(
+                            magnitude(next.velocity()) <= 3
+                                    && magnitude(difference(next.velocity(), moving.velocity(), dt)) <= 8
+                                    && magnitude(difference(next.acceleration(), moving.acceleration(), dt)) <= 64,
+                            "stationary avoidance retains native physical limits");
+                    moving = next;
+                }
+                check(moving.position().x() > -2.8f, "mobile body makes progress through FFM");
+            }
+        }
     }
 
     private static void physicalMotion(BeyondTheStars sdk) {

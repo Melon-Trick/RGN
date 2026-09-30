@@ -9,6 +9,13 @@
 Le mandat d’architecture continue de s’appliquer à chaque changement ; ARCH-001
 reste ouvert. Cet ordre remplace les anciennes priorités de refonte préalable.
 
+30 septembre, participants immobiles : ORCA et le freinage réciproque attribuent
+maintenant la correction au seul mobile. Régression négative puis native/Java
+verte, 32 contrats, six replays Studio, sept contrôles session/corpus et comparatif
+historique conformes. Le refus des 128 mobiles reste ouvert : poursuivre la
+continuation collective et les destinations occupées.
+[Preuves](test/benchmarks/reports/stationary-responsibility-20260930/README.md).
+
 30 septembre, premier lot : les conflits de prévision sont maintenant vérifiés
 progressivement. La reproduction 128 agents consomme 1 219 pas de prévision au
 lieu de 24 576, sans relâcher les certificats. Le refus physique à 2,5167 s reste
