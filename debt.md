@@ -1,8 +1,8 @@
 # Dette technique suivie
 
-Exécution Engine : admission, interruption et réception d’action ont leurs étapes
-privées et leur contexte emprunté ; aucun contrat public modifié. Suivi et départs
-restent à séparer. [Preuves](test/benchmarks/reports/session-action-phases-20260930/README.md).
+Exécution Engine : étapes d’action, suivi et départs séparés autour d’un contexte
+emprunté commun ; complexité de `updateImpl` 113 → 13. Les autres responsabilités
+de session et de Studio restent en revue. [Preuves](test/benchmarks/reports/session-movement-phases-20260930/README.md).
 
 PLAN-001 : la projection d'un domaine étroit conserve maintenant un essai sans
 marge avec les mêmes certificats stricts. Deux anciennes régressions corrigées,

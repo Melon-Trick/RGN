@@ -1,16 +1,14 @@
 #include <beyond_the_stars/engine/agents/navigation_observation_settings.h>
 #include <beyond_the_stars/engine/session/execution/action_step.h>
+#include <beyond_the_stars/engine/session/execution/movement_step.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
 #include <beyond_the_stars/framework/memory/budget_allocator.h>
-#include <beyond_the_stars/framework/memory/retained_memory_budget.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/control/navigation_driven_motion.h>
 #include <beyond_the_stars/motion/control/navigation_reservation_execution.h>
-#include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/coordination/navigation_reservations.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
@@ -203,155 +201,15 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
                               "physical action routes require a full-state predictor");
         return implementation_->output(agent, selected);
     }
-    std::optional<NavigationDrivenMovement> driven;
-    const auto finish = [&](MovementCommand command = MovementCommand{}) {
-        auto output = implementation_->output(agent, selected, std::move(command));
-        output.driven = driven;
-        return output;
-    };
+    Implementation::StepContext context{
+        *implementation_, *selected, agent, state, deltaTime, dynamics, {}};
     if (selected->state == NavigationServiceState::executingTransition) {
-        Implementation::ActionStep step{
-            *implementation_, *selected, agent, state, deltaTime, dynamics, actionProposal};
+        Implementation::ActionStep step{context, actionProposal};
         if (auto result = step.advance())
             return std::move(*result);
     }
 
-    if (selected->state != NavigationServiceState::followingPath)
-        return finish();
-
-    if (selected->observation.noLocomotion || selected->observation.replanOnDeviation) {
-        if (!implementation_->routeCurrent(selected->route)) {
-            implementation_->fail(
-                *selected, PathStatus::staleVolume, "observed route publication changed");
-            return finish();
-        }
-        implementation_->observe(*selected, state.position, deltaTime);
-        if (selected->observation.noLocomotion || selected->replanRequired)
-            return finish();
-    }
-    if (!implementation_->remainingRouteCurrent(*selected, selected->segmentIndex)) {
-        implementation_->fail(*selected,
-                              PathStatus::staleVolume,
-                              "active motion plan provider or transition publication changed");
-        return finish();
-    }
-
-    MovementCommand movement;
-    if (dynamics) {
-        if (selected->reservationExecution) {
-            auto reserved = executeReservedDrivenMovement(selected->controller,
-                                                          *dynamics->model,
-                                                          dynamics->settings,
-                                                          dynamics->observed,
-                                                          *selected->reservationExecution,
-                                                          deltaTime);
-            selected->reservationResult = reserved.reservation;
-            driven = std::move(reserved.driven);
-        } else {
-            driven = driveMovement(selected->controller,
-                                   *dynamics->model,
-                                   dynamics->settings,
-                                   dynamics->observed,
-                                   deltaTime);
-        }
-        movement = driven->movement;
-        if (driven->status != NavigationDrivenStatus::parked)
-            movement.reachedPathEnd = false;
-        driven->movement = movement;
-    } else if (selected->reservationExecution) {
-        const auto reserved = executeReservedMovement(
-            selected->controller,
-            *selected->reservationExecution,
-            state,
-            deltaTime,
-            selected->plan && selected->plan->departure(selected->segmentIndex));
-        selected->reservationResult = reserved.reservation;
-        movement = reserved.movement;
-    } else {
-        movement = selected->controller.update(state, deltaTime);
-    }
-    if (!movement.valid) {
-        // Keep occupied reservations after rejection; neither a replan nor a logical stop
-        // makes the physical body disappear or authorizes a replacement schedule.
-        if (selected->reservationExecution) {
-            selected->reservationRecoverable = true;
-            selected->state = NavigationServiceState::failed;
-            selected->pathStatus = PathStatus::invalidRequest;
-            Implementation::setDiagnostic(
-                selected->message, "movement rejected; coordinated reservation recovery required");
-        } else {
-            implementation_->fail(*selected,
-                                  PathStatus::noPath,
-                                  "movement controller rejected the active path segment");
-        }
-        return finish();
-    }
-    if (!movement.reachedPathEnd)
-        return finish(std::move(movement));
-
-    const auto* departure =
-        selected->plan ? selected->plan->departure(selected->segmentIndex) : nullptr;
-    // A geometric endpoint is not yet a resting body. Keep the final controller alive
-    // until its ordinary acceleration/jerk-limited stop completes; goal dwell must not
-    // fabricate a zero-velocity observation or discard the final braking tick.
-    if (!departure && !dynamics
-        && (movement.desiredVelocity != Vec3{} || movement.desiredAcceleration != Vec3{})) {
-        movement.reachedPathEnd = false;
-        return finish(std::move(movement));
-    }
-    if (departure && selected->controller.isBraking()) {
-        movement.reachedPathEnd = false;
-        return finish(std::move(movement));
-    }
-    selected->controller.clear();
-    if (!departure) {
-        selected->state = NavigationServiceState::succeeded;
-        selected->message = "destination reached";
-        return finish(std::move(movement));
-    }
-
-    const TransitionTraversal& transition = *departure;
-    if (!transition.action.valid() && !transition.providerLink) {
-        if (transition.constraint.motion != NavigationTransitionMotion::unconstrained) {
-            implementation_->fail(*selected,
-                                  PathStatus::invalidRequest,
-                                  "constrained transition has no semantic action handler");
-        } else if (!implementation_->activateSegment(*selected, selected->segmentIndex + 1)) {
-            implementation_->fail(
-                *selected, PathStatus::invalidRequest, "next provider segment is not executable");
-        }
-        return dynamics ? finish(std::move(movement)) : finish();
-    }
-
-    if (!selected->profile.supports(transition.action)) {
-        implementation_->fail(*selected,
-                              PathStatus::invalidRequest,
-                              "agent does not support the selected traversal action");
-        return finish();
-    }
-    if ((selected->reservationExecution || dynamics)
-        && !implementation_->actions.externallyDriven(transition)) {
-        implementation_->fail(*selected,
-                              PathStatus::invalidRequest,
-                              "reserved actions require externally proposed movement");
-        return finish();
-    }
-    try {
-        selected->actionExecution =
-            implementation_->actions.begin(selected->request, transition, state.position);
-    } catch (const foundation_detail::MemoryBudgetExceeded&) {
-        implementation_->fail(*selected,
-                              PathStatus::budgetExceeded,
-                              "action execution retained-payload budget exceeded");
-        return finish();
-    }
-    if (!selected->actionExecution) {
-        implementation_->fail(
-            *selected, PathStatus::noPath, "no available handler for semantic transition");
-        return finish();
-    }
-    selected->state = NavigationServiceState::executingTransition;
-    return dynamics ? finish(std::move(movement)) : finish();
+    return Implementation::MovementStep{context}.advance();
 }
 
 } // namespace beyond_the_stars

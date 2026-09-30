@@ -55,7 +55,7 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Règles de packages et dépendances CMake | [modules](../native/cmake/modules.cmake), [validation](../native/cmake/validate_architecture.cmake) |
 
 Étapes privées de session : [execution](../native/src/engine/session/execution/readme.md).
-Le contexte emprunté exprime l'ordre d'admission/réception ; les actions, modèles,
+Le contexte de frame partagé exprime admission/réception/suivi/départ ; actions, modèles,
 contrôleurs et réservations restent les contrats de fonctionnalités existants.
 
 ## Rangement et travail restant

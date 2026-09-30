@@ -1,8 +1,8 @@
 # Travail restant — BeyondTheStars
 
-Exécution Engine : admission, interruption et réception d’action ont leurs étapes
-privées et leur contexte emprunté ; aucun contrat public modifié. Suivi et départs
-restent à séparer. [Preuves](test/benchmarks/reports/session-action-phases-20260930/README.md).
+Exécution Engine : étapes d’action, suivi et départs séparés autour d’un contexte
+emprunté commun ; complexité de `updateImpl` 113 → 13. Les autres responsabilités
+de session et de Studio restent en revue. [Preuves](test/benchmarks/reports/session-movement-phases-20260930/README.md).
 
 Studio : vues et contrats d’acteurs séparés des orchestrateurs ; timeline liée
 sans Runner/Jolt, gardes transitifs et 14 contrôles passent.

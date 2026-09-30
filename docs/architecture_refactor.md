@@ -34,7 +34,9 @@ du Runner et du rendu ne sont pas considérées comme réglées par ce rangement
 
 Les étapes privées d’action Engine sont séparées avec contexte emprunté et garde
 cognitif à 25 ; `updateImpl` passe de 113 à 57, étapes ≤ 20. 30 contrats/Java puis
-sept consommateurs passent. Suivi/départs restent ouverts.
+sept consommateurs passent. Le lot suivant sépare suivi/départs : complexité
+finale 13, étapes mouvement ≤ 14, neuf comparaisons de corps, mêmes contrats
+rejoués. [Preuves du suivi](../test/benchmarks/reports/session-movement-phases-20260930/README.md).
 [Preuves](../test/benchmarks/reports/session-action-phases-20260930/README.md).
 
 ## Contrat d'une fonctionnalité

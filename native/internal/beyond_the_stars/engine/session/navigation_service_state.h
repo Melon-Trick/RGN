@@ -30,7 +30,9 @@ namespace beyond_the_stars {
 // Mutation remains serialized by NavigationService's caller, except cooperative request
 // cancellation.
 struct NavigationService::Implementation {
+    struct StepContext;
     struct ActionStep;
+    struct MovementStep;
     struct Agent {
         Agent(NavigationAgentProfile selectedProfile,
               const MovementControllerSettings& movementSettings,

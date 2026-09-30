@@ -10,45 +10,47 @@
 namespace beyond_the_stars {
 NavigationServiceOutput
 NavigationService::Implementation::ActionStep::interrupt(MovementCommand admitted) {
-    target.controller.clear();
-    target.state = NavigationServiceState::cancelled;
-    target.pathStatus = PathStatus::cancelled;
-    target.reservationRecoverable = false;
-    target.message = "physical action interrupted; replan from the observed state";
-    if (dynamics && target.reservationExecution) {
-        const auto& gate = *target.reservationExecution;
+    step.target.controller.clear();
+    step.target.state = NavigationServiceState::cancelled;
+    step.target.pathStatus = PathStatus::cancelled;
+    step.target.reservationRecoverable = false;
+    step.target.message = "physical action interrupted; replan from the observed state";
+    if (step.dynamics && step.target.reservationExecution) {
+        const auto& gate = *step.target.reservationExecution;
         const double seconds = gate.table->info().seconds;
-        target.reservationResult = gate.table->checkStep(
-            gate.revision,
-            gate.identity,
-            gate.radius,
-            {state.position + gate.centerOffset, seconds},
-            {state.position + gate.centerOffset, seconds + static_cast<double>(deltaTime)});
-        if (target.reservationResult->status != ReservationStatus::success)
-            return finish();
+        step.target.reservationResult =
+            gate.table->checkStep(gate.revision,
+                                  gate.identity,
+                                  gate.radius,
+                                  {step.state.position + gate.centerOffset, seconds},
+                                  {step.state.position + gate.centerOffset,
+                                   seconds + static_cast<double>(step.deltaTime)});
+        if (step.target.reservationResult->status != ReservationStatus::success)
+            return step.finish();
     }
-    return finish(std::move(admitted));
+    return step.finish(std::move(admitted));
 }
 void NavigationService::Implementation::ActionStep::validateLanding() {
-    if (!service.activateSegment(target, target.segmentIndex + 1)) {
-        service.fail(target, PathStatus::invalidRequest, "next provider segment is not executable");
-    } else if (const auto* plan = target.controller.motionPlan();
+    if (!step.service.activateSegment(step.target, step.target.segmentIndex + 1)) {
+        step.service.fail(
+            step.target, PathStatus::invalidRequest, "next provider segment is not executable");
+    } else if (const auto* plan = step.target.controller.motionPlan();
                plan && plan->constraint()
-               && (!plan->constraint()->contains(state.position)
+               && (!plan->constraint()->contains(step.state.position)
                    || (plan->clearanceRadius() > 0.0F
                        && !plan->constraint()->permitsSegment(
-                           state.position, state.position, plan->clearanceRadius())))) {
+                           step.state.position, step.state.position, plan->clearanceRadius())))) {
         // Host success confirms the physical action. It does not permit resuming motion on
         // a different floor or outside the destination's certified support surface.
-        service.fail(target,
-                     PathStatus::noPath,
-                     "action succeeded outside the destination certified support");
-    } else if (!service.remainingRouteCurrent(target, target.segmentIndex)) {
+        step.service.fail(step.target,
+                          PathStatus::noPath,
+                          "action succeeded outside the destination certified support");
+    } else if (!step.service.remainingRouteCurrent(step.target, step.target.segmentIndex)) {
         // Validate the acknowledged landing against the original contract first. A newer
         // mesh must not turn a wrong-floor acknowledgement into an automatic recovery.
-        service.fail(target,
-                     PathStatus::staleVolume,
-                     "remaining route publication changed during action execution");
+        step.service.fail(step.target,
+                          PathStatus::staleVolume,
+                          "remaining route publication changed during action execution");
     }
 }
 } // namespace beyond_the_stars

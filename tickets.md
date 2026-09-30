@@ -34,7 +34,10 @@ passent. [Preuves](test/benchmarks/reports/kernel-execution-20260930/README.md).
 Les étapes d’action Engine sont séparées : 30 contrats et Java, puis sept
 consommateurs passent ; complexité de `updateImpl` 113 → 57, étapes ≤ 20.
 [Preuves](test/benchmarks/reports/session-action-phases-20260930/README.md).
-Prochaine tranche : suivi et départs de session Engine ; Runner,
+Suivi et départs sont également séparés : `updateImpl` est maintenant à 13,
+30 contrats/Java et sept consommateurs passent.
+[Preuves](test/benchmarks/reports/session-movement-phases-20260930/README.md).
+Prochaine tranche : autres responsabilités de session et Runner ;
 GUI/rendu et revue globale restent ouverts. Le garde de parité du codec Studio
 a également été réparé après découverte de son ancien chemin.
 Le refus des 128 agents ci-dessous reste conservé, sans prendre la priorité.

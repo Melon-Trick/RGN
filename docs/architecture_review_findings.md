@@ -7,7 +7,9 @@ Le coordinateur conserve l'intégration Git et les validations partagées.
 
 Les étapes privées d’action Engine sont séparées avec contexte emprunté et garde
 cognitif à 25 ; `updateImpl` passe de 113 à 57, étapes ≤ 20. 30 contrats/Java puis
-sept consommateurs passent. Suivi/départs restent ouverts.
+sept consommateurs passent. Le lot suivant sépare suivi/départs : complexité
+finale 13, étapes mouvement ≤ 14, neuf comparaisons de corps, mêmes contrats
+rejoués. [Preuves du suivi](../test/benchmarks/reports/session-movement-phases-20260930/README.md).
 [Preuves](../test/benchmarks/reports/session-action-phases-20260930/README.md).
 
 ## Constats confirmés et corrections
@@ -280,7 +282,7 @@ et logs : `build/plan-team/architecture-review/complexity/`.
 | --- | ---: | --- |
 | `Runner::stepFrame` | 196→27 | Phases privées extraites ; certification 30, publication 41 ; [preuve](../test/benchmarks/reports/runner-phases-20260929/README.md) |
 | `Runner::prepareActorCommands` | 100→27 | Sélection native 6, action 14, acceptation 32 ; 107 rapports exacts hors chronométrage et checkpoint commun 9/9 ; [preuve](../test/benchmarks/reports/runner-command-responsibilities-20260929/README.md) |
-| `NavigationService::updateImpl` | 113 | Distinguer les transitions d'exécution et les prévisions, état partagé explicite |
+| `NavigationService::updateImpl` | 113 → 13 | Étapes action/suivi/départ, contexte de frame commun ; [preuves](../test/benchmarks/reports/session-movement-phases-20260930/README.md) |
 | CBS `preview` avant extraction des domaines | 105 | Extraction des domaines relue ; mesure finale à actualiser |
 | `Runner::reset` / `rebuildPrepared` | 51 / 32 | Extraire composition et admission des ressources |
 | `MovementController::followIntent` / `followTrajectory` | 30 / 29 | Revoir invariants du kernel avant découpage ; ne pas dupliquer les gardes |
