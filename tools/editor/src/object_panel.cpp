@@ -1,6 +1,6 @@
 #include <cstddef>
 
-#include <bts_editor/scene_object.h>
+#include <bts_editor/geometry/scene_object.h>
 // ImGuizmo requires the ImGui declarations first.
 // clang-format off
 #include <imgui.h>

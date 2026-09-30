@@ -215,7 +215,8 @@
         "beyond-the-stars.editor-intent-step-tests",
         "beyond-the-stars.editor-report",
         "beyond-the-stars.editor",
-        "beyond-the-stars.editor-scene-edit-tests"
+        "beyond-the-stars.editor-scene-edit-tests",
+        "beyond-the-stars.editor-actor-body-tests"
       ],
       "tests": [
         "editor-view",
@@ -228,7 +229,8 @@
         "editor-headless-launcher",
         "editor-boundaries",
         "editor-boundaries-guard",
-        "editor-scene-edit"
+        "editor-scene-edit",
+        "editor-actor-body"
       ],
       "java": false,
       "python": false
@@ -272,7 +274,8 @@
         "beyond-the-stars.editor-domain-tests",
         "beyond-the-stars.editor-report",
         "beyond-the-stars.editor-scene-geometry-tests",
-        "beyond-the-stars.editor-scene-edit-tests"
+        "beyond-the-stars.editor-scene-edit-tests",
+        "beyond-the-stars.editor-actor-body-tests"
       ],
       "tests": [
         "editor-actor-codec",
@@ -281,7 +284,29 @@
         "editor-domains",
         "editor-headless-launcher",
         "editor-scene-geometry",
-        "editor-scene-edit"
+        "editor-scene-edit",
+        "editor-actor-body"
+      ],
+      "java": false,
+      "python": false
+    },
+    "editor-geometry": {
+      "targets": [
+        "beyond-the-stars.editor-actor-body-tests",
+        "beyond-the-stars.editor-scene-geometry-tests",
+        "beyond-the-stars.editor-scene-edit-tests",
+        "beyond-the-stars.editor-behavior-tests",
+        "beyond-the-stars.editor-tests",
+        "beyond-the-stars.editor"
+      ],
+      "tests": [
+        "editor-actor-body",
+        "editor-scene-geometry",
+        "editor-scene-edit",
+        "editor-behavior",
+        "editor-contracts",
+        "editor-boundaries",
+        "editor-boundaries-guard"
       ],
       "java": false,
       "python": false

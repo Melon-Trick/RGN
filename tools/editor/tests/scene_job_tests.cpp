@@ -16,7 +16,7 @@
 #include <bts_editor/run_execution.h>
 #include <bts_editor/scene/scene_io.h>
 #include <bts_editor/scene_job.h>
-#include <bts_editor/scene_object.h>
+#include <bts_editor/geometry/scene_object.h>
 
 #include "assertions.h"
 using namespace bts_editor;

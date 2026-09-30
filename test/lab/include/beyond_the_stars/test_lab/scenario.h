@@ -1,6 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/test_lab/geometry/box.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -9,14 +10,6 @@
 #include <vector>
 
 namespace beyond_the_stars::test_lab {
-
-struct StaticBoxSettings {
-    Vec3 center{};
-    Vec3 halfExtents{1.0F, 1.0F, 1.0F};
-    Vec3 rotationDegrees{};
-
-    [[nodiscard]] bool valid() const noexcept;
-};
 
 struct TerrainSettings {
     std::size_t resolution{65};

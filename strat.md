@@ -26,6 +26,9 @@ dépendent plus du document ; les gardes suivent aussi leurs includes indirects.
 Édition et persistance de scène appartiennent à `bts_editor_scene`, sans Runner
 ni Jolt. Le chargeur possède le document non publié pendant le décodage : une
 erreur détruit le candidat, sans publier une scène partiellement décodée.
+Les formes corporelles et objets utilisent `bts_editor_geometry`, sans dépendance
+inverse vers leurs consommateurs ; sa boîte réutilise celle du laboratoire sans
+importer le terrain procédural ni la persistance des scénarios.
 
 Projection physique, 30 septembre : une marge de recherche n'est pas une
 contrainte corporelle. Si son intérieur disparaît, réessayer les contraintes

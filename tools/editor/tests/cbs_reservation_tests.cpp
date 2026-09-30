@@ -15,7 +15,7 @@
 #include <bts_editor/runner.h>
 #include <bts_editor/scene/scene_io.h>
 #include <bts_editor/scene/scene_json.h>
-#include <bts_editor/scene_object.h>
+#include <bts_editor/geometry/scene_object.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 

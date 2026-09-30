@@ -16,6 +16,10 @@ Les codecs d’acteurs et de scène composent des étapes nommées ; la scène e
 édition sont liées sans Runner/Jolt. Les autres responsabilités Studio restent
 à traiter ; [preuves](../test/benchmarks/reports/studio-scene-codec-20260930/README.md).
 Les autres étapes Studio, contrôle d'exécution et revue globale restent ouvertes.
+La géométrie des corps/objets possède désormais sa cible commune : le test d’un
+acteur seul révélait deux symboles dépendant de la scène. La boîte est extraite
+du terrain du laboratoire, sans recopier sa génération ni importer sa persistance.
+[Preuves](../test/benchmarks/reports/studio-geometry-20260930/README.md).
 
 ## Contrat d'une fonctionnalité
 

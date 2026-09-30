@@ -1,5 +1,4 @@
-#include <beyond_the_stars/test_lab/scenario.h>
-#include <beyond_the_stars/test_lab/terrain.h>
+#include <beyond_the_stars/test_lab/geometry/box.h>
 
 #include "generator.h"
 namespace bts_editor::scene_geometry {

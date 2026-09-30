@@ -22,6 +22,9 @@ le chargeur, 20 maximum pour le décodage. Édition et persistance sont liées s
 Runner/Jolt ; [preuves](test/benchmarks/reports/studio-scene-codec-20260930/README.md).
 Prochaine action : propriétaires restants et frontières Studio, puis
 contrôle d'exécution générique et revue des fonctionnalités/Engine.
+La dépendance de lien cachée acteurs → scène est corrigée par une cible géométrie
+partagée ; contrats autonomes et consommateurs passent.
+[Preuves](test/benchmarks/reports/studio-geometry-20260930/README.md).
 Le refus des 128 agents ci-dessous reste conservé, sans prendre la priorité.
 
 30 septembre, PLAN-001 : domaine admissible étroit corrigé sans élargir le

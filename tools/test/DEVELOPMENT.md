@@ -51,14 +51,18 @@ pas comme des pas simulés. Cette portée ne recompile pas Java et ne lance pas
 de fenêtre graphique ; compiler la cible `beyond-the-stars.editor` en complément
 après une modification des contrôles GUI.
 `editor-architecture` compile aussi le GUI et les bibliothèques de vue/timeline
-isolées, les valeurs de rapport et les remplacements de fichiers ; onze contrôles couvrent leurs contrats, l’édition de scène, les interactions, les replays
+isolées, les valeurs de rapport et les remplacements de fichiers ; douze contrôles couvrent leurs contrats, les corps, l’édition de scène, les interactions, les replays
 synchrones/différés et les frontières d’includes transitives. Aucun GUI n’est
 ouvert. `editor-boundaries` rejoue seulement les deux gardes et leurs fixtures
 négatives après une modification de ces règles.
 
 `editor-codecs` vérifie le codec d’acteurs sans scène/runner, les scènes
 historiques, rapports, domaines et entrée headless, ainsi que la géométrie et
-l’édition liées sans simulation/Jolt (sept tests).
+l’édition liées sans simulation/Jolt et les corps d’acteurs (huit tests).
+
+`editor-geometry` compile le GUI et rejoue sept contrats de géométrie, corps,
+édition, comportements, scènes et frontières. Corps et primitives sont liés
+sans scène/runner ; les gardes refusent la dépendance inverse vers les acteurs.
 
 `editor-actors` rejoue six consommateurs historiques des propriétés/états des
 acteurs : rapports corporels, modèles dynamiques composés et formations sur le

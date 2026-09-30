@@ -25,7 +25,7 @@
 #include "beyond_the_stars/planning/core/navigation_pathing_types.h"
 #include "bts_editor/behavior.h"
 #include "bts_editor/reporting/run_report.h"
-#include "bts_editor/scene_object.h"
+#include "bts_editor/geometry/scene_object.h"
 
 using namespace beyond_the_stars;
 using namespace bts_editor;

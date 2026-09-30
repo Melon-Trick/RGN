@@ -24,7 +24,7 @@
 #include "bts_editor/action_trajectory.h"
 #include "bts_editor/body_audit.h"
 #include "bts_editor/document.h"
-#include "bts_editor/scene_object.h"
+#include "bts_editor/geometry/scene_object.h"
 
 namespace bts_editor {
 using namespace beyond_the_stars;

@@ -7,6 +7,8 @@ sans Runner/Jolt, gardes transitifs et 14 contrôles passent.
 Scène : édition et codecs compilés sans simulation/Jolt ; chargeur et huit étapes
 de décodage séparés, avec contrôle de complexité. Les autres responsabilités Studio
 restent ouvertes ; [preuves](test/benchmarks/reports/studio-scene-codec-20260930/README.md).
+Les corps et objets partagent maintenant une géométrie compilée indépendamment,
+avec contrats autonomes ; [preuves](test/benchmarks/reports/studio-geometry-20260930/README.md).
 
 Priorité du **30 septembre** : terminer la [refonte transversale ARCH-001](docs/architecture_refactor.md)
 seul et par tranches validées, avant de reprendre les quatre lots PLAN-001 un par

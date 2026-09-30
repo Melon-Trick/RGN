@@ -6,9 +6,9 @@
 #include <stdexcept>
 #include <vector>
 
-#include <bts_editor/scene_object.h>
+#include <bts_editor/geometry/scene_object.h>
 
-#include "scene_geometry/generator.h"
+#include "primitives/generator.h"
 
 namespace bts_editor {
 using namespace beyond_the_stars;

@@ -9,7 +9,7 @@
 #include <vector>
 
 #include <bts_editor/document.h>
-#include <bts_editor/scene_object.h>
+#include <bts_editor/geometry/scene_object.h>
 #include <bts_editor/terrain_brush.h>
 
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"

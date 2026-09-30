@@ -3,7 +3,7 @@
 
 #include <vector>
 
-#include <bts_editor/scene_object.h>
+#include <bts_editor/geometry/scene_object.h>
 namespace bts_editor::scene_geometry {
 using beyond_the_stars::Vec3;
 using Geometry = std::vector<beyond_the_stars::Triangle>;

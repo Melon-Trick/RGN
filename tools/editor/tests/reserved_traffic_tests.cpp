@@ -12,7 +12,7 @@
 #include <bts_editor/runner.h>
 #include <bts_editor/scene/scene_io.h>
 #include <bts_editor/scene/scene_json.h>
-#include <bts_editor/scene_object.h>
+#include <bts_editor/geometry/scene_object.h>
 
 #include "assertions.h"
 #include "beyond_the_stars/motion/control/navigation_traffic_arbitration.h"

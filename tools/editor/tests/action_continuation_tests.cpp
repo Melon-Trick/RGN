@@ -11,7 +11,7 @@
 #include <bts_editor/runner_continuation.h>
 #include <bts_editor/scene/scene_io.h>
 #include <bts_editor/scene/scene_json.h>
-#include <bts_editor/scene_object.h>
+#include <bts_editor/geometry/scene_object.h>
 
 #include "assertions.h"
 

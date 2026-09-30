@@ -1,10 +1,9 @@
-#include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/test_lab/geometry/box.h>
 #include <beyond_the_stars/test_lab/scenario.h>
 #include <beyond_the_stars/test_lab/terrain.h>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -44,74 +43,7 @@ float noise(float x, float y, std::uint64_t seed) noexcept {
     return std::lerp(a, b, ty);
 }
 
-Vec3 rotate(Vec3 point, Vec3 degrees) noexcept {
-    const float roll = math::radians(degrees.x);
-    const float pitch = math::radians(degrees.y);
-    const float yaw = math::radians(degrees.z);
-
-    const float rollCosine = std::cos(roll);
-    const float rollSine = std::sin(roll);
-    const Vec3 rolled{point.x,
-                      point.y * rollCosine - point.z * rollSine,
-                      point.y * rollSine + point.z * rollCosine};
-
-    const float pitchCosine = std::cos(pitch);
-    const float pitchSine = std::sin(pitch);
-    const Vec3 pitched{rolled.x * pitchCosine + rolled.z * pitchSine,
-                       rolled.y,
-                       -rolled.x * pitchSine + rolled.z * pitchCosine};
-
-    const float yawCosine = std::cos(yaw);
-    const float yawSine = std::sin(yaw);
-    return {pitched.x * yawCosine - pitched.y * yawSine,
-            pitched.x * yawSine + pitched.y * yawCosine,
-            pitched.z};
-}
-
-void addBox(std::vector<Triangle>& triangles,
-            const StaticBoxSettings& box,
-            float& minimumHeight,
-            float& maximumHeight) {
-    const Vec3 extent = box.halfExtents;
-    std::array<Vec3, 8> vertices{Vec3{-extent.x, -extent.y, -extent.z},
-                                 Vec3{extent.x, -extent.y, -extent.z},
-                                 Vec3{extent.x, extent.y, -extent.z},
-                                 Vec3{-extent.x, extent.y, -extent.z},
-                                 Vec3{-extent.x, -extent.y, extent.z},
-                                 Vec3{extent.x, -extent.y, extent.z},
-                                 Vec3{extent.x, extent.y, extent.z},
-                                 Vec3{-extent.x, extent.y, extent.z}};
-    for (auto& vertex : vertices) {
-        vertex = rotate(vertex, box.rotationDegrees) + box.center;
-        minimumHeight = std::min(minimumHeight, vertex.z);
-        maximumHeight = std::max(maximumHeight, vertex.z);
-    }
-    constexpr std::array<std::array<std::size_t, 3>, 12> faces{{{{0, 2, 1}},
-                                                                {{0, 3, 2}},
-                                                                {{4, 5, 6}},
-                                                                {{4, 6, 7}},
-                                                                {{0, 1, 5}},
-                                                                {{0, 5, 4}},
-                                                                {{3, 7, 6}},
-                                                                {{3, 6, 2}},
-                                                                {{0, 4, 7}},
-                                                                {{0, 7, 3}},
-                                                                {{1, 2, 6}},
-                                                                {{1, 6, 5}}}};
-    for (const auto& face : faces) {
-        triangles.push_back({vertices[face[0]], vertices[face[1]], vertices[face[2]]});
-    }
-}
-
 } // namespace
-
-void appendBoxGeometry(std::vector<Triangle>& triangles, const StaticBoxSettings& box) {
-    if (!box.valid())
-        return;
-    float minimum = std::numeric_limits<float>::infinity();
-    float maximum = -minimum;
-    addBox(triangles, box, minimum, maximum);
-}
 
 Terrain::Terrain(const Scenario& scenario) : settings_(scenario.terrain), seed_(scenario.seed) {
     if (!settings_.valid())
@@ -165,7 +97,7 @@ Terrain::Terrain(const Scenario& scenario) : settings_(scenario.terrain), seed_(
     }
     triangles.reserve(triangles.size() + settings_.staticBoxes.size() * 12U);
     for (const auto& box : settings_.staticBoxes) {
-        addBox(triangles, box, minimumHeight_, maximumHeight_);
+        geometry_detail::addBox(triangles, box, minimumHeight_, maximumHeight_);
     }
     geometry_ = TriangleSoup(std::move(triangles));
 }

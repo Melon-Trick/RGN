@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <utility>
 
-#include <bts_editor/scene_object.h>
+#include <bts_editor/geometry/scene_object.h>
 
 #include "generator.h"
 namespace bts_editor::scene_geometry {

@@ -5,6 +5,7 @@ add_executable(beyond-the-stars.lab
     src/scenario.cpp
     src/telemetry.cpp
     src/terrain.cpp
+    src/geometry/box.cpp
     src/main.cpp)
 
 target_compile_features(beyond-the-stars.lab PRIVATE cxx_std_20)

@@ -86,6 +86,13 @@ class StudioBoundaryTests(unittest.TestCase):
         })
         self.assertTrue(any(e.startswith("scene:") for e in errors), errors)
 
+    def test_geometry_cannot_depend_on_its_actor_consumer(self):
+        errors = self.check({
+            "src/geometry/primitive.cpp": '#include <bts_editor/actors/body.h>\n',
+            "include/bts_editor/actors/body.h": "#pragma once\n",
+        })
+        self.assertTrue(any(e.startswith("geometry:") for e in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()

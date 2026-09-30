@@ -1526,6 +1526,9 @@ Studio a depuis ses contrats d’acteurs, vues, captures temporelles et verdicts
 l’écriture atomique est un service technique indépendant. Les codecs de scène
 sont composés en étapes et l’édition compile sans simulation/Jolt ; les autres
 responsabilités Studio et du Runner restent en revue.
+La géométrie des corps/objets est désormais partagée hors scène : le test autonome
+d’acteurs échouait au lien avant cette extraction, puis passe avec les anciens
+contrats et consommateurs ; [preuves](test/benchmarks/reports/studio-geometry-20260930/README.md).
 [Contrats kernel et réentrance](test/benchmarks/reports/kernel-scheduling-20260930/README.md).
 
 Le framework FFI de transport est extrait et validé sans dépendance de ses

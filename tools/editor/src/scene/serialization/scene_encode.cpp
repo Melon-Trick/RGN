@@ -5,7 +5,7 @@
 #include <bts_editor/actors/serialization/actor_codec.h>
 #include <bts_editor/document.h>
 #include <bts_editor/scene/scene_json.h>
-#include <bts_editor/scene_object.h>
+#include <bts_editor/geometry/scene_object.h>
 #include <bts_editor/view/layer_catalog.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>

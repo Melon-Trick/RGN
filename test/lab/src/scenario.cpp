@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/test_lab/geometry/box.h>
 #include <beyond_the_stars/test_lab/scenario.h>
 
 #include <algorithm>
@@ -27,11 +28,6 @@ void read(const nlohmann::json& source, const char* key, Value& destination) {
 }
 
 } // namespace
-
-bool StaticBoxSettings::valid() const noexcept {
-    return center.finite() && halfExtents.finite() && rotationDegrees.finite()
-           && halfExtents.x > 0.0F && halfExtents.y > 0.0F && halfExtents.z > 0.0F;
-}
 
 bool TerrainSettings::valid() const noexcept {
     return resolution >= 9 && resolution <= 513 && cellSize > 0.0F && std::isfinite(cellSize)

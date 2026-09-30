@@ -9,7 +9,7 @@
 #include <limits>
 #include <stdexcept>
 
-#include <bts_editor/scene_object.h>
+#include <bts_editor/geometry/scene_object.h>
 
 #include "assertions.h"
 

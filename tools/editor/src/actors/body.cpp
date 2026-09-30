@@ -11,7 +11,7 @@
 #include <vector>
 
 #include <bts_editor/actors/body.h>
-#include <bts_editor/scene_object.h>
+#include <bts_editor/geometry/scene_object.h>
 
 namespace bts_editor {
 using namespace beyond_the_stars;

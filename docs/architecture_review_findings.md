@@ -24,6 +24,13 @@ persistance sont liées sans Runner/Jolt. Le seuil clang-tidy standard de 25 est
 activé dans ces deux souspackages. Les autres responsabilités Studio restent
 en revue. [Preuves](../test/benchmarks/reports/studio-scene-codec-20260930/README.md).
 
+La compilation autonome d’un corps d’acteur révélait une dépendance de lien
+cachée à `makeObject`/`objectGeometry`. La cible `bts_editor_geometry` commune
+la remplace : acteurs et scène dépendent de la géométrie, jamais l’inverse.
+Les anciens contrats corporels sont exécutés seuls ; 17 comparaisons de corps
+préservent les calculs, y compris la boîte du laboratoire.
+[Preuves](../test/benchmarks/reports/studio-geometry-20260930/README.md).
+
 Le premier kernel natif possède aussi son module indépendant, avec équivalence
 des 14 implémentations extraites, tests sans Engine et builds complet/minimal ;
 [preuves](../test/benchmarks/reports/native-framework-20260930/README.md).

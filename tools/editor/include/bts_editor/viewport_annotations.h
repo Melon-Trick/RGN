@@ -2,7 +2,7 @@
 #include <imgui.h>
 
 #include <bts_editor/application.h>
-#include <bts_editor/scene_object.h>
+#include <bts_editor/geometry/scene_object.h>
 
 namespace bts_editor {
 void drawViewportAnnotations(const Application& app,

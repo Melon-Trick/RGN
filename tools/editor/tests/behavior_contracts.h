@@ -76,20 +76,6 @@ inline void behaviorContracts(const std::filesystem::path& output = {}) {
         if (!output.empty() && kind == BehaviorKind::circle)
             saveDocument(document, output / "agent-circle.json");
     }
-    for (const auto body : {BodyKind::capsule, BodyKind::box})
-        for (const float height : {.5F, 2.F, 4.F}) {
-            const auto mesh = actorBodyGeometry(body, {1, 2, 3}, .4F, height);
-            auto bounds = mesh.front().bounds();
-            for (const auto& triangle : mesh) {
-                require(triangle.normal().finite() && triangle.normal().length() > .99F,
-                        "degenerate body triangle");
-                bounds = bounds.merged(triangle.bounds());
-            }
-            const auto expected = actorBounds({1, 2, 3}, .4F, height);
-            require((bounds.min - expected.min).length() < 1.e-5F
-                        && (bounds.max - expected.max).length() < 1.e-5F,
-                    "body differs from native agent dimensions");
-        }
     {
         Document document;
         document.procedural.terrain.amplitude = 0;
