@@ -102,6 +102,17 @@ class StudioBoundaryTests(unittest.TestCase):
                 errors = self.check(fixture)
                 self.assertTrue(any(e.startswith("rendering:") for e in errors), errors)
 
+    def test_viewport_uses_the_renderer_port(self):
+        errors = self.check({"src/viewport.cpp": '#include <util/sokol_gl.h>\n'})
+        self.assertTrue(any(e.startswith("viewport:") for e in errors), errors)
+
+    def test_graphics_backend_cannot_own_simulation(self):
+        errors = self.check({
+            "src/viewport/sokol/renderer.cpp": '#include <bts_editor/runner.h>\n',
+            "include/bts_editor/runner.h": "#pragma once\n",
+        })
+        self.assertTrue(any(e.startswith("viewport-backend:") for e in errors), errors)
+
     def test_camera_has_no_window_dependency(self):
         errors = self.check({"src/presentation/camera.cpp": '#include <imgui.h>\n'})
         self.assertTrue(any(e.startswith("camera:") for e in errors), errors)

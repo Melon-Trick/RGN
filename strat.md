@@ -1,5 +1,11 @@
 # Stratégie de navigation
 
+Ressources graphiques Studio possédées par `IViewportRenderer` : contextes,
+pipelines et cibles sont libérés par RAII avant la fermeture du backend.
+Le viewport ne dépend plus de Sokol. Captures natives Ground/Volume identiques
+et onglet terrain vérifié ; [preuves](test/benchmarks/reports/studio-viewport-backend-20260930/README.md).
+La prochaine tranche concerne les interactions du viewport et l’admission Runner.
+
 Caméra Studio extraite dans `presentation`, sans fenêtre ni backend :
 144 configurations et quatre contrôles passent. Les ressources graphiques et
 les interactions restent la prochaine frontière de présentation.

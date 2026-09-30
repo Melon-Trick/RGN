@@ -1,7 +1,8 @@
+#include "render_target.h"
+
 #include <imgui.h>
 #include <sokol_app.h>
 
-#include <bts_editor/render_target.h>
 #include <util/sokol_imgui.h>
 namespace bts_editor {
 void RenderTarget::release() {

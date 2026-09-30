@@ -21,3 +21,12 @@ Cible `bts_editor_rendering` sans ImGui/Sokol/Jolt/Runner. Tests par un sink
 collecteur substituable et des vues synthétiques ; captures réelles Ground/Volume
 complètent les contrats. Clang-tidy impose 25 dans les recettes. La fenêtre,
 les contrôles souris, la caméra et les ressources backend restent hors module.
+
+`IViewportRenderer` possède les surfaces graphiques ; la composition `main`
+installe le backend Sokol dans Application après ouverture de l'environnement.
+Sa destruction précède la fermeture de cet environnement. `image` reçoit un
+index valide et des dimensions positives ; les handles restent empruntés jusqu’au
+redimensionnement/destruction. `render` reçoit caméra et scène synchrones.
+Le backend Sokol possède deux surfaces (navigation/terrain), sous
+`src/viewport/sokol`, sans dépendre d'Application ou du Runner. Le contrôleur
+`viewport.cpp` ne contient plus de ressources ni d'appels Sokol.

@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2] / "tools/editor"
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"\n]+)[>"]', re.MULTILINE)
 RULES = {
+    "viewport-backend": ("include/bts_editor/viewport/", "src/viewport/sokol/"),
     "camera": ("include/bts_editor/presentation/", "src/presentation/"),
     "rendering": ("include/bts_editor/rendering/", "src/rendering/"),
     "tasks": ("include/bts_editor/framework/tasks/",),
@@ -57,6 +58,8 @@ def violations(root=ROOT):
                 errors.add(f"runner: {name} depends on concrete ORCA implementation")
         edges[source], external[source] = [], []
         for spelling in INCLUDE.findall(text):
+            if name == "src/viewport.cpp" and spelling.startswith(("sokol", "util/sokol")):
+                errors.add(f"viewport: window controller imports backend {spelling}")
             candidates = (source.parent / spelling, root / "include" / spelling,
                           root / "src" / spelling)
             resolved = next((p.resolve() for p in candidates if p.resolve() in files), None)

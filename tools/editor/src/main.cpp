@@ -22,6 +22,7 @@
 #include <bts_editor/reporting/run_report.h>
 #include <bts_editor/run_execution.h>
 #include <bts_editor/scene/editing/scene_edit.h>
+#include <bts_editor/viewport/sokol_renderer.h>
 #include <util/sokol_gl.h>
 #include <util/sokol_imgui.h>
 
@@ -64,8 +65,8 @@ void initialize() {
     style.Colors[ImGuiCol_PopupBg] = {.065F, .083F, .115F, 1};
     style.Colors[ImGuiCol_Header] = {.08F, .28F, .32F, 1};
     style.Colors[ImGuiCol_Button] = {.09F, .35F, .39F, 1};
-    bts_editor::initializeRenderer();
     app = std::make_unique<bts_editor::Application>();
+    app->renderer = bts_editor::createSokolViewportRenderer();
     app->requestedTab = initialTab;
     app->terrainWorkspace = initialTab == 1;
     const std::string file = initialFile.empty() ? "navigation-scene.json" : initialFile;
@@ -209,7 +210,6 @@ void frame() {
 }
 void cleanup() {
     app.reset();
-    bts_editor::shutdownRenderer();
     simgui_shutdown();
     sg_shutdown();
 }

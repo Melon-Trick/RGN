@@ -3,8 +3,9 @@
 #include <string>
 
 #include <bts_editor/file_dialog.h>
-#include <bts_editor/presentation/camera.h>
 #include <bts_editor/jobs/scene_job.h>
+#include <bts_editor/presentation/camera.h>
+#include <bts_editor/rendering/viewport_renderer.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/scene/document.h>
 #include <bts_editor/scene/editing/scene_edit.h>
@@ -12,6 +13,7 @@
 namespace bts_editor {
 
 struct Application {
+    std::unique_ptr<rendering::IViewportRenderer> renderer;
     Document document{InitialScene::empty};
     Runner runner;
     SceneJob job;
@@ -74,6 +76,4 @@ void drawActorDynamics(Application& app, ActorDefinition& actor);
 void drawAgentCapabilities(Application& app, ActorDefinition& actor);
 void sceneViewportInput(Application& app, Vec3 origin, Vec3 direction, std::optional<Vec3> hit);
 void drawActorContext(Application& app);
-void initializeRenderer();
-void shutdownRenderer();
 } // namespace bts_editor

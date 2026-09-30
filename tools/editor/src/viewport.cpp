@@ -1,4 +1,3 @@
-
 #include <optional>
 
 #include <bts_editor/geometry/scene_object.h>
@@ -18,23 +17,17 @@
 #include <cmath>
 #include <cstddef>
 #include <exception>
-#include <sokol_gfx.h>
 #include <string>
 #include <vector>
 
 #include <bts_editor/application.h>
-#include <bts_editor/render_target.h>
 #include <bts_editor/scene/editing/scene_edit.h>
-#include <util/sokol_gl.h>
 
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
 #include "bts_editor/scene/document.h"
 
 namespace bts_editor {
 namespace {
-std::array<sgl_pipeline, 2> opaque{}, overlay{}, translucent{}, translucentOverlay{};
-std::array<sgl_context, 2> contexts;
-std::array<RenderTarget, 2> targets;
 Vec3 placement(const Application& app, Vec3 point) {
     if (app.snapEnabled) {
         point.x = std::round(point.x / app.gridSize) * app.gridSize;
@@ -42,116 +35,6 @@ Vec3 placement(const Application& app, Vec3 point) {
     }
     return point;
 }
-class SokolSink final : public rendering::IRenderSink {
-public:
-    explicit SokolSink(bool terrain) : index_(terrain ? 1U : 0U) {}
-    void pipeline(rendering::Pipeline value) override {
-        switch (value) {
-            case rendering::Pipeline::opaque:
-                sgl_load_pipeline(opaque[index_]);
-                break;
-            case rendering::Pipeline::overlay:
-                sgl_load_pipeline(overlay[index_]);
-                break;
-            case rendering::Pipeline::translucent:
-                sgl_load_pipeline(translucent[index_]);
-                break;
-            case rendering::Pipeline::translucentOverlay:
-                sgl_load_pipeline(translucentOverlay[index_]);
-                break;
-        }
-    }
-    void begin(rendering::Primitive value) override {
-        switch (value) {
-            case rendering::Primitive::triangles:
-                sgl_begin_triangles();
-                break;
-            case rendering::Primitive::lines:
-                sgl_begin_lines();
-                break;
-            case rendering::Primitive::points:
-                sgl_begin_points();
-                break;
-        }
-    }
-    void end() override {
-        sgl_end();
-    }
-    void color(float r, float g, float b, float a) override {
-        sgl_c4f(r, g, b, a);
-    }
-    void vertex(Vec3 p) override {
-        sgl_v3f(p.x, p.y, p.z);
-    }
-    void pointSize(float value) override {
-        sgl_point_size(value);
-    }
-    void hsvColor(float hue, float saturation, float value) override {
-        float r{}, g{}, b{};
-        ImGui::ColorConvertHSVtoRGB(hue, saturation, value, r, g, b);
-        sgl_c3f(r, g, b);
-    }
-
-private:
-    std::size_t index_;
-};
-void drawScene(Application& app, bool terrainEditor) {
-    const ApplicationSceneView source(app, terrainEditor);
-    SokolSink sink(terrainEditor);
-    const auto statistics = rendering::drawScene(source, sink);
-    app.renderedVertices = statistics.vertices;
-    app.hiddenPrimitives = statistics.hiddenPrimitives;
-}
-} // namespace
-
-void initializeRenderer() {
-    sgl_desc_t descriptor{};
-    descriptor.max_vertices = 1'000'000;
-    descriptor.max_commands = 4096;
-    descriptor.sample_count = 1;
-    descriptor.color_format = SG_PIXELFORMAT_RGBA8;
-    descriptor.depth_format = SG_PIXELFORMAT_DEPTH;
-    sgl_setup(descriptor);
-    for (std::size_t i = 0; i < contexts.size(); ++i) {
-        sgl_context_desc_t context{};
-        context.max_vertices = 1'000'000;
-        context.max_commands = 4096;
-        context.color_format = SG_PIXELFORMAT_RGBA8;
-        context.depth_format = SG_PIXELFORMAT_DEPTH;
-        context.sample_count = 1;
-        contexts[i] = sgl_make_context(context);
-        sgl_set_context(contexts[i]);
-        sg_pipeline_desc pipeline{};
-        pipeline.depth.compare = SG_COMPAREFUNC_LESS_EQUAL;
-        pipeline.depth.write_enabled = true;
-        opaque[i] = sgl_make_pipeline(pipeline);
-        pipeline.depth.compare = SG_COMPAREFUNC_ALWAYS;
-        pipeline.depth.write_enabled = false;
-        overlay[i] = sgl_make_pipeline(pipeline);
-        pipeline.colors[0].blend.enabled = true;
-        pipeline.colors[0].blend.src_factor_rgb = SG_BLENDFACTOR_SRC_ALPHA;
-        pipeline.colors[0].blend.dst_factor_rgb = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-        pipeline.colors[0].blend.src_factor_alpha = SG_BLENDFACTOR_ONE;
-        pipeline.colors[0].blend.dst_factor_alpha = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-        translucentOverlay[i] = sgl_make_pipeline(pipeline);
-        pipeline.depth.compare = SG_COMPAREFUNC_LESS_EQUAL;
-        translucent[i] = sgl_make_pipeline(pipeline);
-    }
-}
-void shutdownRenderer() {
-    for (auto& target : targets)
-        target.release();
-    for (std::size_t i = 0; i < contexts.size(); ++i) {
-        sgl_set_context(contexts[i]);
-        sgl_destroy_pipeline(opaque[i]);
-        sgl_destroy_pipeline(overlay[i]);
-        sgl_destroy_pipeline(translucent[i]);
-        sgl_destroy_pipeline(translucentOverlay[i]);
-        sgl_destroy_context(contexts[i]);
-    }
-    sgl_shutdown();
-}
-namespace {
 void drawViewportContent(Application& app, bool terrainEditor) {
     auto& camera = terrainEditor ? app.terrainCamera : app.camera;
     if (ImGui::Button("Cadrer"))
@@ -210,14 +93,13 @@ void drawViewportContent(Application& app, bool terrainEditor) {
     camera.matrices(size.x / size.y, view, projection);
     auto* drawList = ImGui::GetWindowDrawList();
     // Draw the render target before the overlay gizmo in the same ImGui command list.
-    auto& target = targets[terrainEditor ? 1U : 0U];
-    target.resize(static_cast<int>(size.x), static_cast<int>(size.y));
-    const bool flipped = sg_query_backend() == SG_BACKEND_GLCORE;
-    drawList->AddImage(target.texture(),
+    const auto image = app.renderer->image(
+        terrainEditor ? 1U : 0U, static_cast<int>(size.x), static_cast<int>(size.y));
+    drawList->AddImage(image.texture,
                        position,
                        {position.x + size.x, position.y + size.y},
-                       flipped ? ImVec2{0, 1} : ImVec2{0, 0},
-                       flipped ? ImVec2{1, 0} : ImVec2{1, 1});
+                       image.flipped ? ImVec2{0, 1} : ImVec2{0, 0},
+                       image.flipped ? ImVec2{1, 0} : ImVec2{1, 1});
     bool overGizmo = false;
     if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
         app.brushEditing = false;
@@ -333,17 +215,11 @@ void drawViewportContent(Application& app, bool terrainEditor) {
         }
     }
     drawScenePopups(app);
-    sgl_set_context(contexts[terrainEditor ? 1U : 0U]);
-    sgl_defaults();
-    sgl_viewportf(0, 0, size.x, size.y, true);
-    sgl_matrix_mode_projection();
-    sgl_load_matrix(projection.data());
-    sgl_matrix_mode_modelview();
-    sgl_load_matrix(view.data());
-    drawScene(app, terrainEditor);
-    target.begin();
-    sgl_draw();
-    sg_end_pass();
+    const ApplicationSceneView source(app, terrainEditor);
+    const auto statistics =
+        app.renderer->render(terrainEditor ? 1U : 0U, {size.x, size.y, view, projection}, source);
+    app.renderedVertices = statistics.vertices;
+    app.hiddenPrimitives = statistics.hiddenPrimitives;
     drawViewportAnnotations(app, view, projection, position, size);
 }
 } // namespace
