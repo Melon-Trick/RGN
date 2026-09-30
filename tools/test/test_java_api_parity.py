@@ -9,6 +9,19 @@ class ConfigurationParityTest(unittest.TestCase):
     def test_current_contracts(self):
         self.assertTrue(parity.audit()["passed"])
 
+    def test_shared_context_remains_part_of_dispatch_coverage(self):
+        read = parity.source
+
+        def changed(path):
+            text = read(path)
+            if path.name == "NativeCallContext.java":
+                self.assertIn("NativeAbi.Api.GET_VERSION", text)
+                return text.replace("NativeAbi.Api.GET_VERSION", "NativeAbi.Api.REMOVED_ENTRY")
+            return text
+
+        with patch.object(parity, "source", changed):
+            self.assertFalse(parity.audit()["passed"])
+
     def test_removed_configuration_fields_and_setters(self):
         read = parity.source
         mutations = (

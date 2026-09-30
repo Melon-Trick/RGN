@@ -52,20 +52,23 @@ def audit() -> dict:
 def _audit(source) -> dict:
     failures: list[str] = algorithm_parity.audit(ROOT, source)
     header = source(NATIVE / "native_api.h")
-    functions = source(JAVA / "internal/calls/NativeFunctions.java")
+    call_sources = sorted((JAVA / "internal/calls").rglob("*.java"))
+    functions = "\n".join(source(path) for path in call_sources)
     dispatch = block(header, "typedef struct BtsNativeApi {", "} BtsNativeApi;")
     entries = set(re.findall(r"BTS_NATIVE_CALL\s*\*\s*(\w+)\)", dispatch))
     bindings = set(re.findall(r"NativeAbi\.Api\.([A-Z_]+)", functions))
     failures.extend(f"C dispatch has no Java binding: {name}" for name in sorted(entries)
                     if name.upper() not in bindings)
     java_sources = {path: executable_java(source(path)) for path in JAVA.rglob("*.java")}
-    production = "\n".join(text for path, text in java_sources.items()
-                           if path.name != "NativeFunctions.java")
-    methods = set(re.findall(r"public\s+[\w<>]+\s+(\w+)\s*\(", functions))
-    calls = {name for pair in re.findall(r"\.(\w+)\s*\(|::(\w+)\b", production)
-             for name in pair if name}
-    failures.extend(f"NativeFunctions helper has no production caller: {name}"
-                    for name in sorted(methods) if name not in calls)
+    # Each adapter must have a caller outside its own implementation. Calls from
+    # the composition root to the shared context are production uses too.
+    calls_by_file = {path: {name for pair in re.findall(r"\.(\w+)\s*\(|::(\w+)\b", text)
+                           for name in pair if name} for path, text in java_sources.items()}
+    for path in call_sources:
+        methods = set(re.findall(r"public\s+(?:static\s+)?[\w<>]+\s+(\w+)\s*\(", source(path)))
+        calls = set().union(*(names for owner, names in calls_by_file.items() if owner != path))
+        failures.extend(f"{path.stem} helper has no production caller: {name}"
+                        for name in sorted(methods) if name not in calls)
     qualified = re.compile(r"(?<![\w.])(?:java|fr\.vriege\.beyondthestar)(?:\.[a-z]\w*)*\.[A-Z]\w*")
     for path, text in java_sources.items():
         matches = sorted(set(qualified.findall(text)))

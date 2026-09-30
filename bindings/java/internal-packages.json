@@ -14,7 +14,8 @@
       "framework.memory",
       "framework.ownership",
       "geometry",
-      "framework.invocation"
+      "framework.invocation",
+      "calls.runtime"
     ],
     "configuration": [],
     "coordination.catalog": [
@@ -330,6 +331,11 @@
       "framework.ownership",
       "geometry"
     ],
-    "framework.invocation": []
+    "framework.invocation": [],
+    "calls.runtime": [
+      "framework.abi",
+      "framework.memory",
+      "framework.invocation"
+    ]
   }
 }
