@@ -72,16 +72,30 @@ bts_enable_clang_tidy(beyond-the-stars.editor-actor-codec-tests)
 add_test(NAME beyond-the-stars.editor-actor-codec COMMAND beyond-the-stars.editor-actor-codec-tests)
 set_tests_properties(beyond-the-stars.editor-actor-codec PROPERTIES LABELS "editor;architecture" TIMEOUT 30)
 
+# Brush algorithms share admission and deformation without owning a document.
+add_library(bts_editor_terrain_brush STATIC src/scene/terrain/terrain_brush.cpp
+    src/scene/terrain/brush/registry.cpp src/scene/terrain/brush/elevate.cpp
+    src/scene/terrain/brush/flatten.cpp src/scene/terrain/brush/smooth.cpp)
+target_include_directories(bts_editor_terrain_brush PUBLIC include
+    PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_link_libraries(bts_editor_terrain_brush PUBLIC BeyondTheStars::Native)
+bts_enable_clang_tidy(bts_editor_terrain_brush)
+
 # Scene editing and serialization do not link the runner or physics world.
 add_library(bts_editor_scene STATIC
-    src/document.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene/scene_io.cpp src/scene_history.cpp
+    src/document.cpp src/scene_edit.cpp src/scene/scene_io.cpp src/scene_history.cpp
     src/scene/serialization/scene_decode.cpp src/scene/serialization/scene_encode.cpp
     "${PROJECT_SOURCE_DIR}/test/lab/src/terrain.cpp"
     "${PROJECT_SOURCE_DIR}/test/lab/src/scenario.cpp")
 target_include_directories(bts_editor_scene PUBLIC include "${PROJECT_SOURCE_DIR}/test/lab/include"
     PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
-target_link_libraries(bts_editor_scene PUBLIC bts_editor_actor_codec bts_editor_view bts_editor_io bts_editor_geometry)
+target_link_libraries(bts_editor_scene PUBLIC bts_editor_actor_codec bts_editor_view bts_editor_io bts_editor_geometry bts_editor_terrain_brush)
 bts_enable_clang_tidy(bts_editor_scene)
+add_executable(beyond-the-stars.editor-terrain-brush-tests tests/terrain_brush_tests.cpp)
+target_link_libraries(beyond-the-stars.editor-terrain-brush-tests PRIVATE bts_editor_terrain_brush)
+bts_enable_clang_tidy(beyond-the-stars.editor-terrain-brush-tests)
+add_test(NAME beyond-the-stars.editor-terrain-brush COMMAND beyond-the-stars.editor-terrain-brush-tests)
+set_tests_properties(beyond-the-stars.editor-terrain-brush PROPERTIES LABELS "editor;architecture" TIMEOUT 30)
 add_executable(beyond-the-stars.editor-scene-edit-tests tests/scene_edit_tests.cpp)
 target_link_libraries(beyond-the-stars.editor-scene-edit-tests PRIVATE bts_editor_scene)
 bts_enable_clang_tidy(beyond-the-stars.editor-scene-edit-tests)

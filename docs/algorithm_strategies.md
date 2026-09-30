@@ -63,6 +63,22 @@ callback hôte arbitraire dans ce refactoring.
 
 ## Audit transversal du 23 septembre 2026
 
+Mise à jour du 30 septembre : les programmes Studio possèdent depuis le 29 leurs
+six générateurs séparés. Les huit types d’objets passent par le contrat
+`geometry/primitives/generator.h`, maintenant dans une bibliothèque indépendante.
+Les pinceaux de terrain ont également un contrat `brush_detail::Algorithm` et
+trois stratégies ; validation et déformation radiale sont communes. Ces acquis
+remplacent les deux constats Studio historiques du tableau ci-dessous.
+
+Pour ajouter un pinceau : étendre `BrushOperation` avant `count`, écrire son
+implémentation sous `scene/terrain/brush`, l’inscrire dans `registry.cpp` et CMake,
+puis fournir les contrôles UI et les tests du contrat. La table exige une clé
+unique pour chaque mode ; aucun changement du parcours commun n’est nécessaire.
+Une préparation spécifique peut être capturée par le calcul de déplacement sans
+ajouter son stockage aux autres stratégies. Il s’agit de l’édition Studio, pas
+d’un nouvel algorithme de lissage des chemins du SDK C++/C/Java.
+[Preuves](../test/benchmarks/reports/studio-brush-strategies-20260930/README.md).
+
 L'inspection porte sur les dispatchs `switch`, les sélections `if/else` et les
 familles déclarées dans les sources C++/Java propriétaires, y compris Studio.
 Les sources tierces, sorties générées et fixtures restent distinctes. Ce relevé

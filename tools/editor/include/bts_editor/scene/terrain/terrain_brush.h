@@ -6,7 +6,8 @@ namespace bts_editor {
 enum class BrushOperation {
     elevate,
     flatten,
-    smooth
+    smooth,
+    count
 };
 struct TerrainBrush {
     float radius{3}, amount{1}, targetHeight{};

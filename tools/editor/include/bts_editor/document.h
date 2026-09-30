@@ -20,7 +20,7 @@
 #include <bts_editor/avoidance_intents.h>
 #include <bts_editor/formation_program.h>
 #include <bts_editor/geometry/scene_object.h>
-#include <bts_editor/terrain_brush.h>
+#include <bts_editor/scene/terrain/terrain_brush.h>
 #include <bts_editor/view/view_options.h>
 
 namespace bts_editor {

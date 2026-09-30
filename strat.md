@@ -29,6 +29,9 @@ erreur détruit le candidat, sans publier une scène partiellement décodée.
 Les formes corporelles et objets utilisent `bts_editor_geometry`, sans dépendance
 inverse vers leurs consommateurs ; sa boîte réutilise celle du laboratoire sans
 importer le terrain procédural ni la persistance des scénarios.
+Les pinceaux suivent le même contrat de stratégie : admission dans la façade,
+préparation spécifique dans l’algorithme, déformation commune des sommets. Leur
+sélection est unique par geste, sans branche de mode à chaque sommet.
 
 Projection physique, 30 septembre : une marge de recherche n'est pas une
 contrainte corporelle. Si son intérieur disparaît, réessayer les contraintes

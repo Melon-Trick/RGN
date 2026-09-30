@@ -93,6 +93,13 @@ class StudioBoundaryTests(unittest.TestCase):
         })
         self.assertTrue(any(e.startswith("geometry:") for e in errors), errors)
 
+    def test_terrain_brush_cannot_import_document(self):
+        errors = self.check({
+            "src/scene/terrain/brush/smooth.cpp": '#include <bts_editor/document.h>\n',
+            "include/bts_editor/document.h": "#pragma once\n",
+        })
+        self.assertTrue(any(e.startswith("terrain-brush:") for e in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()

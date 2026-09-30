@@ -14,6 +14,7 @@ RULES = {
     "view": ("include/bts_editor/view/", "src/view/"),
     "actors": ("include/bts_editor/actors/", "src/actors/"),
     "geometry": ("include/bts_editor/geometry/", "src/geometry/"),
+    "terrain-brush": ("include/bts_editor/scene/terrain/", "src/scene/terrain/"),
     "timeline": ("include/bts_editor/timeline/", "src/timeline/"),
     "collision": ("include/bts_editor/body_audit.h", "src/body_audit.cpp"),
     "action-geometry": ("include/bts_editor/action_trajectory.h", "src/action_trajectory.cpp"),
@@ -21,8 +22,7 @@ RULES = {
     "file-transport": ("include/bts_editor/framework/io/", "src/framework/io/"),
     "scene": ("include/bts_editor/scene/", "src/scene/",
               "include/bts_editor/document.h", "src/document.cpp",
-              "include/bts_editor/scene_edit.h", "src/scene_edit.cpp",
-              "include/bts_editor/terrain_brush.h", "src/terrain_brush.cpp", "src/scene_history.cpp"),
+              "include/bts_editor/scene_edit.h", "src/scene_edit.cpp", "src/scene_history.cpp"),
 }
 ISOLATED = {name: RULES[name] for name in ("view", "file-transport")}
 ORCHESTRATORS = {

@@ -31,6 +31,13 @@ Les anciens contrats corporels sont exécutés seuls ; 17 comparaisons de corps
 préservent les calculs, y compris la boîte du laboratoire.
 [Preuves](../test/benchmarks/reports/studio-geometry-20260930/README.md).
 
+Pinceaux Studio : trois comportements dans une fonction remplacés par le contrat
+`brush_detail::Algorithm`, table immuable et trois implémentations. Complexité de
+la façade 16 → 2 ; lissage 3. La préparation des voisins reste propre au lissage,
+le parcours radial est partagé. Résultats bit à bit identiques sur 288 configurations,
+anciens replays d’édition/navigation et six unités tidy passent.
+[Preuves](../test/benchmarks/reports/studio-brush-strategies-20260930/README.md).
+
 Le premier kernel natif possède aussi son module indépendant, avec équivalence
 des 14 implémentations extraites, tests sans Engine et builds complet/minimal ;
 [preuves](../test/benchmarks/reports/native-framework-20260930/README.md).

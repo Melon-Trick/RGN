@@ -9,6 +9,8 @@ de décodage séparés, avec contrôle de complexité. Les autres responsabilit�
 restent ouvertes ; [preuves](test/benchmarks/reports/studio-scene-codec-20260930/README.md).
 Les corps et objets partagent maintenant une géométrie compilée indépendamment,
 avec contrats autonomes ; [preuves](test/benchmarks/reports/studio-geometry-20260930/README.md).
+Les trois pinceaux sont aussi séparés en stratégies avec déformation partagée ;
+[preuves](test/benchmarks/reports/studio-brush-strategies-20260930/README.md).
 
 Priorité du **30 septembre** : terminer la [refonte transversale ARCH-001](docs/architecture_refactor.md)
 seul et par tranches validées, avant de reprendre les quatre lots PLAN-001 un par

@@ -20,6 +20,9 @@ La géométrie des corps/objets possède désormais sa cible commune : le test d
 acteur seul révélait deux symboles dépendant de la scène. La boîte est extraite
 du terrain du laboratoire, sans recopier sa génération ni importer sa persistance.
 [Preuves](../test/benchmarks/reports/studio-geometry-20260930/README.md).
+Les pinceaux de terrain sont maintenant une famille de stratégies indépendante,
+avec validation/déformation communes et résultats exacts sur 288 configurations.
+[Preuves](../test/benchmarks/reports/studio-brush-strategies-20260930/README.md).
 
 ## Contrat d'une fonctionnalité
 

@@ -10,7 +10,7 @@
 
 #include <bts_editor/document.h>
 #include <bts_editor/geometry/scene_object.h>
-#include <bts_editor/terrain_brush.h>
+#include <bts_editor/scene/terrain/terrain_brush.h>
 
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
 #include "beyond_the_stars/test_lab/scenario.h"

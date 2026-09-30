@@ -44,6 +44,7 @@ privés sous `native/internal/beyond_the_stars`, les implémentations sous
 | Studio : édition et persistance des scènes | `bts_editor_scene`, sans Runner/Jolt ; [scene/scene_io.h](../tools/editor/include/bts_editor/scene/scene_io.h) et codecs privés sous `src/scene/serialization` |
 | Studio : propriétés et états des agents | [actors](../tools/editor/include/bts_editor/actors) : configuration indépendante de Document ; état sous `runtime` indépendant du Runner |
 | Studio : géométrie partagée des corps et objets | [geometry](../tools/editor/include/bts_editor/geometry), `bts_editor_geometry` ; primitives sans Document/Runner/acteurs, génération de boîte partagée avec le laboratoire |
+| Studio : pinceaux de terrain | [scene/terrain](../tools/editor/include/bts_editor/scene/terrain), `bts_editor_terrain_brush` ; contrat de stratégie, table exhaustive, déformation partagée, aucun document retenu |
 | Studio : codec et identité canonique des acteurs | [actors/serialization](../tools/editor/include/bts_editor/actors/serialization) ; partagé entre scènes et continuation, sans dépendance Document/Runner/Jolt |
 | Studio : capture de l’historique | [timeline](../tools/editor/include/bts_editor/timeline) ; `bts_editor_timeline` lié sans runner, Jolt ni GUI, ownership des snapshots testé |
 | Studio : options de vue et catalogue visuel | [view](../tools/editor/include/bts_editor/view) ; cible `bts_editor_view` sans Engine/physique/backend graphique |

@@ -4,7 +4,7 @@
 #include <vector>
 
 #include <bts_editor/scene_edit.h>
-#include <bts_editor/terrain_brush.h>
+#include <bts_editor/scene/terrain/terrain_brush.h>
 
 #include "assertions.h"
 
